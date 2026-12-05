@@ -1,0 +1,54 @@
+// Carrega funções ORIGINAIS do protótipo (Prototipo/.../index.html) para rodar no Node, sem alterar o código delas.
+// Serve para gerar gabaritos: a versão TypeScript precisa produzir exatamente o mesmo resultado.
+import { readFileSync } from 'node:fs'
+
+const HTML = new URL('../Prototipo/Plataforma_Decupagem/prototipo/index.html', import.meta.url)
+
+/** Recorta `function nome(...){...}` contando chaves (as funções extraídas não têm chaves dentro de strings). */
+export function extrairFuncao(fonte, nome) {
+  const ini = fonte.search(new RegExp(`(^|\\n)(async )?function ${nome}\\(`))
+  if (ini < 0) throw new Error(`função ${nome} não encontrada no protótipo`)
+  const abre = fonte.indexOf('{', fonte.indexOf(')', ini))
+  let nivel = 0
+  for (let i = abre; i < fonte.length; i++) {
+    if (fonte[i] === '{') nivel++
+    else if (fonte[i] === '}' && --nivel === 0) return fonte.slice(ini, i + 1).trim()
+  }
+  throw new Error(`chaves desbalanceadas em ${nome}`)
+}
+
+/** Extrai o valor de `const NOME=valor;` (só números). */
+function extrairConst(fonte, nome) {
+  const m = fonte.match(new RegExp(`const ${nome}=([0-9.]+);`))
+  if (!m) throw new Error(`constante ${nome} não encontrada no protótipo`)
+  return Number(m[1])
+}
+
+const FUNCOES = [
+  'segmentar',
+  'ordemPartes', 'fonteDe', 'recalcOffsets', 'limitesParte', 'fimTotal', 'gapsEntre',
+  'keptGroups', 'rowKeepDur', 'calcRanges', 'emRange', 'src2ed', 'ed2src',
+]
+
+export function carregarPrototipo() {
+  const fonte = readFileSync(HTML, 'utf8')
+  const codigo = `
+    let fontes = [], vid = null, items = [], ranges = [], edDur = 0;
+    const GAP_PARTES = ${extrairConst(fonte, 'GAP_PARTES')};
+    const SEG_VERSAO = ${extrairConst(fonte, 'SEG_VERSAO')};
+    const RESPIRO_BASE_INI_F = ${extrairConst(fonte, 'RESPIRO_BASE_INI_F')};
+    function preposicionarPartes() {}
+    ${FUNCOES.map((n) => extrairFuncao(fonte, n)).join('\n')}
+    return {
+      definir(estado) {
+        if ('fontes' in estado) fontes = estado.fontes;
+        if ('vid' in estado) vid = estado.vid;
+        if ('items' in estado) items = estado.items;
+      },
+      get ranges() { return ranges; },
+      get edDur() { return edDur; },
+      get fontes() { return fontes; },
+      ${FUNCOES.join(', ')}
+    };`
+  return new Function(codigo)()
+}
