@@ -29,6 +29,7 @@ export function Cortes() {
             ) : (
               <li key={i} className={it.cut ? 'cortada' : ''} title={it.tag?.[0]}>
                 {it.t}
+                {it.tag && <em className={'etq ' + it.tag[1]}> · {it.tag[0]}</em>}
               </li>
             ),
           )}

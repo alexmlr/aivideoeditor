@@ -5,7 +5,7 @@ import { useAuth } from '../auth/AuthProvider'
 import { lerRoteiro } from '../lib/roteiro'
 import { BarraProcesso, EditorShell } from './EditorShell'
 import { EnquadramentoEditor } from './EnquadramentoEditor'
-import { enviar, escolherVideos, fmtDur, fmtTamanho, moverParte, resumoProcesso } from './processar'
+import { continuarSemIA, enviar, escolherVideos, fmtDur, fmtTamanho, moverParte, resumoProcesso } from './processar'
 import { ehVertical, ETAPAS_PROC, useEditor } from './store'
 import { IDIOMAS, MOTORES, type Idioma, type Motor } from './transcricao'
 
@@ -323,6 +323,16 @@ export function Upload() {
                 </button>
               </div>
             )}
+            {ed.podeDecExemplo && (import.meta.env.DEV || perfil?.role === 'admin') && (
+              <div className="exemplo">
+                Enquanto a chave da Anthropic não estiver configurada, dá para seguir com uma <b>decupagem de exemplo</b> (cortes e blocos
+                simples, feitos sem IA). Serve só para testar as próximas etapas; não gasta créditos.
+                <br />
+                <button type="button" onClick={() => enviar({ decExemplo: true })}>
+                  Continuar com a decupagem de exemplo
+                </button>
+              </div>
+            )}
             {N > 0 && (
               <div className="upact">
                 {lidos && (
@@ -336,6 +346,11 @@ export function Upload() {
                 {erro && !rodando && (
                   <button type="button" onClick={() => enviar()}>
                     Tentar de novo
+                  </button>
+                )}
+                {ed.podeSemIA && !rodando && (
+                  <button type="button" onClick={continuarSemIA}>
+                    Continuar sem a IA
                   </button>
                 )}
               </div>

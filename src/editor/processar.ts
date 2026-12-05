@@ -9,24 +9,16 @@ import { segmentar } from '../core/segmentar'
 import type { Trecho } from '../core/tipos'
 import { assinaturaArquivo, copiaLeve, extrairAudio, sondar } from '../media/ler'
 import { ETAPAS_PROC, useEditor, type EstadoEtapa, type FonteVideo } from './store'
+import { decupagemExemplo, decupar } from './decupagem'
 import { MOTORES, SemChave, transcrever, transcricaoExemplo } from './transcricao'
+import type { Decupagem } from '../core/montar'
+
+export { fmtDur, fmtTamanho } from './formato'
+import { fmtTamanho } from './formato'
 
 const ED = () => useEditor.getState()
 
 export const EXTENSOES_VIDEO = /\.(mxf|mov|mp4|mkv|avi|mts|m2ts|webm)$/i
-
-export function fmtDur(s: number | undefined): string {
-  if (!s || !isFinite(s) || s <= 0) return '--'
-  s = Math.round(s)
-  const h = Math.floor(s / 3600)
-  const m = Math.floor((s % 3600) / 60)
-  const x = s % 60
-  return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0')
-}
-
-export function fmtTamanho(b: number): string {
-  return b >= 1e9 ? (b / 1e9).toFixed(1).replace('.', ',') + ' GB' : Math.max(1, Math.round(b / 1e6)) + ' MB'
-}
 
 function proc(estados: EstadoEtapa[], pct: number[], msgs: string[]) {
   ED().set({ proc: { estados: [...estados], pct: [...pct], msgs: [...msgs] } })
@@ -93,16 +85,16 @@ function iniciarCopiaLeve(f: FonteVideo, tk: number) {
 }
 
 /** Enviar (e Tentar de novo): áudio → transcrição → trechos → roteiro. */
-export async function enviar(opcoes: { exemplo?: boolean } = {}) {
+export async function enviar(opcoes: { exemplo?: boolean; decExemplo?: boolean } = {}) {
   const ed = ED()
   if (!ed.fontes.length) return
   const tk = ed.token
-  ed.set({ enviado: true, pronto: false, podeExemplo: false, podeSemIA: false })
+  ed.set({ enviado: true, pronto: false, podeExemplo: false, podeSemIA: false, podeDecExemplo: false })
   const anterior = ed.proc
   const st: EstadoEtapa[] = ['ok', 'run', '', '']
   const pc = [100, 0, 0, 0]
   const ms: string[] = [anterior?.msgs[0] || 'pronto']
-  const falha = (i: number, e: unknown, extra: { podeExemplo?: boolean; podeSemIA?: boolean } = {}) => {
+  const falha = (i: number, e: unknown, extra: { podeExemplo?: boolean; podeSemIA?: boolean; podeDecExemplo?: boolean } = {}) => {
     st[i] = 'err'
     ms[i] = String((e as Error)?.message || e)
     proc(st, pc, ms)
@@ -204,14 +196,59 @@ export async function enviar(opcoes: { exemplo?: boolean } = {}) {
     return
   }
 
-  // 4) decupagem com IA: entra na próxima etapa da migração; por enquanto o roteiro sai só da transcrição
-  const m = montar(segs, null, { blocosAuto: ED().blocosAuto, fontes: ED().fontes })
-  ED().set({ segs, items: m.items, titulo: m.titulo, comparacao: m.comparacao, roteiroUsado: m.roteiroUsado })
+  ED().set({ segs })
+
+  // 4) decupagem com IA (sempre feita na hora, sem cache entre envios)
+  st[3] = 'run'
+  pc[3] = 2
+  proc(st, pc, ms)
+  const rt = ED().roteiro.trim()
+  let res: Decupagem
+  try {
+    res = opcoes.decExemplo
+      ? decupagemExemplo(segs)
+      : await decupar(
+          segs,
+          { fontes: ED().fontes, idioma: ED().idioma, falantes: ED().falantes, roteiro: rt },
+          (p) => {
+            if (tk === ED().token) {
+              pc[3] = p
+              proc(st, pc, ms)
+            }
+          },
+        )
+  } catch (e) {
+    if (tk !== ED().token) return
+    falha(3, e, { podeSemIA: true, podeDecExemplo: e instanceof SemChave })
+    return
+  }
+  if (tk !== ED().token) return
+  res._roteiro = rt
+  const m = montar(segs, res, { blocosAuto: ED().blocosAuto, fontes: ED().fontes })
+  ED().set({ decupagem: res, items: m.items, titulo: m.titulo, comparacao: m.comparacao, roteiroUsado: m.roteiroUsado })
+  ms[3] =
+    res.cortes.length + ' cortes · ' + res.blocos.length + ' blocos' +
+    (rt && Array.isArray(res.comparacao) ? ' · ' + res.comparacao.length + ' pontos do roteiro' : '') +
+    (opcoes.decExemplo ? ' · decupagem de exemplo' : '')
   st[3] = 'ok'
   pc[3] = 100
-  ms[3] = 'sem IA por enquanto: só a transcrição'
   proc(st, pc, ms)
   ED().set({ pronto: true })
+}
+
+/** A IA falhou: segue só com a transcrição (sem cortes nem blocos da IA). */
+export function continuarSemIA() {
+  const ed = ED()
+  if (!ed.segs || !ed.proc) return
+  const m = montar(ed.segs, null, { blocosAuto: ed.blocosAuto, fontes: ed.fontes })
+  const { estados, pct, msgs } = ed.proc
+  estados[3] = 'ok'
+  pct[3] = 100
+  msgs[3] = 'sem IA: só a transcrição'
+  ed.set({
+    decupagem: null, items: m.items, titulo: m.titulo, comparacao: m.comparacao, roteiroUsado: m.roteiroUsado,
+    podeSemIA: false, podeDecExemplo: false, pronto: true, proc: { estados: [...estados], pct: [...pct], msgs: [...msgs] },
+  })
 }
 
 /** Texto e situação da barra grande (média das 4 etapas). */

@@ -10,6 +10,9 @@ if (!url || !key) {
 }
 
 export const supabase = createClient(url, key)
+/** Para chamadas diretas às Edge Functions (streaming), fora do supabase.functions.invoke. */
+export const SUPABASE_URL: string = url
+export const SUPABASE_CHAVE_PUBLICA: string = key
 
 export type Papel = 'admin' | 'user'
 

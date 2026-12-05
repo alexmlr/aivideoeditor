@@ -1,5 +1,6 @@
 // Estado do editor. Os arquivos (File) e o áudio ficam só na memória do navegador.
 import { create } from 'zustand'
+import type { Decupagem } from '../core/montar'
 import type { ItemRoteiro, Trecho } from '../core/tipos'
 import type { Idioma, Motor, Transcricao } from './transcricao'
 import { MOTORES } from './transcricao'
@@ -93,7 +94,11 @@ export interface EstadoEditor {
   podeExemplo: boolean
   /** Falha na IA: permite seguir só com a transcrição. */
   podeSemIA: boolean
+  /** Falha que permite seguir com a decupagem de exemplo (sem chave da Anthropic). */
+  podeDecExemplo: boolean
   segs: Trecho[] | null
+  /** Resposta da IA do último envio (null = sem IA). */
+  decupagem: Decupagem | null
   items: ItemRoteiro[]
   titulo: string
   comparacao: unknown[] | null
@@ -116,7 +121,9 @@ const inicial = () => ({
   pronto: false,
   podeExemplo: false,
   podeSemIA: false,
+  podeDecExemplo: false,
   segs: null,
+  decupagem: null,
   items: [] as ItemRoteiro[],
   titulo: '',
   comparacao: null,
