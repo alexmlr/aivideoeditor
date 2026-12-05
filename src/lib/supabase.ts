@@ -19,5 +19,7 @@ export interface Perfil {
   nome: string | null
   role: Papel
   ativo: boolean
+  /** Conta com senha provisória: precisa trocar antes de usar o app. */
+  trocar_senha?: boolean
   created_at: string
 }

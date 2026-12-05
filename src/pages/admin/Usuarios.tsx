@@ -1,11 +1,54 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
+import { FunctionsHttpError } from '@supabase/supabase-js'
 import { supabase, type Perfil, type Papel } from '../../lib/supabase'
 import { useAuth } from '../../auth/AuthProvider'
+
+interface Credencial {
+  email: string
+  senha: string
+}
+
+async function chamarAdmin(corpo: Record<string, unknown>): Promise<Credencial> {
+  const { data, error } = await supabase.functions.invoke('admin-usuarios', { body: corpo })
+  if (error) {
+    if (error instanceof FunctionsHttpError) {
+      const detalhe = await error.context.json().catch(() => null)
+      throw new Error(detalhe?.erro ?? error.message)
+    }
+    throw new Error(error.message)
+  }
+  return data as Credencial
+}
+
+function SenhaGerada({ cred, aoFechar }: { cred: Credencial; aoFechar: () => void }) {
+  const [copiado, setCopiado] = useState(false)
+  const texto = `Acesso ao Assistente Edição\n${location.origin}\nE-mail: ${cred.email}\nSenha provisória: ${cred.senha}\n(no primeiro acesso você cria a sua senha)`
+  return (
+    <div className="msg ok gerada" role="status">
+      <div>
+        <b>Senha provisória de {cred.email}</b>
+        <code className="segredo">{cred.senha}</code>
+        <span>Ela aparece só agora. No primeiro acesso a pessoa cria a própria senha.</span>
+      </div>
+      <div className="gerada-acoes">
+        <button onClick={() => navigator.clipboard.writeText(texto).then(() => setCopiado(true))}>
+          {copiado ? 'Copiado' : 'Copiar acesso'}
+        </button>
+        <button onClick={aoFechar}>Fechar</button>
+      </div>
+    </div>
+  )
+}
 
 export function Usuarios() {
   const { perfil: eu } = useAuth()
   const [perfis, setPerfis] = useState<Perfil[]>([])
   const [erro, setErro] = useState('')
+  const [gerada, setGerada] = useState<Credencial | null>(null)
+  const [novoEmail, setNovoEmail] = useState('')
+  const [novoNome, setNovoNome] = useState('')
+  const [novoPapel, setNovoPapel] = useState<Papel>('user')
+  const [ocupado, setOcupado] = useState(false)
 
   async function carregar() {
     const { data, error } = await supabase.from('profiles').select('*').order('created_at')
@@ -24,21 +67,63 @@ export function Usuarios() {
     carregar()
   }
 
+  async function executar(corpo: Record<string, unknown>) {
+    setErro('')
+    setGerada(null)
+    setOcupado(true)
+    try {
+      setGerada(await chamarAdmin(corpo))
+      return true
+    } catch (e) {
+      setErro((e as Error).message)
+      return false
+    } finally {
+      setOcupado(false)
+      carregar()
+    }
+  }
+
+  async function criar(e: FormEvent) {
+    e.preventDefault()
+    if (await executar({ acao: 'criar', email: novoEmail, nome: novoNome, role: novoPapel })) {
+      setNovoEmail('')
+      setNovoNome('')
+      setNovoPapel('user')
+    }
+  }
+
   return (
     <>
       <h1>Usuários</h1>
-      <p className="sub">Quem pode entrar no app. Contas novas são criadas pelo painel do Supabase por enquanto.</p>
+      <p className="sub">Quem pode entrar no app. A conta nova recebe uma senha provisória, trocada no primeiro acesso.</p>
+
+      <form className="nova-conta" onSubmit={criar}>
+        <input type="email" placeholder="E-mail" required value={novoEmail} onChange={(e) => setNovoEmail(e.target.value)} />
+        <input placeholder="Nome (opcional)" value={novoNome} onChange={(e) => setNovoNome(e.target.value)} />
+        <select value={novoPapel} onChange={(e) => setNovoPapel(e.target.value as Papel)}>
+          <option value="user">Usuário</option>
+          <option value="admin">Administrador</option>
+        </select>
+        <button className="primary" type="submit" disabled={ocupado}>Criar conta</button>
+      </form>
+
+      {gerada && <SenhaGerada cred={gerada} aoFechar={() => setGerada(null)} />}
       {erro && <div className="msg err" role="alert">{erro}</div>}
+
       <table className="lista">
         <thead>
-          <tr><th>E-mail</th><th>Papel</th><th>Situação</th><th>Criado em</th></tr>
+          <tr><th>E-mail</th><th>Papel</th><th>Situação</th><th>Criado em</th><th></th></tr>
         </thead>
         <tbody>
           {perfis.map((p) => {
             const souEu = p.id === eu?.id
             return (
               <tr key={p.id}>
-                <td>{p.email}{souEu && ' (você)'}</td>
+                <td>
+                  {p.nome ? <><b>{p.nome}</b><br /></> : null}
+                  {p.email}{souEu && ' (você)'}
+                  {p.trocar_senha && <span className="tag"> senha provisória</span>}
+                </td>
                 <td>
                   <select value={p.role} disabled={souEu} onChange={(e) => alterar(p.id, { role: e.target.value as Papel })}>
                     <option value="user">Usuário</option>
@@ -51,6 +136,13 @@ export function Usuarios() {
                   </button>
                 </td>
                 <td>{new Date(p.created_at).toLocaleDateString('pt-BR')}</td>
+                <td>
+                  {!souEu && (
+                    <button disabled={ocupado} onClick={() => executar({ acao: 'redefinir', id: p.id })} title="Gera uma senha provisória nova">
+                      Senha provisória
+                    </button>
+                  )}
+                </td>
               </tr>
             )
           })}

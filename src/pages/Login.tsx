@@ -1,16 +1,9 @@
 import { useState, type FormEvent } from 'react'
-import { Navigate } from 'react-router-dom'
+import { Link, Navigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../auth/AuthProvider'
+import { traduzErroAuth } from '../auth/senha'
 import { Logo } from '../components/Logo'
-
-function traduzErro(msg: string) {
-  if (/invalid login credentials/i.test(msg)) return 'E-mail ou senha incorretos.'
-  if (/email not confirmed/i.test(msg)) return 'Este e-mail ainda não foi confirmado.'
-  if (/rate limit|too many/i.test(msg)) return 'Muitas tentativas. Aguarde alguns minutos e tente de novo.'
-  if (/fetch|network/i.test(msg)) return 'Sem conexão com o servidor. Confira sua internet.'
-  return msg
-}
 
 export function Login() {
   const { session, carregando } = useAuth()
@@ -27,7 +20,7 @@ export function Login() {
     setEnviando(true)
     const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password: senha })
     setEnviando(false)
-    if (error) setErro(traduzErro(error.message))
+    if (error) setErro(traduzErroAuth(error.message))
   }
 
   return (
@@ -50,6 +43,7 @@ export function Login() {
         <button className="primary" type="submit" disabled={enviando}>
           {enviando ? 'Entrando…' : 'Entrar'}
         </button>
+        <Link to="/recuperar" className="link-sec">Esqueci minha senha</Link>
       </form>
     </div>
   )

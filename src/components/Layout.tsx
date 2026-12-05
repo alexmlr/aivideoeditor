@@ -14,7 +14,7 @@ export function Layout() {
         </nav>
         <span className="sp" />
         <div className="who">
-          <span>{perfil?.nome || session?.user.email}</span>
+          <Link to="/conta" className="conta-link" title="Minha conta">{perfil?.nome || session?.user.email}</Link>
           {perfil?.role === 'admin' && (
             <Link to="/admin/chaves" className="icone" title="Chaves das APIs" aria-label="Chaves das APIs">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

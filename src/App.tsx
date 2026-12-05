@@ -1,38 +1,73 @@
 import type { ReactNode } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider, useAuth } from './auth/AuthProvider'
+import { MfaCadastro } from './auth/MfaCadastro'
+import { MfaDesafio } from './auth/MfaDesafio'
+import { NovaSenhaForm } from './auth/NovaSenhaForm'
 import { Layout } from './components/Layout'
+import { Logo } from './components/Logo'
 import { Login } from './pages/Login'
+import { Recuperar } from './pages/Recuperar'
+import { NovaSenha } from './pages/NovaSenha'
 import { Home } from './pages/Home'
+import { Conta } from './pages/Conta'
 import { AdminLayout } from './pages/admin/AdminLayout'
 import { Usuarios } from './pages/admin/Usuarios'
 import { Chaves } from './pages/admin/Chaves'
 
+function Etapa({ titulo, sub, children }: { titulo: string; sub?: string; children: ReactNode }) {
+  const { sair } = useAuth()
+  return (
+    <div className="center">
+      <div className="card login">
+        <Logo />
+        <div>
+          <h1>{titulo}</h1>
+          {sub && <p className="sub">{sub}</p>}
+        </div>
+        {children}
+        <button className="link-sec" onClick={sair}>Sair</button>
+      </div>
+    </div>
+  )
+}
+
 function Protegido({ children, soAdmin = false }: { children: ReactNode; soAdmin?: boolean }) {
-  const { carregando, session, perfil, erroPerfil, sair } = useAuth()
+  const { carregando, session, perfil, erroPerfil, nivel, recarregarPerfil } = useAuth()
   if (carregando) return <div className="center lab">Carregando…</div>
   if (!session) return <Navigate to="/login" replace />
   if (erroPerfil) {
     return (
-      <div className="center">
-        <div className="card login">
-          <h1>Não foi possível carregar sua conta</h1>
-          <div className="msg err" role="alert">{erroPerfil}</div>
-          <button onClick={() => location.reload()}>Tentar de novo</button>
-          <button onClick={sair}>Sair</button>
-        </div>
-      </div>
+      <Etapa titulo="Não foi possível carregar sua conta">
+        <div className="msg err" role="alert">{erroPerfil}</div>
+        <button onClick={() => location.reload()}>Tentar de novo</button>
+      </Etapa>
     )
   }
   if (!perfil?.ativo) {
+    return <Etapa titulo="Acesso bloqueado" sub="Sua conta não está liberada. Fale com o administrador." >{null}</Etapa>
+  }
+  // Conta com Authenticator cadastrado: a senha sozinha não basta.
+  if (nivel?.exigido === 'aal2' && nivel.atual !== 'aal2') {
     return (
-      <div className="center">
-        <div className="card login">
-          <h1>Acesso bloqueado</h1>
-          <p className="sub">Sua conta não está liberada. Fale com o administrador.</p>
-          <button onClick={sair}>Sair</button>
-        </div>
-      </div>
+      <Etapa titulo="Verificação em 2 etapas" sub="Digite o código de 6 dígitos que aparece no Authenticator.">
+        <MfaDesafio />
+      </Etapa>
+    )
+  }
+  // Administrador sem Authenticator: cadastro obrigatório antes de qualquer outra coisa.
+  if (perfil.role === 'admin' && nivel?.atual !== 'aal2') {
+    return (
+      <Etapa titulo="Ative a verificação em 2 etapas" sub="Obrigatória para administradores. Leva 1 minuto.">
+        <MfaCadastro aoConcluir={() => {}} />
+      </Etapa>
+    )
+  }
+  if (perfil.trocar_senha) {
+    return (
+      <Etapa titulo="Crie a sua senha" sub="Sua conta foi criada com uma senha provisória. Escolha uma senha só sua.">
+        <NovaSenhaForm email={session.user.email} aoConcluir={recarregarPerfil} />
+      </Etapa>
     )
   }
   if (soAdmin && perfil.role !== 'admin') return <Navigate to="/" replace />
@@ -45,8 +80,11 @@ export function App() {
       <BrowserRouter>
         <Routes>
           <Route path="/login" element={<Login />} />
+          <Route path="/recuperar" element={<Recuperar />} />
+          <Route path="/nova-senha" element={<NovaSenha />} />
           <Route element={<Protegido><Layout /></Protegido>}>
             <Route path="/" element={<Home />} />
+            <Route path="/conta" element={<Conta />} />
             <Route path="/admin" element={<Protegido soAdmin><AdminLayout /></Protegido>}>
               <Route index element={<Usuarios />} />
               <Route path="chaves" element={<Chaves />} />
