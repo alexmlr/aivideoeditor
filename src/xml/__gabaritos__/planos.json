@@ -1,0 +1,6624 @@
+[
+ {
+  "nome": "caso_01",
+  "plano": {
+   "nome": "Projeto & teste <1> 1",
+   "inicioConteudo": 0,
+   "camera": {
+    "nome": "Câmera A_1.MP4",
+    "tamanho": 7686638498,
+    "assinatura": "438-874",
+    "caminho": "D:/Gravações/Ação & reação [v2]/Câmera A_1.MP4",
+    "duracao": 1310.584,
+    "largura": 1280,
+    "altura": 720,
+    "escala": 195.505,
+    "centroX": -0.090984,
+    "centroY": 0.199133
+   },
+   "cameras": [
+    {
+     "nome": "Câmera A_1.MP4",
+     "tamanho": 7686638498,
+     "assinatura": "438-874",
+     "caminho": "D:/Gravações/Ação & reação [v2]/Câmera A_1.MP4",
+     "duracao": 1310.584,
+     "largura": 1280,
+     "altura": 720,
+     "escala": 195.505,
+     "centroX": -0.090984,
+     "centroY": 0.199133
+    }
+   ],
+   "cortes": [
+    {
+     "seqInicio": 0,
+     "seqFim": 7.983,
+     "origemInicio": 786.745,
+     "camera": 0
+    },
+    {
+     "seqInicio": 7.983,
+     "seqFim": 12.246,
+     "origemInicio": 275.494,
+     "camera": 0
+    },
+    {
+     "seqInicio": 12.246,
+     "seqFim": 17.514,
+     "origemInicio": 131.369,
+     "camera": 0
+    },
+    {
+     "seqInicio": 17.514,
+     "seqFim": 25.122,
+     "origemInicio": 769.475,
+     "camera": 0
+    },
+    {
+     "seqInicio": 25.122,
+     "seqFim": 47.973,
+     "origemInicio": 701.014,
+     "camera": 0
+    },
+    {
+     "seqInicio": 47.973,
+     "seqFim": 59.981,
+     "origemInicio": 927.25,
+     "camera": 0
+    },
+    {
+     "seqInicio": 59.981,
+     "seqFim": 75.675,
+     "origemInicio": 10.311,
+     "camera": 0
+    },
+    {
+     "seqInicio": 75.675,
+     "seqFim": 79.038,
+     "origemInicio": 246.141,
+     "camera": 0
+    },
+    {
+     "seqInicio": 79.038,
+     "seqFim": 83.246,
+     "origemInicio": 211.404,
+     "camera": 0
+    },
+    {
+     "seqInicio": 83.246,
+     "seqFim": 103.942,
+     "origemInicio": 247.8,
+     "camera": 0
+    },
+    {
+     "seqInicio": 103.942,
+     "seqFim": 125.363,
+     "origemInicio": 1282.444,
+     "camera": 0
+    },
+    {
+     "seqInicio": 125.363,
+     "seqFim": 142.951,
+     "origemInicio": 728.654,
+     "camera": 0
+    },
+    {
+     "seqInicio": 142.951,
+     "seqFim": 146.28,
+     "origemInicio": 428.713,
+     "camera": 0
+    },
+    {
+     "seqInicio": 146.28,
+     "seqFim": 150.193,
+     "origemInicio": 1078.415,
+     "camera": 0
+    },
+    {
+     "seqInicio": 150.193,
+     "seqFim": 161.23,
+     "origemInicio": 535.51,
+     "camera": 0
+    },
+    {
+     "seqInicio": 161.23,
+     "seqFim": 174.202,
+     "origemInicio": 577.789,
+     "camera": 0
+    },
+    {
+     "seqInicio": 174.202,
+     "seqFim": 174.986,
+     "origemInicio": 1032.552,
+     "camera": 0
+    }
+   ],
+   "broll": [
+    {
+     "nome": "ação 1.MP4",
+     "tamanho": 727724518,
+     "caminho": "D:/Gravações/Ação & reação [v2]/ação 1.MP4",
+     "largura": 3840,
+     "altura": 2160,
+     "inicio": 41.023,
+     "fim": 43.549,
+     "nota": "insert 0",
+     "duracao": 2.526,
+     "fps": 29.97
+    },
+    {
+     "nome": "peça 2.PNG",
+     "tamanho": 517347534,
+     "caminho": "D:/Gravações/Ação & reação [v2]/peça 2.PNG",
+     "largura": 2560,
+     "altura": 1440,
+     "inicio": 35.866,
+     "fim": 39.599,
+     "nota": "insert 1"
+    },
+    {
+     "nome": "peça 3.mov",
+     "tamanho": 337052715,
+     "caminho": "D:/Gravações/Ação & reação [v2]/peça 3.mov",
+     "largura": 1080,
+     "altura": 1920,
+     "inicio": 143.013,
+     "fim": 143.999,
+     "nota": "insert 2",
+     "duracao": 13.283,
+     "fps": 29.97
+    },
+    {
+     "nome": "B-roll 4.jpeg",
+     "tamanho": 939130510,
+     "caminho": "D:/Gravações/Ação & reação [v2]/B-roll 4.jpeg",
+     "largura": 1176,
+     "altura": 557,
+     "inicio": 108.474,
+     "fim": 111.781,
+     "nota": "insert 3"
+    },
+    {
+     "nome": "B-roll 5.mp4",
+     "tamanho": 126789192,
+     "caminho": "D:/Gravações/Ação & reação [v2]/B-roll 5.mp4",
+     "largura": 1080,
+     "altura": 1920,
+     "inicio": 5.299,
+     "fim": 8.59,
+     "nota": "insert 4",
+     "duracao": 11.498,
+     "fps": 25
+    }
+   ],
+   "brollDissolveQuadros": 6,
+   "somenteVideo": true,
+   "permitirOffline": true
+  }
+ },
+ {
+  "nome": "caso_02",
+  "plano": {
+   "nome": "Vídeo 2",
+   "inicioConteudo": 1,
+   "camera": {
+    "nome": "Câmera A_1.MP4",
+    "tamanho": 4933749950,
+    "assinatura": "356-271",
+    "caminho": "D:/Gravações/Ação & reação [v2]/Câmera A_1.MP4",
+    "duracao": 1185.858,
+    "largura": 1280,
+    "altura": 720,
+    "escala": 182.232,
+    "centroX": 0.004681,
+    "centroY": 0
+   },
+   "cameras": [
+    {
+     "nome": "Câmera A_1.MP4",
+     "tamanho": 4933749950,
+     "assinatura": "356-271",
+     "caminho": "D:/Gravações/Ação & reação [v2]/Câmera A_1.MP4",
+     "duracao": 1185.858,
+     "largura": 1280,
+     "altura": 720,
+     "escala": 182.232,
+     "centroX": 0.004681,
+     "centroY": 0
+    }
+   ],
+   "cortes": [
+    {
+     "seqInicio": 0,
+     "seqFim": 16.692,
+     "origemInicio": 915.951,
+     "camera": 0
+    },
+    {
+     "seqInicio": 16.692,
+     "seqFim": 41.69,
+     "origemInicio": 179.495,
+     "camera": 0
+    },
+    {
+     "seqInicio": 41.69,
+     "seqFim": 60.72,
+     "origemInicio": 116.216,
+     "camera": 0
+    },
+    {
+     "seqInicio": 60.72,
+     "seqFim": 63.196,
+     "origemInicio": 648.717,
+     "camera": 0
+    },
+    {
+     "seqInicio": 63.196,
+     "seqFim": 65.131,
+     "origemInicio": 356.309,
+     "camera": 0
+    },
+    {
+     "seqInicio": 65.131,
+     "seqFim": 84.023,
+     "origemInicio": 1105.215,
+     "camera": 0
+    },
+    {
+     "seqInicio": 84.023,
+     "seqFim": 84.245,
+     "origemInicio": 290.787,
+     "camera": 0
+    },
+    {
+     "seqInicio": 84.245,
+     "seqFim": 87.836,
+     "origemInicio": 1176.656,
+     "camera": 0
+    },
+    {
+     "seqInicio": 87.836,
+     "seqFim": 88.065,
+     "origemInicio": 500.386,
+     "camera": 0
+    },
+    {
+     "seqInicio": 88.065,
+     "seqFim": 88.406,
+     "origemInicio": 1049.595,
+     "camera": 0
+    },
+    {
+     "seqInicio": 88.406,
+     "seqFim": 103.199,
+     "origemInicio": 13.232,
+     "camera": 0
+    },
+    {
+     "seqInicio": 103.199,
+     "seqFim": 103.44,
+     "origemInicio": 731.525,
+     "camera": 0
+    },
+    {
+     "seqInicio": 103.44,
+     "seqFim": 127.927,
+     "origemInicio": 656.891,
+     "camera": 0
+    },
+    {
+     "seqInicio": 127.927,
+     "seqFim": 129.501,
+     "origemInicio": 466.572,
+     "camera": 0
+    },
+    {
+     "seqInicio": 129.501,
+     "seqFim": 137.009,
+     "origemInicio": 1048.009,
+     "camera": 0
+    },
+    {
+     "seqInicio": 137.009,
+     "seqFim": 152.385,
+     "origemInicio": 767.9,
+     "camera": 0
+    }
+   ],
+   "broll": [],
+   "brollDissolveQuadros": 12,
+   "somenteVideo": true,
+   "permitirOffline": true,
+   "semLumetri": true,
+   "motions": [
+    {
+     "nome": "motion_1 título.mov",
+     "tamanho": 773900581,
+     "caminho": "D:/Gravações/Ação & reação [v2]/motions/motion_1 título.mov",
+     "largura": 1920,
+     "altura": 1080,
+     "inicio": 84.966,
+     "fim": 86.716,
+     "duracao": 1.75,
+     "fps": 29.97,
+     "nota": "motion 0",
+     "som": {
+      "nome": "som 0.wav",
+      "caminho": "D:/Gravações/Ação & reação [v2]/sons/som 0.wav",
+      "tamanho": 7773063,
+      "duracao": 1.822
+     }
+    },
+    {
+     "nome": "motion_2 lista.mov",
+     "tamanho": 80561300,
+     "caminho": "D:/Gravações/Ação & reação [v2]/motions/motion_2 lista.mov",
+     "largura": 1920,
+     "altura": 1080,
+     "inicio": 115.578,
+     "fim": 118.414,
+     "duracao": 2.836,
+     "fps": 29.97,
+     "nota": "motion 1",
+     "som": {
+      "nome": "som 1.wav",
+      "caminho": "D:/Gravações/Ação & reação [v2]/sons/som 1.wav",
+      "tamanho": 5256270,
+      "duracao": 3.541
+     }
+    }
+   ]
+  }
+ },
+ {
+  "nome": "caso_03",
+  "plano": {
+   "nome": "Projeto & teste <1> 3",
+   "inicioConteudo": 1,
+   "camera": {
+    "nome": "parte (1)_1.mov",
+    "tamanho": 5688600348,
+    "assinatura": "90-812",
+    "caminho": "C:/Users/fulano/Vídeos/Aula 3/parte (1)_1.mov",
+    "duracao": 658.851,
+    "largura": 1920,
+    "altura": 1080,
+    "escala": 153.661,
+    "centroX": -0.020079,
+    "centroY": -0.085247
+   },
+   "cameras": [
+    {
+     "nome": "parte (1)_1.mov",
+     "tamanho": 5688600348,
+     "assinatura": "90-812",
+     "caminho": "C:/Users/fulano/Vídeos/Aula 3/parte (1)_1.mov",
+     "duracao": 658.851,
+     "largura": 1920,
+     "altura": 1080,
+     "escala": 153.661,
+     "centroX": -0.020079,
+     "centroY": -0.085247
+    }
+   ],
+   "cortes": [
+    {
+     "seqInicio": 0,
+     "seqFim": 4.222,
+     "origemInicio": 164.755,
+     "camera": 0
+    },
+    {
+     "seqInicio": 4.222,
+     "seqFim": 13.892,
+     "origemInicio": 639.347,
+     "camera": 0
+    },
+    {
+     "seqInicio": 13.892,
+     "seqFim": 15.352,
+     "origemInicio": 3.921,
+     "camera": 0
+    },
+    {
+     "seqInicio": 15.352,
+     "seqFim": 39.304,
+     "origemInicio": 526.788,
+     "camera": 0
+    },
+    {
+     "seqInicio": 39.304,
+     "seqFim": 44.738,
+     "origemInicio": 409.836,
+     "camera": 0
+    },
+    {
+     "seqInicio": 44.738,
+     "seqFim": 68.868,
+     "origemInicio": 189.05,
+     "camera": 0
+    },
+    {
+     "seqInicio": 68.868,
+     "seqFim": 93.373,
+     "origemInicio": 614.425,
+     "camera": 0
+    },
+    {
+     "seqInicio": 93.373,
+     "seqFim": 100.432,
+     "origemInicio": 184.881,
+     "camera": 0
+    },
+    {
+     "seqInicio": 100.432,
+     "seqFim": 124.339,
+     "origemInicio": 305.704,
+     "camera": 0
+    },
+    {
+     "seqInicio": 124.339,
+     "seqFim": 131.581,
+     "origemInicio": 647.407,
+     "camera": 0
+    },
+    {
+     "seqInicio": 131.581,
+     "seqFim": 131.676,
+     "origemInicio": 492.36,
+     "camera": 0
+    },
+    {
+     "seqInicio": 131.676,
+     "seqFim": 131.78,
+     "origemInicio": 39.824,
+     "camera": 0
+    },
+    {
+     "seqInicio": 131.78,
+     "seqFim": 135.133,
+     "origemInicio": 345.895,
+     "camera": 0
+    },
+    {
+     "seqInicio": 135.133,
+     "seqFim": 152.395,
+     "origemInicio": 600.68,
+     "camera": 0
+    },
+    {
+     "seqInicio": 152.395,
+     "seqFim": 153.745,
+     "origemInicio": 223.732,
+     "camera": 0
+    },
+    {
+     "seqInicio": 153.745,
+     "seqFim": 175.185,
+     "origemInicio": 346.778,
+     "camera": 0
+    },
+    {
+     "seqInicio": 175.185,
+     "seqFim": 177.593,
+     "origemInicio": 373.492,
+     "camera": 0
+    },
+    {
+     "seqInicio": 177.593,
+     "seqFim": 181.872,
+     "origemInicio": 69.108,
+     "camera": 0
+    },
+    {
+     "seqInicio": 181.872,
+     "seqFim": 183.266,
+     "origemInicio": 288.005,
+     "camera": 0
+    },
+    {
+     "seqInicio": 183.266,
+     "seqFim": 187.976,
+     "origemInicio": 601.717,
+     "camera": 0
+    },
+    {
+     "seqInicio": 187.976,
+     "seqFim": 203.967,
+     "origemInicio": 335.331,
+     "camera": 0
+    },
+    {
+     "seqInicio": 203.967,
+     "seqFim": 209.451,
+     "origemInicio": 603.714,
+     "camera": 0
+    },
+    {
+     "seqInicio": 209.451,
+     "seqFim": 209.842,
+     "origemInicio": 409.522,
+     "camera": 0
+    },
+    {
+     "seqInicio": 209.842,
+     "seqFim": 218.079,
+     "origemInicio": 117.718,
+     "camera": 0
+    },
+    {
+     "seqInicio": 218.079,
+     "seqFim": 239.608,
+     "origemInicio": 262.278,
+     "camera": 0
+    },
+    {
+     "seqInicio": 239.608,
+     "seqFim": 255.556,
+     "origemInicio": 37.242,
+     "camera": 0
+    }
+   ],
+   "broll": [
+    {
+     "nome": "eixo 1.PNG",
+     "tamanho": 771684981,
+     "caminho": "C:/Users/fulano/Vídeos/Aula 3/eixo 1.PNG",
+     "largura": 1080,
+     "altura": 1920,
+     "inicio": 229.904,
+     "fim": 232.946,
+     "nota": "insert 0"
+    },
+    {
+     "nome": "eixo 1.PNG",
+     "tamanho": 771684981,
+     "caminho": "C:/Users/fulano/Vídeos/Aula 3/eixo 1.PNG",
+     "largura": 1080,
+     "altura": 1920,
+     "inicio": 16.032,
+     "fim": 19.542,
+     "nota": "insert 0"
+    },
+    {
+     "nome": "eixo 1.PNG",
+     "tamanho": 771684981,
+     "caminho": "C:/Users/fulano/Vídeos/Aula 3/eixo 1.PNG",
+     "largura": 1080,
+     "altura": 1920,
+     "inicio": 20.482,
+     "fim": 23.526,
+     "nota": "insert 0"
+    },
+    {
+     "nome": "vídeo 4.mp4",
+     "tamanho": 571594847,
+     "caminho": "C:/Users/fulano/Vídeos/Aula 3/vídeo 4.mp4",
+     "largura": 2560,
+     "altura": 1440,
+     "inicio": 235.843,
+     "fim": 237.912,
+     "nota": "insert 3",
+     "duracao": 2.069,
+     "fps": 29.97
+    },
+    {
+     "nome": "vídeo 5.mov",
+     "tamanho": 758215085,
+     "caminho": "C:/Users/fulano/Vídeos/Aula 3/vídeo 5.mov",
+     "largura": 640,
+     "altura": 480,
+     "inicio": 48.993,
+     "fim": 52.467,
+     "nota": "insert 4",
+     "duracao": 34.326,
+     "fps": 29.97
+    },
+    {
+     "nome": "peça 6.mov",
+     "tamanho": 650819243,
+     "caminho": "C:/Users/fulano/Vídeos/Aula 3/peça 6.mov",
+     "largura": 1280,
+     "altura": 720,
+     "inicio": 45.459,
+     "fim": 49.333,
+     "nota": "insert 5",
+     "duracao": 20.607,
+     "fps": 29.97
+    },
+    {
+     "nome": "vídeo 7.png",
+     "tamanho": 714831944,
+     "caminho": "C:/Users/fulano/Vídeos/Aula 3/vídeo 7.png",
+     "largura": 3840,
+     "altura": 2160,
+     "inicio": 157.279,
+     "fim": 160.709,
+     "nota": "insert 6"
+    },
+    {
+     "nome": "vídeo 4.mp4",
+     "tamanho": 571594847,
+     "caminho": "C:/Users/fulano/Vídeos/Aula 3/vídeo 4.mp4",
+     "largura": 2560,
+     "altura": 1440,
+     "inicio": 184.241,
+     "fim": 186.31,
+     "nota": "insert 3",
+     "duracao": 2.069,
+     "fps": 29.97
+    },
+    {
+     "nome": "vídeo 9.MP4",
+     "tamanho": 245872199,
+     "caminho": "C:/Users/fulano/Vídeos/Aula 3/vídeo 9.MP4",
+     "largura": 1176,
+     "altura": 557,
+     "inicio": 233.088,
+     "fim": 236.538,
+     "nota": "insert 8",
+     "duracao": 52.021,
+     "fps": 29.97
+    },
+    {
+     "nome": "ação 10.mp4",
+     "tamanho": 982016827,
+     "caminho": "C:/Users/fulano/Vídeos/Aula 3/ação 10.mp4",
+     "largura": 3840,
+     "altura": 2160,
+     "inicio": 168.863,
+     "fim": 169.274,
+     "nota": "insert 9",
+     "duracao": 39.047,
+     "fps": 29.97
+    },
+    {
+     "nome": "B-roll 11.PNG",
+     "tamanho": 713397296,
+     "caminho": "C:/Users/fulano/Vídeos/Aula 3/B-roll 11.PNG",
+     "largura": 1280,
+     "altura": 720,
+     "inicio": 96.526,
+     "fim": 100.283,
+     "nota": "insert 10"
+    }
+   ],
+   "brollDissolveQuadros": 6,
+   "somenteVideo": true,
+   "permitirOffline": true
+  }
+ },
+ {
+  "nome": "caso_04",
+  "plano": {
+   "nome": "Aula 4",
+   "inicioConteudo": 0,
+   "camera": {
+    "nome": "C0042_1.MXF",
+    "tamanho": 2781016934,
+    "assinatura": "885-34",
+    "caminho": "E:\\Projetos\\Edição (final)\\cliente #2/C0042_1.MXF",
+    "duracao": 249.744,
+    "largura": 2560,
+    "altura": 1440,
+    "escala": 111.073,
+    "centroX": -0.190765,
+    "centroY": -0.022327
+   },
+   "cameras": [
+    {
+     "nome": "C0042_1.MXF",
+     "tamanho": 2781016934,
+     "assinatura": "885-34",
+     "caminho": "E:\\Projetos\\Edição (final)\\cliente #2/C0042_1.MXF",
+     "duracao": 249.744,
+     "largura": 2560,
+     "altura": 1440,
+     "escala": 111.073,
+     "centroX": -0.190765,
+     "centroY": -0.022327
+    },
+    {
+     "nome": "C0042_2.MXF",
+     "tamanho": 4475185239,
+     "assinatura": "452-613",
+     "caminho": "E:\\Projetos\\Edição (final)\\cliente #2/C0042_2.MXF",
+     "duracao": 486.698,
+     "largura": 1280,
+     "altura": 720,
+     "escala": 230.762,
+     "centroX": 0.024703,
+     "centroY": -0.033374
+    }
+   ],
+   "cortes": [
+    {
+     "seqInicio": 0,
+     "seqFim": 7.361,
+     "origemInicio": 133.447,
+     "camera": 0
+    },
+    {
+     "seqInicio": 7.361,
+     "seqFim": 17.361,
+     "origemInicio": 362.259,
+     "camera": 1
+    },
+    {
+     "seqInicio": 17.361,
+     "seqFim": 39.989,
+     "origemInicio": 150.035,
+     "camera": 0
+    },
+    {
+     "seqInicio": 39.989,
+     "seqFim": 52.174,
+     "origemInicio": 457.571,
+     "camera": 1
+    },
+    {
+     "seqInicio": 52.174,
+     "seqFim": 57.687,
+     "origemInicio": 149.192,
+     "camera": 0
+    },
+    {
+     "seqInicio": 57.687,
+     "seqFim": 64.121,
+     "origemInicio": 83.375,
+     "camera": 0
+    },
+    {
+     "seqInicio": 64.121,
+     "seqFim": 83.091,
+     "origemInicio": 266.791,
+     "camera": 1
+    },
+    {
+     "seqInicio": 83.091,
+     "seqFim": 92.038,
+     "origemInicio": 6.935,
+     "camera": 1
+    },
+    {
+     "seqInicio": 92.038,
+     "seqFim": 113.767,
+     "origemInicio": 302.204,
+     "camera": 1
+    },
+    {
+     "seqInicio": 113.767,
+     "seqFim": 115.331,
+     "origemInicio": 458.2,
+     "camera": 1
+    },
+    {
+     "seqInicio": 115.331,
+     "seqFim": 127.352,
+     "origemInicio": 36.459,
+     "camera": 1
+    },
+    {
+     "seqInicio": 127.352,
+     "seqFim": 140.08,
+     "origemInicio": 78.263,
+     "camera": 0
+    },
+    {
+     "seqInicio": 140.08,
+     "seqFim": 162.754,
+     "origemInicio": 5.751,
+     "camera": 0
+    },
+    {
+     "seqInicio": 162.754,
+     "seqFim": 173.863,
+     "origemInicio": 125.227,
+     "camera": 0
+    },
+    {
+     "seqInicio": 173.863,
+     "seqFim": 182.692,
+     "origemInicio": 133.123,
+     "camera": 0
+    },
+    {
+     "seqInicio": 182.692,
+     "seqFim": 193.164,
+     "origemInicio": 447.556,
+     "camera": 1
+    },
+    {
+     "seqInicio": 193.164,
+     "seqFim": 195.295,
+     "origemInicio": 241.292,
+     "camera": 0
+    },
+    {
+     "seqInicio": 195.295,
+     "seqFim": 206.256,
+     "origemInicio": 50.265,
+     "camera": 0
+    },
+    {
+     "seqInicio": 206.256,
+     "seqFim": 207.13,
+     "origemInicio": 62.943,
+     "camera": 1
+    },
+    {
+     "seqInicio": 207.13,
+     "seqFim": 227.131,
+     "origemInicio": 50.571,
+     "camera": 1
+    },
+    {
+     "seqInicio": 227.131,
+     "seqFim": 228.92,
+     "origemInicio": 215.184,
+     "camera": 0
+    },
+    {
+     "seqInicio": 228.92,
+     "seqFim": 229.29,
+     "origemInicio": 55.328,
+     "camera": 0
+    },
+    {
+     "seqInicio": 229.29,
+     "seqFim": 229.614,
+     "origemInicio": 131.759,
+     "camera": 0
+    },
+    {
+     "seqInicio": 229.614,
+     "seqFim": 241.765,
+     "origemInicio": 138.358,
+     "camera": 0
+    }
+   ],
+   "broll": [
+    {
+     "nome": "máquina 1.mov",
+     "tamanho": 679343202,
+     "caminho": "E:\\Projetos\\Edição (final)\\cliente #2/máquina 1.mov",
+     "largura": 640,
+     "altura": 480,
+     "inicio": 217.042,
+     "fim": 218.86,
+     "nota": "insert 0",
+     "duracao": 1.818,
+     "fps": 29.97
+    },
+    {
+     "nome": "B-roll 2.png",
+     "tamanho": 807518164,
+     "caminho": "E:\\Projetos\\Edição (final)\\cliente #2/B-roll 2.png",
+     "largura": 4096,
+     "altura": 2160,
+     "inicio": 36.265,
+     "fim": 37.731,
+     "nota": "insert 1"
+    },
+    {
+     "nome": "ação 3.MP4",
+     "tamanho": 708515644,
+     "caminho": "E:\\Projetos\\Edição (final)\\cliente #2/ação 3.MP4",
+     "largura": 1176,
+     "altura": 557,
+     "inicio": 158.38,
+     "fim": 161.623,
+     "nota": "insert 2",
+     "duracao": 7.528,
+     "fps": 29.97
+    },
+    {
+     "nome": "máquina 1.mov",
+     "tamanho": 679343202,
+     "caminho": "E:\\Projetos\\Edição (final)\\cliente #2/máquina 1.mov",
+     "largura": 640,
+     "altura": 480,
+     "inicio": 8.936,
+     "fim": 10.385,
+     "nota": "insert 0",
+     "duracao": 1.818,
+     "fps": 29.97
+    },
+    {
+     "nome": "máquina 5.MP4",
+     "tamanho": 365563328,
+     "caminho": "E:\\Projetos\\Edição (final)\\cliente #2/máquina 5.MP4",
+     "largura": 3840,
+     "altura": 2160,
+     "inicio": 135.78,
+     "fim": 139.633,
+     "nota": "insert 4",
+     "duracao": 16.621,
+     "fps": 29.97
+    }
+   ],
+   "brollDissolveQuadros": 12,
+   "somenteVideo": true,
+   "permitirOffline": true,
+   "semLumetri": true,
+   "motions": [
+    {
+     "nome": "motion_1 título.mov",
+     "tamanho": 171417911,
+     "caminho": "E:\\Projetos\\Edição (final)\\cliente #2/motions/motion_1 título.mov",
+     "largura": 1920,
+     "altura": 1080,
+     "inicio": 128.736,
+     "fim": 130.282,
+     "duracao": 1.546,
+     "fps": 29.97,
+     "nota": "motion 0",
+     "som": {
+      "nome": "clique.wav",
+      "caminho": "E:\\Projetos\\Edição (final)\\cliente #2/sons/clique.wav",
+      "tamanho": 8842039,
+      "duracao": 1.764
+     }
+    },
+    {
+     "nome": "motion_2 título.mov",
+     "tamanho": 172765393,
+     "caminho": "E:\\Projetos\\Edição (final)\\cliente #2/motions/motion_2 título.mov",
+     "largura": 1920,
+     "altura": 1080,
+     "inicio": 233.428,
+     "fim": 237.333,
+     "duracao": 3.905,
+     "fps": 29.97,
+     "nota": "motion 1",
+     "som": {
+      "nome": "som 1.wav",
+      "caminho": "E:\\Projetos\\Edição (final)\\cliente #2/sons/som 1.wav",
+      "tamanho": 3601744,
+      "duracao": 4.517
+     }
+    },
+    {
+     "nome": "motion_3 número.mov",
+     "tamanho": 806700058,
+     "caminho": "E:\\Projetos\\Edição (final)\\cliente #2/motions/motion_3 número.mov",
+     "largura": 1920,
+     "altura": 1080,
+     "inicio": 203.66,
+     "fim": 207.875,
+     "duracao": 4.215,
+     "fps": 29.97,
+     "nota": "motion 2"
+    }
+   ]
+  }
+ },
+ {
+  "nome": "caso_05",
+  "plano": {
+   "nome": "Vídeo 5",
+   "inicioConteudo": 1,
+   "camera": {
+    "nome": "GX01_1.MP4",
+    "tamanho": 5681253751,
+    "assinatura": "872-629",
+    "caminho": "F:/a/b/c/100% real/ç~ã!*/GX01_1.MP4",
+    "duracao": 1437.04,
+    "largura": 1280,
+    "altura": 720,
+    "escala": 237.937,
+    "centroX": 0.056834,
+    "centroY": -0.10979
+   },
+   "cameras": [
+    {
+     "nome": "GX01_1.MP4",
+     "tamanho": 5681253751,
+     "assinatura": "872-629",
+     "caminho": "F:/a/b/c/100% real/ç~ã!*/GX01_1.MP4",
+     "duracao": 1437.04,
+     "largura": 1280,
+     "altura": 720,
+     "escala": 237.937,
+     "centroX": 0.056834,
+     "centroY": -0.10979
+    }
+   ],
+   "cortes": [
+    {
+     "seqInicio": 0,
+     "seqFim": 8.209,
+     "origemInicio": 175.64,
+     "camera": 0
+    },
+    {
+     "seqInicio": 8.209,
+     "seqFim": 29.009,
+     "origemInicio": 994.796,
+     "camera": 0
+    },
+    {
+     "seqInicio": 29.009,
+     "seqFim": 43.974,
+     "origemInicio": 1122.035,
+     "camera": 0
+    },
+    {
+     "seqInicio": 43.974,
+     "seqFim": 54.057,
+     "origemInicio": 503.954,
+     "camera": 0
+    },
+    {
+     "seqInicio": 54.057,
+     "seqFim": 56.92,
+     "origemInicio": 694.62,
+     "camera": 0
+    },
+    {
+     "seqInicio": 56.92,
+     "seqFim": 58.862,
+     "origemInicio": 787.683,
+     "camera": 0
+    }
+   ],
+   "broll": [
+    {
+     "nome": "cena & corte 1.jpeg",
+     "tamanho": 393813660,
+     "caminho": "F:/a/b/c/100% real/ç~ã!*/cena & corte 1.jpeg",
+     "largura": 1280,
+     "altura": 720,
+     "inicio": 32.647,
+     "fim": 36.385,
+     "nota": "insert 0"
+    },
+    {
+     "nome": "vídeo 2.JPG",
+     "tamanho": 774678350,
+     "caminho": "F:/a/b/c/100% real/ç~ã!*/vídeo 2.JPG",
+     "largura": 2560,
+     "altura": 1440,
+     "inicio": 50.32,
+     "fim": 54.169,
+     "nota": "insert 1"
+    },
+    {
+     "nome": "cena & corte 1.jpeg",
+     "tamanho": 393813660,
+     "caminho": "F:/a/b/c/100% real/ç~ã!*/cena & corte 1.jpeg",
+     "largura": 1280,
+     "altura": 720,
+     "inicio": 46.878,
+     "fim": 50.081,
+     "nota": "insert 0"
+    },
+    {
+     "nome": "vídeo 2.JPG",
+     "tamanho": 774678350,
+     "caminho": "F:/a/b/c/100% real/ç~ã!*/vídeo 2.JPG",
+     "largura": 2560,
+     "altura": 1440,
+     "inicio": 6.655,
+     "fim": 7.721,
+     "nota": "insert 1"
+    },
+    {
+     "nome": "ferramenta 5.jpeg",
+     "tamanho": 256715636,
+     "caminho": "F:/a/b/c/100% real/ç~ã!*/ferramenta 5.jpeg",
+     "largura": 3840,
+     "altura": 2160,
+     "inicio": 52.025,
+     "fim": 55.92,
+     "nota": "insert 4"
+    },
+    {
+     "nome": "cena & corte 6.mov",
+     "tamanho": 644515533,
+     "caminho": "F:/a/b/c/100% real/ç~ã!*/cena & corte 6.mov",
+     "largura": 640,
+     "altura": 480,
+     "inicio": 46.695,
+     "fim": 50.029,
+     "nota": "insert 5",
+     "duracao": 34.95,
+     "fps": 29.97
+    }
+   ],
+   "brollDissolveQuadros": 12,
+   "somenteVideo": true,
+   "permitirOffline": true,
+   "motions": [
+    {
+     "nome": "motion_1 lista.mov",
+     "tamanho": 347840552,
+     "caminho": "F:/a/b/c/100% real/ç~ã!*/motions/motion_1 lista.mov",
+     "largura": 1920,
+     "altura": 1080,
+     "inicio": 22.609,
+     "fim": 25.123,
+     "duracao": 2.514,
+     "fps": 29.97,
+     "nota": "motion 0",
+     "som": {
+      "nome": "pop (1).wav",
+      "caminho": "F:/a/b/c/100% real/ç~ã!*/sons/pop (1).wav",
+      "tamanho": 9138408,
+      "duracao": 2.025
+     }
+    },
+    {
+     "nome": "motion_2 número.mov",
+     "tamanho": 214663761,
+     "caminho": "F:/a/b/c/100% real/ç~ã!*/motions/motion_2 número.mov",
+     "largura": 1920,
+     "altura": 1080,
+     "inicio": 5.29,
+     "fim": 10.445,
+     "duracao": 5.155,
+     "fps": 29.97,
+     "nota": "motion 1",
+     "som": {
+      "nome": "clique.wav",
+      "caminho": "F:/a/b/c/100% real/ç~ã!*/sons/clique.wav",
+      "tamanho": 3614361,
+      "duracao": 2.335
+     }
+    },
+    {
+     "nome": "motion_3 lista.mov",
+     "tamanho": 847088553,
+     "caminho": "F:/a/b/c/100% real/ç~ã!*/motions/motion_3 lista.mov",
+     "largura": 1920,
+     "altura": 1080,
+     "inicio": 49.393,
+     "fim": 53.711,
+     "duracao": 4.318,
+     "fps": 29.97,
+     "nota": "motion 2",
+     "som": {
+      "nome": "clique.wav",
+      "caminho": "F:/a/b/c/100% real/ç~ã!*/sons/clique.wav",
+      "tamanho": 3314596,
+      "duracao": 0.791
+     }
+    },
+    {
+     "nome": "motion_4 título.mov",
+     "tamanho": 93668755,
+     "caminho": "F:/a/b/c/100% real/ç~ã!*/motions/motion_4 título.mov",
+     "largura": 1920,
+     "altura": 1080,
+     "inicio": 50.213,
+     "fim": 53.648,
+     "duracao": 3.435,
+     "fps": 29.97,
+     "nota": "motion 3"
+    },
+    {
+     "nome": "motion_5 lista.mov",
+     "tamanho": 317842128,
+     "caminho": "F:/a/b/c/100% real/ç~ã!*/motions/motion_5 lista.mov",
+     "largura": 1920,
+     "altura": 1080,
+     "inicio": 23.366,
+     "fim": 26.717,
+     "duracao": 3.351,
+     "fps": 29.97,
+     "nota": "motion 4",
+     "som": {
+      "nome": "pop (1).wav",
+      "caminho": "F:/a/b/c/100% real/ç~ã!*/sons/pop (1).wav",
+      "tamanho": 9405893,
+      "duracao": 3.029
+     }
+    }
+   ]
+  }
+ },
+ {
+  "nome": "caso_06",
+  "plano": {
+   "nome": "Aula 6",
+   "inicioConteudo": 2.5,
+   "camera": {
+    "nome": "parte (1)_1.MP4",
+    "tamanho": 2606481069,
+    "assinatura": "420-729",
+    "caminho": "D:/Gravações/Ação & reação [v2]/parte (1)_1.MP4",
+    "duracao": 1236.883,
+    "largura": 1080,
+    "altura": 1920,
+    "escala": 270.013,
+    "centroX": 0.185705,
+    "centroY": 0.101195
+   },
+   "cameras": [
+    {
+     "nome": "parte (1)_1.MP4",
+     "tamanho": 2606481069,
+     "assinatura": "420-729",
+     "caminho": "D:/Gravações/Ação & reação [v2]/parte (1)_1.MP4",
+     "duracao": 1236.883,
+     "largura": 1080,
+     "altura": 1920,
+     "escala": 270.013,
+     "centroX": 0.185705,
+     "centroY": 0.101195
+    },
+    {
+     "nome": "Câmera A_2.mp4",
+     "tamanho": 8575381473,
+     "assinatura": "931-147",
+     "caminho": "D:/Gravações/Ação & reação [v2]/Câmera A_2.mp4",
+     "duracao": 732.43,
+     "largura": 1280,
+     "altura": 720,
+     "escala": 190.651,
+     "centroX": -0.01184,
+     "centroY": -0.189136
+    },
+    {
+     "nome": "parte (1)_3.mp4",
+     "tamanho": 7819918921,
+     "assinatura": "474-404",
+     "caminho": "D:/Gravações/Ação & reação [v2]/parte (1)_3.mp4",
+     "duracao": 329.426,
+     "largura": 2560,
+     "altura": 1440,
+     "escala": 99.873,
+     "centroX": 0.192934,
+     "centroY": -0.187486
+    }
+   ],
+   "cortes": [
+    {
+     "seqInicio": 0,
+     "seqFim": 12.975,
+     "origemInicio": 89.195,
+     "camera": 2
+    },
+    {
+     "seqInicio": 12.975,
+     "seqFim": 16.981,
+     "origemInicio": 562.37,
+     "camera": 0
+    },
+    {
+     "seqInicio": 16.981,
+     "seqFim": 29.653,
+     "origemInicio": 1214.335,
+     "camera": 0
+    },
+    {
+     "seqInicio": 29.653,
+     "seqFim": 42.849,
+     "origemInicio": 370.07,
+     "camera": 1
+    },
+    {
+     "seqInicio": 42.849,
+     "seqFim": 52.343,
+     "origemInicio": 1030.014,
+     "camera": 0
+    },
+    {
+     "seqInicio": 52.343,
+     "seqFim": 60.9,
+     "origemInicio": 367.566,
+     "camera": 1
+    },
+    {
+     "seqInicio": 60.9,
+     "seqFim": 82.112,
+     "origemInicio": 153.581,
+     "camera": 1
+    },
+    {
+     "seqInicio": 82.112,
+     "seqFim": 83.354,
+     "origemInicio": 1074.191,
+     "camera": 0
+    },
+    {
+     "seqInicio": 83.354,
+     "seqFim": 83.578,
+     "origemInicio": 830.984,
+     "camera": 0
+    },
+    {
+     "seqInicio": 83.578,
+     "seqFim": 105.714,
+     "origemInicio": 238.078,
+     "camera": 1
+    },
+    {
+     "seqInicio": 105.714,
+     "seqFim": 129.216,
+     "origemInicio": 184.174,
+     "camera": 2
+    },
+    {
+     "seqInicio": 129.216,
+     "seqFim": 133.977,
+     "origemInicio": 139.638,
+     "camera": 0
+    },
+    {
+     "seqInicio": 133.977,
+     "seqFim": 148.397,
+     "origemInicio": 658.584,
+     "camera": 0
+    },
+    {
+     "seqInicio": 148.397,
+     "seqFim": 160.26,
+     "origemInicio": 86.745,
+     "camera": 2
+    },
+    {
+     "seqInicio": 160.26,
+     "seqFim": 160.485,
+     "origemInicio": 275.37,
+     "camera": 0
+    },
+    {
+     "seqInicio": 160.485,
+     "seqFim": 161.004,
+     "origemInicio": 318.165,
+     "camera": 2
+    },
+    {
+     "seqInicio": 161.004,
+     "seqFim": 174.914,
+     "origemInicio": 450.487,
+     "camera": 1
+    },
+    {
+     "seqInicio": 174.914,
+     "seqFim": 178.346,
+     "origemInicio": 536.87,
+     "camera": 1
+    },
+    {
+     "seqInicio": 178.346,
+     "seqFim": 197.435,
+     "origemInicio": 20.393,
+     "camera": 2
+    },
+    {
+     "seqInicio": 197.435,
+     "seqFim": 217.27,
+     "origemInicio": 674.399,
+     "camera": 0
+    },
+    {
+     "seqInicio": 217.27,
+     "seqFim": 222.93,
+     "origemInicio": 308.473,
+     "camera": 1
+    },
+    {
+     "seqInicio": 222.93,
+     "seqFim": 247.382,
+     "origemInicio": 374.867,
+     "camera": 0
+    },
+    {
+     "seqInicio": 247.382,
+     "seqFim": 256.859,
+     "origemInicio": 286.677,
+     "camera": 2
+    },
+    {
+     "seqInicio": 256.859,
+     "seqFim": 273.364,
+     "origemInicio": 1104.922,
+     "camera": 0
+    },
+    {
+     "seqInicio": 273.364,
+     "seqFim": 273.565,
+     "origemInicio": 318.172,
+     "camera": 2
+    },
+    {
+     "seqInicio": 273.565,
+     "seqFim": 275.844,
+     "origemInicio": 100.615,
+     "camera": 0
+    },
+    {
+     "seqInicio": 275.844,
+     "seqFim": 281.282,
+     "origemInicio": 497.478,
+     "camera": 0
+    },
+    {
+     "seqInicio": 281.282,
+     "seqFim": 298.835,
+     "origemInicio": 134.71,
+     "camera": 2
+    },
+    {
+     "seqInicio": 298.835,
+     "seqFim": 304.256,
+     "origemInicio": 697.624,
+     "camera": 0
+    },
+    {
+     "seqInicio": 304.256,
+     "seqFim": 306.194,
+     "origemInicio": 271.378,
+     "camera": 2
+    },
+    {
+     "seqInicio": 306.194,
+     "seqFim": 307.263,
+     "origemInicio": 1185.658,
+     "camera": 0
+    }
+   ],
+   "broll": [
+    {
+     "nome": "peça 1.MP4",
+     "tamanho": 540445091,
+     "caminho": "D:/Gravações/Ação & reação [v2]/peça 1.MP4",
+     "largura": 1280,
+     "altura": 720,
+     "inicio": 260.678,
+     "fim": 263.804,
+     "nota": "insert 0",
+     "duracao": 28.827,
+     "fps": 29.97
+    },
+    {
+     "nome": "peça 1.MP4",
+     "tamanho": 540445091,
+     "caminho": "D:/Gravações/Ação & reação [v2]/peça 1.MP4",
+     "largura": 1280,
+     "altura": 720,
+     "inicio": 246.251,
+     "fim": 249.874,
+     "nota": "insert 0",
+     "duracao": 28.827,
+     "fps": 29.97
+    },
+    {
+     "nome": "eixo 3.MP4",
+     "tamanho": 70651547,
+     "caminho": "D:/Gravações/Ação & reação [v2]/eixo 3.MP4",
+     "largura": 3840,
+     "altura": 2160,
+     "inicio": 38.053,
+     "fim": 41.9,
+     "nota": "insert 2",
+     "duracao": 35.874,
+     "fps": 29.97
+    },
+    {
+     "nome": "vídeo 4.mp4",
+     "tamanho": 585225417,
+     "caminho": "D:/Gravações/Ação & reação [v2]/vídeo 4.mp4",
+     "largura": 1080,
+     "altura": 1920,
+     "inicio": 232.579,
+     "fim": 233.943,
+     "nota": "insert 3",
+     "duracao": 39.141,
+     "fps": 59.94
+    },
+    {
+     "nome": "teste [1] 5.MP4",
+     "tamanho": 895585280,
+     "caminho": "D:/Gravações/Ação & reação [v2]/teste [1] 5.MP4",
+     "largura": 4096,
+     "altura": 2160,
+     "inicio": 271.029,
+     "fim": 272.104,
+     "nota": "insert 4",
+     "duracao": 25.948,
+     "fps": 29.97
+    },
+    {
+     "nome": "ferramenta 6.MP4",
+     "tamanho": 129801707,
+     "caminho": "D:/Gravações/Ação & reação [v2]/ferramenta 6.MP4",
+     "largura": 4096,
+     "altura": 2160,
+     "inicio": 130.495,
+     "fim": 131.639,
+     "nota": "insert 5",
+     "duracao": 37.769,
+     "fps": 29.97
+    },
+    {
+     "nome": "vídeo 7.mp4",
+     "tamanho": 186722446,
+     "caminho": "D:/Gravações/Ação & reação [v2]/vídeo 7.mp4",
+     "largura": 1176,
+     "altura": 557,
+     "inicio": 60.712,
+     "fim": 64.291,
+     "nota": "insert 6",
+     "duracao": 19.08,
+     "fps": 29.97
+    },
+    {
+     "nome": "eixo 8.PNG",
+     "tamanho": 880518219,
+     "caminho": "D:/Gravações/Ação & reação [v2]/eixo 8.PNG",
+     "largura": 640,
+     "altura": 480,
+     "inicio": 37.154,
+     "fim": 41.025,
+     "nota": "insert 7"
+    },
+    {
+     "nome": "vídeo 9.mp4",
+     "tamanho": 167218739,
+     "caminho": "D:/Gravações/Ação & reação [v2]/vídeo 9.mp4",
+     "largura": 2560,
+     "altura": 1440,
+     "inicio": 70.203,
+     "fim": 74.17,
+     "nota": "insert 8",
+     "duracao": 44.353,
+     "fps": 29.97
+    },
+    {
+     "nome": "máquina 10.mp4",
+     "tamanho": 47360526,
+     "caminho": "D:/Gravações/Ação & reação [v2]/máquina 10.mp4",
+     "largura": 1280,
+     "altura": 720,
+     "inicio": 121.593,
+     "fim": 125.42,
+     "nota": "insert 9",
+     "duracao": 26.081,
+     "fps": 29.97
+    },
+    {
+     "nome": "ferramenta 11.mov",
+     "tamanho": 26476269,
+     "caminho": "D:/Gravações/Ação & reação [v2]/ferramenta 11.mov",
+     "largura": 1176,
+     "altura": 557,
+     "inicio": 165.35,
+     "fim": 166.481,
+     "nota": "insert 10",
+     "duracao": 1.879,
+     "fps": 29.97
+    },
+    {
+     "nome": "vídeo 12.jpg",
+     "tamanho": 744358651,
+     "caminho": "D:/Gravações/Ação & reação [v2]/vídeo 12.jpg",
+     "largura": 1280,
+     "altura": 720,
+     "inicio": 7.159,
+     "fim": 10.27,
+     "nota": "insert 11"
+    }
+   ],
+   "brollDissolveQuadros": 12,
+   "somenteVideo": true,
+   "permitirOffline": true,
+   "semLumetri": true
+  }
+ },
+ {
+  "nome": "caso_07",
+  "plano": {
+   "nome": "Aula 7",
+   "inicioConteudo": 0,
+   "camera": {
+    "nome": "Câmera A_1.mp4",
+    "tamanho": 7975983206,
+    "assinatura": "626-249",
+    "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/Câmera A_1.mp4",
+    "duracao": 93.996,
+    "largura": 2560,
+    "altura": 1440,
+    "escala": 117.103,
+    "centroX": -0.014937,
+    "centroY": 0
+   },
+   "cameras": [
+    {
+     "nome": "Câmera A_1.mp4",
+     "tamanho": 7975983206,
+     "assinatura": "626-249",
+     "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/Câmera A_1.mp4",
+     "duracao": 93.996,
+     "largura": 2560,
+     "altura": 1440,
+     "escala": 117.103,
+     "centroX": -0.014937,
+     "centroY": 0
+    },
+    {
+     "nome": "C0042_2.mp4",
+     "tamanho": 5530040605,
+     "assinatura": "34-776",
+     "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/C0042_2.mp4",
+     "duracao": 365.517,
+     "largura": 3840,
+     "altura": 2160,
+     "escala": 68.813,
+     "centroX": -0.097966,
+     "centroY": -0.111937
+    },
+    {
+     "nome": "C0042_3.MXF",
+     "tamanho": 3449483096,
+     "assinatura": "772-878",
+     "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/C0042_3.MXF",
+     "duracao": 787.607,
+     "largura": 1080,
+     "altura": 1920,
+     "escala": 188.176,
+     "centroX": -0.16081,
+     "centroY": -0.00093
+    }
+   ],
+   "cortes": [
+    {
+     "seqInicio": 0,
+     "seqFim": 10.626,
+     "origemInicio": 452.615,
+     "camera": 2
+    },
+    {
+     "seqInicio": 10.626,
+     "seqFim": 34.278,
+     "origemInicio": 21.162,
+     "camera": 0
+    },
+    {
+     "seqInicio": 34.278,
+     "seqFim": 53.415,
+     "origemInicio": 235.51,
+     "camera": 1
+    },
+    {
+     "seqInicio": 53.415,
+     "seqFim": 53.533,
+     "origemInicio": 545.344,
+     "camera": 2
+    },
+    {
+     "seqInicio": 53.533,
+     "seqFim": 63.139,
+     "origemInicio": 534.063,
+     "camera": 2
+    },
+    {
+     "seqInicio": 63.139,
+     "seqFim": 67.077,
+     "origemInicio": 593.629,
+     "camera": 2
+    }
+   ],
+   "broll": [
+    {
+     "nome": "vídeo 1.MP4",
+     "tamanho": 773740323,
+     "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/vídeo 1.MP4",
+     "largura": 1080,
+     "altura": 1920,
+     "inicio": 29.128,
+     "fim": 32.958,
+     "nota": "insert 0",
+     "duracao": 26.961,
+     "fps": 29.97
+    },
+    {
+     "nome": "teste [1] 2.mov",
+     "tamanho": 813222221,
+     "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/teste [1] 2.mov",
+     "largura": 1280,
+     "altura": 720,
+     "inicio": 7.928,
+     "fim": 11.188,
+     "nota": "insert 1",
+     "duracao": 5.611,
+     "fps": 23.976
+    },
+    {
+     "nome": "eixo 3.png",
+     "tamanho": 464592933,
+     "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/eixo 3.png",
+     "largura": 2560,
+     "altura": 1440,
+     "inicio": 47.873,
+     "fim": 48.328,
+     "nota": "insert 2"
+    },
+    {
+     "nome": "peça 4.mov",
+     "tamanho": 841994322,
+     "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/peça 4.mov",
+     "largura": 4096,
+     "altura": 2160,
+     "inicio": 63.834,
+     "fim": 64.642,
+     "nota": "insert 3",
+     "duracao": 1.737,
+     "fps": 29.97
+    },
+    {
+     "nome": "vídeo 5.png",
+     "tamanho": 573646342,
+     "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/vídeo 5.png",
+     "largura": 640,
+     "altura": 480,
+     "inicio": 4.363,
+     "fim": 7.85,
+     "nota": "insert 4"
+    },
+    {
+     "nome": "máquina 6.png",
+     "tamanho": 760995702,
+     "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/máquina 6.png",
+     "largura": 4096,
+     "altura": 2160,
+     "inicio": 27.998,
+     "fim": 31.756,
+     "nota": "insert 5"
+    }
+   ],
+   "brollDissolveQuadros": 12,
+   "somenteVideo": true,
+   "permitirOffline": true,
+   "motions": [
+    {
+     "nome": "motion_1 número.mov",
+     "tamanho": 167039894,
+     "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/motions/motion_1 número.mov",
+     "largura": 1920,
+     "altura": 1080,
+     "inicio": 48.443,
+     "fim": 53.569,
+     "duracao": 5.126,
+     "fps": 29.97,
+     "nota": "motion 0"
+    },
+    {
+     "nome": "motion_2 número.mov",
+     "tamanho": 66121079,
+     "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/motions/motion_2 número.mov",
+     "largura": 1920,
+     "altura": 1080,
+     "inicio": 7.021,
+     "fim": 12.77,
+     "duracao": 5.749,
+     "fps": 29.97,
+     "nota": "motion 1"
+    },
+    {
+     "nome": "motion_3 título.mov",
+     "tamanho": 778863654,
+     "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/motions/motion_3 título.mov",
+     "largura": 1920,
+     "altura": 1080,
+     "inicio": 48.399,
+     "fim": 51.635,
+     "duracao": 3.236,
+     "fps": 29.97,
+     "nota": "motion 2",
+     "som": {
+      "nome": "pop (1).wav",
+      "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/sons/pop (1).wav",
+      "tamanho": 383382,
+      "duracao": 3.035
+     }
+    },
+    {
+     "nome": "motion_4 número.mov",
+     "tamanho": 502328215,
+     "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/motions/motion_4 número.mov",
+     "largura": 1920,
+     "altura": 1080,
+     "inicio": 57.05,
+     "fim": 60.406,
+     "duracao": 3.356,
+     "fps": 29.97,
+     "nota": "motion 3"
+    },
+    {
+     "nome": "motion_5 título.mov",
+     "tamanho": 726130654,
+     "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/motions/motion_5 título.mov",
+     "largura": 1920,
+     "altura": 1080,
+     "inicio": 40.675,
+     "fim": 44.965,
+     "duracao": 4.29,
+     "fps": 29.97,
+     "nota": "motion 4",
+     "som": {
+      "nome": "pop (1).wav",
+      "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/sons/pop (1).wav",
+      "tamanho": 7650770,
+      "duracao": 2.576
+     }
+    },
+    {
+     "nome": "motion_6 número.mov",
+     "tamanho": 200650541,
+     "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/motions/motion_6 número.mov",
+     "largura": 1920,
+     "altura": 1080,
+     "inicio": 10.57,
+     "fim": 14.699,
+     "duracao": 4.129,
+     "fps": 29.97,
+     "nota": "motion 5"
+    }
+   ]
+  }
+ },
+ {
+  "nome": "caso_08",
+  "plano": {
+   "nome": "Projeto & teste <1> 8",
+   "inicioConteudo": 0,
+   "camera": {
+    "nome": "Câmera A_1.mp4",
+    "tamanho": 7582912221,
+    "assinatura": "83-112",
+    "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/Câmera A_1.mp4",
+    "duracao": 710.895,
+    "largura": 2560,
+    "altura": 1440,
+    "escala": 78.225,
+    "centroX": -0.154324,
+    "centroY": -0.164237
+   },
+   "cameras": [
+    {
+     "nome": "Câmera A_1.mp4",
+     "tamanho": 7582912221,
+     "assinatura": "83-112",
+     "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/Câmera A_1.mp4",
+     "duracao": 710.895,
+     "largura": 2560,
+     "altura": 1440,
+     "escala": 78.225,
+     "centroX": -0.154324,
+     "centroY": -0.164237
+    }
+   ],
+   "cortes": [
+    {
+     "seqInicio": 0,
+     "seqFim": 1.853,
+     "origemInicio": 290.432,
+     "camera": 0
+    },
+    {
+     "seqInicio": 1.853,
+     "seqFim": 15.587,
+     "origemInicio": 440.456,
+     "camera": 0
+    },
+    {
+     "seqInicio": 15.587,
+     "seqFim": 27.271,
+     "origemInicio": 25.582,
+     "camera": 0
+    },
+    {
+     "seqInicio": 27.271,
+     "seqFim": 29.221,
+     "origemInicio": 164.197,
+     "camera": 0
+    },
+    {
+     "seqInicio": 29.221,
+     "seqFim": 49.827,
+     "origemInicio": 631.626,
+     "camera": 0
+    },
+    {
+     "seqInicio": 49.827,
+     "seqFim": 49.892,
+     "origemInicio": 27.717,
+     "camera": 0
+    },
+    {
+     "seqInicio": 49.892,
+     "seqFim": 70.283,
+     "origemInicio": 9.047,
+     "camera": 0
+    },
+    {
+     "seqInicio": 70.283,
+     "seqFim": 84.555,
+     "origemInicio": 529.171,
+     "camera": 0
+    },
+    {
+     "seqInicio": 84.555,
+     "seqFim": 86.854,
+     "origemInicio": 632.071,
+     "camera": 0
+    },
+    {
+     "seqInicio": 86.854,
+     "seqFim": 94.491,
+     "origemInicio": 44.629,
+     "camera": 0
+    },
+    {
+     "seqInicio": 94.491,
+     "seqFim": 109.393,
+     "origemInicio": 278.072,
+     "camera": 0
+    },
+    {
+     "seqInicio": 109.393,
+     "seqFim": 116.057,
+     "origemInicio": 356.624,
+     "camera": 0
+    }
+   ],
+   "broll": [
+    {
+     "nome": "teste [1] 1.jpg",
+     "tamanho": 287716773,
+     "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/teste [1] 1.jpg",
+     "largura": 640,
+     "altura": 480,
+     "inicio": 32.866,
+     "fim": 36.451,
+     "nota": "insert 0"
+    },
+    {
+     "nome": "máquina 2.mov",
+     "tamanho": 583562873,
+     "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/máquina 2.mov",
+     "largura": 1080,
+     "altura": 1920,
+     "inicio": 32.423,
+     "fim": 36.376,
+     "nota": "insert 1",
+     "duracao": 20.839,
+     "fps": 29.97
+    },
+    {
+     "nome": "máquina 3.mov",
+     "tamanho": 603790717,
+     "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/máquina 3.mov",
+     "largura": 2560,
+     "altura": 1440,
+     "inicio": 75.318,
+     "fim": 79.144,
+     "nota": "insert 2",
+     "duracao": 17.691,
+     "fps": 29.97
+    },
+    {
+     "nome": "máquina 2.mov",
+     "tamanho": 583562873,
+     "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/máquina 2.mov",
+     "largura": 1080,
+     "altura": 1920,
+     "inicio": 101.458,
+     "fim": 105.026,
+     "nota": "insert 1",
+     "duracao": 20.839,
+     "fps": 29.97
+    },
+    {
+     "nome": "máquina 3.mov",
+     "tamanho": 603790717,
+     "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/máquina 3.mov",
+     "largura": 2560,
+     "altura": 1440,
+     "inicio": 94.062,
+     "fim": 97.449,
+     "nota": "insert 2",
+     "duracao": 17.691,
+     "fps": 29.97
+    },
+    {
+     "nome": "cena & corte 6.mov",
+     "tamanho": 974267781,
+     "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/cena & corte 6.mov",
+     "largura": 1280,
+     "altura": 720,
+     "inicio": 15.088,
+     "fim": 18.192,
+     "nota": "insert 5",
+     "duracao": 46.931,
+     "fps": 29.97
+    },
+    {
+     "nome": "ação 7.mp4",
+     "tamanho": 263471834,
+     "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/ação 7.mp4",
+     "largura": 640,
+     "altura": 480,
+     "inicio": 64.922,
+     "fim": 66.178,
+     "nota": "insert 6",
+     "duracao": 1.117,
+     "fps": 29.97
+    },
+    {
+     "nome": "ação 8.mov",
+     "tamanho": 837003734,
+     "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/ação 8.mov",
+     "largura": 2560,
+     "altura": 1440,
+     "inicio": 84.526,
+     "fim": 88.211,
+     "nota": "insert 7",
+     "duracao": 43.848,
+     "fps": 29.97
+    }
+   ],
+   "brollDissolveQuadros": 12,
+   "somenteVideo": true,
+   "permitirOffline": true,
+   "semLumetri": true
+  }
+ },
+ {
+  "nome": "caso_09",
+  "plano": {
+   "nome": "Aula 9",
+   "inicioConteudo": 0,
+   "camera": {
+    "nome": "GX01_1.mov",
+    "tamanho": 1952448596,
+    "assinatura": "186-359",
+    "caminho": "E:\\Projetos\\Edição (final)\\cliente #2/GX01_1.mov",
+    "duracao": 587.349,
+    "largura": 1920,
+    "altura": 1080,
+    "escala": 113.092,
+    "centroX": 0.156091,
+    "centroY": 0.192386
+   },
+   "cameras": [
+    {
+     "nome": "GX01_1.mov",
+     "tamanho": 1952448596,
+     "assinatura": "186-359",
+     "caminho": "E:\\Projetos\\Edição (final)\\cliente #2/GX01_1.mov",
+     "duracao": 587.349,
+     "largura": 1920,
+     "altura": 1080,
+     "escala": 113.092,
+     "centroX": 0.156091,
+     "centroY": 0.192386
+    },
+    {
+     "nome": "C0042_2.MXF",
+     "tamanho": 1226921645,
+     "assinatura": "965-865",
+     "caminho": "E:\\Projetos\\Edição (final)\\cliente #2/C0042_2.MXF",
+     "duracao": 542.722,
+     "largura": 1920,
+     "altura": 1080,
+     "escala": 124.953,
+     "centroX": -0.087722,
+     "centroY": -0.179589
+    },
+    {
+     "nome": "parte (1)_3.mov",
+     "tamanho": 1871066178,
+     "assinatura": "588-458",
+     "caminho": "E:\\Projetos\\Edição (final)\\cliente #2/parte (1)_3.mov",
+     "duracao": 974.801,
+     "largura": 2560,
+     "altura": 1440,
+     "escala": 93.463,
+     "centroX": -0.162477,
+     "centroY": 0.098905
+    }
+   ],
+   "cortes": [
+    {
+     "seqInicio": 0,
+     "seqFim": 20.663,
+     "origemInicio": 427.534,
+     "camera": 0
+    },
+    {
+     "seqInicio": 20.663,
+     "seqFim": 23.277,
+     "origemInicio": 617.22,
+     "camera": 2
+    },
+    {
+     "seqInicio": 23.277,
+     "seqFim": 42.812,
+     "origemInicio": 85.367,
+     "camera": 1
+    },
+    {
+     "seqInicio": 42.812,
+     "seqFim": 49.476,
+     "origemInicio": 491.405,
+     "camera": 1
+    },
+    {
+     "seqInicio": 49.476,
+     "seqFim": 51.333,
+     "origemInicio": 821.506,
+     "camera": 2
+    },
+    {
+     "seqInicio": 51.333,
+     "seqFim": 66.238,
+     "origemInicio": 467.137,
+     "camera": 0
+    },
+    {
+     "seqInicio": 66.238,
+     "seqFim": 86.233,
+     "origemInicio": 460.549,
+     "camera": 1
+    },
+    {
+     "seqInicio": 86.233,
+     "seqFim": 93.129,
+     "origemInicio": 741.857,
+     "camera": 2
+    },
+    {
+     "seqInicio": 93.129,
+     "seqFim": 114.418,
+     "origemInicio": 70.466,
+     "camera": 0
+    }
+   ],
+   "broll": [
+    {
+     "nome": "peça 1.MP4",
+     "tamanho": 296430542,
+     "caminho": "E:\\Projetos\\Edição (final)\\cliente #2/peça 1.MP4",
+     "largura": 1080,
+     "altura": 1920,
+     "inicio": 0.782,
+     "fim": 1.862,
+     "nota": "insert 0",
+     "duracao": 1.08,
+     "fps": 29.97
+    },
+    {
+     "nome": "B-roll 2.mp4",
+     "tamanho": 682924382,
+     "caminho": "E:\\Projetos\\Edição (final)\\cliente #2/B-roll 2.mp4",
+     "largura": 1080,
+     "altura": 1920,
+     "inicio": 111.183,
+     "fim": 115.177,
+     "nota": "insert 1",
+     "duracao": 58.713,
+     "fps": 29.97
+    },
+    {
+     "nome": "B-roll 3.MP4",
+     "tamanho": 678654936,
+     "caminho": "E:\\Projetos\\Edição (final)\\cliente #2/B-roll 3.MP4",
+     "largura": 3840,
+     "altura": 2160,
+     "inicio": 52.097,
+     "fim": 55.485,
+     "nota": "insert 2",
+     "duracao": 53.459,
+     "fps": 29.97
+    },
+    {
+     "nome": "máquina 4.mp4",
+     "tamanho": 16054385,
+     "caminho": "E:\\Projetos\\Edição (final)\\cliente #2/máquina 4.mp4",
+     "largura": 1080,
+     "altura": 1920,
+     "inicio": 48.225,
+     "fim": 51.956,
+     "nota": "insert 3",
+     "duracao": 22.174,
+     "fps": 29.97
+    },
+    {
+     "nome": "cena & corte 5.mp4",
+     "tamanho": 351934499,
+     "caminho": "E:\\Projetos\\Edição (final)\\cliente #2/cena & corte 5.mp4",
+     "largura": 640,
+     "altura": 480,
+     "inicio": 84.533,
+     "fim": 85.072,
+     "nota": "insert 4",
+     "duracao": 1.948,
+     "fps": 29.97
+    },
+    {
+     "nome": "ferramenta 6.JPG",
+     "tamanho": 592264116,
+     "caminho": "E:\\Projetos\\Edição (final)\\cliente #2/ferramenta 6.JPG",
+     "largura": 1080,
+     "altura": 1920,
+     "inicio": 102.118,
+     "fim": 105.671,
+     "nota": "insert 5"
+    }
+   ],
+   "brollDissolveQuadros": 0,
+   "somenteVideo": true,
+   "permitirOffline": true,
+   "motions": [
+    {
+     "nome": "motion_1 lista.mov",
+     "tamanho": 466832052,
+     "caminho": "E:\\Projetos\\Edição (final)\\cliente #2/motions/motion_1 lista.mov",
+     "largura": 1920,
+     "altura": 1080,
+     "inicio": 47.342,
+     "fim": 53.077,
+     "duracao": 5.735,
+     "fps": 29.97,
+     "nota": "motion 0",
+     "som": {
+      "nome": "clique.wav",
+      "caminho": "E:\\Projetos\\Edição (final)\\cliente #2/sons/clique.wav",
+      "tamanho": 7812105,
+      "duracao": 0.01
+     }
+    },
+    {
+     "nome": "motion_2 número.mov",
+     "tamanho": 93370202,
+     "caminho": "E:\\Projetos\\Edição (final)\\cliente #2/motions/motion_2 número.mov",
+     "largura": 1920,
+     "altura": 1080,
+     "inicio": 16.029,
+     "fim": 21.853,
+     "duracao": 5.824,
+     "fps": 29.97,
+     "nota": "motion 1"
+    },
+    {
+     "nome": "motion_3 lista.mov",
+     "tamanho": 442181927,
+     "caminho": "E:\\Projetos\\Edição (final)\\cliente #2/motions/motion_3 lista.mov",
+     "largura": 1920,
+     "altura": 1080,
+     "inicio": 32.385,
+     "fim": 37.619,
+     "duracao": 5.234,
+     "fps": 29.97,
+     "nota": "motion 2",
+     "som": {
+      "nome": "som 2.wav",
+      "caminho": "E:\\Projetos\\Edição (final)\\cliente #2/sons/som 2.wav",
+      "tamanho": 8247963,
+      "duracao": 4.245
+     }
+    },
+    {
+     "nome": "motion_4 número.mov",
+     "tamanho": 805762362,
+     "caminho": "E:\\Projetos\\Edição (final)\\cliente #2/motions/motion_4 número.mov",
+     "largura": 1920,
+     "altura": 1080,
+     "inicio": 40.402,
+     "fim": 44.575,
+     "duracao": 4.173,
+     "fps": 29.97,
+     "nota": "motion 3",
+     "som": {
+      "nome": "pop (1).wav",
+      "caminho": "E:\\Projetos\\Edição (final)\\cliente #2/sons/pop (1).wav",
+      "tamanho": 9863623,
+      "duracao": 2.977
+     }
+    },
+    {
+     "nome": "motion_5 título.mov",
+     "tamanho": 294367475,
+     "caminho": "E:\\Projetos\\Edição (final)\\cliente #2/motions/motion_5 título.mov",
+     "largura": 1920,
+     "altura": 1080,
+     "inicio": 46.061,
+     "fim": 47.84,
+     "duracao": 1.779,
+     "fps": 29.97,
+     "nota": "motion 4"
+    },
+    {
+     "nome": "motion_6 lista.mov",
+     "tamanho": 88228384,
+     "caminho": "E:\\Projetos\\Edição (final)\\cliente #2/motions/motion_6 lista.mov",
+     "largura": 1920,
+     "altura": 1080,
+     "inicio": 109.316,
+     "fim": 110.708,
+     "duracao": 1.392,
+     "fps": 29.97,
+     "nota": "motion 5"
+    },
+    {
+     "nome": "motion_7 lista.mov",
+     "tamanho": 114957185,
+     "caminho": "E:\\Projetos\\Edição (final)\\cliente #2/motions/motion_7 lista.mov",
+     "largura": 1920,
+     "altura": 1080,
+     "inicio": 103.32,
+     "fim": 108.809,
+     "duracao": 5.489,
+     "fps": 29.97,
+     "nota": "motion 6"
+    }
+   ]
+  }
+ },
+ {
+  "nome": "caso_10",
+  "plano": {
+   "nome": "Projeto & teste <1> 10",
+   "inicioConteudo": 0,
+   "camera": {
+    "nome": "parte (1)_1.mp4",
+    "tamanho": 314804708,
+    "assinatura": "154-660",
+    "caminho": "C:/Users/fulano/Vídeos/Aula 3/parte (1)_1.mp4",
+    "duracao": 659.955,
+    "largura": 3840,
+    "altura": 2160,
+    "escala": 58.564,
+    "centroX": -0.141507,
+    "centroY": 0
+   },
+   "cameras": [
+    {
+     "nome": "parte (1)_1.mp4",
+     "tamanho": 314804708,
+     "assinatura": "154-660",
+     "caminho": "C:/Users/fulano/Vídeos/Aula 3/parte (1)_1.mp4",
+     "duracao": 659.955,
+     "largura": 3840,
+     "altura": 2160,
+     "escala": 58.564,
+     "centroX": -0.141507,
+     "centroY": 0
+    },
+    {
+     "nome": "Câmera A_2.mp4",
+     "tamanho": 1408661035,
+     "assinatura": "772-79",
+     "caminho": "C:/Users/fulano/Vídeos/Aula 3/Câmera A_2.mp4",
+     "duracao": 1306.128,
+     "largura": 2560,
+     "altura": 1440,
+     "escala": 112.369,
+     "centroX": -0.142442,
+     "centroY": -0.077358
+    }
+   ],
+   "cortes": [
+    {
+     "seqInicio": 0,
+     "seqFim": 7.544,
+     "origemInicio": 597.629,
+     "camera": 0
+    },
+    {
+     "seqInicio": 7.544,
+     "seqFim": 7.916,
+     "origemInicio": 1057.111,
+     "camera": 1
+    },
+    {
+     "seqInicio": 7.916,
+     "seqFim": 13.678,
+     "origemInicio": 582.008,
+     "camera": 0
+    },
+    {
+     "seqInicio": 13.678,
+     "seqFim": 33.885,
+     "origemInicio": 1219.458,
+     "camera": 1
+    },
+    {
+     "seqInicio": 33.885,
+     "seqFim": 52.857,
+     "origemInicio": 300.237,
+     "camera": 1
+    },
+    {
+     "seqInicio": 52.857,
+     "seqFim": 61.19,
+     "origemInicio": 194.191,
+     "camera": 1
+    },
+    {
+     "seqInicio": 61.19,
+     "seqFim": 61.337,
+     "origemInicio": 110.549,
+     "camera": 1
+    },
+    {
+     "seqInicio": 61.337,
+     "seqFim": 63.017,
+     "origemInicio": 255.188,
+     "camera": 1
+    },
+    {
+     "seqInicio": 63.017,
+     "seqFim": 78.464,
+     "origemInicio": 764.765,
+     "camera": 1
+    },
+    {
+     "seqInicio": 78.464,
+     "seqFim": 93.399,
+     "origemInicio": 264.656,
+     "camera": 1
+    },
+    {
+     "seqInicio": 93.399,
+     "seqFim": 93.526,
+     "origemInicio": 224.212,
+     "camera": 0
+    },
+    {
+     "seqInicio": 93.526,
+     "seqFim": 109.549,
+     "origemInicio": 929.704,
+     "camera": 1
+    },
+    {
+     "seqInicio": 109.549,
+     "seqFim": 109.865,
+     "origemInicio": 633.718,
+     "camera": 1
+    },
+    {
+     "seqInicio": 109.865,
+     "seqFim": 130.98,
+     "origemInicio": 337.632,
+     "camera": 0
+    },
+    {
+     "seqInicio": 130.98,
+     "seqFim": 151.985,
+     "origemInicio": 600.526,
+     "camera": 0
+    },
+    {
+     "seqInicio": 151.985,
+     "seqFim": 162.443,
+     "origemInicio": 341.979,
+     "camera": 1
+    },
+    {
+     "seqInicio": 162.443,
+     "seqFim": 162.825,
+     "origemInicio": 1097.199,
+     "camera": 1
+    },
+    {
+     "seqInicio": 162.825,
+     "seqFim": 186.49,
+     "origemInicio": 431.452,
+     "camera": 0
+    },
+    {
+     "seqInicio": 186.49,
+     "seqFim": 208.874,
+     "origemInicio": 54.216,
+     "camera": 0
+    },
+    {
+     "seqInicio": 208.874,
+     "seqFim": 222.344,
+     "origemInicio": 158.034,
+     "camera": 1
+    },
+    {
+     "seqInicio": 222.344,
+     "seqFim": 227.581,
+     "origemInicio": 74.938,
+     "camera": 0
+    },
+    {
+     "seqInicio": 227.581,
+     "seqFim": 237.577,
+     "origemInicio": 213.46,
+     "camera": 0
+    },
+    {
+     "seqInicio": 237.577,
+     "seqFim": 261.833,
+     "origemInicio": 1227.947,
+     "camera": 1
+    },
+    {
+     "seqInicio": 261.833,
+     "seqFim": 275.472,
+     "origemInicio": 97.754,
+     "camera": 1
+    },
+    {
+     "seqInicio": 275.472,
+     "seqFim": 298.033,
+     "origemInicio": 1044.17,
+     "camera": 1
+    },
+    {
+     "seqInicio": 298.033,
+     "seqFim": 306.358,
+     "origemInicio": 704.862,
+     "camera": 1
+    },
+    {
+     "seqInicio": 306.358,
+     "seqFim": 308.476,
+     "origemInicio": 632.176,
+     "camera": 1
+    },
+    {
+     "seqInicio": 308.476,
+     "seqFim": 314.021,
+     "origemInicio": 487.952,
+     "camera": 1
+    },
+    {
+     "seqInicio": 314.021,
+     "seqFim": 328.53,
+     "origemInicio": 541.111,
+     "camera": 0
+    },
+    {
+     "seqInicio": 328.53,
+     "seqFim": 330.723,
+     "origemInicio": 997.911,
+     "camera": 1
+    },
+    {
+     "seqInicio": 330.723,
+     "seqFim": 331.053,
+     "origemInicio": 497.476,
+     "camera": 0
+    },
+    {
+     "seqInicio": 331.053,
+     "seqFim": 337.566,
+     "origemInicio": 1212.459,
+     "camera": 1
+    },
+    {
+     "seqInicio": 337.566,
+     "seqFim": 343.622,
+     "origemInicio": 195.521,
+     "camera": 0
+    },
+    {
+     "seqInicio": 343.622,
+     "seqFim": 344.058,
+     "origemInicio": 1265.797,
+     "camera": 1
+    }
+   ],
+   "broll": [
+    {
+     "nome": "teste [1] 1.JPG",
+     "tamanho": 244816756,
+     "caminho": "C:/Users/fulano/Vídeos/Aula 3/teste [1] 1.JPG",
+     "largura": 3840,
+     "altura": 2160,
+     "inicio": 154.107,
+     "fim": 154.574,
+     "nota": "insert 0"
+    },
+    {
+     "nome": "cena & corte 2.JPG",
+     "tamanho": 60985437,
+     "caminho": "C:/Users/fulano/Vídeos/Aula 3/cena & corte 2.JPG",
+     "largura": 1176,
+     "altura": 557,
+     "inicio": 49.962,
+     "fim": 51.656,
+     "nota": "insert 1"
+    }
+   ],
+   "brollDissolveQuadros": 12,
+   "somenteVideo": true,
+   "permitirOffline": true,
+   "semLumetri": true,
+   "motions": [
+    {
+     "nome": "motion_1 título.mov",
+     "tamanho": 401847652,
+     "caminho": "C:/Users/fulano/Vídeos/Aula 3/motions/motion_1 título.mov",
+     "largura": 1920,
+     "altura": 1080,
+     "inicio": 120.075,
+     "fim": 125.736,
+     "duracao": 5.661,
+     "fps": 29.97,
+     "nota": "motion 0",
+     "som": {
+      "nome": "whoosh.wav",
+      "caminho": "C:/Users/fulano/Vídeos/Aula 3/sons/whoosh.wav",
+      "tamanho": 8300351,
+      "duracao": 1.2
+     }
+    },
+    {
+     "nome": "motion_2 título.mov",
+     "tamanho": 734793097,
+     "caminho": "C:/Users/fulano/Vídeos/Aula 3/motions/motion_2 título.mov",
+     "largura": 1920,
+     "altura": 1080,
+     "inicio": 196.452,
+     "fim": 200.868,
+     "duracao": 4.416,
+     "fps": 29.97,
+     "nota": "motion 1"
+    },
+    {
+     "nome": "motion_3 título.mov",
+     "tamanho": 224815169,
+     "caminho": "C:/Users/fulano/Vídeos/Aula 3/motions/motion_3 título.mov",
+     "largura": 1920,
+     "altura": 1080,
+     "inicio": 271.863,
+     "fim": 275.422,
+     "duracao": 3.559,
+     "fps": 29.97,
+     "nota": "motion 2",
+     "som": {
+      "nome": "som 2.wav",
+      "caminho": "C:/Users/fulano/Vídeos/Aula 3/sons/som 2.wav",
+      "tamanho": 6881004,
+      "duracao": 1.429
+     }
+    }
+   ]
+  }
+ },
+ {
+  "nome": "caso_11",
+  "plano": {
+   "nome": "Aula 11",
+   "inicioConteudo": 1,
+   "camera": {
+    "nome": "Câmera A_1.mov",
+    "tamanho": 4398623867,
+    "assinatura": "421-124",
+    "caminho": "D:/Gravações/Ação & reação [v2]/Câmera A_1.mov",
+    "duracao": 1129.544,
+    "largura": 3840,
+    "altura": 2160,
+    "escala": 62.794,
+    "centroX": 0.064034,
+    "centroY": 0
+   },
+   "cameras": [
+    {
+     "nome": "Câmera A_1.mov",
+     "tamanho": 4398623867,
+     "assinatura": "421-124",
+     "caminho": "D:/Gravações/Ação & reação [v2]/Câmera A_1.mov",
+     "duracao": 1129.544,
+     "largura": 3840,
+     "altura": 2160,
+     "escala": 62.794,
+     "centroX": 0.064034,
+     "centroY": 0
+    },
+    {
+     "nome": "GX01_2.mp4",
+     "tamanho": 8190283634,
+     "assinatura": "657-435",
+     "caminho": "D:/Gravações/Ação & reação [v2]/GX01_2.mp4",
+     "duracao": 98.305,
+     "largura": 1080,
+     "altura": 1920,
+     "escala": 263.831,
+     "centroX": -0.026364,
+     "centroY": 0.157917
+    }
+   ],
+   "cortes": [
+    {
+     "seqInicio": 0,
+     "seqFim": 18.525,
+     "origemInicio": 76.159,
+     "camera": 0
+    },
+    {
+     "seqInicio": 18.525,
+     "seqFim": 42.403,
+     "origemInicio": 7.916,
+     "camera": 1
+    },
+    {
+     "seqInicio": 42.403,
+     "seqFim": 47.165,
+     "origemInicio": 31.331,
+     "camera": 1
+    },
+    {
+     "seqInicio": 47.165,
+     "seqFim": 50.831,
+     "origemInicio": 40.202,
+     "camera": 1
+    },
+    {
+     "seqInicio": 50.831,
+     "seqFim": 59.447,
+     "origemInicio": 81.087,
+     "camera": 1
+    },
+    {
+     "seqInicio": 59.447,
+     "seqFim": 59.642,
+     "origemInicio": 594.016,
+     "camera": 0
+    },
+    {
+     "seqInicio": 59.642,
+     "seqFim": 62.461,
+     "origemInicio": 158.226,
+     "camera": 0
+    },
+    {
+     "seqInicio": 62.461,
+     "seqFim": 77.516,
+     "origemInicio": 956.078,
+     "camera": 0
+    },
+    {
+     "seqInicio": 77.516,
+     "seqFim": 79.4,
+     "origemInicio": 981.56,
+     "camera": 0
+    },
+    {
+     "seqInicio": 79.4,
+     "seqFim": 92.107,
+     "origemInicio": 929.805,
+     "camera": 0
+    }
+   ],
+   "broll": [
+    {
+     "nome": "B-roll 1.MP4",
+     "tamanho": 707655602,
+     "caminho": "D:/Gravações/Ação & reação [v2]/B-roll 1.MP4",
+     "largura": 4096,
+     "altura": 2160,
+     "inicio": 66.412,
+     "fim": 69.533,
+     "nota": "insert 0",
+     "duracao": 43.954,
+     "fps": 29.97
+    },
+    {
+     "nome": "B-roll 2.mov",
+     "tamanho": 979902964,
+     "caminho": "D:/Gravações/Ação & reação [v2]/B-roll 2.mov",
+     "largura": 1176,
+     "altura": 557,
+     "inicio": 18.927,
+     "fim": 22.872,
+     "nota": "insert 1",
+     "duracao": 7.719,
+     "fps": 29.97
+    },
+    {
+     "nome": "teste [1] 3.mov",
+     "tamanho": 84404872,
+     "caminho": "D:/Gravações/Ação & reação [v2]/teste [1] 3.mov",
+     "largura": 1176,
+     "altura": 557,
+     "inicio": 23.773,
+     "fim": 27.047,
+     "nota": "insert 2",
+     "duracao": 52.777,
+     "fps": 29.97
+    },
+    {
+     "nome": "cena & corte 4.mov",
+     "tamanho": 55821185,
+     "caminho": "D:/Gravações/Ação & reação [v2]/cena & corte 4.mov",
+     "largura": 1920,
+     "altura": 1080,
+     "inicio": 28.355,
+     "fim": 32.331,
+     "nota": "insert 3",
+     "duracao": 17.096,
+     "fps": 29.97
+    }
+   ],
+   "brollDissolveQuadros": 12,
+   "somenteVideo": true,
+   "permitirOffline": true
+  }
+ },
+ {
+  "nome": "caso_12",
+  "plano": {
+   "nome": "Projeto & teste <1> 12",
+   "inicioConteudo": 0,
+   "camera": {
+    "nome": "Câmera A_1.MXF",
+    "tamanho": 7773014550,
+    "assinatura": "837-255",
+    "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/Câmera A_1.MXF",
+    "duracao": 1299.982,
+    "largura": 3840,
+    "altura": 2160,
+    "escala": 70.56,
+    "centroX": 0.072426,
+    "centroY": 0.025815
+   },
+   "cameras": [
+    {
+     "nome": "Câmera A_1.MXF",
+     "tamanho": 7773014550,
+     "assinatura": "837-255",
+     "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/Câmera A_1.MXF",
+     "duracao": 1299.982,
+     "largura": 3840,
+     "altura": 2160,
+     "escala": 70.56,
+     "centroX": 0.072426,
+     "centroY": 0.025815
+    },
+    {
+     "nome": "parte (1)_2.MP4",
+     "tamanho": 4875064560,
+     "assinatura": "423-433",
+     "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/parte (1)_2.MP4",
+     "duracao": 848.585,
+     "largura": 1080,
+     "altura": 1920,
+     "escala": 284.333,
+     "centroX": -0.118544,
+     "centroY": 0
+    },
+    {
+     "nome": "GX01_3.mp4",
+     "tamanho": 6915175466,
+     "assinatura": "373-942",
+     "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/GX01_3.mp4",
+     "duracao": 1004.566,
+     "largura": 1920,
+     "altura": 1080,
+     "escala": 107.797,
+     "centroX": -0.082936,
+     "centroY": 0
+    }
+   ],
+   "cortes": [
+    {
+     "seqInicio": 0,
+     "seqFim": 24.733,
+     "origemInicio": 751.221,
+     "camera": 0
+    },
+    {
+     "seqInicio": 24.733,
+     "seqFim": 31.769,
+     "origemInicio": 324.852,
+     "camera": 1
+    }
+   ],
+   "broll": [
+    {
+     "nome": "eixo 1.mov",
+     "tamanho": 635814899,
+     "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/eixo 1.mov",
+     "largura": 2560,
+     "altura": 1440,
+     "inicio": 23.27,
+     "fim": 26.217,
+     "nota": "insert 0",
+     "duracao": 2.947,
+     "fps": 59.94
+    },
+    {
+     "nome": "ferramenta 2.jpg",
+     "tamanho": 954536068,
+     "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/ferramenta 2.jpg",
+     "largura": 4096,
+     "altura": 2160,
+     "inicio": 19.714,
+     "fim": 21.582,
+     "nota": "insert 1"
+    },
+    {
+     "nome": "eixo 1.mov",
+     "tamanho": 635814899,
+     "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/eixo 1.mov",
+     "largura": 2560,
+     "altura": 1440,
+     "inicio": 18.308,
+     "fim": 21.255,
+     "nota": "insert 0",
+     "duracao": 2.947,
+     "fps": 59.94
+    }
+   ],
+   "brollDissolveQuadros": 0,
+   "somenteVideo": true,
+   "permitirOffline": true,
+   "motions": [
+    {
+     "nome": "motion_1 lista.mov",
+     "tamanho": 971405651,
+     "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/motions/motion_1 lista.mov",
+     "largura": 1920,
+     "altura": 1080,
+     "inicio": 27.78,
+     "fim": 30.088,
+     "duracao": 2.308,
+     "fps": 29.97,
+     "nota": "motion 0",
+     "som": {
+      "nome": "whoosh.wav",
+      "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/sons/whoosh.wav",
+      "tamanho": 7370405,
+      "duracao": 2.164
+     }
+    },
+    {
+     "nome": "motion_2 número.mov",
+     "tamanho": 776171795,
+     "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/motions/motion_2 número.mov",
+     "largura": 1920,
+     "altura": 1080,
+     "inicio": 14.564,
+     "fim": 18.159,
+     "duracao": 3.595,
+     "fps": 29.97,
+     "nota": "motion 1"
+    },
+    {
+     "nome": "motion_3 lista.mov",
+     "tamanho": 364604028,
+     "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/motions/motion_3 lista.mov",
+     "largura": 1920,
+     "altura": 1080,
+     "inicio": 28.395,
+     "fim": 31.51,
+     "duracao": 3.115,
+     "fps": 29.97,
+     "nota": "motion 2",
+     "som": {
+      "nome": "whoosh.wav",
+      "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/sons/whoosh.wav",
+      "tamanho": 959870,
+      "duracao": 1.24
+     }
+    },
+    {
+     "nome": "motion_4 número.mov",
+     "tamanho": 649777726,
+     "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/motions/motion_4 número.mov",
+     "largura": 1920,
+     "altura": 1080,
+     "inicio": 30.28,
+     "fim": 35.846,
+     "duracao": 5.566,
+     "fps": 29.97,
+     "nota": "motion 3"
+    }
+   ]
+  }
+ },
+ {
+  "nome": "caso_13",
+  "plano": {
+   "nome": "Vídeo 13",
+   "inicioConteudo": 0,
+   "camera": {
+    "nome": "C0042_1.mp4",
+    "tamanho": 2688507888,
+    "assinatura": "919-631",
+    "caminho": "D:/Gravações/Ação & reação [v2]/C0042_1.mp4",
+    "duracao": 575.232,
+    "largura": 1080,
+    "altura": 1920,
+    "escala": 276.595,
+    "centroX": 0.002023,
+    "centroY": 0
+   },
+   "cameras": [
+    {
+     "nome": "C0042_1.mp4",
+     "tamanho": 2688507888,
+     "assinatura": "919-631",
+     "caminho": "D:/Gravações/Ação & reação [v2]/C0042_1.mp4",
+     "duracao": 575.232,
+     "largura": 1080,
+     "altura": 1920,
+     "escala": 276.595,
+     "centroX": 0.002023,
+     "centroY": 0
+    }
+   ],
+   "cortes": [
+    {
+     "seqInicio": 0,
+     "seqFim": 0.157,
+     "origemInicio": 28.858,
+     "camera": 0
+    },
+    {
+     "seqInicio": 0.157,
+     "seqFim": 3.131,
+     "origemInicio": 486.073,
+     "camera": 0
+    },
+    {
+     "seqInicio": 3.131,
+     "seqFim": 21.252,
+     "origemInicio": 151.197,
+     "camera": 0
+    },
+    {
+     "seqInicio": 21.252,
+     "seqFim": 25.951,
+     "origemInicio": 165.855,
+     "camera": 0
+    }
+   ],
+   "broll": [
+    {
+     "nome": "eixo 1.jpg",
+     "tamanho": 856046857,
+     "caminho": "D:/Gravações/Ação & reação [v2]/eixo 1.jpg",
+     "largura": 1080,
+     "altura": 1920,
+     "inicio": 11.45,
+     "fim": 14.75,
+     "nota": "insert 0"
+    },
+    {
+     "nome": "peça 2.JPG",
+     "tamanho": 910169136,
+     "caminho": "D:/Gravações/Ação & reação [v2]/peça 2.JPG",
+     "largura": 1280,
+     "altura": 720,
+     "inicio": 18.282,
+     "fim": 18.622,
+     "nota": "insert 1"
+    },
+    {
+     "nome": "vídeo 3.MP4",
+     "tamanho": 352766463,
+     "caminho": "D:/Gravações/Ação & reação [v2]/vídeo 3.MP4",
+     "largura": 1080,
+     "altura": 1920,
+     "inicio": 8.987,
+     "fim": 12.264,
+     "nota": "insert 2",
+     "duracao": 26.412,
+     "fps": 29.97
+    },
+    {
+     "nome": "peça 2.JPG",
+     "tamanho": 910169136,
+     "caminho": "D:/Gravações/Ação & reação [v2]/peça 2.JPG",
+     "largura": 1280,
+     "altura": 720,
+     "inicio": 21.802,
+     "fim": 22.988,
+     "nota": "insert 1"
+    },
+    {
+     "nome": "B-roll 5.jpg",
+     "tamanho": 677926948,
+     "caminho": "D:/Gravações/Ação & reação [v2]/B-roll 5.jpg",
+     "largura": 1176,
+     "altura": 557,
+     "inicio": 7.464,
+     "fim": 11.133,
+     "nota": "insert 4"
+    },
+    {
+     "nome": "ação 6.mp4",
+     "tamanho": 788799926,
+     "caminho": "D:/Gravações/Ação & reação [v2]/ação 6.mp4",
+     "largura": 1280,
+     "altura": 720,
+     "inicio": 24.673,
+     "fim": 27.479,
+     "nota": "insert 5",
+     "duracao": 2.806,
+     "fps": 29.97
+    },
+    {
+     "nome": "vídeo 7.MP4",
+     "tamanho": 213657264,
+     "caminho": "D:/Gravações/Ação & reação [v2]/vídeo 7.MP4",
+     "largura": 2560,
+     "altura": 1440,
+     "inicio": 18.34,
+     "fim": 19.391,
+     "nota": "insert 6",
+     "duracao": 1.533,
+     "fps": 29.97
+    },
+    {
+     "nome": "eixo 8.png",
+     "tamanho": 570263282,
+     "caminho": "D:/Gravações/Ação & reação [v2]/eixo 8.png",
+     "largura": 2560,
+     "altura": 1440,
+     "inicio": 5.944,
+     "fim": 7.438,
+     "nota": "insert 7"
+    },
+    {
+     "nome": "ferramenta 9.mp4",
+     "tamanho": 931797962,
+     "caminho": "D:/Gravações/Ação & reação [v2]/ferramenta 9.mp4",
+     "largura": 2560,
+     "altura": 1440,
+     "inicio": 17.269,
+     "fim": 18.828,
+     "nota": "insert 8",
+     "duracao": 19.476,
+     "fps": 29.97
+    },
+    {
+     "nome": "cena & corte 10.mp4",
+     "tamanho": 106359837,
+     "caminho": "D:/Gravações/Ação & reação [v2]/cena & corte 10.mp4",
+     "largura": 1280,
+     "altura": 720,
+     "inicio": 10.908,
+     "fim": 11.539,
+     "nota": "insert 9",
+     "duracao": 17.464,
+     "fps": 29.97
+    },
+    {
+     "nome": "eixo 11.jpg",
+     "tamanho": 319390879,
+     "caminho": "D:/Gravações/Ação & reação [v2]/eixo 11.jpg",
+     "largura": 1176,
+     "altura": 557,
+     "inicio": 17.519,
+     "fim": 20.769,
+     "nota": "insert 10"
+    }
+   ],
+   "brollDissolveQuadros": 0,
+   "somenteVideo": true,
+   "permitirOffline": true,
+   "motions": [
+    {
+     "nome": "motion_1 número.mov",
+     "tamanho": 152625554,
+     "caminho": "D:/Gravações/Ação & reação [v2]/motions/motion_1 número.mov",
+     "largura": 1920,
+     "altura": 1080,
+     "inicio": 20.809,
+     "fim": 24.103,
+     "duracao": 3.294,
+     "fps": 29.97,
+     "nota": "motion 0"
+    },
+    {
+     "nome": "motion_2 lista.mov",
+     "tamanho": 521743513,
+     "caminho": "D:/Gravações/Ação & reação [v2]/motions/motion_2 lista.mov",
+     "largura": 1920,
+     "altura": 1080,
+     "inicio": 15.906,
+     "fim": 21.17,
+     "duracao": 5.264,
+     "fps": 29.97,
+     "nota": "motion 1"
+    },
+    {
+     "nome": "motion_3 número.mov",
+     "tamanho": 43770664,
+     "caminho": "D:/Gravações/Ação & reação [v2]/motions/motion_3 número.mov",
+     "largura": 1920,
+     "altura": 1080,
+     "inicio": 4.577,
+     "fim": 10.528,
+     "duracao": 5.951,
+     "fps": 29.97,
+     "nota": "motion 2",
+     "som": {
+      "nome": "som 2.wav",
+      "caminho": "D:/Gravações/Ação & reação [v2]/sons/som 2.wav",
+      "tamanho": 3010826,
+      "duracao": 3.443
+     }
+    },
+    {
+     "nome": "motion_4 número.mov",
+     "tamanho": 9201626,
+     "caminho": "D:/Gravações/Ação & reação [v2]/motions/motion_4 número.mov",
+     "largura": 1920,
+     "altura": 1080,
+     "inicio": 13.402,
+     "fim": 16.114,
+     "duracao": 2.712,
+     "fps": 29.97,
+     "nota": "motion 3",
+     "som": {
+      "nome": "whoosh.wav",
+      "caminho": "D:/Gravações/Ação & reação [v2]/sons/whoosh.wav",
+      "tamanho": 4145637,
+      "duracao": 1.442
+     }
+    },
+    {
+     "nome": "motion_5 número.mov",
+     "tamanho": 572305887,
+     "caminho": "D:/Gravações/Ação & reação [v2]/motions/motion_5 número.mov",
+     "largura": 1920,
+     "altura": 1080,
+     "inicio": 3.966,
+     "fim": 9.117,
+     "duracao": 5.151,
+     "fps": 29.97,
+     "nota": "motion 4",
+     "som": {
+      "nome": "pop (1).wav",
+      "caminho": "D:/Gravações/Ação & reação [v2]/sons/pop (1).wav",
+      "tamanho": 7903547,
+      "duracao": 1.77
+     }
+    },
+    {
+     "nome": "motion_6 título.mov",
+     "tamanho": 196472751,
+     "caminho": "D:/Gravações/Ação & reação [v2]/motions/motion_6 título.mov",
+     "largura": 1920,
+     "altura": 1080,
+     "inicio": 7.074,
+     "fim": 11.754,
+     "duracao": 4.68,
+     "fps": 29.97,
+     "nota": "motion 5",
+     "som": {
+      "nome": "clique.wav",
+      "caminho": "D:/Gravações/Ação & reação [v2]/sons/clique.wav",
+      "tamanho": 698285,
+      "duracao": 1.211
+     }
+    }
+   ]
+  }
+ },
+ {
+  "nome": "caso_14",
+  "plano": {
+   "nome": "Aula 14",
+   "inicioConteudo": 0,
+   "camera": {
+    "nome": "C0042_1.mov",
+    "tamanho": 5985586208,
+    "assinatura": "608-250",
+    "caminho": "D:/Gravações/Ação & reação [v2]/C0042_1.mov",
+    "duracao": 753.307,
+    "largura": 3840,
+    "altura": 2160,
+    "escala": 65.464,
+    "centroX": -0.061857,
+    "centroY": 0.050808
+   },
+   "cameras": [
+    {
+     "nome": "C0042_1.mov",
+     "tamanho": 5985586208,
+     "assinatura": "608-250",
+     "caminho": "D:/Gravações/Ação & reação [v2]/C0042_1.mov",
+     "duracao": 753.307,
+     "largura": 3840,
+     "altura": 2160,
+     "escala": 65.464,
+     "centroX": -0.061857,
+     "centroY": 0.050808
+    },
+    {
+     "nome": "C0042_2.MXF",
+     "tamanho": 150330719,
+     "assinatura": "199-453",
+     "caminho": "D:/Gravações/Ação & reação [v2]/C0042_2.MXF",
+     "duracao": 538.885,
+     "largura": 1280,
+     "altura": 720,
+     "escala": 213.684,
+     "centroX": 0.193852,
+     "centroY": 0.047253
+    }
+   ],
+   "cortes": [
+    {
+     "seqInicio": 0,
+     "seqFim": 17.373,
+     "origemInicio": 399.435,
+     "camera": 1
+    },
+    {
+     "seqInicio": 17.373,
+     "seqFim": 38.255,
+     "origemInicio": 128.023,
+     "camera": 1
+    },
+    {
+     "seqInicio": 38.255,
+     "seqFim": 46.498,
+     "origemInicio": 411.914,
+     "camera": 1
+    },
+    {
+     "seqInicio": 46.498,
+     "seqFim": 48.098,
+     "origemInicio": 625.9,
+     "camera": 0
+    },
+    {
+     "seqInicio": 48.098,
+     "seqFim": 51.369,
+     "origemInicio": 165.271,
+     "camera": 1
+    },
+    {
+     "seqInicio": 51.369,
+     "seqFim": 72.11,
+     "origemInicio": 39.758,
+     "camera": 0
+    },
+    {
+     "seqInicio": 72.11,
+     "seqFim": 86.739,
+     "origemInicio": 680.447,
+     "camera": 0
+    },
+    {
+     "seqInicio": 86.739,
+     "seqFim": 103.748,
+     "origemInicio": 167.638,
+     "camera": 1
+    },
+    {
+     "seqInicio": 103.748,
+     "seqFim": 126.936,
+     "origemInicio": 102.211,
+     "camera": 1
+    },
+    {
+     "seqInicio": 126.936,
+     "seqFim": 128.736,
+     "origemInicio": 464.871,
+     "camera": 1
+    },
+    {
+     "seqInicio": 128.736,
+     "seqFim": 129.732,
+     "origemInicio": 45.405,
+     "camera": 0
+    },
+    {
+     "seqInicio": 129.732,
+     "seqFim": 141.935,
+     "origemInicio": 734.545,
+     "camera": 0
+    },
+    {
+     "seqInicio": 141.935,
+     "seqFim": 159.733,
+     "origemInicio": 209.921,
+     "camera": 0
+    },
+    {
+     "seqInicio": 159.733,
+     "seqFim": 167.031,
+     "origemInicio": 69.805,
+     "camera": 0
+    },
+    {
+     "seqInicio": 167.031,
+     "seqFim": 169.188,
+     "origemInicio": 750.999,
+     "camera": 0
+    },
+    {
+     "seqInicio": 169.188,
+     "seqFim": 176.513,
+     "origemInicio": 308.295,
+     "camera": 1
+    },
+    {
+     "seqInicio": 176.513,
+     "seqFim": 179.02,
+     "origemInicio": 72.87,
+     "camera": 0
+    },
+    {
+     "seqInicio": 179.02,
+     "seqFim": 179.305,
+     "origemInicio": 69.702,
+     "camera": 0
+    }
+   ],
+   "broll": [
+    {
+     "nome": "máquina 1.jpeg",
+     "tamanho": 433062230,
+     "caminho": "D:/Gravações/Ação & reação [v2]/máquina 1.jpeg",
+     "largura": 1920,
+     "altura": 1080,
+     "inicio": 53.931,
+     "fim": 57.73,
+     "nota": "insert 0"
+    },
+    {
+     "nome": "máquina 2.MP4",
+     "tamanho": 467888274,
+     "caminho": "D:/Gravações/Ação & reação [v2]/máquina 2.MP4",
+     "largura": 640,
+     "altura": 480,
+     "inicio": 103.048,
+     "fim": 106.51,
+     "nota": "insert 1",
+     "duracao": 41.019,
+     "fps": 23.976
+    },
+    {
+     "nome": "ferramenta 3.mov",
+     "tamanho": 362895317,
+     "caminho": "D:/Gravações/Ação & reação [v2]/ferramenta 3.mov",
+     "largura": 1280,
+     "altura": 720,
+     "inicio": 148.859,
+     "fim": 150.345,
+     "nota": "insert 2",
+     "duracao": 48.316,
+     "fps": 29.97
+    },
+    {
+     "nome": "máquina 2.MP4",
+     "tamanho": 467888274,
+     "caminho": "D:/Gravações/Ação & reação [v2]/máquina 2.MP4",
+     "largura": 640,
+     "altura": 480,
+     "inicio": 13.524,
+     "fim": 16.8,
+     "nota": "insert 1",
+     "duracao": 41.019,
+     "fps": 23.976
+    },
+    {
+     "nome": "ação 5.MP4",
+     "tamanho": 283780774,
+     "caminho": "D:/Gravações/Ação & reação [v2]/ação 5.MP4",
+     "largura": 1280,
+     "altura": 720,
+     "inicio": 111.451,
+     "fim": 112.841,
+     "nota": "insert 4",
+     "duracao": 26.49,
+     "fps": 29.97
+    },
+    {
+     "nome": "B-roll 6.MP4",
+     "tamanho": 846803283,
+     "caminho": "D:/Gravações/Ação & reação [v2]/B-roll 6.MP4",
+     "largura": 2560,
+     "altura": 1440,
+     "inicio": 14.304,
+     "fim": 15.535,
+     "nota": "insert 5",
+     "duracao": 49.53,
+     "fps": 29.97
+    }
+   ],
+   "brollDissolveQuadros": 6,
+   "somenteVideo": true,
+   "permitirOffline": true,
+   "motions": [
+    {
+     "nome": "motion_1 lista.mov",
+     "tamanho": 950767145,
+     "caminho": "D:/Gravações/Ação & reação [v2]/motions/motion_1 lista.mov",
+     "largura": 1920,
+     "altura": 1080,
+     "inicio": 117.446,
+     "fim": 119.143,
+     "duracao": 1.697,
+     "fps": 29.97,
+     "nota": "motion 0"
+    },
+    {
+     "nome": "motion_2 número.mov",
+     "tamanho": 853495020,
+     "caminho": "D:/Gravações/Ação & reação [v2]/motions/motion_2 número.mov",
+     "largura": 1920,
+     "altura": 1080,
+     "inicio": 100.119,
+     "fim": 102.503,
+     "duracao": 2.384,
+     "fps": 29.97,
+     "nota": "motion 1"
+    },
+    {
+     "nome": "motion_3 título.mov",
+     "tamanho": 592359347,
+     "caminho": "D:/Gravações/Ação & reação [v2]/motions/motion_3 título.mov",
+     "largura": 1920,
+     "altura": 1080,
+     "inicio": 37.635,
+     "fim": 42.257,
+     "duracao": 4.622,
+     "fps": 29.97,
+     "nota": "motion 2"
+    }
+   ]
+  }
+ },
+ {
+  "nome": "caso_15",
+  "plano": {
+   "nome": "Aula 15",
+   "inicioConteudo": 1,
+   "camera": {
+    "nome": "GX01_1.MP4",
+    "tamanho": 2741670423,
+    "assinatura": "395-491",
+    "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/GX01_1.MP4",
+    "duracao": 190.946,
+    "largura": 1080,
+    "altura": 1920,
+    "escala": 189.641,
+    "centroX": -0.101018,
+    "centroY": 0.088333
+   },
+   "cameras": [
+    {
+     "nome": "GX01_1.MP4",
+     "tamanho": 2741670423,
+     "assinatura": "395-491",
+     "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/GX01_1.MP4",
+     "duracao": 190.946,
+     "largura": 1080,
+     "altura": 1920,
+     "escala": 189.641,
+     "centroX": -0.101018,
+     "centroY": 0.088333
+    }
+   ],
+   "cortes": [
+    {
+     "seqInicio": 0,
+     "seqFim": 16.246,
+     "origemInicio": 99.284,
+     "camera": 0
+    },
+    {
+     "seqInicio": 16.246,
+     "seqFim": 39.7,
+     "origemInicio": 90.507,
+     "camera": 0
+    },
+    {
+     "seqInicio": 39.7,
+     "seqFim": 64.673,
+     "origemInicio": 122.972,
+     "camera": 0
+    },
+    {
+     "seqInicio": 64.673,
+     "seqFim": 84.481,
+     "origemInicio": 159.531,
+     "camera": 0
+    },
+    {
+     "seqInicio": 84.481,
+     "seqFim": 95.32,
+     "origemInicio": 122.645,
+     "camera": 0
+    },
+    {
+     "seqInicio": 95.32,
+     "seqFim": 97.583,
+     "origemInicio": 147.427,
+     "camera": 0
+    },
+    {
+     "seqInicio": 97.583,
+     "seqFim": 102.604,
+     "origemInicio": 149.896,
+     "camera": 0
+    },
+    {
+     "seqInicio": 102.604,
+     "seqFim": 113.612,
+     "origemInicio": 10.099,
+     "camera": 0
+    },
+    {
+     "seqInicio": 113.612,
+     "seqFim": 128.212,
+     "origemInicio": 106.816,
+     "camera": 0
+    },
+    {
+     "seqInicio": 128.212,
+     "seqFim": 149.5,
+     "origemInicio": 94.271,
+     "camera": 0
+    },
+    {
+     "seqInicio": 149.5,
+     "seqFim": 149.58,
+     "origemInicio": 19.333,
+     "camera": 0
+    },
+    {
+     "seqInicio": 149.58,
+     "seqFim": 166.191,
+     "origemInicio": 62.767,
+     "camera": 0
+    },
+    {
+     "seqInicio": 166.191,
+     "seqFim": 179.855,
+     "origemInicio": 134.115,
+     "camera": 0
+    },
+    {
+     "seqInicio": 179.855,
+     "seqFim": 195.645,
+     "origemInicio": 170.373,
+     "camera": 0
+    },
+    {
+     "seqInicio": 195.645,
+     "seqFim": 218.531,
+     "origemInicio": 142.031,
+     "camera": 0
+    },
+    {
+     "seqInicio": 218.531,
+     "seqFim": 218.977,
+     "origemInicio": 181.011,
+     "camera": 0
+    },
+    {
+     "seqInicio": 218.977,
+     "seqFim": 232.804,
+     "origemInicio": 136.924,
+     "camera": 0
+    },
+    {
+     "seqInicio": 232.804,
+     "seqFim": 233.042,
+     "origemInicio": 127.012,
+     "camera": 0
+    },
+    {
+     "seqInicio": 233.042,
+     "seqFim": 244.219,
+     "origemInicio": 102.85,
+     "camera": 0
+    },
+    {
+     "seqInicio": 244.219,
+     "seqFim": 258.828,
+     "origemInicio": 170.845,
+     "camera": 0
+    },
+    {
+     "seqInicio": 258.828,
+     "seqFim": 282.5,
+     "origemInicio": 49.09,
+     "camera": 0
+    },
+    {
+     "seqInicio": 282.5,
+     "seqFim": 297.799,
+     "origemInicio": 164.982,
+     "camera": 0
+    },
+    {
+     "seqInicio": 297.799,
+     "seqFim": 298.261,
+     "origemInicio": 34.245,
+     "camera": 0
+    },
+    {
+     "seqInicio": 298.261,
+     "seqFim": 310.871,
+     "origemInicio": 28.393,
+     "camera": 0
+    },
+    {
+     "seqInicio": 310.871,
+     "seqFim": 323.075,
+     "origemInicio": 123.79,
+     "camera": 0
+    },
+    {
+     "seqInicio": 323.075,
+     "seqFim": 323.512,
+     "origemInicio": 107.736,
+     "camera": 0
+    },
+    {
+     "seqInicio": 323.512,
+     "seqFim": 327.734,
+     "origemInicio": 106.138,
+     "camera": 0
+    },
+    {
+     "seqInicio": 327.734,
+     "seqFim": 347.682,
+     "origemInicio": 16.031,
+     "camera": 0
+    },
+    {
+     "seqInicio": 347.682,
+     "seqFim": 362.103,
+     "origemInicio": 115.77,
+     "camera": 0
+    },
+    {
+     "seqInicio": 362.103,
+     "seqFim": 363.75,
+     "origemInicio": 45.442,
+     "camera": 0
+    }
+   ],
+   "broll": [
+    {
+     "nome": "eixo 1.mov",
+     "tamanho": 892399401,
+     "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/eixo 1.mov",
+     "largura": 1176,
+     "altura": 557,
+     "inicio": 149.162,
+     "fim": 153.111,
+     "nota": "insert 0",
+     "duracao": 32.704,
+     "fps": 29.97
+    },
+    {
+     "nome": "cena & corte 2.MP4",
+     "tamanho": 956201365,
+     "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/cena & corte 2.MP4",
+     "largura": 1080,
+     "altura": 1920,
+     "inicio": 342.722,
+     "fim": 345.717,
+     "nota": "insert 1",
+     "duracao": 2.995,
+     "fps": 29.97
+    },
+    {
+     "nome": "ação 3.mp4",
+     "tamanho": 516150147,
+     "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/ação 3.mp4",
+     "largura": 2560,
+     "altura": 1440,
+     "inicio": 22.883,
+     "fim": 26.78,
+     "nota": "insert 2",
+     "duracao": 41.538,
+     "fps": 29.97
+    },
+    {
+     "nome": "ação 3.mp4",
+     "tamanho": 516150147,
+     "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/ação 3.mp4",
+     "largura": 2560,
+     "altura": 1440,
+     "inicio": 220.592,
+     "fim": 224.441,
+     "nota": "insert 2",
+     "duracao": 41.538,
+     "fps": 29.97
+    },
+    {
+     "nome": "ação 3.mp4",
+     "tamanho": 516150147,
+     "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/ação 3.mp4",
+     "largura": 2560,
+     "altura": 1440,
+     "inicio": 37.625,
+     "fim": 40.996,
+     "nota": "insert 2",
+     "duracao": 41.538,
+     "fps": 29.97
+    },
+    {
+     "nome": "máquina 6.mov",
+     "tamanho": 475093353,
+     "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/máquina 6.mov",
+     "largura": 1280,
+     "altura": 720,
+     "inicio": 298.108,
+     "fim": 301.309,
+     "nota": "insert 5",
+     "duracao": 36.806,
+     "fps": 59.94
+    },
+    {
+     "nome": "ação 3.mp4",
+     "tamanho": 516150147,
+     "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/ação 3.mp4",
+     "largura": 2560,
+     "altura": 1440,
+     "inicio": 321.86,
+     "fim": 325.723,
+     "nota": "insert 2",
+     "duracao": 41.538,
+     "fps": 29.97
+    },
+    {
+     "nome": "ferramenta 8.mov",
+     "tamanho": 356844322,
+     "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/ferramenta 8.mov",
+     "largura": 1080,
+     "altura": 1920,
+     "inicio": 242.345,
+     "fim": 242.663,
+     "nota": "insert 7",
+     "duracao": 11.362,
+     "fps": 29.97
+    },
+    {
+     "nome": "ação 9.mp4",
+     "tamanho": 840805721,
+     "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/ação 9.mp4",
+     "largura": 2560,
+     "altura": 1440,
+     "inicio": 198.887,
+     "fim": 201.512,
+     "nota": "insert 8",
+     "duracao": 2.625,
+     "fps": 29.97
+    },
+    {
+     "nome": "ferramenta 10.PNG",
+     "tamanho": 587433246,
+     "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/ferramenta 10.PNG",
+     "largura": 2560,
+     "altura": 1440,
+     "inicio": 75.801,
+     "fim": 79.488,
+     "nota": "insert 9"
+    },
+    {
+     "nome": "ferramenta 11.MP4",
+     "tamanho": 316520708,
+     "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/ferramenta 11.MP4",
+     "largura": 4096,
+     "altura": 2160,
+     "inicio": 215.504,
+     "fim": 219.022,
+     "nota": "insert 10",
+     "duracao": 30.87,
+     "fps": 29.97
+    }
+   ],
+   "brollDissolveQuadros": 12,
+   "somenteVideo": true,
+   "permitirOffline": true,
+   "motions": [
+    {
+     "nome": "motion_1 título.mov",
+     "tamanho": 659766226,
+     "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/motions/motion_1 título.mov",
+     "largura": 1920,
+     "altura": 1080,
+     "inicio": 306.495,
+     "fim": 311.513,
+     "duracao": 5.018,
+     "fps": 29.97,
+     "nota": "motion 0"
+    },
+    {
+     "nome": "motion_2 número.mov",
+     "tamanho": 588652371,
+     "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/motions/motion_2 número.mov",
+     "largura": 1920,
+     "altura": 1080,
+     "inicio": 193.565,
+     "fim": 195.487,
+     "duracao": 1.922,
+     "fps": 29.97,
+     "nota": "motion 1"
+    },
+    {
+     "nome": "motion_3 lista.mov",
+     "tamanho": 806676252,
+     "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/motions/motion_3 lista.mov",
+     "largura": 1920,
+     "altura": 1080,
+     "inicio": 174.197,
+     "fim": 179.932,
+     "duracao": 5.735,
+     "fps": 29.97,
+     "nota": "motion 2"
+    },
+    {
+     "nome": "motion_4 lista.mov",
+     "tamanho": 950742900,
+     "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/motions/motion_4 lista.mov",
+     "largura": 1920,
+     "altura": 1080,
+     "inicio": 103.793,
+     "fim": 105.703,
+     "duracao": 1.91,
+     "fps": 29.97,
+     "nota": "motion 3",
+     "som": {
+      "nome": "clique.wav",
+      "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/sons/clique.wav",
+      "tamanho": 3732264,
+      "duracao": 4.116
+     }
+    },
+    {
+     "nome": "motion_5 número.mov",
+     "tamanho": 149035513,
+     "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/motions/motion_5 número.mov",
+     "largura": 1920,
+     "altura": 1080,
+     "inicio": 128.716,
+     "fim": 130.116,
+     "duracao": 1.4,
+     "fps": 29.97,
+     "nota": "motion 4"
+    },
+    {
+     "nome": "motion_6 título.mov",
+     "tamanho": 43018720,
+     "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/motions/motion_6 título.mov",
+     "largura": 1920,
+     "altura": 1080,
+     "inicio": 170.766,
+     "fim": 174.682,
+     "duracao": 3.916,
+     "fps": 29.97,
+     "nota": "motion 5",
+     "som": {
+      "nome": "whoosh.wav",
+      "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/sons/whoosh.wav",
+      "tamanho": 3880147,
+      "duracao": 0.007
+     }
+    },
+    {
+     "nome": "motion_7 lista.mov",
+     "tamanho": 998518803,
+     "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/motions/motion_7 lista.mov",
+     "largura": 1920,
+     "altura": 1080,
+     "inicio": 76.152,
+     "fim": 79.012,
+     "duracao": 2.86,
+     "fps": 29.97,
+     "nota": "motion 6"
+    }
+   ]
+  }
+ },
+ {
+  "nome": "caso_16",
+  "plano": {
+   "nome": "Projeto & teste <1> 16",
+   "inicioConteudo": 0,
+   "camera": {
+    "nome": "C0042_1.mov",
+    "tamanho": 2728839706,
+    "assinatura": "910-458",
+    "caminho": "F:/a/b/c/100% real/ç~ã!*/C0042_1.mov",
+    "duracao": 925.179,
+    "largura": 2560,
+    "altura": 1440,
+    "escala": 86.872,
+    "centroX": -0.175975,
+    "centroY": -0.036233
+   },
+   "cameras": [
+    {
+     "nome": "C0042_1.mov",
+     "tamanho": 2728839706,
+     "assinatura": "910-458",
+     "caminho": "F:/a/b/c/100% real/ç~ã!*/C0042_1.mov",
+     "duracao": 925.179,
+     "largura": 2560,
+     "altura": 1440,
+     "escala": 86.872,
+     "centroX": -0.175975,
+     "centroY": -0.036233
+    },
+    {
+     "nome": "Câmera A_2.mp4",
+     "tamanho": 3909080969,
+     "assinatura": "317-832",
+     "caminho": "F:/a/b/c/100% real/ç~ã!*/Câmera A_2.mp4",
+     "duracao": 1151.135,
+     "largura": 3840,
+     "altura": 2160,
+     "escala": 69.216,
+     "centroX": -0.008647,
+     "centroY": -0.178251
+    },
+    {
+     "nome": "Câmera A_3.mp4",
+     "tamanho": 6616213930,
+     "assinatura": "140-194",
+     "caminho": "F:/a/b/c/100% real/ç~ã!*/Câmera A_3.mp4",
+     "duracao": 144.323,
+     "largura": 2560,
+     "altura": 1440,
+     "escala": 93.607,
+     "centroX": -0.09775,
+     "centroY": 0.167952
+    }
+   ],
+   "cortes": [
+    {
+     "seqInicio": 0,
+     "seqFim": 11.073,
+     "origemInicio": 53.823,
+     "camera": 2
+    },
+    {
+     "seqInicio": 11.073,
+     "seqFim": 29.291,
+     "origemInicio": 20.462,
+     "camera": 2
+    },
+    {
+     "seqInicio": 29.291,
+     "seqFim": 40.059,
+     "origemInicio": 104.715,
+     "camera": 2
+    },
+    {
+     "seqInicio": 40.059,
+     "seqFim": 50.561,
+     "origemInicio": 57.87,
+     "camera": 2
+    },
+    {
+     "seqInicio": 50.561,
+     "seqFim": 55.199,
+     "origemInicio": 55.607,
+     "camera": 0
+    },
+    {
+     "seqInicio": 55.199,
+     "seqFim": 76.577,
+     "origemInicio": 15.442,
+     "camera": 2
+    },
+    {
+     "seqInicio": 76.577,
+     "seqFim": 76.851,
+     "origemInicio": 2.258,
+     "camera": 2
+    },
+    {
+     "seqInicio": 76.851,
+     "seqFim": 85.441,
+     "origemInicio": 40.918,
+     "camera": 2
+    },
+    {
+     "seqInicio": 85.441,
+     "seqFim": 86.076,
+     "origemInicio": 357.935,
+     "camera": 0
+    },
+    {
+     "seqInicio": 86.076,
+     "seqFim": 105.069,
+     "origemInicio": 5.486,
+     "camera": 2
+    },
+    {
+     "seqInicio": 105.069,
+     "seqFim": 105.695,
+     "origemInicio": 70.714,
+     "camera": 2
+    },
+    {
+     "seqInicio": 105.695,
+     "seqFim": 105.928,
+     "origemInicio": 867.081,
+     "camera": 0
+    },
+    {
+     "seqInicio": 105.928,
+     "seqFim": 122.459,
+     "origemInicio": 567.738,
+     "camera": 1
+    },
+    {
+     "seqInicio": 122.459,
+     "seqFim": 142.529,
+     "origemInicio": 200.254,
+     "camera": 0
+    },
+    {
+     "seqInicio": 142.529,
+     "seqFim": 163.436,
+     "origemInicio": 893.567,
+     "camera": 0
+    },
+    {
+     "seqInicio": 163.436,
+     "seqFim": 182.264,
+     "origemInicio": 81.307,
+     "camera": 1
+    },
+    {
+     "seqInicio": 182.264,
+     "seqFim": 202.067,
+     "origemInicio": 24.077,
+     "camera": 1
+    },
+    {
+     "seqInicio": 202.067,
+     "seqFim": 225.314,
+     "origemInicio": 587.924,
+     "camera": 1
+    },
+    {
+     "seqInicio": 225.314,
+     "seqFim": 236.384,
+     "origemInicio": 668.613,
+     "camera": 1
+    },
+    {
+     "seqInicio": 236.384,
+     "seqFim": 243.321,
+     "origemInicio": 658.88,
+     "camera": 0
+    },
+    {
+     "seqInicio": 243.321,
+     "seqFim": 245.257,
+     "origemInicio": 57.681,
+     "camera": 2
+    },
+    {
+     "seqInicio": 245.257,
+     "seqFim": 245.526,
+     "origemInicio": 674.363,
+     "camera": 0
+    },
+    {
+     "seqInicio": 245.526,
+     "seqFim": 269.182,
+     "origemInicio": 113.329,
+     "camera": 2
+    },
+    {
+     "seqInicio": 269.182,
+     "seqFim": 281.797,
+     "origemInicio": 243.541,
+     "camera": 0
+    },
+    {
+     "seqInicio": 281.797,
+     "seqFim": 286.854,
+     "origemInicio": 83.644,
+     "camera": 2
+    },
+    {
+     "seqInicio": 286.854,
+     "seqFim": 298.164,
+     "origemInicio": 30.611,
+     "camera": 2
+    },
+    {
+     "seqInicio": 298.164,
+     "seqFim": 318.955,
+     "origemInicio": 14.975,
+     "camera": 1
+    },
+    {
+     "seqInicio": 318.955,
+     "seqFim": 334.818,
+     "origemInicio": 31.374,
+     "camera": 2
+    },
+    {
+     "seqInicio": 334.818,
+     "seqFim": 348.264,
+     "origemInicio": 791.79,
+     "camera": 0
+    },
+    {
+     "seqInicio": 348.264,
+     "seqFim": 351.055,
+     "origemInicio": 291.702,
+     "camera": 0
+    },
+    {
+     "seqInicio": 351.055,
+     "seqFim": 351.374,
+     "origemInicio": 558.785,
+     "camera": 1
+    },
+    {
+     "seqInicio": 351.374,
+     "seqFim": 366.213,
+     "origemInicio": 88.032,
+     "camera": 0
+    },
+    {
+     "seqInicio": 366.213,
+     "seqFim": 366.45,
+     "origemInicio": 41.465,
+     "camera": 2
+    }
+   ],
+   "broll": [
+    {
+     "nome": "ação 1.mp4",
+     "tamanho": 43196690,
+     "caminho": "F:/a/b/c/100% real/ç~ã!*/ação 1.mp4",
+     "largura": 1920,
+     "altura": 1080,
+     "inicio": 137.975,
+     "fim": 139.939,
+     "nota": "insert 0",
+     "duracao": 1.964,
+     "fps": 29.97
+    },
+    {
+     "nome": "ferramenta 2.mp4",
+     "tamanho": 698900264,
+     "caminho": "F:/a/b/c/100% real/ç~ã!*/ferramenta 2.mp4",
+     "largura": 3840,
+     "altura": 2160,
+     "inicio": 42.859,
+     "fim": 46.217,
+     "nota": "insert 1",
+     "duracao": 9.166,
+     "fps": 29.97
+    },
+    {
+     "nome": "máquina 3.PNG",
+     "tamanho": 56169253,
+     "caminho": "F:/a/b/c/100% real/ç~ã!*/máquina 3.PNG",
+     "largura": 1280,
+     "altura": 720,
+     "inicio": 33.783,
+     "fim": 37.47,
+     "nota": "insert 2"
+    }
+   ],
+   "brollDissolveQuadros": 0,
+   "somenteVideo": true,
+   "permitirOffline": true,
+   "semLumetri": true,
+   "motions": [
+    {
+     "nome": "motion_1 título.mov",
+     "tamanho": 99417142,
+     "caminho": "F:/a/b/c/100% real/ç~ã!*/motions/motion_1 título.mov",
+     "largura": 1920,
+     "altura": 1080,
+     "inicio": 70.947,
+     "fim": 75.967,
+     "duracao": 5.02,
+     "fps": 29.97,
+     "nota": "motion 0",
+     "som": {
+      "nome": "whoosh.wav",
+      "caminho": "F:/a/b/c/100% real/ç~ã!*/sons/whoosh.wav",
+      "tamanho": 5524729,
+      "duracao": 4.456
+     }
+    },
+    {
+     "nome": "motion_2 lista.mov",
+     "tamanho": 992057950,
+     "caminho": "F:/a/b/c/100% real/ç~ã!*/motions/motion_2 lista.mov",
+     "largura": 1920,
+     "altura": 1080,
+     "inicio": 51.268,
+     "fim": 53.687,
+     "duracao": 2.419,
+     "fps": 29.97,
+     "nota": "motion 1",
+     "som": {
+      "nome": "pop (1).wav",
+      "caminho": "F:/a/b/c/100% real/ç~ã!*/sons/pop (1).wav",
+      "tamanho": 6918797,
+      "duracao": 1.502
+     }
+    },
+    {
+     "nome": "motion_3 título.mov",
+     "tamanho": 173580748,
+     "caminho": "F:/a/b/c/100% real/ç~ã!*/motions/motion_3 título.mov",
+     "largura": 1920,
+     "altura": 1080,
+     "inicio": 355.266,
+     "fim": 356.644,
+     "duracao": 1.378,
+     "fps": 29.97,
+     "nota": "motion 2",
+     "som": {
+      "nome": "som 2.wav",
+      "caminho": "F:/a/b/c/100% real/ç~ã!*/sons/som 2.wav",
+      "tamanho": 7517516,
+      "duracao": 2.612
+     }
+    }
+   ]
+  }
+ },
+ {
+  "nome": "caso_17",
+  "plano": {
+   "nome": "Vídeo 17",
+   "inicioConteudo": 0,
+   "camera": {
+    "nome": "parte (1)_1.MP4",
+    "tamanho": 2426637653,
+    "assinatura": "804-571",
+    "caminho": "D:/Gravações/Ação & reação [v2]/parte (1)_1.MP4",
+    "duracao": 745.87,
+    "largura": 2560,
+    "altura": 1440,
+    "escala": 90.083,
+    "centroX": -0.084271,
+    "centroY": 0.02403
+   },
+   "cameras": [
+    {
+     "nome": "parte (1)_1.MP4",
+     "tamanho": 2426637653,
+     "assinatura": "804-571",
+     "caminho": "D:/Gravações/Ação & reação [v2]/parte (1)_1.MP4",
+     "duracao": 745.87,
+     "largura": 2560,
+     "altura": 1440,
+     "escala": 90.083,
+     "centroX": -0.084271,
+     "centroY": 0.02403
+    },
+    {
+     "nome": "Câmera A_2.mp4",
+     "tamanho": 7979161407,
+     "assinatura": "879-273",
+     "caminho": "D:/Gravações/Ação & reação [v2]/Câmera A_2.mp4",
+     "duracao": 538.374,
+     "largura": 1920,
+     "altura": 1080,
+     "escala": 151.965,
+     "centroX": -0.033674,
+     "centroY": 0.032749
+    },
+    {
+     "nome": "GX01_3.MP4",
+     "tamanho": 6925244257,
+     "assinatura": "577-904",
+     "caminho": "D:/Gravações/Ação & reação [v2]/GX01_3.MP4",
+     "duracao": 597.784,
+     "largura": 3840,
+     "altura": 2160,
+     "escala": 57.092,
+     "centroX": -0.05264,
+     "centroY": -0.089073
+    }
+   ],
+   "cortes": [
+    {
+     "seqInicio": 0,
+     "seqFim": 13.659,
+     "origemInicio": 187.815,
+     "camera": 2
+    },
+    {
+     "seqInicio": 13.659,
+     "seqFim": 15.363,
+     "origemInicio": 534.767,
+     "camera": 2
+    },
+    {
+     "seqInicio": 15.363,
+     "seqFim": 15.644,
+     "origemInicio": 702.976,
+     "camera": 0
+    },
+    {
+     "seqInicio": 15.644,
+     "seqFim": 34.796,
+     "origemInicio": 266.504,
+     "camera": 2
+    },
+    {
+     "seqInicio": 34.796,
+     "seqFim": 40.197,
+     "origemInicio": 233.124,
+     "camera": 1
+    },
+    {
+     "seqInicio": 40.197,
+     "seqFim": 63.673,
+     "origemInicio": 226.871,
+     "camera": 2
+    },
+    {
+     "seqInicio": 63.673,
+     "seqFim": 78.162,
+     "origemInicio": 26.36,
+     "camera": 1
+    },
+    {
+     "seqInicio": 78.162,
+     "seqFim": 78.573,
+     "origemInicio": 491.235,
+     "camera": 0
+    },
+    {
+     "seqInicio": 78.573,
+     "seqFim": 78.775,
+     "origemInicio": 102.911,
+     "camera": 1
+    },
+    {
+     "seqInicio": 78.775,
+     "seqFim": 79.063,
+     "origemInicio": 203.271,
+     "camera": 1
+    },
+    {
+     "seqInicio": 79.063,
+     "seqFim": 103.035,
+     "origemInicio": 692.112,
+     "camera": 0
+    },
+    {
+     "seqInicio": 103.035,
+     "seqFim": 125.443,
+     "origemInicio": 327.357,
+     "camera": 2
+    },
+    {
+     "seqInicio": 125.443,
+     "seqFim": 145.675,
+     "origemInicio": 176.766,
+     "camera": 1
+    },
+    {
+     "seqInicio": 145.675,
+     "seqFim": 147.706,
+     "origemInicio": 473.236,
+     "camera": 1
+    },
+    {
+     "seqInicio": 147.706,
+     "seqFim": 148.018,
+     "origemInicio": 440.058,
+     "camera": 1
+    },
+    {
+     "seqInicio": 148.018,
+     "seqFim": 165.302,
+     "origemInicio": 502.798,
+     "camera": 2
+    }
+   ],
+   "broll": [
+    {
+     "nome": "cena & corte 1.mov",
+     "tamanho": 623007641,
+     "caminho": "D:/Gravações/Ação & reação [v2]/cena & corte 1.mov",
+     "largura": 1080,
+     "altura": 1920,
+     "inicio": 14.416,
+     "fim": 17.204,
+     "nota": "insert 0",
+     "duracao": 2.788,
+     "fps": 29.97
+    },
+    {
+     "nome": "teste [1] 2.mov",
+     "tamanho": 457778535,
+     "caminho": "D:/Gravações/Ação & reação [v2]/teste [1] 2.mov",
+     "largura": 4096,
+     "altura": 2160,
+     "inicio": 139.849,
+     "fim": 143.682,
+     "nota": "insert 1",
+     "duracao": 55.88,
+     "fps": 29.97
+    },
+    {
+     "nome": "peça 3.MP4",
+     "tamanho": 190956619,
+     "caminho": "D:/Gravações/Ação & reação [v2]/peça 3.MP4",
+     "largura": 4096,
+     "altura": 2160,
+     "inicio": 75.68,
+     "fim": 78.035,
+     "nota": "insert 2",
+     "duracao": 2.355,
+     "fps": 29.97
+    },
+    {
+     "nome": "B-roll 4.MP4",
+     "tamanho": 105432446,
+     "caminho": "D:/Gravações/Ação & reação [v2]/B-roll 4.MP4",
+     "largura": 1080,
+     "altura": 1920,
+     "inicio": 69.069,
+     "fim": 72.409,
+     "nota": "insert 3",
+     "duracao": 13.477,
+     "fps": 29.97
+    },
+    {
+     "nome": "teste [1] 2.mov",
+     "tamanho": 457778535,
+     "caminho": "D:/Gravações/Ação & reação [v2]/teste [1] 2.mov",
+     "largura": 4096,
+     "altura": 2160,
+     "inicio": 150.148,
+     "fim": 151.22,
+     "nota": "insert 1",
+     "duracao": 55.88,
+     "fps": 29.97
+    },
+    {
+     "nome": "ferramenta 6.PNG",
+     "tamanho": 688068159,
+     "caminho": "D:/Gravações/Ação & reação [v2]/ferramenta 6.PNG",
+     "largura": 1080,
+     "altura": 1920,
+     "inicio": 140.634,
+     "fim": 144.42,
+     "nota": "insert 5"
+    }
+   ],
+   "brollDissolveQuadros": 12,
+   "somenteVideo": true,
+   "permitirOffline": true,
+   "semLumetri": true,
+   "motions": [
+    {
+     "nome": "motion_1 lista.mov",
+     "tamanho": 460437614,
+     "caminho": "D:/Gravações/Ação & reação [v2]/motions/motion_1 lista.mov",
+     "largura": 1920,
+     "altura": 1080,
+     "inicio": 144.954,
+     "fim": 147.121,
+     "duracao": 2.167,
+     "fps": 29.97,
+     "nota": "motion 0",
+     "som": {
+      "nome": "pop (1).wav",
+      "caminho": "D:/Gravações/Ação & reação [v2]/sons/pop (1).wav",
+      "tamanho": 5830029,
+      "duracao": 3.556
+     }
+    },
+    {
+     "nome": "motion_2 lista.mov",
+     "tamanho": 19829648,
+     "caminho": "D:/Gravações/Ação & reação [v2]/motions/motion_2 lista.mov",
+     "largura": 1920,
+     "altura": 1080,
+     "inicio": 154.181,
+     "fim": 158.626,
+     "duracao": 4.445,
+     "fps": 29.97,
+     "nota": "motion 1"
+    },
+    {
+     "nome": "motion_3 lista.mov",
+     "tamanho": 998808972,
+     "caminho": "D:/Gravações/Ação & reação [v2]/motions/motion_3 lista.mov",
+     "largura": 1920,
+     "altura": 1080,
+     "inicio": 54.071,
+     "fim": 55.141,
+     "duracao": 1.07,
+     "fps": 29.97,
+     "nota": "motion 2",
+     "som": {
+      "nome": "som 2.wav",
+      "caminho": "D:/Gravações/Ação & reação [v2]/sons/som 2.wav",
+      "tamanho": 1494516,
+      "duracao": 0.792
+     }
+    },
+    {
+     "nome": "motion_4 lista.mov",
+     "tamanho": 723337940,
+     "caminho": "D:/Gravações/Ação & reação [v2]/motions/motion_4 lista.mov",
+     "largura": 1920,
+     "altura": 1080,
+     "inicio": 45.84,
+     "fim": 51.375,
+     "duracao": 5.535,
+     "fps": 29.97,
+     "nota": "motion 3",
+     "som": {
+      "nome": "clique.wav",
+      "caminho": "D:/Gravações/Ação & reação [v2]/sons/clique.wav",
+      "tamanho": 5323861,
+      "duracao": 2.498
+     }
+    }
+   ]
+  }
+ },
+ {
+  "nome": "caso_18",
+  "plano": {
+   "nome": "Projeto & teste <1> 18",
+   "inicioConteudo": 5.005,
+   "camera": {
+    "nome": "parte (1)_1.mov",
+    "tamanho": 4762859238,
+    "assinatura": "115-522",
+    "caminho": "D:/Gravações/Ação & reação [v2]/parte (1)_1.mov",
+    "duracao": 1117.336,
+    "largura": 1280,
+    "altura": 720,
+    "escala": 161.165,
+    "centroX": 0.043133,
+    "centroY": -0.198072
+   },
+   "cameras": [
+    {
+     "nome": "parte (1)_1.mov",
+     "tamanho": 4762859238,
+     "assinatura": "115-522",
+     "caminho": "D:/Gravações/Ação & reação [v2]/parte (1)_1.mov",
+     "duracao": 1117.336,
+     "largura": 1280,
+     "altura": 720,
+     "escala": 161.165,
+     "centroX": 0.043133,
+     "centroY": -0.198072
+    },
+    {
+     "nome": "C0042_2.MP4",
+     "tamanho": 7251464773,
+     "assinatura": "461-381",
+     "caminho": "D:/Gravações/Ação & reação [v2]/C0042_2.MP4",
+     "duracao": 700.581,
+     "largura": 3840,
+     "altura": 2160,
+     "escala": 68.516,
+     "centroX": -0.158288,
+     "centroY": 0.197901
+    },
+    {
+     "nome": "C0042_3.mov",
+     "tamanho": 5930778639,
+     "assinatura": "968-494",
+     "caminho": "D:/Gravações/Ação & reação [v2]/C0042_3.mov",
+     "duracao": 1448.214,
+     "largura": 2560,
+     "altura": 1440,
+     "escala": 82.523,
+     "centroX": 0.004433,
+     "centroY": -0.010149
+    }
+   ],
+   "cortes": [
+    {
+     "seqInicio": 0,
+     "seqFim": 14.555,
+     "origemInicio": 658.116,
+     "camera": 2
+    },
+    {
+     "seqInicio": 14.555,
+     "seqFim": 38.231,
+     "origemInicio": 280.001,
+     "camera": 0
+    },
+    {
+     "seqInicio": 38.231,
+     "seqFim": 62.077,
+     "origemInicio": 568.447,
+     "camera": 1
+    },
+    {
+     "seqInicio": 62.077,
+     "seqFim": 76.258,
+     "origemInicio": 126.336,
+     "camera": 0
+    },
+    {
+     "seqInicio": 76.258,
+     "seqFim": 76.721,
+     "origemInicio": 282.718,
+     "camera": 1
+    },
+    {
+     "seqInicio": 76.721,
+     "seqFim": 80.531,
+     "origemInicio": 63.973,
+     "camera": 0
+    },
+    {
+     "seqInicio": 80.531,
+     "seqFim": 89.886,
+     "origemInicio": 115.902,
+     "camera": 1
+    },
+    {
+     "seqInicio": 89.886,
+     "seqFim": 91.821,
+     "origemInicio": 468.722,
+     "camera": 0
+    },
+    {
+     "seqInicio": 91.821,
+     "seqFim": 111.726,
+     "origemInicio": 563.105,
+     "camera": 1
+    },
+    {
+     "seqInicio": 111.726,
+     "seqFim": 122.355,
+     "origemInicio": 434.942,
+     "camera": 0
+    }
+   ],
+   "broll": [
+    {
+     "nome": "B-roll 1.mp4",
+     "tamanho": 478248193,
+     "caminho": "D:/Gravações/Ação & reação [v2]/B-roll 1.mp4",
+     "largura": 3840,
+     "altura": 2160,
+     "inicio": 52.079,
+     "fim": 55.087,
+     "nota": "insert 0",
+     "duracao": 18.733,
+     "fps": 59.94
+    }
+   ],
+   "brollDissolveQuadros": 12,
+   "somenteVideo": true,
+   "permitirOffline": true,
+   "motions": [
+    {
+     "nome": "motion_1 número.mov",
+     "tamanho": 594300647,
+     "caminho": "D:/Gravações/Ação & reação [v2]/motions/motion_1 número.mov",
+     "largura": 1920,
+     "altura": 1080,
+     "inicio": 51.872,
+     "fim": 55.016,
+     "duracao": 3.144,
+     "fps": 29.97,
+     "nota": "motion 0",
+     "som": {
+      "nome": "som 0.wav",
+      "caminho": "D:/Gravações/Ação & reação [v2]/sons/som 0.wav",
+      "tamanho": 878174,
+      "duracao": 0.014
+     }
+    },
+    {
+     "nome": "motion_2 título.mov",
+     "tamanho": 575698653,
+     "caminho": "D:/Gravações/Ação & reação [v2]/motions/motion_2 título.mov",
+     "largura": 1920,
+     "altura": 1080,
+     "inicio": 93.738,
+     "fim": 96.359,
+     "duracao": 2.621,
+     "fps": 29.97,
+     "nota": "motion 1",
+     "som": {
+      "nome": "som 1.wav",
+      "caminho": "D:/Gravações/Ação & reação [v2]/sons/som 1.wav",
+      "tamanho": 8904806,
+      "duracao": 0.684
+     }
+    },
+    {
+     "nome": "motion_3 número.mov",
+     "tamanho": 326296017,
+     "caminho": "D:/Gravações/Ação & reação [v2]/motions/motion_3 número.mov",
+     "largura": 1920,
+     "altura": 1080,
+     "inicio": 31.764,
+     "fim": 36.871,
+     "duracao": 5.107,
+     "fps": 29.97,
+     "nota": "motion 2",
+     "som": {
+      "nome": "pop (1).wav",
+      "caminho": "D:/Gravações/Ação & reação [v2]/sons/pop (1).wav",
+      "tamanho": 8346932,
+      "duracao": 2.941
+     }
+    },
+    {
+     "nome": "motion_4 número.mov",
+     "tamanho": 524320255,
+     "caminho": "D:/Gravações/Ação & reação [v2]/motions/motion_4 número.mov",
+     "largura": 1920,
+     "altura": 1080,
+     "inicio": 34.627,
+     "fim": 40.072,
+     "duracao": 5.445,
+     "fps": 29.97,
+     "nota": "motion 3"
+    },
+    {
+     "nome": "motion_5 título.mov",
+     "tamanho": 947228367,
+     "caminho": "D:/Gravações/Ação & reação [v2]/motions/motion_5 título.mov",
+     "largura": 1920,
+     "altura": 1080,
+     "inicio": 21.444,
+     "fim": 23.42,
+     "duracao": 1.976,
+     "fps": 29.97,
+     "nota": "motion 4",
+     "som": {
+      "nome": "clique.wav",
+      "caminho": "D:/Gravações/Ação & reação [v2]/sons/clique.wav",
+      "tamanho": 8950474,
+      "duracao": 0.009
+     }
+    },
+    {
+     "nome": "motion_6 número.mov",
+     "tamanho": 233601151,
+     "caminho": "D:/Gravações/Ação & reação [v2]/motions/motion_6 número.mov",
+     "largura": 1920,
+     "altura": 1080,
+     "inicio": 96.296,
+     "fim": 99.025,
+     "duracao": 2.729,
+     "fps": 29.97,
+     "nota": "motion 5"
+    }
+   ]
+  }
+ },
+ {
+  "nome": "caso_19",
+  "plano": {
+   "nome": "Aula 19",
+   "inicioConteudo": 0,
+   "camera": {
+    "nome": "C0042_1.mov",
+    "tamanho": 7005382053,
+    "assinatura": "566-960",
+    "caminho": "F:/a/b/c/100% real/ç~ã!*/C0042_1.mov",
+    "duracao": 122.81,
+    "largura": 1280,
+    "altura": 720,
+    "escala": 197.217,
+    "centroX": 0.188929,
+    "centroY": -0.007973
+   },
+   "cameras": [
+    {
+     "nome": "C0042_1.mov",
+     "tamanho": 7005382053,
+     "assinatura": "566-960",
+     "caminho": "F:/a/b/c/100% real/ç~ã!*/C0042_1.mov",
+     "duracao": 122.81,
+     "largura": 1280,
+     "altura": 720,
+     "escala": 197.217,
+     "centroX": 0.188929,
+     "centroY": -0.007973
+    }
+   ],
+   "cortes": [
+    {
+     "seqInicio": 0,
+     "seqFim": 22.238,
+     "origemInicio": 65.08,
+     "camera": 0
+    },
+    {
+     "seqInicio": 22.238,
+     "seqFim": 33.451,
+     "origemInicio": 45.504,
+     "camera": 0
+    },
+    {
+     "seqInicio": 33.451,
+     "seqFim": 47.16,
+     "origemInicio": 24.863,
+     "camera": 0
+    },
+    {
+     "seqInicio": 47.16,
+     "seqFim": 53.773,
+     "origemInicio": 62.742,
+     "camera": 0
+    },
+    {
+     "seqInicio": 53.773,
+     "seqFim": 74.681,
+     "origemInicio": 47.811,
+     "camera": 0
+    },
+    {
+     "seqInicio": 74.681,
+     "seqFim": 97.463,
+     "origemInicio": 2.149,
+     "camera": 0
+    },
+    {
+     "seqInicio": 97.463,
+     "seqFim": 109.888,
+     "origemInicio": 27.61,
+     "camera": 0
+    },
+    {
+     "seqInicio": 109.888,
+     "seqFim": 128.663,
+     "origemInicio": 84.126,
+     "camera": 0
+    },
+    {
+     "seqInicio": 128.663,
+     "seqFim": 136.531,
+     "origemInicio": 18.995,
+     "camera": 0
+    },
+    {
+     "seqInicio": 136.531,
+     "seqFim": 153.18,
+     "origemInicio": 25.703,
+     "camera": 0
+    },
+    {
+     "seqInicio": 153.18,
+     "seqFim": 164.704,
+     "origemInicio": 105.536,
+     "camera": 0
+    },
+    {
+     "seqInicio": 164.704,
+     "seqFim": 184.608,
+     "origemInicio": 95.653,
+     "camera": 0
+    },
+    {
+     "seqInicio": 184.608,
+     "seqFim": 188.488,
+     "origemInicio": 0.594,
+     "camera": 0
+    },
+    {
+     "seqInicio": 188.488,
+     "seqFim": 189.849,
+     "origemInicio": 73.998,
+     "camera": 0
+    },
+    {
+     "seqInicio": 189.849,
+     "seqFim": 212.669,
+     "origemInicio": 47.711,
+     "camera": 0
+    },
+    {
+     "seqInicio": 212.669,
+     "seqFim": 212.889,
+     "origemInicio": 59.849,
+     "camera": 0
+    },
+    {
+     "seqInicio": 212.889,
+     "seqFim": 223.111,
+     "origemInicio": 67.231,
+     "camera": 0
+    },
+    {
+     "seqInicio": 223.111,
+     "seqFim": 227.753,
+     "origemInicio": 99.954,
+     "camera": 0
+    },
+    {
+     "seqInicio": 227.753,
+     "seqFim": 244.811,
+     "origemInicio": 91.66,
+     "camera": 0
+    },
+    {
+     "seqInicio": 244.811,
+     "seqFim": 254.422,
+     "origemInicio": 105.454,
+     "camera": 0
+    },
+    {
+     "seqInicio": 254.422,
+     "seqFim": 254.712,
+     "origemInicio": 117.494,
+     "camera": 0
+    },
+    {
+     "seqInicio": 254.712,
+     "seqFim": 274.926,
+     "origemInicio": 60.059,
+     "camera": 0
+    },
+    {
+     "seqInicio": 274.926,
+     "seqFim": 280.867,
+     "origemInicio": 77.623,
+     "camera": 0
+    },
+    {
+     "seqInicio": 280.867,
+     "seqFim": 303.644,
+     "origemInicio": 59.053,
+     "camera": 0
+    },
+    {
+     "seqInicio": 303.644,
+     "seqFim": 326.564,
+     "origemInicio": 4.642,
+     "camera": 0
+    },
+    {
+     "seqInicio": 326.564,
+     "seqFim": 327.046,
+     "origemInicio": 11.883,
+     "camera": 0
+    },
+    {
+     "seqInicio": 327.046,
+     "seqFim": 340.87,
+     "origemInicio": 18.301,
+     "camera": 0
+    },
+    {
+     "seqInicio": 340.87,
+     "seqFim": 341.123,
+     "origemInicio": 63.799,
+     "camera": 0
+    }
+   ],
+   "broll": [
+    {
+     "nome": "eixo 1.jpeg",
+     "tamanho": 213322789,
+     "caminho": "F:/a/b/c/100% real/ç~ã!*/eixo 1.jpeg",
+     "largura": 2560,
+     "altura": 1440,
+     "inicio": 72.705,
+     "fim": 76.665,
+     "nota": "insert 0"
+    },
+    {
+     "nome": "eixo 1.jpeg",
+     "tamanho": 213322789,
+     "caminho": "F:/a/b/c/100% real/ç~ã!*/eixo 1.jpeg",
+     "largura": 2560,
+     "altura": 1440,
+     "inicio": 202.104,
+     "fim": 205.92,
+     "nota": "insert 0"
+    },
+    {
+     "nome": "eixo 1.jpeg",
+     "tamanho": 213322789,
+     "caminho": "F:/a/b/c/100% real/ç~ã!*/eixo 1.jpeg",
+     "largura": 2560,
+     "altura": 1440,
+     "inicio": 120.69,
+     "fim": 124.244,
+     "nota": "insert 0"
+    },
+    {
+     "nome": "teste [1] 4.mp4",
+     "tamanho": 653726185,
+     "caminho": "F:/a/b/c/100% real/ç~ã!*/teste [1] 4.mp4",
+     "largura": 640,
+     "altura": 480,
+     "inicio": 320.178,
+     "fim": 323.771,
+     "nota": "insert 3",
+     "duracao": 2.513,
+     "fps": 30
+    }
+   ],
+   "brollDissolveQuadros": 12,
+   "somenteVideo": true,
+   "permitirOffline": true,
+   "semLumetri": true,
+   "motions": [
+    {
+     "nome": "motion_1 título.mov",
+     "tamanho": 367255044,
+     "caminho": "F:/a/b/c/100% real/ç~ã!*/motions/motion_1 título.mov",
+     "largura": 1920,
+     "altura": 1080,
+     "inicio": 281.753,
+     "fim": 283.535,
+     "duracao": 1.782,
+     "fps": 29.97,
+     "nota": "motion 0"
+    },
+    {
+     "nome": "motion_2 número.mov",
+     "tamanho": 192226674,
+     "caminho": "F:/a/b/c/100% real/ç~ã!*/motions/motion_2 número.mov",
+     "largura": 1920,
+     "altura": 1080,
+     "inicio": 21.458,
+     "fim": 23.321,
+     "duracao": 1.863,
+     "fps": 29.97,
+     "nota": "motion 1"
+    },
+    {
+     "nome": "motion_3 lista.mov",
+     "tamanho": 613041218,
+     "caminho": "F:/a/b/c/100% real/ç~ã!*/motions/motion_3 lista.mov",
+     "largura": 1920,
+     "altura": 1080,
+     "inicio": 181.772,
+     "fim": 186.278,
+     "duracao": 4.506,
+     "fps": 29.97,
+     "nota": "motion 2"
+    },
+    {
+     "nome": "motion_4 título.mov",
+     "tamanho": 288989272,
+     "caminho": "F:/a/b/c/100% real/ç~ã!*/motions/motion_4 título.mov",
+     "largura": 1920,
+     "altura": 1080,
+     "inicio": 130.321,
+     "fim": 136.316,
+     "duracao": 5.995,
+     "fps": 29.97,
+     "nota": "motion 3",
+     "som": {
+      "nome": "pop (1).wav",
+      "caminho": "F:/a/b/c/100% real/ç~ã!*/sons/pop (1).wav",
+      "tamanho": 2907516,
+      "duracao": 4.539
+     }
+    }
+   ]
+  }
+ },
+ {
+  "nome": "caso_20",
+  "plano": {
+   "nome": "Projeto & teste <1> 20",
+   "inicioConteudo": 2.5,
+   "camera": {
+    "nome": "Câmera A_1.MP4",
+    "tamanho": 7614392708,
+    "assinatura": "194-138",
+    "caminho": "E:\\Projetos\\Edição (final)\\cliente #2/Câmera A_1.MP4",
+    "duracao": 1441.166,
+    "largura": 1280,
+    "altura": 720,
+    "escala": 178.219,
+    "centroX": -0.02766,
+    "centroY": 0.191258
+   },
+   "cameras": [
+    {
+     "nome": "Câmera A_1.MP4",
+     "tamanho": 7614392708,
+     "assinatura": "194-138",
+     "caminho": "E:\\Projetos\\Edição (final)\\cliente #2/Câmera A_1.MP4",
+     "duracao": 1441.166,
+     "largura": 1280,
+     "altura": 720,
+     "escala": 178.219,
+     "centroX": -0.02766,
+     "centroY": 0.191258
+    },
+    {
+     "nome": "C0042_2.mov",
+     "tamanho": 3609949973,
+     "assinatura": "112-718",
+     "caminho": "E:\\Projetos\\Edição (final)\\cliente #2/C0042_2.mov",
+     "duracao": 475.788,
+     "largura": 3840,
+     "altura": 2160,
+     "escala": 54.653,
+     "centroX": -0.153667,
+     "centroY": -0.000007
+    }
+   ],
+   "cortes": [
+    {
+     "seqInicio": 0,
+     "seqFim": 17.937,
+     "origemInicio": 1374.308,
+     "camera": 0
+    },
+    {
+     "seqInicio": 17.937,
+     "seqFim": 18.24,
+     "origemInicio": 811.224,
+     "camera": 0
+    }
+   ],
+   "broll": [
+    {
+     "nome": "ação 1.mp4",
+     "tamanho": 611231938,
+     "caminho": "E:\\Projetos\\Edição (final)\\cliente #2/ação 1.mp4",
+     "largura": 2560,
+     "altura": 1440,
+     "inicio": 9.384,
+     "fim": 11.196,
+     "nota": "insert 0",
+     "duracao": 2.098,
+     "fps": 29.97
+    },
+    {
+     "nome": "ação 1.mp4",
+     "tamanho": 611231938,
+     "caminho": "E:\\Projetos\\Edição (final)\\cliente #2/ação 1.mp4",
+     "largura": 2560,
+     "altura": 1440,
+     "inicio": 5.703,
+     "fim": 7.416,
+     "nota": "insert 0",
+     "duracao": 2.098,
+     "fps": 29.97
+    },
+    {
+     "nome": "vídeo 3.mov",
+     "tamanho": 922301625,
+     "caminho": "E:\\Projetos\\Edição (final)\\cliente #2/vídeo 3.mov",
+     "largura": 640,
+     "altura": 480,
+     "inicio": 14.201,
+     "fim": 14.898,
+     "nota": "insert 2",
+     "duracao": 23.438,
+     "fps": 29.97
+    },
+    {
+     "nome": "ferramenta 4.JPG",
+     "tamanho": 280610963,
+     "caminho": "E:\\Projetos\\Edição (final)\\cliente #2/ferramenta 4.JPG",
+     "largura": 1080,
+     "altura": 1920,
+     "inicio": 8.794,
+     "fim": 12.469,
+     "nota": "insert 3"
+    },
+    {
+     "nome": "cena & corte 5.jpeg",
+     "tamanho": 809469467,
+     "caminho": "E:\\Projetos\\Edição (final)\\cliente #2/cena & corte 5.jpeg",
+     "largura": 4096,
+     "altura": 2160,
+     "inicio": 0.562,
+     "fim": 4.234,
+     "nota": "insert 4"
+    },
+    {
+     "nome": "ação 1.mp4",
+     "tamanho": 611231938,
+     "caminho": "E:\\Projetos\\Edição (final)\\cliente #2/ação 1.mp4",
+     "largura": 2560,
+     "altura": 1440,
+     "inicio": 15.875,
+     "fim": 17.973,
+     "nota": "insert 0",
+     "duracao": 2.098,
+     "fps": 29.97
+    }
+   ],
+   "brollDissolveQuadros": 12,
+   "somenteVideo": true,
+   "permitirOffline": true,
+   "semLumetri": true
+  }
+ },
+ {
+  "nome": "caso_21",
+  "plano": {
+   "nome": "Aula 21",
+   "inicioConteudo": 0,
+   "camera": {
+    "nome": "C0042_1.mp4",
+    "tamanho": 509762705,
+    "assinatura": "883-724",
+    "caminho": "D:/Gravações/Ação & reação [v2]/C0042_1.mp4",
+    "duracao": 417.599,
+    "largura": 3840,
+    "altura": 2160,
+    "escala": 72.95,
+    "centroX": -0.163617,
+    "centroY": 0.058213
+   },
+   "cameras": [
+    {
+     "nome": "C0042_1.mp4",
+     "tamanho": 509762705,
+     "assinatura": "883-724",
+     "caminho": "D:/Gravações/Ação & reação [v2]/C0042_1.mp4",
+     "duracao": 417.599,
+     "largura": 3840,
+     "altura": 2160,
+     "escala": 72.95,
+     "centroX": -0.163617,
+     "centroY": 0.058213
+    }
+   ],
+   "cortes": [
+    {
+     "seqInicio": 0,
+     "seqFim": 0.195,
+     "origemInicio": 366.16,
+     "camera": 0
+    },
+    {
+     "seqInicio": 0.195,
+     "seqFim": 0.279,
+     "origemInicio": 234.78,
+     "camera": 0
+    },
+    {
+     "seqInicio": 0.279,
+     "seqFim": 0.391,
+     "origemInicio": 296.11,
+     "camera": 0
+    },
+    {
+     "seqInicio": 0.391,
+     "seqFim": 13.706,
+     "origemInicio": 172.937,
+     "camera": 0
+    },
+    {
+     "seqInicio": 13.706,
+     "seqFim": 33.601,
+     "origemInicio": 311.846,
+     "camera": 0
+    },
+    {
+     "seqInicio": 33.601,
+     "seqFim": 54.166,
+     "origemInicio": 192.69,
+     "camera": 0
+    },
+    {
+     "seqInicio": 54.166,
+     "seqFim": 78.218,
+     "origemInicio": 81.009,
+     "camera": 0
+    },
+    {
+     "seqInicio": 78.218,
+     "seqFim": 82.54,
+     "origemInicio": 168.648,
+     "camera": 0
+    },
+    {
+     "seqInicio": 82.54,
+     "seqFim": 82.994,
+     "origemInicio": 367.087,
+     "camera": 0
+    },
+    {
+     "seqInicio": 82.994,
+     "seqFim": 104.835,
+     "origemInicio": 169.703,
+     "camera": 0
+    },
+    {
+     "seqInicio": 104.835,
+     "seqFim": 123.953,
+     "origemInicio": 393.65,
+     "camera": 0
+    },
+    {
+     "seqInicio": 123.953,
+     "seqFim": 146.482,
+     "origemInicio": 267.767,
+     "camera": 0
+    },
+    {
+     "seqInicio": 146.482,
+     "seqFim": 163.724,
+     "origemInicio": 178.588,
+     "camera": 0
+    },
+    {
+     "seqInicio": 163.724,
+     "seqFim": 164.081,
+     "origemInicio": 335.508,
+     "camera": 0
+    },
+    {
+     "seqInicio": 164.081,
+     "seqFim": 172.548,
+     "origemInicio": 29.749,
+     "camera": 0
+    },
+    {
+     "seqInicio": 172.548,
+     "seqFim": 172.974,
+     "origemInicio": 205.278,
+     "camera": 0
+    },
+    {
+     "seqInicio": 172.974,
+     "seqFim": 175.464,
+     "origemInicio": 177.308,
+     "camera": 0
+    },
+    {
+     "seqInicio": 175.464,
+     "seqFim": 175.846,
+     "origemInicio": 382.804,
+     "camera": 0
+    },
+    {
+     "seqInicio": 175.846,
+     "seqFim": 176.32,
+     "origemInicio": 147.147,
+     "camera": 0
+    },
+    {
+     "seqInicio": 176.32,
+     "seqFim": 184.871,
+     "origemInicio": 152.476,
+     "camera": 0
+    },
+    {
+     "seqInicio": 184.871,
+     "seqFim": 206.322,
+     "origemInicio": 330.545,
+     "camera": 0
+    },
+    {
+     "seqInicio": 206.322,
+     "seqFim": 210.18,
+     "origemInicio": 338.29,
+     "camera": 0
+    },
+    {
+     "seqInicio": 210.18,
+     "seqFim": 222.9,
+     "origemInicio": 78.478,
+     "camera": 0
+    },
+    {
+     "seqInicio": 222.9,
+     "seqFim": 226.18,
+     "origemInicio": 329.978,
+     "camera": 0
+    },
+    {
+     "seqInicio": 226.18,
+     "seqFim": 246.467,
+     "origemInicio": 179.531,
+     "camera": 0
+    },
+    {
+     "seqInicio": 246.467,
+     "seqFim": 267.397,
+     "origemInicio": 235.921,
+     "camera": 0
+    },
+    {
+     "seqInicio": 267.397,
+     "seqFim": 283.296,
+     "origemInicio": 14,
+     "camera": 0
+    },
+    {
+     "seqInicio": 283.296,
+     "seqFim": 300.819,
+     "origemInicio": 60.973,
+     "camera": 0
+    },
+    {
+     "seqInicio": 300.819,
+     "seqFim": 319.858,
+     "origemInicio": 79.883,
+     "camera": 0
+    },
+    {
+     "seqInicio": 319.858,
+     "seqFim": 323.965,
+     "origemInicio": 280.849,
+     "camera": 0
+    },
+    {
+     "seqInicio": 323.965,
+     "seqFim": 345.551,
+     "origemInicio": 297.437,
+     "camera": 0
+    },
+    {
+     "seqInicio": 345.551,
+     "seqFim": 356.403,
+     "origemInicio": 277.97,
+     "camera": 0
+    },
+    {
+     "seqInicio": 356.403,
+     "seqFim": 379.077,
+     "origemInicio": 162.972,
+     "camera": 0
+    },
+    {
+     "seqInicio": 379.077,
+     "seqFim": 379.454,
+     "origemInicio": 106.748,
+     "camera": 0
+    },
+    {
+     "seqInicio": 379.454,
+     "seqFim": 379.913,
+     "origemInicio": 225.929,
+     "camera": 0
+    },
+    {
+     "seqInicio": 379.913,
+     "seqFim": 402.673,
+     "origemInicio": 365.41,
+     "camera": 0
+    },
+    {
+     "seqInicio": 402.673,
+     "seqFim": 413.668,
+     "origemInicio": 306.337,
+     "camera": 0
+    }
+   ],
+   "broll": [
+    {
+     "nome": "máquina 1.mov",
+     "tamanho": 178424176,
+     "caminho": "D:/Gravações/Ação & reação [v2]/máquina 1.mov",
+     "largura": 1176,
+     "altura": 557,
+     "inicio": 398.435,
+     "fim": 402.184,
+     "nota": "insert 0",
+     "duracao": 58.165,
+     "fps": 23.976
+    },
+    {
+     "nome": "máquina 1.mov",
+     "tamanho": 178424176,
+     "caminho": "D:/Gravações/Ação & reação [v2]/máquina 1.mov",
+     "largura": 1176,
+     "altura": 557,
+     "inicio": 197.056,
+     "fim": 200.183,
+     "nota": "insert 0",
+     "duracao": 58.165,
+     "fps": 23.976
+    }
+   ],
+   "brollDissolveQuadros": 12,
+   "somenteVideo": true,
+   "permitirOffline": true,
+   "motions": [
+    {
+     "nome": "motion_1 número.mov",
+     "tamanho": 380439286,
+     "caminho": "D:/Gravações/Ação & reação [v2]/motions/motion_1 número.mov",
+     "largura": 1920,
+     "altura": 1080,
+     "inicio": 174.121,
+     "fim": 175.283,
+     "duracao": 1.162,
+     "fps": 29.97,
+     "nota": "motion 0",
+     "som": {
+      "nome": "som 0.wav",
+      "caminho": "D:/Gravações/Ação & reação [v2]/sons/som 0.wav",
+      "tamanho": 9997742,
+      "duracao": 0.411
+     }
+    },
+    {
+     "nome": "motion_2 número.mov",
+     "tamanho": 860468568,
+     "caminho": "D:/Gravações/Ação & reação [v2]/motions/motion_2 número.mov",
+     "largura": 1920,
+     "altura": 1080,
+     "inicio": 102.613,
+     "fim": 107.806,
+     "duracao": 5.193,
+     "fps": 29.97,
+     "nota": "motion 1",
+     "som": {
+      "nome": "som 1.wav",
+      "caminho": "D:/Gravações/Ação & reação [v2]/sons/som 1.wav",
+      "tamanho": 123069,
+      "duracao": 4.381
+     }
+    },
+    {
+     "nome": "motion_3 número.mov",
+     "tamanho": 195027505,
+     "caminho": "D:/Gravações/Ação & reação [v2]/motions/motion_3 número.mov",
+     "largura": 1920,
+     "altura": 1080,
+     "inicio": 78.873,
+     "fim": 81.79,
+     "duracao": 2.917,
+     "fps": 29.97,
+     "nota": "motion 2"
+    },
+    {
+     "nome": "motion_4 lista.mov",
+     "tamanho": 157988592,
+     "caminho": "D:/Gravações/Ação & reação [v2]/motions/motion_4 lista.mov",
+     "largura": 1920,
+     "altura": 1080,
+     "inicio": 229.606,
+     "fim": 234.316,
+     "duracao": 4.71,
+     "fps": 29.97,
+     "nota": "motion 3"
+    },
+    {
+     "nome": "motion_5 lista.mov",
+     "tamanho": 508924788,
+     "caminho": "D:/Gravações/Ação & reação [v2]/motions/motion_5 lista.mov",
+     "largura": 1920,
+     "altura": 1080,
+     "inicio": 355.673,
+     "fim": 359.572,
+     "duracao": 3.899,
+     "fps": 29.97,
+     "nota": "motion 4"
+    },
+    {
+     "nome": "motion_6 número.mov",
+     "tamanho": 1915941,
+     "caminho": "D:/Gravações/Ação & reação [v2]/motions/motion_6 número.mov",
+     "largura": 1920,
+     "altura": 1080,
+     "inicio": 318.171,
+     "fim": 321.948,
+     "duracao": 3.777,
+     "fps": 29.97,
+     "nota": "motion 5",
+     "som": {
+      "nome": "som 5.wav",
+      "caminho": "D:/Gravações/Ação & reação [v2]/sons/som 5.wav",
+      "tamanho": 1271862,
+      "duracao": 0.502
+     }
+    }
+   ]
+  }
+ },
+ {
+  "nome": "caso_22",
+  "plano": {
+   "nome": "Projeto & teste <1> 22",
+   "inicioConteudo": 0,
+   "camera": {
+    "nome": "Câmera A_1.mov",
+    "tamanho": 2400884990,
+    "assinatura": "451-214",
+    "caminho": "E:\\Projetos\\Edição (final)\\cliente #2/Câmera A_1.mov",
+    "duracao": 1297.564,
+    "largura": 1920,
+    "altura": 1080,
+    "escala": 119.467,
+    "centroX": -0.085622,
+    "centroY": 0.064931
+   },
+   "cameras": [
+    {
+     "nome": "Câmera A_1.mov",
+     "tamanho": 2400884990,
+     "assinatura": "451-214",
+     "caminho": "E:\\Projetos\\Edição (final)\\cliente #2/Câmera A_1.mov",
+     "duracao": 1297.564,
+     "largura": 1920,
+     "altura": 1080,
+     "escala": 119.467,
+     "centroX": -0.085622,
+     "centroY": 0.064931
+    }
+   ],
+   "cortes": [
+    {
+     "seqInicio": 0,
+     "seqFim": 3.613,
+     "origemInicio": 493.976,
+     "camera": 0
+    },
+    {
+     "seqInicio": 3.613,
+     "seqFim": 18.727,
+     "origemInicio": 371.561,
+     "camera": 0
+    },
+    {
+     "seqInicio": 18.727,
+     "seqFim": 29.024,
+     "origemInicio": 591.802,
+     "camera": 0
+    },
+    {
+     "seqInicio": 29.024,
+     "seqFim": 44.349,
+     "origemInicio": 247.617,
+     "camera": 0
+    },
+    {
+     "seqInicio": 44.349,
+     "seqFim": 44.526,
+     "origemInicio": 974.015,
+     "camera": 0
+    },
+    {
+     "seqInicio": 44.526,
+     "seqFim": 55.006,
+     "origemInicio": 764.178,
+     "camera": 0
+    },
+    {
+     "seqInicio": 55.006,
+     "seqFim": 61.119,
+     "origemInicio": 688.691,
+     "camera": 0
+    },
+    {
+     "seqInicio": 61.119,
+     "seqFim": 82.655,
+     "origemInicio": 422.402,
+     "camera": 0
+    },
+    {
+     "seqInicio": 82.655,
+     "seqFim": 84.922,
+     "origemInicio": 84.703,
+     "camera": 0
+    },
+    {
+     "seqInicio": 84.922,
+     "seqFim": 88.956,
+     "origemInicio": 20.344,
+     "camera": 0
+    },
+    {
+     "seqInicio": 88.956,
+     "seqFim": 106.48,
+     "origemInicio": 150.054,
+     "camera": 0
+    },
+    {
+     "seqInicio": 106.48,
+     "seqFim": 107.808,
+     "origemInicio": 699.042,
+     "camera": 0
+    },
+    {
+     "seqInicio": 107.808,
+     "seqFim": 121.631,
+     "origemInicio": 316.094,
+     "camera": 0
+    },
+    {
+     "seqInicio": 121.631,
+     "seqFim": 122.115,
+     "origemInicio": 884.388,
+     "camera": 0
+    },
+    {
+     "seqInicio": 122.115,
+     "seqFim": 133.866,
+     "origemInicio": 303.531,
+     "camera": 0
+    },
+    {
+     "seqInicio": 133.866,
+     "seqFim": 154.307,
+     "origemInicio": 1144.095,
+     "camera": 0
+    },
+    {
+     "seqInicio": 154.307,
+     "seqFim": 162.877,
+     "origemInicio": 1248.534,
+     "camera": 0
+    },
+    {
+     "seqInicio": 162.877,
+     "seqFim": 166.548,
+     "origemInicio": 324.546,
+     "camera": 0
+    }
+   ],
+   "broll": [
+    {
+     "nome": "ação 1.mov",
+     "tamanho": 15994883,
+     "caminho": "E:\\Projetos\\Edição (final)\\cliente #2/ação 1.mov",
+     "largura": 1280,
+     "altura": 720,
+     "inicio": 93.167,
+     "fim": 96.438,
+     "nota": "insert 0",
+     "duracao": 12.266,
+     "fps": 29.97
+    },
+    {
+     "nome": "B-roll 2.JPG",
+     "tamanho": 114423946,
+     "caminho": "E:\\Projetos\\Edição (final)\\cliente #2/B-roll 2.JPG",
+     "largura": 2560,
+     "altura": 1440,
+     "inicio": 163.233,
+     "fim": 166.714,
+     "nota": "insert 1"
+    },
+    {
+     "nome": "vídeo 3.mp4",
+     "tamanho": 657766767,
+     "caminho": "E:\\Projetos\\Edição (final)\\cliente #2/vídeo 3.mp4",
+     "largura": 640,
+     "altura": 480,
+     "inicio": 97.71,
+     "fim": 101.286,
+     "nota": "insert 2",
+     "duracao": 21.767,
+     "fps": 29.97
+    },
+    {
+     "nome": "teste [1] 4.mp4",
+     "tamanho": 122785927,
+     "caminho": "E:\\Projetos\\Edição (final)\\cliente #2/teste [1] 4.mp4",
+     "largura": 1280,
+     "altura": 720,
+     "inicio": 134.598,
+     "fim": 136.167,
+     "nota": "insert 3",
+     "duracao": 6.453,
+     "fps": 29.97
+    },
+    {
+     "nome": "peça 5.mp4",
+     "tamanho": 675716607,
+     "caminho": "E:\\Projetos\\Edição (final)\\cliente #2/peça 5.mp4",
+     "largura": 640,
+     "altura": 480,
+     "inicio": 88.437,
+     "fim": 92.068,
+     "nota": "insert 4",
+     "duracao": 34.641,
+     "fps": 29.97
+    },
+    {
+     "nome": "B-roll 2.JPG",
+     "tamanho": 114423946,
+     "caminho": "E:\\Projetos\\Edição (final)\\cliente #2/B-roll 2.JPG",
+     "largura": 2560,
+     "altura": 1440,
+     "inicio": 2.523,
+     "fim": 5.524,
+     "nota": "insert 1"
+    },
+    {
+     "nome": "máquina 7.mov",
+     "tamanho": 860538067,
+     "caminho": "E:\\Projetos\\Edição (final)\\cliente #2/máquina 7.mov",
+     "largura": 1280,
+     "altura": 720,
+     "inicio": 86.479,
+     "fim": 87.505,
+     "nota": "insert 6",
+     "duracao": 6.812,
+     "fps": 29.97
+    },
+    {
+     "nome": "peça 8.MP4",
+     "tamanho": 334290457,
+     "caminho": "E:\\Projetos\\Edição (final)\\cliente #2/peça 8.MP4",
+     "largura": 1176,
+     "altura": 557,
+     "inicio": 16.39,
+     "fim": 17.111,
+     "nota": "insert 7",
+     "duracao": 2.33,
+     "fps": 29.97
+    }
+   ],
+   "brollDissolveQuadros": 12,
+   "somenteVideo": true,
+   "permitirOffline": true,
+   "motions": [
+    {
+     "nome": "motion_1 número.mov",
+     "tamanho": 253063088,
+     "caminho": "E:\\Projetos\\Edição (final)\\cliente #2/motions/motion_1 número.mov",
+     "largura": 1920,
+     "altura": 1080,
+     "inicio": 160.6,
+     "fim": 164.174,
+     "duracao": 3.574,
+     "fps": 29.97,
+     "nota": "motion 0"
+    },
+    {
+     "nome": "motion_2 número.mov",
+     "tamanho": 216121943,
+     "caminho": "E:\\Projetos\\Edição (final)\\cliente #2/motions/motion_2 número.mov",
+     "largura": 1920,
+     "altura": 1080,
+     "inicio": 24.558,
+     "fim": 28.563,
+     "duracao": 4.005,
+     "fps": 29.97,
+     "nota": "motion 1",
+     "som": {
+      "nome": "whoosh.wav",
+      "caminho": "E:\\Projetos\\Edição (final)\\cliente #2/sons/whoosh.wav",
+      "tamanho": 7947177,
+      "duracao": 1.671
+     }
+    }
+   ]
+  }
+ },
+ {
+  "nome": "caso_23",
+  "plano": {
+   "nome": "Vídeo 23",
+   "inicioConteudo": 0,
+   "camera": {
+    "nome": "parte (1)_1.mp4",
+    "tamanho": 5314773344,
+    "assinatura": "682-132",
+    "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/parte (1)_1.mp4",
+    "duracao": 1162.61,
+    "largura": 1920,
+    "altura": 1080,
+    "escala": 117.426,
+    "centroX": -0.050625,
+    "centroY": 0.109716
+   },
+   "cameras": [
+    {
+     "nome": "parte (1)_1.mp4",
+     "tamanho": 5314773344,
+     "assinatura": "682-132",
+     "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/parte (1)_1.mp4",
+     "duracao": 1162.61,
+     "largura": 1920,
+     "altura": 1080,
+     "escala": 117.426,
+     "centroX": -0.050625,
+     "centroY": 0.109716
+    }
+   ],
+   "cortes": [
+    {
+     "seqInicio": 0,
+     "seqFim": 10.973,
+     "origemInicio": 821.089,
+     "camera": 0
+    },
+    {
+     "seqInicio": 10.973,
+     "seqFim": 27.527,
+     "origemInicio": 323.519,
+     "camera": 0
+    },
+    {
+     "seqInicio": 27.527,
+     "seqFim": 34.294,
+     "origemInicio": 1089.316,
+     "camera": 0
+    },
+    {
+     "seqInicio": 34.294,
+     "seqFim": 57.74,
+     "origemInicio": 532.136,
+     "camera": 0
+    },
+    {
+     "seqInicio": 57.74,
+     "seqFim": 58.088,
+     "origemInicio": 929.259,
+     "camera": 0
+    },
+    {
+     "seqInicio": 58.088,
+     "seqFim": 70.12,
+     "origemInicio": 126.7,
+     "camera": 0
+    },
+    {
+     "seqInicio": 70.12,
+     "seqFim": 75.063,
+     "origemInicio": 792.012,
+     "camera": 0
+    },
+    {
+     "seqInicio": 75.063,
+     "seqFim": 86.418,
+     "origemInicio": 528.718,
+     "camera": 0
+    },
+    {
+     "seqInicio": 86.418,
+     "seqFim": 99.735,
+     "origemInicio": 665.585,
+     "camera": 0
+    },
+    {
+     "seqInicio": 99.735,
+     "seqFim": 119.857,
+     "origemInicio": 134.111,
+     "camera": 0
+    },
+    {
+     "seqInicio": 119.857,
+     "seqFim": 126.541,
+     "origemInicio": 675.05,
+     "camera": 0
+    },
+    {
+     "seqInicio": 126.541,
+     "seqFim": 129.949,
+     "origemInicio": 900.171,
+     "camera": 0
+    },
+    {
+     "seqInicio": 129.949,
+     "seqFim": 153.092,
+     "origemInicio": 602.942,
+     "camera": 0
+    },
+    {
+     "seqInicio": 153.092,
+     "seqFim": 166.027,
+     "origemInicio": 395.89,
+     "camera": 0
+    },
+    {
+     "seqInicio": 166.027,
+     "seqFim": 186.117,
+     "origemInicio": 458.632,
+     "camera": 0
+    },
+    {
+     "seqInicio": 186.117,
+     "seqFim": 204.011,
+     "origemInicio": 570.153,
+     "camera": 0
+    },
+    {
+     "seqInicio": 204.011,
+     "seqFim": 217.279,
+     "origemInicio": 1075.403,
+     "camera": 0
+    },
+    {
+     "seqInicio": 217.279,
+     "seqFim": 237.727,
+     "origemInicio": 351.944,
+     "camera": 0
+    },
+    {
+     "seqInicio": 237.727,
+     "seqFim": 250.921,
+     "origemInicio": 625.924,
+     "camera": 0
+    },
+    {
+     "seqInicio": 250.921,
+     "seqFim": 251,
+     "origemInicio": 783.598,
+     "camera": 0
+    },
+    {
+     "seqInicio": 251,
+     "seqFim": 251.089,
+     "origemInicio": 401.078,
+     "camera": 0
+    },
+    {
+     "seqInicio": 251.089,
+     "seqFim": 255.709,
+     "origemInicio": 1019.017,
+     "camera": 0
+    },
+    {
+     "seqInicio": 255.709,
+     "seqFim": 266.699,
+     "origemInicio": 55.415,
+     "camera": 0
+    },
+    {
+     "seqInicio": 266.699,
+     "seqFim": 267.03,
+     "origemInicio": 989.456,
+     "camera": 0
+    },
+    {
+     "seqInicio": 267.03,
+     "seqFim": 291.266,
+     "origemInicio": 402.075,
+     "camera": 0
+    },
+    {
+     "seqInicio": 291.266,
+     "seqFim": 302.641,
+     "origemInicio": 443.02,
+     "camera": 0
+    },
+    {
+     "seqInicio": 302.641,
+     "seqFim": 310.814,
+     "origemInicio": 86.022,
+     "camera": 0
+    },
+    {
+     "seqInicio": 310.814,
+     "seqFim": 320.428,
+     "origemInicio": 236.782,
+     "camera": 0
+    },
+    {
+     "seqInicio": 320.428,
+     "seqFim": 324.921,
+     "origemInicio": 537.143,
+     "camera": 0
+    },
+    {
+     "seqInicio": 324.921,
+     "seqFim": 337.841,
+     "origemInicio": 685.301,
+     "camera": 0
+    },
+    {
+     "seqInicio": 337.841,
+     "seqFim": 357.349,
+     "origemInicio": 1134.516,
+     "camera": 0
+    }
+   ],
+   "broll": [
+    {
+     "nome": "ação 1.jpeg",
+     "tamanho": 170006956,
+     "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/ação 1.jpeg",
+     "largura": 1280,
+     "altura": 720,
+     "inicio": 304.799,
+     "fim": 306.398,
+     "nota": "insert 0"
+    },
+    {
+     "nome": "ação 1.jpeg",
+     "tamanho": 170006956,
+     "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/ação 1.jpeg",
+     "largura": 1280,
+     "altura": 720,
+     "inicio": 118.529,
+     "fim": 122.087,
+     "nota": "insert 0"
+    },
+    {
+     "nome": "vídeo 3.mov",
+     "tamanho": 942611119,
+     "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/vídeo 3.mov",
+     "largura": 1176,
+     "altura": 557,
+     "inicio": 218.728,
+     "fim": 220.71,
+     "nota": "insert 2",
+     "duracao": 55.725,
+     "fps": 29.97
+    },
+    {
+     "nome": "vídeo 4.JPG",
+     "tamanho": 221716972,
+     "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/vídeo 4.JPG",
+     "largura": 3840,
+     "altura": 2160,
+     "inicio": 122.255,
+     "fim": 122.67,
+     "nota": "insert 3"
+    },
+    {
+     "nome": "eixo 5.mp4",
+     "tamanho": 96998587,
+     "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/eixo 5.mp4",
+     "largura": 3840,
+     "altura": 2160,
+     "inicio": 138.862,
+     "fim": 142.251,
+     "nota": "insert 4",
+     "duracao": 20.911,
+     "fps": 29.97
+    },
+    {
+     "nome": "vídeo 4.JPG",
+     "tamanho": 221716972,
+     "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/vídeo 4.JPG",
+     "largura": 3840,
+     "altura": 2160,
+     "inicio": 7.349,
+     "fim": 10.914,
+     "nota": "insert 3"
+    }
+   ],
+   "brollDissolveQuadros": 12,
+   "somenteVideo": true,
+   "permitirOffline": true,
+   "motions": [
+    {
+     "nome": "motion_1 número.mov",
+     "tamanho": 242635674,
+     "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/motions/motion_1 número.mov",
+     "largura": 1920,
+     "altura": 1080,
+     "inicio": 304.006,
+     "fim": 308.966,
+     "duracao": 4.96,
+     "fps": 29.97,
+     "nota": "motion 0",
+     "som": {
+      "nome": "pop (1).wav",
+      "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/sons/pop (1).wav",
+      "tamanho": 6420376,
+      "duracao": 2.095
+     }
+    },
+    {
+     "nome": "motion_2 título.mov",
+     "tamanho": 727647873,
+     "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/motions/motion_2 título.mov",
+     "largura": 1920,
+     "altura": 1080,
+     "inicio": 36.978,
+     "fim": 38.334,
+     "duracao": 1.356,
+     "fps": 29.97,
+     "nota": "motion 1",
+     "som": {
+      "nome": "clique.wav",
+      "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/sons/clique.wav",
+      "tamanho": 1815823,
+      "duracao": 0.507
+     }
+    },
+    {
+     "nome": "motion_3 número.mov",
+     "tamanho": 596009772,
+     "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/motions/motion_3 número.mov",
+     "largura": 1920,
+     "altura": 1080,
+     "inicio": 86.252,
+     "fim": 90.728,
+     "duracao": 4.476,
+     "fps": 29.97,
+     "nota": "motion 2",
+     "som": {
+      "nome": "clique.wav",
+      "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/sons/clique.wav",
+      "tamanho": 1842677,
+      "duracao": 2.895
+     }
+    },
+    {
+     "nome": "motion_4 número.mov",
+     "tamanho": 398019135,
+     "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/motions/motion_4 número.mov",
+     "largura": 1920,
+     "altura": 1080,
+     "inicio": 135.953,
+     "fim": 138.479,
+     "duracao": 2.526,
+     "fps": 29.97,
+     "nota": "motion 3",
+     "som": {
+      "nome": "pop (1).wav",
+      "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/sons/pop (1).wav",
+      "tamanho": 531234,
+      "duracao": 0.236
+     }
+    },
+    {
+     "nome": "motion_5 lista.mov",
+     "tamanho": 488405507,
+     "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/motions/motion_5 lista.mov",
+     "largura": 1920,
+     "altura": 1080,
+     "inicio": 2.727,
+     "fim": 6.657,
+     "duracao": 3.93,
+     "fps": 29.97,
+     "nota": "motion 4",
+     "som": {
+      "nome": "pop (1).wav",
+      "caminho": "C:/Users/Ana D'Ávila/Desktop/projeto+teste/sons/pop (1).wav",
+      "tamanho": 7658636,
+      "duracao": 4.004
+     }
+    }
+   ]
+  }
+ },
+ {
+  "nome": "caso_24",
+  "plano": {
+   "nome": "Aula 24",
+   "inicioConteudo": 0,
+   "camera": {
+    "nome": "parte (1)_1.MXF",
+    "tamanho": 6244135554,
+    "assinatura": "568-389",
+    "caminho": "F:/a/b/c/100% real/ç~ã!*/parte (1)_1.MXF",
+    "duracao": 524.216,
+    "largura": 1280,
+    "altura": 720,
+    "escala": 188.793,
+    "centroX": -0.194358,
+    "centroY": 0.053859
+   },
+   "cameras": [
+    {
+     "nome": "parte (1)_1.MXF",
+     "tamanho": 6244135554,
+     "assinatura": "568-389",
+     "caminho": "F:/a/b/c/100% real/ç~ã!*/parte (1)_1.MXF",
+     "duracao": 524.216,
+     "largura": 1280,
+     "altura": 720,
+     "escala": 188.793,
+     "centroX": -0.194358,
+     "centroY": 0.053859
+    }
+   ],
+   "cortes": [
+    {
+     "seqInicio": 0,
+     "seqFim": 0.152,
+     "origemInicio": 402.99,
+     "camera": 0
+    },
+    {
+     "seqInicio": 0.152,
+     "seqFim": 15.951,
+     "origemInicio": 451.971,
+     "camera": 0
+    },
+    {
+     "seqInicio": 15.951,
+     "seqFim": 30.004,
+     "origemInicio": 202.615,
+     "camera": 0
+    },
+    {
+     "seqInicio": 30.004,
+     "seqFim": 54.127,
+     "origemInicio": 26.836,
+     "camera": 0
+    },
+    {
+     "seqInicio": 54.127,
+     "seqFim": 63.359,
+     "origemInicio": 84.521,
+     "camera": 0
+    },
+    {
+     "seqInicio": 63.359,
+     "seqFim": 68.146,
+     "origemInicio": 299.127,
+     "camera": 0
+    },
+    {
+     "seqInicio": 68.146,
+     "seqFim": 81.507,
+     "origemInicio": 65.318,
+     "camera": 0
+    },
+    {
+     "seqInicio": 81.507,
+     "seqFim": 88.284,
+     "origemInicio": 432.445,
+     "camera": 0
+    },
+    {
+     "seqInicio": 88.284,
+     "seqFim": 98.219,
+     "origemInicio": 190.865,
+     "camera": 0
+    },
+    {
+     "seqInicio": 98.219,
+     "seqFim": 105.238,
+     "origemInicio": 233.526,
+     "camera": 0
+    },
+    {
+     "seqInicio": 105.238,
+     "seqFim": 127.377,
+     "origemInicio": 126.969,
+     "camera": 0
+    },
+    {
+     "seqInicio": 127.377,
+     "seqFim": 140.195,
+     "origemInicio": 313.592,
+     "camera": 0
+    },
+    {
+     "seqInicio": 140.195,
+     "seqFim": 140.626,
+     "origemInicio": 36.738,
+     "camera": 0
+    },
+    {
+     "seqInicio": 140.626,
+     "seqFim": 162.894,
+     "origemInicio": 308.741,
+     "camera": 0
+    },
+    {
+     "seqInicio": 162.894,
+     "seqFim": 163.277,
+     "origemInicio": 376.3,
+     "camera": 0
+    },
+    {
+     "seqInicio": 163.277,
+     "seqFim": 183.246,
+     "origemInicio": 504.056,
+     "camera": 0
+    },
+    {
+     "seqInicio": 183.246,
+     "seqFim": 188.754,
+     "origemInicio": 344.545,
+     "camera": 0
+    }
+   ],
+   "broll": [
+    {
+     "nome": "vídeo 1.png",
+     "tamanho": 726421117,
+     "caminho": "F:/a/b/c/100% real/ç~ã!*/vídeo 1.png",
+     "largura": 4096,
+     "altura": 2160,
+     "inicio": 57.428,
+     "fim": 59.399,
+     "nota": "insert 0"
+    },
+    {
+     "nome": "eixo 2.mov",
+     "tamanho": 878545535,
+     "caminho": "F:/a/b/c/100% real/ç~ã!*/eixo 2.mov",
+     "largura": 1176,
+     "altura": 557,
+     "inicio": 161.353,
+     "fim": 162.869,
+     "nota": "insert 1",
+     "duracao": 1.516,
+     "fps": 29.97
+    },
+    {
+     "nome": "ação 3.jpeg",
+     "tamanho": 680961755,
+     "caminho": "F:/a/b/c/100% real/ç~ã!*/ação 3.jpeg",
+     "largura": 1176,
+     "altura": 557,
+     "inicio": 71.211,
+     "fim": 74.91,
+     "nota": "insert 2"
+    },
+    {
+     "nome": "peça 4.jpg",
+     "tamanho": 527839361,
+     "caminho": "F:/a/b/c/100% real/ç~ã!*/peça 4.jpg",
+     "largura": 4096,
+     "altura": 2160,
+     "inicio": 10.862,
+     "fim": 14.484,
+     "nota": "insert 3"
+    },
+    {
+     "nome": "vídeo 1.png",
+     "tamanho": 726421117,
+     "caminho": "F:/a/b/c/100% real/ç~ã!*/vídeo 1.png",
+     "largura": 4096,
+     "altura": 2160,
+     "inicio": 37.507,
+     "fim": 40.622,
+     "nota": "insert 0"
+    },
+    {
+     "nome": "ação 3.jpeg",
+     "tamanho": 680961755,
+     "caminho": "F:/a/b/c/100% real/ç~ã!*/ação 3.jpeg",
+     "largura": 1176,
+     "altura": 557,
+     "inicio": 166.354,
+     "fim": 169.909,
+     "nota": "insert 2"
+    },
+    {
+     "nome": "cena & corte 7.mp4",
+     "tamanho": 358525026,
+     "caminho": "F:/a/b/c/100% real/ç~ã!*/cena & corte 7.mp4",
+     "largura": 2560,
+     "altura": 1440,
+     "inicio": 126.027,
+     "fim": 126.68,
+     "nota": "insert 6",
+     "duracao": 1.166,
+     "fps": 25
+    },
+    {
+     "nome": "vídeo 8.jpeg",
+     "tamanho": 370696157,
+     "caminho": "F:/a/b/c/100% real/ç~ã!*/vídeo 8.jpeg",
+     "largura": 1280,
+     "altura": 720,
+     "inicio": 168.004,
+     "fim": 171.81,
+     "nota": "insert 7"
+    },
+    {
+     "nome": "ação 3.jpeg",
+     "tamanho": 680961755,
+     "caminho": "F:/a/b/c/100% real/ç~ã!*/ação 3.jpeg",
+     "largura": 1176,
+     "altura": 557,
+     "inicio": 13.328,
+     "fim": 17.1,
+     "nota": "insert 2"
+    },
+    {
+     "nome": "ação 3.jpeg",
+     "tamanho": 680961755,
+     "caminho": "F:/a/b/c/100% real/ç~ã!*/ação 3.jpeg",
+     "largura": 1176,
+     "altura": 557,
+     "inicio": 153.597,
+     "fim": 156.637,
+     "nota": "insert 2"
+    }
+   ],
+   "brollDissolveQuadros": 12,
+   "somenteVideo": true,
+   "permitirOffline": true
+  }
+ }
+]

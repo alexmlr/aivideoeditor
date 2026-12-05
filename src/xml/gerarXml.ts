@@ -1,0 +1,413 @@
+// Gera a sequência (FCP XML / xmeml) para Premiere e DaVinci a partir de um plano de edição.
+// Porta do Prototipo/Videos_CT/scripts/gerar_video_ct.ps1 no caminho usado pela plataforma ("somente vídeo"):
+// apresentador cortado (V1 + A1/A2 estéreo), inserts (V2, dissolve), motions (V3) e efeitos sonoros dos motions.
+// Os elementos são CLONADOS de um XML de referência exportado pelo Premiere: um XML escrito só pela especificação
+// importa vazio no Premiere. Ver Prototipo/Premiere_XML_guia.md.
+import { caminho, definir, descendentes, filho, filhoOnde, filhos, remover, texto } from './dom'
+import { nomeArquivo, urlArquivo } from './caminhos'
+import { roundEven, roundEvenCasas, subDecimal, textoDouble, ticks } from './numeros'
+
+export const FPS = 30000 / 1001
+const TPF = 8475667200n // ticks por quadro em 29,97
+const TPF_IMAGEM = 10584000000n
+
+export interface Camera {
+  nome: string
+  caminho: string
+  duracao: number
+  largura: number
+  altura: number
+  escala: number
+  centroX: number
+  centroY: number
+}
+
+export interface Corte {
+  seqInicio: number
+  seqFim: number
+  origemInicio: number
+  /** Índice em `cameras` (vídeo gravado em partes). */
+  camera?: number | null
+}
+
+export interface Insert {
+  nome: string
+  caminho: string
+  largura: number
+  altura: number
+  inicio: number
+  fim: number
+  /** Vídeo: duração e fps. Imagem parada: sem duração. */
+  duracao?: number
+  fps?: number
+}
+
+export interface Som {
+  nome: string
+  caminho: string
+  duracao: number
+}
+
+export interface Motion extends Insert {
+  som?: Som | null
+}
+
+export interface PlanoXml {
+  nome: string
+  inicioConteudo: number
+  cameras: Camera[]
+  cortes: Corte[]
+  broll: Insert[]
+  motions?: Motion[]
+  brollDissolveQuadros: number
+}
+
+export interface Referencia {
+  /** XML de referência do Premiere, já sem os espaços de indentação (limparEspacos). */
+  doc: Document
+  /** Filtro Lumetri aplicado em todos os cortes do apresentador; null = sem tratamento de cor. */
+  lumetri: Element | null
+}
+
+const Q = (seg: number) => roundEven(seg * FPS)
+
+interface InfoArquivo {
+  tb: number
+  ntsc: 'TRUE' | 'FALSE'
+  durQ: number
+  w?: number
+  h?: number
+}
+
+function infoVideo(durSeg: number, fps: number, w: number, h: number): InfoArquivo {
+  const tb = roundEven(fps)
+  return { tb, ntsc: Math.abs(fps - tb) > 0.01 ? 'TRUE' : 'FALSE', durQ: Math.floor(durSeg * fps), w, h }
+}
+
+/**
+ * Monta a sequência. `referencia.doc` é ALTERADO (vira o resultado): passe uma cópia nova a cada exportação.
+ * `uuid` entra no cabeçalho da sequência.
+ */
+export function gerarXml(plano: PlanoXml, referencia: Referencia, uuid: string): Document {
+  const ref = referencia.doc
+  if (!plano.cortes.length) throw new Error('Não há cortes para exportar.')
+  const seq = filho(ref.documentElement, 'sequence')!
+  const porId = (tag: string, id: string, comFilho?: string) =>
+    descendentes(ref, tag).find((e) => e.getAttribute('id') === id && (!comFilho || filho(e, comFilho)))!
+
+  const modelo = (id: string) => {
+    const n = porId('clipitem', id).cloneNode(true) as Element
+    for (const f of filhos(n, 'filter')) if (texto(caminho(f, 'effect/effectid')) === 'Lumetri') n.removeChild(f)
+    for (const t of filhos(n, 'marker', 'labels', 'logginginfo', 'colorinfo')) n.removeChild(t)
+    return n
+  }
+  const MOD = {
+    videoCam: modelo('clipitem-2'),
+    audioCam: modelo('clipitem-117'),
+    musica: modelo('clipitem-135'),
+    broll: modelo('clipitem-21'),
+    imagem: modelo('clipitem-24'),
+  }
+  const arqModeloImagem = porId('file', 'file-12', 'pathurl').cloneNode(true) as Element
+  // //sequence/media/video/track/transitionitem[effect/effectid='Cross Dissolve']
+  const transVideo = filhos(caminho(seq, 'media/video')!, 'track')
+    .flatMap((t) => filhos(t, 'transitionitem'))
+    .find((t) => texto(caminho(t, 'effect/effectid')) === 'Cross Dissolve')!
+    .cloneNode(true) as Element
+  const arqModeloVideo = porId('file', 'file-9').cloneNode(true) as Element
+  const arqModeloCam = porId('file', 'file-1', 'pathurl').cloneNode(true) as Element
+
+  const transicao = (st: number, en: number, alin: string, cut: string) => {
+    const t = transVideo.cloneNode(true) as Element
+    definir(t, 'start', st)
+    definir(t, 'end', en)
+    definir(t, 'alignment', alin)
+    definir(t, 'cutPointTicks', cut)
+    if (filho(t, 'pproTicksIn')) {
+      definir(t, 'pproTicksIn', ticks(st, TPF))
+      definir(t, 'pproTicksOut', ticks(en, TPF))
+    }
+    return t
+  }
+
+  // ---------- arquivos ----------
+  const arquivos = new Map<string, string>()
+  let nArq = 0
+  type Arq = { id: string; novo: boolean; modelo?: Element | null; info?: InfoArquivo | null; caminho?: string }
+  const arquivo = (cam: string, info: InfoArquivo | null, modeloFile: Element | null): Arq => {
+    const id = arquivos.get(cam)
+    if (id) return { id, novo: false }
+    nArq++
+    const novoId = `file-${nArq}`
+    arquivos.set(cam, novoId)
+    return { id: novoId, novo: true, modelo: modeloFile, info, caminho: cam }
+  }
+  const preencheFile = (clip: Element, a: Arq) => {
+    const old = filho(clip, 'file')!
+    if (!a.novo) {
+      const nf = ref.createElement('file')
+      nf.setAttribute('id', a.id)
+      clip.replaceChild(nf, old)
+      return
+    }
+    const f = (a.modelo ? a.modelo : old).cloneNode(true) as Element
+    f.setAttribute('id', a.id)
+    definir(f, 'name', nomeArquivo(a.caminho!))
+    definir(f, 'pathurl', urlArquivo(a.caminho!))
+    if (a.info) {
+      const i = a.info
+      for (const r of descendentes(f, 'rate')) {
+        definir(r, 'timebase', i.tb)
+        definir(r, 'ntsc', i.ntsc)
+      }
+      definir(f, 'duration', i.durQ)
+      const tc = filho(f, 'timecode')
+      if (tc) {
+        definir(tc, 'string', i.ntsc === 'TRUE' ? '00;00;00;00' : '00:00:00:00')
+        definir(tc, 'frame', 0)
+        definir(tc, 'displayformat', i.ntsc === 'TRUE' ? 'DF' : 'NDF')
+      }
+      const sc = caminho(f, 'media/video/samplecharacteristics')
+      if (sc) {
+        definir(sc, 'width', i.w!)
+        definir(sc, 'height', i.h!)
+      }
+    }
+    clip.replaceChild(f, old)
+  }
+
+  // ---------- limpa as faixas da referência ----------
+  const media = filho(seq, 'media')!
+  const vTracks = filhos(filho(media, 'video')!, 'track')
+  const aTracks = filhos(filho(media, 'audio')!, 'track')
+  for (const t of [...vTracks, ...aTracks]) for (const c of filhos(t, 'clipitem', 'transitionitem', 'generatoritem')) t.removeChild(c)
+  for (let i = vTracks.length - 1; i >= 4; i--) remover(vTracks[i]) // usa V1..V4 da referência
+  for (const mk of filhos(seq, 'marker')) seq.removeChild(mk)
+  const VT = filhos(filho(media, 'video')!, 'track')
+  const AT = filhos(filho(media, 'audio')!, 'track')
+  const insere = (track: Element, node: Element) => {
+    const en = filho(track, 'enabled')
+    if (en) track.insertBefore(node, en)
+    else track.appendChild(node)
+  }
+
+  let cid = 0
+  const novoId = () => `clipitem-${++cid}`
+  const link = (clip: Element, linkRef: string, mt: string, ti: number, ci: number, grp: boolean) => {
+    const l = ref.createElement('link')
+    for (const [k, v] of [['linkclipref', linkRef], ['mediatype', mt], ['trackindex', ti], ['clipindex', ci]] as const) {
+      const e = ref.createElement(k)
+      e.textContent = String(v)
+      l.appendChild(e)
+    }
+    if (grp) {
+      const e = ref.createElement('groupindex')
+      e.textContent = '1'
+      l.appendChild(e)
+    }
+    clip.appendChild(l)
+  }
+  const base = (n: Element, id: string, nome: string, durQ: number, st: number, en: number, inQ: number, outQ: number) => {
+    n.setAttribute('id', id)
+    definir(n, 'name', nome)
+    definir(n, 'duration', durQ)
+    definir(n, 'start', st)
+    definir(n, 'end', en)
+    definir(n, 'in', inQ)
+    definir(n, 'out', outQ)
+    definir(n, 'pproTicksIn', ticks(inQ, TPF))
+    definir(n, 'pproTicksOut', ticks(outQ, TPF))
+    for (const l of filhos(n, 'link')) n.removeChild(l)
+    const mc = filho(n, 'masterclipid')
+    if (mc) mc.textContent = `masterclip-${nome}`
+  }
+  const movimento = (n: Element, escala: string, cx: string, cy: string) => {
+    const e = filhos(n, 'filter').map((f) => filho(f, 'effect')).find((ef) => ef && texto(filho(ef, 'effectid')) === 'basic')
+    if (!e) return
+    caminho(filhoOnde(e, 'parameter', 'parameterid', 'scale')!, 'value')!.textContent = escala
+    const c = caminho(filhoOnde(e, 'parameter', 'parameterid', 'center')!, 'value')!
+    filho(c, 'horiz')!.textContent = cx
+    filho(c, 'vert')!.textContent = cy
+  }
+  const nivel = (n: Element, v: number) => {
+    const ef = filhos(n, 'filter').map((f) => filho(f, 'effect')).find((x) => x && texto(filho(x, 'effectid')) === 'audiolevels')!
+    const p = filhoOnde(ef, 'parameter', 'parameterid', 'level')!
+    for (const k of filhos(p, 'keyframe')) p.removeChild(k)
+    filho(p, 'value')!.textContent = String(v)
+  }
+
+  // ---------- 1) apresentador (V1 + A1/A2, áudio estéreo) ----------
+  const off = plano.inicioConteudo
+  const cam0 = plano.cameras[0]
+  let ci = 0
+  let fimConteudoQ = 0
+  for (const c of plano.cortes) {
+    ci++
+    const camC = c.camera != null ? plano.cameras[c.camera] : cam0
+    const camInfoC = infoVideo(camC.duracao, 29.97, camC.largura, camC.altura)
+    const camDurQC = Math.floor(camC.duracao * FPS)
+    const st = Q(off + c.seqInicio)
+    const en = Q(off + c.seqFim)
+    const inQ = Q(c.origemInicio)
+    const outQ = inQ + (en - st)
+    const idV = novoId()
+    const idA1 = novoId()
+    const idA2 = novoId()
+    const v = MOD.videoCam.cloneNode(true) as Element
+    base(v, idV, camC.nome, camDurQC, st, en, inQ, outQ)
+    const a = arquivo(camC.caminho, camInfoC, arqModeloCam)
+    preencheFile(v, a)
+    // Áudio igual ao arquivo original arrastado no Premiere: UM clipe estéreo (L+R), sem <layout>/<audiochannel>.
+    if (a.novo) {
+      const au = caminho(v, 'file/media/audio')
+      if (au) {
+        definir(au, 'channelcount', 2)
+        for (const x of filhos(au, 'layout', 'audiochannel')) au.removeChild(x)
+      }
+    }
+    movimento(v, String(camC.escala), String(camC.centroX), String(camC.centroY))
+    if (referencia.lumetri) {
+      const fl = ref.importNode(referencia.lumetri, true)
+      const fs = filhos(v, 'filter')
+      const ult = fs[fs.length - 1]
+      if (ult) v.insertBefore(fl, ult.nextSibling)
+      else v.appendChild(fl)
+    }
+    const a1 = MOD.audioCam.cloneNode(true) as Element
+    base(a1, idA1, camC.nome, camDurQC, st, en, inQ, outQ)
+    preencheFile(a1, arquivo(camC.caminho, camInfoC, null))
+    caminho(a1, 'sourcetrack/trackindex')!.textContent = '1'
+    const a2 = MOD.audioCam.cloneNode(true) as Element
+    base(a2, idA2, camC.nome, camDurQC, st, en, inQ, outQ)
+    preencheFile(a2, arquivo(camC.caminho, camInfoC, null))
+    caminho(a2, 'sourcetrack/trackindex')!.textContent = '2'
+    for (const n of [a1, a2]) n.setAttribute('premiereChannelType', 'stereo')
+    for (const n of [v, a1, a2]) {
+      link(n, idV, 'video', 1, ci, false)
+      link(n, idA1, 'audio', 1, ci, true)
+      link(n, idA2, 'audio', 2, ci, true)
+    }
+    insere(VT[0], v)
+    insere(AT[0], a1)
+    insere(AT[1], a2)
+    fimConteudoQ = en
+  }
+  // A1/A2 viram o par L/R de uma faixa estéreo
+  for (let k = 0; k < 2; k++) {
+    AT[k].setAttribute('currentExplodedTrackIndex', String(k))
+    AT[k].setAttribute('totalExplodedTrackCount', '2')
+  }
+  // até a V5, todas as faixas fechadas (estreitas)
+  const paiV = filho(media, 'video')!
+  for (let k = VT.length; k < 5; k++) {
+    const nt = VT[3].cloneNode(true) as Element
+    for (const c of filhos(nt, 'clipitem', 'transitionitem', 'generatoritem')) nt.removeChild(c)
+    const ts = filhos(paiV, 'track')
+    paiV.insertBefore(nt, ts[ts.length - 1].nextSibling)
+  }
+  for (const tr of [...filhos(paiV, 'track'), ...AT]) {
+    tr.setAttribute('TL.SQTrackExpanded', '0')
+    tr.setAttribute('TL.SQTrackExpandedHeight', '25')
+  }
+
+  // ---------- 2) inserts (V2) e motions (V3) ----------
+  const novoBroll = (b: Insert, trk: Element, escala: string | null, dq: number) => {
+    const st = Q(b.inicio)
+    let en = Q(b.fim)
+    const durQ = b.duracao ? Math.floor(b.duracao * FPS) : 999999
+    if (en - st > durQ) en = st + durQ
+    const ehImagem = /^\.(jpe?g|png|psd|ai|tiff?|bmp)$/i.test(extensao(b.caminho))
+    let n: Element
+    if (ehImagem) {
+      // imagem parada: clipe de imagem do export (rate 24, in 86400, duração 1036800)
+      en = st + Q(subDecimal(b.fim, b.inicio))
+      n = MOD.imagem.cloneNode(true) as Element
+      base(n, novoId(), b.nome, 1036800, st, en, 86400, 86400 + roundEven(((en - st) / FPS) * 24))
+      definir(n, 'pproTicksIn', ticks(86400, TPF_IMAGEM))
+      definir(n, 'pproTicksOut', ticks(Number(texto(filho(n, 'out'))), TPF_IMAGEM))
+      const a = arquivo(b.caminho, null, arqModeloImagem)
+      preencheFile(n, a)
+      if (a.novo) {
+        const sc = caminho(n, 'file/media/video/samplecharacteristics')!
+        definir(sc, 'width', b.largura)
+        definir(sc, 'height', b.altura)
+      }
+    } else {
+      n = MOD.broll.cloneNode(true) as Element
+      base(n, novoId(), b.nome, durQ, st, en, 0, en - st)
+      preencheFile(n, arquivo(b.caminho, infoVideo(b.duracao ?? 0, b.fps ?? 0, b.largura, b.altura), arqModeloVideo))
+    }
+    // sem escala: preenche o quadro 1920×1080 (sem faixa preta)
+    const esc = escala ?? textoDouble(roundEvenCasas(100 * Math.max(1920 / b.largura, 1080 / b.altura), 2))
+    movimento(n, esc, '0', '0')
+    if (dq > 0) {
+      insere(trk, transicao(st, st + dq, 'start-black', '0'))
+      definir(n, 'start', -1)
+      definir(n, 'end', -1)
+      insere(trk, n)
+      insere(trk, transicao(en - dq, en, 'end-black', ticks(dq, TPF)))
+    } else insere(trk, n)
+  }
+  const dq = Math.trunc(plano.brollDissolveQuadros)
+  for (const b of plano.broll) novoBroll(b, VT[1], null, dq)
+
+  // motions: .mov com alfa 1920×1080 na V3, sem dissolve, escala 100
+  const motions = plano.motions ?? []
+  for (const m of motions) novoBroll(m, VT[2], '100', 0)
+  // efeitos sonoros dos motions: WAV estéreo em pares L/R novos depois da última faixa (clonados da A5/A6);
+  // sons que se sobrepõem vão para outro par
+  const paiA = AT[0].parentNode as Element
+  const pares: { L: Element; R: Element; idx: number; fim: number; n: number }[] = []
+  for (const m of motions.filter((x) => x.som)) {
+    const s = m.som!
+    const st = Q(m.inicio)
+    const durQ = Math.max(1, Q(s.duracao))
+    const en = st + durQ
+    let par = pares.find((p) => p.fim <= st)
+    if (!par) {
+      const tr2: Element[] = []
+      for (const k of [4, 5]) {
+        const nt = AT[k].cloneNode(true) as Element
+        for (const c of filhos(nt, 'clipitem', 'transitionitem', 'generatoritem')) nt.removeChild(c)
+        const ts = filhos(paiA, 'track')
+        paiA.insertBefore(nt, ts[ts.length - 1].nextSibling)
+        tr2.push(nt)
+      }
+      par = { L: tr2[0], R: tr2[1], idx: filhos(paiA, 'track').length - 1, fim: 0, n: 0 }
+      pares.push(par)
+    }
+    par.n++
+    par.fim = en
+    const idL = novoId()
+    const idR = novoId()
+    for (const lado of [1, 2]) {
+      const n = MOD.musica.cloneNode(true) as Element
+      base(n, lado === 1 ? idL : idR, s.nome, durQ, st, en, 0, durQ)
+      const a = arquivo(s.caminho, { tb: 24, ntsc: 'FALSE', durQ: Math.floor(s.duracao * 24) }, null)
+      preencheFile(n, a)
+      if (a.novo) {
+        const sr = caminho(n, 'file/media/audio/samplecharacteristics/samplerate')
+        if (sr) sr.textContent = '48000'
+      }
+      caminho(n, 'sourcetrack/trackindex')!.textContent = String(lado)
+      nivel(n, 1)
+      link(n, idL, 'audio', par.idx, par.n, true)
+      link(n, idR, 'audio', par.idx + 1, par.n, true)
+      insere(lado === 1 ? par.L : par.R, n)
+    }
+  }
+
+  // ---------- cabeçalho da sequência ----------
+  definir(seq, 'name', plano.nome)
+  definir(seq, 'uuid', uuid)
+  definir(seq, 'duration', fimConteudoQ)
+  seq.setAttribute('MZ.EditLine', '0')
+  seq.setAttribute('TL.SQAVDividerPosition', '0.5')
+  return ref
+}
+
+function extensao(caminhoArq: string): string {
+  const nome = caminhoArq.split(/[\\/]/).pop() ?? ''
+  const i = nome.lastIndexOf('.')
+  return i >= 0 ? nome.slice(i) : ''
+}
