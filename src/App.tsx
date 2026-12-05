@@ -7,9 +7,21 @@ import { Home } from './pages/Home'
 import { Admin } from './pages/Admin'
 
 function Protegido({ children, soAdmin = false }: { children: ReactNode; soAdmin?: boolean }) {
-  const { carregando, session, perfil, sair } = useAuth()
+  const { carregando, session, perfil, erroPerfil, sair } = useAuth()
   if (carregando) return <div className="center lab">Carregando…</div>
   if (!session) return <Navigate to="/login" replace />
+  if (erroPerfil) {
+    return (
+      <div className="center">
+        <div className="card login">
+          <h1>Não foi possível carregar sua conta</h1>
+          <div className="msg err" role="alert">{erroPerfil}</div>
+          <button onClick={() => location.reload()}>Tentar de novo</button>
+          <button onClick={sair}>Sair</button>
+        </div>
+      </div>
+    )
+  }
   if (!perfil?.ativo) {
     return (
       <div className="center">

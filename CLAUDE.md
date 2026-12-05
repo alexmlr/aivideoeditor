@@ -21,7 +21,8 @@ para servidor.
 - Chaves de API secretas:
   - Nunca vão para o navegador nem para o git. Ficam nos secrets das Edge Functions do Supabase.
   - O `.env.local` só guarda a URL e a chave pública (publishable).
-- Toda tabela nova do Supabase tem RLS ligada. Os papéis são `admin` e `user` (`public.profiles`). Use `public.is_admin()` nas políticas.
+- Toda tabela nova do Supabase tem RLS ligada **e GRANT explícito** para `authenticated`. O projeto não concede
+  privilégios automáticos: sem GRANT, a API devolve erro de permissão mesmo com a política certa. Os papéis são `admin` e `user` (`public.profiles`). Use `public.is_admin()` nas políticas.
 - Ao migrar uma etapa do protótipo, mantenha o mesmo comportamento: é a mesma lógica reorganizada em módulos TS e componentes React.
 - Não reintroduza o cache de transcrição/decupagem nem as sugestões de insert ("✦ Sugestão"): foram removidos de propósito.
 - YouTube: só Creative Commons (CC BY).
