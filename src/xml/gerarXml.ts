@@ -65,8 +65,11 @@ export interface PlanoXml {
 export interface Referencia {
   /** XML de referência do Premiere, já sem os espaços de indentação (limparEspacos). */
   doc: Document
-  /** Filtro Lumetri aplicado em todos os cortes do apresentador; null = sem tratamento de cor. */
-  lumetri: Element | null
+  /**
+   * Filtro de cor (Lumetri) para todos os cortes do apresentador. O app exporta SEM correção de cor;
+   * fica como gancho para a futura escolha de filtros de cor.
+   */
+  lumetri?: Element | null
 }
 
 const Q = (seg: number) => roundEven(seg * FPS)

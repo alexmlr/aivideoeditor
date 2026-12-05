@@ -16,7 +16,7 @@ const parse = (xml: string): Document => {
   return d
 }
 
-const REFERENCIA = ler('Prototipo/Videos_CT/video_01.xml')
+const REFERENCIA = ler('src/xml/referencia_premiere.xml')
 const LUMETRI = ler('Prototipo/Videos_CT/scripts/lumetri_padrao.xml')
 const casos: { nome: string; plano: PlanoXml & { semLumetri?: boolean } }[] = JSON.parse(ler('src/xml/__gabaritos__/planos.json'))
 
