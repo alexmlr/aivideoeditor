@@ -1,0 +1,711 @@
+<filter>
+  <effect>
+    <name>Lumetri Color</name>
+    <effectid>Lumetri</effectid>
+    <effecttype>filter</effecttype>
+    <mediatype>video</mediatype>
+    <pproBypass>false</pproBypass>
+    <parameter authoringApp="PremierePro">
+      <parameterid>1</parameterid>
+      <name>Blob</name>
+      <hash>63866a15-9327-e4cb-ff31-c9ea0000000e</hash>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>62</parameterid>
+      <name>
+      </name>
+      <value>-91445760000000000,false,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>2</parameterid>
+      <name>Basic Correction</name>
+      <value>-91445760000000000,false,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>3</parameterid>
+      <name>
+      </name>
+      <value>-91445760000000000,true,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>4</parameterid>
+      <name>
+      </name>
+      <hash>63866a15-9327-e4cb-ff31-c9ea0000000e</hash>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>95</parameterid>
+      <name>
+      </name>
+      <hash>63866a15-9327-e4cb-ff31-c9ea0000000e</hash>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>5</parameterid>
+      <name>Input LUT</name>
+      <value>-91445760000000000,0,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>127</parameterid>
+      <name>Input LUT</name>
+      <value>-91445760000000000,0,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>63</parameterid>
+      <name>HDR White</name>
+      <value>-91445760000000000,100.,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>120</parameterid>
+      <name>
+      </name>
+      <value>-91445760000000000,false,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>119</parameterid>
+      <name>
+      </name>
+      <value>-91445760000000000,false,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>123</parameterid>
+      <name>Intensity</name>
+      <value>-91445760000000000,50.,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>6</parameterid>
+      <name>Color</name>
+      <value>-91445760000000000,false,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>94</parameterid>
+      <name>White Balance</name>
+      <value>-91445760000000000,18374897589125431296,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>7</parameterid>
+      <name>Temperature</name>
+      <value>-91445760000000000,0.,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>8</parameterid>
+      <name>Tint</name>
+      <value>-91445760000000000,0.,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>20</parameterid>
+      <name>Saturation</name>
+      <value>-91445760000000000,100.,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>9</parameterid>
+      <name>
+      </name>
+      <value>-91445760000000000,false,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>10</parameterid>
+      <name>Light</name>
+      <value>-91445760000000000,false,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>11</parameterid>
+      <name>Exposure</name>
+      <value>-91445760000000000,-0.047618865966796875,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>12</parameterid>
+      <name>Contrast</name>
+      <value>-91445760000000000,-10.85713958740234375,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>13</parameterid>
+      <name>Highlights</name>
+      <value>-91445760000000000,-10.47618865966796875,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>14</parameterid>
+      <name>Shadows</name>
+      <value>-91445760000000000,0.5714263916015625,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>15</parameterid>
+      <name>Whites</name>
+      <value>-91445760000000000,0.,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>16</parameterid>
+      <name>Blacks</name>
+      <value>-91445760000000000,0.,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>64</parameterid>
+      <name>HDR Specular</name>
+      <value>-91445760000000000,0.,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>17</parameterid>
+      <name>
+      </name>
+      <value>-91445760000000000,false,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>18</parameterid>
+      <name>
+      </name>
+      <value>-91445760000000000,false,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>19</parameterid>
+      <name>
+      </name>
+      <value>-91445760000000000,false,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>21</parameterid>
+      <name>
+      </name>
+      <value>-91445760000000000,false,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>22</parameterid>
+      <name>Creative</name>
+      <value>-91445760000000000,false,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>23</parameterid>
+      <name>
+      </name>
+      <value>-91445760000000000,true,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>24</parameterid>
+      <name>
+      </name>
+      <hash>63866a15-9327-e4cb-ff31-c9ea0000000e</hash>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>96</parameterid>
+      <name>
+      </name>
+      <hash>63866a15-9327-e4cb-ff31-c9ea0000000e</hash>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>25</parameterid>
+      <name>Look</name>
+      <value>-91445760000000000,0,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>128</parameterid>
+      <name>Look</name>
+      <value>-91445760000000000,0,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>129</parameterid>
+      <name>
+      </name>
+      <hash>6fd80a96-3763-05c0-8975-91180000001c</hash>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>130</parameterid>
+      <name>Color Space</name>
+      <value>-91445760000000000,28,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>26</parameterid>
+      <name>Intensity</name>
+      <value>-91445760000000000,100.,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>27</parameterid>
+      <name>Adjustments</name>
+      <value>-91445760000000000,false,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>28</parameterid>
+      <name>Faded Film</name>
+      <value>-91445760000000000,0.,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>29</parameterid>
+      <name>Sharpen</name>
+      <value>-91445760000000000,0.,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>30</parameterid>
+      <name>Vibrance</name>
+      <value>-91445760000000000,0.,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>31</parameterid>
+      <name>Saturation</name>
+      <value>-91445760000000000,100.,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>32</parameterid>
+      <name>
+      </name>
+      <hash>49d2fca5-ddd1-a393-0544-f6d80000002c</hash>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>33</parameterid>
+      <name>Tint Balance</name>
+      <value>-91445760000000000,0.,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>34</parameterid>
+      <name>
+      </name>
+      <value>-91445760000000000,false,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>35</parameterid>
+      <name>
+      </name>
+      <value>-91445760000000000,false,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>36</parameterid>
+      <name>Curves</name>
+      <value>-91445760000000000,false,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>37</parameterid>
+      <name>
+      </name>
+      <value>-91445760000000000,true,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>38</parameterid>
+      <name>RGB Curves</name>
+      <value>-91445760000000000,false,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>118</parameterid>
+      <name>
+      </name>
+      <value>-91445760000000000,true,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>65</parameterid>
+      <name>HDR Range</name>
+      <value>-91445760000000000,100.,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>39</parameterid>
+      <name>
+      </name>
+      <hash>f0fbfca1-8805-d8ea-bed1-a0740000082c</hash>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>40</parameterid>
+      <name>
+      </name>
+      <value>-91445760000000000,false,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>41</parameterid>
+      <name>Hue Saturation Curves</name>
+      <value>-91445760000000000,false,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>104</parameterid>
+      <name>
+      </name>
+      <value>-91445760000000000,true,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>113</parameterid>
+      <name>Hue (vs Sat) Selector</name>
+      <value>-91445760000000000,18374686479671623936,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>42</parameterid>
+      <name>Hue vs Sat</name>
+      <hash>f146cafe-eab3-19ed-0ee8-de0e00000214</hash>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>105</parameterid>
+      <name>
+      </name>
+      <value>-91445760000000000,true,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>114</parameterid>
+      <name>Hue (vs Hue) Selector</name>
+      <value>-91445760000000000,18374686479671623936,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>106</parameterid>
+      <name>Hue vs Hue</name>
+      <hash>f146cafe-eab3-19ed-0ee8-de0e00000214</hash>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>107</parameterid>
+      <name>
+      </name>
+      <value>-91445760000000000,true,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>115</parameterid>
+      <name>Hue (vs Luma) Selector</name>
+      <value>-91445760000000000,18374686479671623936,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>108</parameterid>
+      <name>Hue vs Luma</name>
+      <hash>f146cafe-eab3-19ed-0ee8-de0e00000214</hash>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>109</parameterid>
+      <name>
+      </name>
+      <value>-91445760000000000,true,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>116</parameterid>
+      <name>Luma (vs Sat) Selector</name>
+      <value>-91445760000000000,18374686479671623936,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>110</parameterid>
+      <name>Luma vs Sat</name>
+      <hash>dc782da7-2ab3-2bea-9cbe-726600000214</hash>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>111</parameterid>
+      <name>
+      </name>
+      <value>-91445760000000000,true,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>117</parameterid>
+      <name>Sat (vs Sat) Selector</name>
+      <value>-91445760000000000,18374686479671623936,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>112</parameterid>
+      <name>Sat vs Sat</name>
+      <hash>dc782da7-2ab3-2bea-9cbe-726600000214</hash>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>43</parameterid>
+      <name>
+      </name>
+      <value>-91445760000000000,false,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>44</parameterid>
+      <name>
+      </name>
+      <value>-91445760000000000,false,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>45</parameterid>
+      <name>Color Wheels</name>
+      <value>-91445760000000000,false,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>46</parameterid>
+      <name>
+      </name>
+      <value>-91445760000000000,true,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>101</parameterid>
+      <name>
+      </name>
+      <value>-91445760000000000,false,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>102</parameterid>
+      <name>
+      </name>
+      <value>-91445760000000000,true,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>103</parameterid>
+      <name>
+      </name>
+      <value>-91445760000000000,false,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>66</parameterid>
+      <name>HDR White</name>
+      <value>-91445760000000000,100.,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>47</parameterid>
+      <name>
+      </name>
+      <hash>0b5436c4-bae0-bb64-a2f6-c8c40000006c</hash>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>48</parameterid>
+      <name>
+      </name>
+      <value>-91445760000000000,false,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>67</parameterid>
+      <name>HSL Secondary</name>
+      <value>-91445760000000000,false,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>68</parameterid>
+      <name>
+      </name>
+      <value>-91445760000000000,true,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>69</parameterid>
+      <name>Key</name>
+      <value>-91445760000000000,false,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>70</parameterid>
+      <name>Set color</name>
+      <value>-91445760000000000,18374686479671623680,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>71</parameterid>
+      <name>Add color</name>
+      <value>-91445760000000000,18374686479671623680,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>72</parameterid>
+      <name>Remove color</name>
+      <value>-91445760000000000,18374686479671623680,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>73</parameterid>
+      <name>
+      </name>
+      <hash>39a419ab-5a1c-7d5c-3db0-76fc00000034</hash>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>74</parameterid>
+      <name>
+      </name>
+      <value>-91445760000000000,false,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>75</parameterid>
+      <name>
+      </name>
+      <value>-91445760000000000,0,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>76</parameterid>
+      <name>
+      </name>
+      <value>-91445760000000000,false,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>77</parameterid>
+      <name>
+      </name>
+      <value>-91445760000000000,false,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>78</parameterid>
+      <name>
+      </name>
+      <value>-91445760000000000,false,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>79</parameterid>
+      <name>
+      </name>
+      <value>-91445760000000000,false,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>80</parameterid>
+      <name>Refine</name>
+      <value>-91445760000000000,false,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>81</parameterid>
+      <name>Denoise</name>
+      <value>-91445760000000000,0.,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>82</parameterid>
+      <name>Blur</name>
+      <value>-91445760000000000,0.,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>83</parameterid>
+      <name>Blur</name>
+      <value>-91445760000000000,false,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>84</parameterid>
+      <name>Correction</name>
+      <value>-91445760000000000,false,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>85</parameterid>
+      <name>
+      </name>
+      <hash>2e2bc4a0-c0c0-3af7-27b5-a326000000cc</hash>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>93</parameterid>
+      <name>
+      </name>
+      <hash>3c355f83-deb1-a1e5-225c-571c00000010</hash>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>86</parameterid>
+      <name>Temperature</name>
+      <value>-91445760000000000,0.,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>87</parameterid>
+      <name>Tint</name>
+      <value>-91445760000000000,0.,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>88</parameterid>
+      <name>Contrast</name>
+      <value>-91445760000000000,0.,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>89</parameterid>
+      <name>Sharpen</name>
+      <value>-91445760000000000,0.,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>90</parameterid>
+      <name>Saturation</name>
+      <value>-91445760000000000,100.,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>91</parameterid>
+      <name>Saturation</name>
+      <value>-91445760000000000,false,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>92</parameterid>
+      <name>
+      </name>
+      <value>-91445760000000000,false,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>49</parameterid>
+      <name>Vignette</name>
+      <value>-91445760000000000,false,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>50</parameterid>
+      <name>
+      </name>
+      <value>-91445760000000000,true,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>51</parameterid>
+      <name>Amount</name>
+      <value>-91445760000000000,0.,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>52</parameterid>
+      <name>Midpoint</name>
+      <value>-91445760000000000,50.,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>53</parameterid>
+      <name>Roundness</name>
+      <value>-91445760000000000,0.,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>54</parameterid>
+      <name>Feather</name>
+      <value>-91445760000000000,50.,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>55</parameterid>
+      <name>
+      </name>
+      <value>-91445760000000000,false,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>56</parameterid>
+      <name>SpeedGrade Custom</name>
+      <value>-91445760000000000,false,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>57</parameterid>
+      <name>Custom Layer</name>
+      <value>-91445760000000000,true,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>58</parameterid>
+      <name>unused</name>
+      <value>-91445760000000000,false,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>59</parameterid>
+      <name>unused</name>
+      <value>-91445760000000000,false,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>60</parameterid>
+      <name>
+      </name>
+      <hash>63866a15-9327-e4cb-ff31-c9ea0000000e</hash>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>61</parameterid>
+      <name>
+      </name>
+      <value>-91445760000000000,false,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>97</parameterid>
+      <name>
+      </name>
+      <value>-91445760000000000,false,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>98</parameterid>
+      <name>Embedded LUTs</name>
+      <hash>63866a15-9327-e4cb-ff31-c9ea0000000e</hash>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>99</parameterid>
+      <name>Media Embedded LUT type</name>
+      <hash>3c355f83-deb1-a1e5-225c-571c00000010</hash>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>100</parameterid>
+      <name>Media Embedded Lut blob</name>
+      <hash>63866a15-9327-e4cb-ff31-c9ea0000000e</hash>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>121</parameterid>
+      <name>SemanticAutoTone Progress</name>
+      <value>-91445760000000000,-1.,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>122</parameterid>
+      <name>Auto Tone Analytics Data</name>
+      <hash>4abe37c1-2b16-787e-3562-1564000001a2</hash>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>124</parameterid>
+      <name>
+      </name>
+      <value>-91445760000000000,false,0,0,0,0,0,0</value>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>125</parameterid>
+      <name>LUTAsset</name>
+      <hash>63866a15-9327-e4cb-ff31-c9ea0000000e</hash>
+    </parameter>
+    <parameter authoringApp="PremierePro">
+      <parameterid>126</parameterid>
+      <name>LookAsset</name>
+      <hash>63866a15-9327-e4cb-ff31-c9ea0000000e</hash>
+    </parameter>
+  </effect>
+</filter>

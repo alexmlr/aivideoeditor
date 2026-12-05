@@ -1,0 +1,80 @@
+{
+    "origem":  "CT_CAP_gr_01 / video_01_CT / A1 primeiro corte (tratado pelo usuário em 14/11/2026) | DeReverb removido pelo usuário em 14/11 (fica desativado em clipes que já o tinham)",
+    "observacao":  "valores normalizados (0-1) como no .prproj; parametros omitidos no .prproj valem 1.0",
+    "faixas":  [ 1 ],
+    "efeitos":  [
+                    {
+                        "nome":  "DeNoise",
+                        "matchName":  "c6762838-e451-4d22-9c90-b0eaa734605a",
+                        "parametros":  {
+                                           "Amount":  0.146473765373,
+                                           "Make-Up Gain":  0,
+                                           "Auto Gain":  0,
+                                           "Shelve Type":  0,
+                                           "Output Difference Signal":  0
+                                       }
+                    },
+                    {
+                        "nome":  "Dynamics Processing",
+                        "matchName":  "f76dad9c-77da-477a-9939-eefefc5c23bd",
+                        "parametros":  {
+                                           "Level Detector - Attack Time":  0.002000000095,
+                                           "Level Detector - Release Time":  0.050000000745,
+                                           "Gain Processor - Attack Time":  0.048000000417,
+                                           "Gain Processor - Release Time":  0.050000000745,
+                                           "Lookahead Time":  0.006000000052,
+                                           "Input Gain":  0.5,
+                                           "Output Gain":  0.5,
+                                           "Low Cutoff":  0,
+                                           "Lock Filter":  0,
+                                           "Number of X/Y Pairs":  0.857142865658,
+                                           "Link Channels":  0,
+                                           "Envelope Only":  0,
+                                           "Noise Gating (if expanding more than 50:1)":  0,
+                                           "Location1":  0,
+                                           "Value1":  0,
+                                           "Location2":  0.254395216703,
+                                           "Value2":  0.127473622561,
+                                           "Location3":  0.407032340765,
+                                           "Value3":  0.356373876333,
+                                           "Location4":  0.51879042387,
+                                           "Value4":  0.51879042387,
+                                           "Location5":  0.65988945961,
+                                           "Value5":  0.762125372887,
+                                           "Location6":  1,
+                                           "Value6":  0.990021705627,
+                                           "Location7":  0.5,
+                                           "Value7":  0.5,
+                                           "Make-Up Gain":  0,
+                                           "High Cutoff":  1,
+                                           "Peak/RMS":  1,
+                                           "Spline Curves":  1
+                                       }
+                    },
+                    {
+                        "nome":  "Vocal Enhancer",
+                        "matchName":  "82882adc-18cb-475b-b237-597576a5e707",
+                        "parametros":  {
+                                           "Mode":  0.5
+                                       }
+                    },
+                    {
+                        "nome":  "Hard Limiter",
+                        "matchName":  "e0b23f05-f1a7-4ef7-9b50-7ec3e3002058",
+                        "parametros":  {
+                                           "Maximum Amplitude":  0.97,
+                                           "Input Boost":  0.686455488205,
+                                           "Look-Ahead Time":  0.133333012462,
+                                           "Release Time":  0.375,
+                                           "Limit True Peak":  0,
+                                           "Link Channels":  1,
+                                           "Decay to Ceiling":  1
+                                       }
+                    }
+                ],
+    "desativar":  [
+                      "DeReverb"
+                  ],
+    "desativarExtras":  true,
+    "picoMaximo":  "-3 dB (Hard Limiter: Maximum Amplitude 0.97)"
+}

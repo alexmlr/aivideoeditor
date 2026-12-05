@@ -1,0 +1,23 @@
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Variáveis de ambiente (só o .env.example vai para o git)
+.env
+.env.*
+!.env.example
+
+# Credenciais e configuração local
+Documentos/Contas e acessos.txt
+.claude/settings.local.json
+supabase/.temp/
+
+# Binários grandes do protótipo (backup e template do Premiere)
+*.zip
+*.mogrt
+
+# Mídia de teste local do protótipo
+Prototipo/Plataforma_Decupagem/teste_local/
+
+.DS_Store
+Thumbs.db
