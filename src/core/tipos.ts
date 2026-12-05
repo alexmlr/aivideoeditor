@@ -42,9 +42,28 @@ export interface PalavraFala {
   cut: boolean
 }
 
+/** Insert da fala. 'ap' = só o apresentador (sem insert); os outros tipos entram na etapa Inserts. */
+export interface InsertFala {
+  kind: 'ap' | 'up' | 'stock' | 'yt'
+  ini?: number
+  fim?: number
+  [campo: string]: unknown
+}
+
 /** Linha do roteiro: uma fala (ou silêncio) que pode ser cortada inteira ou palavra a palavra. */
 export interface Fala {
   type: 'row'
+  /** Texto da fala (ou "[ pausa 2,3 s ]"). */
+  t?: string
+  /** Duração em segundos. */
+  d?: number
+  v?: InsertFala
+  /** Nº do trecho da transcrição (liga a fala à decupagem e à comparação com o roteiro). */
+  sid?: number
+  spk?: string | null
+  silencio?: boolean
+  /** [texto, 'danger' | 'warning']: motivo do corte da IA ou aviso. */
+  tag?: [string, string]
   start?: number | null
   end: number
   cut: boolean
@@ -60,6 +79,8 @@ export interface Fala {
 /** Faixa de título de bloco no roteiro. */
 export interface Banda {
   type: 'band'
+  name?: string
+  alvo?: number | null
 }
 
 export type ItemRoteiro = Fala | Banda

@@ -17,6 +17,13 @@ export function extrairFuncao(fonte, nome) {
   throw new Error(`chaves desbalanceadas em ${nome}`)
 }
 
+/** Extrai a linha inteira de `const NOME=...;` (até o fim da linha). */
+function extrairLinha(fonte, nome) {
+  const m = fonte.match(new RegExp(`(^|\n)(const ${nome}=[^\n]*)`))
+  if (!m) throw new Error(`constante ${nome} não encontrada no protótipo`)
+  return m[2]
+}
+
 /** Extrai o valor de `const NOME=valor;` (só números). */
 function extrairConst(fonte, nome) {
   const m = fonte.match(new RegExp(`const ${nome}=([0-9.]+);`))
@@ -28,6 +35,7 @@ const FUNCOES = [
   'segmentar',
   'ordemPartes', 'fonteDe', 'recalcOffsets', 'limitesParte', 'fimTotal', 'gapsEntre',
   'keptGroups', 'rowKeepDur', 'calcRanges', 'emRange', 'src2ed', 'ed2src',
+  'montar',
 ]
 
 export function carregarPrototipo() {
@@ -38,16 +46,28 @@ export function carregarPrototipo() {
     const SEG_VERSAO = ${extrairConst(fonte, 'SEG_VERSAO')};
     const RESPIRO_BASE_INI_F = ${extrairConst(fonte, 'RESPIRO_BASE_INI_F')};
     function preposicionarPartes() {}
+    // montar: interruptor de blocos, render e estado da tela viram variáveis simples
+    let blocosAuto = true, vinTitle = '', comparacao = null, roteiroUsado = '';
+    const $ = () => ({ checked: blocosAuto });
+    function render() {}
+    ${extrairLinha(fonte, 'R')}
+    ${extrairLinha(fonte, 'B')}
     ${FUNCOES.map((n) => extrairFuncao(fonte, n)).join('\n')}
     return {
       definir(estado) {
         if ('fontes' in estado) fontes = estado.fontes;
         if ('vid' in estado) vid = estado.vid;
         if ('items' in estado) items = estado.items;
+        if ('blocosAuto' in estado) blocosAuto = estado.blocosAuto;
+        if ('vinTitle' in estado) vinTitle = estado.vinTitle;
       },
       get ranges() { return ranges; },
       get edDur() { return edDur; },
       get fontes() { return fontes; },
+      get items() { return items; },
+      get vinTitle() { return vinTitle; },
+      get comparacao() { return comparacao; },
+      get roteiroUsado() { return roteiroUsado; },
       ${FUNCOES.join(', ')}
     };`
   return new Function(codigo)()

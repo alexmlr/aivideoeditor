@@ -1,0 +1,167 @@
+// Estado do editor. Os arquivos (File) e o áudio ficam só na memória do navegador.
+import { create } from 'zustand'
+import type { ItemRoteiro, Trecho } from '../core/tipos'
+import type { Idioma, Motor, Transcricao } from './transcricao'
+import { MOTORES } from './transcricao'
+
+/** Enquadramento: z = zoom sobre o "preencher o quadro" (1 = preenche sem faixas); ox/oy = deslocamento do centro
+ *  em frações do quadro final. A prévia usa o mesmo cálculo (CSS) e o XML vira Escala/Posição do Movimento. */
+export interface Enquadramento {
+  z: number
+  ox: number
+  oy: number
+}
+
+export interface FonteVideo {
+  id: number
+  file: File
+  name: string
+  size: number
+  /** Início desta parte na linha de tempo T. */
+  off: number
+  url?: string
+  /** O navegador toca o arquivo (senão a prévia usa a cópia leve). */
+  ok?: boolean
+  dur?: number
+  w?: number
+  h?: number
+  fps?: number
+  thumb?: string
+  audio?: ArrayBuffer
+  tr?: Transcricao | null
+  assin?: string
+  enq: Enquadramento
+  /** Enquadramento confirmado no botão Aplicar. */
+  enqOk?: Enquadramento
+  /** Tempo do quadro de base do editor de enquadramento. */
+  enqT?: number
+  quadros?: { t: number; src: string }[]
+  proxy?: boolean
+  proxying?: boolean
+  pxmsg?: string
+}
+
+export type EstadoEtapa = '' | 'run' | 'ok' | 'err'
+
+export interface Processo {
+  estados: EstadoEtapa[]
+  pct: number[]
+  msgs: string[]
+}
+
+export const ETAPAS_PROC = [
+  { t: 'Lendo o vídeo', d: 'duração, resolução e um frame' },
+  { t: 'Extraindo o áudio no navegador', d: 'mono, 16 kHz' },
+  { t: 'Transcrevendo', d: 'ElevenLabs Scribe' },
+  { t: 'Decupando com IA', d: 'sugere cortes e blocos' },
+]
+
+const PREF_BLOCOS = 'ed-blocos'
+const PREF_MOTOR = 'ed-motor'
+function lerPref(k: string): string | null {
+  try {
+    return localStorage.getItem(k)
+  } catch {
+    return null
+  }
+}
+function gravarPref(k: string, v: string) {
+  try {
+    localStorage.setItem(k, v)
+  } catch {
+    /* sem localStorage */
+  }
+}
+
+export interface EstadoEditor {
+  fontes: FonteVideo[]
+  fonteSel: number | null
+  idioma: Idioma
+  falantes: number
+  roteiro: string
+  roteiroInfo: string
+  blocosAuto: boolean
+  motor: Motor
+  /** Mensagem embaixo do motor (ex.: trocou o motor depois de transcrever). */
+  motorInfo: string
+  proc: Processo | null
+  /** Clicou em Enviar (áudio, transcrição e IA começaram). */
+  enviado: boolean
+  /** Processamento concluído: pode ir para os cortes. */
+  pronto: boolean
+  /** Falha que permite seguir com a transcrição de exemplo (sem chave da ElevenLabs). */
+  podeExemplo: boolean
+  /** Falha na IA: permite seguir só com a transcrição. */
+  podeSemIA: boolean
+  segs: Trecho[] | null
+  items: ItemRoteiro[]
+  titulo: string
+  comparacao: unknown[] | null
+  roteiroUsado: string
+  /** Incrementa a cada envio: processamentos antigos param ao ver que o número mudou. */
+  token: number
+
+  set: (p: Partial<EstadoEditor>) => void
+  atualizarFonte: (id: number, p: Partial<FonteVideo>) => void
+  setBlocosAuto: (v: boolean) => void
+  setMotor: (m: Motor) => void
+  limpar: () => void
+}
+
+const inicial = () => ({
+  fontes: [] as FonteVideo[],
+  fonteSel: null,
+  proc: null,
+  enviado: false,
+  pronto: false,
+  podeExemplo: false,
+  podeSemIA: false,
+  segs: null,
+  items: [] as ItemRoteiro[],
+  titulo: '',
+  comparacao: null,
+  roteiroUsado: '',
+  motorInfo: 'ElevenLabs. Se a transcrição vier com erros, troque o motor e transcreva de novo.',
+})
+
+export const useEditor = create<EstadoEditor>((set, get) => ({
+  ...inicial(),
+  idioma: 'PT-BR',
+  falantes: 1,
+  roteiro: '',
+  roteiroInfo: '',
+  blocosAuto: lerPref(PREF_BLOCOS) !== '0',
+  motor: (MOTORES as Record<string, string>)[lerPref(PREF_MOTOR) ?? ''] ? (lerPref(PREF_MOTOR) as Motor) : 'scribe_v2',
+  token: 0,
+
+  set: (p) => set(p),
+  atualizarFonte: (id, p) => set({ fontes: get().fontes.map((f) => (f.id === id ? { ...f, ...p } : f)) }),
+  setBlocosAuto: (v) => {
+    gravarPref(PREF_BLOCOS, v ? '1' : '0')
+    set({ blocosAuto: v })
+  },
+  setMotor: (m) => {
+    if (m === get().motor) return
+    gravarPref(PREF_MOTOR, m)
+    // trocar o motor depois de transcrever: a transcrição atual é descartada e o Enviar volta
+    if (get().fontes.some((f) => f.tr)) {
+      set({
+        motor: m,
+        fontes: get().fontes.map((f) => ({ ...f, tr: null })),
+        enviado: false,
+        pronto: false,
+        motorInfo: `A transcrição atual foi feita com o outro motor. Clique em "Transcrever de novo" para usar o ${MOTORES[m]}.`,
+      })
+    } else set({ motor: m, motorInfo: 'ElevenLabs. Se a transcrição vier com erros, troque o motor e transcreva de novo.' })
+  },
+  limpar: () => {
+    for (const f of get().fontes) if (f.url) URL.revokeObjectURL(f.url)
+    set({ ...inicial(), token: get().token + 1 })
+  },
+}))
+
+/** O 1º vídeo define o formato do quadro final: vertical (9:16) se a altura passa da largura. */
+export function ehVertical(fontes: FonteVideo[]): boolean {
+  const v = fontes[0]
+  return !!(v && v.w && v.h && v.h > v.w * 1.05)
+}

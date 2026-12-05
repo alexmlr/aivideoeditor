@@ -1,0 +1,242 @@
+// Processamento do upload (mesma sequência do startUpload do protótipo):
+//   1) ler cada vídeo (miniatura, duração, resolução) ao escolher os arquivos;
+//   2) no Enviar: áudio de cada parte → transcrição de cada parte → trechos (linha de tempo T) → roteiro.
+// Sem reaproveitamento entre envios (decisão do usuário): todo envio refaz tudo. Só dentro do mesmo envio a
+// transcrição fica na memória (f.tr), para "Tentar de novo" não pagar a transcrição outra vez.
+import { montar } from '../core/montar'
+import { recalcOffsets } from '../core/partes'
+import { segmentar } from '../core/segmentar'
+import type { Trecho } from '../core/tipos'
+import { assinaturaArquivo, copiaLeve, extrairAudio, sondar } from '../media/ler'
+import { ETAPAS_PROC, useEditor, type EstadoEtapa, type FonteVideo } from './store'
+import { MOTORES, SemChave, transcrever, transcricaoExemplo } from './transcricao'
+
+const ED = () => useEditor.getState()
+
+export const EXTENSOES_VIDEO = /\.(mxf|mov|mp4|mkv|avi|mts|m2ts|webm)$/i
+
+export function fmtDur(s: number | undefined): string {
+  if (!s || !isFinite(s) || s <= 0) return '--'
+  s = Math.round(s)
+  const h = Math.floor(s / 3600)
+  const m = Math.floor((s % 3600) / 60)
+  const x = s % 60
+  return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0')
+}
+
+export function fmtTamanho(b: number): string {
+  return b >= 1e9 ? (b / 1e9).toFixed(1).replace('.', ',') + ' GB' : Math.max(1, Math.round(b / 1e6)) + ' MB'
+}
+
+function proc(estados: EstadoEtapa[], pct: number[], msgs: string[]) {
+  ED().set({ proc: { estados: [...estados], pct: [...pct], msgs: [...msgs] } })
+}
+
+/** Ordem inicial das partes: pelo nome, com números naturais (parte 2 antes da parte 10). */
+export function ordenarPorNome(files: File[]): File[] {
+  return [...files].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }))
+}
+
+let proxId = 1
+
+/** Escolheu (ou soltou) os vídeos: só lê cada arquivo. O processamento começa no Enviar. */
+export async function escolherVideos(lista: FileList | File[] | null) {
+  const files = ordenarPorNome([...(lista || [])].filter((f) => /^video\//.test(f.type) || EXTENSOES_VIDEO.test(f.name)))
+  if (!files.length) return
+  ED().limpar()
+  const tk = ED().token
+  const fontes: FonteVideo[] = files.map((file) => ({ id: proxId++, file, name: file.name, size: file.size, off: 0, enq: { z: 1, ox: 0, oy: 0 } }))
+  ED().set({ fontes, fonteSel: fontes[0].id })
+  const st: EstadoEtapa[] = ['run', '', '', '']
+  const pc = [10, 0, 0, 0]
+  const ms: string[] = []
+  proc(st, pc, ms)
+  for (let i = 0; i < fontes.length; i++) {
+    const r = await sondar(fontes[i].file)
+    if (tk !== ED().token) return
+    ED().atualizarFonte(fontes[i].id, r)
+    pc[0] = ((i + 1) / fontes.length) * 100
+    proc(st, pc, ms)
+  }
+  const fs = ED().fontes
+  ED().set({ fontes: recalcOffsets(fs, fs.map((_, i) => i)) })
+  st[0] = 'ok'
+  pc[0] = 100
+  ms[0] = fs.length > 1 ? fs.length + ' vídeos' : 'pronto'
+  proc(st, pc, ms)
+}
+
+/** Troca a ordem das partes antes do Enviar. */
+export function moverParte(de: number, para: number) {
+  const fs = [...ED().fontes]
+  if (para < 0 || para >= fs.length || de === para) return
+  const [x] = fs.splice(de, 1)
+  fs.splice(para, 0, x)
+  ED().set({ fontes: recalcOffsets(fs, fs.map((_, i) => i)) })
+}
+
+function iniciarCopiaLeve(f: FonteVideo, tk: number) {
+  const px = (pxmsg: string, extra: Partial<FonteVideo> = {}) => {
+    if (tk === ED().token) ED().atualizarFonte(f.id, { pxmsg, ...extra })
+  }
+  px('Preparando uma cópia leve para a prévia: 0%', { proxying: true })
+  copiaLeve(f.file, (p) => px('Preparando uma cópia leve para a prévia: ' + Math.round(p * 100) + '%'))
+    .then(async (arq) => {
+      if (tk !== ED().token) return
+      const r = await sondar(arq)
+      const atual = ED().fontes.find((x) => x.id === f.id)
+      px(r.ok ? '✓ Cópia leve da prévia pronta (' + fmtTamanho(arq.size) + ')' : 'A cópia leve foi criada, mas o navegador não conseguiu abri-la.', {
+        url: r.url, ok: r.ok, proxy: true, thumb: atual?.thumb || r.thumb, proxying: false,
+      })
+    })
+    .catch((e) => px('Não deu para criar a cópia leve da prévia: ' + (e?.message || e), { proxying: false }))
+}
+
+/** Enviar (e Tentar de novo): áudio → transcrição → trechos → roteiro. */
+export async function enviar(opcoes: { exemplo?: boolean } = {}) {
+  const ed = ED()
+  if (!ed.fontes.length) return
+  const tk = ed.token
+  ed.set({ enviado: true, pronto: false, podeExemplo: false, podeSemIA: false })
+  const anterior = ed.proc
+  const st: EstadoEtapa[] = ['ok', 'run', '', '']
+  const pc = [100, 0, 0, 0]
+  const ms: string[] = [anterior?.msgs[0] || 'pronto']
+  const falha = (i: number, e: unknown, extra: { podeExemplo?: boolean; podeSemIA?: boolean } = {}) => {
+    st[i] = 'err'
+    ms[i] = String((e as Error)?.message || e)
+    proc(st, pc, ms)
+    ED().set(extra)
+  }
+  const N = ed.fontes.length
+  const deN = (i: number) => (N > 1 ? ` (${i + 1} de ${N})` : '')
+  proc(st, pc, ms)
+
+  // 2) áudio de cada parte
+  const t0 = performance.now()
+  for (let i = 0; i < N; i++) {
+    const f = ED().fontes[i]
+    if (f.audio) continue
+    try {
+      const res = await extrairAudio(f.file, (p) => {
+        if (tk === ED().token) {
+          pc[1] = ((i + p) / N) * 100
+          ms[1] = 'parte' + deN(i)
+          proc(st, pc, ms)
+        }
+      })
+      if (tk !== ED().token) return
+      ED().atualizarFonte(f.id, {
+        audio: res.buf,
+        dur: f.dur && f.dur > 0 ? f.dur : res.info.dur,
+        w: f.w || res.info.w,
+        h: f.w ? f.h : res.info.h,
+        fps: res.info.fps,
+      })
+    } catch (e) {
+      falha(1, new Error((N > 1 ? f.name + ': ' : '') + ((e as Error)?.message || e)))
+      return
+    }
+  }
+  const fs = ED().fontes
+  ED().set({ fontes: recalcOffsets(fs, fs.map((_, i) => i)) })
+  ms[1] = fmtTamanho(ED().fontes.reduce((a, f) => a + (f.audio?.byteLength || 0), 0)) + ' em ' + Math.round((performance.now() - t0) / 1000) + ' s'
+  st[1] = 'ok'
+  pc[1] = 100
+  proc(st, pc, ms)
+  for (const f of ED().fontes) if (!f.ok && !f.proxying && !f.proxy) iniciarCopiaLeve(f, tk)
+
+  // 3) transcrição de cada parte
+  st[2] = 'run'
+  pc[2] = 3
+  proc(st, pc, ms)
+  const { idioma, falantes, motor } = ED()
+  for (let i = 0; i < N; i++) {
+    const f = ED().fontes[i]
+    if (!f.assin) {
+      const assin = await assinaturaArquivo(f.file).catch(() => '')
+      ED().atualizarFonte(f.id, { assin })
+    }
+    if (f.tr) continue
+    const base = (i / N) * 100
+    const tick = setInterval(() => {
+      const alvo = base + 90 / N
+      if (pc[2] < alvo) {
+        pc[2] += Math.max(0.2, (alvo - pc[2]) / 40)
+        ms[2] = 'parte' + deN(i)
+        proc(st, pc, ms)
+      }
+    }, 500)
+    try {
+      const tr = opcoes.exemplo ? transcricaoExemplo(f.dur || 60, falantes) : await transcrever(f.audio!, { idioma, falantes, motor })
+      clearInterval(tick)
+      if (tk !== ED().token) return
+      ED().atualizarFonte(f.id, { tr })
+    } catch (e) {
+      clearInterval(tick)
+      falha(2, new Error((N > 1 ? f.name + ': ' : '') + ((e as Error)?.message || e)), { podeExemplo: e instanceof SemChave })
+      return
+    }
+  }
+  // trechos de todas as partes numa linha só (tempo T), numerados em sequência
+  const segs: Trecho[] = []
+  ED().fontes.forEach((f, i) =>
+    segmentar(f.tr!.words).forEach((s) => {
+      s.start += f.off
+      s.end += f.off
+      s.words.forEach((w) => {
+        w.s += f.off
+        w.e += f.off
+      })
+      s.parte = i
+      segs.push(s)
+    }),
+  )
+  segs.forEach((s, i) => (s.id = i))
+  const nPal = ED().fontes.reduce((a, f) => a + (f.tr?.words || []).filter((w) => w.type === 'word').length, 0)
+  const exemplo = ED().fontes.some((f) => f.tr?.exemplo)
+  ms[2] = segs.length + ' trechos · ' + nPal + ' palavras · ' + (exemplo ? 'transcrição de exemplo' : MOTORES[motor])
+  st[2] = 'ok'
+  pc[2] = 100
+  proc(st, pc, ms)
+  if (!segs.length) {
+    falha(2, new Error('A transcrição veio vazia.'))
+    return
+  }
+
+  // 4) decupagem com IA: entra na próxima etapa da migração; por enquanto o roteiro sai só da transcrição
+  const m = montar(segs, null, { blocosAuto: ED().blocosAuto, fontes: ED().fontes })
+  ED().set({ segs, items: m.items, titulo: m.titulo, comparacao: m.comparacao, roteiroUsado: m.roteiroUsado })
+  st[3] = 'ok'
+  pc[3] = 100
+  ms[3] = 'sem IA por enquanto: só a transcrição'
+  proc(st, pc, ms)
+  ED().set({ pronto: true })
+}
+
+/** Texto e situação da barra grande (média das 4 etapas). */
+export function resumoProcesso(p: EstadoEditorProc, nFontes: number, copiando: boolean) {
+  if (!p) return { txt: 'Lendo os vídeos…', pct: 0, cls: '' }
+  const { estados: st, pct: pc } = p
+  let pct = st.reduce((a, s, i) => a + (s === 'ok' ? 100 : s === 'run' || s === 'err' ? pc[i] || 0 : 0), 0) / st.length
+  let txt: string
+  let cls = ''
+  const iErr = st.indexOf('err')
+  const iRun = st.indexOf('run')
+  if (iErr >= 0) {
+    txt = ETAPAS_PROC[iErr].t + ': erro · veja os detalhes abaixo'
+    cls = 'erro'
+  } else if (iRun >= 0) txt = 'Processando…'
+  else if (st.every((s) => s === 'ok')) {
+    txt = '✓ Pronto: pode ir para os cortes'
+    cls = 'ok'
+    pct = 100
+  } else txt = (nFontes > 1 ? 'Vídeos lidos' : 'Vídeo lido') + ' · confira e clique em Enviar'
+  // a cópia leve da prévia também conta como processamento
+  if (copiando && cls === 'ok') {
+    txt = 'Processando…'
+    cls = ''
+  }
+  return { txt, pct, cls }
+}
+type EstadoEditorProc = ReturnType<typeof useEditor.getState>['proc']

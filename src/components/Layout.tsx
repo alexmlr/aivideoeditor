@@ -1,15 +1,18 @@
-import { Link, NavLink, Outlet } from 'react-router-dom'
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
 import { Logo } from './Logo'
 
 export function Layout() {
   const { perfil, session, sair } = useAuth()
+  const { pathname } = useLocation()
+  // "Editor" fica marcado em todas as etapas (/, /cortes, ...), menos na área admin e na conta
+  const noEditor = !pathname.startsWith('/admin') && !pathname.startsWith('/conta')
   return (
     <>
       <header className="top">
         <Logo />
         <nav>
-          <NavLink to="/" end>Editor</NavLink>
+          <NavLink to="/" className={() => (noEditor ? 'active' : '')}>Editor</NavLink>
           {perfil?.role === 'admin' && <NavLink to="/admin">Admin</NavLink>}
         </nav>
         <span className="sp" />

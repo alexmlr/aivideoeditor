@@ -9,7 +9,9 @@ import { Logo } from './components/Logo'
 import { Login } from './pages/Login'
 import { Recuperar } from './pages/Recuperar'
 import { NovaSenha } from './pages/NovaSenha'
-import { Home } from './pages/Home'
+import { Upload } from './editor/Upload'
+import { Cortes } from './editor/Cortes'
+import './editor/editor.css'
 import { Conta } from './pages/Conta'
 import { AdminLayout } from './pages/admin/AdminLayout'
 import { Usuarios } from './pages/admin/Usuarios'
@@ -83,7 +85,8 @@ export function App() {
           <Route path="/recuperar" element={<Recuperar />} />
           <Route path="/nova-senha" element={<NovaSenha />} />
           <Route element={<Protegido><Layout /></Protegido>}>
-            <Route path="/" element={<Home />} />
+            <Route path="/" element={<Upload />} />
+            <Route path="/cortes" element={<Cortes />} />
             <Route path="/conta" element={<Conta />} />
             <Route path="/admin" element={<Protegido soAdmin><AdminLayout /></Protegido>}>
               <Route index element={<Usuarios />} />

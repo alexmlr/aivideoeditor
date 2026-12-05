@@ -155,4 +155,42 @@ for (let k = 0; k < 120; k++) {
 }
 writeFileSync(new URL('trechos.json', DESTINO), JSON.stringify(casosTrechos))
 
-console.log(`gabaritos: segmentar ${casosSeg.length}, partes ${casosPartes.length}, trechos ${casosTrechos.length}`)
+// ---- montar: transcrição (trechos de todas as partes) + decupagem da IA → roteiro ----
+// (sorteado depois dos outros para não mudar os gabaritos anteriores)
+const MOTIVOS = ['tomada descartada', 'repetição', 'fora do conteúdo', 'vício', 'começo falso']
+const AVISOS = ['Cortar "assim," do início.', 'Corte o "né" do fim.', 'cortar "tipo" no meio.', 'Fala um pouco rápida.', 'Ótima explicação!', '  "Cortar" a palavra repetida.']
+const casosMontar = []
+for (let k = 0; k < 70; k++) {
+  const fontes = fontesAleatorias()
+  const partes = fontes.length ? fontes.map((_, i) => i) : [null]
+  const segs = []
+  for (const parte of partes) {
+    const base = parte == null ? 0 : fontes[parte].off
+    // às vezes a fala começa logo (sem pausa) e às vezes depois de uma pausa longa
+    const words = palavras(Math.floor(entre(0, 50)), base + (chance(0.5) ? entre(0, 1) : entre(1.4, 4)))
+    for (const s of p.segmentar(words)) segs.push({ ...s, parte: parte == null && chance(0.5) ? undefined : parte })
+  }
+  segs.forEach((s, i) => (s.id = i))
+  let res = null
+  if (chance(0.8)) {
+    const ids = segs.map((s) => s.id)
+    res = {
+      titulo: chance(0.7) ? sorteio(['Introdução ao torno', 'Aula 3', '']) : '',
+      blocos: ids.filter(() => chance(0.15)).map((id, i) => ({ nome: `Bloco ${i + 1}`, primeiro_trecho: id })),
+      cortes: ids.filter(() => chance(0.2)).map((id) => ({ trecho: id, motivo: sorteio(MOTIVOS) })),
+      avisos: ids.filter(() => chance(0.15)).map((id) => ({ trecho: id, texto: sorteio(AVISOS) })),
+      sugestoes: ids.filter(() => chance(0.1)).map((id) => ({ trecho: id, tipo: sorteio(['broll', 'caixa', 'lettering']), texto: 'texto\nlinha 2', termo_busca_en: chance(0.5) ? 'lathe' : '' })),
+    }
+    if (chance(0.5)) res.comparacao = [{ tipo: 'faltou', trecho: 0, roteiro: 'x', gravado: '', explicacao: 'y' }]
+    if (chance(0.5)) res._roteiro = sorteio(['', 'Roteiro do vídeo'])
+    // trecho repetido em dois cortes/avisos: vale o último (Map)
+    if (ids.length && chance(0.2)) res.cortes.push({ trecho: ids[0], motivo: 'repetição' })
+  }
+  const blocosAuto = chance(0.75)
+  p.definir({ fontes: structuredClone(fontes), items: [], blocosAuto, vinTitle: '' })
+  p.montar(structuredClone(segs), structuredClone(res))
+  casosMontar.push({ fontes, segs, res, blocosAuto, saida: { items: structuredClone(p.items), titulo: p.vinTitle, comparacao: p.comparacao, roteiroUsado: p.roteiroUsado } })
+}
+writeFileSync(new URL('montar.json', DESTINO), JSON.stringify(casosMontar))
+
+console.log(`gabaritos: segmentar ${casosSeg.length}, partes ${casosPartes.length}, trechos ${casosTrechos.length}, montar ${casosMontar.length}`)
