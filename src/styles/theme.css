@@ -73,6 +73,25 @@ a{color:var(--accent)}
 .msg.err{background:var(--cut-bg);color:var(--cut)}
 .msg.ok{background:var(--ok-bg);color:var(--ok)}
 
+.icone{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border:1px solid var(--line-strong);border-radius:8px;color:var(--muted)}
+.icone:hover{border-color:var(--accent);color:var(--ink)}
+.icone svg{width:17px;height:17px}
+
+.seg{display:inline-flex;padding:3px;border:1px solid var(--line);border-radius:10px;background:var(--sunk)}
+.seg a{font-size:12px;padding:5px 12px;border-radius:7px;color:var(--muted);text-decoration:none;white-space:nowrap}
+.seg a.active{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgba(20,18,40,.12)}
+.seg.abas{margin-bottom:20px}
+
+.chaves{display:flex;flex-direction:column;gap:16px;max-width:720px}
+.chave-topo{display:flex;justify-content:space-between;gap:12px;font-size:13px;margin-bottom:6px}
+.chave-topo b{font-weight:600}
+.chave .uso{font-size:12px;color:var(--muted)}
+.chave .estado{font-size:12px;color:var(--muted);white-space:nowrap}
+.chave .estado.ok{color:var(--ok)}
+.chave-linha{display:flex;gap:8px}
+.chave-linha input{flex:1;min-width:0;font-family:ui-monospace,Consolas,monospace;font-size:13px}
+.chave .msg{margin-top:6px}
+
 table.lista{width:100%;border-collapse:collapse;font-size:13px}
 table.lista th{text-align:left;font-size:10px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);padding:8px 10px;border-bottom:1px solid var(--line)}
 table.lista td{padding:10px;border-bottom:1px solid var(--line)}

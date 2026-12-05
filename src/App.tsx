@@ -4,7 +4,9 @@ import { AuthProvider, useAuth } from './auth/AuthProvider'
 import { Layout } from './components/Layout'
 import { Login } from './pages/Login'
 import { Home } from './pages/Home'
-import { Admin } from './pages/Admin'
+import { AdminLayout } from './pages/admin/AdminLayout'
+import { Usuarios } from './pages/admin/Usuarios'
+import { Chaves } from './pages/admin/Chaves'
 
 function Protegido({ children, soAdmin = false }: { children: ReactNode; soAdmin?: boolean }) {
   const { carregando, session, perfil, erroPerfil, sair } = useAuth()
@@ -45,7 +47,10 @@ export function App() {
           <Route path="/login" element={<Login />} />
           <Route element={<Protegido><Layout /></Protegido>}>
             <Route path="/" element={<Home />} />
-            <Route path="/admin" element={<Protegido soAdmin><Admin /></Protegido>} />
+            <Route path="/admin" element={<Protegido soAdmin><AdminLayout /></Protegido>}>
+              <Route index element={<Usuarios />} />
+              <Route path="chaves" element={<Chaves />} />
+            </Route>
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
