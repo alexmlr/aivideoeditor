@@ -12,14 +12,17 @@ interface Props {
   vertical: boolean
   /** Botão "Trocar vídeos", que fica dentro do editor. */
   trocar?: ReactNode
-  aoPiscar: (ids: number[]) => void
+  aoPiscar?: (ids: number[]) => void
+  /** Na janela (Cortes e etapas seguintes): quadro grande, controles ao lado e "Aplicar" fecha mantendo o ajuste. */
+  naJanela?: boolean
+  aoAplicar?: () => void
 }
 
-export function EnquadramentoEditor({ fonte: f, fontes, vertical, trocar, aoPiscar }: Props) {
+export function EnquadramentoEditor({ fonte: f, fontes, vertical, trocar, aoPiscar, naJanela, aoAplicar }: Props) {
   const atualizarFonte = useEditor((s) => s.atualizarFonte)
   const set = useEditor((s) => s.set)
   const Q = quadroFinal(vertical)
-  const empilha = Q.w >= Q.h
+  const empilha = !naJanela && Q.w >= Q.h
   const colRef = useRef<HTMLDivElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
   const boxRef = useRef<HTMLDivElement>(null)
@@ -40,7 +43,14 @@ export function EnquadramentoEditor({ fonte: f, fontes, vertical, trocar, aoPisc
       let altura: number
       let largura: number
       const disp = Math.max(320, box.parentElement.clientWidth - 30)
-      if (Q.h > Q.w) {
+      if (naJanela) {
+        // na janela o quadro ocupa quase toda a tela, deixando a coluna dos controles à direita
+        const maxW = Math.min(innerWidth * 0.92, 1500) - 360
+        const maxH = innerHeight * 0.78 - (Q.h > Q.w ? 70 : 110)
+        const h = Math.min(maxH, (maxW * Q.h) / Q.w)
+        largura = Math.round((h * Q.w) / Q.h)
+        altura = Math.round(h)
+      } else if (Q.h > Q.w) {
         altura = Math.round(Math.min(560, Math.max(380, innerHeight * 0.6)))
         largura = Math.round((altura * Q.w) / Q.h)
       } else {
@@ -75,7 +85,7 @@ export function EnquadramentoEditor({ fonte: f, fontes, vertical, trocar, aoPisc
     addEventListener('resize', medir)
     return () => removeEventListener('resize', medir)
     // mede de novo depois de aplicar o tamanho (a 1ª medida é feita com o quadro ainda sem altura); para quando estabiliza
-  }, [Q.w, Q.h, fontes.length, tam])
+  }, [Q.w, Q.h, fontes.length, tam, naJanela])
 
   // arrastar = posição; roda do mouse = zoom
   const ini = useRef<{ x: number; y: number; ox: number; oy: number } | null>(null)
@@ -158,23 +168,29 @@ export function EnquadramentoEditor({ fonte: f, fontes, vertical, trocar, aoPisc
                 set({ fontes: useEditor.getState().fontes.map((o) => (o.id === f.id ? o : { ...o, enq: enqLimpa({ ...e }, o.w, o.h, vertical) })) })
                 setTodasOk(true)
                 setTimeout(() => setTodasOk(false), 2500)
-                aoPiscar(fontes.map((o) => o.id))
+                aoPiscar?.(fontes.map((o) => o.id))
               }}
             >
               {todasOk ? '✓ Aplicado a todas' : 'Aplicar a todas as partes'}
             </button>
           )}
         </div>
-        <button
-          type="button"
-          className={'btnp enqaplicar' + (aplicado ? ' feito' : '')}
-          onClick={() => {
-            atualizarFonte(f.id, { enqOk: { ...e } })
-            aoPiscar([f.id])
-          }}
-        >
-          {aplicado ? '✓ Enquadramento aplicado' : 'Aplicar enquadramento'}
-        </button>
+        {naJanela ? (
+          <button type="button" className="btnp enqaplicar" onClick={aoAplicar}>
+            Aplicar enquadramento
+          </button>
+        ) : (
+          <button
+            type="button"
+            className={'btnp enqaplicar' + (aplicado ? ' feito' : '')}
+            onClick={() => {
+              atualizarFonte(f.id, { enqOk: { ...e } })
+              aoPiscar?.([f.id])
+            }}
+          >
+            {aplicado ? '✓ Enquadramento aplicado' : 'Aplicar enquadramento'}
+          </button>
+        )}
         {trocar}
       </div>
     </div>

@@ -1,6 +1,7 @@
 // Cartão da prévia: vídeo editado, Tocar/Do começo com o tempo, zoom e linha do tempo (régua, trechos, marcas do
 // que foi removido e agulha). Igual ao protótipo; a agulha e o tempo são pintados direto no DOM a cada quadro.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { marcasRemovidas } from '../core/cortes'
 import { ed2src, keptGroups, rowKeepDur, src2ed } from '../core/trechos'
 import type { Fala } from '../core/tipos'
@@ -10,7 +11,15 @@ import { Previa, previaAtual, prontoPrevia, type Quadro } from './previa'
 
 const PASSOS_REGUA = [0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300]
 
-export function PainelPrevia() {
+interface Props {
+  /** Vídeo vertical: os controles e a linha do tempo vão para esta faixa na largura toda (embaixo). */
+  faixa?: HTMLElement | null
+  expandido: boolean
+  aoExpandir: () => void
+  aoEnquadrar: () => void
+}
+
+export function PainelPrevia({ faixa, expandido, aoExpandir, aoEnquadrar }: Props) {
   const { items, fontes, fps, ranges, edDur } = useTrechos()
   const prevRef = useRef<HTMLDivElement>(null)
   const tlineRef = useRef<HTMLDivElement>(null)
@@ -96,7 +105,7 @@ export function PainelPrevia() {
     const ro = new ResizeObserver(() => setLargura(tln.offsetWidth || 800))
     ro.observe(tln)
     return () => ro.disconnect()
-  }, [])
+  }, [faixa])
 
   // ---- zoom: mantém o ponto sob a âncora (a agulha, ou o mouse na roda) ----
   const ancoraZoom = useRef<{ frac: number; ancora: number } | null>(null)
@@ -130,7 +139,7 @@ export function PainelPrevia() {
     }
     sc.addEventListener('wheel', roda, { passive: false })
     return () => sc.removeEventListener('wheel', roda)
-  }, [])
+  }, [faixa])
 
   // ---- arrastar a agulha e teclado ----
   const ir = (e: React.PointerEvent) => {
@@ -190,14 +199,12 @@ export function PainelPrevia() {
   useEffect(() => {
     const v = previaAtual.p
     if (v && v.pronto) pintaAgulha(src2ed(ranges, edDur, v.currentTime), false)
-  }, [ranges, edDur, fator, pintaAgulha])
+  }, [ranges, edDur, fator, pintaAgulha, faixa])
 
   const Dv = edDur || 1
-  return (
-    <div className="card">
-      <div className="prev" ref={prevRef}>
-        {!pronto && <span className="play" aria-hidden="true" />}
-      </div>
+  const temVideo = fontes.some((f) => f.thumb || f.ok)
+  const controles = (
+    <>
       <div className="transport" role="group" aria-label="Controles da prévia">
         <button
           type="button"
@@ -303,6 +310,49 @@ export function PainelPrevia() {
         <span style={{ ['--c' as string]: 'var(--accent)' }}>Apresentador</span>
         <span style={{ ['--c' as string]: 'var(--cortado-marca)' }}>Ponto onde algo foi removido (passe o mouse)</span>
       </div>
+    </>
+  )
+  return (
+    <div className="card">
+      <div className="prev" ref={prevRef}>
+        {!pronto && <span className="play" aria-hidden="true" />}
+        {temVideo && (
+          <button
+            type="button"
+            className="tbtn texp tenq"
+            aria-label="Ajustar enquadramento"
+            title="Ajustar enquadramento"
+            onClick={(e) => {
+              e.stopPropagation()
+              previaAtual.p?.pause()
+              aoEnquadrar()
+            }}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M7 3v14h14M3 7h14v14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+        )}
+        <button
+          type="button"
+          className="tbtn texp"
+          aria-label={expandido ? 'Voltar ao layout normal' : 'Expandir o preview'}
+          title={expandido ? 'Voltar ao layout normal' : 'Expandir o preview'}
+          aria-pressed={expandido}
+          onClick={(e) => {
+            e.stopPropagation()
+            aoExpandir()
+          }}
+        >
+          <svg className="ic-max" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          <svg className="ic-min" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </button>
+      </div>
+      {faixa ? createPortal(controles, faixa) : controles}
       {!pronto && (
         <div className="prevcap" style={{ display: 'block' }}>
           {copiando

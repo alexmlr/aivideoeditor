@@ -12,7 +12,8 @@ import { fmtDur } from './formato'
 import { PainelPrevia } from './PainelPrevia'
 import { previaAtual } from './previa'
 import { Roteiro } from './Roteiro'
-import { useEditor } from './store'
+import { JanelaEnquadramento } from './JanelaEnquadramento'
+import { ehVertical, useEditor } from './store'
 import './cortes.css'
 
 /** "Tempo total: 2 minutos e 5 segundos" (as horas só aparecem a partir de 1 hora). */
@@ -30,16 +31,48 @@ export function Cortes() {
   const { items, fontes, fps, edDur } = useTrechos()
   const nav = useNavigate()
   const leftRef = useRef<HTMLElement>(null)
-  useAjustaPrev(leftRef)
+  const vertical = ehVertical(fontes)
+  const [expandido, setExpandido] = useState(() => lerExpandido())
+  const [enq, setEnq] = useState(false)
+  // vídeo vertical: os controles e a linha do tempo vão para uma faixa na largura toda, embaixo
+  const [faixa, setFaixa] = useState<HTMLDivElement | null>(null)
+  useAjustaPrev(leftRef, vertical, expandido, faixa)
   if (!pronto) return <Navigate to="/" replace />
+
+  const alternarExpandido = () => {
+    const on = !expandido
+    setExpandido(on)
+    try {
+      localStorage.setItem(CHAVE_EXPANDIDO, on ? '1' : '0')
+    } catch {
+      /* sem localStorage: só não lembra a escolha */
+    }
+  }
 
   const r = resumoCortes(items)
   const keep = Math.round(
     items.reduce((a, it) => (it.type === 'row' ? a + (it.start != null ? rowKeepDur(it, fontes, fps) : it.cut ? 0 : it.d || 0) : a), 0),
   )
+  const concluir = (
+    <div className="card cutcard">
+      {fontes.length > 1 && <OrdemPartes />}
+      <button
+        type="button"
+        className="export"
+        id="valida"
+        onClick={() => {
+          previaAtual.p?.pause()
+          set({ cortesOk: true })
+          nav('/validacao')
+        }}
+      >
+        Concluir cortes e ir para a validação
+      </button>
+    </div>
+  )
   return (
     <EditorShell etapa="cut">
-      <div className="edv modo-cortes">
+      <div className={'edv modo-cortes' + (vertical ? ' vertical' : '') + (expandido ? ' expandido' : '')}>
         <div className="mhead">
           <div className="mhrow">
             <h1>Revise os cortes</h1>
@@ -54,22 +87,8 @@ export function Cortes() {
         </div>
         <main className="main">
           <section className="left" aria-label="Prévia e resumo" ref={leftRef}>
-            <PainelPrevia />
-            <div className="card cutcard">
-              {fontes.length > 1 && <OrdemPartes />}
-              <button
-                type="button"
-                className="export"
-                style={{ marginTop: 12 }}
-                onClick={() => {
-                  previaAtual.p?.pause()
-                  set({ cortesOk: true })
-                  nav('/validacao')
-                }}
-              >
-                Concluir cortes e ir para a validação
-              </button>
-            </div>
+            <PainelPrevia faixa={vertical ? faixa : null} expandido={expandido} aoExpandir={alternarExpandido} aoEnquadrar={() => setEnq(true)} />
+            {!vertical && concluir}
           </section>
           <section className="right" aria-label="Roteiro">
             <div className="rhead">
@@ -79,11 +98,23 @@ export function Cortes() {
             </div>
             <Roteiro />
             <div className="foot">{tempoTotal(keep)}</div>
+            {vertical && <div className="vside">{concluir}</div>}
           </section>
+          {vertical && <div className="card vstrip" ref={setFaixa} />}
         </main>
       </div>
+      {enq && <JanelaEnquadramento aoFechar={() => setEnq(false)} />}
     </EditorShell>
   )
+}
+
+const CHAVE_EXPANDIDO = 'edv-expandido'
+function lerExpandido() {
+  try {
+    return localStorage.getItem(CHAVE_EXPANDIDO) === '1'
+  } catch {
+    return false
+  }
 }
 
 /** Quadrinhos na ordem atual das partes: arrastar ou ← → reordena (offsets, tempos e roteiro acompanham). */
@@ -158,7 +189,7 @@ function OrdemPartes() {
  * A coluna da esquerda nunca passa da altura da tela: se o conteúdo não couber, o vídeo diminui; se ainda não couber,
  * a lista de partes ganha rolagem própria e, em último caso, a coluna rola (ajustaPrev do protótipo).
  */
-function useAjustaPrev(leftRef: React.RefObject<HTMLElement | null>) {
+function useAjustaPrev(leftRef: React.RefObject<HTMLElement | null>, vertical: boolean, expandido: boolean, faixa: unknown) {
   useLayoutEffect(() => {
     const L = leftRef.current
     if (!L) return
@@ -169,6 +200,8 @@ function useAjustaPrev(leftRef: React.RefObject<HTMLElement | null>) {
       p.style.width = ''
       if (pt) pt.style.maxHeight = ''
       L.style.overflowY = ''
+      // vertical expandido: o vídeo ocupa a altura toda pelo CSS
+      if (vertical && expandido) return
       const gap = parseFloat(getComputedStyle(L).rowGap) || 12
       const sobra = () => {
         L.classList.add('medindo')
@@ -178,9 +211,11 @@ function useAjustaPrev(leftRef: React.RefObject<HTMLElement | null>) {
         return v
       }
       let livre = sobra()
-      if (livre >= 0) return
-      const h = Math.max(140, p.offsetHeight + livre)
-      p.style.width = Math.round(Math.min(L.clientWidth - 24, (h * 16) / 9)) + 'px'
+      // 1) o vídeo ocupa o espaço que sobra (até um mínimo); no vertical ele também cresce
+      if (!vertical && livre >= 0) return
+      const h = Math.max(vertical ? 200 : 140, p.offsetHeight + livre)
+      if (vertical) p.style.width = Math.round((Math.min(h, innerHeight * 0.8) * 9) / 16) + 'px'
+      else p.style.width = Math.round(Math.min(L.clientWidth - 24, (h * 16) / 9)) + 'px'
       livre = sobra()
       if (livre < 0 && pt) {
         pt.style.maxHeight = Math.max(76, pt.offsetHeight + livre) + 'px'
@@ -199,5 +234,5 @@ function useAjustaPrev(leftRef: React.RefObject<HTMLElement | null>) {
       clearTimeout(t)
       removeEventListener('resize', agenda)
     }
-  }, [leftRef])
+  }, [leftRef, vertical, expandido, faixa])
 }
