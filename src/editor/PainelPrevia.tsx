@@ -4,6 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { createPortal } from 'react-dom'
 import { marcasRemovidas } from '../core/cortes'
 import { ed2src, keptGroups, rowKeepDur, src2ed } from '../core/trechos'
+import { LEG_LIN, legendaBlocos, type BlocoLegenda } from '../core/validacao'
 import type { Fala } from '../core/tipos'
 import { useAgora, useTrechos } from './agora'
 import { fmtAgulha, fmtT } from './enquadramento'
@@ -14,12 +15,18 @@ const PASSOS_REGUA = [0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300]
 interface Props {
   /** Vídeo vertical: os controles e a linha do tempo vão para esta faixa na largura toda (embaixo). */
   faixa?: HTMLElement | null
+  /** Switch "Legendas" e a legenda no preview (da Validação em diante). */
+  legendas?: boolean
   expandido: boolean
   aoExpandir: () => void
   aoEnquadrar: () => void
 }
 
-export function PainelPrevia({ faixa, expandido, aoExpandir, aoEnquadrar }: Props) {
+const CHAVE_LEGENDAS = 'edv-legendas'
+/** Altura da letra da legenda, em fração da altura do preview (padrão do YouTube). */
+const LEG_FONTE = 0.046
+
+export function PainelPrevia({ faixa, legendas, expandido, aoExpandir, aoEnquadrar }: Props) {
   const { items, fontes, fps, ranges, edDur } = useTrechos()
   const prevRef = useRef<HTMLDivElement>(null)
   const tlineRef = useRef<HTMLDivElement>(null)
@@ -30,15 +37,44 @@ export function PainelPrevia({ faixa, expandido, aoExpandir, aoEnquadrar }: Prop
   const [tocando, setTocando] = useState(false)
   const [zoom, setZoom] = useState(0)
   const [largura, setLargura] = useState(800)
+  const [legOn, setLegOn] = useState(() => {
+    try {
+      return localStorage.getItem(CHAVE_LEGENDAS) !== '0'
+    } catch {
+      return true
+    }
+  })
+  const legRef = useRef<HTMLDivElement>(null)
+  const legBlocos = useMemo(() => (legendas ? legendaBlocos(items) : []), [legendas, items])
   const pronto = prontoPrevia(fontes)
   const copiando = fontes.some((f) => f.proxying)
   // dados mais recentes para o laço da prévia (que não re-renderiza)
-  const at = useRef({ items, ranges, edDur, fps, arrastando: false, posArraste: 0, ultAg: -1, fator: 1 })
-  at.current = { ...at.current, items, ranges, edDur, fps }
+  const at = useRef({ items, ranges, edDur, fps, arrastando: false, posArraste: 0, ultAg: -1, fator: 1, leg: [] as BlocoLegenda[], legTxt: '' })
+  at.current = { ...at.current, items, ranges, edDur, fps, leg: legBlocos }
 
   const zoomMax = Math.max(1, (edDur || 0) / 5)
   const fator = Math.pow(zoomMax, zoom / 100)
   at.current.fator = fator
+
+  // legenda: o bloco do roteiro sob a agulha (palavras mantidas), até 2 linhas, branca em fundo preto
+  const pintaLegenda = useCallback((t: number) => {
+    const el = legRef.current
+    if (!el) return
+    const c = at.current
+    const b = c.leg.find((x) => t >= x.s - 0.05 && t < x.e)
+    const txt = b ? b.l.join('|') : ''
+    if (txt !== c.legTxt) {
+      c.legTxt = txt
+      el.replaceChildren(
+        ...(b ? b.l.flatMap((l, k) => { const sp = document.createElement('span'); sp.textContent = l; return k ? [document.createElement('br'), sp] : [sp] }) : []),
+      )
+    }
+    // a letra segue a altura do preview; no vídeo em pé também a largura, para a linha (42 caracteres) caber inteira
+    const pv = prevRef.current
+    const h = (pv?.clientHeight || 300) * LEG_FONTE
+    const w = ((pv?.clientWidth || 533) * 0.94) / (LEG_LIN * 0.55)
+    el.style.fontSize = Math.max(10, Math.round(Math.min(h, w))) + 'px'
+  }, [])
 
   const pintaAgulha = useCallback((x: number, seguir: boolean) => {
     const n = agRef.current
@@ -76,8 +112,9 @@ export function PainelPrevia({ faixa, expandido, aoExpandir, aoEnquadrar }: Prop
       if (it && it.words && it.words.length) palavra = it.words.findIndex((w) => t >= w.s - 0.02 && t <= w.e + 0.08)
       const a = useAgora.getState()
       if (a.fala !== fala || a.palavra !== palavra) useAgora.setState({ fala, palavra })
+      pintaLegenda(t)
     },
-    [pintaAgulha],
+    [pintaAgulha, pintaLegenda],
   )
 
   // a prévia nasce quando todas as partes tocam no navegador e morre ao sair da etapa
@@ -206,6 +243,28 @@ export function PainelPrevia({ faixa, expandido, aoExpandir, aoEnquadrar }: Prop
   const controles = (
     <>
       <div className="transport" role="group" aria-label="Controles da prévia">
+        {legendas && (
+          <button
+            type="button"
+            className="moleg"
+            role="switch"
+            aria-checked={legOn}
+            title="Mostrar ou esconder a legenda no preview (texto do roteiro)"
+            onClick={() => {
+              const on = !legOn
+              setLegOn(on)
+              at.current.legTxt = ''
+              try {
+                localStorage.setItem(CHAVE_LEGENDAS, on ? '1' : '0')
+              } catch {
+                /* sem localStorage: só não lembra a escolha */
+              }
+            }}
+          >
+            <span>Legendas</span>
+            <i aria-hidden="true" />
+          </button>
+        )}
         <button
           type="button"
           className={'tbtn tplay' + (tocando ? ' ativo' : '')}
@@ -316,6 +375,7 @@ export function PainelPrevia({ faixa, expandido, aoExpandir, aoEnquadrar }: Prop
     <div className="card">
       <div className="prev" ref={prevRef}>
         {!pronto && <span className="play" aria-hidden="true" />}
+        {legendas && legOn && <div className="prevleg" aria-live="off" ref={legRef} />}
         {temVideo && (
           <button
             type="button"

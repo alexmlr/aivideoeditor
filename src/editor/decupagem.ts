@@ -2,6 +2,7 @@
 // "decupar" do Supabase, que tem as instruções, o formato e a chave; a resposta vem em streaming (NDJSON).
 import type { Decupagem } from '../core/montar'
 import type { Trecho } from '../core/tipos'
+import type { PontoComparacao } from '../core/validacao'
 import { SUPABASE_CHAVE_PUBLICA, SUPABASE_URL, supabase } from '../lib/supabase'
 import { fmtDur } from './formato'
 import { SemChave } from './transcricao'
@@ -107,7 +108,7 @@ const MULETA = /^(então|tipo|né|assim|é|bom|olha)[,.]?\s/i
  * Decupagem falsa, mas com o mesmo formato da IA: corta a tomada anterior quando uma fala se repete (a última vale),
  * corta trechos que são só hesitação, avisa muletas no início e divide em blocos de tamanho parecido.
  */
-export function decupagemExemplo(segs: Trecho[]): Decupagem {
+export function decupagemExemplo(segs: Trecho[], roteiro = ''): Decupagem {
   const cortes: Decupagem['cortes'] = []
   const avisos: Decupagem['avisos'] = []
   const n = segs.map((s) => normal(s.text))
@@ -138,6 +139,58 @@ export function decupagemExemplo(segs: Trecho[]): Decupagem {
     cortes,
     avisos,
     sugestoes: [],
-    comparacao: [],
+    comparacao: roteiro.trim() ? comparacaoExemplo(segs, roteiro, cortados) : [],
   }
+}
+
+/**
+ * Comparação falsa com o roteiro, no formato da IA (só no desenvolvimento): cada frase do roteiro é procurada nos
+ * trechos mantidos. Sem nenhum parecido = "faltou"; parecido mas com palavras diferentes = "diverge"; trecho mantido
+ * que nenhuma frase do roteiro cobre = "a_mais". No máximo 25 pontos, como a IA.
+ */
+export function comparacaoExemplo(segs: Trecho[], roteiro: string, cortados = new Set<number>()): PontoComparacao[] {
+  const pal = (t: string) => normal(t).split(' ').filter(Boolean)
+  const frases = roteiro
+    .split(/(?<=[.!?…])\s+|\n+/)
+    .map((f) => f.trim())
+    .filter((f) => pal(f).length >= 3)
+  const mantidos = segs.filter((x) => !cortados.has(x.id))
+  const cobertos = new Set<number>()
+  const out: PontoComparacao[] = []
+  let ultimo = -1
+  for (const f of frases) {
+    const pf = new Set(pal(f))
+    let melhor: Trecho | null = null
+    let nota = 0
+    for (const sg of mantidos) {
+      const ps = pal(sg.text)
+      const comum = ps.filter((w) => pf.has(w)).length
+      const n = comum / Math.max(pf.size, ps.length, 1)
+      if (n > nota) {
+        nota = n
+        melhor = sg
+      }
+    }
+    if (!melhor || nota < 0.3) {
+      out.push({ tipo: 'faltou', trecho: ultimo, roteiro: f, gravado: '', explicacao: 'Esta fala do roteiro não aparece na gravação.' })
+      continue
+    }
+    cobertos.add(melhor.id)
+    ultimo = melhor.id
+    if (nota < 0.85) {
+      // as palavras gravadas que não estão no roteiro (a primeira sequência delas, até 15)
+      const ws = melhor.words.map((w) => w.t)
+      const fora = ws.map((w) => !pf.has(normal(w)))
+      const a = fora.indexOf(true)
+      if (a < 0) continue
+      let b = a
+      while (b + 1 < ws.length && fora[b + 1] && b - a < 14) b++
+      out.push({ tipo: 'diverge', trecho: melhor.id, roteiro: f, gravado: ws.slice(a, b + 1).join(' '), explicacao: 'A gravação usa palavras diferentes das do roteiro.' })
+    }
+  }
+  for (const sg of mantidos) {
+    if (cobertos.has(sg.id) || pal(sg.text).length < 4) continue
+    out.push({ tipo: 'a_mais', trecho: sg.id, roteiro: '', gravado: sg.text, explicacao: 'Este trecho gravado não está no roteiro.' })
+  }
+  return out.slice(0, 25)
 }

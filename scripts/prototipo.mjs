@@ -103,3 +103,27 @@ export function carregarCortes() {
     };`
   return new Function(codigo)()
 }
+
+const MOTION_JS = new URL('../Prototipo/Plataforma_Decupagem/prototipo/motion.js', import.meta.url)
+
+/**
+ * Funções da etapa Validação (comparação com o roteiro) e da legenda do preview (motion.js).
+ * A legenda usa só as falas que estão na tela (it.el): o gerador marca as falas com `el`.
+ */
+export function carregarValidacao() {
+  const fonte = readFileSync(HTML, 'utf8')
+  const motion = readFileSync(MOTION_JS, 'utf8')
+  const codigo = `
+    let items = [], comparacao = null;
+    const MO_LEG_LIN = ${extrairConst(motion, 'MO_LEG_LIN')};
+    ${['normTok', 'acharTrecho', 'avaliarComparacao'].map((n) => extrairFuncao(fonte, n)).join('\n')}
+    ${['moFalas', 'moLegLinhas', 'moLegMontar'].map((n) => extrairFuncao(motion, n)).join('\n')}
+    return {
+      definir(estado) {
+        if ('items' in estado) items = estado.items;
+        if ('comparacao' in estado) comparacao = estado.comparacao;
+      },
+      normTok, acharTrecho, avaliarComparacao, moLegLinhas, moLegMontar
+    };`
+  return new Function(codigo)()
+}

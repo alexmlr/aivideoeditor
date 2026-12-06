@@ -1,11 +1,13 @@
-// Roteiro da etapa Cortes (igual ao protótipo): clicar numa palavra corta só ela, arrastar corta várias, clicar no
+// Roteiro (igual ao protótipo). Nos Cortes: clicar numa palavra corta só ela, arrastar corta várias, clicar no
 // espaço vazio da fala (ou na tesoura) corta a fala inteira. Ao soltar, toca a versão cortada da fala. Respiro antes
 // e depois, lápis para quebrar a fala, "Editar blocos" com + e −. A fala que toca fica a 15% do topo da lista.
-import { Fragment, memo, useEffect, useLayoutEffect, useRef, useState } from 'react'
+// Na Validação: só o texto mantido, sem edição, com o que a comparação com o roteiro ainda aponta.
+import { Fragment, memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   ajustarRespiro, alternarCorte, inicioFala, juntarComAcima, novoBloco, quebrarFala, removerBloco, renomearBloco, setWord,
 } from '../core/cortes'
 import { rowKeepDur } from '../core/trechos'
+import { avaliarComparacao, type PontoComparacao } from '../core/validacao'
 import type { Banda, Fala, ItemRoteiro } from '../core/tipos'
 import { trechosAgora, useAgora, useTrechos } from './agora'
 import { fmtDur } from './formato'
@@ -38,8 +40,46 @@ function aplicarPalavra(i: number, wi: number, cortar: boolean) {
   if ((useEditor.getState().items[i] as Fala).cut) arraste.fala = null
 }
 
-export function Roteiro() {
+export type ModoRoteiro = 'cut' | 'val'
+
+/** Apontamentos da comparação que ainda estão pendentes, já arrumados por fala (estáveis enquanto nada muda). */
+function useApontamentos(modo: ModoRoteiro, items: ItemRoteiro[]) {
+  const comparacao = useEditor((s) => s.comparacao)
+  return useMemo(() => {
+    const porFala = new Map<number, { wdiv: Set<number>; caixas: PontoComparacao[] }>()
+    const depois = new Map<number, PontoComparacao[]>()
+    const topo: PontoComparacao[] = []
+    if (modo !== 'val') return { porFala, depois, topo }
+    for (const { c, fala, st, idx } of avaliarComparacao(comparacao, items)) {
+      if (st !== 'pendente') continue
+      const row = fala >= 0 ? (items[fala] as Fala) : null
+      if (c.tipo !== 'faltou' && row) {
+        // na fala: as palavras divergentes destacadas e a caixa âmbar
+        const o = porFala.get(fala) || { wdiv: new Set<number>(), caixas: [] }
+        if (idx) for (const i of idx) if (!row.words![i].cut) o.wdiv.add(i)
+        o.caixas.push(c)
+        porFala.set(fala, o)
+      } else if (row) depois.set(fala, [...(depois.get(fala) || []), c])
+      // sem fala: vai para o topo da lista (o último apontado fica em cima, como no protótipo)
+      else topo.unshift(c)
+    }
+    return { porFala, depois, topo }
+  }, [modo, comparacao, items])
+}
+
+function Falta({ c }: { c: PontoComparacao }) {
+  return (
+    <div className="cmpmiss">
+      <b>{c.tipo === 'faltou' ? 'Faltou gravar' : c.tipo === 'diverge' ? 'Diferente do roteiro' : 'Não está no roteiro'}</b>
+      {c.roteiro || c.gravado}
+      <small>{c.explicacao}</small>
+    </div>
+  )
+}
+
+export function Roteiro({ modo = 'cut' }: { modo?: ModoRoteiro }) {
   const { items, fontes, fps } = useTrechos()
+  const ap = useApontamentos(modo, items)
   const [editBl, setEditBl] = useState(false)
   const [quebra, setQuebra] = useState<number | null>(null)
   const [focoBloco, setFocoBloco] = useState<number | null>(null)
@@ -90,6 +130,9 @@ export function Roteiro() {
 
   return (
     <div className={'rot' + (editBl ? ' editando' : '')} ref={rotRef}>
+      {ap.topo.map((c, k) => (
+        <Falta key={'t' + k} c={c} />
+      ))}
       {items.map((it, i) => {
         if (it.type === 'band') {
           return (
@@ -108,17 +151,31 @@ export function Roteiro() {
         }
         const ptag = fontes.length > 1 && it.parte != null && it.parte !== ultParte && fontes[it.parte] ? it.parte : null
         if (it.parte != null) ultParte = it.parte
-        return (
+        const marcas = ap.porFala.get(i)
+        const linha = (
           <Linha
             key={it.uid}
             it={it}
             i={i}
+            modo={modo}
             parte={ptag}
             nomeParte={ptag != null ? fontes[ptag].name : ''}
             quebrando={quebra === i}
             setQuebra={setQuebra}
             setFoco={setFocoBloco}
+            wdiv={marcas?.wdiv}
+            caixas={marcas?.caixas}
           />
+        )
+        const depois = ap.depois.get(i)
+        if (!depois) return linha
+        return (
+          <Fragment key={it.uid}>
+            {linha}
+            {depois.map((c, k) => (
+              <Falta key={k} c={c} />
+            ))}
+          </Fragment>
         )
       })}
     </div>
@@ -206,6 +263,10 @@ const Bloco = memo(function Bloco({ it, i, primeira, segundos, editBl, setEditBl
 interface PropsLinha {
   it: Fala
   i: number
+  modo: ModoRoteiro
+  /** Validação: palavras que divergem do roteiro e as caixas dos apontamentos desta fala. */
+  wdiv?: Set<number>
+  caixas?: PontoComparacao[]
   parte: number | null
   nomeParte: string
   quebrando: boolean
@@ -226,15 +287,32 @@ const LAPIS = (
   </svg>
 )
 
-const Linha = memo(function Linha({ it, i, parte, nomeParte, quebrando, setQuebra, setFoco }: PropsLinha) {
+function Caixa({ c }: { c: PontoComparacao }): ReactNode {
+  return c.tipo === 'diverge' ? (
+    <div className="cmpbox">
+      <b>Diferente do roteiro</b>Roteiro: <q>{c.roteiro}</q>
+      <small>{c.explicacao}</small>
+    </div>
+  ) : (
+    <div className="cmpbox">
+      <b>Não está no roteiro</b>
+      <q>{c.gravado}</q>
+      <small>{c.explicacao}</small>
+    </div>
+  )
+}
+
+const Linha = memo(function Linha({ it, i, modo, parte, nomeParte, quebrando, setQuebra, setFoco, wdiv, caixas }: PropsLinha) {
+  const corta = modo === 'cut'
   // -2 = não está tocando; -1 = tocando, sem palavra sob a agulha
   const agora = useAgora((s) => (s.fala === i ? s.palavra : -2))
   const alternar = () => {
-    if (quebrando) return
+    if (!corta || quebrando) return
     editar((items) => alternarCorte(items, i))
   }
   const respiro = (e: React.MouseEvent, k: 'padIniF' | 'padFimF', d: number) => {
     e.stopPropagation()
+    if (!corta) return
     editar((items) => ajustarRespiro(items, i, k, d * (e.shiftKey ? 15 : 3)))
     // mudou o respiro: toca a versão cortada a partir do início desta fala
     tocarFala(i)
@@ -273,8 +351,8 @@ const Linha = memo(function Linha({ it, i, parte, nomeParte, quebrando, setQuebr
       <div className="vc" />
       <div
         className="ac"
-        role="button"
-        tabIndex={0}
+        role={corta ? 'button' : undefined}
+        tabIndex={corta ? 0 : undefined}
         onClick={alternar}
         onKeyDown={(e) => {
           if (e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return
@@ -308,7 +386,7 @@ const Linha = memo(function Linha({ it, i, parte, nomeParte, quebrando, setQuebr
           className="tx"
           onMouseDown={(e) => {
             const w = (e.target as HTMLElement).closest<HTMLElement>('.w')
-            if (!w || it.cut) return
+            if (!w || it.cut || !corta) return
             e.preventDefault()
             e.stopPropagation()
             const wi = +w.dataset.w!
@@ -336,7 +414,7 @@ const Linha = memo(function Linha({ it, i, parte, nomeParte, quebrando, setQuebr
             ? ws.map((w, wi) => (
                 <Fragment key={wi}>
                   {wi > 0 && ' '}
-                  <span className={'w' + (w.cut ? ' wc' : '') + (agora === wi ? ' wnow' : '')} data-w={wi}>
+                  <span className={'w' + (w.cut ? ' wc' : '') + (wdiv?.has(wi) ? ' wdiv' : '') + (agora === wi ? ' wnow' : '')} data-w={wi}>
                     {w.t}
                   </span>
                 </Fragment>
@@ -380,6 +458,9 @@ const Linha = memo(function Linha({ it, i, parte, nomeParte, quebrando, setQuebr
             </div>
           </>
         )}
+        {caixas?.map((c, k) => (
+          <Caixa key={k} c={c} />
+        ))}
         {it.start != null && (
           <div className="resp" onMouseDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
             <span className="rg" title="Respiro no início do trecho: + começa mais cedo, − começa mais tarde">

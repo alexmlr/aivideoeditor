@@ -1,4 +1,5 @@
 // Estado do editor. Os arquivos (File) e o áudio ficam só na memória do navegador.
+import type { PontoComparacao } from '../core/validacao'
 import { create } from 'zustand'
 import type { Decupagem } from '../core/montar'
 import type { ItemRoteiro, Trecho } from '../core/tipos'
@@ -102,8 +103,13 @@ export interface EstadoEditor {
   items: ItemRoteiro[]
   /** Clicou em "Concluir cortes": libera a Validação. */
   cortesOk: boolean
+  /** Clicou em "Ir para os inserts": libera os Inserts. */
+  validacaoOk: boolean
+  /** A decupagem do último envio foi a de exemplo: "Comparar com a IA" também usa a comparação de exemplo. */
+  decExemplo: boolean
   titulo: string
-  comparacao: unknown[] | null
+  /** Comparação com o roteiro (null = nada comparado). */
+  comparacao: PontoComparacao[] | null
   roteiroUsado: string
   /** Incrementa a cada envio: processamentos antigos param ao ver que o número mudou. */
   token: number
@@ -130,6 +136,8 @@ const inicial = () => ({
   decupagem: null,
   items: [] as ItemRoteiro[],
   cortesOk: false,
+  validacaoOk: false,
+  decExemplo: false,
   titulo: '',
   comparacao: null,
   roteiroUsado: '',

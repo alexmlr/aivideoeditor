@@ -1,4 +1,5 @@
 import type { Banda, Fala, Fonte, ItemRoteiro, Trecho } from './tipos'
+import type { PontoComparacao } from './validacao'
 
 /** Resposta da decupagem com IA (schema do protótipo). */
 export interface Decupagem {
@@ -7,7 +8,7 @@ export interface Decupagem {
   cortes: { trecho: number; motivo: string }[]
   avisos: { trecho: number; texto: string }[]
   sugestoes?: unknown[]
-  comparacao?: unknown[]
+  comparacao?: PontoComparacao[]
   /** Roteiro que foi junto na chamada (a comparação só vale com ele). */
   _roteiro?: string
 }
@@ -15,7 +16,7 @@ export interface Decupagem {
 export interface Montagem {
   items: ItemRoteiro[]
   titulo: string
-  comparacao: unknown[] | null
+  comparacao: PontoComparacao[] | null
   roteiroUsado: string
 }
 

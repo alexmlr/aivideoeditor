@@ -1,0 +1,158 @@
+// Tela das etapas de edição (Cortes e Validação, depois Inserts e Motion): prévia e linha do tempo à esquerda,
+// roteiro à direita. Vídeo vertical (faixa da linha do tempo embaixo), "Expandir o preview" e enquadramento na janela.
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { rowKeepDur } from '../core/trechos'
+import { useTrechos } from './agora'
+import { EditorShell, type Etapa } from './EditorShell'
+import { JanelaEnquadramento } from './JanelaEnquadramento'
+import { PainelPrevia } from './PainelPrevia'
+import { Roteiro, type ModoRoteiro } from './Roteiro'
+import { ehVertical } from './store'
+import './cortes.css'
+
+/** "Tempo total: 2 minutos e 5 segundos" (as horas só aparecem a partir de 1 hora). */
+function tempoTotal(seg: number) {
+  const h = Math.floor(seg / 3600)
+  const mi = Math.floor((seg % 3600) / 60)
+  const se = seg % 60
+  const u = (n: number, a: string, b: string) => n + ' ' + (n === 1 ? a : b)
+  return 'Tempo total: ' + (h ? u(h, 'hora', 'horas') + ', ' : '') + u(mi, 'minuto', 'minutos') + ' e ' + u(se, 'segundo', 'segundos')
+}
+
+const CLASSE: Record<ModoRoteiro, string> = { cut: 'modo-cortes', val: 'modo-validacao' }
+
+interface Props {
+  etapa: Etapa
+  modo: ModoRoteiro
+  titulo: string
+  texto: string
+  /** Ao lado do título (resumo dos cortes). */
+  resumo?: ReactNode
+  /** Cartão embaixo da prévia (ou na barra embaixo do roteiro, no vertical). */
+  cartao: ReactNode
+  /** Quando muda, o tamanho da prévia é recalculado (ex.: o cartão cresceu). */
+  ajuste?: unknown
+}
+
+export function TelaEdicao({ etapa, modo, titulo, texto, resumo, cartao, ajuste }: Props) {
+  const { items, fontes, fps } = useTrechos()
+  const leftRef = useRef<HTMLElement>(null)
+  const vertical = ehVertical(fontes)
+  const [expandido, setExpandido] = useState(() => lerExpandido())
+  const [enq, setEnq] = useState(false)
+  // vídeo vertical: os controles e a linha do tempo vão para uma faixa na largura toda, embaixo
+  const [faixa, setFaixa] = useState<HTMLDivElement | null>(null)
+  useAjustaPrev(leftRef, vertical, expandido, [faixa, ajuste])
+
+  const alternarExpandido = () => {
+    const on = !expandido
+    setExpandido(on)
+    try {
+      localStorage.setItem(CHAVE_EXPANDIDO, on ? '1' : '0')
+    } catch {
+      /* sem localStorage: só não lembra a escolha */
+    }
+  }
+  const keep = Math.round(
+    items.reduce((a, it) => (it.type === 'row' ? a + (it.start != null ? rowKeepDur(it, fontes, fps) : it.cut ? 0 : it.d || 0) : a), 0),
+  )
+  return (
+    <EditorShell etapa={etapa}>
+      <div className={'edv ' + CLASSE[modo] + (vertical ? ' vertical' : '') + (expandido ? ' expandido' : '')}>
+        <div className="mhead">
+          <div className="mhrow">
+            <h1>{titulo}</h1>
+            {resumo}
+          </div>
+          <p>{texto}</p>
+        </div>
+        <main className="main">
+          <section className="left" aria-label="Prévia e resumo" ref={leftRef}>
+            <PainelPrevia
+              faixa={vertical ? faixa : null}
+              legendas={modo !== 'cut'}
+              expandido={expandido}
+              aoExpandir={alternarExpandido}
+              aoEnquadrar={() => setEnq(true)}
+            />
+            {!vertical && cartao}
+          </section>
+          <section className="right" aria-label="Roteiro">
+            <div className="rhead">
+              <div />
+              <div>VÍDEO</div>
+              <div>ÁUDIO</div>
+            </div>
+            <Roteiro modo={modo} />
+            <div className="foot">{tempoTotal(keep)}</div>
+            {vertical && <div className="vside">{cartao}</div>}
+          </section>
+          {vertical && <div className="card vstrip" ref={setFaixa} />}
+        </main>
+      </div>
+      {enq && <JanelaEnquadramento aoFechar={() => setEnq(false)} />}
+    </EditorShell>
+  )
+}
+
+const CHAVE_EXPANDIDO = 'edv-expandido'
+function lerExpandido() {
+  try {
+    return localStorage.getItem(CHAVE_EXPANDIDO) === '1'
+  } catch {
+    return false
+  }
+}
+
+/**
+ * A coluna da esquerda nunca passa da altura da tela: se o conteúdo não couber, o vídeo diminui; se ainda não couber,
+ * a lista de partes ganha rolagem própria e, em último caso, a coluna rola (ajustaPrev do protótipo).
+ */
+function useAjustaPrev(leftRef: React.RefObject<HTMLElement | null>, vertical: boolean, expandido: boolean, extra: unknown) {
+  useLayoutEffect(() => {
+    const L = leftRef.current
+    if (!L) return
+    const ajusta = () => {
+      const p = L.querySelector<HTMLElement>('.prev')
+      if (!p || matchMedia('(max-width:1100px)').matches) return
+      const pt = L.querySelector<HTMLElement>('.partes')
+      p.style.width = ''
+      if (pt) pt.style.maxHeight = ''
+      L.style.overflowY = ''
+      // vertical expandido: o vídeo ocupa a altura toda pelo CSS
+      if (vertical && expandido) return
+      const gap = parseFloat(getComputedStyle(L).rowGap) || 12
+      const sobra = () => {
+        L.classList.add('medindo')
+        const filhos = [...L.children].filter((c) => (c as HTMLElement).offsetParent !== null) as HTMLElement[]
+        const v = L.clientHeight - filhos.reduce((a, c) => a + c.offsetHeight, 0) - gap * Math.max(0, filhos.length - 1) - 2
+        L.classList.remove('medindo')
+        return v
+      }
+      let livre = sobra()
+      // 1) o vídeo ocupa o espaço que sobra (até um mínimo); no vertical ele também cresce
+      if (!vertical && livre >= 0) return
+      const h = Math.max(vertical ? 200 : 140, p.offsetHeight + livre)
+      if (vertical) p.style.width = Math.round((Math.min(h, innerHeight * 0.8) * 9) / 16) + 'px'
+      else p.style.width = Math.round(Math.min(L.clientWidth - 24, (h * 16) / 9)) + 'px'
+      livre = sobra()
+      if (livre < 0 && pt) {
+        pt.style.maxHeight = Math.max(76, pt.offsetHeight + livre) + 'px'
+        livre = sobra()
+      }
+      if (livre < 0) L.style.overflowY = 'auto'
+    }
+    let t = 0
+    const agenda = () => {
+      clearTimeout(t)
+      t = window.setTimeout(ajusta, 50)
+    }
+    ajusta()
+    addEventListener('resize', agenda)
+    return () => {
+      clearTimeout(t)
+      removeEventListener('resize', agenda)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [leftRef, vertical, expandido, ...(extra as unknown[])])
+}
