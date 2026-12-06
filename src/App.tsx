@@ -11,6 +11,7 @@ import { Recuperar } from './pages/Recuperar'
 import { NovaSenha } from './pages/NovaSenha'
 import { Upload } from './editor/Upload'
 import { Cortes } from './editor/Cortes'
+import { Validacao } from './editor/Validacao'
 import './editor/editor.css'
 import { Conta } from './pages/Conta'
 import { AdminLayout } from './pages/admin/AdminLayout'
@@ -87,6 +88,7 @@ export function App() {
           <Route element={<Protegido><Layout /></Protegido>}>
             <Route path="/" element={<Upload />} />
             <Route path="/cortes" element={<Cortes />} />
+            <Route path="/validacao" element={<Validacao />} />
             <Route path="/conta" element={<Conta />} />
             <Route path="/admin" element={<Protegido soAdmin><AdminLayout /></Protegido>}>
               <Route index element={<Usuarios />} />

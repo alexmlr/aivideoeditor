@@ -8,7 +8,7 @@ import { recalcOffsets } from '../core/partes'
 import { segmentar } from '../core/segmentar'
 import type { Trecho } from '../core/tipos'
 import { assinaturaArquivo, copiaLeve, extrairAudio, sondar } from '../media/ler'
-import { ETAPAS_PROC, useEditor, type EstadoEtapa, type FonteVideo } from './store'
+import { comIds, ETAPAS_PROC, useEditor, type EstadoEtapa, type FonteVideo } from './store'
 import { decupagemExemplo, decupar } from './decupagem'
 import { MOTORES, SemChave, transcrever, transcricaoExemplo } from './transcricao'
 import type { Decupagem } from '../core/montar'
@@ -225,7 +225,7 @@ export async function enviar(opcoes: { exemplo?: boolean; decExemplo?: boolean }
   if (tk !== ED().token) return
   res._roteiro = rt
   const m = montar(segs, res, { blocosAuto: ED().blocosAuto, fontes: ED().fontes })
-  ED().set({ decupagem: res, items: m.items, titulo: m.titulo, comparacao: m.comparacao, roteiroUsado: m.roteiroUsado })
+  ED().set({ decupagem: res, items: comIds(m.items), cortesOk: false, titulo: m.titulo, comparacao: m.comparacao, roteiroUsado: m.roteiroUsado })
   ms[3] =
     res.cortes.length + ' cortes · ' + res.blocos.length + ' blocos' +
     (rt && Array.isArray(res.comparacao) ? ' · ' + res.comparacao.length + ' pontos do roteiro' : '') +
@@ -246,7 +246,7 @@ export function continuarSemIA() {
   pct[3] = 100
   msgs[3] = 'sem IA: só a transcrição'
   ed.set({
-    decupagem: null, items: m.items, titulo: m.titulo, comparacao: m.comparacao, roteiroUsado: m.roteiroUsado,
+    decupagem: null, items: comIds(m.items), cortesOk: false, titulo: m.titulo, comparacao: m.comparacao, roteiroUsado: m.roteiroUsado,
     podeSemIA: false, podeDecExemplo: false, pronto: true, proc: { estados: [...estados], pct: [...pct], msgs: [...msgs] },
   })
 }

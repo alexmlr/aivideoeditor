@@ -100,6 +100,8 @@ export interface EstadoEditor {
   /** Resposta da IA do último envio (null = sem IA). */
   decupagem: Decupagem | null
   items: ItemRoteiro[]
+  /** Clicou em "Concluir cortes": libera a Validação. */
+  cortesOk: boolean
   titulo: string
   comparacao: unknown[] | null
   roteiroUsado: string
@@ -108,6 +110,8 @@ export interface EstadoEditor {
 
   set: (p: Partial<EstadoEditor>) => void
   atualizarFonte: (id: number, p: Partial<FonteVideo>) => void
+  /** Troca o roteiro (dá um uid a cada item novo). */
+  setItems: (items: ItemRoteiro[]) => void
   setBlocosAuto: (v: boolean) => void
   setMotor: (m: Motor) => void
   limpar: () => void
@@ -125,6 +129,7 @@ const inicial = () => ({
   segs: null,
   decupagem: null,
   items: [] as ItemRoteiro[],
+  cortesOk: false,
   titulo: '',
   comparacao: null,
   roteiroUsado: '',
@@ -142,6 +147,7 @@ export const useEditor = create<EstadoEditor>((set, get) => ({
   token: 0,
 
   set: (p) => set(p),
+  setItems: (items) => set({ items: comIds(items) }),
   atualizarFonte: (id, p) => set({ fontes: get().fontes.map((f) => (f.id === id ? { ...f, ...p } : f)) }),
   setBlocosAuto: (v) => {
     gravarPref(PREF_BLOCOS, v ? '1' : '0')
@@ -171,4 +177,22 @@ export const useEditor = create<EstadoEditor>((set, get) => ({
 export function ehVertical(fontes: FonteVideo[]): boolean {
   const v = fontes[0]
   return !!(v && v.w && v.h && v.h > v.w * 1.05)
+}
+
+let proxUid = 1
+/** Dá um uid a cada item sem uid (ou com uid repetido: a 2ª metade de uma fala quebrada). Mantém os objetos que já têm. */
+export function comIds(items: ItemRoteiro[]): ItemRoteiro[] {
+  const vistos = new Set<number>()
+  let mudou = false
+  const out = items.map((it) => {
+    if (it.uid != null && !vistos.has(it.uid)) {
+      vistos.add(it.uid)
+      return it
+    }
+    mudou = true
+    const uid = proxUid++
+    vistos.add(uid)
+    return { ...it, uid }
+  })
+  return mudou ? out : items
 }

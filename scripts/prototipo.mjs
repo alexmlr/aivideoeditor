@@ -72,3 +72,34 @@ export function carregarPrototipo() {
     };`
   return new Function(codigo)()
 }
+
+const FUNCOES_CORTES = ['textoDe', 'setWord', 'quebrarFala', 'juntarFalas', 'removidoEntre', 'aplicarOrdem', 'inicioFala']
+
+/**
+ * Funções da etapa Cortes. Elas mexem na tela (render, it.el, tocar): aqui a tela vira objetos vazios,
+ * e o que interessa é o estado do roteiro e das partes depois de cada edição.
+ */
+export function carregarCortes() {
+  const fonte = readFileSync(HTML, 'utf8')
+  const codigo = `
+    let fontes = [], vid = null, items = [], ranges = [], edDur = 0, quebraRow = null, dragRow = null;
+    const GAP_PARTES = ${extrairConst(fonte, 'GAP_PARTES')};
+    const RESPIRO_BASE_INI_F = ${extrairConst(fonte, 'RESPIRO_BASE_INI_F')};
+    function preposicionarPartes() {}
+    function render() {} function renderPartes() {} function times() {} function tocarDe() {}
+    function videoPrincipal() { return null; }
+    ${extrairLinha(fonte, 'B')}
+    ${['ordemPartes', 'recalcOffsets', 'limitesParte', 'keptGroups', 'calcRanges', ...FUNCOES_CORTES].map((n) => extrairFuncao(fonte, n)).join('\n')}
+    return {
+      definir(estado) {
+        if ('fontes' in estado) fontes = estado.fontes;
+        if ('vid' in estado) vid = estado.vid;
+        if ('items' in estado) items = estado.items;
+      },
+      get ranges() { return ranges; },
+      get fontes() { return fontes; },
+      get items() { return items; },
+      calcRanges, ${FUNCOES_CORTES.join(', ')}
+    };`
+  return new Function(codigo)()
+}

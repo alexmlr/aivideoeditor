@@ -53,6 +53,8 @@ export interface InsertFala {
 /** Linha do roteiro: uma fala (ou silêncio) que pode ser cortada inteira ou palavra a palavra. */
 export interface Fala {
   type: 'row'
+  /** Identificador estável na tela (não vem do protótipo nem vai para o XML). */
+  uid?: number
   /** Texto da fala (ou "[ pausa 2,3 s ]"). */
   t?: string
   /** Duração em segundos. */
@@ -79,6 +81,7 @@ export interface Fala {
 /** Faixa de título de bloco no roteiro. */
 export interface Banda {
   type: 'band'
+  uid?: number
   name?: string
   alvo?: number | null
 }
