@@ -105,6 +105,56 @@ export function carregarCortes() {
 }
 
 const MOTION_JS = new URL('../Prototipo/Plataforma_Decupagem/prototipo/motion.js', import.meta.url)
+const YOUTUBE_JS = new URL('../Prototipo/Plataforma_Decupagem/prototipo/youtube.js', import.meta.url)
+
+/**
+ * Funções da etapa Inserts. pixHits roda com um fetch falso (as respostas do Pixabay vêm de `respostas`, por termo) e
+ * insArrasta com eventos de ponteiro falsos numa faixa de 1000 px: o que interessa é o it.v.ini/fim no fim do arraste.
+ */
+export function carregarInserts() {
+  const fonte = readFileSync(HTML, 'utf8')
+  const yt = readFileSync(YOUTUBE_JS, 'utf8')
+  const codigo = `
+    let fontes = [], vid = null, items = [], ranges = [], edDur = 0, insSelLane = null, respostas = {}, pedidos = [];
+    const keyVals = { pixabay: 'chave' };
+    const GAP_PARTES = ${extrairConst(fonte, 'GAP_PARTES')};
+    const RESPIRO_BASE_INI_F = ${extrairConst(fonte, 'RESPIRO_BASE_INI_F')};
+    ${extrairLinha(fonte, 'STOP_PT')}
+    async function fetch(u) {
+      const q = new URL(u).searchParams.get('q'); pedidos.push(q);
+      return { ok: true, json: async () => ({ hits: respostas[q] || [] }) };
+    }
+    let ouvintes = {};
+    function addEventListener(t, f) { ouvintes[t] = f; }
+    function removeEventListener(t) { delete ouvintes[t]; }
+    function preposicionarPartes() {} function insIr() {} function times() {} function vcell() {} function fmtT() { return ''; } function insRotulo() { return ''; }
+    ${['limitesParte', 'keptGroups', 'calcRanges', 'src2ed', 'ed2src', 'selRange', 'insRange', 'selTexto', 'termoBusca',
+      'textoMantido', 'insFaixas', 'insArrasta', 'pixHits'].map((n) => extrairFuncao(fonte, n)).join('\n')}
+    ${['ytDurSeg', 'ytFmt', 'ytLerTempo'].map((n) => extrairFuncao(yt, n)).join('\n')}
+    /** Arrasta o insert da fala it: lado 'm' (mover), 'e' (começo) ou 'd' (fim), de x0 a x1 (px numa faixa de 1000). */
+    function arrastar(it, lado, x0, x1) {
+      const el = { style: {}, classList: { add() {}, remove() {} } };
+      const ln = { getBoundingClientRect: () => ({ left: 0, width: 1000 }) };
+      ouvintes = {};
+      insArrasta({ clientX: x0 }, it, el, ln, lado);
+      if (ouvintes.pointermove) ouvintes.pointermove({ clientX: x1 });
+      if (ouvintes.pointerup) ouvintes.pointerup();
+    }
+    return {
+      definir(estado) {
+        if ('fontes' in estado) fontes = estado.fontes;
+        if ('vid' in estado) vid = estado.vid;
+        if ('items' in estado) items = estado.items;
+        if ('respostas' in estado) { respostas = estado.respostas; pedidos = []; }
+      },
+      get ranges() { return ranges; },
+      get edDur() { return edDur; },
+      get pedidos() { return pedidos; },
+      calcRanges, selRange, insRange, selTexto, termoBusca, textoMantido, insFaixas, pixHits, arrastar,
+      ytDurSeg, ytFmt, ytLerTempo
+    };`
+  return new Function(codigo)()
+}
 
 /**
  * Funções da etapa Validação (comparação com o roteiro) e da legenda do preview (motion.js).

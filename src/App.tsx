@@ -12,6 +12,7 @@ import { NovaSenha } from './pages/NovaSenha'
 import { Upload } from './editor/Upload'
 import { Cortes } from './editor/Cortes'
 import { Inserts } from './editor/Inserts'
+import { Motion } from './editor/Motion'
 import { Validacao } from './editor/Validacao'
 import './editor/editor.css'
 import { Conta } from './pages/Conta'
@@ -91,6 +92,7 @@ export function App() {
             <Route path="/cortes" element={<Cortes />} />
             <Route path="/validacao" element={<Validacao />} />
             <Route path="/inserts" element={<Inserts />} />
+            <Route path="/motion" element={<Motion />} />
             <Route path="/conta" element={<Conta />} />
             <Route path="/admin" element={<Protegido soAdmin><AdminLayout /></Protegido>}>
               <Route index element={<Usuarios />} />

@@ -12,7 +12,8 @@
     "gabaritos": "node scripts/gerar-gabaritos.mjs",
     "gabaritos:xml": "node scripts/gerar-gabaritos-xml.mjs",
     "gabaritos:cortes": "node scripts/gerar-gabaritos-cortes.mjs",
-    "gabaritos:validacao": "node scripts/gerar-gabaritos-validacao.mjs"
+    "gabaritos:validacao": "node scripts/gerar-gabaritos-validacao.mjs",
+    "gabaritos:inserts": "node scripts/gerar-gabaritos-inserts.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",

@@ -105,6 +105,8 @@ export interface EstadoEditor {
   cortesOk: boolean
   /** Clicou em "Ir para os inserts": libera os Inserts. */
   validacaoOk: boolean
+  /** Clicou em "Ir para Motion": libera o Motion. */
+  insertsOk: boolean
   /** A decupagem do último envio foi a de exemplo: "Comparar com a IA" também usa a comparação de exemplo. */
   decExemplo: boolean
   titulo: string
@@ -137,6 +139,7 @@ const inicial = () => ({
   items: [] as ItemRoteiro[],
   cortesOk: false,
   validacaoOk: false,
+  insertsOk: false,
   decExemplo: false,
   titulo: '',
   comparacao: null,

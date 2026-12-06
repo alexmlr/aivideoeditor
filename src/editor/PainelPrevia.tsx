@@ -3,20 +3,24 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { marcasRemovidas } from '../core/cortes'
+import { arrastarInsert, insFaixas, insRange, limitesInsert, type FaixaInsert } from '../core/inserts'
 import { ed2src, keptGroups, rowKeepDur, src2ed } from '../core/trechos'
 import { LEG_LIN, legendaBlocos, type BlocoLegenda } from '../core/validacao'
-import type { Fala } from '../core/tipos'
+import type { Fala, Fonte, Intervalo, ItemRoteiro } from '../core/tipos'
 import { useAgora, useTrechos } from './agora'
 import { fmtAgulha, fmtT } from './enquadramento'
+import { definirTrecho, insRotulo, type Insert } from './buscaInserts'
 import { Previa, previaAtual, prontoPrevia, type Quadro } from './previa'
+import type { ModoRoteiro } from './Roteiro'
+import { Sobreposicao, sobreposicaoAtual } from './sobreposicao'
 
 const PASSOS_REGUA = [0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300]
 
 interface Props {
   /** Vídeo vertical: os controles e a linha do tempo vão para esta faixa na largura toda (embaixo). */
   faixa?: HTMLElement | null
-  /** Switch "Legendas" e a legenda no preview (da Validação em diante). */
-  legendas?: boolean
+  /** Etapa: da Validação em diante há legendas; nos Inserts, a faixa dos inserts e os inserts por cima da prévia. */
+  modo: ModoRoteiro
   expandido: boolean
   aoExpandir: () => void
   aoEnquadrar: () => void
@@ -26,7 +30,9 @@ const CHAVE_LEGENDAS = 'edv-legendas'
 /** Altura da letra da legenda, em fração da altura do preview (padrão do YouTube). */
 const LEG_FONTE = 0.046
 
-export function PainelPrevia({ faixa, legendas, expandido, aoExpandir, aoEnquadrar }: Props) {
+export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }: Props) {
+  const legendas = modo !== 'cut'
+  const comInserts = modo === 'ed'
   const { items, fontes, fps, ranges, edDur } = useTrechos()
   const prevRef = useRef<HTMLDivElement>(null)
   const tlineRef = useRef<HTMLDivElement>(null)
@@ -46,11 +52,23 @@ export function PainelPrevia({ faixa, legendas, expandido, aoExpandir, aoEnquadr
   })
   const legRef = useRef<HTMLDivElement>(null)
   const legBlocos = useMemo(() => (legendas ? legendaBlocos(items) : []), [legendas, items])
+  // inserts que aparecem por cima da prévia (nos Inserts)
+  const insAtivos = useMemo(() => {
+    const out: { v: Insert; rg: [number, number] }[] = []
+    if (comInserts)
+      for (const it of items) {
+        if (it.type !== 'row') continue
+        const rg = insRange(it, fontes, fps)
+        if (rg) out.push({ v: it.v as Insert, rg })
+      }
+    return out
+  }, [comInserts, items, fontes, fps])
+  const sobRef = useRef<Sobreposicao | null>(null)
   const pronto = prontoPrevia(fontes)
   const copiando = fontes.some((f) => f.proxying)
   // dados mais recentes para o laço da prévia (que não re-renderiza)
-  const at = useRef({ items, ranges, edDur, fps, arrastando: false, posArraste: 0, ultAg: -1, fator: 1, leg: [] as BlocoLegenda[], legTxt: '' })
-  at.current = { ...at.current, items, ranges, edDur, fps, leg: legBlocos }
+  const at = useRef({ items, ranges, edDur, fps, arrastando: false, posArraste: 0, ultAg: -1, fator: 1, leg: [] as BlocoLegenda[], legTxt: '', ins: insAtivos })
+  at.current = { ...at.current, items, ranges, edDur, fps, leg: legBlocos, ins: insAtivos }
 
   const zoomMax = Math.max(1, (edDur || 0) / 5)
   const fator = Math.pow(zoomMax, zoom / 100)
@@ -113,6 +131,7 @@ export function PainelPrevia({ faixa, legendas, expandido, aoExpandir, aoEnquadr
       const a = useAgora.getState()
       if (a.fala !== fala || a.palavra !== palavra) useAgora.setState({ fala, palavra })
       pintaLegenda(t)
+      if (sobRef.current) sobRef.current.pintar(t, q.tocando, c.ins.find((x) => t >= x.rg[0] && t < x.rg[1]) || null)
     },
     [pintaAgulha, pintaLegenda],
   )
@@ -130,6 +149,19 @@ export function PainelPrevia({ faixa, legendas, expandido, aoExpandir, aoEnquadr
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pronto, chaveFontes, aoQuadro])
+
+  // inserts por cima da prévia (clicar neles toca/pausa)
+  useEffect(() => {
+    if (!pronto || !comInserts || !prevRef.current) return
+    const s = new Sobreposicao(prevRef.current, () => previaAtual.p?.alternar())
+    sobRef.current = s
+    sobreposicaoAtual.s = s
+    return () => {
+      s.destruir()
+      sobRef.current = null
+      if (sobreposicaoAtual.s === s) sobreposicaoAtual.s = null
+    }
+  }, [pronto, comInserts])
 
   useEffect(() => {
     previaAtual.p?.setRanges(ranges, edDur, fontes)
@@ -219,16 +251,23 @@ export function PainelPrevia({ faixa, legendas, expandido, aoExpandir, aoEnquadr
 
   const segs = useMemo(() => {
     if (!edDur) return []
-    const out: { a: number; b: number }[] = []
+    const out: { a: number; b: number; ins?: boolean }[] = []
     for (const it of items) {
       if (it.type !== 'row' || it.start == null || rowKeepDur(it, fontes, fps) <= 0) continue
       const g = keptGroups(it, fontes, fps)
       const a = src2ed(ranges, edDur, g[0].s)
       const b = src2ed(ranges, edDur, g[g.length - 1].e)
       out.push({ a, b })
+      // o verde do insert cobre só o trecho onde ele entra, por cima da fala (nos Inserts ele tem faixa própria)
+      const ir = comInserts ? null : insRange(it, fontes, fps)
+      if (ir) {
+        const ia = src2ed(ranges, edDur, ir[0])
+        const ib = src2ed(ranges, edDur, ir[1])
+        if (ib > ia) out.push({ a: ia, b: ib, ins: true })
+      }
     }
     return out
-  }, [items, fontes, fps, ranges, edDur])
+  }, [items, fontes, fps, ranges, edDur, comInserts])
 
   const marcas = useMemo(() => marcasRemovidas(items, fontes, ranges, edDur, fontes[0]?.dur || 0), [items, fontes, ranges, edDur])
 
@@ -346,7 +385,7 @@ export function PainelPrevia({ faixa, legendas, expandido, aoExpandir, aoEnquadr
           </div>
           <div className="tl">
             {segs.map((s, k) => (
-              <div key={k} className="tseg ap" style={{ left: (s.a / Dv) * 100 + '%', width: (Math.max(0, s.b - s.a) / Dv) * 100 + '%' }} />
+              <div key={k} className={'tseg ' + (s.ins ? 'ins' : 'ap')} style={{ left: (s.a / Dv) * 100 + '%', width: (Math.max(0, s.b - s.a) / Dv) * 100 + '%', zIndex: s.ins ? 1 : undefined }} />
             ))}
             {marcas.map((m, k) => (
               <span
@@ -356,6 +395,7 @@ export function PainelPrevia({ faixa, legendas, expandido, aoExpandir, aoEnquadr
                 title={'Removido: ' + fmtAgulha(m.dur) + (m.txt ? ' · "' + m.txt + '"' : ' · pausa')}
               />
             ))}
+            {comInserts && edDur > 0 && <FaixaInserts items={items} fontes={fontes} fps={fps} ranges={ranges} edDur={edDur} />}
           </div>
           <div className="tneedle" ref={agRef}>
             <span className="thead" />
@@ -367,6 +407,7 @@ export function PainelPrevia({ faixa, legendas, expandido, aoExpandir, aoEnquadr
       </div>
       <div className="legend">
         <span style={{ ['--c' as string]: 'var(--accent)' }}>Apresentador</span>
+        {comInserts && <span style={{ ['--c' as string]: 'var(--ok)' }}>Com insert</span>}
         <span style={{ ['--c' as string]: 'var(--cortado-marca)' }}>Ponto onde algo foi removido (passe o mouse)</span>
       </div>
     </>
@@ -420,6 +461,82 @@ export function PainelPrevia({ faixa, legendas, expandido, aoExpandir, aoEnquadr
             : 'O navegador não conseguiu tocar este vídeo.'}
         </div>
       )}
+    </div>
+  )
+}
+
+/**
+ * Faixa dos inserts na linha do tempo (só nos Inserts): arrastar o bloco move o insert; o selecionado ganha alças nas
+ * pontas (esquerda = começo, direita = fim). Um insert não passa por cima do vizinho. Grava v.ini/v.fim (tempo T).
+ */
+function FaixaInserts({ items, fontes, fps, ranges, edDur }: { items: ItemRoteiro[]; fontes: Fonte[]; fps: number; ranges: Intervalo[]; edDur: number }) {
+  const faixas = useMemo(() => insFaixas(items, fontes, ranges, edDur, fps), [items, fontes, ranges, edDur, fps])
+  const [sel, setSel] = useState<number | null>(null)
+  const [arr, setArr] = useState<{ i: number; s: number; e: number } | null>(null)
+  const lnRef = useRef<HTMLDivElement>(null)
+  const ir = (x: number) => previaAtual.p?.irPara(ed2src(ranges, Math.max(0, Math.min(edDur - 0.01, x))), true)
+  const comecar = (e: React.PointerEvent, f: FaixaInsert, lado: 'm' | 'e' | 'd') => {
+    e.stopPropagation()
+    e.preventDefault()
+    const r = lnRef.current!.getBoundingClientRect()
+    const edT = (x: number) => Math.max(0, Math.min(edDur, ((x - r.left) / r.width) * edDur))
+    const t0 = edT(e.clientX)
+    const x0 = e.clientX
+    const [lo, hi] = limitesInsert(faixas, f.i, f.a, f.b, edDur)
+    const uid = items[f.i].uid!
+    let mexeu = false
+    let s = f.a
+    let en = f.b
+    const mv = (ev: PointerEvent) => {
+      if (!mexeu && Math.abs(ev.clientX - x0) < 3) return
+      mexeu = true
+      ;({ s, e: en } = arrastarInsert(lado, f.a, f.b, t0, edT(ev.clientX), lo, hi))
+      ir(lado === 'd' ? en - 0.05 : s + 0.02)
+      setArr({ i: f.i, s, e: en })
+    }
+    const up = () => {
+      removeEventListener('pointermove', mv)
+      removeEventListener('pointerup', up)
+      removeEventListener('pointercancel', up)
+      setArr(null)
+      setSel(uid)
+      if (mexeu) definirTrecho(uid, ed2src(ranges, s), ed2src(ranges, en))
+      else ir(f.a + 0.02)
+    }
+    addEventListener('pointermove', mv)
+    addEventListener('pointerup', up)
+    addEventListener('pointercancel', up)
+  }
+  return (
+    <div className="inslane" ref={lnRef} aria-label="Inserts na linha do tempo">
+      {faixas.map((f) => {
+        const it = items[f.i] as Fala
+        const v = it.v as Insert
+        const on = it.uid === sel
+        const a = arr && arr.i === f.i ? arr.s : f.a
+        const b = arr && arr.i === f.i ? arr.e : f.b
+        const rot = insRotulo(v)
+        return (
+          <div
+            key={it.uid}
+            className={'ib ' + v.kind + (on ? ' on alcas' : '') + (arr && arr.i === f.i ? ' arrastando' : '')}
+            style={{ left: (a / edDur) * 100 + '%', width: ((b - a) / edDur) * 100 + '%' }}
+            title={rot + ' · ' + fmtT(a) + ' → ' + fmtT(b) + (on ? ' · arraste para mover; puxe as alças para mudar começo e fim' : ' · arraste para mover; clique para ver as alças')}
+            onPointerDown={(e) => comecar(e, f, 'm')}
+          >
+            <span>{rot}</span>
+            {on &&
+              (['e', 'd'] as const).map((lado) => (
+                <i
+                  key={lado}
+                  className={'mh ' + lado}
+                  title={lado === 'd' ? 'Arraste para mudar o fim' : 'Arraste para mudar o começo'}
+                  onPointerDown={(e) => comecar(e, f, lado)}
+                />
+              ))}
+          </div>
+        )
+      })}
     </div>
   )
 }

@@ -30,6 +30,7 @@ export function EditorShell({ etapa, children }: { etapa: Etapa; children: React
   const pronto = useEditor((s) => s.pronto)
   const cortesOk = useEditor((s) => s.cortesOk)
   const validacaoOk = useEditor((s) => s.validacaoOk)
+  const insertsOk = useEditor((s) => s.insertsOk)
   const proc = useEditor((s) => s.proc)
   const nFontes = useEditor((s) => s.fontes.length)
   const copiando = useEditor((s) => s.fontes.some((f) => f.proxying))
@@ -39,10 +40,10 @@ export function EditorShell({ etapa, children }: { etapa: Etapa; children: React
     { id: 'up', nome: 'Upload do vídeo', ico: ICO.up, liberado: true, feito: pronto, rota: '/' },
     { id: 'cut', nome: 'Cortes', ico: ICO.cut, liberado: pronto, feito: pronto && cortesOk, rota: '/cortes' },
     { id: 'val', nome: 'Validação', ico: ICO.val, liberado: pronto && cortesOk, feito: pronto && cortesOk && validacaoOk, rota: '/validacao' },
-    { id: 'ed', nome: 'Inserts', ico: ICO.doc, liberado: pronto && cortesOk && validacaoOk, feito: false, rota: '/inserts' },
-    { id: 'mo', nome: 'Motion', ico: ICO.mo, liberado: false, feito: false, rota: '/' },
+    { id: 'ed', nome: 'Inserts', ico: ICO.doc, liberado: pronto && cortesOk && validacaoOk, feito: pronto && cortesOk && validacaoOk && insertsOk, rota: '/inserts' },
+    { id: 'mo', nome: 'Motion', ico: ICO.mo, liberado: pronto && cortesOk && validacaoOk && insertsOk, feito: false, rota: '/motion' },
   ]
-  const concluidas = pronto ? (cortesOk ? (validacaoOk ? 3 : 2) : 1) : 0
+  const concluidas = pronto ? (cortesOk ? (validacaoOk ? (insertsOk ? 4 : 3) : 2) : 1) : 0
   const N = 5
   const r = resumoProcesso(proc, nFontes, copiando)
   const mostraBarra = etapa === 'up' ? nFontes > 0 : !!proc && (proc.estados.includes('run') || proc.estados.includes('err') || copiando)

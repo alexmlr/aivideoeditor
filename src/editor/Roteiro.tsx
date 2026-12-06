@@ -2,6 +2,8 @@
 // espaço vazio da fala (ou na tesoura) corta a fala inteira. Ao soltar, toca a versão cortada da fala. Respiro antes
 // e depois, lápis para quebrar a fala, "Editar blocos" com + e −. A fala que toca fica a 15% do topo da lista.
 // Na Validação: só o texto mantido, sem edição, com o que a comparação com o roteiro ainda aponta.
+// Nos Inserts: só o texto mantido; clicar ou arrastar sobre as palavras seleciona o termo da busca, e a coluna VÍDEO
+// tem o insert de cada fala.
 import { Fragment, memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   ajustarRespiro, alternarCorte, inicioFala, juntarComAcima, novoBloco, quebrarFala, removerBloco, renomearBloco, setWord,
@@ -10,6 +12,8 @@ import { rowKeepDur } from '../core/trechos'
 import { avaliarComparacao, type PontoComparacao } from '../core/validacao'
 import type { Banda, Fala, ItemRoteiro } from '../core/tipos'
 import { trechosAgora, useAgora, useTrechos } from './agora'
+import { marcarPalavra } from './buscaInserts'
+import { CelulaInsert } from './CelulaInsert'
 import { fmtDur } from './formato'
 import { previaAtual } from './previa'
 import { useEditor } from './store'
@@ -33,6 +37,8 @@ const editar = (fn: (items: ItemRoteiro[]) => ItemRoteiro[]) => {
 
 // arrastar sobre as palavras: o modo (cortar ou devolver) vem da 1ª palavra
 const arraste: { fala: number | null; cortar: boolean } = { fala: null, cortar: true }
+// Inserts: arrastar sobre as palavras seleciona (ou tira da seleção, conforme a 1ª palavra)
+const selecao: { uid: number | null; marcar: boolean } = { uid: null, marcar: true }
 
 function aplicarPalavra(i: number, wi: number, cortar: boolean) {
   editar((items) => setWord(items, i, wi, cortar))
@@ -40,7 +46,7 @@ function aplicarPalavra(i: number, wi: number, cortar: boolean) {
   if ((useEditor.getState().items[i] as Fala).cut) arraste.fala = null
 }
 
-export type ModoRoteiro = 'cut' | 'val'
+export type ModoRoteiro = 'cut' | 'val' | 'ed'
 
 /** Apontamentos da comparação que ainda estão pendentes, já arrumados por fala (estáveis enquanto nada muda). */
 function useApontamentos(modo: ModoRoteiro, items: ItemRoteiro[]) {
@@ -89,6 +95,7 @@ export function Roteiro({ modo = 'cut' }: { modo?: ModoRoteiro }) {
   // soltar o mouse depois de cortar/devolver palavras: toca a versão cortada da fala desde o começo
   useEffect(() => {
     const solta = () => {
+      selecao.uid = null
       const i = arraste.fala
       arraste.fala = null
       if (i != null) tocarFala(i)
@@ -318,6 +325,7 @@ const Linha = memo(function Linha({ it, i, modo, parte, nomeParte, quebrando, se
     tocarFala(i)
   }
   const ws = it.words
+  const sel = modo === 'ed' && it.sel && it.sel.length ? new Set(it.sel) : null
   const temLapis = !!ws && (ws.length > 1 || !!it.quebra) && !it.cut
   const rv = (k: 'padIniF' | 'padFimF') => {
     const n = it[k] || 0
@@ -348,7 +356,7 @@ const Linha = memo(function Linha({ it, i, modo, parte, nomeParte, quebrando, se
           {TESOURA}
         </button>
       </div>
-      <div className="vc" />
+      <div className="vc">{modo === 'ed' && <CelulaInsert it={it} />}</div>
       <div
         className="ac"
         role={corta ? 'button' : undefined}
@@ -386,7 +394,17 @@ const Linha = memo(function Linha({ it, i, modo, parte, nomeParte, quebrando, se
           className="tx"
           onMouseDown={(e) => {
             const w = (e.target as HTMLElement).closest<HTMLElement>('.w')
-            if (!w || it.cut || !corta) return
+            if (!w || it.cut) return
+            if (modo === 'ed') {
+              e.preventDefault()
+              e.stopPropagation()
+              const wi = +w.dataset.w!
+              selecao.marcar = !(it.sel || []).includes(wi)
+              selecao.uid = it.uid!
+              marcarPalavra(it.uid!, wi, selecao.marcar)
+              return
+            }
+            if (!corta) return
             e.preventDefault()
             e.stopPropagation()
             const wi = +w.dataset.w!
@@ -402,6 +420,11 @@ const Linha = memo(function Linha({ it, i, modo, parte, nomeParte, quebrando, se
             aplicarPalavra(i, wi, arraste.cortar)
           }}
           onMouseOver={(e) => {
+            if (modo === 'ed' && selecao.uid === it.uid) {
+              const w = (e.target as HTMLElement).closest<HTMLElement>('.w')
+              if (w) marcarPalavra(it.uid!, +w.dataset.w!, selecao.marcar)
+              return
+            }
             if (arraste.fala !== i) return
             const w = (e.target as HTMLElement).closest<HTMLElement>('.w')
             if (w) aplicarPalavra(i, +w.dataset.w!, arraste.cortar)
@@ -414,7 +437,7 @@ const Linha = memo(function Linha({ it, i, modo, parte, nomeParte, quebrando, se
             ? ws.map((w, wi) => (
                 <Fragment key={wi}>
                   {wi > 0 && ' '}
-                  <span className={'w' + (w.cut ? ' wc' : '') + (wdiv?.has(wi) ? ' wdiv' : '') + (agora === wi ? ' wnow' : '')} data-w={wi}>
+                  <span className={'w' + (w.cut ? ' wc' : '') + (sel?.has(wi) ? ' wsel' : '') + (wdiv?.has(wi) ? ' wdiv' : '') + (agora === wi ? ' wnow' : '')} data-w={wi}>
                     {w.t}
                   </span>
                 </Fragment>

@@ -19,7 +19,7 @@ function tempoTotal(seg: number) {
   return 'Tempo total: ' + (h ? u(h, 'hora', 'horas') + ', ' : '') + u(mi, 'minuto', 'minutos') + ' e ' + u(se, 'segundo', 'segundos')
 }
 
-const CLASSE: Record<ModoRoteiro, string> = { cut: 'modo-cortes', val: 'modo-validacao' }
+const CLASSE: Record<ModoRoteiro, string> = { cut: 'modo-cortes', val: 'modo-validacao', ed: 'modo-edicao' }
 
 interface Props {
   etapa: Etapa
@@ -70,7 +70,7 @@ export function TelaEdicao({ etapa, modo, titulo, texto, resumo, cartao, ajuste 
           <section className="left" aria-label="Prévia e resumo" ref={leftRef}>
             <PainelPrevia
               faixa={vertical ? faixa : null}
-              legendas={modo !== 'cut'}
+              modo={modo}
               expandido={expandido}
               aoExpandir={alternarExpandido}
               aoEnquadrar={() => setEnq(true)}

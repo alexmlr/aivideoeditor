@@ -1,0 +1,282 @@
+// Inserts: buscas (pela função "inserts" do Supabase, que guarda as chaves) e as ações da célula VÍDEO do roteiro.
+// O insert fica em it.v; as buscas assíncronas só gravam o resultado se o insert ainda for o mesmo (v.bid).
+import { insRange, selRange, selTexto, termoBusca, textoMantido, buscarPixabay, type HitPixabay, type HitYoutube } from '../core/inserts'
+import type { Fala, InsertFala } from '../core/tipos'
+import { SUPABASE_CHAVE_PUBLICA, SUPABASE_URL, supabase } from '../lib/supabase'
+import { sondar } from '../media/ler'
+import { fmtDur } from './formato'
+import { previaAtual } from './previa'
+import { useEditor } from './store'
+import { SemChave } from './transcricao'
+
+/** Insert como a tela usa (os campos dependem do tipo). */
+export interface Insert extends InsertFala {
+  /** Nº da busca: resultados de uma busca antiga não sobrescrevem a nova. */
+  bid?: number
+  q?: string
+  idx?: number
+  alts?: string[] | null
+  pt?: boolean
+  cena?: string
+  aviso?: string | null
+  qUsada?: string | null
+  preparando?: boolean
+  loading?: boolean
+  err?: string | null
+  semChave?: boolean
+  hits?: (HitPixabay | HitYoutube)[] | null
+  semPt?: boolean
+  /** YouTube: início do trecho em cada vídeo (por id). */
+  ini0?: Record<string, number>
+  // enviado do computador
+  name?: string
+  size?: number
+  isVideo?: boolean
+  thumb?: string | null
+  url?: string
+  file?: File
+  t?: string
+  dur?: number
+  w?: number
+  h?: number
+}
+
+async function chamar<T>(corpo: Record<string, unknown>): Promise<T> {
+  const { data: sessao } = await supabase.auth.getSession()
+  const token = sessao.session?.access_token
+  if (!token) throw new Error('Entre na sua conta de novo.')
+  const r = await fetch(SUPABASE_URL + '/functions/v1/inserts', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token, apikey: SUPABASE_CHAVE_PUBLICA },
+    body: JSON.stringify(corpo),
+  })
+  const j = await r.json().catch(() => ({}))
+  if (!r.ok) {
+    const msg = j.erro || 'A busca respondeu ' + r.status + '.'
+    if (j.codigo === 'sem_chave') throw new SemChave(msg)
+    throw new Error(msg)
+  }
+  return j as T
+}
+
+// ---------- estado ----------
+
+const itemPorUid = (uid: number) => {
+  const items = useEditor.getState().items
+  const i = items.findIndex((x) => x.uid === uid)
+  return { items, i, it: (i >= 0 ? items[i] : null) as Fala | null }
+}
+
+/** Troca o insert da fala (uid). Com `bid`, só se o insert atual ainda for o daquela busca. */
+function mudarV(uid: number, fn: (v: Insert) => Insert | null, bid?: number): boolean {
+  const { items, i, it } = itemPorUid(uid)
+  if (!it || it.type !== 'row') return false
+  const v = (it.v || { kind: 'ap' }) as Insert
+  if (bid != null && v.bid !== bid) return false
+  const nv = fn(v)
+  if (!nv) return false
+  const out = items.slice()
+  out[i] = { ...it, v: nv }
+  useEditor.getState().setItems(out)
+  return true
+}
+
+function mudarFala(uid: number, fn: (it: Fala) => Fala) {
+  const { items, i, it } = itemPorUid(uid)
+  if (!it) return
+  const out = items.slice()
+  out[i] = fn(it)
+  useEditor.getState().setItems(out)
+}
+
+let proxBid = 1
+const trechoSel = (it: Fala) => {
+  const rg = selRange(it)
+  return { ini: rg ? rg[0] : null, fim: rg ? rg[1] : null }
+}
+
+/** Seleção de palavras (só as não cortadas). */
+export function marcarPalavra(uid: number, wi: number, marcar: boolean) {
+  mudarFala(uid, (it) => {
+    if (!it.words || !it.words[wi] || it.words[wi].cut) return it
+    const s = new Set(it.sel || [])
+    if (marcar === s.has(wi)) return it
+    if (marcar) s.add(wi)
+    else s.delete(wi)
+    return { ...it, sel: [...s] }
+  })
+}
+export const limparSelecao = (uid: number) => mudarFala(uid, (it) => ({ ...it, sel: [] }))
+
+/** Leva a agulha (parada) ao começo do insert, para ver como ele fica. false = sem prévia. */
+export function verInsert(uid: number): boolean {
+  const { it } = itemPorUid(uid)
+  const p = previaAtual.p
+  if (!it || !p || !p.pronto) return false
+  const { fontes } = useEditor.getState()
+  const rg = insRange(it, fontes, fontes[0]?.fps)
+  if (!rg) return false
+  p.irPara(rg[0] + 0.02, true)
+  return true
+}
+
+// ---------- banco de vídeos (Pixabay) ----------
+
+const buscaCache = new Map<string, { q: string; alts: string[]; cena: string }>()
+
+/** "🔍 Buscar vídeo": a IA transforma a seleção (com o contexto da fala) num termo visual em inglês; sem IA, busca em português. */
+export async function buscarSelecao(uid: number) {
+  const { items, i, it } = itemPorUid(uid)
+  if (!it) return
+  const bid = proxBid++
+  mudarV(uid, () => ({ kind: 'stock', q: '', idx: 0, preparando: true, bid, ...trechoSel(it) }))
+  const sel = selTexto(it)
+  let bloco = ''
+  for (let k = 0; k < i; k++) {
+    const x = items[k]
+    if (x.type === 'band') bloco = x.name || ''
+  }
+  const fala = textoMantido(it)
+  const chave = sel + '|' + fala
+  try {
+    let t = buscaCache.get(chave)
+    if (!t) {
+      const ed = useEditor.getState()
+      t = await chamar<{ q: string; alts: string[]; cena: string }>({ acao: 'termo', video: ed.titulo || ed.fontes[0]?.name || '', bloco, fala, selecao: sel })
+      buscaCache.set(chave, t)
+    }
+    const r = t
+    mudarV(uid, (v) => ({ ...v, q: r.q, alts: r.alts, cena: r.cena, preparando: false }), bid)
+  } catch (e) {
+    mudarV(uid, (v) => ({ ...v, q: termoBusca(sel), pt: true, preparando: false, aviso: 'IA indisponível (' + ((e as Error)?.message || e) + '): busca em português' }), bid)
+  }
+}
+
+/** Busca no Pixabay o termo do insert (com as tentativas e o filtro pelas tags); ao achar, mostra o 1º vídeo. */
+export async function carregarPixabay(uid: number) {
+  const { it } = itemPorUid(uid)
+  const v0 = it?.v as Insert | undefined
+  if (!v0 || v0.kind !== 'stock' || v0.hits || v0.loading || v0.preparando || !v0.q) return
+  const bid = proxBid++
+  mudarV(uid, (v) => ({ ...v, bid, loading: true, err: null, semChave: false }))
+  let patch: Partial<Insert>
+  try {
+    const r = await buscarPixabay<HitPixabay>({ q: v0.q, alts: v0.alts, pt: v0.pt }, (q) => chamar<{ hits: HitPixabay[] }>({ acao: 'pixabay', q, pt: !!v0.pt }).then((x) => x.hits || []))
+    patch = { hits: r.hits, qUsada: r.qUsada }
+  } catch (e) {
+    patch = { hits: [], err: String((e as Error)?.message || e), semChave: e instanceof SemChave }
+  }
+  if (mudarV(uid, (v) => ({ ...v, ...patch, loading: false }), bid) && patch.hits?.length) verInsert(uid)
+}
+
+// ---------- YouTube (só Creative Commons) ----------
+
+export async function carregarYoutube(uid: number) {
+  const { it } = itemPorUid(uid)
+  const v0 = it?.v as Insert | undefined
+  if (!v0 || v0.kind !== 'yt' || v0.hits || v0.loading || !v0.q) return
+  const bid = proxBid++
+  mudarV(uid, (v) => ({ ...v, bid, loading: true, err: null, semChave: false }))
+  let patch: Partial<Insert>
+  try {
+    const r = await chamar<{ hits: HitYoutube[]; semPt: boolean }>({ acao: 'youtube', q: v0.q })
+    patch = { hits: r.hits || [], semPt: !!r.semPt }
+  } catch (e) {
+    patch = { hits: [], err: String((e as Error)?.message || e), semChave: e instanceof SemChave }
+  }
+  if (mudarV(uid, (v) => ({ ...v, ...patch, loading: false }), bid) && patch.hits?.length) verInsert(uid)
+}
+
+export function hitAtual<H>(v: Insert): H | null {
+  return v.hits && v.hits.length ? (v.hits[(v.idx || 0) % v.hits.length] as H) : null
+}
+
+/** Início do trecho dentro do vídeo do YouTube escolhido. */
+export function ytInicio(v: Insert): number {
+  const h = hitAtual<HitYoutube>(v)
+  return h ? (v.ini0 || {})[h.id] || 0 : 0
+}
+export function definirYtInicio(uid: number, s: number) {
+  mudarV(uid, (v) => {
+    const h = hitAtual<HitYoutube>(v)
+    if (!h) return null
+    return { ...v, ini0: { ...(v.ini0 || {}), [h.id]: Math.max(0, Math.min(s, h.dur - 1)) } }
+  })
+  verInsert(uid)
+}
+
+/** "▶ YouTube CC" com as palavras selecionadas. */
+export function buscarYoutubeSelecao(uid: number) {
+  const { it } = itemPorUid(uid)
+  if (!it) return
+  mudarV(uid, () => ({ kind: 'yt', q: termoBusca(selTexto(it)), idx: 0, bid: proxBid++, ...trechoSel(it) }))
+}
+
+// ---------- menu, troca e remoção ----------
+
+/** Menu "+ Inserir imagem ou vídeo" / "Trocar": banco de vídeos ou YouTube (o envio do computador abre o seletor de arquivo). */
+export function escolherBanco(uid: number, tipo: 'stock' | 'yt') {
+  const { it } = itemPorUid(uid)
+  if (!it) return
+  const st = selTexto(it)
+  // sem palavras selecionadas o termo fica vazio: a pessoa digita o que procurar
+  const q = st ? termoBusca(st) : ''
+  if (tipo === 'stock') mudarV(uid, () => ({ kind: 'stock', q, idx: 0, bid: proxBid++ }))
+  else mudarV(uid, () => ({ kind: 'yt', q, idx: 0, bid: proxBid++, ...trechoSel(it) }))
+  verInsert(uid)
+}
+
+export function removerInsert(uid: number) {
+  mudarV(uid, () => ({ kind: 'ap' }))
+}
+
+/** Novo termo digitado na célula: busca de novo. */
+export function trocarTermo(uid: number, q: string) {
+  mudarV(uid, (v) => {
+    const nq = q.trim() || (v.kind === 'yt' ? v.q || '' : '')
+    if (nq === v.q) return null
+    return { ...v, q: nq, idx: 0, hits: null, loading: false, err: null, semChave: false, alts: null, qUsada: null, aviso: null, pt: false, bid: proxBid++ }
+  })
+}
+
+/** "↻ Buscar outra" / "↻ Outro": o próximo vídeo da lista. */
+export function proximoVideo(uid: number) {
+  mudarV(uid, (v) => ({ ...v, idx: (v.idx || 0) + 1 }))
+  verInsert(uid)
+}
+
+// ---------- enviado do computador ----------
+
+export async function enviarArquivo(uid: number, f: File) {
+  const { it } = itemPorUid(uid)
+  if (!it) return
+  const faixa = trechoSel(it)
+  const bid = proxBid++
+  const url = URL.createObjectURL(f)
+  if (f.type.startsWith('image/')) {
+    mudarV(uid, () => ({ kind: 'up', name: f.name, size: f.size, isVideo: false, thumb: url, url, file: f, bid, ...faixa }))
+    const im = new Image()
+    im.onload = () => mudarV(uid, (v) => ({ ...v, w: im.naturalWidth, h: im.naturalHeight }), bid)
+    im.src = url
+    verInsert(uid)
+    return
+  }
+  mudarV(uid, () => ({ kind: 'up', name: f.name, size: f.size, isVideo: true, thumb: null, t: '--', url, file: f, bid, ...faixa }))
+  const r = await sondar(f)
+  URL.revokeObjectURL(r.url)
+  const ok = mudarV(uid, (v) => ({
+    ...v, dur: r.dur, w: r.w, h: r.h,
+    ...(r.thumb ? { thumb: r.thumb, t: fmtDur(Math.min(Math.max(1, (r.dur || 10) * 0.1), r.dur || 1)) } : {}),
+  }), bid)
+  if (ok && r.thumb) verInsert(uid)
+}
+
+/** Nome do insert na faixa da linha do tempo. */
+export function insRotulo(v: Insert): string {
+  return v.kind === 'up' ? v.name || 'Enviado' : v.kind === 'yt' ? 'YouTube CC · ' + (v.q || '') : 'Banco · ' + (v.q || '')
+}
+
+/** Trecho arrastado na faixa da linha do tempo (tempo T, sempre dentro do que foi mantido). */
+export function definirTrecho(uid: number, ini: number, fim: number) {
+  mudarV(uid, (v) => ({ ...v, ini, fim }))
+}

@@ -42,11 +42,14 @@ export interface PalavraFala {
   cut: boolean
 }
 
-/** Insert da fala. 'ap' = só o apresentador (sem insert); os outros tipos entram na etapa Inserts. */
+/**
+ * Insert da fala. 'ap' = só o apresentador (sem insert); 'up' = enviado do computador; 'stock' = Pixabay;
+ * 'yt' = YouTube (só Creative Commons). ini/fim = trecho onde ele entra (tempo T); sem eles, 3 a 4 s do início da fala.
+ */
 export interface InsertFala {
   kind: 'ap' | 'up' | 'stock' | 'yt'
-  ini?: number
-  fim?: number
+  ini?: number | null
+  fim?: number | null
   [campo: string]: unknown
 }
 
@@ -76,6 +79,8 @@ export interface Fala {
   parte?: number | null
   /** Quebra manual: começa um trecho novo na exportação mesmo sem tempo removido. */
   quebra?: boolean
+  /** Inserts: índices das palavras selecionadas para a busca. */
+  sel?: number[]
 }
 
 /** Faixa de título de bloco no roteiro. */
