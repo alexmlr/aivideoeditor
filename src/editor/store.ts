@@ -2,6 +2,7 @@
 import type { PontoComparacao } from '../core/validacao'
 import { create } from 'zustand'
 import type { Decupagem } from '../core/montar'
+import type { Motion, Pedido } from '../core/motion'
 import type { ItemRoteiro, Trecho } from '../core/tipos'
 import type { Idioma, Motor, Transcricao } from './transcricao'
 import { MOTORES } from './transcricao'
@@ -107,6 +108,10 @@ export interface EstadoEditor {
   validacaoOk: boolean
   /** Clicou em "Ir para Motion": libera o Motion. */
   insertsOk: boolean
+  /** Motions do vídeo (etapa Motion). */
+  motions: Motion[]
+  /** Falas marcadas para virar motion, na ordem em que foram marcadas. */
+  moPeds: Pedido[]
   /** A decupagem do último envio foi a de exemplo: "Comparar com a IA" também usa a comparação de exemplo. */
   decExemplo: boolean
   titulo: string
@@ -140,6 +145,8 @@ const inicial = () => ({
   cortesOk: false,
   validacaoOk: false,
   insertsOk: false,
+  motions: [] as Motion[],
+  moPeds: [] as Pedido[],
   decExemplo: false,
   titulo: '',
   comparacao: null,

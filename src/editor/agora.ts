@@ -16,9 +16,12 @@ export function useTrechos() {
   return { items, fontes, fps, ranges, edDur }
 }
 
-/** Os mesmos dados, fora do React (handlers que rodam depois de uma edição). */
+/** Os mesmos dados, fora do React (handlers que rodam depois de uma edição e o laço do Motion, a cada quadro). */
+let ult: { items: unknown; fontes: unknown; r: ReturnType<typeof calcRanges> } | null = null
 export function trechosAgora() {
   const { items, fontes } = useEditor.getState()
   const fps = fontes[0]?.fps || FPS_PADRAO
-  return { items, fontes, fps, ...calcRanges(items, fontes, fps) }
+  // o roteiro e as partes são imutáveis: enquanto forem os mesmos, os trechos também são
+  if (!ult || ult.items !== items || ult.fontes !== fontes) ult = { items, fontes, r: calcRanges(items, fontes, fps) }
+  return { items, fontes, fps, ...ult.r }
 }

@@ -420,3 +420,113 @@
   .edv .vside>.inscard .csg span{flex:1;padding:5px 8px}
   .edv .vside #irMotion{margin:0 0 0 auto;width:auto;flex:none;align-self:center;padding:11px 20px;white-space:nowrap}
 }
+/* ---- Motion: o texto mantido numa coluna; marcar palavras, etiquetas ✦, editor do motion, faixa e templates ---- */
+.edv.modo-motion .vc,.edv.modo-motion .tes,.edv.modo-motion .resp,.edv.modo-motion .row.cut,.edv.modo-motion .band.vazio,.edv.modo-motion .tag,.edv.modo-motion .tx .w.wc,.edv.modo-motion .prevcap,.edv.modo-motion .lapis,.edv.modo-motion .qhint{display:none}
+.edv.modo-motion .row,.edv.modo-motion .rhead{grid-template-columns:28px minmax(0,1fr)}
+.edv.modo-motion .rhead div:nth-child(2){display:none}
+.edv.modo-motion .ac{padding-left:20px;cursor:pointer}
+.edv.modo-motion .ac:hover{background:color-mix(in srgb,var(--ok) 5%,transparent)}
+.edv.modo-motion .tx,.edv.modo-motion .tx .w{cursor:text}
+.edv.modo-motion .tx .w:hover{background:color-mix(in srgb,var(--ok) 22%,transparent);color:var(--ink);border-radius:3px}
+.edv.modo-motion .tx .w.wmo{background:color-mix(in srgb,var(--ok) 34%,transparent);color:var(--ink);border-radius:3px;box-shadow:0 0 0 1px color-mix(in srgb,var(--ok) 55%,transparent)}
+.edv.modo-motion .row.mo-sel{background:color-mix(in srgb,var(--ok) 7%,transparent);box-shadow:inset 3px 0 0 var(--ok)}
+.edv.modo-motion .row.mo-alvo{background:color-mix(in srgb,var(--ok) 10%,transparent);box-shadow:inset 3px 0 0 var(--ok)}
+.edv.modo-motion .left .prev{width:min(100%,calc(clamp(160px,calc(100vh - 760px),56vh)*16/9))}
+.edv.modo-motion .main{grid-template-columns:minmax(360px,1fr) minmax(0,1fr)}
+.edv.modo-motion .left>.card:first-child>.transport #bPlay{grid-row:2/4}
+.edv.modo-motion .left>.card:first-child>.transport .ttime{grid-row:2}
+.edv.modo-motion .left>.card:first-child>.transport #bRestart{grid-row:3}
+.edv.modo-motion .left>.card:first-child>.transport{row-gap:6px}
+/* painel da fala marcada */
+.edv .mped{margin-top:8px;border:1px solid color-mix(in srgb,var(--ok) 55%,transparent);border-radius:10px;padding:8px 10px;background:var(--sunk);font-size:12px;color:var(--muted);display:grid;gap:6px;cursor:default}
+.edv .mped .mpt{color:var(--ok);font-weight:600}
+.edv .mped .mpt q{color:var(--ink);font-weight:400;font-style:italic}
+.edv .mped .mpc{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.edv .mped label{display:flex;gap:6px;align-items:center}
+.edv .mped input{width:74px;font-size:12.5px;padding:3px 7px;background:var(--panel);color:var(--ink);border:1px solid var(--line-strong);border-radius:7px}
+.edv .mped select{font-size:12px;padding:3px 7px;background:var(--panel);color:var(--ink);border:1px solid var(--line-strong);border-radius:7px}
+.edv .mped .mpx{font-size:11.5px}
+.edv .mped .rm,.edv .mped .ver,.edv .mped .ja{font-size:11.5px;padding:3px 10px;color:var(--muted)}
+.edv .mped .ver{margin-left:auto}
+.edv .mped .ja{border-color:var(--ok);color:var(--ok)}
+/* etiqueta ✦ do motion na fala e o editor dele */
+.edv .mtag{display:inline-flex;align-items:center;gap:5px;font-size:11px;background:var(--ok-bg);color:var(--ok);border:1px solid transparent;border-radius:6px;padding:0 8px;margin-left:6px;font-weight:600;vertical-align:1px;cursor:pointer;line-height:20px}
+.edv .mtag:hover,.edv .mtag.on{border-color:var(--ok)}
+.edv .medit{margin-top:8px;border:1px solid var(--accent);border-radius:10px;padding:10px 12px;background:var(--sunk);font-size:12px;color:var(--muted);display:grid;gap:8px;cursor:default}
+.edv .medit .eh{display:flex;justify-content:space-between;gap:10px;color:var(--ink);font-weight:600;font-size:12.5px}
+.edv .medit .eh span:last-child{font-weight:400;color:var(--muted)}
+.edv .medit label{display:grid;gap:3px}
+.edv .medit input,.edv .medit textarea,.edv .medit select{font-family:var(--ui);font-size:13px;background:var(--panel);color:var(--ink);border:1px solid var(--line-strong);border-radius:7px;padding:5px 8px;resize:vertical}
+.edv .medit .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
+.edv .medit .msom{display:flex;align-items:center;gap:6px;align-self:end;padding-bottom:6px;white-space:nowrap}
+.edv .medit .msom input{width:auto}
+.edv .medit .acts{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
+.edv .medit .acts button{font-size:12px;padding:4px 10px}
+.edv .medit .acts .rm{color:var(--cut)}
+/* motions no preview e o gizmo (caixa para arrastar + 4 cantos para redimensionar) */
+.edv .moov{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none}
+.edv.modo-motion .insov,.edv.modo-motion .ytov,.edv.modo-motion .ytov .ytclick{pointer-events:none}
+.edv .mogiz{position:absolute;inset:0;z-index:4;pointer-events:none}
+.edv .mogiz .gbox{position:absolute;border:1.5px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.45),inset 0 0 0 1px rgba(0,0,0,.25);border-radius:3px;cursor:move;pointer-events:auto;touch-action:none}
+.edv .mogiz .gbox:hover{background:rgba(255,255,255,.06)}
+.edv .mogiz .gh{position:absolute;width:12px;height:12px;background:#fff;border:2px solid var(--accent);border-radius:3px;pointer-events:auto;touch-action:none}
+.edv .mogiz .gh.nw{left:-7px;top:-7px;cursor:nwse-resize}
+.edv .mogiz .gh.se{right:-7px;bottom:-7px;cursor:nwse-resize}
+.edv .mogiz .gh.ne{right:-7px;top:-7px;cursor:nesw-resize}
+.edv .mogiz .gh.sw{left:-7px;bottom:-7px;cursor:nesw-resize}
+.edv .mogiz .gtag{position:absolute;left:-1px;top:-24px;font-size:11px;font-weight:600;background:var(--accent);color:#fff;border-radius:5px;padding:2px 8px;white-space:nowrap;pointer-events:auto;display:flex;gap:8px;align-items:center}
+.edv .mogiz .gtag button{all:unset;cursor:pointer;opacity:.85;font-weight:500}
+.edv .mogiz .gtag button:hover{opacity:1;text-decoration:underline}
+.edv.modo-motion .prev.mo-hover{cursor:pointer}
+/* faixa dos motions (em cima, em evidência); a dos inserts fica no meio, mais baixa; a do vídeo, fina embaixo */
+.edv.modo-motion .tline .tl{margin-top:100px;height:16px}
+.edv.modo-motion .inslane{top:-42px;height:32px}
+.edv.modo-motion .inslane .ib,.edv.modo-motion .inslane .ib.yt{background:color-mix(in srgb,var(--ok) 28%,var(--line-strong));color:var(--ink);font-size:10.5px;font-weight:500}
+.edv .molane{position:absolute;left:0;right:0;top:-96px;height:48px;border-radius:6px;background:var(--line)}
+.edv .molane .mo{position:absolute;top:3px;bottom:3px;border-radius:5px;background:var(--ok);color:#0b2a1e;font-size:11.5px;font-weight:600;padding:0 8px;display:flex;align-items:center;white-space:nowrap;overflow:hidden;cursor:pointer;border:1px solid transparent;min-width:6px}
+.edv .molane .mo.on{box-shadow:0 0 0 2px var(--ink)}
+.edv .molane .mo.ped{background:transparent;border:1.5px dashed var(--accent);color:var(--accent)}
+.edv .molane .mo.alcas{overflow:visible;padding:0 14px;z-index:2}
+.edv .molane .mo .mh{position:absolute;top:-2px;bottom:-2px;width:10px;background:#fff;border:2px solid var(--accent);border-radius:4px;cursor:ew-resize;touch-action:none}
+.edv .molane .mo .mh::after{content:'';position:absolute;left:2px;right:2px;top:35%;bottom:35%;border-left:1.5px solid var(--accent);border-right:1.5px solid var(--accent)}
+.edv .molane .mo .mh.e{left:-6px}
+.edv .molane .mo .mh.d{right:-6px}
+.edv .molane .mo.arrastando{opacity:.9;box-shadow:0 0 0 2px var(--accent)}
+.edv .molane .mo span{overflow:hidden;text-overflow:ellipsis}
+/* cartão dos templates (embaixo do preview) */
+.edv .motpl .motop{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.edv .motpl .motop b{font-size:13px;font-weight:600}
+.edv .motpl .motop b span{font-weight:500;color:var(--muted)}
+.edv .motpl .motop small{font-size:11.5px;color:var(--muted)}
+.edv .moestilos{display:flex;gap:6px;flex-wrap:wrap}
+.edv .moestilos button{font-size:11.5px;padding:2px 11px;border-radius:99px}
+.edv .moestilos button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.edv .mosom{font-size:11.5px;padding:2px 11px;border-radius:99px;color:var(--muted)}
+.edv .mosom.on{border-color:var(--accent);color:var(--ink)}
+.edv .mogrid{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(96px,104px);gap:6px;overflow-x:auto;scrollbar-width:thin;padding-bottom:2px}
+.edv .moth{border:1px solid var(--line-strong);border-radius:9px;overflow:hidden;cursor:pointer;background:var(--panel);padding:0;text-align:left;display:flex;flex-direction:column}
+.edv .moth:hover{border-color:var(--accent)}
+.edv .moth.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.edv .moth canvas{display:block;width:100%;aspect-ratio:16/9;background:#16142c}
+.edv .moth span{font-size:11px;padding:3px 7px;display:flex;flex-direction:column;line-height:1.35;color:var(--muted)}
+.edv .moth span b{color:var(--ink);font-weight:500}
+@keyframes moPisca{0%{box-shadow:0 0 0 0 var(--accent)}35%{box-shadow:0 0 0 3px var(--accent)}100%{box-shadow:0 0 0 0 transparent}}
+.edv .motpl.mo-pisca{animation:moPisca .9s ease-out}
+/* coluna da direita: gerar com a IA, embaixo do roteiro */
+.edv .modir{border-top:1px solid var(--line);background:var(--sunk);padding:12px 14px;display:flex;flex-direction:column;gap:8px;flex:none}
+.edv .modir .mogerar{margin:0;width:100%;padding:11px 14px;background:var(--ok);border-color:var(--ok);color:#0b2a1e}
+.edv .modir .mogerar:disabled{background:var(--line-strong);border-color:var(--line-strong);color:var(--muted);cursor:default}
+.edv .modir .sub{font-size:11.5px;line-height:1.4;color:var(--muted)}
+.edv .modir .sub:empty{display:none}
+.edv .mobar .vbarl{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:4px}
+.edv .mobar .vbart{height:6px;border-radius:99px;background:var(--line);overflow:hidden}
+.edv .mobar .vbart i{display:block;height:100%;background:var(--ok);transition:width .3s}
+/* categorias dos templates, na lateral embaixo de "Motion" */
+.mocats{display:flex;flex-direction:column;gap:2px;margin:4px 0 0 19px;padding-left:8px;border-left:1px solid var(--line-strong);min-width:0}
+.mocats button{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;font-size:12.5px;padding:5px 7px;border:0;border-radius:8px;background:none;color:var(--muted);cursor:pointer;white-space:normal;line-height:1.25;min-width:0}
+.mocats button small{font-size:11px;opacity:.7}
+.mocats button:hover{background:var(--sunk);color:var(--ink)}
+.mocats button.on{background:var(--accent-bg);color:var(--ink);font-weight:600}
+.edv .medit input:not([type=checkbox]),.edv .medit select,.edv .medit textarea{min-width:0;width:100%;box-sizing:border-box}
+.edv .medit .msom{padding-left:4px}
+.edv .mogiz .gtag.dir{left:auto;right:-1px}

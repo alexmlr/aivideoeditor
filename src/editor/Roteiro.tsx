@@ -4,16 +4,21 @@
 // Na Validação: só o texto mantido, sem edição, com o que a comparação com o roteiro ainda aponta.
 // Nos Inserts: só o texto mantido; clicar ou arrastar sobre as palavras seleciona o termo da busca, e a coluna VÍDEO
 // tem o insert de cada fala.
+// No Motion: só o texto mantido; clicar ou arrastar sobre as palavras marca o que vira motion, clicar no espaço vazio
+// marca a fala inteira; soltar um template numa fala fixa o template dela. A etiqueta ✦ abre o editor do motion.
 import { Fragment, memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   ajustarRespiro, alternarCorte, inicioFala, juntarComAcima, novoBloco, quebrarFala, removerBloco, renomearBloco, setWord,
 } from '../core/cortes'
 import { rowKeepDur } from '../core/trechos'
 import { avaliarComparacao, type PontoComparacao } from '../core/validacao'
+import { moFalaDe, ehTpl, type Motion, type Pedido } from '../core/motion'
 import type { Banda, Fala, ItemRoteiro } from '../core/tipos'
 import { trechosAgora, useAgora, useTrechos } from './agora'
 import { marcarPalavra } from './buscaInserts'
 import { CelulaInsert } from './CelulaInsert'
+import { alternarFalaMo, marcarPalavraMo, soltarMarcacao, soltarTemplate, useMotion } from './motionEstado'
+import { EditorMotion, EtiquetaMotion, PainelPedido } from './MotionRoteiro'
 import { fmtDur } from './formato'
 import { previaAtual } from './previa'
 import { useEditor } from './store'
@@ -39,6 +44,8 @@ const editar = (fn: (items: ItemRoteiro[]) => ItemRoteiro[]) => {
 const arraste: { fala: number | null; cortar: boolean } = { fala: null, cortar: true }
 // Inserts: arrastar sobre as palavras seleciona (ou tira da seleção, conforme a 1ª palavra)
 const selecao: { uid: number | null; marcar: boolean } = { uid: null, marcar: true }
+// Motion: arrastar sobre as palavras marca (ou desmarca, conforme a 1ª palavra) o que vira motion
+const marcacao: { uid: number | null; liga: boolean } = { uid: null, liga: true }
 
 function aplicarPalavra(i: number, wi: number, cortar: boolean) {
   editar((items) => setWord(items, i, wi, cortar))
@@ -46,7 +53,26 @@ function aplicarPalavra(i: number, wi: number, cortar: boolean) {
   if ((useEditor.getState().items[i] as Fala).cut) arraste.fala = null
 }
 
-export type ModoRoteiro = 'cut' | 'val' | 'ed'
+export type ModoRoteiro = 'cut' | 'val' | 'ed' | 'mo'
+
+/** Motion: os motions de cada fala (pela hora em que entram), a fala marcada e o motion aberto. */
+function useMotionsPorFala(modo: ModoRoteiro, items: ItemRoteiro[]) {
+  const motions = useEditor((s) => s.motions)
+  const peds = useEditor((s) => s.moPeds)
+  return useMemo(() => {
+    const porFala = new Map<number, Motion[]>()
+    const ped = new Map<number, Pedido>()
+    if (modo !== 'mo') return { porFala, ped }
+    for (const m of motions) {
+      const it = moFalaDe(items, m.srcT)
+      if (!it || it.uid == null) continue
+      porFala.set(it.uid, [...(porFala.get(it.uid) || []), m])
+    }
+    porFala.forEach((l) => l.sort((a, b) => a.srcT - b.srcT))
+    for (const p of peds) if (p.sel.length) ped.set(p.uid, p)
+    return { porFala, ped }
+  }, [modo, motions, peds, items])
+}
 
 /** Apontamentos da comparação que ainda estão pendentes, já arrumados por fala (estáveis enquanto nada muda). */
 function useApontamentos(modo: ModoRoteiro, items: ItemRoteiro[]) {
@@ -86,6 +112,9 @@ function Falta({ c }: { c: PontoComparacao }) {
 export function Roteiro({ modo = 'cut' }: { modo?: ModoRoteiro }) {
   const { items, fontes, fps } = useTrechos()
   const ap = useApontamentos(modo, items)
+  const mo = useMotionsPorFala(modo, items)
+  const moSel = useMotion((s) => s.sel)
+  const [alvo, setAlvo] = useState<number | null>(null)
   const [editBl, setEditBl] = useState(false)
   const [quebra, setQuebra] = useState<number | null>(null)
   const [focoBloco, setFocoBloco] = useState<number | null>(null)
@@ -96,6 +125,11 @@ export function Roteiro({ modo = 'cut' }: { modo?: ModoRoteiro }) {
   useEffect(() => {
     const solta = () => {
       selecao.uid = null
+      if (marcacao.uid != null) {
+        const u = marcacao.uid
+        marcacao.uid = null
+        soltarMarcacao(u)
+      }
       const i = arraste.fala
       arraste.fala = null
       if (i != null) tocarFala(i)
@@ -172,6 +206,11 @@ export function Roteiro({ modo = 'cut' }: { modo?: ModoRoteiro }) {
             setFoco={setFocoBloco}
             wdiv={marcas?.wdiv}
             caixas={marcas?.caixas}
+            motions={mo.porFala.get(it.uid!)}
+            ped={mo.ped.get(it.uid!)}
+            moSel={moSel}
+            alvo={alvo === it.uid}
+            setAlvo={setAlvo}
           />
         )
         const depois = ap.depois.get(i)
@@ -279,6 +318,12 @@ interface PropsLinha {
   quebrando: boolean
   setQuebra: (i: number | null) => void
   setFoco: (uid: number | null) => void
+  /** Motion: os motions desta fala, a marcação dela, o motion aberto e se um template está sendo arrastado por cima. */
+  motions?: Motion[]
+  ped?: Pedido
+  moSel?: string | null
+  alvo?: boolean
+  setAlvo?: (uid: number | null) => void
 }
 
 const TESOURA = (
@@ -309,7 +354,7 @@ function Caixa({ c }: { c: PontoComparacao }): ReactNode {
   )
 }
 
-const Linha = memo(function Linha({ it, i, modo, parte, nomeParte, quebrando, setQuebra, setFoco, wdiv, caixas }: PropsLinha) {
+const Linha = memo(function Linha({ it, i, modo, parte, nomeParte, quebrando, setQuebra, setFoco, wdiv, caixas, motions, ped, moSel, alvo, setAlvo }: PropsLinha) {
   const corta = modo === 'cut'
   // -2 = não está tocando; -1 = tocando, sem palavra sob a agulha
   const agora = useAgora((s) => (s.fala === i ? s.palavra : -2))
@@ -326,6 +371,8 @@ const Linha = memo(function Linha({ it, i, modo, parte, nomeParte, quebrando, se
   }
   const ws = it.words
   const sel = modo === 'ed' && it.sel && it.sel.length ? new Set(it.sel) : null
+  const wmo = modo === 'mo' && ped ? new Set(ped.sel) : null
+  const aberto = modo === 'mo' && motions ? motions.find((m) => m.id === moSel) : undefined
   const temLapis = !!ws && (ws.length > 1 || !!it.quebra) && !it.cut
   const rv = (k: 'padIniF' | 'padFimF') => {
     const n = it[k] || 0
@@ -337,7 +384,32 @@ const Linha = memo(function Linha({ it, i, modo, parte, nomeParte, quebrando, se
     )
   }
   return (
-    <div className={'row' + (it.cut ? ' cut' : '') + (quebrando ? ' quebrando' : '') + (agora > -2 ? ' playing' : '')} data-i={i}>
+    <div
+      className={'row' + (it.cut ? ' cut' : '') + (quebrando ? ' quebrando' : '') + (agora > -2 ? ' playing' : '') + (wmo ? ' mo-sel' : '') + (alvo ? ' mo-alvo' : '')}
+      data-i={i}
+      onDragOver={
+        modo === 'mo' && !it.cut
+          ? (e) => {
+              if (!e.dataTransfer.types.includes('text/x-motion')) return
+              e.preventDefault()
+              e.dataTransfer.dropEffect = 'copy'
+              if (!alvo) setAlvo?.(it.uid!)
+            }
+          : undefined
+      }
+      onDragLeave={modo === 'mo' ? (e) => !e.currentTarget.contains(e.relatedTarget as Node) && setAlvo?.(null) : undefined}
+      onDrop={
+        modo === 'mo'
+          ? (e) => {
+              const k = e.dataTransfer.getData('text/x-motion')
+              setAlvo?.(null)
+              if (!ehTpl(k) || it.cut) return
+              e.preventDefault()
+              soltarTemplate(it.uid!, k)
+            }
+          : undefined
+      }
+    >
       <div className="gut">
         <button type="button" className="mini plus" aria-label="Adicionar bloco aqui" title="Adicionar bloco aqui" onClick={() => {
             // bloco novo logo acima desta fala, com o nome selecionado para digitar
@@ -362,6 +434,17 @@ const Linha = memo(function Linha({ it, i, modo, parte, nomeParte, quebrando, se
         role={corta ? 'button' : undefined}
         tabIndex={corta ? 0 : undefined}
         onClick={alternar}
+        onMouseDown={
+          modo === 'mo'
+            ? (e) => {
+                // espaço vazio da fala: marca a fala inteira (ou desmarca)
+                if (e.button !== 0 || it.cut) return
+                if ((e.target as HTMLElement).closest('button,input,select,textarea,label,.medit,.mped,.mtag,.tx .w')) return
+                e.preventDefault()
+                alternarFalaMo(it.uid!)
+              }
+            : undefined
+        }
         onKeyDown={(e) => {
           if (e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return
           e.preventDefault()
@@ -395,6 +478,15 @@ const Linha = memo(function Linha({ it, i, modo, parte, nomeParte, quebrando, se
           onMouseDown={(e) => {
             const w = (e.target as HTMLElement).closest<HTMLElement>('.w')
             if (!w || it.cut) return
+            if (modo === 'mo') {
+              e.preventDefault()
+              e.stopPropagation()
+              const wi = +w.dataset.w!
+              marcacao.liga = !(ped?.sel || []).includes(wi)
+              marcacao.uid = it.uid!
+              marcarPalavraMo(it.uid!, wi, marcacao.liga)
+              return
+            }
             if (modo === 'ed') {
               e.preventDefault()
               e.stopPropagation()
@@ -420,6 +512,11 @@ const Linha = memo(function Linha({ it, i, modo, parte, nomeParte, quebrando, se
             aplicarPalavra(i, wi, arraste.cortar)
           }}
           onMouseOver={(e) => {
+            if (modo === 'mo') {
+              const w = (e.target as HTMLElement).closest<HTMLElement>('.w')
+              if (w && marcacao.uid === it.uid) marcarPalavraMo(it.uid!, +w.dataset.w!, marcacao.liga)
+              return
+            }
             if (modo === 'ed' && selecao.uid === it.uid) {
               const w = (e.target as HTMLElement).closest<HTMLElement>('.w')
               if (w) marcarPalavra(it.uid!, +w.dataset.w!, selecao.marcar)
@@ -437,13 +534,14 @@ const Linha = memo(function Linha({ it, i, modo, parte, nomeParte, quebrando, se
             ? ws.map((w, wi) => (
                 <Fragment key={wi}>
                   {wi > 0 && ' '}
-                  <span className={'w' + (w.cut ? ' wc' : '') + (sel?.has(wi) ? ' wsel' : '') + (wdiv?.has(wi) ? ' wdiv' : '') + (agora === wi ? ' wnow' : '')} data-w={wi}>
+                  <span className={'w' + (w.cut ? ' wc' : '') + (sel?.has(wi) ? ' wsel' : '') + (wmo?.has(wi) ? ' wmo' : '') + (wdiv?.has(wi) ? ' wdiv' : '') + (agora === wi ? ' wnow' : '')} data-w={wi}>
                     {w.t}
                   </span>
                 </Fragment>
               ))
             : it.t}
         </span>
+        {modo === 'mo' && motions?.map((m) => <EtiquetaMotion key={m.id} m={m} on={m.id === moSel} />)}
         {it.tag && <span className={'tag ' + it.tag[1]}>{it.tag[0]}</span>}
         {temLapis && (
           <>
@@ -484,6 +582,8 @@ const Linha = memo(function Linha({ it, i, modo, parte, nomeParte, quebrando, se
         {caixas?.map((c, k) => (
           <Caixa key={k} c={c} />
         ))}
+        {modo === 'mo' && ped && <PainelPedido it={it} p={ped} />}
+        {aberto && <EditorMotion m={aberto} />}
         {it.start != null && (
           <div className="resp" onMouseDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
             <span className="rg" title="Respiro no início do trecho: + começa mais cedo, − começa mais tarde">

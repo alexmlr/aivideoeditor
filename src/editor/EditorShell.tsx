@@ -26,7 +26,7 @@ const ICO = {
 
 export type Etapa = 'up' | 'cut' | 'val' | 'ed' | 'mo'
 
-export function EditorShell({ etapa, children }: { etapa: Etapa; children: ReactNode }) {
+export function EditorShell({ etapa, children, lateral }: { etapa: Etapa; children: ReactNode; lateral?: ReactNode }) {
   const pronto = useEditor((s) => s.pronto)
   const cortesOk = useEditor((s) => s.cortesOk)
   const validacaoOk = useEditor((s) => s.validacaoOk)
@@ -83,6 +83,7 @@ export function EditorShell({ etapa, children }: { etapa: Etapa; children: React
               )
             })}
           </ol>
+          {lateral}
         </aside>
         <section className="mainc">
           <div className="prog" aria-label="Progresso">

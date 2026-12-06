@@ -19,7 +19,7 @@ function tempoTotal(seg: number) {
   return 'Tempo total: ' + (h ? u(h, 'hora', 'horas') + ', ' : '') + u(mi, 'minuto', 'minutos') + ' e ' + u(se, 'segundo', 'segundos')
 }
 
-const CLASSE: Record<ModoRoteiro, string> = { cut: 'modo-cortes', val: 'modo-validacao', ed: 'modo-edicao' }
+const CLASSE: Record<ModoRoteiro, string> = { cut: 'modo-cortes', val: 'modo-validacao', ed: 'modo-edicao', mo: 'modo-motion' }
 
 interface Props {
   etapa: Etapa
@@ -32,9 +32,13 @@ interface Props {
   cartao: ReactNode
   /** Quando muda, o tamanho da prévia é recalculado (ex.: o cartão cresceu). */
   ajuste?: unknown
+  /** Embaixo do roteiro, na coluna da direita (Motion: gerar com a IA). */
+  direita?: ReactNode
+  /** Na lateral, embaixo das etapas (Motion: categorias dos templates). */
+  lateral?: ReactNode
 }
 
-export function TelaEdicao({ etapa, modo, titulo, texto, resumo, cartao, ajuste }: Props) {
+export function TelaEdicao({ etapa, modo, titulo, texto, resumo, cartao, ajuste, direita, lateral }: Props) {
   const { items, fontes, fps } = useTrechos()
   const leftRef = useRef<HTMLElement>(null)
   const vertical = ehVertical(fontes)
@@ -57,7 +61,7 @@ export function TelaEdicao({ etapa, modo, titulo, texto, resumo, cartao, ajuste 
     items.reduce((a, it) => (it.type === 'row' ? a + (it.start != null ? rowKeepDur(it, fontes, fps) : it.cut ? 0 : it.d || 0) : a), 0),
   )
   return (
-    <EditorShell etapa={etapa}>
+    <EditorShell etapa={etapa} lateral={lateral}>
       <div className={'edv ' + CLASSE[modo] + (vertical ? ' vertical' : '') + (expandido ? ' expandido' : '')}>
         <div className="mhead">
           <div className="mhrow">
@@ -86,6 +90,7 @@ export function TelaEdicao({ etapa, modo, titulo, texto, resumo, cartao, ajuste 
             <Roteiro modo={modo} />
             <div className="foot">{tempoTotal(keep)}</div>
             {vertical && <div className="vside">{cartao}</div>}
+            {direita}
           </section>
           {vertical && <div className="card vstrip" ref={setFaixa} />}
         </main>

@@ -13,13 +13,16 @@ import { definirTrecho, insRotulo, type Insert } from './buscaInserts'
 import { Previa, previaAtual, prontoPrevia, type Quadro } from './previa'
 import type { ModoRoteiro } from './Roteiro'
 import { Sobreposicao, sobreposicaoAtual } from './sobreposicao'
+import { FaixaMotions } from './MotionFaixa'
+import { MotionPrevia } from './motionPrevia'
 
 const PASSOS_REGUA = [0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300]
 
 interface Props {
   /** Vídeo vertical: os controles e a linha do tempo vão para esta faixa na largura toda (embaixo). */
   faixa?: HTMLElement | null
-  /** Etapa: da Validação em diante há legendas; nos Inserts, a faixa dos inserts e os inserts por cima da prévia. */
+  /** Etapa: da Validação em diante há legendas; dos Inserts em diante, a faixa dos inserts e os inserts por cima da
+   *  prévia; no Motion, a faixa dos motions e os motions desenhados por cima de tudo. */
   modo: ModoRoteiro
   expandido: boolean
   aoExpandir: () => void
@@ -32,7 +35,8 @@ const LEG_FONTE = 0.046
 
 export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }: Props) {
   const legendas = modo !== 'cut'
-  const comInserts = modo === 'ed'
+  const comInserts = modo === 'ed' || modo === 'mo'
+  const comMotion = modo === 'mo'
   const { items, fontes, fps, ranges, edDur } = useTrechos()
   const prevRef = useRef<HTMLDivElement>(null)
   const tlineRef = useRef<HTMLDivElement>(null)
@@ -162,6 +166,13 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
       if (sobreposicaoAtual.s === s) sobreposicaoAtual.s = null
     }
   }, [pronto, comInserts])
+
+  // motions por cima da prévia (canvas redesenhado a cada quadro) e o gizmo
+  useEffect(() => {
+    if (!pronto || !comMotion || !prevRef.current) return
+    const m = new MotionPrevia(prevRef.current)
+    return () => m.destruir()
+  }, [pronto, comMotion])
 
   useEffect(() => {
     previaAtual.p?.setRanges(ranges, edDur, fontes)
@@ -396,6 +407,7 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
               />
             ))}
             {comInserts && edDur > 0 && <FaixaInserts items={items} fontes={fontes} fps={fps} ranges={ranges} edDur={edDur} />}
+            {comMotion && edDur > 0 && <FaixaMotions items={items} ranges={ranges} edDur={edDur} />}
           </div>
           <div className="tneedle" ref={agRef}>
             <span className="thead" />
@@ -407,7 +419,7 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
       </div>
       <div className="legend">
         <span style={{ ['--c' as string]: 'var(--accent)' }}>Apresentador</span>
-        {comInserts && <span style={{ ['--c' as string]: 'var(--ok)' }}>Com insert</span>}
+        {comInserts && <span style={{ ['--c' as string]: 'var(--ok)' }}>{comMotion ? 'Inserts e motions' : 'Com insert'}</span>}
         <span style={{ ['--c' as string]: 'var(--cortado-marca)' }}>Ponto onde algo foi removido (passe o mouse)</span>
       </div>
     </>

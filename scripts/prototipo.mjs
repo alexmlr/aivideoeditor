@@ -177,3 +177,81 @@ export function carregarValidacao() {
     };`
   return new Function(codigo)()
 }
+
+/** Extrai `const NOME={...};` contando chaves (objetos de várias linhas, como MO_TPL). */
+function extrairObjeto(fonte, nome) {
+  const ini = fonte.indexOf(`const ${nome}={`)
+  if (ini < 0) throw new Error(`objeto ${nome} não encontrado no protótipo`)
+  let nivel = 0
+  for (let i = fonte.indexOf('{', ini); i < fonte.length; i++) {
+    if (fonte[i] === '{') nivel++
+    else if (fonte[i] === '}' && --nivel === 0) return fonte.slice(ini, i + 1) + ';'
+  }
+  throw new Error(`chaves desbalanceadas em ${nome}`)
+}
+
+/**
+ * Funções da etapa Motion (motion.js). A tela vira objetos falsos; a IA (claudeJSON) devolve `resposta` (null = falha,
+ * como sem chave) e o texto enviado a ela fica em `enviado`. O que interessa é o moList depois de cada ação.
+ * Os textos genéricos do app novo (sem a marca do protótipo) substituem os do protótipo antes de rodar.
+ */
+export function carregarMotion() {
+  const fonte = readFileSync(HTML, 'utf8')
+  let motion = readFileSync(MOTION_JS, 'utf8')
+  const troca = (a, b) => {
+    if (!motion.includes(a)) throw new Error('texto do protótipo não encontrado: ' + a)
+    motion = motion.split(a).join(b)
+  }
+  troca("{nome:'Nome do docente',cargo:'Docente SENAI',pos:'esq'}", "{nome:'Nome da pessoa',cargo:'Cargo ou função',pos:'esq'}")
+  troca("case 'en':return {titulo:'Obrigado!',subtitulo:'Bons estudos'};", "case 'en':return {titulo:'Obrigado!',subtitulo:'Até o próximo vídeo'};")
+  const FN = ['moUmaPalavra', 'moBandaDe', 'moTextoDesde', 'moCamposPadrao', 'moCamposNovos', 'moFalas', 'moPrimPalavra', 'moTempoPalavra',
+    'moFalaDe', 'moCalcSugs', 'moPedDe', 'moPedInfo', 'moTplAuto', 'moPedDur', 'moCamposDeTexto', 'moGerarIA', 'moAcharTrecho', 'moGerarIAAuto',
+    'moArrastaDur']
+  const codigo = `
+    let fontes = [], vid = null, items = [], ranges = [], edDur = 0;
+    let moList = [], moSeq = 0, moSel = null, moIgn = new Set(), moPedFoco = null, resposta = null, enviado = null;
+    const moPeds = new Map();
+    const GAP_PARTES = ${extrairConst(fonte, 'GAP_PARTES')};
+    const RESPIRO_BASE_INI_F = ${extrairConst(fonte, 'RESPIRO_BASE_INI_F')};
+    const keyVals = { anthropic: 'chave' };
+    const MO_SYS = '', MO_SYS_AUTO = '', MO_SCHEMA = null, MO_SCHEMA_AUTO = null;
+    const moMed = null;
+    const el = () => ({ dataset: {}, style: {}, textContent: '', disabled: false });
+    const $ = () => el();
+    const rot = { querySelector: () => null };
+    async function claudeJSON(sys, user) { enviado = user; if (resposta == null) throw new Error('sem resposta'); return JSON.parse(JSON.stringify(resposta)); }
+    function moBarra() {} function moAtualiza() {} function moIr() {} function moEnt() { return 0; } function moTEstatico() { return 0; }
+    function moXfDe() { return undefined; } function preposicionarPartes() {}
+    let ouvintes = {};
+    function addEventListener(t, f) { ouvintes[t] = f; }
+    function removeEventListener(t) { delete ouvintes[t]; }
+    ${['MO_NUM', 'MO_DUR_MIN', 'MO_CAMPOS_IA', 'moFmt', 'moNorm'].map((n) => extrairLinha(motion, n)).join('\n')}
+    ${extrairObjeto(motion, 'MO_TPL')}
+    ${['limitesParte', 'keptGroups', 'calcRanges', 'src2ed', 'ed2src', 'textoMantido'].map((n) => extrairFuncao(fonte, n)).join('\n')}
+    ${FN.map((n) => extrairFuncao(motion, n)).join('\n')}
+    /** Arrasta a alça (lado 'e' ou 'd') do motion m de x0 até x1 (px numa faixa de 1000). */
+    function arrastar(m, lado, x1) {
+      const b = { style: {}, title: '', firstChild: null, classList: { add() {}, remove() {} } };
+      const ln = { getBoundingClientRect: () => ({ left: 0, width: 1000 }) };
+      ouvintes = {};
+      moArrastaDur({}, m, b, ln, lado);
+      ouvintes.pointermove({ clientX: x1 });
+      ouvintes.pointerup();
+    }
+    return {
+      definir(estado) {
+        if ('fontes' in estado) fontes = estado.fontes;
+        if ('vid' in estado) vid = estado.vid;
+        if ('items' in estado) items = estado.items;
+        if ('moList' in estado) { moList = estado.moList; moSeq = 0; }
+        if ('resposta' in estado) { resposta = estado.resposta; enviado = null; }
+        if ('peds' in estado) { moPeds.clear(); for (const [it, p] of estado.peds) moPeds.set(it, p); }
+      },
+      get ranges() { return ranges; },
+      get edDur() { return edDur; },
+      get moList() { return moList; },
+      get enviado() { return enviado; },
+      calcRanges, src2ed, ${FN.join(', ')}, arrastar
+    };`
+  return new Function(codigo)()
+}
