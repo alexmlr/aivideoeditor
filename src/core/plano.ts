@@ -1,0 +1,206 @@
+// Plano da exportação: o que vai para o gerador do XML (src/xml/gerarXml.ts). Porta da parte "plano" de exportar()
+// (index.html) e de motionsParaPlano() (motion.js) do protótipo, no modo SOMENTE_VIDEO (o vídeo decupado em V1 + A1/A2,
+// os inserts na V2, os motions na V3 e os efeitos sonoros deles). Sem DOM: o caminho de cada arquivo e os vídeos do banco
+// já baixados chegam como funções.
+import type { Camera, Corte, Insert, Motion as MotionXml, PlanoXml, Som } from '../xml/gerarXml'
+import { insRange } from './inserts'
+import { MO_FPS, MO_H, MO_TPL, MO_W, type Motion } from './motion'
+import { fonteDe } from './partes'
+import { calcRanges, keptGroups, src2ed } from './trechos'
+import type { Fala, Fonte, ItemRoteiro } from './tipos'
+
+const r3 = (x: number) => Math.round(x * 1000) / 1000
+
+/** Parte do vídeo (o que o plano usa de cada arquivo). */
+export interface FontePlano extends Fonte {
+  name: string
+  size?: number
+  w?: number
+  h?: number
+  assin?: string
+  enq?: { z: number; ox: number; oy: number }
+}
+
+/** Vídeo do banco (Pixabay ou YouTube) já salvo na pasta do projeto. */
+export interface ArquivoBanco {
+  id: string | number
+  nome: string
+  tamanho: number
+  largura: number
+  altura: number
+  duracao: number
+}
+
+/** Motion já renderizado (.mov) e o som dele (WAV), se houver. */
+export interface MotionPronto {
+  m: Motion
+  arq: { nome: string; tamanho: number; caminho: string }
+  som?: (Som & { tamanho?: number }) | null
+}
+
+export interface PendenteBanco {
+  termo: unknown
+  inicio: number
+  fim: number
+  pixabay?: { id: number; pagina: unknown; video: unknown } | null
+  youtube?: { id: string; link: string; inicioNoVideo: number }
+  nota: string
+}
+
+export interface CreditoYoutube {
+  id: string
+  titulo: string
+  canal: string
+  link: string
+  licenca: 'CC BY'
+}
+
+export interface EntradaPlano {
+  items: ItemRoteiro[]
+  fontes: FontePlano[]
+  fps?: number
+  /** Caminho do arquivo no disco (o vídeo, os enviados e os do banco), pelo nome. */
+  caminhoDe: (nome: string) => string
+  /** Vídeo do banco já baixado desta fala (null = ainda não). */
+  arquivoBanco: (it: Fala) => ArquivoBanco | null
+  /** Vídeo do Pixabay escolhido na fala (stockHit). */
+  stockHit: (it: Fala) => { id: number; pageURL?: unknown; video?: unknown } | null
+  /** Vídeo do YouTube escolhido na fala (ytHit) e onde o trecho começa nele. */
+  ytHit: (it: Fala) => { id: string; titulo: string; canal: string } | null
+  ytInicio: (it: Fala) => number
+  motions?: MotionPronto[]
+  /** Efeitos sonoros ligados (botão "Sons" do Motion). */
+  somOn?: boolean
+}
+
+export interface ResultadoPlano {
+  plano: PlanoXml & { camera: Camera }
+  pendentes: PendenteBanco[]
+  creditosYoutube: CreditoYoutube[]
+  /** Falas mantidas (0 = nada para exportar). */
+  nFalas: number
+}
+
+/** Nome do XML e da sequência: o nome do arquivo original sem extensão; com várias partes, "videoexported". */
+export function nomeExportacao(fontes: { name: string }[]): string {
+  return (fontes.length > 1 ? 'videoexported' : fontes.length ? fontes[0].name : 'video').replace(/\.[^.]+$/, '')
+}
+
+export function montarPlano(e: EntradaPlano): ResultadoPlano {
+  const { items, fontes, fps } = e
+  const OFF = 0
+  const nome = nomeExportacao(fontes)
+  const rows = items.filter((it): it is Fala => it.type === 'row' && it.start != null)
+  const keep = rows.filter((it) => keptGroups(it, fontes, fps).length).sort((a, b) => a.start! - b.start!)
+  const { ranges, edDur } = calcRanges(items, fontes, fps)
+  // cada corte vem de um arquivo (parte): o tempo T da prévia vira o tempo dentro daquele arquivo
+  const fs = fontes
+  const cortes = ranges
+    .map((r) => {
+      const fi = fs.length ? fonteDe(fs, r.s) : 0
+      const f = fs[fi]
+      const s = Math.max(r.s, f.off)
+      const en = Math.min(r.e, f.off + (f.dur || Infinity))
+      return { seqInicio: r3(r.acc + (s - r.s)), seqFim: r3(r.acc + (en - r.s)), origemInicio: r3(s - f.off), camera: fi, _oIni: s, _oFim: en }
+    })
+    .filter((c) => c.seqFim > c.seqInicio)
+  const seqDe = (t: number) => {
+    for (const c of cortes) if (t >= c._oIni - 0.01 && t <= c._oFim + 0.01) return OFF + c.seqInicio + (t - c._oIni)
+    return null
+  }
+  const seq = new Map<Fala, number | null>()
+  for (const it of keep) seq.set(it, seqDe(keptGroups(it, fontes, fps)[0].s))
+  const cortesOut: Corte[] = cortes.map((c) => ({ seqInicio: c.seqInicio, seqFim: c.seqFim, origemInicio: c.origemInicio, camera: c.camera }))
+  // enquadramento de cada parte → Movimento do Premiere: Escala = zoom × "preencher o quadro" (1920×1080);
+  // Posição = deslocamento do centro (frações do quadro)
+  const cameras: Camera[] = fs.map((f) => {
+    const cw = f.w || 1920
+    const ch = f.h || 1080
+    const q = f.enq || { z: 1, ox: 0, oy: 0 }
+    const cobre = Math.max(1920 / cw, 1080 / ch)
+    return {
+      nome: f.name, tamanho: f.size || 0, assinatura: f.assin || '', caminho: e.caminhoDe(f.name), duracao: r3(f.dur || 0), largura: cw, altura: ch,
+      escala: r3(q.z * cobre * 100), centroX: Math.round(q.ox * 1e6) / 1e6, centroY: Math.round(q.oy * 1e6) / 1e6,
+    } as Camera
+  })
+  const broll: (Insert & { tamanho?: number; nota?: string })[] = []
+  const pendentes: PendenteBanco[] = []
+  const creditosYoutube: CreditoYoutube[] = []
+  for (const it of keep) {
+    const s0 = seq.get(it)
+    if (s0 == null) continue
+    const v = it.v as (Record<string, unknown> & { kind: string; ini?: number | null; q?: unknown }) | undefined
+    if (!v) continue
+    let ini = r3(s0)
+    let dur = Math.min(4, Math.max(3, it.end - it.start!))
+    // insert vindo de uma seleção de palavras: entra exatamente sobre elas (mesmo trecho da prévia e da linha do tempo)
+    const ir = insRange(it, fontes, fps)
+    if (ir && v.ini != null) {
+      const a = seqDe(ir[0])
+      const b = seqDe(ir[1])
+      if (a != null && b != null && b > a) {
+        ini = r3(a)
+        dur = b - a
+      }
+    }
+    const txt = String(it.t || '')
+    if (v.kind === 'up') {
+      const nm = String(v.name)
+      const b: Insert & { tamanho?: number; nota?: string } = {
+        nome: nm, tamanho: (v.size as number) || 0, caminho: e.caminhoDe(nm), largura: (v.w as number) || 1920, altura: (v.h as number) || 1080,
+        inicio: ini, fim: r3(ini + dur), nota: txt.slice(0, 80),
+      }
+      if (v.isVideo) {
+        b.duracao = r3((v.dur as number) || dur)
+        b.fps = 29.97
+        if (b.duracao < b.fim - b.inicio) b.fim = r3(b.inicio + b.duracao)
+      }
+      broll.push(b)
+    } else if (v.kind === 'stock' && e.arquivoBanco(it)) {
+      // vídeo do banco já baixado para a pasta "inserts" do projeto
+      const a = e.arquivoBanco(it)!
+      const b = {
+        nome: a.nome, tamanho: a.tamanho, caminho: e.caminhoDe(a.nome), largura: a.largura, altura: a.altura, inicio: ini, fim: r3(ini + dur),
+        duracao: r3(a.duracao || dur), fps: 29.97, nota: 'Pixabay ' + a.id + ' · ' + txt.slice(0, 70),
+      }
+      if (b.duracao < b.fim - b.inicio) b.fim = r3(b.inicio + b.duracao)
+      broll.push(b)
+    } else if (v.kind === 'yt' && e.arquivoBanco(it)) {
+      const a = e.arquivoBanco(it)!
+      const hy = e.ytHit(it)!
+      const b = {
+        nome: a.nome, tamanho: a.tamanho, caminho: e.caminhoDe(a.nome), largura: a.largura, altura: a.altura, inicio: ini, fim: r3(ini + dur),
+        duracao: r3(a.duracao || dur), fps: 29.97, nota: 'YouTube CC ' + hy.id + ' · ' + hy.canal + ' · ' + txt.slice(0, 60),
+      }
+      if (b.duracao < b.fim - b.inicio) b.fim = r3(b.inicio + b.duracao)
+      broll.push(b)
+      creditosYoutube.push({ id: hy.id, titulo: hy.titulo, canal: hy.canal, link: 'https://www.youtube.com/watch?v=' + hy.id, licenca: 'CC BY' })
+    } else if (v.kind === 'yt') {
+      const hy = e.ytHit(it)
+      if (hy) pendentes.push({ termo: v.q, inicio: ini, fim: r3(ini + dur), youtube: { id: hy.id, link: 'https://www.youtube.com/watch?v=' + hy.id, inicioNoVideo: e.ytInicio(it) }, nota: txt.slice(0, 80) })
+    } else if (v.kind === 'stock') {
+      const hit = e.stockHit(it)
+      pendentes.push({ termo: v.q, inicio: ini, fim: r3(ini + dur), pixabay: hit ? { id: hit.id, pagina: hit.pageURL, video: hit.video } : null, nota: txt.slice(0, 80) })
+    }
+  }
+  const plano: ResultadoPlano['plano'] = {
+    nome, inicioConteudo: OFF, camera: cameras[0], cameras, cortes: cortesOut, broll, brollDissolveQuadros: 12,
+  }
+  // motions: .mov com alfa na V3, sem dissolve, escala 100; o som vai numa faixa de áudio própria
+  plano.motions = (e.motions || [])
+    .slice()
+    .sort((a, b) => a.m.srcT - b.m.srcT)
+    .map(({ m, arq, som }) => {
+      const ini = r3(OFF + src2ed(ranges, edDur, m.srcT))
+      const fr = Math.max(1, Math.round(m.dur * MO_FPS))
+      const du = r3(fr / MO_FPS)
+      const o: MotionXml & { tamanho: number; nota: string } = {
+        nome: arq.nome, tamanho: arq.tamanho, caminho: arq.caminho, largura: MO_W, altura: MO_H, inicio: ini, fim: r3(Math.min(ini + du, OFF + edDur)),
+        duracao: du, fps: 29.97,
+        nota: MO_TPL[m.tpl].n + ' · ' + Object.entries(m.campos).filter(([k]) => k !== 'pos').map(([, v]) => String(v).replace(/\n/g, ' / ')).join(' — ').slice(0, 90),
+      }
+      if (som && m.som !== false && e.somOn !== false) o.som = som
+      return o
+    })
+  return { plano, pendentes, creditosYoutube, nFalas: keep.length }
+}

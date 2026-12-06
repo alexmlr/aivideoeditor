@@ -255,3 +255,45 @@ export function carregarMotion() {
     };`
   return new Function(codigo)()
 }
+
+/**
+ * Plano da exportação: exportar() (index.html) no modo "sem servidor" (location.protocol file:), que baixa o
+ * _plano.json — aqui o baixar() guarda o plano em `plano`. Os motions vêm de motionsParaPlano() (motion.js) com o
+ * .mov e o som já "renderizados" (m._arq, m._som). Os caminhos saem como C:/MIDIA_OFFLINE/<nome>.
+ */
+export function carregarExportacao() {
+  const fonte = readFileSync(HTML, 'utf8')
+  const motion = readFileSync(MOTION_JS, 'utf8')
+  const yt = readFileSync(YOUTUBE_JS, 'utf8')
+  const codigo = `
+    let fontes = [], vid = null, items = [], ranges = [], edDur = 0, moList = [], moSomOn = true, moEstilo = 'ct', plano = null, mensagem = '';
+    const GAP_PARTES = ${extrairConst(fonte, 'GAP_PARTES')};
+    const RESPIRO_BASE_INI_F = ${extrairConst(fonte, 'RESPIRO_BASE_INI_F')};
+    const SOMENTE_VIDEO = true, triVol = -20, vinSel = { ab: { on: false }, fe: { on: false } }, packs = [{ items: [] }], vinTitle = '', triSel = null;
+    const location = { protocol: 'file:' };
+    const $ = (id) => ({ value: 'pt', checked: false, set textContent(t) { if (id === 'expmsg') mensagem = t; } });
+    function baixar(nome, obj) { if (nome.endsWith('_plano.json')) plano = JSON.parse(JSON.stringify(obj)); }
+    function preposicionarPartes() {}
+    function moXfEf(m) { return m.xf || null; }
+    ${['MO_W'].map((n) => extrairLinha(motion, n)).join('\n')}
+    ${extrairObjeto(motion, 'MO_TPL')}
+    ${extrairObjeto(fonte, 'CT')}
+    const r3=x=>Math.round(x*1000)/1000;
+    ${['ordemPartes', 'fonteDe', 'limitesParte', 'keptGroups', 'calcRanges', 'src2ed', 'insRange', 'stockHit', 'enqPadrao', 'arquivoBanco', 'exportar'].map((n) => extrairFuncao(fonte, n)).join('\n')}
+    ${['ytHit', 'ytInicio', 'ytChave'].map((n) => extrairFuncao(yt, n)).join('\n')}
+    ${['moChave', 'motionsParaPlano'].map((n) => extrairFuncao(motion, n)).join('\n')}
+    return {
+      definir(estado) {
+        if ('fontes' in estado) fontes = estado.fontes;
+        if ('vid' in estado) vid = estado.vid;
+        if ('items' in estado) items = estado.items;
+        if ('moList' in estado) moList = estado.moList;
+        if ('moSomOn' in estado) moSomOn = estado.moSomOn;
+        plano = null; mensagem = '';
+      },
+      get plano() { return plano; },
+      get mensagem() { return mensagem; },
+      exportar, moChave, ytChave
+    };`
+  return new Function(codigo)()
+}

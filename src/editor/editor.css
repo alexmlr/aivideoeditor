@@ -183,3 +183,32 @@
 .emobra .etq{font-style:normal;font-size:11px;color:var(--warn)}
 .emobra .etq.danger{color:var(--danger,#c0392b)}
 .emobra .banda{font-weight:600;color:var(--accent);list-style:none;margin:6px 0 2px -20px}
+
+/* Exportação */
+.expv{display:flex;flex-direction:column;gap:16px}
+.expgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:900px){.expgrid{grid-template-columns:1fr}}
+.expv .card{background:var(--sunk);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.expv .lab{font-size:12px;font-weight:600;letter-spacing:.02em}
+.exppasta{display:flex;align-items:center;gap:10px}
+.expnome{flex:1;min-width:0;font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.expnome.vazio{color:var(--muted);font-weight:400}
+.expcam{display:flex;flex-direction:column;gap:6px}
+.expcam input{width:100%;box-sizing:border-box;font-family:var(--mono,ui-monospace,monospace);font-size:12.5px}
+.experr{color:var(--cut)}
+.expopt{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);cursor:pointer}
+.expopt input{margin-top:3px}
+.expopt b{display:block;font-size:13.5px;font-weight:600}
+.expopt small{display:block;font-size:12px;color:var(--muted);margin-top:2px;line-height:1.4}
+.expres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.expres span{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:11px;color:var(--muted);text-align:center}
+.expres b{display:block;font-size:16px;color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.expacao{display:flex;flex-direction:column;gap:10px}
+.expbts{display:flex;align-items:center;gap:12px}
+.expbts .btnp{min-width:180px;padding:11px 22px}
+.expaviso{border:1px solid var(--cut);color:var(--cut);background:color-mix(in srgb,var(--cut) 8%,transparent);border-radius:10px;padding:10px 12px;font-size:13px}
+.expfim ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:13px}
+.expfim ul ul{margin-top:6px;gap:4px}
+.expfim code{font-size:12px}
+.expwarn{color:var(--warn,#b26a00)}
+.edv .moexp{margin-top:8px;background:var(--panel);color:var(--accent);border:1px solid var(--accent)}

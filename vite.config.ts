@@ -16,5 +16,7 @@ export default defineConfig({
   // NEXT_PUBLIC_: nomes que a integração Vercel ↔ Supabase cria (só URL e chave pública).
   envPrefix: ['VITE_', 'NEXT_PUBLIC_'],
   server: { port: 5173 },
+  // o ffmpeg.wasm cria o próprio worker (new URL(..., import.meta.url)): não pode passar pelo pré-empacotamento
+  optimizeDeps: { exclude: ['@ffmpeg/ffmpeg', '@ffmpeg/util'] },
   preview: { port: 5173, headers: cabecalhos },
 })

@@ -347,3 +347,67 @@ export function moSomPreview(tocando: boolean, ligado: boolean, x: number, objs:
   }
   ant = at
 }
+
+// ---------- exportação: WAV estéreo 48 kHz 16 bits de cada motion ----------
+const MO_SR = 48000
+/** Versão do som (entra no nome do arquivo: mudar a trilha gera arquivos novos). */
+export const MO_SOM_VER = 1
+const MO_SOM_GANHO = 0.55 // pico típico perto de −12 dBFS; nunca passa de −3 dBFS
+
+function moWav(buf: AudioBuffer): Blob {
+  const n = buf.length
+  const ch = 2
+  const dv = new DataView(new ArrayBuffer(44 + n * ch * 2))
+  let p = 0
+  const s = (x: string) => {
+    for (let i = 0; i < x.length; i++) dv.setUint8(p++, x.charCodeAt(i))
+  }
+  const u32 = (x: number) => {
+    dv.setUint32(p, x, true)
+    p += 4
+  }
+  const u16 = (x: number) => {
+    dv.setUint16(p, x, true)
+    p += 2
+  }
+  s('RIFF'); u32(36 + n * ch * 2); s('WAVE'); s('fmt '); u32(16); u16(1); u16(ch); u32(buf.sampleRate); u32(buf.sampleRate * ch * 2); u16(ch * 2); u16(16); s('data'); u32(n * ch * 2)
+  const L = buf.getChannelData(0)
+  const R = buf.numberOfChannels > 1 ? buf.getChannelData(1) : L
+  for (let i = 0; i < n; i++)
+    for (const d of [L, R]) {
+      const v = Math.max(-1, Math.min(1, d[i]))
+      dv.setInt16(p, v < 0 ? v * 32768 : v * 32767, true)
+      p += 2
+    }
+  return new Blob([dv], { type: 'audio/wav' })
+}
+
+/** Renderiza os efeitos sonoros do motion num WAV (null = template sem som). */
+export async function moSomWav(m: Somavel): Promise<{ blob: Blob; duracao: number; buf: AudioBuffer } | null> {
+  const evs = moSomEventos(m)
+  if (!evs.length) return null
+  const fim = Math.max(...evs.map((e) => e[0])) + 1.6
+  const n = Math.ceil(fim * MO_SR)
+  const ctx = new OfflineAudioContext(2, n, MO_SR)
+  const g = ctx.createGain()
+  g.gain.value = MO_SOM_GANHO
+  g.connect(ctx.destination)
+  moSomAgendar(ctx, g, evs, 0, 0)
+  const buf = await ctx.startRendering()
+  let pk = 0
+  for (let c = 0; c < buf.numberOfChannels; c++) {
+    const d = buf.getChannelData(c)
+    for (let i = 0; i < d.length; i++) {
+      const a = Math.abs(d[i])
+      if (a > pk) pk = a
+    }
+  }
+  if (pk > 0.7)
+    for (let c = 0; c < buf.numberOfChannels; c++) {
+      const d = buf.getChannelData(c)
+      const k = 0.7 / pk
+      for (let i = 0; i < d.length; i++) d[i] *= k
+    }
+  return { blob: moWav(buf), duracao: n / MO_SR, buf }
+}
+

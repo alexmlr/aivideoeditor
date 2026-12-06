@@ -2,9 +2,10 @@
 // motions desenhados por cima (e o gizmo para mover/redimensionar); a faixa dos motions na linha do tempo; o cartão
 // dos templates (miniaturas animadas, estilos e sons) e, embaixo do roteiro, "Gerar motions com a IA".
 import { useEffect, useRef } from 'react'
-import { Navigate } from 'react-router-dom'
+import { Navigate, useNavigate } from 'react-router-dom'
 import { MO_CATS, MO_IDS, MO_TPL, moFalasIA, moPedInfo } from '../core/motion'
 import { useTrechos } from './agora'
+import { previaAtual } from './previa'
 import { MO_EST, carregarFontes, moDesenha, moFundo, type EstiloId } from './motionDesenho'
 import { alternarSom, definirCategoria, definirEstilo, gerarComIA, useMotion, verTemplate } from './motionEstado'
 import { useEditor } from './store'
@@ -159,6 +160,7 @@ function PainelGerar() {
   const ocupado = useMotion((s) => s.ocupado)
   const barra = useMotion((s) => s.barra)
   const msg = useMotion((s) => s.msg)
+  const nav = useNavigate()
   const n = peds.filter((p) => {
     const it = items.find((x) => x.uid === p.uid)
     return it && it.type === 'row' && moPedInfo(it, p.sel, ranges, edDur)
@@ -190,8 +192,20 @@ function PainelGerar() {
       <div className="sub" id="moGerMsg">
         {msg}
       </div>
+      <button
+        type="button"
+        className="export moexp"
+        id="irExportar"
+        onClick={() => {
+          previaAtual.p?.pause()
+          useEditor.getState().set({ motionOk: true })
+          nav('/exportacao')
+        }}
+      >
+        Ir para a exportação
+      </button>
       <div className="sub">
-        {nMotions} motion{nMotions === 1 ? '' : 's'} no vídeo · a exportação (XML e vídeo final) é a próxima etapa.
+        {nMotions} motion{nMotions === 1 ? '' : 's'} no vídeo · na exportação saem o XML (Premiere e DaVinci) e o MP4 final.
       </div>
     </div>
   )

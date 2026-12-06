@@ -1,0 +1,309 @@
+// Exportação para o Premiere e o DaVinci, toda no navegador (exportarComMotions + exportar + baixarDoBanco do
+// protótipo). Na pasta do projeto ficam:
+//   <vídeo>.xml               a sequência (o vídeo decupado, inserts na V2, motions na V3 e os sons dos motions)
+//   inserts/                  os vídeos do Pixabay e os arquivos enviados que não estavam na pasta
+//   motion/                   um .mov ProRes 4444 com alfa por motion e o WAV do som dele
+//   creditos_youtube.txt      créditos (CC BY) e o que baixar de cada trecho do YouTube
+//   <vídeo>_editado.mp4       o MP4 final (mesmo plano do XML), renderizado no navegador
+// O vídeo original não é copiado: o app procura na pasta um arquivo com o mesmo nome e tamanho.
+import { insRange, type HitPixabay, type HitYoutube } from '../core/inserts'
+import { MO_TPL, type Motion } from '../core/motion'
+import { montarPlano, nomeExportacao, type ArquivoBanco, type MotionPronto } from '../core/plano'
+import { calcRanges, rowKeepDur, src2ed, FPS_PADRAO } from '../core/trechos'
+import type { Fala } from '../core/tipos'
+import { hitAtual, ytInicio, type Insert } from '../editor/buscaInserts'
+import { moSomWav, MO_SOM_VER } from '../editor/motionSom'
+import type { EstiloId } from '../editor/motionDesenho'
+import { quadroFinal } from '../editor/enquadramento'
+import { ehVertical, useEditor } from '../editor/store'
+import { sondar } from '../media/ler'
+import { exportarXml } from '../xml/exportarXml'
+import { moNomeArq, renderizarMov } from './motionMov'
+import { renderizarMp4 } from './mp4'
+import { gravar, juntarCaminho, lerArquivo, procurar } from './pasta'
+
+export interface Progresso {
+  txt: string
+  pct: number
+}
+
+export interface ResultadoExportacao {
+  xml: string
+  nomeXml: string
+  /** Nome do MP4 gravado ('' = não gerado). */
+  nomeMp4: string
+  /** Arquivos que não estavam na pasta: o Premiere pede para localizar (o vídeo original, por exemplo). */
+  offline: string[]
+  nCortes: number
+  nInserts: number
+  nMotions: number
+  nSons: number
+  /** Trechos do YouTube para baixar (entram no XML apontando para inserts/<nome>). */
+  youtube: { nome: string; link: string; inicio: number; fim: number }[]
+  avisos: string[]
+}
+
+const slug = (s: unknown) =>
+  String(s || 'insert')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_|_$/g, '')
+    .slice(0, 40)
+
+/** Vídeos do Pixabay já baixados nesta sessão (por id do vídeo). */
+const baixados = new Map<number, ArquivoBanco>()
+
+const fmtMin = (s: number) => {
+  const m = Math.floor(s / 60)
+  const x = Math.round(s - m * 60)
+  return m + ':' + String(x).padStart(2, '0')
+}
+
+function ytNomeArq(v: Insert): string {
+  const h = hitAtual<HitYoutube>(v)!
+  const sl = slug(v.q)
+  return 'youtube_' + h.id + '_' + Math.round(ytInicio(v)) + 's' + (sl ? '_' + sl : '') + '.mp4'
+}
+
+function ytCreditos(lista: { it: Fala; nome: string; ini: number; fim: number }[]): string {
+  const linhas = [
+    'Créditos dos vídeos do YouTube usados como insert (licença Creative Commons Atribuição — CC BY).',
+    'A licença exige dar crédito ao autor: inclua estas linhas na descrição do vídeo ou nos créditos finais.',
+    '',
+  ]
+  const vistos = new Set<string>()
+  for (const { it } of lista) {
+    const h = hitAtual<HitYoutube>(it.v as Insert)
+    if (!h || vistos.has(h.id)) continue
+    vistos.add(h.id)
+    linhas.push('"' + h.titulo + '" — ' + h.canal + ' — https://www.youtube.com/watch?v=' + h.id + ' — Licença CC BY (https://creativecommons.org/licenses/by/3.0/)')
+  }
+  linhas.push('', '', 'Trechos para baixar (o XML já aponta para estes arquivos na pasta "inserts"):')
+  linhas.push('Baixe cada trecho em 1080p (MP4) e salve com o nome indicado; ao abrir o XML, o Premiere/DaVinci liga sozinho.', '')
+  for (const x of lista) {
+    const h = hitAtual<HitYoutube>(x.it.v as Insert)!
+    linhas.push('inserts/' + x.nome + '  ←  https://www.youtube.com/watch?v=' + h.id + '  de ' + fmtMin(x.ini) + ' a ' + fmtMin(x.fim))
+  }
+  return linhas.join('\r\n') + '\r\n'
+}
+
+export interface OpcoesExportacao {
+  pasta: FileSystemDirectoryHandle
+  /** Caminho da pasta no disco (colado pelo usuário). */
+  caminho: string
+  estilo: EstiloId
+  somOn: boolean
+  xml: boolean
+  mp4: boolean
+  prog: (p: Progresso) => void
+  parar?: () => boolean
+}
+
+export async function exportarProjeto(o: OpcoesExportacao): Promise<ResultadoExportacao> {
+  const { items, fontes, motions } = useEditor.getState()
+  const fps = fontes[0]?.fps || FPS_PADRAO
+  const { pasta } = o
+  const avisos: string[] = []
+  const offline: string[] = []
+  const caminhos = new Map<string, string>()
+  const abs = (rel: string) => juntarCaminho(o.caminho, rel)
+  /** Os arquivos que o MP4 usa, pelo nome. */
+  const blobs = new Map<string, Blob>()
+
+  // ---- 1) o vídeo original (uma ou mais partes): procura na pasta pelo nome e tamanho ----
+  o.prog({ txt: 'Procurando o vídeo na pasta do projeto…', pct: 0.02 })
+  for (const f of fontes) {
+    blobs.set(f.name, f.file)
+    const rel = await procurar(pasta, f.name, f.size)
+    if (rel) caminhos.set(f.name, abs(rel))
+    else offline.push(f.name)
+  }
+
+  const falas = items.filter((it): it is Fala => it.type === 'row' && !it.cut && !!it.v && rowKeepDur(it, fontes, fps) > 0)
+
+  // ---- 2) inserts enviados do computador: procura na pasta; se não estiver, copia para inserts/ ----
+  for (const it of falas) {
+    const v = it.v as Insert
+    if (v.kind !== 'up' || !v.name || caminhos.has(v.name)) continue
+    if (v.file) blobs.set(v.name, v.file)
+    let rel = await procurar(pasta, v.name, v.size || 0)
+    if (!rel && v.file) {
+      o.prog({ txt: 'Copiando ' + v.name + ' para a pasta inserts…', pct: 0.05 })
+      rel = 'inserts/' + v.name
+      if (!(await lerArquivo(pasta, rel, v.size))) await gravar(pasta, rel, v.file)
+    }
+    if (rel) caminhos.set(v.name, abs(rel))
+    else offline.push(v.name)
+  }
+
+  // ---- 3) vídeos do Pixabay: baixa para inserts/ (só os que ainda não estão lá) ----
+  const stock = falas.filter((it) => (it.v as Insert).kind === 'stock' && hitAtual<HitPixabay>(it.v as Insert))
+  for (let k = 0; k < stock.length; k++) {
+    const v = stock[k].v as Insert
+    const h = hitAtual<HitPixabay>(v)!
+    if (baixados.has(h.id)) continue
+    const nome = 'pixabay_' + h.id + (slug(v.q) ? '_' + slug(v.q) : '') + '.mp4'
+    const rel = 'inserts/' + nome
+    o.prog({ txt: 'Baixando do Pixabay ' + (k + 1) + ' de ' + stock.length + ': ' + nome + '…', pct: 0.05 + (0.15 * k) / stock.length })
+    try {
+      let arq: Blob | null = await lerArquivo(pasta, rel)
+      if (!arq || !arq.size) {
+        if (!h.large) throw new Error('o Pixabay não informou o arquivo')
+        const r = await fetch(h.large)
+        if (!r.ok) throw new Error('o Pixabay respondeu ' + r.status)
+        arq = await r.blob()
+        await gravar(pasta, rel, arq)
+      }
+      blobs.set(nome, arq)
+      const s = await sondar(arq)
+      URL.revokeObjectURL(s.url)
+      baixados.set(h.id, { id: h.id, nome, tamanho: arq.size, largura: s.w || 1920, altura: s.h || 1080, duracao: s.dur || h.duration || 0 })
+    } catch (e) {
+      avisos.push('não deu para baixar ' + nome + ' (' + ((e as Error).message || e) + ')')
+    }
+  }
+  for (const a of baixados.values()) caminhos.set(a.nome, abs('inserts/' + a.nome))
+
+  // ---- 4) YouTube: entra no XML apontando para inserts/<nome>; o arquivo de créditos diz o que baixar ----
+  const yts: { it: Fala; nome: string; ini: number; fim: number; arq: ArquivoBanco }[] = []
+  for (const it of falas) {
+    const v = it.v as Insert
+    if (v.kind !== 'yt' || !hitAtual<HitYoutube>(v)) continue
+    const nome = ytNomeArq(v)
+    const rg = insRange(it, fontes, fps)
+    const dur = rg ? Math.min(60, rg[1] - rg[0] + 1) : 5
+    const ini = ytInicio(v)
+    yts.push({ it, nome, ini, fim: ini + dur, arq: { id: '', nome, tamanho: 0, largura: 1920, altura: 1080, duracao: Math.round(dur * 1000) / 1000 } })
+    caminhos.set(nome, abs('inserts/' + nome))
+  }
+  if (yts.length) await gravar(pasta, 'creditos_youtube.txt', ytCreditos(yts))
+
+  // ---- 5) motions: .mov com alfa e o som (WAV), em motion/ (o que já está lá com o mesmo conteúdo não renderiza de novo) ----
+  // Só o MP4: os motions são desenhados direto no vídeo (sem .mov); os sons entram no áudio.
+  const lista = motions.slice().sort((a, b) => a.srcT - b.srcT)
+  const prontos: MotionPronto[] = []
+  const sons = new Map<string, AudioBuffer>()
+  const fimMotions = o.xml ? (o.mp4 ? 0.55 : 0.9) : 0.2
+  for (let i = 0; i < lista.length; i++) {
+    const m: Motion = lista[i]
+    const nome = moNomeArq(m, o.estilo)
+    const rel = 'motion/' + nome + '.mov'
+    const base = 0.2 + ((fimMotions - 0.2) * i) / lista.length
+    const passo = (fimMotions - 0.2) / lista.length
+    const rot = 'Gerando motion ' + (i + 1) + ' de ' + lista.length + ' (' + MO_TPL[m.tpl].n + ')…'
+    o.prog({ txt: rot, pct: base })
+    let tamanho = 0
+    if (o.xml) {
+      tamanho = (await lerArquivo(pasta, rel))?.size || 0
+      if (!tamanho) {
+        const dados = await renderizarMov(m, o.estilo, (p) => o.prog({ txt: rot, pct: base + passo * p * 0.95 }))
+        tamanho = await gravar(pasta, rel, dados)
+      }
+    }
+    const pronto: MotionPronto = { m, arq: { nome: nome + '.mov', tamanho, caminho: abs(rel) } }
+    if (o.somOn && m.som !== false) {
+      try {
+        const w = await moSomWav(m)
+        if (w) {
+          sons.set(m.id, w.buf)
+          if (o.xml) {
+            const nSom = nome + '_som' + MO_SOM_VER + '.wav'
+            const tam = (await lerArquivo(pasta, 'motion/' + nSom))?.size || (await gravar(pasta, 'motion/' + nSom, w.blob))
+            pronto.som = { nome: nSom, caminho: abs('motion/' + nSom), tamanho: tam, duracao: Math.round(w.duracao * 1000) / 1000 }
+          }
+        }
+      } catch (e) {
+        avisos.push('o som do motion ' + (i + 1) + ' não foi gravado (' + ((e as Error).message || e) + ')')
+      }
+    }
+    prontos.push(pronto)
+  }
+
+  // ---- 6) o plano e o XML ----
+  const nome = nomeExportacao(fontes)
+  const pastaAbs = (n: string) => caminhos.get(n) || abs(n)
+  const ytDe = new Map(yts.map((y) => [y.it, y.arq]))
+  const r = montarPlano({
+    items,
+    fontes,
+    fps,
+    caminhoDe: pastaAbs,
+    arquivoBanco: (it) => {
+      const v = it.v as Insert
+      if (v.kind === 'yt') return ytDe.get(it) || null
+      const h = hitAtual<HitPixabay>(v)
+      return (h && baixados.get(h.id)) || null
+    },
+    stockHit: (it) => {
+      const h = hitAtual<HitPixabay>(it.v as Insert)
+      return h ? { id: h.id, pageURL: 'https://pixabay.com/videos/id-' + h.id + '/', video: h.large } : null
+    },
+    ytHit: (it) => hitAtual<HitYoutube>(it.v as Insert),
+    ytInicio: (it) => ytInicio(it.v as Insert),
+    motions: prontos,
+    somOn: o.somOn,
+  })
+  if (!r.nFalas) throw new Error('Não há falas mantidas para exportar.')
+  if (r.pendentes.length) avisos.push(r.pendentes.length + ' vídeo(s) do banco ficaram de fora (não foram baixados)')
+  let xml = ''
+  const nomeXml = nome + '.xml'
+  if (o.xml) {
+    o.prog({ txt: 'Gerando o XML…', pct: fimMotions })
+    xml = await exportarXml(r.plano)
+    await gravar(pasta, nomeXml, xml)
+  }
+
+  // ---- 7) o MP4 final ----
+  let nomeMp4 = ''
+  if (o.mp4) {
+    nomeMp4 = nome + '_editado.mp4'
+    const ini = o.xml ? fimMotions + 0.02 : 0.2
+    o.prog({ txt: 'Renderizando o MP4…', pct: ini })
+    const ehImagem = (n: string) => /\.(jpe?g|png|psd|ai|tiff?|bmp|webp|gif)$/i.test(n)
+    const ytNomes = new Set(yts.map((y) => y.nome))
+    const inserts = await Promise.all(
+      r.plano.broll.map(async (b) => ({
+        inicio: b.inicio,
+        fim: b.fim,
+        imagem: ehImagem(b.nome),
+        arquivo: ytNomes.has(b.nome) ? null : blobs.get(b.nome) || (await lerArquivo(pasta, 'inserts/' + b.nome)),
+      })),
+    )
+    const nYt = inserts.filter((x) => !x.arquivo).length
+    if (nYt) avisos.push(nYt + ' insert(s) do YouTube ficaram de fora do MP4 (o vídeo não está no computador)')
+    const { ranges, edDur } = calcRanges(items, fontes, fps)
+    const Q = quadroFinal(ehVertical(fontes))
+    const fh = await (await pasta.getFileHandle(nomeMp4, { create: true })).createWritable()
+    try {
+      const rm = await renderizarMp4({
+        W: Q.w,
+        H: Q.h,
+        cortes: r.plano.cortes,
+        cameras: fontes.map((f) => ({ arquivo: f.file, enq: f.enq })),
+        inserts,
+        motions: lista.map((m) => ({ m, inicio: Math.round(src2ed(ranges, edDur, m.srcT) * 1000) / 1000, som: sons.get(m.id) || null })),
+        estilo: o.estilo,
+        destino: fh,
+        prog: (p) => o.prog({ txt: 'Renderizando o MP4… ' + Math.round(p * 100) + '%', pct: ini + (0.99 - ini) * p }),
+        parar: o.parar,
+      })
+      avisos.push(...rm.avisos)
+    } catch (e) {
+      await fh.abort().catch(() => undefined)
+      await pasta.removeEntry(nomeMp4).catch(() => undefined)
+      throw e
+    }
+  }
+  o.prog({ txt: 'Pronto', pct: 1 })
+  return {
+    xml, nomeXml: o.xml ? nomeXml : '', nomeMp4, offline: o.xml ? offline : [],
+    nCortes: r.plano.cortes.length,
+    nInserts: r.plano.broll.length,
+    nMotions: lista.length,
+    nSons: sons.size,
+    youtube: yts.map((y) => ({ nome: y.nome, link: 'https://www.youtube.com/watch?v=' + hitAtual<HitYoutube>(y.it.v as Insert)!.id, inicio: y.ini, fim: y.fim })),
+    avisos,
+  }
+}

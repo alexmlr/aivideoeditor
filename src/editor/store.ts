@@ -108,6 +108,8 @@ export interface EstadoEditor {
   validacaoOk: boolean
   /** Clicou em "Ir para Motion": libera o Motion. */
   insertsOk: boolean
+  /** Clicou em "Ir para a exportação": libera a Exportação. */
+  motionOk: boolean
   /** Motions do vídeo (etapa Motion). */
   motions: Motion[]
   /** Falas marcadas para virar motion, na ordem em que foram marcadas. */
@@ -145,6 +147,7 @@ const inicial = () => ({
   cortesOk: false,
   validacaoOk: false,
   insertsOk: false,
+  motionOk: false,
   motions: [] as Motion[],
   moPeds: [] as Pedido[],
   decExemplo: false,

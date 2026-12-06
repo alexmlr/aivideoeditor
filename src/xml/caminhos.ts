@@ -11,6 +11,8 @@ export function nomeArquivo(caminho: string): string {
  */
 export function urlArquivo(caminho: string): string {
   const partes = caminho.replace(/\\/g, '/').split('/')
+  // Mac/Linux (/Users/...): file://localhost/Users/...
+  if (caminho.startsWith('/')) return 'file://localhost' + partes.map(encodeURIComponent).join('/')
   const drive = partes[0].replace(/:/g, '%3a')
   return `file://localhost/${drive}/` + partes.slice(1).map(encodeURIComponent).join('/')
 }

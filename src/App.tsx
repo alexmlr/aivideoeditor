@@ -13,6 +13,7 @@ import { Upload } from './editor/Upload'
 import { Cortes } from './editor/Cortes'
 import { Inserts } from './editor/Inserts'
 import { Motion } from './editor/Motion'
+import { Exportacao } from './editor/Exportacao'
 import { Validacao } from './editor/Validacao'
 import './editor/editor.css'
 import { Conta } from './pages/Conta'
@@ -93,6 +94,7 @@ export function App() {
             <Route path="/validacao" element={<Validacao />} />
             <Route path="/inserts" element={<Inserts />} />
             <Route path="/motion" element={<Motion />} />
+            <Route path="/exportacao" element={<Exportacao />} />
             <Route path="/conta" element={<Conta />} />
             <Route path="/admin" element={<Protegido soAdmin><AdminLayout /></Protegido>}>
               <Route index element={<Usuarios />} />

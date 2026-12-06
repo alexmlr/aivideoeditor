@@ -14,9 +14,13 @@
     "gabaritos:cortes": "node scripts/gerar-gabaritos-cortes.mjs",
     "gabaritos:validacao": "node scripts/gerar-gabaritos-validacao.mjs",
     "gabaritos:inserts": "node scripts/gerar-gabaritos-inserts.mjs",
-    "gabaritos:motion": "node scripts/gerar-gabaritos-motion.mjs"
+    "gabaritos:motion": "node scripts/gerar-gabaritos-motion.mjs",
+    "gabaritos:plano": "node scripts/gerar-gabaritos-plano.mjs"
   },
   "dependencies": {
+    "@ffmpeg/core": "^0.12.10",
+    "@ffmpeg/ffmpeg": "^0.12.15",
+    "@ffmpeg/util": "^0.12.2",
     "@supabase/supabase-js": "^2.120.0",
     "mediabunny": "^1.66.5",
     "react": "^19.3.1",
