@@ -147,22 +147,22 @@ export function moItens(f: Campos, max?: number) {
     .filter(Boolean)
     .slice(0, max || 5)
 }
-/** Marcador gráfico: bolinha pequena + traço + bola grande (entra antes do texto no Lettering, Nome e Encerramento). */
-function moMarcador(c: C, x: number, y: number, k: number, P: Paleta, esc?: number) {
+/** Marcador gráfico neutro: barra arredondada que cresce a partir do centro (entra antes do texto no Lettering, Nome e
+ *  Encerramento). Ocupa a mesma área do marcador antigo (de x até x+100, centrado em y). Vertical ao lado do texto;
+ *  horizontal (horiz) acima do título. */
+function moMarcador(c: C, x: number, y: number, k: number, P: Paleta, esc?: number, horiz?: boolean) {
   esc = esc || 1
   const a = moCl(k)
   if (a <= 0) return
+  const cx = x + 50 * esc
+  const e = 18 * esc // espessura
+  const L = (horiz ? 110 : 120) * esc * moIn(a, 0, 0.8) // comprimento
+  if (L <= 0) return
   c.save()
-  c.strokeStyle = P.ac2
-  c.lineWidth = 9 * esc
-  c.lineCap = 'round'
-  c.beginPath()
-  c.moveTo(x, y)
-  c.lineTo(x + 62 * esc * a, y)
-  c.stroke()
+  c.globalAlpha *= moIn(a, 0, 0.3)
+  if (horiz) moRR(c, cx - L / 2, y - e / 2, L, e, e / 2, P.ac)
+  else moRR(c, cx + 30 * esc - e / 2, y - L / 2, e, L, e / 2, P.ac)
   c.restore()
-  moCirc(c, x, y, 15 * esc * a, P.ac2)
-  moCirc(c, x + 64 * esc, y, 36 * esc * moIn(a, 0.25, 0.75), P.ac)
 }
 
 // ---------- layouts calculados (guardados por conteúdo) ----------
@@ -472,7 +472,7 @@ const DESENHO: Record<TplId, Desenho> = {
       c.fillStyle = P.tela
       c.fillRect(0, 0, MO_W, MO_H)
       c.restore()
-      moMarcador(c, MO_W / 2 - 60, 410, moIn(t, 0.2, 0.5), P, 1.6)
+      moMarcador(c, MO_W / 2 - 80, 470, moIn(t, 0.2, 0.5), P, 1.6, true)
       const k = moIn(t, 0.4, 0.5)
       c.save()
       c.translate(0, 26 * (1 - k))
