@@ -10,6 +10,8 @@
 .side h2{font-size:14px;font-weight:600;margin:0 6px;line-height:1.35}
 .okline{font-size:11px;color:var(--ok);margin:4px 6px 0}
 .okline.wait{color:var(--muted)}
+.custoia{font-size:11px;color:var(--muted);margin:14px 6px 0}
+.custoia b{color:var(--ink);font-weight:600}
 .side hr{border:0;border-top:1px solid var(--line);margin:16px 0;width:100%}
 .stepper{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
 .stepper li{display:flex;align-items:center;gap:9px;padding:9px 6px;white-space:nowrap;border-radius:10px;font-size:13px;color:var(--muted);position:relative;cursor:pointer}
@@ -86,8 +88,16 @@
 .upact .btnp{padding:14px 18px;font-size:16px;font-weight:600;border-radius:12px}
 .upact .btnp:disabled{background:var(--line-strong);border-color:var(--line-strong);color:var(--muted);opacity:1;cursor:default}
 .upact>button:not(.btnp){padding:9px 14px}
+.upact .procbar.mini{border-bottom:0;padding:0 0 4px}
 .exemplo{border:1px dashed var(--warn);background:var(--warn-bg);color:var(--warn);border-radius:10px;padding:10px 12px;font-size:12px}
 .exemplo button{margin-top:8px;border-color:var(--warn);color:var(--warn);background:var(--panel);font-weight:600}
+/* vídeo de teste (só administradores) */
+.exemplo.vteste{border-color:var(--accent);background:var(--accent-bg);color:var(--ink);display:flex;flex-direction:column;gap:6px}
+.exemplo.vteste .tsub b{color:var(--ink);font-weight:600}
+.vteste-acoes{display:flex;flex-wrap:wrap;gap:6px}
+.exemplo.vteste .vteste-acoes button{margin-top:2px;border-color:var(--accent);color:var(--accent)}
+.exemplo.vteste .vteste-acoes button.primary{background:var(--accent);color:#fff}
+.exemplo.vteste button:disabled{opacity:.5;cursor:default}
 
 .flist{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,260px));gap:8px}
 .fcard{display:flex;flex-direction:row;align-items:center;gap:8px;background:var(--sunk);border:1px solid var(--line);padding:6px;cursor:pointer;position:relative;border-radius:10px}

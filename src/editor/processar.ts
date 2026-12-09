@@ -30,6 +30,8 @@ export function ordenarPorNome(files: File[]): File[] {
 }
 
 let proxId = 1
+/** Id novo para uma parte (FonteVideo). */
+export const novoIdFonte = () => proxId++
 
 /** Escolheu (ou soltou) os vídeos: só lê cada arquivo. O processamento começa no Enviar. */
 export async function escolherVideos(lista: FileList | File[] | null) {
@@ -37,7 +39,7 @@ export async function escolherVideos(lista: FileList | File[] | null) {
   if (!files.length) return
   ED().limpar()
   const tk = ED().token
-  const fontes: FonteVideo[] = files.map((file) => ({ id: proxId++, file, name: file.name, size: file.size, off: 0, enq: { z: 1, ox: 0, oy: 0 } }))
+  const fontes: FonteVideo[] = files.map((file) => ({ id: novoIdFonte(), file, name: file.name, size: file.size, off: 0, enq: { z: 1, ox: 0, oy: 0 } }))
   ED().set({ fontes, fonteSel: fontes[0].id })
   const st: EstadoEtapa[] = ['run', '', '', '']
   const pc = [10, 0, 0, 0]
@@ -67,7 +69,7 @@ export function moverParte(de: number, para: number) {
   ED().set({ fontes: recalcOffsets(fs, fs.map((_, i) => i)) })
 }
 
-function iniciarCopiaLeve(f: FonteVideo, tk: number) {
+export function iniciarCopiaLeve(f: FonteVideo, tk: number) {
   const px = (pxmsg: string, extra: Partial<FonteVideo> = {}) => {
     if (tk === ED().token) ED().atualizarFonte(f.id, { pxmsg, ...extra })
   }

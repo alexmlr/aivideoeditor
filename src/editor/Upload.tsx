@@ -1,5 +1,5 @@
 // Etapa 1: Upload do vídeo (um ou vários arquivos), enquadramento, opções da transcrição e roteiro opcional.
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
 import { lerRoteiro } from '../lib/roteiro'
@@ -8,6 +8,82 @@ import { EnquadramentoEditor } from './EnquadramentoEditor'
 import { continuarSemIA, enviar, escolherVideos, fmtDur, fmtTamanho, moverParte, resumoProcesso } from './processar'
 import { ehVertical, ETAPAS_PROC, useEditor } from './store'
 import { IDIOMAS, MOTORES, type Idioma, type Motor } from './transcricao'
+import { apagarVideoTeste, resumoVideoTeste, salvarVideoTeste, usarVideoTeste, type ResumoVideoTeste } from './videoTeste'
+
+/** Vídeo de teste (só administradores): salva o vídeo processado neste navegador e abre ele de novo sem gastar créditos. */
+function VideoTeste() {
+  const pronto = useEditor((s) => s.pronto)
+  const nav = useNavigate()
+  const [resumo, setResumo] = useState<ResumoVideoTeste | null>(null)
+  const [ocupado, setOcupado] = useState<'' | 'salvar' | 'usar' | 'apagar'>('')
+  const [msg, setMsg] = useState<{ txt: string; erro?: boolean } | null>(null)
+
+  const atualizar = () => resumoVideoTeste().then(setResumo)
+  useEffect(() => {
+    atualizar()
+  }, [])
+
+  const fazer = async (o: 'salvar' | 'usar' | 'apagar', acao: () => Promise<unknown>, ok: string) => {
+    setOcupado(o)
+    setMsg(null)
+    try {
+      await acao()
+      setMsg({ txt: ok })
+      return true
+    } catch (e) {
+      setMsg({ txt: (e as Error)?.message || String(e), erro: true })
+      return false
+    } finally {
+      setOcupado('')
+      atualizar()
+    }
+  }
+
+  return (
+    <div className="exemplo vteste">
+      <div>
+        <b>Vídeo de teste</b> <span className="tsub">· só administradores</span>
+      </div>
+      <div className="tsub">
+        Salva neste navegador o vídeo já transcrito e decupado. Depois, “Usar o vídeo de teste” abre ele direto nos cortes, sem gastar
+        créditos de transcrição e IA.
+      </div>
+      {resumo ? (
+        <div className="tsub">
+          Salvo: <b>{resumo.nome}</b> · {fmtTamanho(resumo.tamanho)} · {new Date(resumo.salvoEm).toLocaleString('pt-BR')}
+        </div>
+      ) : (
+        <div className="tsub">Nenhum vídeo de teste salvo.</div>
+      )}
+      <div className="vteste-acoes">
+        <button
+          type="button"
+          disabled={!pronto || !!ocupado}
+          title={pronto ? 'Substitui o vídeo de teste salvo' : 'Processe um vídeo (Enviar) para poder salvar'}
+          onClick={() => fazer('salvar', salvarVideoTeste, '✓ Vídeo de teste salvo.')}
+        >
+          {ocupado === 'salvar' ? 'Salvando…' : 'Salvar como vídeo de teste'}
+        </button>
+        <button
+          type="button"
+          className="primary"
+          disabled={!resumo || !!ocupado}
+          onClick={async () => {
+            if (await fazer('usar', usarVideoTeste, '')) nav('/cortes')
+          }}
+        >
+          {ocupado === 'usar' ? 'Abrindo…' : 'Usar o vídeo de teste'}
+        </button>
+        {resumo && (
+          <button type="button" disabled={!!ocupado} onClick={() => fazer('apagar', apagarVideoTeste, 'Vídeo de teste removido.')}>
+            Remover
+          </button>
+        )}
+      </div>
+      {msg?.txt && <div className={'msg ' + (msg.erro ? 'err' : 'ok')}>{msg.txt}</div>}
+    </div>
+  )
+}
 
 const ICO_UPLOAD = (
   <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -204,7 +280,6 @@ export function Upload() {
           </div>
 
           <aside className="opts" aria-label="Opções da transcrição">
-            {N > 0 && <BarraProcesso {...r} mini />}
             <div>
               <label className="lab" htmlFor="idioma">
                 Idioma da fala
@@ -335,6 +410,8 @@ export function Upload() {
             )}
             {N > 0 && (
               <div className="upact">
+                {/* progresso logo acima do Enviar: quem clica vê o andamento ali mesmo */}
+                <BarraProcesso {...r} mini />
                 {lidos && (
                   <button className="btnp" type="button" disabled={ed.enviado} onClick={() => enviar()}>
                     {ed.enviado ? 'Enviado' : transcritoAntes ? `Transcrever de novo com o ${MOTORES[ed.motor]}` : 'Enviar'}
@@ -355,6 +432,7 @@ export function Upload() {
                 )}
               </div>
             )}
+            {perfil?.role === 'admin' && <VideoTeste />}
           </aside>
         </div>
       </div>

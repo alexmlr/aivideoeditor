@@ -126,6 +126,9 @@
 .edv .ptile.alvo,.edv .flist .fcard.alvo{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-bg)}
 .edv .ptag{display:inline-block;font-size:10.5px;font-weight:600;letter-spacing:.04em;padding:1px 7px;border-radius:99px;background:var(--accent-bg);color:var(--accent);margin-right:6px;vertical-align:1px}
 .edv .prev video{width:100%;height:100%;object-fit:contain;background:#000}
+/* prévia: os vídeos ficam empilhados e sempre desenhados; o da vez fica por cima (ver previa.ts) */
+.edv .prev video.pv{position:absolute;inset:0}
+.edv .prev video.pv-on{z-index:1}
 .edv .tl{cursor:pointer}
 .edv .export{width:100%;margin-top:14px;background:var(--accent);color:#fff;border-color:var(--accent);font-weight:500;padding:11px;border-radius:10px}
 .edv .export:hover{opacity:.9}
@@ -393,6 +396,8 @@
 .edv .insov,.edv .ytov{position:absolute;inset:0;z-index:2;background:#000}
 .edv .insov[hidden],.edv .ytov[hidden]{display:none}
 .edv .insov video,.edv .insov img{width:100%;height:100%;object-fit:cover;display:block}
+/* troca de insert: a mídia nova fica por baixo da anterior até ter imagem (ver sobreposicao.ts) */
+.edv .insov>video,.edv .insov>img{position:absolute;inset:0}
 .edv .ytov .ytbox,.edv .ytov iframe{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none}
 .edv .ytov .ytclick{position:absolute;inset:0;cursor:pointer}
 /* faixa dos inserts na linha do tempo (a faixa alta; a do vídeo fica fina embaixo) */

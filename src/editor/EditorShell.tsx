@@ -1,6 +1,7 @@
 // Casca do editor: menu lateral das etapas, barra de progresso em segmentos e barra grande do processamento.
 import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { formatarUSD } from './consumo'
 import { resumoProcesso } from './processar'
 import { useEditor } from './store'
 
@@ -36,6 +37,7 @@ export function EditorShell({ etapa, children, lateral }: { etapa: Etapa; childr
   const proc = useEditor((s) => s.proc)
   const nFontes = useEditor((s) => s.fontes.length)
   const copiando = useEditor((s) => s.fontes.some((f) => f.proxying))
+  const custoIA = useEditor((s) => s.custoIA)
   const nav = useNavigate()
 
   const passos: { id: Etapa; nome: string; ico: ReactNode; liberado: boolean; feito: boolean; rota: string }[] = [
@@ -86,6 +88,11 @@ export function EditorShell({ etapa, children, lateral }: { etapa: Etapa; childr
               )
             })}
           </ol>
+          {custoIA > 0 && (
+            <div className="custoia" title="Custo estimado das chamadas de IA (decupagem, inserts e motion) deste vídeo">
+              IA neste vídeo: <b>{formatarUSD(custoIA)}</b>
+            </div>
+          )}
           {lateral}
         </aside>
         <section className="mainc">

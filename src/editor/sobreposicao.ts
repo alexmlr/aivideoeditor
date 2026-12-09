@@ -132,10 +132,20 @@ export class Sobreposicao {
         m.preload = 'auto'
       } else m.alt = ''
       m.src = src
-      ov.replaceChildren(m)
+      // a mídia nova entra por baixo da anterior e só a substitui quando tiver imagem (ver abaixo)
+      ov.prepend(m)
     }
-    ov.hidden = false
-    const iv = ov.querySelector('video')
+    // A mídia da vez é a 1ª. Enquanto ela não tem imagem, a anterior continua na tela; sem anterior, a sobreposição
+    // fica escondida e aparece o apresentador. Mostrar antes disso pintava o fundo preto da sobreposição (piscava).
+    const atual = ov.firstElementChild as HTMLVideoElement | HTMLImageElement | null
+    if (!atual) return
+    const temImagem =
+      atual instanceof HTMLVideoElement ? atual.readyState >= 2 && !atual.seeking : atual.complete && atual.naturalWidth > 0
+    if (temImagem) {
+      while (ov.childElementCount > 1) ov.lastElementChild!.remove()
+      ov.hidden = false
+    } else if (ov.childElementCount < 2) ov.hidden = true
+    const iv = atual instanceof HTMLVideoElement ? atual : null
     if (iv && achou) {
       const want = Math.max(0, t - achou.rg[0])
       const d = iv.duration

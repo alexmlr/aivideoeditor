@@ -3,6 +3,9 @@
 // no fim do último trecho. Um 2º <video> "sombra" fica parado no começo do próximo trecho da mesma parte, para o salto
 // sobre um corte não congelar a imagem. Roda em requestAnimationFrame E em setInterval(100): a aba em segundo plano
 // congela o rAF.
+// Os <video> ficam empilhados e sempre desenhados (nunca display:none): o da vez fica por cima (classe pv-on) e só
+// passa para a frente quando já tem o quadro pronto. Esconder com display:none fazia a tela piscar preto a cada troca,
+// porque o vídeo que reaparece leva um ou dois quadros para ser pintado de novo.
 import { fonteDe, ordemPartes } from '../core/partes'
 import { ed2src, emRange, src2ed } from '../core/trechos'
 import type { Intervalo } from '../core/tipos'
@@ -48,19 +51,17 @@ export class Previa {
       const v = this.criarVideo()
       v.src = f.url!
       v.dataset.src = f.url!
-      v.hidden = true
       this.ligar(v, i)
       box.appendChild(v)
       return v
     })
     const sb = this.criarVideo()
-    sb.hidden = true
     sb.dataset.sombra = '1'
     sb.onclick = () => this.alternar()
     box.appendChild(sb)
     this.sombra = { el: sb, p: -1, alvo: null }
     this.a = ordemPartes(fontes)[0] ?? 0
-    this.el.hidden = false
+    this.el.classList.add('pv-on')
     this.aplicarEnquadramento(fontes)
     const passo = () => {
       this.passo()
@@ -72,6 +73,7 @@ export class Previa {
 
   private criarVideo() {
     const v = document.createElement('video')
+    v.className = 'pv'
     v.playsInline = true
     v.preload = 'auto'
     return v
@@ -142,16 +144,33 @@ export class Previa {
     this.el.pause()
   }
 
+  /**
+   * Põe o vídeo da vez por cima assim que ele tiver um quadro pronto (sem busca em andamento). Enquanto não tiver, o
+   * anterior continua na frente, parado no último quadro: nunca aparece o fundo preto. Chamado a cada passo.
+   */
+  private mostrarAtivo() {
+    const el = this.el
+    if (el.classList.contains('pv-on')) return
+    const todos = [...this.els, this.sombra.el]
+    const algum = todos.some((v) => v.classList.contains('pv-on'))
+    if (algum && (el.readyState < 2 || el.seeking)) return
+    for (const v of todos) v.classList.toggle('pv-on', v === el)
+  }
+
   private trocar(i: number) {
     if (i === this.a || !this.els[i]) return
     const tocando = this.tocando || !this.el.paused
     const velho = this.a
     this.el.pause()
-    this.el.hidden = true
     this.a = i
-    this.el.hidden = false
     if (tocando) this.el.play().catch(() => {})
-    setTimeout(() => this.preposicionarParte(velho), 0)
+    this.mostrarAtivo()
+    // a parte que saiu só volta ao começo dela depois que a nova já estiver na frente
+    const preposicionar = () => {
+      if (this.els[velho]?.classList.contains('pv-on')) setTimeout(preposicionar, 50)
+      else this.preposicionarParte(velho)
+    }
+    setTimeout(preposicionar, 0)
   }
 
   /** Trechos mantidos mudaram (corte, respiro, ordem das partes). */
@@ -181,7 +200,8 @@ export class Previa {
     if (i === this.a) return
     const el = this.els[i]
     const f = this.fontes[i]
-    if (!el || !f || !el.paused) return
+    // ainda na frente (a parte nova não tem quadro): mexer nele agora apareceria na tela
+    if (!el || !f || !el.paused || el.classList.contains('pv-on')) return
     const r = this.ranges.find((x) => fonteDe(this.fontes, x.s) === i)
     if (!r) return
     const loc = Math.max(0, r.s - f.off)
@@ -207,6 +227,8 @@ export class Previa {
     if (!n || fonteDe(this.fontes, n.s) !== a || n.s - r.e < 0.05) return
     if (S.p === a && S.alvo === n.s) return
     const el = S.el
+    // a sombra ainda está na frente (troca esperando o quadro): reposicioná-la agora apareceria na tela
+    if (el.classList.contains('pv-on')) return
     if (el.dataset.src !== f.url) {
       el.src = f.url
       el.dataset.src = f.url
@@ -238,9 +260,7 @@ export class Previa {
     novo.style.cssText = velho.style.cssText
     this.ligar(novo, a)
     this.els[a] = novo
-    novo.hidden = false
     velho.pause()
-    velho.hidden = true
     velho.onended = null
     velho.onclick = () => this.alternar()
     S.el = velho
@@ -248,6 +268,8 @@ export class Previa {
     S.alvo = null
     this.vq.delete(novo)
     if (this.tocando) novo.play().catch(() => {})
+    // a sombra já está no quadro certo (sombraPronta): vai para a frente na hora
+    this.mostrarAtivo()
   }
 
   /** Fim de um arquivo tocando: segue para o próximo trecho mantido (que pode estar em outra parte). */
@@ -282,6 +304,7 @@ export class Previa {
   }
 
   private passo() {
+    this.mostrarAtivo()
     const R = this.ranges
     if (this.tocando && this.paused && !this.rowMode) {
       // o arquivo parou sem a pessoa pausar (acabou a parte, ou a próxima ainda não começou): segue a sequência
