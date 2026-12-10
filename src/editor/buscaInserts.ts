@@ -4,6 +4,7 @@ import { insRange, selRange, selTexto, termoBusca, textoMantido, buscarPixabay, 
 import type { Fala, InsertFala } from '../core/tipos'
 import { SUPABASE_CHAVE_PUBLICA, SUPABASE_URL, supabase } from '../lib/supabase'
 import { sondar } from '../media/ler'
+import { projetoAtual, somarCustoIA } from './consumo'
 import { fmtDur } from './formato'
 import { previaAtual } from './previa'
 import { useEditor } from './store'
@@ -48,9 +49,10 @@ async function chamar<T>(corpo: Record<string, unknown>): Promise<T> {
   const r = await fetch(SUPABASE_URL + '/functions/v1/inserts', {
     method: 'POST',
     headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token, apikey: SUPABASE_CHAVE_PUBLICA },
-    body: JSON.stringify(corpo),
+    body: JSON.stringify({ ...corpo, ...projetoAtual() }),
   })
   const j = await r.json().catch(() => ({}))
+  somarCustoIA(j.custo)
   if (!r.ok) {
     const msg = j.erro || 'A busca respondeu ' + r.status + '.'
     if (j.codigo === 'sem_chave') throw new SemChave(msg)

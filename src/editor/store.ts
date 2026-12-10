@@ -122,6 +122,10 @@ export interface EstadoEditor {
   roteiroUsado: string
   /** Incrementa a cada envio: processamentos antigos param ao ver que o número mudou. */
   token: number
+  /** Id deste vídeo no editor (muda a cada vídeo novo): agrupa o consumo de IA em public.consumo_ia. */
+  projeto: string
+  /** Custo estimado da IA neste vídeo, em dólar (soma do que as funções devolvem). */
+  custoIA: number
 
   set: (p: Partial<EstadoEditor>) => void
   atualizarFonte: (id: number, p: Partial<FonteVideo>) => void
@@ -154,6 +158,8 @@ const inicial = () => ({
   titulo: '',
   comparacao: null,
   roteiroUsado: '',
+  projeto: crypto.randomUUID(),
+  custoIA: 0,
   motorInfo: 'ElevenLabs. Se a transcrição vier com erros, troque o motor e transcreva de novo.',
 })
 
@@ -163,7 +169,8 @@ export const useEditor = create<EstadoEditor>((set, get) => ({
   falantes: 1,
   roteiro: '',
   roteiroInfo: '',
-  blocosAuto: lerPref(PREF_BLOCOS) !== '0',
+  // desligada por padrão: só liga se a pessoa ligou antes (a escolha fica salva no navegador)
+  blocosAuto: lerPref(PREF_BLOCOS) === '1',
   motor: (MOTORES as Record<string, string>)[lerPref(PREF_MOTOR) ?? ''] ? (lerPref(PREF_MOTOR) as Motor) : 'scribe_v2',
   token: 0,
 

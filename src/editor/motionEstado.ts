@@ -10,6 +10,7 @@ import {
 import type { Fala } from '../core/tipos'
 import { SUPABASE_CHAVE_PUBLICA, SUPABASE_URL, supabase } from '../lib/supabase'
 import { trechosAgora } from './agora'
+import { projetoAtual, somarCustoIA } from './consumo'
 import { ehEstilo, moEnt, moTEstatico, type EstiloId } from './motionDesenho'
 import { moSomParar, moSomTocar } from './motionSom'
 import { previaAtual } from './previa'
@@ -291,9 +292,10 @@ async function chamarIA(acao: 'pedidos' | 'auto', texto: string): Promise<Respos
   const r = await fetch(SUPABASE_URL + '/functions/v1/motion', {
     method: 'POST',
     headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token, apikey: SUPABASE_CHAVE_PUBLICA },
-    body: JSON.stringify({ acao, texto }),
+    body: JSON.stringify({ acao, texto, ...projetoAtual() }),
   })
   const j = await r.json().catch(() => ({}))
+  somarCustoIA(j.custo)
   if (!r.ok) {
     if (j.codigo === 'sem_chave') throw new SemChave('sem a chave da Anthropic')
     throw new Falha(j.erro || 'a IA respondeu ' + r.status)

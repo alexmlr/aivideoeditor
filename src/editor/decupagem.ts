@@ -4,6 +4,7 @@ import type { Decupagem } from '../core/montar'
 import type { Trecho } from '../core/tipos'
 import type { PontoComparacao } from '../core/validacao'
 import { SUPABASE_CHAVE_PUBLICA, SUPABASE_URL, supabase } from '../lib/supabase'
+import { projetoAtual, somarCustoIA } from './consumo'
 import { fmtDur } from './formato'
 import { SemChave } from './transcricao'
 
@@ -56,7 +57,7 @@ export async function decupar(segs: Trecho[], c: ContextoPedido, aoProgredir: (p
       authorization: 'Bearer ' + token,
       apikey: SUPABASE_CHAVE_PUBLICA,
     },
-    body: JSON.stringify({ pedido: montarPedido(segs, c) }),
+    body: JSON.stringify({ pedido: montarPedido(segs, c), ...projetoAtual() }),
   })
   if (!r.ok) {
     const corpo: { erro?: string; codigo?: string } = await r.json().catch(() => ({}))
@@ -79,14 +80,17 @@ export async function decupar(segs: Trecho[], c: ContextoPedido, aoProgredir: (p
       const l = buf.slice(0, i).trim()
       buf = buf.slice(i + 1)
       if (!l) continue
-      const ev = JSON.parse(l) as { t?: string; reinicia?: boolean; fim?: string; erro?: string }
+      const ev = JSON.parse(l) as { t?: string; reinicia?: boolean; fim?: string; custo?: number; erro?: string }
       if (ev.erro) throw new Error(ev.erro)
       if (ev.reinicia) txt = ''
       if (ev.t) {
         txt += ev.t
         aoProgredir(Math.min(95, (txt.length / esperado) * 100))
       }
-      if (ev.fim) fim = ev.fim
+      if (ev.fim) {
+        fim = ev.fim
+        somarCustoIA(ev.custo)
+      }
     }
   }
   if (!fim) throw new Error('A conexão com a decupagem caiu antes do fim. Clique em Tentar de novo.')
