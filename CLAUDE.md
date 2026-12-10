@@ -17,6 +17,54 @@ para servidor.
   - Não edite o protótipo, a não ser que o usuário peça.
 - `Documentos/`: documentos de apoio. `Contas e acessos.txt` é privado: nunca leia, mostre ou envie esse arquivo.
 
+## Equipe e branches
+Dois desenvolvedores, cada um com o Claude no VS Code, em partes diferentes do app:
+- **Plataforma SaaS** (branch `saas`): contas, login, painel admin, cobrança e assinaturas, projetos salvos, Supabase
+  (tabelas, migrations, Edge Functions, secrets) e deploy.
+- **Editor** (branch `editor`): as etapas de edição: upload, cortes, validação, inserts, motion e exportação
+  (`src/core/`, `src/editor/`, `src/exportar/`, `src/xml/`, `src/media/`).
+
+Fluxo:
+- Ninguém faz commit direto na `main`: ela é a versão oficial, e a Vercel publica cada push nela.
+- Trabalhe sempre no seu branch. Commit e push só quando o desenvolvedor pedir.
+- **Ao começar o dia:** atualize o branch com a `main` (`git checkout <branch>` e `git pull origin main`).
+  Faça o mesmo antes de abrir um Pull Request.
+- **Quando algo estiver pronto e testado:** abra um Pull Request do branch para a `main`. O merge é feito pelo desenvolvedor no GitHub.
+  A Vercel gera um link de prévia de cada branch para testar antes do merge.
+- **Arquivos que os dois mexem** (conflitos possíveis): `package.json`, `package-lock.json`, `src/App.tsx`,
+  `src/editor/store.ts`, `src/editor/EditorShell.tsx`, `vercel.json` e este `CLAUDE.md`. Ao resolver um conflito,
+  preserve o trabalho dos dois lados.
+- Não mexa na área do outro sem o desenvolvedor confirmar.
+- **Supabase é um só, e é o de produção.** Migrations, Edge Functions e secrets aplicados pelo MCP valem na hora para todos,
+  sem passar por branch nem merge.
+  - Banco e funções são da plataforma.
+  - Quem cuida do editor e precisar de algo no banco pede antes ao responsável pela plataforma.
+- Cada desenvolvedor tem o próprio `.env.local` (fora do git), com a URL e a chave pública do Supabase.
+
+## Decisões já tomadas (valem para os dois)
+- **Prioridade:** chegar ao mesmo comportamento do protótipo antes de criar conteúdo novo.
+- **Acesso fechado:** só contas criadas pelo admin, sem cadastro público.
+  - Admin tem 2 fatores (TOTP) obrigatório, exigido também no banco (`is_admin()` com aal2).
+- **XML:** sai sem nenhuma correção de cor (sem Lumetri). O ajuste do protótipo era do equipamento de um cliente.
+  - Filtros de cor para o usuário escolher são uma feature futura. `gerarXml` aceita `lumetri` opcional, e o app não passa nenhum.
+- **Exportação** (tudo no navegador):
+  - Pasta do projeto pela File System Access API (Chrome/Edge). O usuário cola o caminho da pasta uma vez para o XML montar os links.
+  - O vídeo original é achado na pasta por nome + tamanho.
+  - Motions em `.mov` ProRes 4444 com alfa pelo ffmpeg.wasm (`prores_aw`), em `motion/`, com os sons em WAV.
+  - Inserts do Pixabay e enviados em `inserts/`.
+  - YouTube: o trecho entra no XML apontando para `inserts/<nome>`, e o `creditos_youtube.txt` diz o que baixar.
+  - O MP4 final usa o mesmo plano do XML (Mediabunny/WebCodecs).
+- **Motions:** são 16:9. No vídeo vertical ficam numa faixa no meio do quadro.
+  - Versões 9:16 ficam para depois.
+  - O marcador gráfico é uma barra neutra (sem a marca do protótipo).
+- **Projetos salvos** (a fazer, plataforma):
+  - Salvamento automático, com nome editável.
+  - O vídeo não sobe: só os dados da edição, e as mídias são religadas por nome + tamanho + assinatura.
+- **Pendências do editor:**
+  - validar o XML exportado no Premiere e no DaVinci;
+  - sequência do XML em vídeo vertical (hoje sai 1920×1080);
+  - motions 9:16.
+
 ## Regras
 - Responda em português do Brasil, de forma direta.
 - O app é genérico: não use nenhuma referência ao SENAI nem a "CT" no app novo.
