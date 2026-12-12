@@ -57,7 +57,16 @@ describe.each(casos.map((c, n) => ({ n, c })))('caso $n', ({ c }) => {
       return
     }
     const { pendentes, creditosYoutube, ...plano } = c.plano
-    expect(r.plano).toEqual(plano)
+    // correção intencional em relação ao protótipo: o Center do Premiere é o deslocamento em pixels do quadro
+    // (ox × 1920, oy × 1080) dividido pelo tamanho original da mídia
+    const corrige = (cam: V, i: number) => {
+      const q = c.fontes[i]?.enq || { z: 1, ox: 0, oy: 0 }
+      return { ...cam, centroX: Math.round(((q.ox * 1920) / cam.largura) * 1e6) / 1e6, centroY: Math.round(((q.oy * 1080) / cam.altura) * 1e6) / 1e6 }
+    }
+    const cams = (plano.cameras as V[]).map(corrige)
+    // transições: agora escolhidas por insert na plataforma (o roteiro do protótipo não tem nenhuma)
+    const broll = (plano.broll as V[]).map((b) => ({ ...b, transicoes: { entrada: null, saida: null } }))
+    expect(r.plano).toEqual({ ...plano, broll, cameras: cams, camera: cams[0] })
     expect(r.pendentes).toEqual(pendentes)
     expect(r.creditosYoutube).toEqual(creditosYoutube)
   })

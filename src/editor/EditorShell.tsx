@@ -44,7 +44,7 @@ export function EditorShell({ etapa, children, lateral }: { etapa: Etapa; childr
     { id: 'up', nome: 'Upload do vídeo', ico: ICO.up, liberado: true, feito: pronto, rota: '/' },
     { id: 'cut', nome: 'Cortes', ico: ICO.cut, liberado: pronto, feito: pronto && cortesOk, rota: '/cortes' },
     { id: 'val', nome: 'Validação', ico: ICO.val, liberado: pronto && cortesOk, feito: pronto && cortesOk && validacaoOk, rota: '/validacao' },
-    { id: 'ed', nome: 'Inserts', ico: ICO.doc, liberado: pronto && cortesOk && validacaoOk, feito: pronto && cortesOk && validacaoOk && insertsOk, rota: '/inserts' },
+    { id: 'ed', nome: 'Inserção de Mídias', ico: ICO.doc, liberado: pronto && cortesOk && validacaoOk, feito: pronto && cortesOk && validacaoOk && insertsOk, rota: '/inserts' },
     { id: 'mo', nome: 'Motion', ico: ICO.mo, liberado: pronto && cortesOk && validacaoOk && insertsOk, feito: pronto && cortesOk && validacaoOk && insertsOk && motionOk, rota: '/motion' },
     { id: 'ex', nome: 'Exportação', ico: ICO.ex, liberado: pronto && cortesOk && validacaoOk && insertsOk && motionOk, feito: false, rota: '/exportacao' },
   ]

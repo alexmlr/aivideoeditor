@@ -33,12 +33,18 @@ export function selRange(it: Fala): [number, number] | null {
   return ix.length ? [ws[ix[0]].s, ws[ix[ix.length - 1]].e] : null
 }
 
+/** Camadas de inserts: a 0 (it.v) embaixo; da 1 (it.v1) à 14 (it.v14) por cima, na frente. */
+export const CAMADAS_MAX = 15
+export type CampoCamada = 'v' | 'v1' | 'v2' | 'v3' | 'v4' | 'v5' | 'v6' | 'v7' | 'v8' | 'v9' | 'v10' | 'v11' | 'v12' | 'v13' | 'v14'
+export const campoCamada = (camada: number) => (camada > 0 ? 'v' + camada : 'v') as CampoCamada
+export const insDe = (it: Fala, camada = 0) => it[campoCamada(camada)]
+
 /**
  * Onde o insert entra (tempo T): o trecho gravado nele (das palavras selecionadas, ou arrastado na linha do tempo);
  * sem trecho, de 3 a 4 s a partir do início do que foi mantido da fala. Sem insert ou fala cortada: null.
  */
-export function insRange(it: Fala, fontes: Fonte[], fps?: number): [number, number] | null {
-  const v = it.v
+export function insRange(it: Fala, fontes: Fonte[], fps?: number, camada = 0): [number, number] | null {
+  const v = insDe(it, camada)
   if (!v || v.kind === 'ap' || it.cut) return null
   if (v.ini != null) return [v.ini, v.fim as number]
   const g = keptGroups(it, fontes, fps)
@@ -133,11 +139,11 @@ export interface FaixaInsert {
   b: number
 }
 
-export function insFaixas(items: ItemRoteiro[], fontes: Fonte[], ranges: Intervalo[], edDur: number, fps?: number): FaixaInsert[] {
+export function insFaixas(items: ItemRoteiro[], fontes: Fonte[], ranges: Intervalo[], edDur: number, fps?: number, camada = 0): FaixaInsert[] {
   const out: FaixaInsert[] = []
   items.forEach((it, i) => {
     if (it.type !== 'row') return
-    const rg = insRange(it, fontes, fps)
+    const rg = insRange(it, fontes, fps, camada)
     if (!rg) return
     const a = src2ed(ranges, edDur, rg[0])
     const b = src2ed(ranges, edDur, rg[1])
@@ -159,6 +165,18 @@ export function limitesInsert(faixas: FaixaInsert[], i: number, a0: number, b0: 
 }
 
 export const INSERT_MIN = 0.5
+
+/** Transições de um insert (por enquanto só a Dissolução Cruzada, o "Cross Dissolve" do Premiere). */
+export type TipoTransicao = 'dissolve'
+/** Transição de uma ponta do insert, com a duração em quadros da sequência (29,97 fps): a mesma no XML, no MP4 e na prévia. */
+export interface Transicao {
+  tipo: TipoTransicao
+  quadros: number
+}
+/** Durações oferecidas: curta (a padrão), média e longa. */
+export const TRANSICAO_DURACOES = [6, 12, 24]
+export const TRANSICAO_PADRAO = 6
+export const quadrosEmS = (q: number) => (q * 1001) / 30000
 
 /**
  * Novo começo e fim (tempo editado) do insert [a0, b0] arrastado de t0 até t: 'm' move inteiro, 'e' puxa o começo,

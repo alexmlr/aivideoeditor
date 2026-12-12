@@ -3,7 +3,7 @@
 // os inserts na V2, os motions na V3 e os efeitos sonoros deles). Sem DOM: o caminho de cada arquivo e os vídeos do banco
 // já baixados chegam como funções.
 import type { Camera, Corte, Insert, Motion as MotionXml, PlanoXml, Som } from '../xml/gerarXml'
-import { insRange } from './inserts'
+import { CAMADAS_MAX, insDe, insRange, type Transicao } from './inserts'
 import { MO_FPS, MO_H, MO_TPL, MO_W, type Motion } from './motion'
 import { fonteDe } from './partes'
 import { calcRanges, keptGroups, src2ed } from './trechos'
@@ -71,6 +71,8 @@ export interface EntradaPlano {
   motions?: MotionPronto[]
   /** Efeitos sonoros ligados (botão "Sons" do Motion). */
   somOn?: boolean
+  /** Quadro da sequência (1080×1920 no vídeo vertical). Sem ele: 1920×1080, como no protótipo. */
+  quadro?: { w: number; h: number }
 }
 
 export interface ResultadoPlano {
@@ -111,26 +113,54 @@ export function montarPlano(e: EntradaPlano): ResultadoPlano {
   const seq = new Map<Fala, number | null>()
   for (const it of keep) seq.set(it, seqDe(keptGroups(it, fontes, fps)[0].s))
   const cortesOut: Corte[] = cortes.map((c) => ({ seqInicio: c.seqInicio, seqFim: c.seqFim, origemInicio: c.origemInicio, camera: c.camera }))
-  // enquadramento de cada parte → Movimento do Premiere: Escala = zoom × "preencher o quadro" (1920×1080);
-  // Posição = deslocamento do centro (frações do quadro)
+  // enquadramento de cada parte → Movimento do Premiere: Escala = zoom × "preencher o quadro" da sequência;
+  // Posição: o enquadramento desloca o centro em frações do QUADRO (ox × largura do quadro, em pixels), e o Center do
+  // XML é esse deslocamento dividido pelo tamanho ORIGINAL da mídia (Premiere_XML_guia.md). O protótipo gravava ox direto,
+  // o que só acerta quando a mídia tem o tamanho do quadro.
+  const QW = e.quadro?.w || 1920
+  const QH = e.quadro?.h || 1080
   const cameras: Camera[] = fs.map((f) => {
     const cw = f.w || 1920
     const ch = f.h || 1080
     const q = f.enq || { z: 1, ox: 0, oy: 0 }
-    const cobre = Math.max(1920 / cw, 1080 / ch)
+    const cobre = Math.max(QW / cw, QH / ch)
     return {
       nome: f.name, tamanho: f.size || 0, assinatura: f.assin || '', caminho: e.caminhoDe(f.name), duracao: r3(f.dur || 0), largura: cw, altura: ch,
-      escala: r3(q.z * cobre * 100), centroX: Math.round(q.ox * 1e6) / 1e6, centroY: Math.round(q.oy * 1e6) / 1e6,
+      escala: r3(q.z * cobre * 100), centroX: Math.round(((q.ox * QW) / cw) * 1e6) / 1e6, centroY: Math.round(((q.oy * QH) / ch) * 1e6) / 1e6,
     } as Camera
   })
   const broll: (Insert & { tamanho?: number; nota?: string })[] = []
   const pendentes: PendenteBanco[] = []
   const creditosYoutube: CreditoYoutube[] = []
+  // camadas de cima (só mídias enviadas): cada uma vira uma faixa de vídeo acima da dos inserts
+  const camadas: (Insert & { tamanho?: number; nota?: string })[][] = Array.from({ length: CAMADAS_MAX - 1 }, () => [])
   for (const it of keep) {
     const s0 = seq.get(it)
     if (s0 == null) continue
+    for (let c = 1; c < CAMADAS_MAX; c++) {
+      const vc = insDe(it, c) as (Record<string, unknown> & { kind: string; tr?: { e?: Transicao; d?: Transicao } }) | undefined
+      const ir = vc && vc.kind === 'up' ? insRange(it, fontes, fps, c) : null
+      const a = ir ? seqDe(ir[0]) : null
+      const b = ir ? seqDe(ir[1]) : null
+      if (!vc || a == null || b == null || b <= a) continue
+      const nm = String(vc.name)
+      const ini = r3(a)
+      const ins: Insert & { tamanho?: number; nota?: string } = {
+        nome: nm, tamanho: (vc.size as number) || 0, caminho: e.caminhoDe(nm), largura: (vc.w as number) || 1920, altura: (vc.h as number) || 1080,
+        inicio: ini, fim: r3(ini + (b - a)), nota: 'Camada ' + (c + 1) + ' · ' + String(it.t || '').slice(0, 70),
+      }
+      if (vc.enq) ins.enq = vc.enq as Insert['enq']
+      if (vc.isVideo) {
+        ins.duracao = r3((vc.dur as number) || b - a)
+        ins.fps = 29.97
+        if (ins.duracao < ins.fim - ins.inicio) ins.fim = r3(ins.inicio + ins.duracao)
+      }
+      ins.transicoes = { entrada: vc.tr?.e ?? null, saida: vc.tr?.d ?? null }
+      camadas[c - 1].push(ins)
+    }
     const v = it.v as (Record<string, unknown> & { kind: string; ini?: number | null; q?: unknown }) | undefined
     if (!v) continue
+    const n0 = broll.length
     let ini = r3(s0)
     let dur = Math.min(4, Math.max(3, it.end - it.start!))
     // insert vindo de uma seleção de palavras: entra exatamente sobre elas (mesmo trecho da prévia e da linha do tempo)
@@ -150,6 +180,7 @@ export function montarPlano(e: EntradaPlano): ResultadoPlano {
         nome: nm, tamanho: (v.size as number) || 0, caminho: e.caminhoDe(nm), largura: (v.w as number) || 1920, altura: (v.h as number) || 1080,
         inicio: ini, fim: r3(ini + dur), nota: txt.slice(0, 80),
       }
+      if (v.enq) b.enq = v.enq as Insert['enq']
       if (v.isVideo) {
         b.duracao = r3((v.dur as number) || dur)
         b.fps = 29.97
@@ -182,10 +213,19 @@ export function montarPlano(e: EntradaPlano): ResultadoPlano {
       const hit = e.stockHit(it)
       pendentes.push({ termo: v.q, inicio: ini, fim: r3(ini + dur), pixabay: hit ? { id: hit.id, pagina: hit.pageURL, video: hit.video } : null, nota: txt.slice(0, 80) })
     }
+    // transições escolhidas na plataforma (sem nenhuma: corte seco)
+    if (broll.length > n0) {
+      const tr = v.tr as { e?: Transicao; d?: Transicao } | undefined
+      broll[broll.length - 1].transicoes = { entrada: tr?.e ?? null, saida: tr?.d ?? null }
+    }
   }
   const plano: ResultadoPlano['plano'] = {
     nome, inicioConteudo: OFF, camera: cameras[0], cameras, cortes: cortesOut, broll, brollDissolveQuadros: 12,
   }
+  if (e.quadro) plano.quadro = { w: QW, h: QH }
+  // só até a camada mais alta com mídia (sem camadas extras, o plano fica como o do protótipo)
+  while (camadas.length && !camadas[camadas.length - 1].length) camadas.pop()
+  if (camadas.length) plano.brollCamadas = camadas.map((l) => l.sort((x, y) => x.inicio - y.inicio))
   // motions: .mov com alfa na V3, sem dissolve, escala 100; o som vai numa faixa de áudio própria
   plano.motions = (e.motions || [])
     .slice()

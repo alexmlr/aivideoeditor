@@ -19,6 +19,12 @@ export interface InsertMp4 {
   /** null = sem arquivo no computador (YouTube): fica de fora do MP4. */
   arquivo: Blob | null
   imagem: boolean
+  /** Enquadramento da mídia (zoom e deslocamento no quadro). */
+  enq?: { z: number; ox: number; oy: number }
+  /** Transição na entrada e na saída (null = corte seco); sem o campo, dissolve nas duas, como no XML. */
+  transicoes?: { entrada: { quadros: number } | null; saida: { quadros: number } | null }
+  /** Camada (0 = a dos inserts; as de cima são desenhadas por cima, sem fundo preto). */
+  camada?: number
 }
 export interface MotionMp4 {
   m: Motion
@@ -128,14 +134,14 @@ export async function renderizarMp4(e: EntradaMp4): Promise<{ avisos: string[] }
       try {
         if (x.imagem) {
           const bmp = await createImageBitmap(x.arquivo)
-          return { i0, i1, bmp, leitor: null as Leitor | null, w: bmp.width, h: bmp.height }
+          return { i0, i1, bmp, leitor: null as Leitor | null, w: bmp.width, h: bmp.height, enq: x.enq, tr: x.transicoes, camada: x.camada || 0 }
         }
         const v = await abrir(x.arquivo).getPrimaryVideoTrack()
         if (!v || !(await v.canDecode())) throw new Error('formato não suportado')
         const d = await v.computeDuration()
         const tempos: number[] = []
         for (let i = i0; i < i1; i++) tempos.push(Math.max(0, Math.min(tq(i) - x.inicio, d - 0.05)))
-        return { i0, i1, bmp: null, leitor: new Leitor(new Mb.VideoSampleSink(v), tempos), w: v.displayWidth, h: v.displayHeight }
+        return { i0, i1, bmp: null, leitor: new Leitor(new Mb.VideoSampleSink(v), tempos), w: v.displayWidth, h: v.displayHeight, enq: x.enq, tr: x.transicoes, camada: x.camada || 0 }
       } catch (err) {
         avisos.push('um insert ficou de fora do MP4 (' + ((err as Error).message || err) + ')')
         return null
@@ -218,14 +224,16 @@ export async function renderizarMp4(e: EntradaMp4): Promise<{ avisos: string[] }
       }
       for (const x of ins) {
         if (!x || i < x.i0 || i >= x.i1) continue
-        const a = Math.min(1, (i - x.i0 + 1) / DISSOLVE, (x.i1 - i) / DISSOLVE)
+        // dissolve na entrada e na saída, com a duração escolhida (quadros a 29,97, o mesmo fps deste MP4)
+        const qe = !x.tr ? DISSOLVE : x.tr.entrada?.quadros || 0
+        const qs = !x.tr ? DISSOLVE : x.tr.saida?.quadros || 0
+        const a = Math.min(1, qe ? (i - x.i0 + 1) / qe : 1, qs ? (x.i1 - i) / qs : 1)
         c.globalAlpha = a
-        c.fillStyle = '#000'
-        c.fillRect(0, 0, W, H)
-        if (x.bmp) cobrir(W, H, x.w, x.h, (px, py, w, h) => c.drawImage(x.bmp!, px, py, w, h))
+        // sem fundo: onde a mídia não cobre (PNG transparente, zoom abaixo de 100%) aparece o que está embaixo, como no XML
+        if (x.bmp) cobrir(W, H, x.w, x.h, (px, py, w, h) => c.drawImage(x.bmp!, px, py, w, h), x.enq)
         else if (x.leitor) {
           const q = await x.leitor.proximo()
-          if (q) cobrir(W, H, q.displayWidth, q.displayHeight, (px, py, w, h) => q.draw(c, px, py, w, h))
+          if (q) cobrir(W, H, q.displayWidth, q.displayHeight, (px, py, w, h) => q.draw(c, px, py, w, h), x.enq)
         }
         c.globalAlpha = 1
       }

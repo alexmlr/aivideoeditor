@@ -8,14 +8,32 @@ export function quadroFinal(vertical: boolean) {
 /** Padrão: sempre 100% e centralizado, em qualquer resolução. */
 export const enqPadrao = (): Enquadramento => ({ z: 1, ox: 0, oy: 0 })
 
-/** Quanto o centro pode andar (em frações do quadro) sem aparecer borda, com o zoom z. */
+// Zoom da mídia de um insert: de 1% a 300%. Na barra, 100% fica a 1/4 do caminho (o trecho abaixo de 100%, em
+// vermelho, é a exceção) e puxa a barra quando ela passa perto.
+export const ZOOM_MIN = 0.01
+export const ZOOM_MAX = 3
+const POS_100 = 250 // de 0 a 1000
+const IMA = 35 // em posições da barra (3,5% do trilho para cada lado)
+export const zoomParaPos = (z: number) =>
+  Math.round(z <= 1 ? ((z - ZOOM_MIN) / (1 - ZOOM_MIN)) * POS_100 : POS_100 + ((z - 1) / (ZOOM_MAX - 1)) * (1000 - POS_100))
+export function posParaZoom(p: number): number {
+  if (Math.abs(p - POS_100) <= IMA) return 1
+  const z = p <= POS_100 ? ZOOM_MIN + (p / POS_100) * (1 - ZOOM_MIN) : 1 + ((p - POS_100) / (1000 - POS_100)) * (ZOOM_MAX - 1)
+  return Math.round(z * 100) / 100
+}
+export const ZOOM_POS_100 = POS_100 / 10 // em % da barra
+
+/**
+ * Quanto o centro pode andar (em frações do quadro) com o zoom z: acima de 100%, sem aparecer borda; abaixo (mídia menor
+ * que o quadro), sem a mídia sair do quadro.
+ */
 export function enqLimites(w: number | undefined, h: number | undefined, z: number, vertical: boolean) {
   const Q = quadroFinal(vertical)
   const ar = (w || 16) / (h || 9)
   const qa = Q.w / Q.h
   const rw = z * Math.max(1, ar / qa)
   const rh = z * Math.max(1, qa / ar)
-  return { x: Math.max(0, (rw - 1) / 2), y: Math.max(0, (rh - 1) / 2) }
+  return { x: Math.abs(rw - 1) / 2, y: Math.abs(rh - 1) / 2 }
 }
 
 export function enqLimpa(e: Enquadramento, w: number | undefined, h: number | undefined, vertical: boolean): Enquadramento {
@@ -42,4 +60,27 @@ export function fmtAgulha(x: number): string {
 export function fmtT(s: number): string {
   s = Math.max(0, Math.round(s || 0))
   return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0')
+}
+
+/**
+ * Estilo da mídia (de qualquer formato) dentro do quadro qw×qh com o enquadramento e: a caixa da mídia tem o tamanho
+ * dela cobrindo o quadro (como o MP4 e o XML calculam), centralizada, deslocada em frações do quadro e com o zoom.
+ * Com object-fit: cover a mídia mais larga que o quadro era cortada antes de deslocar (aparecia borda preta).
+ */
+export function enqEstilo(e: Enquadramento, w: number | undefined, h: number | undefined, qw: number, qh: number): Partial<CSSStyleDeclaration> {
+  const ar = (w || qw) / (h || qh)
+  const qa = qw / qh
+  const rw = Math.max(1, ar / qa)
+  const rh = Math.max(1, qa / ar)
+  return {
+    position: 'absolute',
+    inset: 'auto',
+    left: ((1 - rw) / 2) * 100 + '%',
+    top: ((1 - rh) / 2) * 100 + '%',
+    width: rw * 100 + '%',
+    height: rh * 100 + '%',
+    objectFit: 'fill',
+    transformOrigin: '50% 50%',
+    transform: `translate(${((e.ox / rw) * 100).toFixed(3)}%,${((e.oy / rh) * 100).toFixed(3)}%) scale(${e.z.toFixed(4)})`,
+  }
 }
