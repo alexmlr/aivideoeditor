@@ -8,6 +8,7 @@ import { JanelaEnquadramento } from './JanelaEnquadramento'
 import { PainelPrevia } from './PainelPrevia'
 import { Roteiro, type ModoRoteiro } from './Roteiro'
 import { ehVertical } from './store'
+import { BarraCamadas } from './ColunaPool'
 import './cortes.css'
 
 /** "Tempo total: 2 minutos e 5 segundos" (as horas só aparecem a partir de 1 hora). */
@@ -36,17 +37,22 @@ interface Props {
   direita?: ReactNode
   /** Na lateral, embaixo das etapas (Motion: categorias dos templates). */
   lateral?: ReactNode
+  /** Coluna do meio (Inserção de Mídias, visão Pool): com ela, a linha do tempo vai para a faixa de baixo, alta. */
+  centro?: ReactNode
 }
 
-export function TelaEdicao({ etapa, modo, titulo, texto, resumo, cartao, ajuste, direita, lateral }: Props) {
+export function TelaEdicao({ etapa, modo, titulo, texto, resumo, cartao, ajuste, direita, lateral, centro }: Props) {
   const { items, fontes, fps } = useTrechos()
   const leftRef = useRef<HTMLElement>(null)
   const vertical = ehVertical(fontes)
+  const comPool = !!centro
+  // com o pool, a linha do tempo fica na faixa de baixo também no vídeo horizontal
+  const naFaixa = vertical || comPool
   const [expandido, setExpandido] = useState(() => lerExpandido())
   const [enq, setEnq] = useState(false)
   // vídeo vertical: os controles e a linha do tempo vão para uma faixa na largura toda, embaixo
   const [faixa, setFaixa] = useState<HTMLDivElement | null>(null)
-  useAjustaPrev(leftRef, vertical, expandido, [faixa, ajuste])
+  useAjustaPrev(leftRef, vertical, expandido, [faixa, ajuste, comPool], comPool)
 
   const alternarExpandido = () => {
     const on = !expandido
@@ -62,7 +68,7 @@ export function TelaEdicao({ etapa, modo, titulo, texto, resumo, cartao, ajuste,
   )
   return (
     <EditorShell etapa={etapa} lateral={lateral}>
-      <div className={'edv ' + CLASSE[modo] + (vertical ? ' vertical' : '') + (expandido ? ' expandido' : '')}>
+      <div className={'edv ' + CLASSE[modo] + (vertical ? ' vertical' : '') + (expandido ? ' expandido' : '') + (comPool ? ' compool' : '')}>
         <div className="mhead">
           <div className="mhrow">
             <h1>{titulo}</h1>
@@ -73,26 +79,29 @@ export function TelaEdicao({ etapa, modo, titulo, texto, resumo, cartao, ajuste,
         <main className="main">
           <section className="left" aria-label="Prévia e resumo" ref={leftRef}>
             <PainelPrevia
-              faixa={vertical ? faixa : null}
+              faixa={naFaixa ? faixa : null}
               modo={modo}
               expandido={expandido}
               aoExpandir={alternarExpandido}
               aoEnquadrar={() => setEnq(true)}
             />
-            {!vertical && cartao}
+            {!naFaixa && cartao}
           </section>
+          {centro}
           <section className="right" aria-label="Roteiro">
             <div className="rhead">
               <div />
               <div>VÍDEO</div>
               <div>ÁUDIO</div>
             </div>
+            {modo === 'ed' && <BarraCamadas lugar="cima" />}
             <Roteiro modo={modo} />
+            {modo === 'ed' && <BarraCamadas lugar="baixo" />}
             <div className="foot">{tempoTotal(keep)}</div>
-            {vertical && <div className="vside">{cartao}</div>}
+            {naFaixa && <div className="vside">{cartao}</div>}
             {direita}
           </section>
-          {vertical && <div className="card vstrip" ref={setFaixa} />}
+          {naFaixa && <div className="card vstrip" ref={setFaixa} />}
         </main>
       </div>
       {enq && <JanelaEnquadramento aoFechar={() => setEnq(false)} />}
@@ -113,10 +122,17 @@ function lerExpandido() {
  * A coluna da esquerda nunca passa da altura da tela: se o conteúdo não couber, o vídeo diminui; se ainda não couber,
  * a lista de partes ganha rolagem própria e, em último caso, a coluna rola (ajustaPrev do protótipo).
  */
-function useAjustaPrev(leftRef: React.RefObject<HTMLElement | null>, vertical: boolean, expandido: boolean, extra: unknown) {
+function useAjustaPrev(leftRef: React.RefObject<HTMLElement | null>, vertical: boolean, expandido: boolean, extra: unknown, desligado = false) {
   useLayoutEffect(() => {
     const L = leftRef.current
     if (!L) return
+    // com o pool: o tamanho da prévia vem só do CSS (no vertical ela ocupa a altura da linha; no horizontal, o pool fica embaixo)
+    if (desligado) {
+      const p = L.querySelector<HTMLElement>('.prev')
+      if (p) p.style.width = ''
+      L.style.overflowY = ''
+      return
+    }
     const ajusta = () => {
       const p = L.querySelector<HTMLElement>('.prev')
       if (!p || matchMedia('(max-width:1100px)').matches) return
@@ -159,5 +175,5 @@ function useAjustaPrev(leftRef: React.RefObject<HTMLElement | null>, vertical: b
       removeEventListener('resize', agenda)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [leftRef, vertical, expandido, ...(extra as unknown[])])
+  }, [leftRef, vertical, expandido, desligado, ...(extra as unknown[])])
 }

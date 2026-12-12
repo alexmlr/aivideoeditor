@@ -63,6 +63,21 @@ export interface Fala {
   /** Duração em segundos. */
   d?: number
   v?: InsertFala
+  /** Mídias das camadas de cima (2 a 15), na frente da camada 1 (v). Só mídias enviadas. */
+  v1?: InsertFala
+  v2?: InsertFala
+  v3?: InsertFala
+  v4?: InsertFala
+  v5?: InsertFala
+  v6?: InsertFala
+  v7?: InsertFala
+  v8?: InsertFala
+  v9?: InsertFala
+  v10?: InsertFala
+  v11?: InsertFala
+  v12?: InsertFala
+  v13?: InsertFala
+  v14?: InsertFala
   /** Nº do trecho da transcrição (liga a fala à decupagem e à comparação com o roteiro). */
   sid?: number
   spk?: string | null

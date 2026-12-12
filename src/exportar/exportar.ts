@@ -6,7 +6,7 @@
 //   creditos_youtube.txt      créditos (CC BY) e o que baixar de cada trecho do YouTube
 //   <vídeo>_editado.mp4       o MP4 final (mesmo plano do XML), renderizado no navegador
 // O vídeo original não é copiado: o app procura na pasta um arquivo com o mesmo nome e tamanho.
-import { insRange, type HitPixabay, type HitYoutube } from '../core/inserts'
+import { CAMADAS_MAX, insDe, insRange, type HitPixabay, type HitYoutube } from '../core/inserts'
 import { MO_TPL, type Motion } from '../core/motion'
 import { montarPlano, nomeExportacao, type ArquivoBanco, type MotionPronto } from '../core/plano'
 import { calcRanges, rowKeepDur, src2ed, FPS_PADRAO } from '../core/trechos'
@@ -123,10 +123,12 @@ export async function exportarProjeto(o: OpcoesExportacao): Promise<ResultadoExp
 
   const falas = items.filter((it): it is Fala => it.type === 'row' && !it.cut && !!it.v && rowKeepDur(it, fontes, fps) > 0)
 
-  // ---- 2) inserts enviados do computador: procura na pasta; se não estiver, copia para inserts/ ----
-  for (const it of falas) {
-    const v = it.v as Insert
-    if (v.kind !== 'up' || !v.name || caminhos.has(v.name)) continue
+  // ---- 2) inserts enviados do computador (de todas as camadas): procura na pasta; se não estiver, copia para inserts/ ----
+  const enviados = items
+    .filter((it): it is Fala => it.type === 'row' && !it.cut && rowKeepDur(it, fontes, fps) > 0)
+    .flatMap((it) => Array.from({ length: CAMADAS_MAX }, (_, c) => insDe(it, c) as Insert | undefined))
+  for (const v of enviados) {
+    if (!v || v.kind !== 'up' || !v.name || caminhos.has(v.name)) continue
     if (v.file) blobs.set(v.name, v.file)
     let rel = await procurar(pasta, v.name, v.size || 0)
     if (!rel && v.file) {
@@ -244,6 +246,7 @@ export async function exportarProjeto(o: OpcoesExportacao): Promise<ResultadoExp
     ytInicio: (it) => ytInicio(it.v as Insert),
     motions: prontos,
     somOn: o.somOn,
+    quadro: quadroFinal(ehVertical(fontes)),
   })
   if (!r.nFalas) throw new Error('Não há falas mantidas para exportar.')
   if (r.pendentes.length) avisos.push(r.pendentes.length + ' vídeo(s) do banco ficaram de fora (não foram baixados)')
@@ -263,11 +266,16 @@ export async function exportarProjeto(o: OpcoesExportacao): Promise<ResultadoExp
     o.prog({ txt: 'Renderizando o MP4…', pct: ini })
     const ehImagem = (n: string) => /\.(jpe?g|png|psd|ai|tiff?|bmp|webp|gif)$/i.test(n)
     const ytNomes = new Set(yts.map((y) => y.nome))
+    // a camada de baixo primeiro: no MP4, cada camada é desenhada por cima da anterior
+    const comCamada = [r.plano.broll, ...(r.plano.brollCamadas ?? [])].flatMap((lista, camada) => lista.map((b) => ({ b, camada })))
     const inserts = await Promise.all(
-      r.plano.broll.map(async (b) => ({
+      comCamada.map(async ({ b, camada }) => ({
         inicio: b.inicio,
         fim: b.fim,
         imagem: ehImagem(b.nome),
+        enq: b.enq,
+        transicoes: b.transicoes,
+        camada,
         arquivo: ytNomes.has(b.nome) ? null : blobs.get(b.nome) || (await lerArquivo(pasta, 'inserts/' + b.nome)),
       })),
     )

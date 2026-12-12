@@ -6,6 +6,7 @@
 import { caminho, definir, descendentes, filho, filhoOnde, filhos, remover, texto } from './dom'
 import { nomeArquivo, urlArquivo } from './caminhos'
 import { roundEven, roundEvenCasas, subDecimal, textoDouble, ticks } from './numeros'
+import type { Transicao } from '../core/inserts'
 
 export const FPS = 30000 / 1001
 const TPF = 8475667200n // ticks por quadro em 29,97
@@ -40,6 +41,10 @@ export interface Insert {
   /** Vídeo: duração e fps. Imagem parada: sem duração. */
   duracao?: number
   fps?: number
+  /** Enquadramento escolhido na plataforma (zoom e deslocamento em frações do quadro). Sem ele: preenche o quadro. */
+  enq?: { z: number; ox: number; oy: number }
+  /** Transição na entrada e na saída (null = corte seco). Sem o campo: dissolve nas duas pontas, como no protótipo. */
+  transicoes?: { entrada: Transicao | null; saida: Transicao | null }
 }
 
 export interface Som {
@@ -60,6 +65,10 @@ export interface PlanoXml {
   broll: Insert[]
   motions?: Motion[]
   brollDissolveQuadros: number
+  /** Camadas de mídia acima dos inserts (V3, V4…, na frente da V2); os motions sobem para a faixa seguinte. */
+  brollCamadas?: Insert[][]
+  /** Tamanho da sequência. Sem ele: 1920×1080 (o da referência). */
+  quadro?: { w: number; h: number }
 }
 
 export interface Referencia {
@@ -95,6 +104,18 @@ export function gerarXml(plano: PlanoXml, referencia: Referencia, uuid: string):
   const ref = referencia.doc
   if (!plano.cortes.length) throw new Error('Não há cortes para exportar.')
   const seq = filho(ref.documentElement, 'sequence')!
+  const QW = plano.quadro?.w || 1920
+  const QH = plano.quadro?.h || 1080
+  if (plano.quadro) {
+    // tamanho da sequência (a referência é 1920×1080)
+    const sc = caminho(seq, 'media/video/format/samplecharacteristics')
+    if (sc) {
+      definir(sc, 'width', QW)
+      definir(sc, 'height', QH)
+    }
+    seq.setAttribute('MZ.Sequence.PreviewFrameSizeWidth', String(QW))
+    seq.setAttribute('MZ.Sequence.PreviewFrameSizeHeight', String(QH))
+  }
   const porId = (tag: string, id: string, comFilho?: string) =>
     descendentes(ref, tag).find((e) => e.getAttribute('id') === id && (!comFilho || filho(e, comFilho)))!
 
@@ -300,9 +321,10 @@ export function gerarXml(plano: PlanoXml, referencia: Referencia, uuid: string):
     AT[k].setAttribute('currentExplodedTrackIndex', String(k))
     AT[k].setAttribute('totalExplodedTrackCount', '2')
   }
-  // até a V5, todas as faixas fechadas (estreitas)
+  // até a V5 (ou mais, com muitas camadas de mídia), todas as faixas fechadas (estreitas)
   const paiV = filho(media, 'video')!
-  for (let k = VT.length; k < 5; k++) {
+  const nCam = plano.brollCamadas?.length ?? 0
+  for (let k = VT.length; k < Math.max(5, 3 + nCam); k++) {
     const nt = VT[3].cloneNode(true) as Element
     for (const c of filhos(nt, 'clipitem', 'transitionitem', 'generatoritem')) nt.removeChild(c)
     const ts = filhos(paiV, 'track')
@@ -340,23 +362,38 @@ export function gerarXml(plano: PlanoXml, referencia: Referencia, uuid: string):
       base(n, novoId(), b.nome, durQ, st, en, 0, en - st)
       preencheFile(n, arquivo(b.caminho, infoVideo(b.duracao ?? 0, b.fps ?? 0, b.largura, b.altura), arqModeloVideo))
     }
-    // sem escala: preenche o quadro 1920×1080 (sem faixa preta)
-    const esc = escala ?? textoDouble(roundEvenCasas(100 * Math.max(1920 / b.largura, 1080 / b.altura), 2))
-    movimento(n, esc, '0', '0')
-    if (dq > 0) {
-      insere(trk, transicao(st, st + dq, 'start-black', '0'))
+    // sem escala: preenche o quadro da sequência (sem faixa preta), com o zoom e a posição do enquadramento
+    // (Center = deslocamento em pixels dividido pelo tamanho original da mídia, como na câmera)
+    const z = escala == null && b.enq ? b.enq.z : 1
+    const esc = escala ?? textoDouble(roundEvenCasas(100 * z * Math.max(QW / b.largura, QH / b.altura), 2))
+    const cx = escala == null && b.enq ? String(Math.round(((b.enq.ox * QW) / b.largura) * 1e6) / 1e6) : '0'
+    const cy = escala == null && b.enq ? String(Math.round(((b.enq.oy * QH) / b.altura) * 1e6) / 1e6) : '0'
+    movimento(n, esc, cx, cy)
+    // Cross Dissolve só nas pontas que pediram transição (a ponta com transição fica com start/end -1)
+    // (duração escolhida em cada ponta, sem passar da metade do clipe; sem o campo, dq nas duas)
+    const qDe = (t: Transicao | null) => (t ? Math.max(1, Math.min(Math.round(t.quadros), Math.floor((en - st) / 2))) : 0)
+    const qe = dq <= 0 ? 0 : b.transicoes ? qDe(b.transicoes.entrada) : dq
+    const qs = dq <= 0 ? 0 : b.transicoes ? qDe(b.transicoes.saida) : dq
+    if (qe) {
+      insere(trk, transicao(st, st + qe, 'start-black', '0'))
       definir(n, 'start', -1)
-      definir(n, 'end', -1)
-      insere(trk, n)
-      insere(trk, transicao(en - dq, en, 'end-black', ticks(dq, TPF)))
-    } else insere(trk, n)
+    }
+    if (qs) definir(n, 'end', -1)
+    insere(trk, n)
+    if (qs) insere(trk, transicao(en - qs, en, 'end-black', ticks(qs, TPF)))
   }
   const dq = Math.trunc(plano.brollDissolveQuadros)
   for (const b of plano.broll) novoBroll(b, VT[1], null, dq)
+  // camadas de cima: V3, V4 (as faixas já existem até a V5); os motions ficam logo acima delas
+  const VV = filhos(paiV, 'track') // com a V5 clonada
+  ;(plano.brollCamadas ?? []).forEach((lista, k) => lista.forEach((b) => novoBroll(b, VV[2 + k], null, dq)))
 
-  // motions: .mov com alfa 1920×1080 na V3, sem dissolve, escala 100
+  // motions: .mov com alfa 1920×1080 na V3, sem dissolve, escala 100 (no vertical: encaixados numa faixa no meio)
   const motions = plano.motions ?? []
-  for (const m of motions) novoBroll(m, VT[2], '100', 0)
+  for (const m of motions) {
+    const k = Math.min(QW / m.largura, QH / m.altura)
+    novoBroll(m, VV[2 + nCam], Math.abs(k - 1) < 1e-9 ? '100' : textoDouble(roundEvenCasas(100 * k, 4)), 0)
+  }
   // efeitos sonoros dos motions: WAV estéreo em pares L/R novos depois da última faixa (clonados da A5/A6);
   // sons que se sobrepõem vão para outro par
   const paiA = AT[0].parentNode as Element

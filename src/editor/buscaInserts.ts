@@ -1,6 +1,6 @@
 // Inserts: buscas (pela função "inserts" do Supabase, que guarda as chaves) e as ações da célula VÍDEO do roteiro.
 // O insert fica em it.v; as buscas assíncronas só gravam o resultado se o insert ainda for o mesmo (v.bid).
-import { insRange, selRange, selTexto, termoBusca, textoMantido, buscarPixabay, type HitPixabay, type HitYoutube } from '../core/inserts'
+import { campoCamada, insRange, selRange, selTexto, termoBusca, textoMantido, buscarPixabay, type HitPixabay, type HitYoutube, type Transicao } from '../core/inserts'
 import type { Fala, InsertFala } from '../core/tipos'
 import { SUPABASE_CHAVE_PUBLICA, SUPABASE_URL, supabase } from '../lib/supabase'
 import { sondar } from '../media/ler'
@@ -40,6 +40,12 @@ export interface Insert extends InsertFala {
   dur?: number
   w?: number
   h?: number
+  /** Mídia do pool que originou o insert (id). */
+  pool?: string
+  /** Enquadramento da mídia no quadro (zoom e deslocamento, como o das partes do vídeo). */
+  enq?: { z: number; ox: number; oy: number }
+  /** Transição na entrada (e) e na saída (d) da mídia. Sem ela, corte seco. */
+  tr?: { e?: Transicao; d?: Transicao }
 }
 
 async function chamar<T>(corpo: Record<string, unknown>): Promise<T> {
@@ -70,15 +76,19 @@ const itemPorUid = (uid: number) => {
 }
 
 /** Troca o insert da fala (uid). Com `bid`, só se o insert atual ainda for o daquela busca. */
-function mudarV(uid: number, fn: (v: Insert) => Insert | null, bid?: number): boolean {
+function mudarV(uid: number, fn: (v: Insert) => Insert | null, bid?: number, camada = 0): boolean {
   const { items, i, it } = itemPorUid(uid)
   if (!it || it.type !== 'row') return false
-  const v = (it.v || { kind: 'ap' }) as Insert
+  const campo = campoCamada(camada)
+  const v = (it[campo] || { kind: 'ap' }) as Insert
   if (bid != null && v.bid !== bid) return false
   const nv = fn(v)
   if (!nv) return false
   const out = items.slice()
-  out[i] = { ...it, v: nv }
+  const n: Fala = { ...it, [campo]: nv }
+  // camadas de cima: sem mídia, o campo some
+  if (camada > 0 && nv.kind === 'ap') delete n[campo]
+  out[i] = n
   useEditor.getState().setItems(out)
   return true
 }
@@ -111,12 +121,12 @@ export function marcarPalavra(uid: number, wi: number, marcar: boolean) {
 export const limparSelecao = (uid: number) => mudarFala(uid, (it) => ({ ...it, sel: [] }))
 
 /** Leva a agulha (parada) ao começo do insert, para ver como ele fica. false = sem prévia. */
-export function verInsert(uid: number): boolean {
+export function verInsert(uid: number, camada = 0): boolean {
   const { it } = itemPorUid(uid)
   const p = previaAtual.p
   if (!it || !p || !p.pronto) return false
   const { fontes } = useEditor.getState()
-  const rg = insRange(it, fontes, fontes[0]?.fps)
+  const rg = insRange(it, fontes, fontes[0]?.fps, camada)
   if (!rg) return false
   p.irPara(rg[0] + 0.02, true)
   return true
@@ -228,8 +238,8 @@ export function escolherBanco(uid: number, tipo: 'stock' | 'yt') {
   verInsert(uid)
 }
 
-export function removerInsert(uid: number) {
-  mudarV(uid, () => ({ kind: 'ap' }))
+export function removerInsert(uid: number, camada = 0) {
+  mudarV(uid, () => ({ kind: 'ap' }), undefined, camada)
 }
 
 /** Novo termo digitado na célula: busca de novo. */
@@ -249,28 +259,49 @@ export function proximoVideo(uid: number) {
 
 // ---------- enviado do computador ----------
 
-export async function enviarArquivo(uid: number, f: File) {
+/** Mídia já lida (pool): dados para não ler o arquivo de novo. */
+export interface MidiaPronta {
+  pool?: string
+  video?: boolean
+  thumb?: string | null
+  dur?: number
+  w?: number
+  h?: number
+}
+
+export async function enviarArquivo(uid: number, f: File, trecho?: { ini: number; fim: number } | null, pronta?: MidiaPronta, camada = 0) {
   const { it } = itemPorUid(uid)
   if (!it) return
-  const faixa = trechoSel(it)
+  const faixa = trecho || trechoSel(it)
   const bid = proxBid++
-  const url = URL.createObjectURL(f)
-  if (f.type.startsWith('image/')) {
-    mudarV(uid, () => ({ kind: 'up', name: f.name, size: f.size, isVideo: false, thumb: url, url, file: f, bid, ...faixa }))
-    const im = new Image()
-    im.onload = () => mudarV(uid, (v) => ({ ...v, w: im.naturalWidth, h: im.naturalHeight }), bid)
-    im.src = url
-    verInsert(uid)
+  if (pronta && (pronta.video ? pronta.dur : true)) {
+    // do pool: já tem miniatura e tamanho
+    const url = URL.createObjectURL(f)
+    const video = !!pronta.video
+    mudarV(uid, () => ({
+      kind: 'up', name: f.name, size: f.size, isVideo: video, url, file: f, bid, pool: pronta.pool, ...faixa,
+      thumb: video ? pronta.thumb || null : url, w: pronta.w, h: pronta.h,
+      ...(video ? { dur: pronta.dur, t: fmtDur(Math.min(Math.max(1, (pronta.dur || 10) * 0.1), pronta.dur || 1)) } : {}),
+    }), undefined, camada)
     return
   }
-  mudarV(uid, () => ({ kind: 'up', name: f.name, size: f.size, isVideo: true, thumb: null, t: '--', url, file: f, bid, ...faixa }))
+  const url = URL.createObjectURL(f)
+  if (f.type.startsWith('image/')) {
+    mudarV(uid, () => ({ kind: 'up', name: f.name, size: f.size, isVideo: false, thumb: url, url, file: f, bid, ...faixa }), undefined, camada)
+    const im = new Image()
+    im.onload = () => mudarV(uid, (v) => ({ ...v, w: im.naturalWidth, h: im.naturalHeight }), bid, camada)
+    im.src = url
+    verInsert(uid, camada)
+    return
+  }
+  mudarV(uid, () => ({ kind: 'up', name: f.name, size: f.size, isVideo: true, thumb: null, t: '--', url, file: f, bid, ...faixa }), undefined, camada)
   const r = await sondar(f)
   URL.revokeObjectURL(r.url)
   const ok = mudarV(uid, (v) => ({
     ...v, dur: r.dur, w: r.w, h: r.h,
     ...(r.thumb ? { thumb: r.thumb, t: fmtDur(Math.min(Math.max(1, (r.dur || 10) * 0.1), r.dur || 1)) } : {}),
-  }), bid)
-  if (ok && r.thumb) verInsert(uid)
+  }), bid, camada)
+  if (ok && r.thumb) verInsert(uid, camada)
 }
 
 /** Nome do insert na faixa da linha do tempo. */
@@ -279,6 +310,28 @@ export function insRotulo(v: Insert): string {
 }
 
 /** Trecho arrastado na faixa da linha do tempo (tempo T, sempre dentro do que foi mantido). */
-export function definirTrecho(uid: number, ini: number, fim: number) {
-  mudarV(uid, (v) => ({ ...v, ini, fim }))
+export function definirTrecho(uid: number, ini: number, fim: number, camada = 0) {
+  mudarV(uid, (v) => ({ ...v, ini, fim }), undefined, camada)
+}
+
+/** Transição de entrada ('e') ou de saída ('d') do insert (null = corte seco). */
+export function definirTransicao(uid: number, lado: 'e' | 'd', t: Transicao | null, camada = 0) {
+  mudarV(uid, (v) => {
+    const tr = { ...(v.tr || {}) }
+    if (t) tr[lado] = t
+    else delete tr[lado]
+    const nv: Insert = { ...v, tr }
+    if (!tr.e && !tr.d) delete nv.tr
+    return nv
+  }, undefined, camada)
+}
+
+/** Enquadramento da mídia do insert (null = volta ao padrão: preenche o quadro, centralizada). */
+export function definirEnqInsert(uid: number, enq: { z: number; ox: number; oy: number } | null, camada = 0) {
+  mudarV(uid, (v) => {
+    const nv = { ...v }
+    if (enq && (Math.abs(enq.z - 1) > 1e-3 || Math.abs(enq.ox) > 1e-4 || Math.abs(enq.oy) > 1e-4)) nv.enq = enq
+    else delete nv.enq
+    return nv
+  }, undefined, camada)
 }

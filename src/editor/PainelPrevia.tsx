@@ -3,14 +3,21 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { marcasRemovidas } from '../core/cortes'
-import { arrastarInsert, insFaixas, insRange, limitesInsert, type FaixaInsert } from '../core/inserts'
+import { arrastarInsert, CAMADAS_MAX, insDe, insFaixas, insRange, limitesInsert, type FaixaInsert } from '../core/inserts'
 import { ed2src, keptGroups, rowKeepDur, src2ed } from '../core/trechos'
 import { LEG_LIN, legendaBlocos, type BlocoLegenda } from '../core/validacao'
 import type { Fala, Fonte, Intervalo, ItemRoteiro } from '../core/tipos'
 import { useAgora, useTrechos } from './agora'
 import { fmtAgulha, fmtT } from './enquadramento'
-import { definirTrecho, insRotulo, type Insert } from './buscaInserts'
+import { definirTrecho, insRotulo, removerInsert, type Insert } from './buscaInserts'
+import { abrirEnqInsert, adicionarCamada, camadaMaisAlta, CAMADAS_VISIVEIS, previaSoltura, removerCamada, rolarCamadas, soltarNoTempo, useCamadas, useNumCamadas } from './insercaoPool'
+import { JanelaEnqInsert } from './JanelaEnqInsert'
+import { abrirMenuMidia, MenuMidia } from './MenuMidia'
+import { BotoesTransicao, fracTransicao, MenuTransicao } from './Transicoes'
+import { IconeEnq } from './PoolMidias'
+import { ARRASTE_POOL, usePool } from './pool'
 import { Previa, previaAtual, prontoPrevia, type Quadro } from './previa'
+import { useEditor } from './store'
 import type { ModoRoteiro } from './Roteiro'
 import { Sobreposicao, sobreposicaoAtual } from './sobreposicao'
 import { FaixaMotions } from './MotionFaixa'
@@ -38,6 +45,10 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
   const comInserts = modo === 'ed' || modo === 'mo'
   const comMotion = modo === 'mo'
   const { items, fontes, fps, ranges, edDur } = useTrechos()
+  // com 3 camadas, a faixa do vídeo embaixo afina um pouco e a das mídias cresce o mesmo tanto; daí em diante fica assim
+  // (as camadas a mais rolam dentro da faixa das mídias)
+  const nCam = useNumCamadas()
+  const tlEnc = comInserts && nCam >= 3 ? 2.5 : 0
   const prevRef = useRef<HTMLDivElement>(null)
   const tlineRef = useRef<HTMLDivElement>(null)
   const tscrollRef = useRef<HTMLDivElement>(null)
@@ -57,17 +68,22 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
   const legRef = useRef<HTMLDivElement>(null)
   const legBlocos = useMemo(() => (legendas ? legendaBlocos(items) : []), [legendas, items])
   // inserts que aparecem por cima da prévia (nos Inserts)
+  // (uma lista por camada: a 0 embaixo, as de cima na frente)
   const insAtivos = useMemo(() => {
-    const out: { v: Insert; rg: [number, number] }[] = []
+    const out: { v: Insert; rg: [number, number] }[][] = []
     if (comInserts)
-      for (const it of items) {
-        if (it.type !== 'row') continue
-        const rg = insRange(it, fontes, fps)
-        if (rg) out.push({ v: it.v as Insert, rg })
+      for (let c = 0; c < CAMADAS_MAX; c++) {
+        const lista: { v: Insert; rg: [number, number] }[] = []
+        for (const it of items) {
+          if (it.type !== 'row') continue
+          const rg = insRange(it, fontes, fps, c)
+          if (rg) lista.push({ v: insDe(it, c) as Insert, rg })
+        }
+        out.push(lista)
       }
     return out
   }, [comInserts, items, fontes, fps])
-  const sobRef = useRef<Sobreposicao | null>(null)
+  const sobRef = useRef<Sobreposicao[]>([])
   const pronto = prontoPrevia(fontes)
   const copiando = fontes.some((f) => f.proxying)
   // dados mais recentes para o laço da prévia (que não re-renderiza)
@@ -135,7 +151,7 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
       const a = useAgora.getState()
       if (a.fala !== fala || a.palavra !== palavra) useAgora.setState({ fala, palavra })
       pintaLegenda(t)
-      if (sobRef.current) sobRef.current.pintar(t, q.tocando, c.ins.find((x) => t >= x.rg[0] && t < x.rg[1]) || null)
+      sobRef.current.forEach((s, k) => s.pintar(t, q.tocando, c.ins[k]?.find((x) => t >= x.rg[0] && t < x.rg[1]) || null, (x) => src2ed(c.ranges, c.edDur, x)))
     },
     [pintaAgulha, pintaLegenda],
   )
@@ -157,13 +173,14 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
   // inserts por cima da prévia (clicar neles toca/pausa)
   useEffect(() => {
     if (!pronto || !comInserts || !prevRef.current) return
-    const s = new Sobreposicao(prevRef.current, () => previaAtual.p?.alternar())
-    sobRef.current = s
-    sobreposicaoAtual.s = s
+    const box = prevRef.current
+    const ss = Array.from({ length: CAMADAS_MAX }, (_, c) => new Sobreposicao(box, () => previaAtual.p?.alternar(), c))
+    sobRef.current = ss
+    sobreposicaoAtual.s = ss[0]
     return () => {
-      s.destruir()
-      sobRef.current = null
-      if (sobreposicaoAtual.s === s) sobreposicaoAtual.s = null
+      ss.forEach((s) => s.destruir())
+      sobRef.current = []
+      if (sobreposicaoAtual.s === ss[0]) sobreposicaoAtual.s = null
     }
   }, [pronto, comInserts])
 
@@ -289,10 +306,13 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
   }, [ranges, edDur, fator, pintaAgulha, faixa])
 
   const Dv = edDur || 1
+  // Inserção de Mídias e Motion: os cortes já foram validados
+  const validado = comInserts || comMotion
   const temVideo = fontes.some((f) => f.thumb || f.ok)
   const controles = (
     <>
       <div className="transport" role="group" aria-label="Controles da prévia">
+        {comInserts && <ControleCamadas />}
         {legendas && (
           <button
             type="button"
@@ -364,7 +384,7 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
         <div
           className="tline"
           ref={tlineRef}
-          style={{ width: fator * 100 + '%' }}
+          style={{ width: fator * 100 + '%', '--tlenc': tlEnc + 'px' } as React.CSSProperties}
           role="slider"
           tabIndex={0}
           aria-label="Linha do tempo da prévia editada"
@@ -394,11 +414,16 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
               </span>
             ))}
           </div>
-          <div className="tl">
-            {segs.map((s, k) => (
+          <div className={'tl' + (validado ? ' validado' : '')}>
+            {/* depois da validação: uma faixa contínua, com uma linha fina onde houve corte */}
+            {validado &&
+              marcas.map((m, k) => (
+                <span key={'c' + k} className="tcorte" style={{ left: (m.x / Dv) * 100 + '%' }} title={'Corte: ' + fmtAgulha(m.dur) + (m.txt ? ' · "' + m.txt + '"' : ' · pausa')} />
+              ))}
+            {!validado && segs.map((s, k) => (
               <div key={k} className={'tseg ' + (s.ins ? 'ins' : 'ap')} style={{ left: (s.a / Dv) * 100 + '%', width: (Math.max(0, s.b - s.a) / Dv) * 100 + '%', zIndex: s.ins ? 1 : undefined }} />
             ))}
-            {marcas.map((m, k) => (
+            {!validado && marcas.map((m, k) => (
               <span
                 key={'m' + k}
                 className={'tmk' + (m.dur >= 3 ? ' grande' : '')}
@@ -466,6 +491,9 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
         </button>
       </div>
       {faixa ? createPortal(controles, faixa) : controles}
+      {comInserts && <JanelaEnqInsert />}
+      {comInserts && <MenuTransicao />}
+      {comInserts && <MenuMidia />}
       {!pronto && (
         <div className="prevcap" style={{ display: 'block' }}>
           {copiando
@@ -481,38 +509,116 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
  * Faixa dos inserts na linha do tempo (só nos Inserts): arrastar o bloco move o insert; o selecionado ganha alças nas
  * pontas (esquerda = começo, direita = fim). Um insert não passa por cima do vizinho. Grava v.ini/v.fim (tempo T).
  */
+/** "+ Camada" (acima de Legendas): abre mais uma camada de mídias na linha do tempo e no roteiro (até 3). */
+function ControleCamadas() {
+  const n = useNumCamadas()
+  const items = useEditor((s) => s.items)
+  return (
+    <div className="camctl" role="group" aria-label="Camadas de mídia">
+      <button type="button" className="camadd" disabled={n >= CAMADAS_MAX} onClick={adicionarCamada} title={n >= CAMADAS_MAX ? 'Limite de camadas atingido' : 'Mais uma camada de mídias, por cima das outras'}>
+        <span aria-hidden="true">+</span> Camada
+      </button>
+      <span className="camn" title="Camadas abertas">
+        {n}
+      </span>
+      {n > 1 && (
+        <button
+          type="button"
+          className="camrem"
+          aria-label={'Tirar a camada ' + n}
+          title={'Tirar a camada ' + n + ' (a de cima)'}
+          onClick={() => {
+            if (camadaMaisAlta(items) >= n - 1 && !confirm('Tirar a camada ' + n + '? As mídias dela saem do vídeo (continuam em Minhas mídias).')) return
+            removerCamada(n - 1)
+          }}
+        >
+          −
+        </button>
+      )}
+    </div>
+  )
+}
+
 function FaixaInserts({ items, fontes, fps, ranges, edDur }: { items: ItemRoteiro[]; fontes: Fonte[]; fps: number; ranges: Intervalo[]; edDur: number }) {
-  const faixas = useMemo(() => insFaixas(items, fontes, ranges, edDur, fps), [items, fontes, ranges, edDur, fps])
-  const [sel, setSel] = useState<number | null>(null)
-  const [arr, setArr] = useState<{ i: number; s: number; e: number } | null>(null)
+  // camadas: a faixa se divide na altura, com a camada de cima (na frente) no alto, como no Premiere
+  const n = useNumCamadas()
+  // cada camada tem no mínimo a altura de quando são 3; com mais, a faixa rola
+  const altFx = n > CAMADAS_VISIVEIS ? 'calc(100% / ' + CAMADAS_VISIVEIS + ')' : 100 / n + '%'
+  const faixasC = useMemo(
+    () => Array.from({ length: n }, (_, c) => insFaixas(items, fontes, ranges, edDur, fps, c)),
+    [items, fontes, ranges, edDur, fps, n],
+  )
+  const [sel, setSel] = useState<{ uid: number; camada: number } | null>(null)
+  const [arr, setArr] = useState<{ i: number; camada: number; s: number; e: number } | null>(null)
+  // mídia do pool passando por cima da faixa: onde ela entraria
+  const [fant, setFant] = useState<{ a: number; b: number; camada: number } | null>(null)
   const lnRef = useRef<HTMLDivElement>(null)
+  // rolagem das camadas: anda junto com as barras do roteiro (scrollTop 0 = as camadas de cima à vista)
+  const rola = n > CAMADAS_VISIVEIS
+  useLayoutEffect(() => {
+    const ln = lnRef.current
+    if (!ln || !rola) return
+    const poe = () => {
+      const max = ln.scrollHeight - ln.clientHeight
+      const ini = Math.max(0, Math.min(n - CAMADAS_VISIVEIS, useCamadas.getState().ini))
+      const alvo = max - (ini / (n - CAMADAS_VISIVEIS)) * max
+      if (Math.abs(ln.scrollTop - alvo) > 1) {
+        ln.scrollTop = alvo
+        ln.dataset.prog = String(ln.scrollTop) // o scroll que isso dispara não volta para o estado
+      }
+    }
+    poe()
+    return useCamadas.subscribe(poe)
+  }, [rola, n])
   const ir = (x: number) => previaAtual.p?.irPara(ed2src(ranges, Math.max(0, Math.min(edDur - 0.01, x))), true)
-  const comecar = (e: React.PointerEvent, f: FaixaInsert, lado: 'm' | 'e' | 'd') => {
+  const xDe = (clientX: number) => {
+    const r = lnRef.current!.getBoundingClientRect()
+    return Math.max(0, Math.min(edDur, ((clientX - r.left) / r.width) * edDur))
+  }
+  /** A camada sob o ponteiro (a de cima fica no alto da faixa). */
+  const camadaDe = (clientY: number) => {
+    const ln = lnRef.current!
+    const r = ln.getBoundingClientRect()
+    const alt = (ln.querySelector('.insfx') as HTMLElement | null)?.offsetHeight || r.height / n
+    const k = Math.floor((clientY - r.top + ln.scrollTop) / Math.max(1, alt))
+    return Math.max(0, Math.min(n - 1, n - 1 - k))
+  }
+  const ultIr = useRef(0)
+  const doPool = (e: React.DragEvent) => [...e.dataTransfer.types].includes(ARRASTE_POOL)
+  const comecar = (e: React.PointerEvent, f: FaixaInsert, lado: 'm' | 'e' | 'd', camada: number) => {
     e.stopPropagation()
     e.preventDefault()
     const r = lnRef.current!.getBoundingClientRect()
     const edT = (x: number) => Math.max(0, Math.min(edDur, ((x - r.left) / r.width) * edDur))
     const t0 = edT(e.clientX)
     const x0 = e.clientX
-    const [lo, hi] = limitesInsert(faixas, f.i, f.a, f.b, edDur)
+    const [lo, hi] = limitesInsert(faixasC[camada], f.i, f.a, f.b, edDur)
     const uid = items[f.i].uid!
     let mexeu = false
     let s = f.a
     let en = f.b
+    // o trecho é gravado enquanto arrasta (no máximo uma vez por quadro): a prévia mostra o insert no lugar novo
+    let quadro = 0
+    const grava = () => {
+      quadro = 0
+      definirTrecho(uid, ed2src(ranges, s), ed2src(ranges, en), camada)
+      ir(lado === 'd' ? en - 0.05 : s + 0.02)
+    }
     const mv = (ev: PointerEvent) => {
       if (!mexeu && Math.abs(ev.clientX - x0) < 3) return
       mexeu = true
       ;({ s, e: en } = arrastarInsert(lado, f.a, f.b, t0, edT(ev.clientX), lo, hi))
-      ir(lado === 'd' ? en - 0.05 : s + 0.02)
-      setArr({ i: f.i, s, e: en })
+      setArr({ i: f.i, camada, s, e: en })
+      if (!quadro) quadro = requestAnimationFrame(grava)
     }
     const up = () => {
       removeEventListener('pointermove', mv)
       removeEventListener('pointerup', up)
       removeEventListener('pointercancel', up)
+      if (quadro) cancelAnimationFrame(quadro)
       setArr(null)
-      setSel(uid)
-      if (mexeu) definirTrecho(uid, ed2src(ranges, s), ed2src(ranges, en))
+      setSel({ uid, camada })
+      if (mexeu) definirTrecho(uid, ed2src(ranges, s), ed2src(ranges, en), camada)
       else ir(f.a + 0.02)
     }
     addEventListener('pointermove', mv)
@@ -520,32 +626,127 @@ function FaixaInserts({ items, fontes, fps, ranges, edDur }: { items: ItemRoteir
     addEventListener('pointercancel', up)
   }
   return (
-    <div className="inslane" ref={lnRef} aria-label="Inserts na linha do tempo">
-      {faixas.map((f) => {
-        const it = items[f.i] as Fala
-        const v = it.v as Insert
-        const on = it.uid === sel
-        const a = arr && arr.i === f.i ? arr.s : f.a
-        const b = arr && arr.i === f.i ? arr.e : f.b
-        const rot = insRotulo(v)
+    <div
+      className={'inslane' + (fant ? ' alvo' : '') + (n > 1 ? ' camadas c' + n : '') + (n > CAMADAS_VISIVEIS ? ' rola' : '')}
+      ref={lnRef}
+      onScroll={(e) => {
+        if (!rola) return
+        const el = e.currentTarget
+        if (el.dataset.prog != null && Math.abs(+el.dataset.prog - el.scrollTop) <= 1) return
+        delete el.dataset.prog
+        const max = el.scrollHeight - el.clientHeight
+        if (max > 0) rolarCamadas(((max - el.scrollTop) / max) * (n - CAMADAS_VISIVEIS), n)
+      }}
+      onPointerDown={(e) => {
+        // clique na barra de rolagem das camadas: não move a agulha
+        const el = e.currentTarget
+        if (e.clientX > el.getBoundingClientRect().left + el.clientWidth) e.stopPropagation()
+      }}
+      aria-label="Inserts na linha do tempo"
+      onDragOver={(e) => {
+        if (!doPool(e)) return
+        const m = usePool.getState().arrastando
+        e.preventDefault()
+        e.dataTransfer.dropEffect = 'copy'
+        const camada = camadaDe(e.clientY)
+        const p = m ? previaSoltura(xDe(e.clientX), m, camada) : null
+        setFant(p ? { a: p.a, b: p.b, camada } : null)
+        // a prévia acompanha o ponto onde a mídia vai entrar
+        const agora = performance.now()
+        if (p && agora - ultIr.current > 80) {
+          ultIr.current = agora
+          ir(p.a + 0.02)
+        }
+      }}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node)) setFant(null)
+      }}
+      onDrop={(e) => {
+        if (!doPool(e)) return
+        e.preventDefault()
+        const id = e.dataTransfer.getData(ARRASTE_POOL)
+        setFant(null)
+        usePool.setState({ arrastando: null })
+        if (id) soltarNoTempo(xDe(e.clientX), id, camadaDe(e.clientY))
+      }}
+    >
+      {Array.from({ length: n }, (_, k) => {
+        const camada = n - 1 - k
         return (
-          <div
-            key={it.uid}
-            className={'ib ' + v.kind + (on ? ' on alcas' : '') + (arr && arr.i === f.i ? ' arrastando' : '')}
-            style={{ left: (a / edDur) * 100 + '%', width: ((b - a) / edDur) * 100 + '%' }}
-            title={rot + ' · ' + fmtT(a) + ' → ' + fmtT(b) + (on ? ' · arraste para mover; puxe as alças para mudar começo e fim' : ' · arraste para mover; clique para ver as alças')}
-            onPointerDown={(e) => comecar(e, f, 'm')}
-          >
-            <span>{rot}</span>
-            {on &&
-              (['e', 'd'] as const).map((lado) => (
-                <i
-                  key={lado}
-                  className={'mh ' + lado}
-                  title={lado === 'd' ? 'Arraste para mudar o fim' : 'Arraste para mudar o começo'}
-                  onPointerDown={(e) => comecar(e, f, lado)}
-                />
-              ))}
+          <div key={camada} className="insfx" data-camada={camada} style={{ top: 'calc(' + k + ' * ' + altFx + ')', height: altFx }}>
+            {n > 1 && <span className="insrot">{'Camada ' + (camada + 1)}</span>}
+            {fant && fant.camada === camada && (
+              <div className="ifant" style={{ left: (fant.a / edDur) * 100 + '%', width: ((fant.b - fant.a) / edDur) * 100 + '%' }}>
+                <span>solte aqui · {fmtT(fant.a)}</span>
+              </div>
+            )}
+            {faixasC[camada].map((f) => {
+              const it = items[f.i] as Fala
+              const v = insDe(it, camada) as Insert
+              const on = !!sel && it.uid === sel.uid && sel.camada === camada
+              const meu = !!arr && arr.i === f.i && arr.camada === camada
+              const a = meu ? arr!.s : f.a
+              const b = meu ? arr!.e : f.b
+              const rot = insRotulo(v)
+              return (
+                <div
+                  key={it.uid}
+                  className={'ib ' + v.kind + (v.kind === 'up' && v.thumb ? ' comth' : '') + (on ? ' on alcas' : '') + (meu ? ' arrastando' : '')}
+                  style={{ left: (a / edDur) * 100 + '%', width: ((b - a) / edDur) * 100 + '%', ...(v.kind === 'up' && v.thumb ? { ['--th' as string]: 'url("' + v.thumb + '")' } : {}) }}
+                  title={rot + ' · ' + fmtT(a) + ' → ' + fmtT(b) + (on ? ' · arraste para mover; puxe as alças para mudar começo e fim' : ' · arraste para mover; clique para ver as alças')}
+                  onPointerDown={(e) => (e.button === 2 ? e.stopPropagation() : comecar(e, f, 'm', camada))}
+                  onContextMenu={(e) => {
+                    setSel({ uid: it.uid!, camada })
+                    abrirMenuMidia(e, it.uid!, camada)
+                  }}
+                >
+                  {(['e', 'd'] as const).map((l) =>
+                    v.tr?.[l] ? <i key={'fx' + l} className={'trfx ' + l} style={{ width: fracTransicao(b - a, v.tr[l]!) * 100 + '%' }} /> : null,
+                  )}
+                  <BotoesTransicao uid={it.uid!} camada={camada} v={v} lado="e" />
+                  <BotoesTransicao uid={it.uid!} camada={camada} v={v} lado="d" />
+                  <div className="ibmeio">
+                    {v.kind === 'up' && (
+                      <button
+                        type="button"
+                        className="ibenq"
+                        aria-label={'Ajustar o enquadramento de ' + rot}
+                        title="Ajustar o enquadramento"
+                        onPointerDown={(e) => e.stopPropagation()}
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          abrirEnqInsert(it.uid!, camada)
+                        }}
+                      >
+                        <IconeEnq />
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="ibdel"
+                      aria-label={'Remover ' + rot}
+                      title="Remover o insert"
+                      onPointerDown={(e) => e.stopPropagation()}
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        removerInsert(it.uid!, camada)
+                      }}
+                    >
+                      ×
+                    </button>
+                  </div>
+                  {on &&
+                    (['e', 'd'] as const).map((lado) => (
+                      <i
+                        key={lado}
+                        className={'mh ' + lado}
+                        title={lado === 'd' ? 'Arraste para mudar o fim' : 'Arraste para mudar o começo'}
+                        onPointerDown={(e) => comecar(e, f, lado, camada)}
+                      />
+                    ))}
+                </div>
+              )
+            })}
           </div>
         )
       })}

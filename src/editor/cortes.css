@@ -72,13 +72,13 @@
 .edv .tline .tl .tmk{background:var(--cortado-marca)!important}
 .edv .tline .tl .tmk{position:absolute;top:-4px;bottom:-4px;width:4px;margin-left:-2px;background:var(--cut);border-radius:2px;z-index:1;cursor:help;box-shadow:0 0 0 1.5px var(--panel)}
 .edv .tline .tl .tmk.grande{width:6px;margin-left:-3px}
-.edv .tline .tl+.tneedle,.edv .tneedle{position:absolute;top:44px;bottom:-8px;width:2px;margin-left:-1px;background:var(--ink);left:0;pointer-events:none;z-index:3;border-radius:2px}
+.edv .tline .tl+.tneedle,.edv .tneedle{position:absolute;top:44px;bottom:-8px;width:1px;margin-left:-.5px;background:var(--ink);left:0;pointer-events:none;z-index:3;border-radius:1px}
 .edv .thead{position:absolute;top:-2px;left:50%;width:16px;height:16px;margin-left:-8px;margin-top:-8px;background:var(--ink);border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 1px 4px rgba(0,0,0,.4)}
 .edv .ttip{position:absolute;top:-38px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--panel);font-size:13px;font-weight:600;padding:4px 10px;border-radius:7px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .edv .truler b{font-size:11px}
 .edv .tneedle.borda-esq .ttip{transform:translateX(-6px)}
 .edv .tneedle.borda-dir .ttip{transform:translateX(calc(-100% + 6px))}
-.edv .tline.arrastando .tneedle,.edv .tline:hover .tneedle{width:3px;margin-left:-1.5px}
+.edv .tline.arrastando .tneedle,.edv .tline:hover .tneedle{width:1.5px;margin-left:-.75px}
 .edv .tneedle.borda-esq .ttip{transform:translateX(-9px)}
 .edv .tneedle.borda-dir .ttip{transform:translateX(calc(-100% + 9px))}
 .edv .resp{display:flex;align-items:center;gap:14px;margin-top:6px;font-size:11px;color:var(--muted);opacity:.7;flex-wrap:wrap}
@@ -535,3 +535,364 @@
 .edv .medit input:not([type=checkbox]),.edv .medit select,.edv .medit textarea{min-width:0;width:100%;box-sizing:border-box}
 .edv .medit .msom{padding-left:4px}
 .edv .mogiz .gtag.dir{left:auto;right:-1px}
+/* ---- Inserção de Mídias: botão de visualização, pool de mídias, caixas das falas e linha do tempo alta ---- */
+.edv .visaoseg{display:inline-flex;background:var(--panel);border:1px solid var(--line-strong);border-radius:10px;padding:3px;gap:2px}
+.edv .visaoseg button{border:0;background:none;color:var(--muted);font-size:12.5px;padding:5px 12px;border-radius:7px;cursor:pointer;font-family:var(--ui)}
+.edv .visaoseg button.on{background:var(--accent);color:#fff}
+.edv .pool{display:flex;flex-direction:column;gap:10px;min-width:0;min-height:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;overflow:hidden}
+.edv .pool.soltando{border-color:var(--accent);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--accent) 35%,transparent)}
+.edv .poolhead{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between}
+.edv .pool .chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-width:0}
+.edv .pool .chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line-strong);background:none;border-radius:999px;padding:4px 12px;font-size:12px;color:var(--muted);cursor:pointer;white-space:nowrap;font-family:var(--ui);user-select:none}
+.edv .pool .chip:hover{color:var(--ink)}
+.edv .pool .chip.on{background:var(--accent-bg);border-color:var(--accent);color:var(--ink)}
+.edv .pool .chip.alvo{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 22%,transparent);color:var(--ink)}
+.edv .pool .chip.nova{border-style:dashed;color:var(--accent)}
+.edv .pool .chip.campo{cursor:text;color:var(--ink);width:150px;outline:none;border-color:var(--accent)}
+.edv .pool .chipx{border:0;background:none;color:var(--muted);padding:0 0 0 2px;font-size:14px;line-height:1;cursor:pointer}
+.edv .pool .chipx:hover{color:var(--cut)}
+.edv .poolacoes{display:flex;gap:8px;align-items:center}
+.edv .poolbusca{width:170px;background:var(--sunk);border:1px solid var(--line-strong);border-radius:8px;padding:6px 10px;color:var(--ink);font-size:12px;font-family:var(--ui)}
+.edv .poolenviar{border:1px solid var(--line-strong);background:var(--sunk);color:var(--ink);border-radius:8px;padding:6px 12px;font-size:12px;white-space:nowrap;cursor:pointer}
+.edv .poolenviar:hover{border-color:var(--accent)}
+.edv .poolerro{font-size:12px;color:var(--cut);background:var(--cut-bg);border-radius:8px;padding:6px 10px}
+.edv .poolgrade{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px;align-content:start;padding:2px}
+.edv .pmid{border-radius:10px;overflow:hidden;background:var(--sunk);border:1px solid var(--line);cursor:grab;position:relative}
+.edv .pmid:active{cursor:grabbing}
+.edv .pmid.usada{outline:2px solid var(--accent);outline-offset:-1px}
+.edv .pmid .th{aspect-ratio:16/10;position:relative;background:#16142c;display:grid;place-items:center;color:var(--faint);font-size:11px}
+.edv .pmid .th img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.edv .pmid .th u,.edv .pmid .th em{position:absolute;text-decoration:none;font-style:normal;font-size:10px;background:rgba(0,0,0,.7);color:#fff;padding:1px 6px;border-radius:4px}
+.edv .pmid .th u{left:6px;top:6px}
+.edv .pmid .th em{right:6px;bottom:6px}
+.edv .pmid .pmrem{position:absolute;right:5px;top:5px;width:22px;height:22px;border-radius:6px;border:0;background:rgba(0,0,0,.7);color:#fff;font-size:15px;line-height:1;display:none;cursor:pointer}
+.edv .pmid:hover .pmrem{display:block}
+.edv .pmid .nm{padding:5px 8px;font-size:11px;text-transform:none;letter-spacing:0;font-weight:400;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.edv .pmid.carregando{cursor:default;opacity:.7}
+.edv .poolvazio{grid-column:1/-1;border:1.5px dashed var(--line-strong);border-radius:10px;background:none;padding:22px 16px;color:var(--muted);font-size:12.5px;display:flex;flex-direction:column;gap:6px;align-items:center;text-align:center;cursor:pointer;font-family:var(--ui)}
+.edv .poolvazio b{color:var(--accent);font-size:14px}
+.edv .pooldica{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 14px;border:1.5px dashed var(--accent);background:color-mix(in srgb,var(--accent) 8%,transparent);border-radius:12px;padding:12px 18px 8px;color:var(--ink);flex:none}
+.edv .pooldica .txt{font-size:16px;font-weight:600;text-align:center}
+.edv .pooldica svg{width:26px;height:26px;color:var(--accent)}
+.edv .pooldica .dir{display:flex;grid-row:span 2;animation:pooldir 1.4s ease-in-out infinite}
+.edv .pooldica .baixo{display:flex;justify-content:center;gap:36px;animation:poolbaixo 1.4s ease-in-out infinite}
+@keyframes pooldir{0%,100%{transform:translateX(-3px)}50%{transform:translateX(5px)}}
+@keyframes poolbaixo{0%,100%{transform:translateY(-2px)}50%{transform:translateY(4px)}}
+@media (prefers-reduced-motion:reduce){.edv .pooldica .dir,.edv .pooldica .baixo{animation:none}}
+/* caixa da fala (visão Pool) */
+.edv.compool{--vcol:172px}
+.edv .cxfala{position:relative;width:144px;height:84px;flex:none;border-radius:9px;border:1.5px dashed var(--line-strong);background:var(--sunk);display:grid;place-items:center;overflow:hidden;cursor:pointer}
+.edv .cxfala .mais{color:var(--accent);font-size:28px;line-height:1}
+.edv .cxfala:hover,.edv .cxfala.quente{border-color:var(--accent)}
+.edv .cxfala.quente{background:color-mix(in srgb,var(--accent) 18%,transparent)}
+.edv .cxfala.cheia{border:2px solid var(--accent)}
+.edv .cxfala img,.edv .cxfala video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.edv .cxfala .cxrot{font-size:11px;color:var(--muted);padding:6px;text-align:center}
+.edv .cxfala.off{opacity:.4;cursor:default}
+/* faixa dos inserts: mídia do pool passando por cima e miniatura nos blocos enviados */
+.edv .inslane.alvo{background:color-mix(in srgb,var(--accent) 14%,var(--line));box-shadow:inset 0 0 0 1.5px var(--accent)}
+.edv .inslane .ifant{position:absolute;top:4px;bottom:4px;border:2px dashed #fff;border-radius:6px;background:rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center;font-size:11px;color:#fff;white-space:nowrap;overflow:hidden;pointer-events:none;z-index:3}
+.edv .inslane .ib.comth{background:linear-gradient(transparent 45%,rgba(0,0,0,.65)),var(--th) center/cover,color-mix(in srgb,var(--ok) 72%,#ffffff);color:#fff;align-items:flex-end;padding-bottom:4px;text-shadow:0 1px 2px rgba(0,0,0,.7)}
+@media (min-width:1101px){
+  /* vídeo vertical: prévia | pool | roteiro, a linha do tempo embaixo na largura toda */
+  .edv.edv.compool.vertical .main{grid-template-columns:auto minmax(0,1fr) minmax(0,1.15fr);grid-template-rows:minmax(0,1fr) auto}
+  .edv.compool.vertical .pool{grid-column:2;grid-row:1}
+  .edv.compool.vertical .right{grid-column:3;grid-row:1}
+  /* vídeo horizontal: prévia em cima do pool à esquerda, roteiro à direita, a linha do tempo embaixo */
+  .edv.edv.compool:not(.vertical) .main{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);grid-template-rows:auto minmax(200px,1fr) auto;gap:14px 20px}
+  .edv.compool:not(.vertical) .left{grid-column:1;grid-row:1;overflow:visible}
+  .edv.compool:not(.vertical) .left>.card:first-child{display:block}
+  .edv.edv.compool:not(.vertical) .left .prev,.edv.edv.compool.expandido:not(.vertical) .left .prev{width:min(100%,calc(clamp(150px,calc(100vh - 800px),38vh)*16/9));margin:0 auto}
+  .edv.compool:not(.vertical) .pool{grid-column:1;grid-row:2}
+  .edv.compool:not(.vertical) .right{grid-column:2;grid-row:1/3;min-height:0}
+  .edv.compool:not(.vertical) .vstrip{grid-row:3}
+  /* linha do tempo mais alta: a faixa dos inserts é onde a mídia é solta */
+  .edv.compool .vstrip .tline .tl{margin-top:128px;height:30px}
+  .edv.compool .inslane{top:-122px;height:112px;border-radius:8px}
+  .edv.compool .inslane .ib{top:6px;bottom:6px;border-radius:7px}
+}
+@media (min-width:1101px){
+  /* com o pool, a prévia vertical ocupa a altura da linha de cima (sem invadir a linha do tempo) */
+  .edv.compool.vertical .left{min-height:0;overflow:hidden}
+  .edv.compool.vertical .left>.card:first-child{height:100%;display:flex;justify-content:center}
+  .edv.edv.compool.vertical .left .prev,.edv.edv.compool.vertical.expandido .left .prev{height:100%;width:auto;aspect-ratio:9/16;max-width:none;margin:0}
+  /* o botão de visualização continua visível com o preview expandido */
+  .edv.expandido.modo-edicao>.mhead{display:block;padding-top:10px;padding-bottom:0}
+  .edv.expandido.modo-edicao>.mhead h1{font-size:18px}
+  .edv.expandido.modo-edicao>.mhead p{display:none}
+}
+/* roteiro na visão Pool: sem as linhas entre as caixas; a caixa do insert estica pelas falas que ele cobre */
+.edv.compool .row{border-bottom:0}
+.edv.compool .row>.ac{border-bottom:1px solid var(--line)}
+.edv.compool .row>.vc{border-left:0;position:relative;min-height:104px;overflow:visible}
+.edv.compool .row>.gut{border-bottom:0}
+.edv.compool .cxfala{position:absolute;left:12px;top:10px;z-index:2}
+.edv .cxfala .cxbts{position:absolute;right:4px;top:4px;display:none;gap:4px;z-index:1}
+.edv .cxfala:hover .cxbts,.edv .cxfala:focus-within .cxbts{display:flex}
+.edv .cxfala .cxbts button{width:24px;height:24px;border-radius:6px;border:0;background:rgba(0,0,0,.72);color:#fff;font-size:15px;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0}
+.edv .cxfala .cxbts button:hover{background:var(--accent)}
+.edv .cxfala .cxbts svg,.edv .inslane .ib .ibenq svg{width:14px;height:14px}
+/* botão de enquadramento no bloco da linha do tempo (aparece ao passar o mouse ou com o bloco selecionado) */
+.edv .inslane .ib .ibenq{position:absolute;right:44px;top:5px;width:24px;height:24px;border-radius:6px;border:0;background:rgba(0,0,0,.72);color:#fff;display:none;place-items:center;padding:0;cursor:pointer;z-index:3}
+.edv .inslane .ib:hover .ibenq,.edv .inslane .ib.on .ibenq,.edv .inslane .ib:hover .ibdel,.edv .inslane .ib.on .ibdel{display:grid}
+.edv .inslane .ib .ibenq:hover{background:var(--accent)}
+.edv.modo-motion .inslane .ib .ibenq{top:3px;width:20px;height:20px}
+.dlgenqins .enq{grid-template-columns:auto 300px}
+/* coluna de mídias do roteiro (visão Pool): segue o tempo, como a linha do tempo na vertical */
+.edv.compool .rot{position:relative}
+.edv .colpool{position:absolute;top:0;width:144px;height:0;z-index:2}
+.edv .colpool .cxfala{position:absolute;left:0;top:0;width:144px}
+.edv .colpool .cxfala.cheia{overflow:visible;cursor:grab;background:#0b0b10;touch-action:none}
+.edv .colpool .cxfala.cheia>img,.edv .colpool .cxfala.cheia>video{object-fit:contain;border-radius:7px;pointer-events:none}
+.edv .colpool .cxfala .cxh{position:absolute;left:50%;width:46px;height:10px;margin-left:-23px;background:#fff;border:2px solid var(--accent);border-radius:4px;cursor:ns-resize;touch-action:none;z-index:3;display:none}
+.edv .colpool .cxfala .cxh::after{content:'';position:absolute;top:2px;bottom:2px;left:35%;right:35%;border-top:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent)}
+.edv .colpool .cxfala .cxh.ini{top:-6px}
+.edv .colpool .cxfala .cxh.fim{bottom:-6px}
+.edv .colpool .cxfala.cheia:hover .cxh,body.esticando .edv .colpool .cxh{display:block}
+body.esticando,body.esticando *{cursor:ns-resize!important;user-select:none}
+body.movendo,body.movendo *{cursor:grabbing!important;user-select:none}
+.edv .inslane .ib .ibdel{position:absolute;right:16px;top:5px;width:24px;height:24px;border-radius:6px;border:0;background:rgba(0,0,0,.72);color:#fff;font-size:15px;line-height:1;display:none;place-items:center;padding:0;cursor:pointer;z-index:3}
+.edv .inslane .ib .ibdel:hover{background:#e5484d}
+.edv.modo-motion .inslane .ib .ibdel{top:3px;width:20px;height:20px}
+.edv.modo-motion .inslane .ib .ibenq{right:40px}
+/* transições dos inserts: botões nas laterais (entrada/saída), enquadramento e excluir no centro, menu flutuante */
+.edv .inslane .ib{container-type:inline-size}
+.edv .inslane .ib .ibmeio{position:absolute;left:50%;top:6px;transform:translateX(-50%);display:none;gap:6px;z-index:3}
+.edv .inslane .ib:hover .ibmeio,.edv .inslane .ib.on .ibmeio{display:flex}
+.edv .inslane .ib .ibmeio>button{position:static;display:grid}
+.edv .trbts{position:absolute;display:none;align-items:center;gap:3px;z-index:3}
+.edv .inslane .ib .trbts{top:6px;flex-direction:column}
+.edv .inslane .ib .trbts.e{left:16px}
+.edv .inslane .ib .trbts.d{right:16px}
+.edv .inslane .ib:hover .trbts,.edv .inslane .ib.on .trbts{display:flex}
+.edv.modo-motion .inslane .ib .trbts{display:none!important}
+@container (max-width:84px) and (max-height:46px){.edv .inslane .ib .trbts{display:none!important}}
+@container (max-width:30px){.edv .inslane .ib .ibmeio{display:none!important}}
+.edv .trbts .trb{width:26px;height:26px;border-radius:6px;border:0;background:rgba(0,0,0,.72);color:#fff;display:grid;place-items:center;padding:0;cursor:pointer}
+.edv .trbts .trb:hover{background:color-mix(in srgb,var(--accent) 70%,#000)}
+.edv .trbts .trb.ativo{background:var(--accent);box-shadow:0 0 0 1.5px #fff}
+.edv .trbts .trb svg{width:16px;height:16px}
+.edv .trbts .trm{width:22px;height:15px;border-radius:4px;border:0;background:rgba(0,0,0,.6);color:#fff;display:grid;place-items:center;padding:0;cursor:pointer}
+.edv .trbts .trm:hover{background:var(--accent)}
+.edv .trbts .trm svg{width:11px;height:11px}
+.edv .trfx{position:absolute;pointer-events:none;z-index:1}
+.edv .inslane .ib .trfx{top:0;bottom:0}
+.edv .inslane .ib .trfx.e{left:0;background:linear-gradient(to right,color-mix(in srgb,var(--accent) 85%,#000),transparent)}
+.edv .inslane .ib .trfx.d{right:0;background:linear-gradient(to left,color-mix(in srgb,var(--accent) 85%,#000),transparent)}
+.edv .colpool .cxfala.cheia{container-type:size}
+.edv .colpool .cxfala .cxbts{left:50%;top:50%;right:auto;transform:translate(-50%,-50%);gap:6px;z-index:3}
+.edv .colpool .cxfala .trbts.v{left:6px;flex-direction:row}
+.edv .colpool .cxfala .trbts.v.e{top:8px}
+.edv .colpool .cxfala .trbts.v.d{bottom:8px}
+.edv .colpool .cxfala.cheia:hover .trbts{display:flex}
+.edv .colpool .cxfala .trfx.v{left:0;right:0;border-radius:7px}
+.edv .colpool .cxfala .trfx.v.e{top:0;background:linear-gradient(to bottom,color-mix(in srgb,var(--accent) 85%,#000),transparent)}
+.edv .colpool .cxfala .trfx.v.d{bottom:0;background:linear-gradient(to top,color-mix(in srgb,var(--accent) 85%,#000),transparent)}
+.trmenu{position:fixed;z-index:1000;width:340px;padding:6px;border-radius:10px;background:var(--panel,#1b1830);border:1px solid var(--line-strong,#3a3550);box-shadow:0 12px 32px rgba(0,0,0,.45);color:var(--ink,#fff);font-size:13px}
+.trmenu .trtit{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted,#9a94b8);padding:6px 8px 4px;font-weight:600}
+.trmenu .trlin{display:flex;align-items:center;gap:8px;padding:3px 4px 3px 2px;border-radius:8px}
+.trmenu .trlin.on{background:color-mix(in srgb,var(--accent,#7c6cff) 16%,transparent)}
+.trmenu .trnome{flex:1;display:flex;align-items:center;gap:9px;min-width:0;border:0;background:transparent;color:inherit;font:inherit;text-align:left;padding:7px 6px;border-radius:7px;cursor:pointer}
+.trmenu .trnome:hover{background:color-mix(in srgb,var(--accent,#7c6cff) 14%,transparent)}
+.trmenu .trlin.on .trnome{color:var(--accent,#7c6cff);font-weight:600}
+.trmenu .trnome svg{width:18px;height:18px;flex:none}
+.trmenu .trnome span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trmenu .trsem{flex:none;width:18px;height:18px;border:1.6px dashed currentColor;border-radius:4px;opacity:.6}
+.trmenu .trdur{display:flex;gap:4px;flex:none}
+.trmenu .trdur button{min-width:44px;height:26px;padding:0 6px;border-radius:6px;border:1px solid var(--line-strong,#3a3550);background:transparent;color:inherit;font:inherit;font-size:12px;font-weight:600;cursor:pointer}
+.trmenu .trdur button:hover{border-color:var(--accent,#7c6cff)}
+.trmenu .trdur button.on{background:var(--accent,#7c6cff);border-color:var(--accent,#7c6cff);color:#fff}
+/* miniatura do bloco apagada enquanto os botões estão à vista (o foco fica nos botões) */
+.edv .inslane .ib.comth{background:#14121f}
+.edv .inslane .ib.comth::before{content:'';position:absolute;inset:0;border-radius:inherit;background:linear-gradient(transparent 45%,rgba(0,0,0,.65)),var(--th) center/cover;transition:opacity .15s;pointer-events:none}
+.edv .inslane .ib.comth:hover::before,.edv .inslane .ib.comth.on::before{opacity:.28}
+.edv .inslane .ib.comth>span{position:relative;z-index:1}
+/* depois da validação: faixa contínua com linhas finas nos cortes */
+.edv .tline .tl.validado{background:color-mix(in srgb,var(--accent) 68%,#ffffff)}
+.edv .tline .tl .tcorte{position:absolute;top:0;bottom:0;width:1px;margin-left:-.5px;background:color-mix(in srgb,var(--panel) 80%,transparent);z-index:1;cursor:help}
+/* régua: faixa própria para arrastar a agulha (a cabeça da agulha fica dentro dela) */
+.edv .vstrip .tline{padding-top:0}
+.edv .vstrip .truler{height:46px;border:0;border-radius:8px;background:linear-gradient(to bottom,color-mix(in srgb,var(--ink) 3%,transparent),color-mix(in srgb,var(--ink) 8%,transparent));box-shadow:inset 0 -1px 0 var(--line-strong);transition:background .15s}
+.edv .vstrip .tline:hover .truler,.edv .vstrip .tline.arrastando .truler{background:linear-gradient(to bottom,color-mix(in srgb,var(--accent) 6%,transparent),color-mix(in srgb,var(--accent) 16%,transparent))}
+.edv .vstrip .truler b{bottom:12px}
+.edv .vstrip .tneedle,.edv .vstrip .tline .tl+.tneedle{top:14px}
+.edv .vstrip .ttip{top:-11px}
+/* miniaturas sempre bem apagadas (bloco da linha do tempo e caixa do roteiro, a mesma opacidade): o foco fica nos botões */
+.edv .inslane .ib.comth::before,.edv .inslane .ib.comth:hover::before,.edv .inslane .ib.comth.on::before{opacity:.2}
+.edv .colpool .cxfala.cheia>img,.edv .colpool .cxfala.cheia>video{opacity:.2}
+/* caixa do roteiro: enquadramento e remover à esquerda, no meio da altura (alinhados com os botões de transição) */
+.edv .colpool .cxfala .cxbts{left:6px;right:auto;top:50%;transform:translateY(-50%)}
+/* miniaturas: imagem em tons de cinza sob um véu roxo translúcido (contraste para os botões), igual na linha do tempo e no roteiro */
+.edv .inslane .ib.comth::before,.edv .inslane .ib.comth:hover::before,.edv .inslane .ib.comth.on::before{opacity:.55;filter:grayscale(1)}
+.edv .colpool .cxfala.cheia>img,.edv .colpool .cxfala.cheia>video{opacity:.55;filter:grayscale(1)}
+.edv .inslane .ib.comth::after,.edv .colpool .cxfala.cheia::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(160deg,color-mix(in srgb,var(--accent) 55%,transparent),color-mix(in srgb,#120f2a 70%,transparent))}
+.edv .colpool .cxfala.cheia::after{border-radius:7px}
+/* caixa do roteiro: remover embaixo do enquadramento */
+.edv .colpool .cxfala .cxbts{flex-direction:column}
+/* agulha bem fina: a linha é um traço de meio pixel (a cabeça e o tempo continuam do mesmo tamanho) */
+.edv .tneedle,.edv .tline .tl+.tneedle,.edv .tline.arrastando .tneedle,.edv .tline:hover .tneedle{width:1px;margin-left:-.5px;background:none}
+.edv .tneedle::before{content:'';position:absolute;top:0;bottom:0;left:0;width:1px;background:var(--ink);transform:scaleX(.55);transform-origin:center}
+.edv .tline.arrastando .tneedle::before,.edv .tline:hover .tneedle::before{transform:scaleX(.8)}
+/* agulha: 1 px com cor cheia (sem engrossar no hover) */
+.edv .tneedle::before,.edv .tline.arrastando .tneedle::before,.edv .tline:hover .tneedle::before{transform:none}
+/* botão "Inserir" na mídia do pool (entra onde a agulha está) */
+.edv .pmid .pmins{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border:0;border-radius:8px;padding:6px 12px;background:var(--accent);color:#fff;font:inherit;font-size:12px;font-weight:700;cursor:pointer;opacity:0;transition:opacity .15s,transform .15s;box-shadow:0 4px 14px rgba(0,0,0,.45);white-space:nowrap}
+.edv .pmid:hover .pmins,.edv .pmid .pmins:focus-visible{opacity:1}
+.edv .pmid .pmins:hover{transform:translate(-50%,-50%) scale(1.05)}
+.edv .pmid:hover .th img{filter:brightness(.65)}
+/* dica do pool: setas em chevron que acendem em sequência (onda) */
+.edv .pooldica{padding:12px 18px 10px}
+.edv .pooldica .txt{font-size:15px;line-height:1.45}
+.edv .pooldica .txt .tag{display:inline-block;padding:1px 8px;border-radius:6px;background:var(--accent);color:#fff;font-size:12.5px;font-weight:700;vertical-align:1px}
+.edv .pooldica .dir,.edv .pooldica .baixo{animation:none}
+.edv .pooldica .dir{gap:0;margin-right:-6px}
+.edv .pooldica .baixo{gap:0;flex-direction:column;align-items:center;justify-self:center;height:34px;margin-top:2px}
+.edv .pooldica .baixo svg{margin-top:-14px}
+.edv .pooldica .baixo svg:first-child{margin-top:0}
+.edv .pooldica .dir svg{margin-left:-12px}
+.edv .pooldica .dir svg:first-child{margin-left:0}
+.edv .pooldica svg{width:24px;height:24px;color:var(--accent);opacity:.25;animation:poolonda 1.5s ease-in-out infinite}
+.edv .pooldica svg:nth-child(2){animation-delay:.2s}
+.edv .pooldica svg:nth-child(3){animation-delay:.4s}
+@keyframes poolonda{0%,100%{opacity:.2}35%{opacity:1}70%{opacity:.2}}
+@media (prefers-reduced-motion:reduce){.edv .pooldica svg{animation:none;opacity:.8}}
+.edv .pooldica .txt{font-size:14px}
+/* camadas de mídia: a faixa da linha do tempo se divide na altura (a camada de cima no alto) */
+.edv .inslane .insfx{position:absolute;left:0;right:0}
+.edv .inslane.camadas .insfx+.insfx{border-top:1px dashed var(--line-strong)}
+.edv .inslane .insrot{position:absolute;left:6px;top:50%;transform:translateY(-50%);font-size:10px;font-weight:600;letter-spacing:.04em;color:var(--muted);opacity:.7;pointer-events:none;white-space:nowrap}
+.edv .inslane.camadas .ib,.edv.compool .inslane.camadas .ib{top:3px;bottom:3px;border-radius:6px}
+.edv .inslane .ib{container-type:size}
+@container (max-height:62px){
+  .edv .inslane .ib .trbts{flex-direction:row;top:4px}
+  .edv .inslane .ib .ibmeio{top:4px}
+  .edv .trbts .trb,.edv .inslane .ib .ibmeio>button{width:22px;height:22px}
+  .edv .inslane .ib.comth{padding-bottom:2px}
+}
+/* camadas no roteiro: a área das caixas vira colunas lado a lado (a camada 1 à esquerda) */
+.edv .colpool .colcam{position:absolute;top:0;height:0}
+.edv .colpool .colcam .cxfala{width:100%}
+/* "+ Camada", acima de Legendas */
+.edv .camctl{display:flex;align-items:center;gap:6px;width:0;min-width:100%;margin:0 0 8px}
+.edv .camctl .camadd{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:7px 10px;border:1px dashed var(--accent);border-radius:9px;background:color-mix(in srgb,var(--accent) 10%,transparent);color:var(--ink);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
+.edv .camctl .camadd span{color:var(--accent);font-size:15px;line-height:1}
+.edv .camctl .camadd:hover:not(:disabled){background:color-mix(in srgb,var(--accent) 22%,transparent)}
+.edv .camctl .camadd:disabled{opacity:.45;cursor:default}
+.edv .camctl .camn{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.edv .camctl .camrem{width:26px;height:26px;border-radius:7px;border:1px solid var(--line-strong);background:var(--sunk);color:var(--ink);font-size:15px;line-height:1;cursor:pointer;padding:0}
+.edv .camctl .camrem:hover{border-color:#e5484d;color:#e5484d}
+/* camadas de cima na prévia: sem fundo preto (o que está embaixo aparece pelas partes transparentes) */
+.edv .insov.sup{background:transparent}
+.edv .transport>.camctl{grid-column:1/-1;margin:0}
+.edv .camctl{gap:5px}
+.edv .camctl .camadd{min-width:0;padding:6px 8px;font-size:12px;white-space:nowrap}
+.edv .camctl .camn{flex:none;font-size:11px}
+.edv .camctl .camrem{flex:none;width:24px;height:24px}
+/* Minhas mídias: a frase numa linha; setas da direita altas (a altura do quadro), as de baixo largas e baixas */
+.edv .pooldica{grid-template-columns:minmax(0,1fr) auto;padding:10px 16px 8px}
+.edv .pooldica .txt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:clamp(11px,.95vw,14px)}
+.edv .pooldica .dir{align-self:stretch;align-items:stretch;gap:2px;margin-right:-4px}
+.edv .pooldica .dir svg{width:13px;height:auto;min-height:40px;margin-left:0}
+.edv .pooldica .baixo{height:auto;gap:1px;margin-top:4px}
+.edv .pooldica .baixo svg{width:44px;height:11px;margin-top:0}
+.edv .pooldica svg{overflow:visible}
+.edv .pooldica svg path{vector-effect:non-scaling-stroke}
+/* muitas camadas: a faixa do vídeo afina (--tlenc) e a das mídias cresce o mesmo tanto */
+@media (min-width:1101px){.edv.compool .vstrip .tline .tl{margin-top:calc(128px + var(--tlenc,0px));height:calc(30px - var(--tlenc,0px))}.edv.compool .inslane{top:calc(-122px - var(--tlenc,0px));height:calc(112px + var(--tlenc,0px))}}
+/* colunas estreitas no roteiro (muitas camadas): sem botões nem alças largas */
+@container (max-width:40px){.edv .colpool .cxfala .cxh{width:12px;margin-left:-6px}.edv .colpool .cxfala .cxh::after{display:none}}
+.edv .inslane.camadas .insfx .insrot{font-size:9px}
+/* botões das mídias: em vez de sumir, encolhem com o bloco (mais camadas, blocos menores) */
+@container (max-height:46px){
+  .edv .inslane .ib .trbts,.edv .inslane .ib .ibmeio{top:50%;gap:2px;flex-direction:row}
+  .edv .inslane .ib .trbts{transform:translateY(-50%)}
+  .edv .inslane .ib .ibmeio{transform:translate(-50%,-50%)}
+  .edv .inslane .ib .trbts.e{left:10px}
+  .edv .inslane .ib .trbts.d{right:10px}
+  .edv .inslane .ib .trbts .trb,.edv .inslane .ib .ibmeio>button{--bt:clamp(8px,calc(100cqh - 4px),22px);width:var(--bt);height:var(--bt);border-radius:3px;font-size:calc(var(--bt) * .7)}
+  .edv .inslane .ib .trbts .trm{width:calc(clamp(8px,calc(100cqh - 4px),22px) * .8);height:clamp(8px,calc(100cqh - 4px),22px);border-radius:3px}
+  .edv .inslane .ib .trbts svg,.edv .inslane .ib .ibmeio svg{width:72%;height:72%}
+}
+/* no roteiro: os 4 botões (transição em cima, enquadrar e remover no meio, transição embaixo) cabem na caixa */
+.edv .colpool .cxfala.cheia{--bt:clamp(8px,min(calc(100cqw - 6px),calc((100cqh - 16px) / 4)),24px)}
+.edv .colpool .cxfala .cxbts button,.edv .colpool .cxfala .trbts .trb{width:var(--bt);height:var(--bt);font-size:calc(var(--bt) * .62)}
+.edv .colpool .cxfala .cxbts svg,.edv .colpool .cxfala .trbts .trb svg{width:62%;height:62%}
+.edv .colpool .cxfala .cxbts{gap:2px}
+.edv .colpool .cxfala .trbts .trm{height:var(--bt);width:calc(var(--bt) * .75)}
+@container (max-width:64px){
+  .edv .colpool .cxfala .cxbts{left:50%;transform:translate(-50%,-50%)}
+  .edv .colpool .cxfala .trbts.v{left:50%;transform:translateX(-50%)}
+  .edv .colpool .cxfala .trbts.v.e{top:3px}
+  .edv .colpool .cxfala .trbts.v.d{bottom:3px}
+  .edv .colpool .cxfala .trbts .trm{display:none}
+  .edv .colpool .cxfala .cxbts button,.edv .colpool .cxfala .trbts .trb{border-radius:3px}
+}
+/* caixinhas vazias do roteiro mais apagadas (a mídia é o que importa) */
+.edv .colpool .cxfala.vazia{opacity:.35}
+.edv .colpool .cxfala.vazia:hover,.edv .colpool .cxfala.vazia.quente{opacity:1}
+/* mais de 3 camadas: cada uma mantém a altura de quando são 3 e a faixa das mídias rola na vertical */
+.edv .inslane.rola{overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent}
+/* mais de 3 camadas no roteiro: 3 colunas à vista, as outras ao lado; barras em cima e embaixo da lista */
+.edv .colpool.rola{clip-path:inset(-100000px -4px -100000px -4px)}
+.edv .colpool .colmov{position:absolute;left:0;top:0;width:100%;height:0;transition:transform .08s linear}
+.edv .barcam{display:none}
+.edv.compool .barcam{display:grid;grid-template-columns:28px var(--vcol) minmax(0,1fr);flex:none;background:var(--sunk)}
+.edv.compool .barcam.cima{border-bottom:1px solid var(--line)}
+.edv.compool .barcam.baixo{border-top:1px solid var(--line)}
+.edv .barcam>div:nth-child(2){border-left:1px solid var(--line);border-right:1px solid var(--line-strong)}
+.edv .barcamrola{overflow-x:auto;overflow-y:hidden;margin:0 12px;height:12px;scrollbar-width:thin;scrollbar-color:var(--accent) transparent}
+.edv .barcamrola>div{height:1px}
+/* dica de Minhas mídias: só a frase na caixa; setas finas por fora (para baixo à esquerda, para a direita à direita) */
+.edv .pooldica{display:flex;align-items:stretch;gap:10px;border:0;background:none;padding:0}
+.edv .pooldica .txt{flex:1;min-width:0;display:block;text-align:center;border:1.5px dashed var(--accent);background:color-mix(in srgb,var(--accent) 8%,transparent);border-radius:12px;padding:14px 16px}
+.edv .pooldica .txt .tag{margin:0 2px}
+.edv .pooldica .baixo{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:0;height:auto;margin:0;flex:none}
+.edv .pooldica .baixo svg{width:22px;height:16px;min-height:0;margin:-3px 0 0}
+.edv .pooldica .baixo svg:first-child{margin-top:0}
+.edv .pooldica .dir{display:flex;align-items:stretch;gap:1px;margin:0;flex:none}
+.edv .pooldica .dir svg{width:11px;height:auto;min-height:36px;margin:0}
+.edv .pooldica{container-type:inline-size}
+.edv .pooldica .txt{font-size:clamp(10px,1.8cqi,14px);padding:13px 12px}
+.edv .pooldica .txt .tag{font-size:.88em}
+/* setas da dica: onda lenta e discreta */
+.edv .pooldica svg{animation:poolondalenta 4s ease-in-out infinite}
+.edv .pooldica svg:nth-child(2){animation-delay:.6s}
+.edv .pooldica svg:nth-child(3){animation-delay:1.2s}
+@keyframes poolondalenta{0%,100%{opacity:.2}40%{opacity:.65}75%{opacity:.2}}
+@media (prefers-reduced-motion:reduce){.edv .pooldica svg{animation:none;opacity:.5}}
+/* Minhas mídias: os cartões mantêm o tamanho e a grade rola para baixo; botão Inserir menor */
+.edv .poolgrade{grid-auto-rows:max-content;scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent}
+.edv .pmid .pmins{padding:3px 8px;border-radius:6px;font-size:10.5px;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+/* blocos estreitos (mais altos): os botões de transição encolhem em vez de sumir */
+@container (max-width:150px) and (min-height:47px){
+  .edv .inslane .ib .trbts.e{left:5px}
+  .edv .inslane .ib .trbts.d{right:5px}
+  .edv .inslane .ib .ibmeio{gap:3px}
+  .edv .inslane .ib .trbts .trb,.edv .inslane .ib .ibmeio>button{--b:clamp(10px,calc((100cqw - 26px) / 4),24px);width:var(--b);height:var(--b);border-radius:5px;font-size:calc(var(--b) * .62)}
+  .edv .inslane .ib .trbts .trm{width:clamp(10px,calc((100cqw - 26px) / 4),24px);height:calc(clamp(10px,calc((100cqw - 26px) / 4),24px) * .6)}
+  .edv .inslane .ib .trbts svg,.edv .inslane .ib .ibmeio svg{width:66%;height:66%}
+}
+@container (max-width:44px) and (min-height:47px){.edv .inslane .ib .trbts{display:none!important}}
+@container (max-width:30px) and (min-height:47px){.edv .inslane .ib .ibmeio{display:none!important}}
+/* menu do botão direito numa mídia */
+.mmenu{position:fixed;z-index:1001;padding:5px;border-radius:10px;background:var(--panel,#1b1830);border:1px solid var(--line-strong,#3a3550);box-shadow:0 12px 32px rgba(0,0,0,.45);color:var(--ink,#fff);font-size:13px}
+.mmenu button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:transparent;color:inherit;font:inherit;text-align:left;padding:8px 10px;border-radius:7px;cursor:pointer}
+.mmenu button:hover,.mmenu button.on{background:color-mix(in srgb,var(--accent,#7c6cff) 16%,transparent)}
+.mmenu .mmic{width:18px;height:18px;display:grid;place-items:center;flex:none;font-size:17px;line-height:1;opacity:.85}
+.mmenu .mmic svg{width:16px;height:16px}
+.mmenu .mmdel:hover{background:color-mix(in srgb,#e5484d 22%,transparent)}
+.mmenu .mmsep{height:1px;margin:4px 6px;background:var(--line,#2a2640)}
+.mmenu .mmsubw{position:relative}
+.mmenu .mmseta{margin-left:auto;opacity:.6;font-size:16px}
+.mmenu.mmsub{position:absolute;left:100%;top:-5px;width:220px;margin-left:4px}
+.mmenu.mmsub.esq{left:auto;right:100%;margin:0 4px 0 0}
+.mmenu.mmsub button{flex-direction:column;align-items:flex-start;gap:1px}
+.mmenu.mmsub small{font-size:11px;color:var(--muted,#9a94b8)}
+.mmenu.mmsub.cima{top:auto;bottom:-5px}
+/* mídia dos inserts sem fundo: PNG transparente e zoom abaixo de 100% deixam ver o que está embaixo (como no MP4 e no XML) */
+.edv .insov{background:transparent}
+/* respiro (área de cortes): botões e números maiores */
+.edv .resp{font-size:12.5px}
+.edv .resp .rg{gap:6px;padding:3px 6px;border-radius:8px}
+.edv .resp button{width:26px;height:26px;border-radius:6px;font-size:15px;font-weight:600}
+.edv .resp b,.edv .resp b.on{min-width:26px;font-size:14px}

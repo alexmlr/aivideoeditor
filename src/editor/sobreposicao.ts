@@ -3,6 +3,8 @@
 // num <img>; YouTube no player oficial (IFrame API, youtube-nocookie), mudo e sem controles.
 import type { HitPixabay, HitYoutube } from '../core/inserts'
 import { hitAtual, ytInicio, type Insert } from './buscaInserts'
+import { enqEstilo } from './enquadramento'
+import { alfaTransicao } from './Transicoes'
 
 interface YTPlayer {
   mute(): void
@@ -53,9 +55,21 @@ export class Sobreposicao {
   private ultSeek = 0
   private vivo = true
 
-  constructor(box: HTMLElement, alternar: () => void) {
+  /** Camada dos inserts que esta sobreposição mostra (0 embaixo; as de cima ficam na frente). */
+  private camada: number
+
+  constructor(box: HTMLElement, alternar: () => void, camada = 0) {
     this.box = box
     this.alternar = alternar
+    this.camada = camada
+  }
+
+  /** Põe a sobreposição na caixa da prévia na ordem das camadas (a de cima depois, na frente). */
+  private por(el: HTMLElement) {
+    el.dataset.camada = String(this.camada)
+    if (this.camada > 0) el.classList.add('sup')
+    const depois = [...this.box.querySelectorAll<HTMLElement>(':scope > .insov, :scope > .ytov')].find((x) => Number(x.dataset.camada || 0) > this.camada)
+    this.box.insertBefore(el, depois || null)
   }
 
   destruir() {
@@ -92,11 +106,12 @@ export class Sobreposicao {
   }
 
   /** t = tempo T da agulha; achou = insert sob a agulha (v e o trecho dele) ou null. */
-  pintar(t: number, tocando: boolean, achou: { v: Insert; rg: [number, number] } | null) {
+  pintar(t: number, tocando: boolean, achou: { v: Insert; rg: [number, number] } | null, paraEd?: (x: number) => number) {
     let ov = this.ov
     if (achou && achou.v.kind === 'yt') {
       if (ov) ov.hidden = true
       this.pintarYt(achou.v, t, achou.rg, tocando)
+      if (this.yo) this.yo.style.opacity = String(alfaTransicao(achou.v, t, achou.rg, paraEd))
       return
     }
     this.esconderYt()
@@ -120,7 +135,7 @@ export class Sobreposicao {
       ov = document.createElement('div')
       ov.className = 'insov'
       ov.onclick = () => this.alternar()
-      this.box.appendChild(ov)
+      this.por(ov)
       this.ov = ov
     }
     if (ov.dataset.src !== src) {
@@ -145,6 +160,16 @@ export class Sobreposicao {
       while (ov.childElementCount > 1) ov.lastElementChild!.remove()
       ov.hidden = false
     } else if (ov.childElementCount < 2) ov.hidden = true
+    // transição de entrada/saída: a mídia aparece e some aos poucos por cima do apresentador
+    ov.style.opacity = achou ? String(alfaTransicao(achou.v, t, achou.rg, paraEd)) : '1'
+    // enquadramento da mídia (zoom e posição no quadro); sem ele, o CSS padrão (preenche o quadro)
+    const v = achou?.v
+    const chave = v && v.enq ? [v.enq.z, v.enq.ox, v.enq.oy, v.w, v.h, this.box.clientWidth, this.box.clientHeight].join(',') : ''
+    if (atual.dataset.enq !== chave) {
+      atual.dataset.enq = chave
+      atual.removeAttribute('style')
+      if (v && v.enq) Object.assign(atual.style, enqEstilo(v.enq, v.w, v.h, this.box.clientWidth || 16, this.box.clientHeight || 9))
+    }
     const iv = atual instanceof HTMLVideoElement ? atual : null
     if (iv && achou) {
       const want = Math.max(0, t - achou.rg[0])
@@ -173,7 +198,7 @@ export class Sobreposicao {
       clique.className = 'ytclick'
       clique.onclick = () => this.alternar()
       o.append(caixa, clique)
-      this.box.appendChild(o)
+      this.por(o)
       this.yo = o
       this.yp = null
       this.ypId = null

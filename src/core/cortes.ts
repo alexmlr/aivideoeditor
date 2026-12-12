@@ -175,6 +175,10 @@ export function aplicarOrdem<F extends Fonte>(fontes: F[], items: ItemRoteiro[],
     const n: Fala = { ...it, start: it.start! + dd, end: it.end + dd }
     if (it.words) n.words = it.words.map((w) => ({ ...w, s: w.s + dd, e: w.e + dd }))
     if (it.v && it.v.ini != null) n.v = { ...it.v, ini: it.v.ini + dd, fim: (it.v.fim as number) + dd }
+    for (const k of ['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7', 'v8', 'v9', 'v10', 'v11', 'v12', 'v13', 'v14'] as const) {
+      const v = it[k]
+      if (v && v.ini != null) n[k] = { ...v, ini: v.ini + dd, fim: (v.fim as number) + dd }
+    }
     return n
   })
   const chave = new Array<number>(movidos.length)
