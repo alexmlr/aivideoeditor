@@ -8,6 +8,7 @@
 // (o editor monta os textos por regras). A chave fica no Vault (public.chave_servidor).
 import Anthropic from 'npm:@anthropic-ai/sdk'
 import { createClient } from 'npm:@supabase/supabase-js@2'
+import { custoAnthropic, custoOpenRouter, type Uso } from '../_shared/custo.ts'
 
 const ORIGENS = ['https://aivideoeditor-two.vercel.app', 'http://localhost:5173']
 const URL_SB = Deno.env.get('SUPABASE_URL')!
@@ -86,6 +87,11 @@ function resposta(req: Request, status: number, corpo: unknown) {
   return new Response(JSON.stringify(corpo), { status, headers: { ...cors(req), 'Content-Type': 'application/json' } })
 }
 
+/** Soma do custo das chamadas à IA de um pedido. */
+interface Gasto {
+  usd: number
+}
+
 class Falha extends Error {
   constructor(public status: number, msg: string, public codigo?: string) {
     super(msg)
@@ -102,8 +108,11 @@ Deno.serve(async (req) => {
   if (erroUsuario || !usuario.user) return resposta(req, 401, { erro: 'Entre na sua conta de novo.' })
 
   const servico = createClient(URL_SB, CHAVE_SERVICO, { auth: { persistSession: false } })
-  const { data: perfil } = await servico.from('profiles').select('ativo').eq('id', usuario.user.id).maybeSingle()
+  const { data: perfil } = await servico.from('profiles').select('ativo, role').eq('id', usuario.user.id).maybeSingle()
   if (!perfil?.ativo) return resposta(req, 403, { erro: 'Sua conta não está liberada.' })
+  // custo real da IA neste pedido (US$); vai na resposta só para administradores, inclusive quando falha
+  const gasto: Gasto = { usd: 0 }
+  const comCusto = <T extends object>(o: T) => (perfil.role === 'admin' && gasto.usd > 0 ? { ...o, custo: gasto.usd } : o)
 
   let corpo: Record<string, unknown>
   try {
@@ -122,20 +131,20 @@ Deno.serve(async (req) => {
     if (!chave) throw new Falha(503, 'A chave da Anthropic ainda não foi configurada. Um administrador precisa colocá-la em Chaves das APIs.', 'sem_chave')
     const r =
       acao === 'pedidos'
-        ? await claudeJSON(String(chave), SYS_PEDIDOS, texto, SCHEMA_PEDIDOS, 6000)
-        : await claudeJSON(String(chave), SYS_AUTO, texto, SCHEMA_AUTO, 8000)
+        ? await claudeJSON(String(chave), SYS_PEDIDOS, texto, SCHEMA_PEDIDOS, 6000, gasto)
+        : await claudeJSON(String(chave), SYS_AUTO, texto, SCHEMA_AUTO, 8000, gasto)
     const motions = Array.isArray((r as { motions?: unknown }).motions) ? (r as { motions: unknown[] }).motions : null
     if (!motions) throw new Falha(502, 'a IA não devolveu os motions')
-    return resposta(req, 200, { motions })
+    return resposta(req, 200, comCusto({ motions }))
   } catch (e) {
-    if (e instanceof Falha) return resposta(req, e.status, { erro: e.message, codigo: e.codigo })
+    if (e instanceof Falha) return resposta(req, e.status, comCusto({ erro: e.message, codigo: e.codigo }))
     console.error('motion', e)
-    return resposta(req, 502, { erro: String((e as Error)?.message || e).slice(0, 300) })
+    return resposta(req, 502, comCusto({ erro: String((e as Error)?.message || e).slice(0, 300) }))
   }
 })
 
 /** Claude (effort low) com saída em JSON pelo esquema; chave do OpenRouter (sk-or-) passa pelo OpenRouter. */
-async function claudeJSON(chave: string, sys: string, user: string, schema: unknown, maxTokens: number): Promise<unknown> {
+async function claudeJSON(chave: string, sys: string, user: string, schema: unknown, maxTokens: number, gasto: Gasto): Promise<unknown> {
   let txt: string
   if (/^sk-or-/.test(chave)) {
     const r = await fetch('https://openrouter.ai/api/v1/chat/completions', {
@@ -144,6 +153,7 @@ async function claudeJSON(chave: string, sys: string, user: string, schema: unkn
       body: JSON.stringify({
         model: 'anthropic/claude-opus-5.5',
         max_tokens: maxTokens,
+        usage: { include: true },
         reasoning_effort: 'low',
         messages: [{ role: 'system', content: sys + '\n\nResponda só com o JSON pedido.' }, { role: 'user', content: user }],
         response_format: { type: 'json_schema', json_schema: { name: 'resposta', strict: true, schema } },
@@ -151,6 +161,7 @@ async function claudeJSON(chave: string, sys: string, user: string, schema: unkn
     })
     if (!r.ok) throw new Falha(502, 'O OpenRouter respondeu ' + r.status + '.')
     const j = await r.json()
+    gasto.usd += custoOpenRouter(j.usage)
     txt = j.choices?.[0]?.message?.content ?? ''
   } else {
     const cliente = new Anthropic({ apiKey: chave })
@@ -163,7 +174,8 @@ async function claudeJSON(chave: string, sys: string, user: string, schema: unkn
         output_config: { effort: 'low', format: { type: 'json_schema', schema } },
         betas: ['server-side-fallback-2026-07-01'],
         fallbacks: 'default',
-      } as never)) as unknown as { stop_reason: string; content: { type: string; text?: string }[] }
+      } as never)) as unknown as { stop_reason: string; model?: string; usage?: Uso; content: { type: string; text?: string }[] }
+      gasto.usd += custoAnthropic(m)
       if (m.stop_reason === 'refusal') throw new Falha(502, 'A IA recusou o pedido.')
       if (m.stop_reason === 'max_tokens') throw new Falha(502, 'A resposta da IA ficou grande demais.')
       txt = m.content.filter((b) => b.type === 'text').map((b) => b.text).join('')

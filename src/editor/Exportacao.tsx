@@ -58,7 +58,7 @@ export function Exportacao() {
     return () => removeEventListener('beforeunload', f)
   }, [prog])
 
-  if (!pronto || !motionOk) return <Navigate to="/" replace />
+  if (!pronto || !motionOk) return <Navigate to="/editor" replace />
 
   const falas = items.filter((i) => i.type === 'row' && !i.cut && i.v && i.v.kind !== 'ap' && rowKeepDur(i, fontes, fps) > 0)
   const nIns = falas.length

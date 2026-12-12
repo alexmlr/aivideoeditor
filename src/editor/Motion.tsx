@@ -3,8 +3,10 @@
 // dos templates (miniaturas animadas, estilos e sons) e, embaixo do roteiro, "Gerar motions com a IA".
 import { useEffect, useRef } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
-import { MO_CATS, MO_IDS, MO_TPL, moFalasIA, moPedInfo } from '../core/motion'
+import { MO_CATS, MO_IDS, MO_TPL, moFalasIA, moPedInfo, moPedidosIA, moTextoPedidos, moTextoRoteiro } from '../core/motion'
 import { useTrechos } from './agora'
+import { CustoEstimado, useEhAdmin } from './CustoEstimado'
+import { estimarMotion, somar } from './estimativaIA'
 import { previaAtual } from './previa'
 import { MO_EST, carregarFontes, moDesenha, moFundo, type EstiloId } from './motionDesenho'
 import { alternarSom, definirCategoria, definirEstilo, gerarComIA, useMotion, verTemplate } from './motionEstado'
@@ -17,7 +19,7 @@ export function Motion() {
   useEffect(() => {
     carregarFontes()
   }, [])
-  if (!pronto || !insertsOk) return <Navigate to="/" replace />
+  if (!pronto || !insertsOk) return <Navigate to="/editor" replace />
   return (
     <TelaEdicao
       etapa="mo"
@@ -166,6 +168,16 @@ function PainelGerar() {
     return it && it.type === 'row' && moPedInfo(it, p.sel, ranges, edDur)
   }).length
   const temFalas = moFalasIA(items).length > 0
+  const admin = useEhAdmin()
+  const motions = useEditor((s) => s.motions)
+  let custo = null
+  if (admin && temFalas && !ocupado) {
+    // o mesmo texto que gerarComIA manda: as falas marcadas ou, sem nada marcado, o roteiro inteiro
+    const pedsIA = moPedidosIA(items, peds, ranges, edDur)
+    custo = pedsIA.length
+      ? somar({ nome: 'Motions das falas marcadas (Claude)', usd: estimarMotion(moTextoPedidos(items, pedsIA).length, 'pedidos', pedsIA.length) })
+      : somar({ nome: 'Motions do roteiro inteiro (Claude)', usd: estimarMotion(moTextoRoteiro(items, motions, ranges, edDur).length, 'auto') })
+  }
   return (
     <div className="modir">
       {barra && (
@@ -189,6 +201,7 @@ function PainelGerar() {
       >
         {ocupado ? 'Gerando…' : '✦ Gerar motions com a IA' + (n ? ' (' + n + ' marcado' + (n > 1 ? 's' : '') + ')' : '')}
       </button>
+      <CustoEstimado est={custo} />
       <div className="sub" id="moGerMsg">
         {msg}
       </div>

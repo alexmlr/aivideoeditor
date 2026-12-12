@@ -8,6 +8,7 @@
 // Sem a chave do serviço: 503 com codigo 'sem_chave'. As chaves ficam no Vault (public.chave_servidor).
 import Anthropic from 'npm:@anthropic-ai/sdk'
 import { createClient } from 'npm:@supabase/supabase-js@2'
+import { custoAnthropic, custoOpenRouter, type Uso } from '../_shared/custo.ts'
 
 const ORIGENS = ['https://aivideoeditor-two.vercel.app', 'http://localhost:5173']
 const URL_SB = Deno.env.get('SUPABASE_URL')!
@@ -42,6 +43,11 @@ function resposta(req: Request, status: number, corpo: unknown) {
 }
 const texto = (x: unknown, max: number) => String(x ?? '').slice(0, max)
 
+/** Soma do custo das chamadas à IA de um pedido. */
+interface Gasto {
+  usd: number
+}
+
 class Falha extends Error {
   constructor(public status: number, msg: string, public codigo?: string) {
     super(msg)
@@ -58,8 +64,11 @@ Deno.serve(async (req) => {
   if (erroUsuario || !usuario.user) return resposta(req, 401, { erro: 'Entre na sua conta de novo.' })
 
   const servico = createClient(URL_SB, CHAVE_SERVICO, { auth: { persistSession: false } })
-  const { data: perfil } = await servico.from('profiles').select('ativo').eq('id', usuario.user.id).maybeSingle()
+  const { data: perfil } = await servico.from('profiles').select('ativo, role').eq('id', usuario.user.id).maybeSingle()
   if (!perfil?.ativo) return resposta(req, 403, { erro: 'Sua conta não está liberada.' })
+  // custo real da IA neste pedido (US$); vai na resposta só para administradores, inclusive quando falha
+  const gasto: Gasto = { usd: 0 }
+  const comCusto = <T extends object>(o: T) => (perfil.role === 'admin' && gasto.usd > 0 ? { ...o, custo: gasto.usd } : o)
 
   let corpo: Record<string, unknown>
   try {
@@ -77,19 +86,19 @@ Deno.serve(async (req) => {
 
   try {
     const acao = corpo.acao
-    if (acao === 'termo') return resposta(req, 200, await termo(await chaveDe('anthropic'), corpo))
+    if (acao === 'termo') return resposta(req, 200, comCusto(await termo(await chaveDe('anthropic'), corpo, gasto)))
     if (acao === 'pixabay') return resposta(req, 200, await pixabay(await chaveDe('pixabay'), texto(corpo.q, 100), !!corpo.pt))
     if (acao === 'youtube') return resposta(req, 200, await youtube(await chaveDe('youtube'), texto(corpo.q, 120)))
     return resposta(req, 400, { erro: 'Ação desconhecida.' })
   } catch (e) {
-    if (e instanceof Falha) return resposta(req, e.status, { erro: e.message, codigo: e.codigo })
+    if (e instanceof Falha) return resposta(req, e.status, comCusto({ erro: e.message, codigo: e.codigo }))
     console.error('inserts', e)
-    return resposta(req, 502, { erro: String((e as Error)?.message || e).slice(0, 300) })
+    return resposta(req, 502, comCusto({ erro: String((e as Error)?.message || e).slice(0, 300) }))
   }
 })
 
 // ---------- termo de busca com a IA ----------
-async function termo(chave: string, c: Record<string, unknown>) {
+async function termo(chave: string, c: Record<string, unknown>, gasto: Gasto) {
   const sel = texto(c.selecao, 500).trim()
   if (!sel) throw new Falha(400, 'Selecione as palavras da fala.')
   const user = 'Vídeo: ' + texto(c.video, 200) + '\nBloco: ' + texto(c.bloco, 200) + '\nFala completa: ' + texto(c.fala, 4000) + '\nPalavras selecionadas pelo editor: ' + sel
@@ -101,6 +110,7 @@ async function termo(chave: string, c: Record<string, unknown>) {
       body: JSON.stringify({
         model: 'anthropic/claude-opus-5.5',
         max_tokens: 2000,
+        usage: { include: true },
         reasoning_effort: 'low',
         messages: [{ role: 'system', content: BUSCA_SYS + '\n\nResponda só com o JSON pedido.' }, { role: 'user', content: user }],
         response_format: { type: 'json_schema', json_schema: { name: 'resposta', strict: true, schema: BUSCA_SCHEMA } },
@@ -108,6 +118,7 @@ async function termo(chave: string, c: Record<string, unknown>) {
     })
     if (!r.ok) throw new Falha(502, 'O OpenRouter respondeu ' + r.status + '.')
     const j = await r.json()
+    gasto.usd += custoOpenRouter(j.usage)
     txt = j.choices?.[0]?.message?.content ?? ''
   } else {
     const cliente = new Anthropic({ apiKey: chave })
@@ -120,7 +131,8 @@ async function termo(chave: string, c: Record<string, unknown>) {
         output_config: { effort: 'low', format: { type: 'json_schema', schema: BUSCA_SCHEMA } },
         betas: ['server-side-fallback-2026-07-01'],
         fallbacks: 'default',
-      } as never) as unknown as { stop_reason: string; content: { type: string; text?: string }[] }
+      } as never) as unknown as { stop_reason: string; model?: string; usage?: Uso; content: { type: string; text?: string }[] }
+      gasto.usd += custoAnthropic(m)
       if (m.stop_reason === 'refusal') throw new Falha(502, 'A IA recusou o pedido.')
       txt = m.content.filter((b) => b.type === 'text').map((b) => b.text).join('')
     } catch (e) {

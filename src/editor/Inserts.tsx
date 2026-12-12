@@ -19,7 +19,7 @@ export function Inserts() {
   const { items, fontes, fps } = useTrechos()
   const nav = useNavigate()
   const visao = usePool((s) => s.visao)
-  if (!pronto || !validacaoOk) return <Navigate to="/" replace />
+  if (!pronto || !validacaoOk) return <Navigate to="/editor" replace />
 
   const ins = items.filter((i) => i.type === 'row' && !i.cut && i.v && i.v.kind !== 'ap' && rowKeepDur(i, fontes, fps) > 0)
   const up = ins.filter((i) => i.type === 'row' && i.v!.kind === 'up').length

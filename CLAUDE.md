@@ -15,6 +15,7 @@ para servidor.
 - `Prototipo/`: o protótipo antigo (HTML/JS puro com servidor PowerShell), que é a **referência de comportamento**.
   - Antes de migrar uma etapa, leia `Prototipo/Plataforma_Decupagem/GUIA_COMPLETO_NOVO_CHAT.md` e `APRENDIZADOS.md`.
   - Não edite o protótipo, a não ser que o usuário peça.
+- `docs/visual.md`: o padrão visual (Aurora, modo claro e escuro). Telas novas e ajustes de estilo seguem esse padrão.
 - `Documentos/`: documentos de apoio. `Contas e acessos.txt` é privado: nunca leia, mostre ou envie esse arquivo.
 
 ## Equipe e branches

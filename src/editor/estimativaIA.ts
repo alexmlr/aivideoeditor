@@ -1,0 +1,89 @@
+// Estimativa do custo de IA de cada ação, antes de clicar (mostrada só para administradores, em reais).
+// É uma conta aproximada no navegador: tokens ≈ caracteres ÷ 3,5 e a saída proporcional à entrada.
+// Preços conferidos em 12/12/2026; quando mudarem, troque aqui (no futuro, uma tabela editável pelo admin).
+
+/** Preços em dólar e câmbio usado na conversão. */
+export const PRECOS = {
+  /** Claude Opus 5.5: US$ por milhão de tokens. */
+  claude: { entrada: 4, saida: 20 },
+  /** ElevenLabs Scribe (transcrição em lote): US$ por hora de áudio. */
+  scribeHora: 0.2,
+  /** US$ 1 em reais: PTAX de venda do Banco Central em 11/12/2026 (R$ 5,7407). */
+  dolar: 5.74,
+}
+
+/** Faixa provável em torno da estimativa (a saída da IA varia de um vídeo para outro). */
+const FAIXA = { min: 0.7, max: 1.5 }
+/** Caracteres por token (português). */
+const CPT = 3.5
+/** Tokens que a API acrescenta com o formato JSON (structured outputs). */
+const EXTRA_FORMATO = 300
+/** Instruções fixas de cada função (caracteres, medidos em supabase/functions). */
+const FIXO = { decupar: 5950, inserts: 1300, motionPedidos: 2700, motionAuto: 3300 }
+/** Texto do pedido da decupagem por minuto de fala (~150 palavras + tempo e falante de cada trecho). */
+const CHARS_POR_MINUTO = 1050
+
+export interface Parte {
+  nome: string
+  usd: number
+}
+export interface Estimativa {
+  usd: number
+  partes: Parte[]
+}
+
+const tok = (chars: number) => Math.max(0, chars) / CPT
+const claude = (entrada: number, saida: number) => (entrada * PRECOS.claude.entrada + saida * PRECOS.claude.saida) / 1e6
+
+export function estimarTranscricao(segundos: number): number {
+  return segundos > 0 ? (segundos / 3600) * PRECOS.scribeHora : 0
+}
+
+/** Decupagem a partir do tamanho do pedido (caracteres do texto enviado à IA). Esforço médio, até 32 mil tokens de saída. */
+export function estimarDecupagem(charsPedido: number): number {
+  if (charsPedido <= 0) return 0
+  const ent = tok(FIXO.decupar + charsPedido) + EXTRA_FORMATO
+  const sai = Math.min(32000, 1500 + 0.35 * tok(charsPedido))
+  return claude(ent, sai)
+}
+
+/** Tamanho provável do pedido da decupagem quando ainda não há transcrição (só a duração). */
+export function charsPedidoPorDuracao(segundos: number, charsRoteiro = 0): number {
+  return (segundos / 60) * CHARS_POR_MINUTO + Math.min(charsRoteiro, 60000) + 300
+}
+
+/** "Buscar vídeo": a IA transforma a seleção num termo em inglês. Esforço baixo, resposta curta. */
+export function estimarTermoInsert(charsFala: number): number {
+  return claude(tok(FIXO.inserts + Math.min(charsFala, 4000) + 400) + EXTRA_FORMATO, 400)
+}
+
+/** "Gerar motions com a IA": com falas marcadas (pedidos) ou lendo o roteiro inteiro (auto). */
+export function estimarMotion(charsTexto: number, acao: 'pedidos' | 'auto', nPedidos = 0): number {
+  if (charsTexto <= 0) return 0
+  const fixo = acao === 'pedidos' ? FIXO.motionPedidos : FIXO.motionAuto
+  const ent = tok(fixo + charsTexto) + EXTRA_FORMATO
+  const sai = acao === 'pedidos' ? Math.min(6000, 600 + 250 * nPedidos) : Math.min(8000, 1200 + 0.4 * tok(charsTexto))
+  return claude(ent, sai)
+}
+
+/** Junta as partes (ignora as que não custam nada). */
+export function somar(...partes: Parte[]): Estimativa {
+  const ps = partes.filter((p) => p.usd > 0)
+  return { usd: ps.reduce((a, p) => a + p.usd, 0), partes: ps }
+}
+
+/** Reais com 2 casas; abaixo de 1 centavo mostra "< R$ 0,01". */
+export function formatarBRL(usd: number): string {
+  const v = usd * PRECOS.dolar
+  if (v > 0 && v < 0.005) return '< R$ 0,01'
+  return 'R$ ' + v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+}
+
+/** Texto do detalhe (tooltip): cada parte, a faixa provável e o câmbio. */
+export function detalhe(e: Estimativa): string {
+  const linhas = e.partes.map((p) => p.nome + ': ' + formatarBRL(p.usd))
+  linhas.push('Faixa provável: ' + formatarBRL(e.usd * FAIXA.min) + ' a ' + formatarBRL(e.usd * FAIXA.max))
+  linhas.push('Câmbio: US$ 1 = ' + formatarBRL(1))
+  linhas.push('Estimativa; o valor real depende da resposta da IA.')
+  return linhas.join('\n')
+}

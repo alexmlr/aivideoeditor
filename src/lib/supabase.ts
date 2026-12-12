@@ -24,5 +24,7 @@ export interface Perfil {
   ativo: boolean
   /** Conta com senha provisória: precisa trocar antes de usar o app. */
   trocar_senha?: boolean
+  /** Caminho do avatar no bucket público "avatar" (<uid>/<arquivo>), ou null. */
+  avatar?: string | null
   created_at: string
 }

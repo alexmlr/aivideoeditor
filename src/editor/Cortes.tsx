@@ -16,7 +16,7 @@ export function Cortes() {
   const set = useEditor((s) => s.set)
   const { items, fontes, edDur } = useTrechos()
   const nav = useNavigate()
-  if (!pronto) return <Navigate to="/" replace />
+  if (!pronto) return <Navigate to="/editor" replace />
 
   const r = resumoCortes(items)
   return (

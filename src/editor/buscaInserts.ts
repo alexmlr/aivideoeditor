@@ -136,6 +136,9 @@ export function verInsert(uid: number, camada = 0): boolean {
 
 const buscaCache = new Map<string, { q: string; alts: string[]; cena: string }>()
 
+/** A IA já montou o termo desta seleção (a próxima busca reaproveita, sem chamar a IA de novo). */
+export const termoEmCache = (it: Fala) => buscaCache.has(selTexto(it) + '|' + textoMantido(it))
+
 /** "🔍 Buscar vídeo": a IA transforma a seleção (com o contexto da fala) num termo visual em inglês; sem IA, busca em português. */
 export async function buscarSelecao(uid: number) {
   const { items, i, it } = itemPorUid(uid)

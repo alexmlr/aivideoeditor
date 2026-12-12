@@ -1,7 +1,8 @@
 // Casca do editor: menu lateral das etapas, barra de progresso em segmentos e barra grande do processamento.
 import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { formatarUSD } from './consumo'
+import { useEhAdmin } from './CustoEstimado'
+import { formatarBRL } from './estimativaIA'
 import { resumoProcesso } from './processar'
 import { useEditor } from './store'
 
@@ -38,10 +39,11 @@ export function EditorShell({ etapa, children, lateral }: { etapa: Etapa; childr
   const nFontes = useEditor((s) => s.fontes.length)
   const copiando = useEditor((s) => s.fontes.some((f) => f.proxying))
   const custoIA = useEditor((s) => s.custoIA)
+  const admin = useEhAdmin()
   const nav = useNavigate()
 
   const passos: { id: Etapa; nome: string; ico: ReactNode; liberado: boolean; feito: boolean; rota: string }[] = [
-    { id: 'up', nome: 'Upload do vídeo', ico: ICO.up, liberado: true, feito: pronto, rota: '/' },
+    { id: 'up', nome: 'Upload do vídeo', ico: ICO.up, liberado: true, feito: pronto, rota: '/editor' },
     { id: 'cut', nome: 'Cortes', ico: ICO.cut, liberado: pronto, feito: pronto && cortesOk, rota: '/cortes' },
     { id: 'val', nome: 'Validação', ico: ICO.val, liberado: pronto && cortesOk, feito: pronto && cortesOk && validacaoOk, rota: '/validacao' },
     { id: 'ed', nome: 'Inserção de Mídias', ico: ICO.doc, liberado: pronto && cortesOk && validacaoOk, feito: pronto && cortesOk && validacaoOk && insertsOk, rota: '/inserts' },
@@ -88,9 +90,16 @@ export function EditorShell({ etapa, children, lateral }: { etapa: Etapa; childr
               )
             })}
           </ol>
-          {custoIA > 0 && (
-            <div className="custoia" title="Custo estimado das chamadas de IA (decupagem, inserts e motion) deste vídeo">
-              IA neste vídeo: <b>{formatarUSD(custoIA)}</b>
+          {admin && custoIA > 0 && (
+            <div
+              className="custoia"
+              title={
+                'Custo real das chamadas de IA deste vídeo: Claude pelos tokens que cada resposta informa e transcrição pela duração do áudio.\n' +
+                'US$ ' + custoIA.toLocaleString('pt-BR', { maximumFractionDigits: 4 }) + ' · câmbio US$ 1 = ' + formatarBRL(1) + '\n' +
+                'Visível só para administradores.'
+              }
+            >
+              IA neste vídeo: <b>{formatarBRL(custoIA)}</b>
             </div>
           )}
           {lateral}

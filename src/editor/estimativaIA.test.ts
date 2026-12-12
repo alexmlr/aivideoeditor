@@ -1,0 +1,45 @@
+import { describe, expect, it } from 'vitest'
+import {
+  PRECOS, charsPedidoPorDuracao, detalhe, estimarDecupagem, estimarMotion, estimarTermoInsert, estimarTranscricao, formatarBRL, somar,
+} from './estimativaIA'
+
+describe('estimativa de custo da IA', () => {
+  it('transcrição: preço por hora de áudio', () => {
+    expect(estimarTranscricao(3600)).toBeCloseTo(PRECOS.scribeHora)
+    expect(estimarTranscricao(0)).toBe(0)
+    expect(estimarTranscricao(-5)).toBe(0)
+  })
+
+  it('decupagem cresce com o vídeo e respeita o limite de saída', () => {
+    const dez = estimarDecupagem(charsPedidoPorDuracao(600))
+    const trinta = estimarDecupagem(charsPedidoPorDuracao(1800))
+    expect(dez).toBeGreaterThan(0.02)
+    expect(dez).toBeLessThan(0.3)
+    expect(trinta).toBeGreaterThan(dez)
+    expect(estimarDecupagem(0)).toBe(0)
+    // saída limitada a 32 mil tokens: o custo de saída não passa de 32000 × US$ 20 / 1 mi
+    const enorme = estimarDecupagem(10_000_000)
+    const soEntrada = ((5950 + 10_000_000) / 3.5 + 300) * PRECOS.claude.entrada / 1e6
+    expect(enorme - soEntrada).toBeLessThanOrEqual((32000 * PRECOS.claude.saida) / 1e6 + 1e-9)
+  })
+
+  it('roteiro aumenta o pedido (até 60 mil caracteres)', () => {
+    expect(charsPedidoPorDuracao(600, 5000)).toBe(charsPedidoPorDuracao(600) + 5000)
+    expect(charsPedidoPorDuracao(600, 90000)).toBe(charsPedidoPorDuracao(600) + 60000)
+  })
+
+  it('busca de insert e motions custam centavos', () => {
+    expect(estimarTermoInsert(300)).toBeLessThan(0.05)
+    expect(estimarMotion(2000, 'pedidos', 2)).toBeGreaterThan(0)
+    expect(estimarMotion(0, 'auto')).toBe(0)
+  })
+
+  it('soma ignora partes sem custo e formata em reais', () => {
+    const e = somar({ nome: 'A', usd: 0.1 }, { nome: 'B', usd: 0 })
+    expect(e.partes).toHaveLength(1)
+    expect(formatarBRL(1)).toBe('R$ ' + PRECOS.dolar.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }))
+    expect(formatarBRL(0.0001)).toBe('< R$ 0,01')
+    expect(detalhe(e)).toContain('A: R$')
+    expect(detalhe(e)).toContain('Faixa provável')
+  })
+})

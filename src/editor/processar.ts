@@ -9,7 +9,9 @@ import { segmentar } from '../core/segmentar'
 import type { Trecho } from '../core/tipos'
 import { assinaturaArquivo, copiaLeve, extrairAudio, sondar } from '../media/ler'
 import { comIds, ETAPAS_PROC, useEditor, type EstadoEtapa, type FonteVideo } from './store'
+import { somarCustoIA } from './consumo'
 import { decupagemExemplo, decupar } from './decupagem'
+import { estimarTranscricao } from './estimativaIA'
 import { MOTORES, SemChave, transcrever, transcricaoExemplo } from './transcricao'
 import type { Decupagem } from '../core/montar'
 
@@ -164,6 +166,8 @@ export async function enviar(opcoes: { exemplo?: boolean; decExemplo?: boolean }
     try {
       const tr = opcoes.exemplo ? transcricaoExemplo(f.dur || 60, falantes) : await transcrever(f.audio!, { idioma, falantes, motor })
       clearInterval(tick)
+      // a ElevenLabs cobra pela duração do áudio enviado
+      if (!opcoes.exemplo) somarCustoIA(estimarTranscricao(f.dur || 0))
       if (tk !== ED().token) return
       ED().atualizarFonte(f.id, { tr })
     } catch (e) {
