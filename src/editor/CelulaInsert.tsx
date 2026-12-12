@@ -2,13 +2,15 @@
 // escolhido (miniatura e legenda), o termo da busca com "Buscar outra", e o menu para enviar do computador ou
 // buscar no banco de vídeos / no YouTube (só Creative Commons).
 import { useEffect, useRef, useState } from 'react'
-import { insRange, selTexto, ytFmt, ytLerTempo, type HitPixabay, type HitYoutube } from '../core/inserts'
+import { insRange, selTexto, textoMantido, ytFmt, ytLerTempo, type HitPixabay, type HitYoutube } from '../core/inserts'
 import type { Fala } from '../core/tipos'
 import {
   buscarSelecao, buscarYoutubeSelecao, carregarPixabay, carregarYoutube, definirYtInicio, enviarArquivo, escolherBanco,
-  hitAtual, limparSelecao, proximoVideo, removerInsert, trocarTermo, verInsert, ytInicio, type Insert,
+  hitAtual, limparSelecao, proximoVideo, removerInsert, termoEmCache, trocarTermo, verInsert, ytInicio, type Insert,
 } from './buscaInserts'
 import { trechosAgora } from './agora'
+import { CustoEstimado, useEhAdmin } from './CustoEstimado'
+import { estimarTermoInsert, somar } from './estimativaIA'
 import { previaAtual } from './previa'
 import { sobreposicaoAtual } from './sobreposicao'
 
@@ -45,6 +47,8 @@ export function CelulaInsert({ it }: { it: Fala }) {
   const [menu, setMenu] = useState(false)
   const arqRef = useRef<HTMLInputElement>(null)
   const stx = selTexto(it)
+  const admin = useEhAdmin()
+  const custo = admin && stx && !termoEmCache(it) ? somar({ nome: 'Termo da busca (Claude)', usd: estimarTermoInsert(textoMantido(it).length) }) : null
 
   // busca pendente: o banco (Pixabay) ou o YouTube são consultados quando a célula mostra um termo ainda sem resultado
   useEffect(() => {
@@ -121,6 +125,7 @@ export function CelulaInsert({ it }: { it: Fala }) {
               Limpar
             </button>
           </div>
+          <CustoEstimado est={custo} />
         </div>
       )}
       {corpo}

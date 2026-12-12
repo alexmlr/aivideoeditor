@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { FunctionsHttpError } from '@supabase/supabase-js'
 import { supabase, type Perfil, type Papel } from '../../lib/supabase'
 import { useAuth } from '../../auth/AuthProvider'
+import { Avatar } from '../../components/Avatar'
 
 interface Credencial {
   email: string
@@ -93,7 +94,7 @@ export function Usuarios() {
   }
 
   return (
-    <>
+    <div className="card pagina">
       <h1>Usuários</h1>
       <p className="sub">Quem pode entrar no app. A conta nova recebe uma senha provisória, trocada no primeiro acesso.</p>
 
@@ -120,9 +121,14 @@ export function Usuarios() {
             return (
               <tr key={p.id}>
                 <td>
-                  {p.nome ? <><b>{p.nome}</b><br /></> : null}
-                  {p.email}{souEu && ' (você)'}
-                  {p.trocar_senha && <span className="tag"> senha provisória</span>}
+                  <div className="pessoa">
+                    <Avatar caminho={p.avatar} nome={p.nome} email={p.email} tam={32} />
+                    <div>
+                      {p.nome ? <><b>{p.nome}</b><br /></> : null}
+                      {p.email}{souEu && ' (você)'}
+                      {p.trocar_senha && <span className="tag"> senha provisória</span>}
+                    </div>
+                  </div>
                 </td>
                 <td>
                   <select value={p.role} disabled={souEu} onChange={(e) => alterar(p.id, { role: e.target.value as Papel })}>
@@ -148,6 +154,6 @@ export function Usuarios() {
           })}
         </tbody>
       </table>
-    </>
+    </div>
   )
 }

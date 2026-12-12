@@ -6,10 +6,11 @@
 // Resposta: NDJSON, uma linha por evento:
 //   {"t":"..."}       pedaço do texto do JSON
 //   {"reinicia":true} a IA principal recusou e o modelo reserva recomeçou a resposta (descarte o texto recebido)
-//   {"fim":"end_turn"} terminou (stop_reason)
+//   {"fim":"end_turn","custo":0.07} terminou (stop_reason); custo real em US$, só para administradores
 //   {"erro":"..."}    falhou no meio
 import Anthropic from 'npm:@anthropic-ai/sdk'
 import { createClient } from 'npm:@supabase/supabase-js@2'
+import { custoAnthropic, custoOpenRouter, type Uso } from '../_shared/custo.ts'
 
 const ORIGENS = ['https://aivideoeditor-two.vercel.app', 'http://localhost:5173']
 const URL_SB = Deno.env.get('SUPABASE_URL')!
@@ -130,8 +131,9 @@ Deno.serve(async (req) => {
   if (erroUsuario || !usuario.user) return resposta(req, 401, { erro: 'Entre na sua conta de novo.' })
 
   const servico = createClient(URL_SB, CHAVE_SERVICO, { auth: { persistSession: false } })
-  const { data: perfil } = await servico.from('profiles').select('ativo').eq('id', usuario.user.id).maybeSingle()
+  const { data: perfil } = await servico.from('profiles').select('ativo, role').eq('id', usuario.user.id).maybeSingle()
   if (!perfil?.ativo) return resposta(req, 403, { erro: 'Sua conta não está liberada.' })
+  const admin = perfil.role === 'admin'
 
   let pedido = ''
   try {
@@ -153,7 +155,7 @@ Deno.serve(async (req) => {
 
   const enc = new TextEncoder()
   const ndjson = { ...cors(req), 'Content-Type': 'application/x-ndjson; charset=utf-8', 'Cache-Control': 'no-store' }
-  if (/^sk-or-/.test(String(chave))) return new Response(viaOpenRouter(String(chave), pedido), { headers: ndjson })
+  if (/^sk-or-/.test(String(chave))) return new Response(viaOpenRouter(String(chave), pedido, admin), { headers: ndjson })
 
   const cliente = new Anthropic({ apiKey: String(chave) })
   const corpo = new ReadableStream({
@@ -173,8 +175,8 @@ Deno.serve(async (req) => {
           if (ev.type === 'content_block_start' && ev.content_block?.type === 'fallback') linha({ reinicia: true })
           else if (ev.type === 'content_block_delta' && ev.delta?.type === 'text_delta' && ev.delta.text) linha({ t: ev.delta.text })
         }
-        const final = await (stream as unknown as { finalMessage(): Promise<{ stop_reason: string | null }> }).finalMessage()
-        linha({ fim: final.stop_reason })
+        const final = await (stream as unknown as { finalMessage(): Promise<{ stop_reason: string | null; model?: string; usage?: Uso }> }).finalMessage()
+        linha(admin ? { fim: final.stop_reason, custo: custoAnthropic(final) } : { fim: final.stop_reason })
       } catch (e) {
         console.error('decupar', e)
         linha({ erro: mensagemErro(e) })
@@ -186,7 +188,7 @@ Deno.serve(async (req) => {
 })
 
 // Chave do OpenRouter (sk-or-): mesmo modelo, no formato de chat da OpenAI que o OpenRouter usa (como no protótipo).
-function viaOpenRouter(chave: string, pedido: string): ReadableStream<Uint8Array> {
+function viaOpenRouter(chave: string, pedido: string, admin: boolean): ReadableStream<Uint8Array> {
   const enc = new TextEncoder()
   return new ReadableStream({
     async start(ctl) {
@@ -199,6 +201,7 @@ function viaOpenRouter(chave: string, pedido: string): ReadableStream<Uint8Array
             model: 'anthropic/claude-opus-5.5',
             max_tokens: 32000,
             stream: true,
+            usage: { include: true },
             reasoning_effort: 'medium',
             messages: [
               { role: 'system', content: SYS + '\n\nResponda só com o JSON pedido, sem texto antes ou depois.' },
@@ -214,6 +217,7 @@ function viaOpenRouter(chave: string, pedido: string): ReadableStream<Uint8Array
         const dec = new TextDecoder()
         let buf = ''
         let fim: string | null = null
+        let uso: { cost?: number; prompt_tokens?: number; completion_tokens?: number } | null = null
         for (;;) {
           const { done, value } = await leitor.read()
           if (done) break
@@ -232,6 +236,7 @@ function viaOpenRouter(chave: string, pedido: string): ReadableStream<Uint8Array
               continue
             }
             if (ev.error) throw new Error('OpenRouter: ' + String(ev.error.message || JSON.stringify(ev.error)).slice(0, 300))
+            if (ev.usage) uso = ev.usage
             const ch = ev.choices?.[0]
             if (!ch) continue
             if (typeof ch.delta?.content === 'string' && ch.delta.content) linha({ t: ch.delta.content })
@@ -239,7 +244,8 @@ function viaOpenRouter(chave: string, pedido: string): ReadableStream<Uint8Array
           }
         }
         // mesmos nomes do stop_reason da Anthropic, para o navegador tratar igual
-        linha({ fim: fim === 'length' ? 'max_tokens' : fim === 'content_filter' ? 'refusal' : 'end_turn' })
+        const fimAnthropic = fim === 'length' ? 'max_tokens' : fim === 'content_filter' ? 'refusal' : 'end_turn'
+        linha(admin ? { fim: fimAnthropic, custo: custoOpenRouter(uso) } : { fim: fimAnthropic })
       } catch (e) {
         console.error('decupar/openrouter', e)
         linha({ erro: String((e as Error)?.message || e).slice(0, 400) })

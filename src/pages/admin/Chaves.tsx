@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 
-const SERVICOS = [
+export const SERVICOS = [
   { id: 'elevenlabs', nome: 'ElevenLabs', uso: 'transcrição' },
   { id: 'anthropic', nome: 'Anthropic ou OpenRouter', uso: 'decupagem com IA' },
   { id: 'pixabay', nome: 'Pixabay', uso: 'vídeos de banco' },
   { id: 'youtube', nome: 'YouTube Data API', uso: 'vídeos Creative Commons' },
 ] as const
 
-interface Status {
+export interface StatusChave {
   servico: string
   configurada: boolean
   final: string | null
@@ -19,7 +19,7 @@ function Linha({ id, nome, uso, status, aoSalvar }: {
   id: string
   nome: string
   uso: string
-  status?: Status
+  status?: StatusChave
   aoSalvar: () => void
 }) {
   const [valor, setValor] = useState('')
@@ -72,13 +72,13 @@ function Linha({ id, nome, uso, status, aoSalvar }: {
 }
 
 export function Chaves() {
-  const [status, setStatus] = useState<Status[]>([])
+  const [status, setStatus] = useState<StatusChave[]>([])
   const [erro, setErro] = useState('')
 
   async function carregar() {
     const { data, error } = await supabase.rpc('chaves_status')
     if (error) setErro(error.message)
-    else setStatus(data as Status[])
+    else setStatus(data as StatusChave[])
   }
 
   useEffect(() => {
@@ -86,7 +86,7 @@ export function Chaves() {
   }, [])
 
   return (
-    <>
+    <div className="card pagina">
       <h1>Chaves das APIs</h1>
       <p className="sub">
         As chaves ficam criptografadas no servidor e só ele as usa. Depois de salva, uma chave não pode ser vista de novo,
@@ -98,6 +98,6 @@ export function Chaves() {
           <Linha key={s.id} {...s} status={status.find((x) => x.servico === s.id)} aoSalvar={carregar} />
         ))}
       </div>
-    </>
+    </div>
   )
 }

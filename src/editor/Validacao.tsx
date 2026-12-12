@@ -7,7 +7,9 @@ import { Navigate, useNavigate } from 'react-router-dom'
 import { avaliarComparacao } from '../core/validacao'
 import { lerRoteiro } from '../lib/roteiro'
 import { useTrechos } from './agora'
-import { comparacaoExemplo, decupar } from './decupagem'
+import { CustoEstimado, useEhAdmin } from './CustoEstimado'
+import { comparacaoExemplo, decupar, montarPedido } from './decupagem'
+import { estimarDecupagem, somar } from './estimativaIA'
 import { previaAtual } from './previa'
 import { useEditor } from './store'
 import { TelaEdicao } from './TelaEdicao'
@@ -20,7 +22,7 @@ export function Validacao() {
   const { items } = useTrechos()
   const nav = useNavigate()
   const [editando, setEditando] = useState(false)
-  if (!pronto || !cortesOk) return <Navigate to="/" replace />
+  if (!pronto || !cortesOk) return <Navigate to="/editor" replace />
 
   const lista = avaliarComparacao(comparacao, items)
   const pend = lista.filter((x) => x.st === 'pendente')
@@ -106,6 +108,17 @@ function CaixaRoteiro({ temComparacao, aoCancelar, aoComparar }: { temComparacao
     }
   }, [])
   const ocupado = pct != null
+  const admin = useEhAdmin()
+  const segs = useEditor((s) => s.segs)
+  const decExemplo = useEditor((s) => s.decExemplo)
+  const custo =
+    admin && !ocupado && !decExemplo && segs && roteiro.trim()
+      ? (() => {
+          const ed = useEditor.getState()
+          const chars = montarPedido(segs, { fontes: ed.fontes, idioma: ed.idioma, falantes: ed.falantes, roteiro: roteiro.trim() }).length
+          return somar({ nome: 'Comparação com o roteiro (Claude)', usd: estimarDecupagem(chars) })
+        })()
+      : null
 
   const carregar = async (f: File) => {
     try {
@@ -209,6 +222,7 @@ function CaixaRoteiro({ temComparacao, aoCancelar, aoComparar }: { temComparacao
         )}
         <span className="vtst">{msg}</span>
       </div>
+      <CustoEstimado est={custo} />
       <input
         ref={arqRef}
         type="file"

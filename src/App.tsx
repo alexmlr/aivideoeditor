@@ -4,7 +4,9 @@ import { AuthProvider, useAuth } from './auth/AuthProvider'
 import { MfaCadastro } from './auth/MfaCadastro'
 import { MfaDesafio } from './auth/MfaDesafio'
 import { NovaSenhaForm } from './auth/NovaSenhaForm'
-import { Layout } from './components/Layout'
+import { EditorLayout } from './components/Layout'
+import { PlataformaLayout } from './components/PlataformaLayout'
+import { Inicio } from './pages/Inicio'
 import { Logo } from './components/Logo'
 import { Login } from './pages/Login'
 import { Recuperar } from './pages/Recuperar'
@@ -17,7 +19,6 @@ import { Exportacao } from './editor/Exportacao'
 import { Validacao } from './editor/Validacao'
 import './editor/editor.css'
 import { Conta } from './pages/Conta'
-import { AdminLayout } from './pages/admin/AdminLayout'
 import { Usuarios } from './pages/admin/Usuarios'
 import { Chaves } from './pages/admin/Chaves'
 
@@ -88,18 +89,20 @@ export function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/recuperar" element={<Recuperar />} />
           <Route path="/nova-senha" element={<NovaSenha />} />
-          <Route element={<Protegido><Layout /></Protegido>}>
-            <Route path="/" element={<Upload />} />
+          <Route element={<Protegido><PlataformaLayout /></Protegido>}>
+            <Route path="/" element={<Inicio />} />
+            <Route path="/conta" element={<Conta />} />
+            <Route path="/admin/usuarios" element={<Protegido soAdmin><Usuarios /></Protegido>} />
+            <Route path="/admin/chaves" element={<Protegido soAdmin><Chaves /></Protegido>} />
+          </Route>
+          <Route path="/admin" element={<Navigate to="/admin/usuarios" replace />} />
+          <Route element={<Protegido><EditorLayout /></Protegido>}>
+            <Route path="/editor" element={<Upload />} />
             <Route path="/cortes" element={<Cortes />} />
             <Route path="/validacao" element={<Validacao />} />
             <Route path="/inserts" element={<Inserts />} />
             <Route path="/motion" element={<Motion />} />
             <Route path="/exportacao" element={<Exportacao />} />
-            <Route path="/conta" element={<Conta />} />
-            <Route path="/admin" element={<Protegido soAdmin><AdminLayout /></Protegido>}>
-              <Route index element={<Usuarios />} />
-              <Route path="chaves" element={<Chaves />} />
-            </Route>
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

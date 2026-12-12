@@ -3,7 +3,10 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
 import { lerRoteiro } from '../lib/roteiro'
+import { CustoEstimado } from './CustoEstimado'
+import { montarPedido } from './decupagem'
 import { BarraProcesso, EditorShell } from './EditorShell'
+import { charsPedidoPorDuracao, estimarDecupagem, estimarTranscricao, somar, type Estimativa } from './estimativaIA'
 import { EnquadramentoEditor } from './EnquadramentoEditor'
 import { continuarSemIA, enviar, escolherVideos, fmtDur, fmtTamanho, moverParte, resumoProcesso } from './processar'
 import { ehVertical, ETAPAS_PROC, useEditor } from './store'
@@ -91,6 +94,18 @@ const ICO_UPLOAD = (
   </svg>
 )
 
+/** Custo de "Enviar" (e "Tentar de novo"): a transcrição das partes ainda sem texto e a decupagem. */
+function estimativaEnvio(ed: ReturnType<typeof useEditor.getState>): Estimativa | null {
+  if (!ed.fontes.length || ed.fontes.some((f) => !(f.dur && f.dur > 0))) return null
+  const semTexto = ed.fontes.filter((f) => !f.tr).reduce((a, f) => a + (f.dur || 0), 0)
+  const total = ed.fontes.reduce((a, f) => a + (f.dur || 0), 0)
+  const chars =
+    !semTexto && ed.segs?.length
+      ? montarPedido(ed.segs, { fontes: ed.fontes, idioma: ed.idioma, falantes: ed.falantes, roteiro: ed.roteiro }).length
+      : charsPedidoPorDuracao(total, ed.roteiro.trim().length)
+  return somar({ nome: 'Transcrição (ElevenLabs)', usd: estimarTranscricao(semTexto) }, { nome: 'Decupagem (Claude)', usd: estimarDecupagem(chars) })
+}
+
 export function Upload() {
   const ed = useEditor()
   const { perfil } = useAuth()
@@ -114,6 +129,7 @@ export function Upload() {
   const r = resumoProcesso(ed.proc, N, copiando)
   const total = ed.fontes.reduce((a, f) => a + (f.dur || 0), 0)
   const transcritoAntes = ed.motorInfo.startsWith('A transcrição atual')
+  const custo = perfil?.role === 'admin' && !rodando ? estimativaEnvio(ed) : null
 
   const carregarRoteiro = async (f: File) => {
     try {
@@ -417,6 +433,7 @@ export function Upload() {
                     {ed.enviado ? 'Enviado' : transcritoAntes ? `Transcrever de novo com o ${MOTORES[ed.motor]}` : 'Enviar'}
                   </button>
                 )}
+                {lidos && !ed.enviado && <CustoEstimado est={custo} />}
                 <button className="btnp" type="button" disabled={!ed.pronto} onClick={() => nav('/cortes')}>
                   Ir para os cortes
                 </button>
@@ -425,6 +442,7 @@ export function Upload() {
                     Tentar de novo
                   </button>
                 )}
+                {erro && !rodando && <CustoEstimado est={custo} />}
                 {ed.podeSemIA && !rodando && (
                   <button type="button" onClick={continuarSemIA}>
                     Continuar sem a IA
