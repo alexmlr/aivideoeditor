@@ -57,7 +57,6 @@ export class Previa {
     })
     const sb = this.criarVideo()
     sb.dataset.sombra = '1'
-    sb.onclick = () => this.alternar()
     box.appendChild(sb)
     this.sombra = { el: sb, p: -1, alvo: null }
     this.a = ordemPartes(fontes)[0] ?? 0
@@ -80,7 +79,7 @@ export class Previa {
   }
 
   private ligar(v: HTMLVideoElement, i: number) {
-    v.onclick = () => this.alternar()
+    // clicar na prévia não toca/pausa (o play é pelo botão e pela barra de espaço)
     v.onended = () => this.fimDaParte(i)
   }
 
@@ -262,7 +261,6 @@ export class Previa {
     this.els[a] = novo
     velho.pause()
     velho.onended = null
-    velho.onclick = () => this.alternar()
     S.el = velho
     S.p = -1
     S.alvo = null

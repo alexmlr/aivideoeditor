@@ -18,7 +18,7 @@ export interface FontePlano extends Fonte {
   w?: number
   h?: number
   assin?: string
-  enq?: { z: number; ox: number; oy: number }
+  enq?: { z: number; ox: number; oy: number; c?: [number, number, number, number] }
 }
 
 /** Vídeo do banco (Pixabay ou YouTube) já salvo na pasta do projeto. */
@@ -150,10 +150,17 @@ export function montarPlano(e: EntradaPlano): ResultadoPlano {
         inicio: ini, fim: r3(ini + (b - a)), nota: 'Camada ' + (c + 1) + ' · ' + String(it.t || '').slice(0, 70),
       }
       if (vc.enq) ins.enq = vc.enq as Insert['enq']
+      if (typeof vc.op === 'number') ins.op = vc.op
+      if (vc.aud && vc.isVideo) {
+        ins.audio = true
+        if (typeof vc.vol === 'number') ins.volume = vc.vol
+      }
       if (vc.isVideo) {
         ins.duracao = r3((vc.dur as number) || b - a)
         ins.fps = 29.97
-        if (ins.duracao < ins.fim - ins.inicio) ins.fim = r3(ins.inicio + ins.duracao)
+        const mi = Number(vc.mi) || 0
+        if (mi > 0) ins.desde = r3(mi)
+        if (ins.duracao - mi < ins.fim - ins.inicio) ins.fim = r3(ins.inicio + Math.max(0, ins.duracao - mi))
       }
       ins.transicoes = { entrada: vc.tr?.e ?? null, saida: vc.tr?.d ?? null }
       camadas[c - 1].push(ins)
@@ -181,10 +188,17 @@ export function montarPlano(e: EntradaPlano): ResultadoPlano {
         inicio: ini, fim: r3(ini + dur), nota: txt.slice(0, 80),
       }
       if (v.enq) b.enq = v.enq as Insert['enq']
+      if (typeof v.op === 'number') b.op = v.op
+      if (v.aud && v.isVideo) {
+        b.audio = true
+        if (typeof v.vol === 'number') b.volume = v.vol
+      }
       if (v.isVideo) {
         b.duracao = r3((v.dur as number) || dur)
         b.fps = 29.97
-        if (b.duracao < b.fim - b.inicio) b.fim = r3(b.inicio + b.duracao)
+        const mi = Number(v.mi) || 0
+        if (mi > 0) b.desde = r3(mi)
+        if (b.duracao - mi < b.fim - b.inicio) b.fim = r3(b.inicio + Math.max(0, b.duracao - mi))
       }
       broll.push(b)
     } else if (v.kind === 'stock' && e.arquivoBanco(it)) {

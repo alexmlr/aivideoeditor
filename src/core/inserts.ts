@@ -167,7 +167,23 @@ export function limitesInsert(faixas: FaixaInsert[], i: number, a0: number, b0: 
 export const INSERT_MIN = 0.5
 
 /** Transições de um insert (por enquanto só a Dissolução Cruzada, o "Cross Dissolve" do Premiere). */
-export type TipoTransicao = 'dissolve'
+export type TipoTransicao = 'dissolve' | 'slide'
+
+/**
+ * Slide para a direita: quanto a mídia anda (em frações da largura do quadro) para ficar toda fora, à esquerda (entrada:
+ * a borda direita do que aparece vai até 0) ou à direita (saída: a borda esquerda vai até 1).
+ * cx = centro da mídia no quadro (0,5 + ox); lw = largura da mídia em frações do quadro (com o zoom); c = recorte.
+ */
+export function slideFora(lado: 'e' | 'd', cx: number, lw: number, c?: number[]): number {
+  if (lado === 'e') return -(cx + lw * (0.5 - (c ? c[2] : 0)))
+  return 1 - (cx - lw * (0.5 - (c ? c[0] : 0)))
+}
+
+/** Deslocamento do slide: pE/pD = quanto da transição de entrada/saída já passou (0 a 1; null = sem slide naquela ponta). */
+export function slideDx(pE: number | null, pD: number | null, foraE: number, foraD: number): number {
+  const f = (p: number) => 1 - Math.max(0, Math.min(1, p))
+  return (pE == null ? 0 : foraE * f(pE)) + (pD == null ? 0 : foraD * f(pD))
+}
 /** Transição de uma ponta do insert, com a duração em quadros da sequência (29,97 fps): a mesma no XML, no MP4 e na prévia. */
 export interface Transicao {
   tipo: TipoTransicao

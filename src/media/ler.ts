@@ -71,6 +71,16 @@ function sondarVideo(file: Blob): Promise<Sonda> {
   })
 }
 
+/** O arquivo tem faixa de áudio? (null = não deu para ler) */
+export async function temAudio(file: Blob): Promise<boolean | null> {
+  try {
+    const M = await import('mediabunny')
+    return !!(await new M.Input({ formats: M.ALL_FORMATS, source: new M.BlobSource(file) }).getPrimaryAudioTrack())
+  } catch {
+    return null
+  }
+}
+
 /** Impressão digital: SHA-256 de 3 trechos de 64 KB (a 25%, 50% e 75% do arquivo), 16 primeiros dígitos hex. */
 export async function assinaturaArquivo(file: Blob): Promise<string> {
   if (!crypto.subtle) return ''

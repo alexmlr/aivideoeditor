@@ -16,8 +16,6 @@ import { moFalaDe, ehTpl, type Motion, type Pedido } from '../core/motion'
 import type { Banda, Fala, ItemRoteiro } from '../core/tipos'
 import { trechosAgora, useAgora, useTrechos } from './agora'
 import { marcarPalavra } from './buscaInserts'
-import { CelulaInsert } from './CelulaInsert'
-import { usePool } from './pool'
 import { ColunaPool } from './ColunaPool'
 import { alternarFalaMo, marcarPalavraMo, soltarMarcacao, soltarTemplate, useMotion } from './motionEstado'
 import { EditorMotion, EtiquetaMotion, PainelPedido } from './MotionRoteiro'
@@ -121,7 +119,6 @@ export function Roteiro({ modo = 'cut' }: { modo?: ModoRoteiro }) {
   const [quebra, setQuebra] = useState<number | null>(null)
   const [focoBloco, setFocoBloco] = useState<number | null>(null)
   const rotRef = useRef<HTMLDivElement>(null)
-  const visao = usePool((s) => s.visao)
   const fala = useAgora((s) => s.fala)
 
   // soltar o mouse depois de cortar/devolver palavras: toca a versão cortada da fala desde o começo
@@ -229,7 +226,7 @@ export function Roteiro({ modo = 'cut' }: { modo?: ModoRoteiro }) {
           </Fragment>
         )
       })}
-      {modo === 'ed' && visao === 'pool' && <ColunaPool />}
+      {modo === 'ed' && <ColunaPool />}
     </div>
   )
 }
@@ -362,7 +359,6 @@ function Caixa({ c }: { c: PontoComparacao }): ReactNode {
 
 const Linha = memo(function Linha({ it, i, modo, parte, nomeParte, quebrando, setQuebra, setFoco, wdiv, caixas, motions, ped, moSel, alvo, setAlvo }: PropsLinha) {
   const corta = modo === 'cut'
-  const visao = usePool((s) => s.visao)
   // -2 = não está tocando; -1 = tocando, sem palavra sob a agulha
   const agora = useAgora((s) => (s.fala === i ? s.palavra : -2))
   const alternar = () => {
@@ -435,7 +431,7 @@ const Linha = memo(function Linha({ it, i, modo, parte, nomeParte, quebrando, se
           {TESOURA}
         </button>
       </div>
-      <div className="vc">{modo === 'ed' && visao !== 'pool' && <CelulaInsert it={it} />}</div>
+      <div className="vc" />
       <div
         className="ac"
         role={corta ? 'button' : undefined}

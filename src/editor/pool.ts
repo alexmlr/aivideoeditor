@@ -26,12 +26,9 @@ export interface PastaPool {
   criado: number
 }
 
-export type VisaoInserts = 'fala' | 'pool'
-
 const BANCO = 'ed-pool'
 const MIDIAS = 'midias'
 const PASTAS = 'pastas'
-const CHAVE_VISAO = 'ed-insercao-visao'
 
 /** Tipo do arraste do pool (dataTransfer): o id da mídia. */
 export const ARRASTE_POOL = 'application/x-ed-midia'
@@ -65,13 +62,6 @@ async function tx<T>(tabela: string, modo: IDBTransactionMode, fn: (s: IDBObject
   })
 }
 
-const lerVisao = (): VisaoInserts => {
-  try {
-    return localStorage.getItem(CHAVE_VISAO) === 'fala' ? 'fala' : 'pool'
-  } catch {
-    return 'pool'
-  }
-}
 
 interface EstadoPool {
   carregado: boolean
@@ -83,7 +73,6 @@ interface EstadoPool {
   /** Enviando (nº de arquivos ainda sendo lidos). */
   enviando: number
   erro: string | null
-  visao: VisaoInserts
   /** Mídia sendo arrastada do pool (para a linha do tempo mostrar onde ela entra). */
   arrastando: MidiaPool | null
 }
@@ -96,7 +85,6 @@ export const usePool = create<EstadoPool>(() => ({
   busca: '',
   enviando: 0,
   erro: null,
-  visao: lerVisao(),
   arrastando: null,
 }))
 
@@ -129,14 +117,6 @@ export async function carregarPool() {
   }
 }
 
-export function definirVisao(v: VisaoInserts) {
-  usePool.setState({ visao: v })
-  try {
-    localStorage.setItem(CHAVE_VISAO, v)
-  } catch {
-    /* só não lembra a escolha */
-  }
-}
 
 const novoId = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2))
 const ehMidia = (f: File) => f.type.startsWith('image/') || f.type.startsWith('video/') || /\.(mov|mkv|mp4|webm|m4v|jpe?g|png|gif|webp)$/i.test(f.name)

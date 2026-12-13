@@ -8,22 +8,25 @@ import { ed2src, keptGroups, rowKeepDur, src2ed } from '../core/trechos'
 import { LEG_LIN, legendaBlocos, type BlocoLegenda } from '../core/validacao'
 import type { Fala, Fonte, Intervalo, ItemRoteiro } from '../core/tipos'
 import { useAgora, useTrechos } from './agora'
-import { fmtAgulha, fmtT } from './enquadramento'
-import { definirTrecho, insRotulo, removerInsert, type Insert } from './buscaInserts'
-import { abrirEnqInsert, adicionarCamada, camadaMaisAlta, CAMADAS_VISIVEIS, previaSoltura, removerCamada, rolarCamadas, soltarNoTempo, useCamadas, useNumCamadas } from './insercaoPool'
+import { enqLimpaMidia, enqPadrao, fmtAgulha, fmtT, type EnqMidia, type Recorte } from './enquadramento'
+import { definirEnqInsert, definirTrecho, insertAtual, insRotulo, removerInsert, type Insert } from './buscaInserts'
+import { abrirEnqInsert, selecionarMidia, useSelMidia, adicionarCamada, camadaMaisAlta, CAMADAS_VISIVEIS, previaSoltura, removerCamada, rolarCamadas, soltarNoTempo, useCamadas, useNumCamadas } from './insercaoPool'
 import { JanelaEnqInsert } from './JanelaEnqInsert'
-import { abrirMenuMidia, MenuMidia } from './MenuMidia'
-import { BotoesTransicao, fracTransicao, MenuTransicao } from './Transicoes'
-import { IconeEnq } from './PoolMidias'
+import { abrirMenuMidia, BotaoAudio, BotaoMais, MenuMidia, temSom } from './MenuMidia'
+import { comSnap, marcarSnap, pontosSnap, useSnap } from './snap'
+import { fracTransicao, MenuTransicao } from './Transicoes'
+import { IconeEnq, IconeX } from './PoolMidias'
 import { ARRASTE_POOL, usePool } from './pool'
 import { Previa, previaAtual, prontoPrevia, type Quadro } from './previa'
-import { useEditor } from './store'
+import { ehVertical, useEditor } from './store'
 import type { ModoRoteiro } from './Roteiro'
 import { Sobreposicao, sobreposicaoAtual } from './sobreposicao'
 import { FaixaMotions } from './MotionFaixa'
 import { MotionPrevia } from './motionPrevia'
 
-const PASSOS_REGUA = [0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300]
+const PASSOS_REGUA = [0.1, 0.2, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300]
+/** Distância mínima (px) entre dois números da régua. */
+const REGUA_PX = 80
 
 interface Props {
   /** Vídeo vertical: os controles e a linha do tempo vão para esta faixa na largura toda (embaixo). */
@@ -45,15 +48,17 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
   const comInserts = modo === 'ed' || modo === 'mo'
   const comMotion = modo === 'mo'
   const { items, fontes, fps, ranges, edDur } = useTrechos()
-  // com 3 camadas, a faixa do vídeo embaixo afina um pouco e a das mídias cresce o mesmo tanto; daí em diante fica assim
-  // (as camadas a mais rolam dentro da faixa das mídias)
+  // com 3 camadas, a faixa do vídeo embaixo fica bem fina (30 → 10 px) e a das mídias cresce o mesmo tanto; daí em diante fica
+  // assim (a partir da 4ª, as camadas a mais rolam dentro da faixa das mídias)
   const nCam = useNumCamadas()
-  const tlEnc = comInserts && nCam >= 3 ? 2.5 : 0
+  const tlEnc = comInserts && nCam >= 3 ? 20 : 0
   const prevRef = useRef<HTMLDivElement>(null)
   const tlineRef = useRef<HTMLDivElement>(null)
   const tscrollRef = useRef<HTMLDivElement>(null)
   const agRef = useRef<HTMLDivElement>(null)
   const tipRef = useRef<HTMLSpanElement>(null)
+  // marcador do mouse em cima da linha do tempo (o tempo daquele ponto, acima da régua)
+  const hovRef = useRef<HTMLDivElement>(null)
   const timeRef = useRef<HTMLSpanElement>(null)
   const [tocando, setTocando] = useState(false)
   const [zoom, setZoom] = useState(0)
@@ -70,14 +75,14 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
   // inserts que aparecem por cima da prévia (nos Inserts)
   // (uma lista por camada: a 0 embaixo, as de cima na frente)
   const insAtivos = useMemo(() => {
-    const out: { v: Insert; rg: [number, number] }[][] = []
+    const out: { v: Insert; rg: [number, number]; uid: number }[][] = []
     if (comInserts)
       for (let c = 0; c < CAMADAS_MAX; c++) {
-        const lista: { v: Insert; rg: [number, number] }[] = []
+        const lista: { v: Insert; rg: [number, number]; uid: number }[] = []
         for (const it of items) {
           if (it.type !== 'row') continue
           const rg = insRange(it, fontes, fps, c)
-          if (rg) lista.push({ v: insDe(it, c) as Insert, rg })
+          if (rg) lista.push({ v: insDe(it, c) as Insert, rg, uid: it.uid! })
         }
         out.push(lista)
       }
@@ -170,19 +175,206 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pronto, chaveFontes, aoQuadro])
 
+  // teclado: espaço toca/pausa (Cortes, Validação, Inserção de Mídias e Motion); Delete remove a mídia selecionada
+  useEffect(() => {
+    const tecla = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return
+      const t = e.target as HTMLElement | null
+      // digitando num campo, ou com uma janela aberta, as teclas são do campo/janela
+      const tipo = t?.tagName === 'INPUT' ? (t as HTMLInputElement).type : ''
+      if (t && (t.isContentEditable || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || (t.tagName === 'INPUT' && !['checkbox', 'radio', 'button', 'range'].includes(tipo)))) return
+      if (document.querySelector('dialog[open], .mmenu, .trmenu')) return
+      if (e.code === 'Space' || e.key === ' ') {
+        // Shift + espaço: toca do começo
+        e.preventDefault()
+        if (!e.repeat) document.getElementById(e.shiftKey ? 'bRestart' : 'bPlay')?.click()
+      } else if ((e.key === 'Delete' || e.key === 'Backspace') && comInserts && !comMotion && useSelMidia.getState().sel) {
+        e.preventDefault()
+        removerSelecionada()
+      }
+    }
+    addEventListener('keydown', tecla)
+    return () => removeEventListener('keydown', tecla)
+  }, [comInserts, comMotion])
+
   // inserts por cima da prévia (clicar neles toca/pausa)
   useEffect(() => {
     if (!pronto || !comInserts || !prevRef.current) return
     const box = prevRef.current
-    const ss = Array.from({ length: CAMADAS_MAX }, (_, c) => new Sobreposicao(box, () => previaAtual.p?.alternar(), c))
+    const ss = Array.from({ length: CAMADAS_MAX }, (_, c) => new Sobreposicao(box, c))
     sobRef.current = ss
     sobreposicaoAtual.s = ss[0]
+    // arrastar a mídia (enviada) na prévia muda a posição dela no quadro; pode passar da borda (clicar na prévia não
+    // toca/pausa). Vale a camada de cima que tem mídia sob o ponteiro.
+    // a mídia de cima sob o ponteiro (qualquer: também as que não arrastam, como YouTube e Pixabay)
+    const achar = (x: number, y: number, qualquer = false) => {
+      for (let c = ss.length - 1; c >= 0; c--) {
+        const a = ss[c].alvoArraste(x, y, qualquer)
+        if (a) return { ...a, s: ss[c], c }
+      }
+      return null
+    }
+    // a seleção fica no estado (moldura na prévia e botão embaixo dela)
+    const pintarSel = (sel: { uid: number; camada: number } | null) => ss.forEach((s, c) => s.selecionar(sel && sel.camada === c ? sel.uid : null))
+    pintarSel(useSelMidia.getState().sel)
+    const semSel = useSelMidia.subscribe((st) => pintarSel(st.sel))
+    // alças da moldura: nos cantos mudam o tamanho (zoom; o canto oposto fica parado), nos lados recortam a mídia
+    const redimensionar = (e: PointerEvent, k: string, c: number) => {
+      const s = ss[c]
+      const m = s?.midiaSelecionada()
+      if (!m || m.v.kind !== 'up') return
+      e.preventDefault()
+      e.stopPropagation()
+      const e0: EnqMidia = (insertAtual(m.uid, c) || m.v).enq || enqPadrao()
+      const c0: Recorte = e0.c || [0, 0, 0, 0]
+      const r = m.r // a mídia inteira, com a parte recortada
+      const vis = { l: r.left + r.width * c0[0], t: r.top + r.height * c0[1], r: r.right - r.width * c0[2], b: r.bottom - r.height * c0[3] }
+      const vert = ehVertical(useEditor.getState().fontes)
+      const x0 = e.clientX
+      const y0 = e.clientY
+      const lado = k.length === 1
+      let atual = e0
+      let mexeu = false
+      const cur = lado ? (k === 'e' || k === 'w' ? 'ew' : 'ns') : k === 'nw' || k === 'se' ? 'nwse' : 'nesw'
+      document.body.classList.add('redimmidia', 'redim-' + cur)
+      let mv: (ev: PointerEvent) => void
+      if (lado) {
+        const MIN = 0.05 // sempre sobra um pedaço da mídia
+        const lim = (v: number, max: number) => Math.max(0, Math.min(max, v))
+        mv = (ev) => {
+          mexeu = true
+          const dx = (ev.clientX - x0) / r.width
+          const dy = (ev.clientY - y0) / r.height
+          const n: Recorte = [...c0]
+          if (k === 'w') n[0] = lim(c0[0] + dx, 1 - c0[2] - MIN)
+          if (k === 'e') n[2] = lim(c0[2] - dx, 1 - c0[0] - MIN)
+          if (k === 'n') n[1] = lim(c0[1] + dy, 1 - c0[3] - MIN)
+          if (k === 's') n[3] = lim(c0[3] - dy, 1 - c0[1] - MIN)
+          atual = { ...e0, c: n }
+          s.moverTemp(atual)
+        }
+      } else {
+        const sx = k.includes('e') ? 1 : -1
+        const sy = k.includes('s') ? 1 : -1
+        // canto oposto (âncora) e a diagonal da parte que aparece
+        const ax = sx > 0 ? vis.l : vis.r
+        const ay = sy > 0 ? vis.t : vis.b
+        const vw = vis.r - vis.l
+        const vh = vis.b - vis.t
+        const d2 = vw * vw + vh * vh || 1
+        const proj = (x: number, y: number) => ((x - ax) * sx * vw + (y - ay) * sy * vh) / d2
+        const p0 = Math.max(0.05, proj(x0, y0))
+        const cx0 = r.left + r.width / 2
+        const cy0 = r.top + r.height / 2
+        mv = (ev) => {
+          mexeu = true
+          const b = box.getBoundingClientRect()
+          const z = Math.max(0.05, Math.min(3, e0.z * (proj(ev.clientX, ev.clientY) / p0)))
+          const f = z / e0.z
+          const cx = ax + (cx0 - ax) * f
+          const cy = ay + (cy0 - ay) * f
+          atual = enqLimpaMidia({ ...e0, z, ox: (cx - b.left) / b.width - 0.5, oy: (cy - b.top) / b.height - 0.5 }, m.v.w, m.v.h, vert)
+          s.moverTemp(atual)
+        }
+      }
+      const up = () => {
+        removeEventListener('pointermove', mv)
+        removeEventListener('pointerup', up)
+        removeEventListener('pointercancel', up)
+        document.body.classList.remove('redimmidia', 'redim-nwse', 'redim-nesw', 'redim-ew', 'redim-ns')
+        if (!mexeu) return
+        definirEnqInsert(m.uid, atual, c)
+        s.moverTemp(null)
+        const p = previaAtual.p
+        if (p && p.paused) p.irPara(p.currentTime, true)
+      }
+      addEventListener('pointermove', mv)
+      addEventListener('pointerup', up)
+      addEventListener('pointercancel', up)
+    }
+    const baixo = (e: PointerEvent) => {
+      if (e.button !== 0 || comMotion) return
+      const alca = (e.target as HTMLElement).closest?.('.selalca') as HTMLElement | null
+      const selAgora = useSelMidia.getState().sel
+      if (alca && selAgora) return redimensionar(e, alca.dataset.alca || 'se', selAgora.camada)
+      const alvo = achar(e.clientX, e.clientY)
+      // a mídia clicada fica selecionada (moldura); clicar fora dela tira a seleção
+      selecionarMidia(alvo ? { uid: alvo.uid, camada: alvo.c } : null)
+      if (!alvo) return
+      e.preventDefault()
+      const A = alvo
+      const W = box.clientWidth || 1
+      const H = box.clientHeight || 1
+      const e0 = (insertAtual(A.uid, A.c) || A.v).enq || enqPadrao()
+      const vert = ehVertical(useEditor.getState().fontes)
+      const x0 = e.clientX
+      const y0 = e.clientY
+      let mexeu = false
+      let atual = e0
+      const mv = (ev: PointerEvent) => {
+        const dx = ev.clientX - x0
+        const dy = ev.clientY - y0
+        if (!mexeu && Math.hypot(dx, dy) < 4) return
+        if (!mexeu) {
+          mexeu = true
+          document.body.classList.add('movendomidia')
+        }
+        atual = enqLimpaMidia({ ...e0, ox: e0.ox + dx / W, oy: e0.oy + dy / H }, A.v.w, A.v.h, vert)
+        A.s.moverTemp(atual)
+      }
+      const up = () => {
+        removeEventListener('pointermove', mv)
+        removeEventListener('pointerup', up)
+        removeEventListener('pointercancel', up)
+        document.body.classList.remove('movendomidia')
+        if (!mexeu) return
+        definirEnqInsert(A.uid, atual, A.c)
+        A.s.moverTemp(null)
+        // o clique que vem depois de arrastar não toca/pausa
+        const trava = (ev: MouseEvent) => {
+          ev.stopPropagation()
+          ev.preventDefault()
+        }
+        addEventListener('click', trava, true)
+        setTimeout(() => removeEventListener('click', trava, true), 80)
+        const p = previaAtual.p
+        if (p && p.paused) p.irPara(p.currentTime, true)
+      }
+      addEventListener('pointermove', mv)
+      addEventListener('pointerup', up)
+      addEventListener('pointercancel', up)
+    }
+    // nada de arrastar nativo (imagem fantasma) dentro da prévia
+    const semNativo = (e: DragEvent) => e.preventDefault()
+    // botão direito na mídia: seleciona e abre o mesmo menu da linha do tempo e do roteiro
+    const menu = (e: MouseEvent) => {
+      if (comMotion) return
+      const alvo = achar(e.clientX, e.clientY, true)
+      if (!alvo) return
+      selecionarMidia({ uid: alvo.uid, camada: alvo.c })
+      abrirMenuMidia(e, alvo.uid, alvo.c)
+    }
+    // clicar fora da prévia também tira a seleção (menos na barra embaixo dela, nos menus e nas janelas)
+    const fora = (e: PointerEvent) => {
+      const t = e.target as HTMLElement
+      if (box.contains(t) || t.closest?.('.prevbarra, .mmenu, .trmenu, dialog, [role="dialog"], .inslane .ib')) return
+      selecionarMidia(null)
+    }
+    box.addEventListener('pointerdown', baixo)
+    box.addEventListener('contextmenu', menu)
+    box.addEventListener('dragstart', semNativo)
+    addEventListener('pointerdown', fora, true)
     return () => {
+      box.removeEventListener('pointerdown', baixo)
+      box.removeEventListener('contextmenu', menu)
+      box.removeEventListener('dragstart', semNativo)
+      semSel()
+      removeEventListener('pointerdown', fora, true)
       ss.forEach((s) => s.destruir())
       sobRef.current = []
       if (sobreposicaoAtual.s === ss[0]) sobreposicaoAtual.s = null
     }
-  }, [pronto, comInserts])
+  }, [pronto, comInserts, comMotion])
 
   // motions por cima da prévia (canvas redesenhado a cada quadro) e o gizmo
   useEffect(() => {
@@ -261,9 +453,9 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
   const regua = useMemo(() => {
     const D = edDur || 0
     if (!D) return []
-    const vis = D / fator
-    const step = PASSOS_REGUA.find((s) => s >= vis / 8) || 600
-    const minor = step >= 1 ? step / 5 : 0.1
+    // um número a cada ~80 px da linha do tempo (mais números com a linha larga ou com zoom)
+    const step = PASSOS_REGUA.find((s) => s >= (D * REGUA_PX) / Math.max(1, largura)) || 600
+    const minor = step / 5
     const rot = (x: number) => (step < 1 ? x.toFixed(1).replace('.', ',') + 's' : x < 60 ? Math.round(x) + 's' : fmtT(x))
     const n = Math.round(D / minor)
     const out: { left: number; mj: boolean; rot: string | null }[] = []
@@ -389,13 +581,29 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
           tabIndex={0}
           aria-label="Linha do tempo da prévia editada"
           onPointerDown={(e) => {
-            if (!edDur) return
+            if (!edDur || e.button !== 0) return
             at.current.arrastando = true
             e.currentTarget.setPointerCapture(e.pointerId)
             e.currentTarget.classList.add('arrastando')
             ir(e)
           }}
-          onPointerMove={(e) => at.current.arrastando && ir(e)}
+          onPointerMove={(e) => {
+            if (at.current.arrastando) ir(e)
+            const h = hovRef.current
+            const tl = tlineRef.current?.querySelector('.tl')?.getBoundingClientRect()
+            if (!h || !tl || !edDur) return
+            const p = Math.min(1, Math.max(0, (e.clientX - tl.left) / tl.width))
+            // perto da agulha o rótulo dela já mostra o tempo
+            const ag = agRef.current ? parseFloat(agRef.current.style.left || '0') / 100 : -1
+            h.hidden = Math.abs(p - ag) * tl.width < 46
+            h.style.left = p * 100 + '%'
+            h.classList.toggle('borda-esq', p < 0.03)
+            h.classList.toggle('borda-dir', p > 0.97)
+            h.firstElementChild!.textContent = fmtAgulha(p * edDur)
+          }}
+          onPointerLeave={() => {
+            if (hovRef.current) hovRef.current.hidden = true
+          }}
           onPointerUp={(e) => {
             at.current.arrastando = false
             e.currentTarget.classList.remove('arrastando')
@@ -434,6 +642,9 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
             {comInserts && edDur > 0 && <FaixaInserts items={items} fontes={fontes} fps={fps} ranges={ranges} edDur={edDur} />}
             {comMotion && edDur > 0 && <FaixaMotions items={items} ranges={ranges} edDur={edDur} />}
           </div>
+          <div className="thover" ref={hovRef} hidden>
+            <span className="thovtip" />
+          </div>
           <div className="tneedle" ref={agRef}>
             <span className="thead" />
             <span className="ttip" ref={tipRef}>
@@ -454,6 +665,11 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
       <div className="prev" ref={prevRef}>
         {!pronto && <span className="play" aria-hidden="true" />}
         {legendas && legOn && <div className="prevleg" aria-live="off" ref={legRef} />}
+      </div>
+      {/* barra embaixo da prévia: ferramentas da prévia (novos botões entram aqui; à esquerda ou à direita) */}
+      <div className="prevbarra" role="toolbar" aria-label="Ferramentas da prévia">
+        <div className="pbgrupo pbesq">{comInserts && !comMotion && <BotoesMidia />}</div>
+        <div className="pbgrupo pbdir">
         {temVideo && (
           <button
             type="button"
@@ -489,6 +705,7 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
             <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </button>
+        </div>
       </div>
       {faixa ? createPortal(controles, faixa) : controles}
       {comInserts && <JanelaEnqInsert />}
@@ -544,11 +761,14 @@ function FaixaInserts({ items, fontes, fps, ranges, edDur }: { items: ItemRoteir
   const n = useNumCamadas()
   // cada camada tem no mínimo a altura de quando são 3; com mais, a faixa rola
   const altFx = n > CAMADAS_VISIVEIS ? 'calc(100% / ' + CAMADAS_VISIVEIS + ')' : 100 / n + '%'
+  const snap = useSnap()
   const faixasC = useMemo(
     () => Array.from({ length: n }, (_, c) => insFaixas(items, fontes, ranges, edDur, fps, c)),
     [items, fontes, ranges, edDur, fps, n],
   )
-  const [sel, setSel] = useState<{ uid: number; camada: number } | null>(null)
+  // a seleção é a mesma da prévia (moldura, botões embaixo dela e tecla Delete)
+  const sel = useSelMidia((s) => s.sel)
+  const setSel = selecionarMidia
   const [arr, setArr] = useState<{ i: number; camada: number; s: number; e: number } | null>(null)
   // mídia do pool passando por cima da faixa: onde ela entraria
   const [fant, setFant] = useState<{ a: number; b: number; camada: number } | null>(null)
@@ -593,6 +813,9 @@ function FaixaInserts({ items, fontes, fps, ranges, edDur }: { items: ItemRoteir
     const t0 = edT(e.clientX)
     const x0 = e.clientX
     const [lo, hi] = limitesInsert(faixasC[camada], f.i, f.a, f.b, edDur)
+    // ímã: as bordas das outras mídias (todas as camadas), a 8 px
+    const pontos = pontosSnap(faixasC, camada, f.i)
+    const tol = (8 / Math.max(1, r.width)) * edDur
     const uid = items[f.i].uid!
     let mexeu = false
     let s = f.a
@@ -607,7 +830,10 @@ function FaixaInserts({ items, fontes, fps, ranges, edDur }: { items: ItemRoteir
     const mv = (ev: PointerEvent) => {
       if (!mexeu && Math.abs(ev.clientX - x0) < 3) return
       mexeu = true
-      ;({ s, e: en } = arrastarInsert(lado, f.a, f.b, t0, edT(ev.clientX), lo, hi))
+      const rs = comSnap(lado, arrastarInsert(lado, f.a, f.b, t0, edT(ev.clientX), lo, hi), pontos, tol, lo, hi)
+      s = rs.s
+      en = rs.e
+      marcarSnap(uid, camada, rs.lado)
       setArr({ i: f.i, camada, s, e: en })
       if (!quadro) quadro = requestAnimationFrame(grava)
     }
@@ -616,10 +842,12 @@ function FaixaInserts({ items, fontes, fps, ranges, edDur }: { items: ItemRoteir
       removeEventListener('pointerup', up)
       removeEventListener('pointercancel', up)
       if (quadro) cancelAnimationFrame(quadro)
+      marcarSnap(uid, camada, undefined)
       setArr(null)
       setSel({ uid, camada })
       if (mexeu) definirTrecho(uid, ed2src(ranges, s), ed2src(ranges, en), camada)
-      else ir(f.a + 0.02)
+      // clique sem arrastar: a agulha vai para o ponto clicado na mídia
+      else ir(t0)
     }
     addEventListener('pointermove', mv)
     addEventListener('pointerup', up)
@@ -691,7 +919,7 @@ function FaixaInserts({ items, fontes, fps, ranges, edDur }: { items: ItemRoteir
               return (
                 <div
                   key={it.uid}
-                  className={'ib ' + v.kind + (v.kind === 'up' && v.thumb ? ' comth' : '') + (on ? ' on alcas' : '') + (meu ? ' arrastando' : '')}
+                  className={'ib ' + v.kind + (v.kind === 'up' && v.thumb ? ' comth' : '') + (temSom(v) && v.aud ? ' audon' : '') + (snap && snap.uid === it.uid && snap.camada === camada ? ' snap-' + snap.lado : '') + (on ? ' on alcas' : '') + (meu ? ' arrastando' : '')}
                   style={{ left: (a / edDur) * 100 + '%', width: ((b - a) / edDur) * 100 + '%', ...(v.kind === 'up' && v.thumb ? { ['--th' as string]: 'url("' + v.thumb + '")' } : {}) }}
                   title={rot + ' · ' + fmtT(a) + ' → ' + fmtT(b) + (on ? ' · arraste para mover; puxe as alças para mudar começo e fim' : ' · arraste para mover; clique para ver as alças')}
                   onPointerDown={(e) => (e.button === 2 ? e.stopPropagation() : comecar(e, f, 'm', camada))}
@@ -703,38 +931,9 @@ function FaixaInserts({ items, fontes, fps, ranges, edDur }: { items: ItemRoteir
                   {(['e', 'd'] as const).map((l) =>
                     v.tr?.[l] ? <i key={'fx' + l} className={'trfx ' + l} style={{ width: fracTransicao(b - a, v.tr[l]!) * 100 + '%' }} /> : null,
                   )}
-                  <BotoesTransicao uid={it.uid!} camada={camada} v={v} lado="e" />
-                  <BotoesTransicao uid={it.uid!} camada={camada} v={v} lado="d" />
-                  <div className="ibmeio">
-                    {v.kind === 'up' && (
-                      <button
-                        type="button"
-                        className="ibenq"
-                        aria-label={'Ajustar o enquadramento de ' + rot}
-                        title="Ajustar o enquadramento"
-                        onPointerDown={(e) => e.stopPropagation()}
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          abrirEnqInsert(it.uid!, camada)
-                        }}
-                      >
-                        <IconeEnq />
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      className="ibdel"
-                      aria-label={'Remover ' + rot}
-                      title="Remover o insert"
-                      onPointerDown={(e) => e.stopPropagation()}
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        removerInsert(it.uid!, camada)
-                      }}
-                    >
-                      ×
-                    </button>
-                  </div>
+                  {/* opções da mídia (enquadramento, remover, opacidade, transições) num botão só */}
+                  <BotaoMais uid={it.uid!} camada={camada} className="ibmais" />
+                  <BotaoAudio uid={it.uid!} camada={camada} v={v} className="ibaud" />
                   {on &&
                     (['e', 'd'] as const).map((lado) => (
                       <i
@@ -751,5 +950,76 @@ function FaixaInserts({ items, fontes, fps, ranges, edDur }: { items: ItemRoteir
         )
       })}
     </div>
+  )
+}
+
+/** Remove a mídia selecionada na prévia (botão × embaixo dela e tecla Delete). */
+function removerSelecionada() {
+  const sel = useSelMidia.getState().sel
+  if (!sel) return
+  const it = useEditor.getState().items.find((x) => x.uid === sel.uid)
+  const v = it && it.type === 'row' ? (insDe(it, sel.camada) as Insert | undefined) : undefined
+  selecionarMidia(null)
+  if (!v || v.kind === 'ap') return
+  removerInsert(sel.uid, sel.camada)
+  const p = previaAtual.p
+  if (p && p.paused) p.irPara(p.currentTime, true)
+}
+
+/** Botões da mídia selecionada na prévia (enquadramento e remover): cinza sem seleção; com a cor da moldura quando valem. */
+function BotoesMidia() {
+  const sel = useSelMidia((s) => s.sel)
+  const v = useEditor((s) => {
+    if (!sel) return undefined
+    const it = s.items.find((x) => x.uid === sel.uid)
+    return it && it.type === 'row' ? (insDe(it, sel.camada) as Insert | undefined) : undefined
+  })
+  const ok = !!sel && v?.kind === 'up'
+  const dica = ok ? 'Enquadramento da mídia selecionada' : sel && v ? 'Esta mídia não tem enquadramento' : 'Selecione uma mídia na prévia'
+  const podeRemover = !!sel && !!v && v.kind !== 'ap'
+  // restaurar: volta tamanho, posição e recorte ao padrão (preenche o quadro, centralizada)
+  const podeRestaurar = ok && !!v?.enq
+  const dicaRest = podeRestaurar ? 'Restaurar o formato padrão da mídia' : ok ? 'A mídia já está no formato padrão' : 'Selecione uma mídia na prévia'
+  const dicaRem = podeRemover ? 'Remover a mídia selecionada' : 'Selecione uma mídia na prévia'
+  return (
+    <>
+    <button
+      type="button"
+      className={'tbtn texp pbmidia' + (ok ? ' on' : '')}
+      disabled={!ok}
+      aria-label={dica}
+      title={dica}
+      onClick={() => sel && abrirEnqInsert(sel.uid, sel.camada)}
+    >
+      <IconeEnq />
+    </button>
+    <button
+      type="button"
+      className={'tbtn texp pbmidia' + (podeRestaurar ? ' on' : '')}
+      disabled={!podeRestaurar}
+      aria-label={dicaRest}
+      title={dicaRest}
+      onClick={() => {
+        if (!sel) return
+        definirEnqInsert(sel.uid, null, sel.camada)
+        const p = previaAtual.p
+        if (p && p.paused) p.irPara(p.currentTime, true)
+      }}
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true" width="16" height="16">
+        <path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.6h4.6" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    </button>
+    <button
+      type="button"
+      className={'tbtn texp pbmidia pbrem' + (podeRemover ? ' on' : '')}
+      disabled={!podeRemover}
+      aria-label={dicaRem}
+      title={dicaRem}
+      onClick={removerSelecionada}
+    >
+      <IconeX />
+    </button>
+    </>
   )
 }

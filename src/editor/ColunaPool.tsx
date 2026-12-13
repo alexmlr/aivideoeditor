@@ -7,14 +7,14 @@ import { arrastarInsert, insDe, insFaixas, limitesInsert, type HitPixabay, type 
 import { ed2src, src2ed } from '../core/trechos'
 import type { Fala } from '../core/tipos'
 import { trechosAgora, useTrechos } from './agora'
-import { definirTrecho, hitAtual, removerInsert, verInsert, type Insert } from './buscaInserts'
+import { definirTrecho, hitAtual, verInsert, type Insert } from './buscaInserts'
 import { falasMantidas } from './cobertura'
-import { abrirEnqInsert, CAMADAS_VISIVEIS, rolarCamadas, soltarNoTempo, trocarMidia, useCamadas, useIniCamadas, useNumCamadas } from './insercaoPool'
+import { camadaMaisAlta, CAMADAS_VISIVEIS, rolarCamadas, soltarNoTempo, trocarMidia, useCamadas, useIniCamadas, useNumCamadas } from './insercaoPool'
 import { ARRASTE_POOL, enviarParaPool, usePool } from './pool'
-import { abrirMenuMidia } from './MenuMidia'
-import { IconeEnq } from './PoolMidias'
+import { abrirMenuMidia, BotaoAudio, BotaoMais, temSom } from './MenuMidia'
+import { comSnap, marcarSnap, pontosSnap, useSnap } from './snap'
 import { previaAtual } from './previa'
-import { BotoesTransicao, fracTransicao } from './Transicoes'
+import { fracTransicao } from './Transicoes'
 
 /** Uma fala mantida: [a, b] em tempo editado e a faixa vertical [top, bot] da linha dela (px no conteúdo do roteiro). */
 type Linha = { i: number; uid: number; a: number; b: number; top: number; bot: number }
@@ -124,10 +124,13 @@ export function ColunaPool() {
   )
 
   function colunaDe(camada: number) {
-  const caixas = insFaixas(items, fontes, ranges, edDur, fps, camada).map((f) => {
-    const top = yDoTempo(g, f.a) + PAD
-    return { ...f, top, bot: Math.max(top + MIN_H, yDoTempo(g, f.b) - PAD) }
-  })
+  // em ordem de tempo; uma mídia curta (com a altura mínima) não passa por cima da seguinte: a seguinte desce
+  const caixas: (ReturnType<typeof insFaixas>[number] & { top: number; bot: number })[] = []
+  for (const f of insFaixas(items, fontes, ranges, edDur, fps, camada).sort((p, q) => p.a - q.a)) {
+    const ant = caixas[caixas.length - 1]
+    const top = Math.max(yDoTempo(g, f.a) + PAD, ant ? ant.bot + 4 : -Infinity)
+    caixas.push({ ...f, top, bot: Math.max(top + MIN_H, yDoTempo(g, f.b) - PAD) })
+  }
 
   // caixinha "+" de cada fala, no espaço da linha que sobra fora das mídias (em cima; senão, embaixo delas)
   const mais: { uid: number; top: number; h: number; t: number }[] = []
@@ -249,6 +252,7 @@ function CaixaInsert({ it, camada, top, h, dur, g }: { it: Fala; camada: number;
   const uid = it.uid!
   const v = insDe(it, camada) as Insert
   const [quente, setQuente] = useState(false)
+  const snap = useSnap((s) => (s && s.uid === uid && s.camada === camada ? s.lado : null))
   let th: string | null = null
   let rot = ''
   if (v.kind === 'up') {
@@ -263,7 +267,7 @@ function CaixaInsert({ it, camada, top, h, dur, g }: { it: Fala; camada: number;
   const hp = v.kind === 'stock' ? hitAtual<HitPixabay>(v) : null
   return (
     <div
-      className={'cxfala cheia' + (quente ? ' quente' : '')}
+      className={'cxfala cheia' + (quente ? ' quente' : '') + (temSom(v) && v.aud ? ' audon' : '') + (snap ? ' snap-' + snap : '')}
       style={{ top, height: h }}
       title={rot + ' · arraste para mover, ou pelas alças para mudar o começo e o fim · botão direito: mais opções'}
       onPointerDown={(e) => (e.button === 2 ? e.stopPropagation() : arrastar(e, uid, 'm', g, camada))}
@@ -294,36 +298,11 @@ function CaixaInsert({ it, camada, top, h, dur, g }: { it: Fala; camada: number;
       {(['e', 'd'] as const).map((l) =>
         v.tr?.[l] ? <i key={'fx' + l} className={'trfx v ' + l} style={{ height: fracTransicao(dur, v.tr[l]!) * 100 + '%' }} /> : null,
       )}
-      <BotoesTransicao uid={uid} camada={camada} v={v} lado="e" className="v" />
-      <BotoesTransicao uid={uid} camada={camada} v={v} lado="d" className="v" />
       <i className="cxh ini" title="Arraste para mudar o começo" onPointerDown={(e) => arrastar(e, uid, 'e', g, camada)} />
       <i className="cxh fim" title="Arraste para mudar o fim" onPointerDown={(e) => arrastar(e, uid, 'd', g, camada)} />
-      <div className="cxbts" onPointerDown={(e) => e.stopPropagation()}>
-        {v.kind === 'up' && (
-          <button
-            type="button"
-            aria-label="Ajustar o enquadramento da mídia"
-            title="Ajustar o enquadramento"
-            onClick={(e) => {
-              e.stopPropagation()
-              abrirEnqInsert(uid, camada)
-            }}
-          >
-            <IconeEnq />
-          </button>
-        )}
-        <button
-          type="button"
-          aria-label="Remover o insert"
-          title="Remover o insert"
-          onClick={(e) => {
-            e.stopPropagation()
-            removerInsert(uid, camada)
-          }}
-        >
-          ×
-        </button>
-      </div>
+      {/* opções da mídia (enquadramento, remover, opacidade, transições) num botão só */}
+      <BotaoMais uid={uid} camada={camada} className="cxmais" />
+      <BotaoAudio uid={uid} camada={camada} v={v} className="cxaud" />
     </div>
   )
 }
@@ -345,6 +324,9 @@ function arrastar(e: React.PointerEvent, uid: number, lado: 'm' | 'e' | 'd', g: 
   const me = faixas.find((f) => f.i === i)
   if (!me) return
   const [lo, hi] = limitesInsert(faixas, i, me.a, me.b, edDur)
+  // ímã: as bordas das outras mídias (todas as camadas), a uns 8 px
+  const nCam = Math.max(useCamadas.getState().n, camadaMaisAlta(items) + 1, 1)
+  const pontos = pontosSnap(Array.from({ length: nCam }, (_, c) => (c === camada ? faixas : insFaixas(items, fontes, ranges, edDur, fps, c))), camada, i)
   const y0 = yc(e.clientY)
   // a alça pega um pouco fora da borda: guarda a distância para a borda não pular
   const borda = lado === 'e' ? yDoTempo(g, me.a) : lado === 'd' ? yDoTempo(g, me.b) : y0
@@ -357,7 +339,10 @@ function arrastar(e: React.PointerEvent, uid: number, lado: 'm' | 'e' | 'd', g: 
   const aplica = () => {
     raf = 0
     const t = tempoDoY(g, yc(cy) - desvio)
-    const r = arrastarInsert(lado, me.a, me.b, t0, t, lo, hi)
+    const r0 = arrastarInsert(lado, me.a, me.b, t0, t, lo, hi)
+    const yb = yDoTempo(g, lado === 'd' ? r0.e : r0.s)
+    const r = comSnap(lado, r0, pontos, Math.abs(tempoDoY(g, yb + 8) - tempoDoY(g, yb)), lo, hi)
+    marcarSnap(uid, camada, r.lado)
     const chave = r.s.toFixed(3) + ',' + r.e.toFixed(3)
     if (chave === ultimo) return
     ultimo = chave
@@ -391,6 +376,7 @@ function arrastar(e: React.PointerEvent, uid: number, lado: 'm' | 'e' | 'd', g: 
     if (raf) cancelAnimationFrame(raf)
     if (moveu) aplica()
     else if (lado === 'm') verInsert(uid, camada)
+    marcarSnap(uid, camada, undefined)
     document.body.classList.remove('esticando', 'movendo')
     removeEventListener('pointermove', mv)
     removeEventListener('pointerup', fim)
