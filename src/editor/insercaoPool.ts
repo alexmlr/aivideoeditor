@@ -7,7 +7,7 @@ import { CAMADAS_MAX, insDe, insFaixas, insRange, limitesInsert, INSERT_MIN } fr
 import { ed2src, keptGroups, src2ed } from '../core/trechos'
 import type { Fala, ItemRoteiro } from '../core/tipos'
 import { trechosAgora } from './agora'
-import { enviarArquivo, removerInsert, verInsert } from './buscaInserts'
+import { dividirInsert, enviarArquivo, removerInsert, verInsert } from './buscaInserts'
 import { duracaoInsert, midiaPorId, type MidiaPool } from './pool'
 import { previaAtual } from './previa'
 import { useEditor } from './store'
@@ -110,20 +110,26 @@ export function previaSoltura(x: number, m: Pick<MidiaPool, 'video' | 'dur'>, ca
 }
 
 /**
- * Botão "Inserir" da mídia no pool: entra onde a agulha da prévia está, na camada mais baixa que está livre ali
- * (com todas ocupadas, troca a da camada de baixo).
+ * Botão "Inserir" da mídia no pool: entra onde a agulha da prévia está, na camada mais baixa que está livre ali. Com
+ * todas ocupadas, cria uma camada nova por cima (nunca troca uma mídia); só no limite de camadas troca a de cima.
  */
 export function inserirNaAgulha(midiaId: string) {
   const { items, fontes, fps, ranges, edDur } = trechosAgora()
   const t = previaAtual.p?.currentTime ?? 0
   const x = Math.min(Math.max(0, src2ed(ranges, edDur, t)), Math.max(0, edDur - INSERT_MIN))
   const n = Math.min(CAMADAS_MAX, Math.max(useCamadas.getState().n, camadaMaisAlta(items) + 1, 1))
-  let camada = 0
+  let camada = -1
   for (let c = 0; c < n; c++) {
     if (!insFaixas(items, fontes, ranges, edDur, fps, c).some((f) => x >= f.a && x < f.b)) {
       camada = c
       break
     }
+  }
+  if (camada < 0) {
+    if (n < CAMADAS_MAX) {
+      adicionarCamada()
+      camada = n
+    } else camada = n - 1
   }
   return soltarNoTempo(x, midiaId, camada)
 }
@@ -137,6 +143,68 @@ export async function soltarNoTempo(x: number, midiaId: string, camada = 0) {
   const { ranges } = trechosAgora()
   await enviarArquivo(p.uid, m.arquivo, { ini: ed2src(ranges, p.a), fim: ed2src(ranges, p.b) }, pronta(m), camada)
   previaAtual.p?.irPara(ed2src(ranges, p.a + 0.02), true)
+}
+
+/** A agulha está dentro da mídia (com folga nas pontas)? É quando dá para cortar o clipe. */
+export function agulhaDentro(uid: number, camada: number): number | null {
+  const t = previaAtual.p?.currentTime
+  if (t == null) return null
+  const { items, fontes, fps } = trechosAgora()
+  const it = items.find((x) => x.uid === uid) as Fala | undefined
+  const v = it ? insDe(it, camada) : undefined
+  const rg = it && v?.kind === 'up' ? insRange(it, fontes, fps, camada) : null
+  return rg && t > rg[0] + 0.05 && t < rg[1] - 0.05 ? t : null
+}
+
+/**
+ * "Cortar clipe" no menu da mídia: divide a mídia em duas onde a agulha está. A 2ª parte fica numa fala livre da mesma
+ * camada (a mais perto); sem nenhuma, numa camada livre naquele trecho (cria uma, se precisar).
+ */
+export function cortarClipe(uid: number, camada: number): boolean {
+  const t = agulhaDentro(uid, camada)
+  if (t == null) return false
+  const { items, fontes, fps, ranges, edDur } = trechosAgora()
+  const it = items.find((x) => x.uid === uid) as Fala
+  const rg = insRange(it, fontes, fps, camada)!
+  const a = src2ed(ranges, edDur, t)
+  const b = src2ed(ranges, edDur, rg[1])
+  // a fala sem mídia na camada c mais perto do trecho da 2ª parte
+  const livre = (c: number): number | null => {
+    let melhor: { uid: number; d: number } | null = null
+    for (const f of items) {
+      if (f.type !== 'row' || f.cut || f.start == null || f.uid == null) continue
+      const v = insDe(f, c)
+      if (v && v.kind !== 'ap') continue
+      const g = keptGroups(f as Fala, fontes, fps)
+      if (!g.length) continue
+      const fa = src2ed(ranges, edDur, g[0].s)
+      const fb = src2ed(ranges, edDur, g[g.length - 1].e)
+      const d = a < fa ? fa - a : a > fb ? a - fb : 0
+      if (!melhor || d < melhor.d) melhor = { uid: f.uid, d }
+    }
+    return melhor ? melhor.uid : null
+  }
+  const n = Math.min(CAMADAS_MAX, Math.max(useCamadas.getState().n, camadaMaisAlta(items) + 1, 1))
+  let destino: { uid: number; camada: number } | null = null
+  for (const c of [camada, ...Array.from({ length: n }, (_, k) => k).filter((k) => k !== camada)]) {
+    if (c !== camada && insFaixas(items, fontes, ranges, edDur, fps, c).some((f) => f.a < b && f.b > a)) continue
+    const u = livre(c)
+    if (u != null) {
+      destino = { uid: u, camada: c }
+      break
+    }
+  }
+  if (!destino && n < CAMADAS_MAX) {
+    const u = livre(n)
+    if (u != null) {
+      adicionarCamada()
+      destino = { uid: u, camada: n }
+    }
+  }
+  if (!destino || !dividirInsert(uid, camada, t, destino)) return false
+  const p = previaAtual.p
+  if (p && p.paused) p.irPara(p.currentTime, true)
+  return true
 }
 
 /**
@@ -166,6 +234,14 @@ function escolherFala(x: number, camada: number): { uid: number } | null {
 }
 
 /** Janela de enquadramento da mídia de um insert (uid da fala dona e camada), aberta pela caixa do roteiro ou pelo bloco. */
+/** Mídia selecionada na prévia (moldura e botão de enquadramento embaixo da prévia). */
+export const useSelMidia = create<{ sel: { uid: number; camada: number } | null }>(() => ({ sel: null }))
+export const selecionarMidia = (sel: { uid: number; camada: number } | null) => {
+  const a = useSelMidia.getState().sel
+  if (a === sel || (a && sel && a.uid === sel.uid && a.camada === sel.camada)) return
+  useSelMidia.setState({ sel })
+}
+
 export const useEnqInsert = create<{ uid: number | null; camada: number }>(() => ({ uid: null, camada: 0 }))
 export const abrirEnqInsert = (uid: number, camada = 0) => {
   previaAtual.p?.pause()

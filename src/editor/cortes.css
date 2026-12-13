@@ -104,7 +104,7 @@
 .edv .tx .w.wc{text-decoration:line-through;color:var(--cortado-tx);background:var(--cortado-bg);box-shadow:inset 0 -1px 0 var(--cortado-ac)}
 .edv .row.cut .tx .w{cursor:inherit}
 .edv .row.cut .tx .w:hover{background:transparent;color:inherit}
-.edv .prev video{cursor:pointer}
+.edv .prev video{cursor:default}
 .edv .row.playing .ac{box-shadow:inset 3px 0 0 var(--accent);background:var(--accent-bg)}
 .edv .tx .w.wnow{background:var(--accent);color:#fff;border-radius:3px}
 .edv .tx .w.wnow.wc{background:var(--cortado-marca);color:var(--ink)}
@@ -399,7 +399,7 @@
 /* troca de insert: a mídia nova fica por baixo da anterior até ter imagem (ver sobreposicao.ts) */
 .edv .insov>video,.edv .insov>img{position:absolute;inset:0}
 .edv .ytov .ytbox,.edv .ytov iframe{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none}
-.edv .ytov .ytclick{position:absolute;inset:0;cursor:pointer}
+.edv .ytov .ytclick{position:absolute;inset:0;cursor:default}
 /* faixa dos inserts na linha do tempo (a faixa alta; a do vídeo fica fina embaixo) */
 .edv.modo-edicao .tline .tl{margin-top:62px;height:16px}
 .edv .inslane{position:absolute;left:0;right:0;top:-58px;height:48px;border-radius:6px;background:var(--line)}
@@ -536,9 +536,6 @@
 .edv .medit .msom{padding-left:4px}
 .edv .mogiz .gtag.dir{left:auto;right:-1px}
 /* ---- Inserção de Mídias: botão de visualização, pool de mídias, caixas das falas e linha do tempo alta ---- */
-.edv .visaoseg{display:inline-flex;background:var(--panel);border:1px solid var(--line-strong);border-radius:10px;padding:3px;gap:2px}
-.edv .visaoseg button{border:0;background:none;color:var(--muted);font-size:12.5px;padding:5px 12px;border-radius:7px;cursor:pointer;font-family:var(--ui)}
-.edv .visaoseg button.on{background:var(--accent);color:#fff}
 .edv .pool{display:flex;flex-direction:column;gap:10px;min-width:0;min-height:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;overflow:hidden}
 .edv .pool.soltando{border-color:var(--accent);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--accent) 35%,transparent)}
 .edv .poolhead{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between}
@@ -592,7 +589,7 @@
 /* faixa dos inserts: mídia do pool passando por cima e miniatura nos blocos enviados */
 .edv .inslane.alvo{background:color-mix(in srgb,var(--accent) 14%,var(--line));box-shadow:inset 0 0 0 1.5px var(--accent)}
 .edv .inslane .ifant{position:absolute;top:4px;bottom:4px;border:2px dashed #fff;border-radius:6px;background:rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center;font-size:11px;color:#fff;white-space:nowrap;overflow:hidden;pointer-events:none;z-index:3}
-.edv .inslane .ib.comth{background:linear-gradient(transparent 45%,rgba(0,0,0,.65)),var(--th) center/cover,color-mix(in srgb,var(--ok) 72%,#ffffff);color:#fff;align-items:flex-end;padding-bottom:4px;text-shadow:0 1px 2px rgba(0,0,0,.7)}
+.edv .inslane .ib.comth{background:linear-gradient(transparent 45%,rgba(0,0,0,.65)),var(--th) left center/auto 100% repeat-x,color-mix(in srgb,var(--ok) 72%,#ffffff);color:#fff;align-items:flex-end;padding-bottom:4px;text-shadow:0 1px 2px rgba(0,0,0,.7)}
 @media (min-width:1101px){
   /* vídeo vertical: prévia | pool | roteiro, a linha do tempo embaixo na largura toda */
   .edv.edv.compool.vertical .main{grid-template-columns:auto minmax(0,1fr) minmax(0,1.15fr);grid-template-rows:minmax(0,1fr) auto}
@@ -704,7 +701,7 @@ body.movendo,body.movendo *{cursor:grabbing!important;user-select:none}
 .trmenu .trdur button.on{background:var(--accent,#7c6cff);border-color:var(--accent,#7c6cff);color:#fff}
 /* miniatura do bloco apagada enquanto os botões estão à vista (o foco fica nos botões) */
 .edv .inslane .ib.comth{background:#14121f}
-.edv .inslane .ib.comth::before{content:'';position:absolute;inset:0;border-radius:inherit;background:linear-gradient(transparent 45%,rgba(0,0,0,.65)),var(--th) center/cover;transition:opacity .15s;pointer-events:none}
+.edv .inslane .ib.comth::before{content:'';position:absolute;inset:0;border-radius:inherit;background:linear-gradient(transparent 45%,rgba(0,0,0,.65)),var(--th) left center/auto 100% repeat-x;transition:opacity .15s;pointer-events:none}
 .edv .inslane .ib.comth:hover::before,.edv .inslane .ib.comth.on::before{opacity:.28}
 .edv .inslane .ib.comth>span{position:relative;z-index:1}
 /* depois da validação: faixa contínua com linhas finas nos cortes */
@@ -896,3 +893,140 @@ body.movendo,body.movendo *{cursor:grabbing!important;user-select:none}
 .edv .resp .rg{gap:6px;padding:3px 6px;border-radius:8px}
 .edv .resp button{width:26px;height:26px;border-radius:6px;font-size:15px;font-weight:600}
 .edv .resp b,.edv .resp b.on{min-width:26px;font-size:14px}
+/* barra de ferramentas embaixo da prévia (enquadramento, expandir; novos botões entram nos grupos) */
+.edv .prevbarra{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;min-height:34px}
+.edv .prevbarra .pbgrupo{display:flex;align-items:center;gap:6px}
+.edv .prevbarra .tbtn.texp{position:static;width:34px;height:34px;border-radius:8px;background:var(--sunk);border-color:var(--line-strong);color:var(--ink);opacity:1}
+.edv .prevbarra .tbtn.texp:hover{background:color-mix(in srgb,var(--accent) 16%,var(--sunk));border-color:var(--accent);color:var(--ink)}
+.edv .prevbarra .tbtn.texp svg{width:17px;height:17px}
+.edv .left>.card:first-child>.prevbarra{grid-column:1/-1;grid-row:2}
+.edv .left>.card:first-child>.transport{grid-row:3/5}
+.edv .left>.card:first-child>.tzoombar{grid-row:3}
+.edv .left>.card:first-child>.tscroll{grid-row:4}
+.edv .left>.card:first-child>.legend{grid-row:5}
+@media (max-width:1100px){.edv .prevbarra{display:none}}
+/* mídia na prévia: arrastar muda a posição no quadro */
+.edv .insov.arrastavel{cursor:grab}
+body.movendomidia,body.movendomidia *{cursor:grabbing!important}
+/* vídeo em pé com Minhas mídias: a prévia ocupa a altura menos a barra de ferramentas, que fica embaixo dela */
+@media (min-width:1101px){
+  .edv.compool.vertical .left>.card:first-child{flex-direction:column;align-items:center}
+  .edv.edv.compool.vertical .left .prev,.edv.edv.compool.vertical.expandido .left .prev{height:calc(100% - 42px);flex:none}
+  .edv.compool.vertical .left>.card:first-child>.prevbarra{align-self:stretch;flex:none}
+}
+/* mídia arrastável na prévia: mãozinha em toda a mídia (inclusive no vídeo dentro dela) */
+.edv .prev .insov.arrastavel,.edv .prev .insov.arrastavel *{cursor:grab}
+.edv .prev .insov img,.edv .prev .insov video{-webkit-user-drag:none;user-select:none}
+/* moldura da mídia selecionada na prévia */
+.edv .prev .selmidia{position:absolute;z-index:6;pointer-events:none;box-sizing:border-box;border:1px solid var(--accent);box-shadow:0 0 0 1px rgba(0,0,0,.18)}
+.edv .prev .selmidia[hidden]{display:none}
+/* enquadramento da mídia selecionada (embaixo da prévia, à esquerda): cinza sem seleção, cor da moldura com seleção */
+.edv .prevbarra .tbtn.pbmidia:disabled{opacity:.4;cursor:not-allowed;color:var(--ink-3,var(--ink));filter:grayscale(1)}
+.edv .prevbarra .tbtn.pbmidia.on{border-color:var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--sunk))}
+.edv .prevbarra .tbtn.pbmidia.on:hover{background:color-mix(in srgb,var(--accent) 24%,var(--sunk))}
+/* remover: o mesmo × do bloco da linha do tempo, vermelho ao passar o mouse */
+.edv .prevbarra .tbtn.pbrem{font-size:20px;line-height:1;padding:0}
+.edv .prevbarra .tbtn.pbrem.on:hover{background:#e5484d;border-color:#e5484d;color:#fff}
+/* o × desenhado: mesmo tamanho do caractere (acompanha o font-size do botão), centralizado */
+.edv svg.icx{display:block;flex:none;width:.62em!important;height:.62em!important}
+/* alças de tamanho nos cantos da moldura da mídia selecionada */
+.edv .prev .selmidia .selalca{display:none;position:absolute;width:20px;height:20px;margin:-10px;pointer-events:auto;z-index:1}
+.edv .prev .selmidia .selalca::after{content:"";position:absolute;left:50%;top:50%;width:8px;height:8px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.12),0 1px 4px rgba(0,0,0,.45);transform:translate(-50%,-50%);transition:transform .12s ease,background .12s ease}
+.edv .prev .selmidia .selalca:hover::after,body.redimmidia .edv .prev .selmidia .selalca::after{transform:translate(-50%,-50%) scale(1.3)}
+.edv .prev .selmidia .selalca:hover::after{background:color-mix(in srgb,var(--accent) 22%,#fff)}
+.edv .prev .selmidia.redim .selalca{display:block}
+.edv .prev .selmidia .selalca.a-nw{left:0;top:0;cursor:nwse-resize}
+.edv .prev .selmidia .selalca.a-ne{right:0;top:0;cursor:nesw-resize}
+.edv .prev .selmidia .selalca.a-sw{left:0;bottom:0;cursor:nesw-resize}
+.edv .prev .selmidia .selalca.a-se{right:0;bottom:0;cursor:nwse-resize}
+body.redim-nwse *{cursor:nwse-resize!important}
+body.redim-nesw *{cursor:nesw-resize!important}
+.edv .prev .selmidia.bl .selalca.a-nw,.edv .prev .selmidia.bl .selalca.a-sw{left:6px}
+.edv .prev .selmidia.br .selalca.a-ne,.edv .prev .selmidia.br .selalca.a-se{right:6px}
+.edv .prev .selmidia.bt .selalca.a-nw,.edv .prev .selmidia.bt .selalca.a-ne{top:6px}
+.edv .prev .selmidia.bb .selalca.a-sw,.edv .prev .selmidia.bb .selalca.a-se{bottom:6px}
+/* alças dos lados (recortar): pílulas no meio de cada lado */
+.edv .prev .selmidia .selalca.lado::after{border-radius:3px}
+.edv .prev .selmidia .selalca.a-n::after,.edv .prev .selmidia .selalca.a-s::after{width:16px;height:5px}
+.edv .prev .selmidia .selalca.a-w::after,.edv .prev .selmidia .selalca.a-e::after{width:5px;height:16px}
+.edv .prev .selmidia .selalca.a-n{left:50%;top:0;cursor:ns-resize}
+.edv .prev .selmidia .selalca.a-s{left:50%;bottom:0;cursor:ns-resize}
+.edv .prev .selmidia .selalca.a-w{left:0;top:50%;cursor:ew-resize}
+.edv .prev .selmidia .selalca.a-e{right:0;top:50%;cursor:ew-resize}
+.edv .prev .selmidia.bt .selalca.a-n{top:6px}
+.edv .prev .selmidia.bb .selalca.a-s{bottom:6px}
+.edv .prev .selmidia.bl .selalca.a-w{left:6px}
+.edv .prev .selmidia.br .selalca.a-e{right:6px}
+body.redim-ew *{cursor:ew-resize!important}
+body.redim-ns *{cursor:ns-resize!important}
+/* menu da mídia: opacidade */
+.mmenu .mmop{display:grid;grid-template-columns:18px 1fr auto;align-items:center;column-gap:10px;row-gap:4px;padding:7px 10px 8px}
+.mmenu .mmop .mmopval{font-variant-numeric:tabular-nums;opacity:.75;font-size:12px}
+.mmenu .mmop input[type=range]{grid-column:1 / -1;width:100%;margin:0;accent-color:var(--accent,#7c6cff);cursor:pointer}
+/* botão ⋯ da mídia (bloco na linha do tempo e caixa no roteiro): aparece ao passar o mouse ou com a mídia selecionada */
+.edv .mmmais{position:absolute;top:5px;right:12px;z-index:4;display:none;place-items:center;width:28px;height:18px;padding:0;border:0;border-radius:9px;background:var(--accent);color:#fff;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.edv .mmmais svg{width:16px;height:16px}
+.edv .mmmais:hover,.edv .mmmais.on{background:color-mix(in srgb,var(--accent) 80%,#fff)}
+.edv .inslane .ib:hover .mmmais,.edv .inslane .ib.on .mmmais,.edv .mmmais.on{display:grid}
+.edv .cxfala:hover .mmmais,.edv .cxfala:focus-within .mmmais{display:grid}
+.edv .cxfala .mmmais{top:4px;right:4px}
+/* menu da mídia: transições (nome + o que está escolhido) e o atalho do Remover */
+.mmenu .mmtr .mmtrtx{display:flex;flex-direction:column;gap:1px;min-width:0}
+.mmenu .mmtr small{font-size:11px;opacity:.6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mmenu .mmkbd{margin-left:auto;font:600 10.5px var(--ui,inherit);letter-spacing:.02em;padding:2px 6px;border-radius:5px;background:color-mix(in srgb,var(--ink,#fff) 9%,transparent);opacity:.75}
+.mmenu .mmtr .mmtrtx{white-space:nowrap}
+/* linha do tempo: o tempo sob o mouse (marcador fino com o tempo acima da régua); some enquanto arrasta a agulha */
+.edv .thover{position:absolute;top:44px;bottom:-8px;left:0;width:1px;margin-left:-.5px;background:color-mix(in srgb,var(--ink) 38%,transparent);pointer-events:none;z-index:2}
+.edv .thover[hidden],.edv .tline.arrastando .thover{display:none}
+.edv .thover .thovtip{position:absolute;top:-37px;left:50%;transform:translateX(-50%);background:rgba(10,8,20,.92);color:#fff;border:1px solid var(--line-strong);font-size:12px;font-weight:600;padding:2px 8px;border-radius:6px;white-space:nowrap;font-variant-numeric:tabular-nums;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.edv .thover.borda-esq .thovtip{transform:translateX(-6px)}
+.edv .thover.borda-dir .thovtip{transform:translateX(calc(-100% + 6px))}
+@media (max-width:1100px){.edv .vstrip .thover{top:26px}.edv .vstrip .thover .thovtip{top:-24px}}
+/* opacidade no menu: trilho fino; a parte cheia acompanha a bolinha, que encosta no fim em 100% */
+.mmenu .mmop input[type=range]{-webkit-appearance:none;appearance:none;height:4px;border-radius:2px;outline:none;background:linear-gradient(to right,var(--accent,#7c6cff) calc(6px + (100% - 12px) * var(--v,1)),color-mix(in srgb,var(--ink,#fff) 16%,transparent) calc(6px + (100% - 12px) * var(--v,1)))}
+.mmenu .mmop input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:12px;height:12px;border-radius:50%;background:#fff;border:0;box-shadow:0 0 0 2px var(--accent,#7c6cff),0 1px 3px rgba(0,0,0,.45);cursor:pointer}
+.mmenu .mmop input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:#fff;border:0;box-shadow:0 0 0 2px var(--accent,#7c6cff),0 1px 3px rgba(0,0,0,.45);cursor:pointer}
+.mmenu .mmop input[type=range]::-moz-range-track{background:transparent}
+.mmenu .mmop input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 2px var(--accent,#7c6cff),0 0 0 5px color-mix(in srgb,var(--accent,#7c6cff) 30%,transparent)}
+.mmenu .mmop input[type=range]{margin:6px 0 2px}
+.mmenu .mmop input[type=range]{height:4px!important;min-height:0;padding:0!important;border:0!important;box-shadow:none;box-sizing:content-box}
+/* volume com o áudio desligado: apagado e sem mexer */
+.mmenu .mmop.off{opacity:.45}
+.mmenu .mmop input[type=range]:disabled{cursor:not-allowed}
+.mmenu .mmop input[type=range]:disabled::-webkit-slider-thumb{cursor:not-allowed}
+
+/* botão de áudio no canto de baixo da mídia (linha do tempo e roteiro): verde ligado, cinza desligado */
+.edv .mmaud{position:absolute;right:12px;bottom:5px;z-index:4;display:grid;place-items:center;width:24px;height:18px;padding:0;border:0;border-radius:9px;background:rgba(40,40,48,.82);color:#9a9aa6;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.edv .mmaud svg{width:14px;height:14px}
+.edv .mmaud:hover{color:#fff}
+.edv .mmaud.on{background:#2fb872;color:#fff}
+.edv .mmaud.on:hover{background:#38cc80}
+.edv .cxfala .mmaud{right:4px;bottom:4px}
+.edv.modo-motion .inslane .mmaud{display:none}
+.mmenu button:disabled{opacity:.4;cursor:default;background:transparent}
+/* botões da mídia (⋯ em cima, áudio embaixo): numa mídia baixa os dois encolhem para caber; sem altura nem para isso,
+   fica um só no meio (o de áudio, se ligado; senão o ⋯); bem pequena, o botão encolhe mais */
+.edv .inslane .ib,.edv .colpool .cxfala.cheia{container-type:size}
+@container (max-height: 54px){
+  .edv .mmmais,.edv .mmaud{scale:.72}
+  .edv .mmmais{top:2px;transform-origin:right top}
+  .edv .mmaud{bottom:2px;transform-origin:right bottom}
+}
+@container (max-height: 31px){
+  .edv .audon .mmmais{display:none!important}
+  .edv .ib:not(.audon):hover .mmaud,.edv .ib:not(.audon).on .mmaud,.edv .cxfala:not(.audon):hover .mmaud,.edv .cxfala:not(.audon):focus-within .mmaud,.edv :not(.audon)>.mmmais.on~.mmaud{display:none}
+  .edv .mmmais,.edv .mmaud{top:50%;bottom:auto;translate:0 -50%;transform-origin:right center}
+}
+@container (max-height: 20px) or (max-width: 40px){
+  .edv .mmmais,.edv .mmaud{scale:.6;right:2px}
+}
+/* ímã: a borda da mídia arrastada que grudou em outra fica azul (linha do tempo e roteiro) */
+.edv .inslane .ib.snap-s,.edv .inslane .ib.snap-e,.edv .colpool .cxfala.snap-s,.edv .colpool .cxfala.snap-e{--snap:#2f8cff}
+.edv .inslane .ib.snap-s{border-left:3px solid var(--snap);box-shadow:-3px 0 10px -2px color-mix(in srgb,var(--snap) 70%,transparent)}
+.edv .inslane .ib.snap-e{border-right:3px solid var(--snap);box-shadow:3px 0 10px -2px color-mix(in srgb,var(--snap) 70%,transparent)}
+.edv .colpool .cxfala.snap-s{border-top:3px solid var(--snap);box-shadow:0 -3px 10px -2px color-mix(in srgb,var(--snap) 70%,transparent)}
+.edv .colpool .cxfala.snap-e{border-bottom:3px solid var(--snap);box-shadow:0 3px 10px -2px color-mix(in srgb,var(--snap) 70%,transparent)}
+.edv .inslane .ib.snap-s .mh.e,.edv .inslane .ib.snap-e .mh.d,.edv .colpool .cxfala.snap-s .cxh.ini,.edv .colpool .cxfala.snap-e .cxh.fim{background:var(--snap)!important;border-color:var(--snap)!important}
+.edv .inslane .ib.snap-s .mh.e::after,.edv .inslane .ib.snap-e .mh.d::after,.edv .colpool .cxfala.snap-s .cxh.ini::after,.edv .colpool .cxfala.snap-e .cxh.fim::after{border-color:#fff!important}
+/* faixa do vídeo fina (3 camadas ou mais): cantos só levemente arredondados, para não parecer um slider */
+@media (min-width:1101px){.edv.compool .vstrip .tline .tl{border-radius:calc(6px - var(--tlenc,0px) / 5)}}

@@ -41,6 +41,25 @@ export function enqLimpa(e: Enquadramento, w: number | undefined, h: number | un
   return { z: e.z, ox: Math.max(-l.x, Math.min(l.x, e.ox)), oy: Math.max(-l.y, Math.min(l.y, e.oy)) }
 }
 
+/**
+ * Enquadramento da mídia de um insert: a mídia pode passar da borda do quadro (às vezes só um pedaço dela entra por
+ * cima do vídeo), mas sempre fica pelo menos um pedacinho dentro.
+ */
+export function enqLimpaMidia<T extends Enquadramento>(e: T, w: number | undefined, h: number | undefined, vertical: boolean): T {
+  const Q = quadroFinal(vertical)
+  const ar = (w || 16) / (h || 9)
+  const qa = Q.w / Q.h
+  const rw = e.z * Math.max(1, ar / qa)
+  const rh = e.z * Math.max(1, qa / ar)
+  const lx = (rw + 1) / 2 - Math.min(0.05, rw / 2)
+  const ly = (rh + 1) / 2 - Math.min(0.05, rh / 2)
+  return { ...e, ox: Math.max(-lx, Math.min(lx, e.ox)), oy: Math.max(-ly, Math.min(ly, e.oy)) }
+}
+
+/** Recorte da mídia de um insert: o que sai de cada lado (esquerda, cima, direita, baixo), em frações da mídia. */
+export type Recorte = [number, number, number, number]
+export type EnqMidia = Enquadramento & { c?: Recorte }
+
 /** O mesmo enquadramento na prévia: object-fit cover + translate/scale. */
 export function enqCSS(e: Enquadramento): string {
   return `translate(${(e.ox * 100).toFixed(3)}%,${(e.oy * 100).toFixed(3)}%) scale(${e.z.toFixed(4)})`
@@ -67,7 +86,7 @@ export function fmtT(s: number): string {
  * dela cobrindo o quadro (como o MP4 e o XML calculam), centralizada, deslocada em frações do quadro e com o zoom.
  * Com object-fit: cover a mídia mais larga que o quadro era cortada antes de deslocar (aparecia borda preta).
  */
-export function enqEstilo(e: Enquadramento, w: number | undefined, h: number | undefined, qw: number, qh: number): Partial<CSSStyleDeclaration> {
+export function enqEstilo(e: EnqMidia, w: number | undefined, h: number | undefined, qw: number, qh: number): Partial<CSSStyleDeclaration> {
   const ar = (w || qw) / (h || qh)
   const qa = qw / qh
   const rw = Math.max(1, ar / qa)
@@ -82,5 +101,6 @@ export function enqEstilo(e: Enquadramento, w: number | undefined, h: number | u
     objectFit: 'fill',
     transformOrigin: '50% 50%',
     transform: `translate(${((e.ox / rw) * 100).toFixed(3)}%,${((e.oy / rh) * 100).toFixed(3)}%) scale(${e.z.toFixed(4)})`,
+    clipPath: e.c && e.c.some((x) => x > 1e-4) ? `inset(${[1, 2, 3, 0].map((i) => (e.c![i] * 100).toFixed(3) + '%').join(' ')})` : '',
   }
 }

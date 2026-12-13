@@ -303,6 +303,14 @@ function CampoPasta({ inicial = '', aoConfirmar, aoCancelar }: { inicial?: strin
  * vertical pelas falas que ele cobre no tempo; as falas embaixo dela ficam sem caixa própria.
  */
 /** O mesmo ícone do botão de enquadramento da prévia. */
+/** O × de remover desenhado (o caractere fica fora do centro do botão por causa da fonte). Segue o font-size do botão,
+ *  no mesmo tamanho que o caractere tinha. */
+export const IconeX = () => (
+  <svg className="icx" viewBox="0 0 12 12" aria-hidden="true">
+    <path d="M1.5 1.5l9 9M10.5 1.5l-9 9" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+  </svg>
+)
+
 export const IconeEnq = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
     <path d="M7 3v14h14M3 7h14v14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />

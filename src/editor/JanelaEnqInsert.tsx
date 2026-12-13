@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { insDe } from '../core/inserts'
 import type { Fala } from '../core/tipos'
 import { definirEnqInsert, type Insert } from './buscaInserts'
-import { enqEstilo, enqLimpa, enqPadrao, posParaZoom, quadroFinal, ZOOM_MAX, ZOOM_MIN, ZOOM_POS_100, zoomParaPos } from './enquadramento'
+import { enqEstilo, enqLimpaMidia, enqPadrao, posParaZoom, quadroFinal, ZOOM_MAX, ZOOM_MIN, ZOOM_POS_100, zoomParaPos } from './enquadramento'
 import { useEnqInsert } from './insercaoPool'
 import { previaAtual } from './previa'
 import { ehVertical, useEditor, type Enquadramento } from './store'
@@ -27,7 +27,7 @@ function Janela({ uid, camada, v }: { uid: number; camada: number; v: Insert }) 
   const stRef = useRef<HTMLDivElement>(null)
   const [e, setE] = useState<Enquadramento>(() => ({ ...(v.enq || enqPadrao()) }))
   const [tam, setTam] = useState({ w: 480, h: 270 })
-  const limpa = (n: Enquadramento) => enqLimpa(n, v.w, v.h, vertical)
+  const limpa = (n: Enquadramento) => enqLimpaMidia(n, v.w, v.h, vertical)
   const estilo = enqEstilo(e, v.w, v.h, Q.w, Q.h) as React.CSSProperties
 
   useEffect(() => {

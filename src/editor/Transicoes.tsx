@@ -4,11 +4,14 @@
 import { useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { create } from 'zustand'
-import { insDe, quadrosEmS, TRANSICAO_DURACOES, TRANSICAO_PADRAO, type TipoTransicao, type Transicao } from '../core/inserts'
+import { insDe, quadrosEmS, slideDx, slideFora, TRANSICAO_DURACOES, TRANSICAO_PADRAO, type TipoTransicao, type Transicao } from '../core/inserts'
 import { definirTransicao, type Insert } from './buscaInserts'
 import { useEditor } from './store'
 
-export const TRANSICOES: { id: TipoTransicao; nome: string }[] = [{ id: 'dissolve', nome: 'Dissolução Cruzada' }]
+export const TRANSICOES: { id: TipoTransicao; nome: string }[] = [
+  { id: 'dissolve', nome: 'Dissolução Cruzada' },
+  { id: 'slide', nome: 'Slide para a direita' },
+]
 const PADRAO: Transicao = { tipo: 'dissolve', quadros: TRANSICAO_PADRAO }
 const nomeDe = (t: TipoTransicao) => TRANSICOES.find((x) => x.id === t)?.nome || t
 /** "0,2s" */
@@ -16,10 +19,12 @@ export const fmtDurTr = (q: number) => quadrosEmS(q).toFixed(1).replace('.', ','
 const rotulo = (t: Transicao) => nomeDe(t.tipo) + ' · ' + fmtDurTr(t.quadros)
 
 type Lado = 'e' | 'd'
-const useMenuTr = create<{ uid: number; camada: number; lado: Lado; x: number; y: number } | null>(() => null)
+/** No menu: 'ed' = a mesma transição na entrada e na saída. */
+type LadoMenu = Lado | 'ed'
+const useMenuTr = create<{ uid: number; camada: number; lado: LadoMenu; x: number; y: number } | null>(() => null)
 
 /** Abre o menu de transições de um lado, com a ponta em (x, y) (usado pelo menu do botão direito). */
-export function abrirMenuTransicao(uid: number, camada: number, lado: Lado, x: number, y: number) {
+export function abrirMenuTransicao(uid: number, camada: number, lado: LadoMenu, x: number, y: number) {
   useMenuTr.setState({ uid, camada, lado, x, y }, true)
 }
 
@@ -32,9 +37,21 @@ export function alfaTransicao(v: Insert, t: number, rg: [number, number], paraEd
   if (!tr) return 1
   const e = paraEd(t)
   let a = 1
-  if (tr.e) a = Math.min(a, (e - paraEd(rg[0])) / quadrosEmS(tr.e.quadros))
-  if (tr.d) a = Math.min(a, (paraEd(rg[1]) - e) / quadrosEmS(tr.d.quadros))
+  if (tr.e && tr.e.tipo !== 'slide') a = Math.min(a, (e - paraEd(rg[0])) / quadrosEmS(tr.e.quadros))
+  if (tr.d && tr.d.tipo !== 'slide') a = Math.min(a, (paraEd(rg[1]) - e) / quadrosEmS(tr.d.quadros))
   return Math.max(0, Math.min(1, a))
+}
+
+/** Slide para a direita: quanto o centro da mídia anda agora (em frações da largura do quadro); qa = largura/altura do quadro. */
+export function deslocTransicao(v: Insert, t: number, rg: [number, number], paraEd: (x: number) => number = (x) => x, qa = 16 / 9): number {
+  const tr = v.tr
+  if (!tr || (tr.e?.tipo !== 'slide' && tr.d?.tipo !== 'slide')) return 0
+  const q = v.enq || { z: 1, ox: 0, oy: 0 }
+  const lw = q.z * Math.max(1, (v.w || 16) / (v.h || 9) / qa)
+  const e = paraEd(t)
+  const pE = tr.e?.tipo === 'slide' ? (e - paraEd(rg[0])) / quadrosEmS(tr.e.quadros) : null
+  const pD = tr.d?.tipo === 'slide' ? (paraEd(rg[1]) - e) / quadrosEmS(tr.d.quadros) : null
+  return slideDx(pE, pD, slideFora('e', 0.5 + q.ox, lw, q.c), slideFora('d', 0.5 + q.ox, lw, q.c))
 }
 
 /** Parte da mídia (0 a 1) que a transição ocupa, para desenhar a marca no bloco. */
@@ -97,14 +114,20 @@ export function MenuTransicao() {
   const it = items.find((x) => x.uid === m.uid)
   const v = it && it.type === 'row' ? (insDe(it, m.camada) as Insert | undefined) : undefined
   if (!v || v.kind === 'ap') return null
-  const atual = v.tr?.[m.lado]
+  // entrada e saída: vale quando as duas pontas têm a mesma transição
+  const iguais = (a?: Transicao, b?: Transicao) => !!a && !!b && a.tipo === b.tipo && a.quadros === b.quadros
+  const atual = m.lado === 'ed' ? (iguais(v.tr?.e, v.tr?.d) ? v.tr!.e : !v.tr?.e && !v.tr?.d ? undefined : null) : v.tr?.[m.lado]
   // escolher fica aberto: dá para trocar a duração e ver na prévia; fecha clicando fora ou com Esc
-  const escolhe = (t: Transicao | null) => definirTransicao(m.uid, m.lado, t, m.camada)
+  const escolhe = (t: Transicao | null) => {
+    if (m.lado !== 'ed') return definirTransicao(m.uid, m.lado, t, m.camada)
+    definirTransicao(m.uid, 'e', t, m.camada)
+    definirTransicao(m.uid, 'd', t, m.camada)
+  }
   const x = Math.min(Math.max(8, m.x - 170), innerWidth - 348)
   const y = m.y + 150 > innerHeight ? m.y - 162 : m.y
   return createPortal(
     <div className="trmenu" role="menu" style={{ left: x, top: y }}>
-      <div className="trtit">{m.lado === 'e' ? 'Transição de entrada' : 'Transição de saída'}</div>
+      <div className="trtit">{m.lado === 'e' ? 'Transição de entrada' : m.lado === 'd' ? 'Transição de saída' : 'Transição de entrada e saída'}</div>
       {TRANSICOES.map((t) => {
         const on = atual?.tipo === t.id
         return (
@@ -134,8 +157,8 @@ export function MenuTransicao() {
           </div>
         )
       })}
-      <div className={'trlin' + (!atual ? ' on' : '')}>
-        <button type="button" className="trnome" role="menuitemradio" aria-checked={!atual} onClick={() => escolhe(null)}>
+      <div className={'trlin' + (atual === undefined ? ' on' : '')}>
+        <button type="button" className="trnome" role="menuitemradio" aria-checked={atual === undefined} onClick={() => escolhe(null)}>
           <span className="trsem" aria-hidden="true" />
           <span>Sem transição</span>
         </button>

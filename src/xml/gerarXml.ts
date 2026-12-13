@@ -6,7 +6,7 @@
 import { caminho, definir, descendentes, filho, filhoOnde, filhos, remover, texto } from './dom'
 import { nomeArquivo, urlArquivo } from './caminhos'
 import { roundEven, roundEvenCasas, subDecimal, textoDouble, ticks } from './numeros'
-import type { Transicao } from '../core/inserts'
+import { slideFora, type Transicao } from '../core/inserts'
 
 export const FPS = 30000 / 1001
 const TPF = 8475667200n // ticks por quadro em 29,97
@@ -41,8 +41,15 @@ export interface Insert {
   /** Vídeo: duração e fps. Imagem parada: sem duração. */
   duracao?: number
   fps?: number
+  /** Vídeo: de onde a mídia começa, em segundos (a 2ª parte de um clipe cortado). Sem ele: do começo. */
+  desde?: number
   /** Enquadramento escolhido na plataforma (zoom e deslocamento em frações do quadro). Sem ele: preenche o quadro. */
-  enq?: { z: number; ox: number; oy: number }
+  enq?: { z: number; ox: number; oy: number; c?: [number, number, number, number] }
+  /** Opacidade da mídia (0 a 1). Sem ela: 100%. */
+  op?: number
+  /** Vídeo com o áudio ligado (sem o campo: só a imagem, como no protótipo) e o volume (0 a 1). */
+  audio?: boolean
+  volume?: number
   /** Transição na entrada e na saída (null = corte seco). Sem o campo: dissolve nas duas pontas, como no protótipo. */
   transicoes?: { entrada: Transicao | null; saida: Transicao | null }
 }
@@ -253,6 +260,50 @@ export function gerarXml(plano: PlanoXml, referencia: Referencia, uuid: string):
     filho(c, 'horiz')!.textContent = cx
     filho(c, 'vert')!.textContent = cy
   }
+  const elem = (tag: string, txt?: string) => {
+    const e = ref.createElement(tag)
+    if (txt != null) e.textContent = txt
+    return e
+  }
+  const efeitoBasico = (n: Element) => filhos(n, 'filter').map((f) => filho(f, 'effect')).find((ef) => ef && texto(filho(ef, 'effectid')) === 'basic')
+  // recorte da mídia (esquerda, cima, direita, baixo em frações da mídia) → os campos de recorte do próprio Movimento
+  // (leftcrop/topcrop/rightcrop/bottomcrop, em %), como o Premiere exporta
+  const recorte = (n: Element, c: [number, number, number, number]) => {
+    const e = efeitoBasico(n)
+    if (!e || !c.some((x) => x > 1e-4)) return
+    ;['leftcrop', 'topcrop', 'rightcrop', 'bottomcrop'].forEach((id, i) => {
+      const p = filhoOnde(e, 'parameter', 'parameterid', id)
+      if (p) caminho(p, 'value')!.textContent = String(Math.round(c[i] * 100 * 1e4) / 1e4)
+    })
+  }
+  // opacidade (0 a 1) → efeito Opacity, logo depois do Movimento
+  const opacidade = (n: Element, op: number) => {
+    const ef = elem('effect')
+    for (const [t, v] of [['name', 'Opacity'], ['effectid', 'opacity'], ['effectcategory', 'motion'], ['effecttype', 'motion'], ['mediatype', 'video']]) ef.appendChild(elem(t, v))
+    const p = elem('parameter')
+    p.setAttribute('authoringApp', 'PremierePro')
+    for (const [t, v] of [['parameterid', 'opacity'], ['name', 'Opacity'], ['valuemin', '0'], ['valuemax', '100'], ['value', String(Math.round(op * 1000) / 10)]]) p.appendChild(elem(t, v))
+    ef.appendChild(p)
+    const f = elem('filter')
+    f.appendChild(ef)
+    const basico = filhos(n, 'filter').find((x) => filho(x, 'effect') === efeitoBasico(n))
+    n.insertBefore(f, basico ? basico.nextSibling : null)
+  }
+  // keyframes do Center (Posição) do Movimento: [quadro da mídia, horiz] (vert fica igual)
+  const keyframesCentro = (n: Element, lista: [number, number][], vert: string) => {
+    const e = efeitoBasico(n)
+    const p = e && filhoOnde(e, 'parameter', 'parameterid', 'center')
+    if (!p) return
+    for (const [q, h] of lista) {
+      const k = elem('keyframe')
+      k.appendChild(elem('when', String(q)))
+      const v = elem('value')
+      v.appendChild(elem('horiz', String(Math.round(h * 1e6) / 1e6)))
+      v.appendChild(elem('vert', vert))
+      k.appendChild(v)
+      p.appendChild(k)
+    }
+  }
   const nivel = (n: Element, v: number) => {
     const ef = filhos(n, 'filter').map((f) => filho(f, 'effect')).find((x) => x && texto(filho(x, 'effectid')) === 'audiolevels')!
     const p = filhoOnde(ef, 'parameter', 'parameterid', 'level')!
@@ -336,6 +387,8 @@ export function gerarXml(plano: PlanoXml, referencia: Referencia, uuid: string):
   }
 
   // ---------- 2) inserts (V2) e motions (V3) ----------
+  // inserts de vídeo com o áudio ligado (o som entra depois, em faixas de áudio próprias)
+  const sonsInsert: { b: Insert; st: number; en: number; durQ: number }[] = []
   const novoBroll = (b: Insert, trk: Element, escala: string | null, dq: number) => {
     const st = Q(b.inicio)
     let en = Q(b.fim)
@@ -359,8 +412,16 @@ export function gerarXml(plano: PlanoXml, referencia: Referencia, uuid: string):
       }
     } else {
       n = MOD.broll.cloneNode(true) as Element
-      base(n, novoId(), b.nome, durQ, st, en, 0, en - st)
-      preencheFile(n, arquivo(b.caminho, infoVideo(b.duracao ?? 0, b.fps ?? 0, b.largura, b.altura), arqModeloVideo))
+      const d0 = Q(b.desde || 0)
+      base(n, novoId(), b.nome, durQ, st, en, d0, d0 + en - st)
+      const a = arquivo(b.caminho, infoVideo(b.duracao ?? 0, b.fps ?? 0, b.largura, b.altura), arqModeloVideo)
+      preencheFile(n, a)
+      // áudio ligado: o arquivo ganha as faixas de áudio (como o da câmera) e o som vai para um par de faixas próprio
+      if (b.audio && escala == null) {
+        const med = caminho(n, 'file/media')
+        if (a.novo && med && !filho(med, 'audio')) for (const au of filhos(caminho(arqModeloCam, 'media')!, 'audio')) med.appendChild(au.cloneNode(true))
+        sonsInsert.push({ b, st, en, durQ })
+      }
     }
     // sem escala: preenche o quadro da sequência (sem faixa preta), com o zoom e a posição do enquadramento
     // (Center = deslocamento em pixels dividido pelo tamanho original da mídia, como na câmera)
@@ -369,9 +430,29 @@ export function gerarXml(plano: PlanoXml, referencia: Referencia, uuid: string):
     const cx = escala == null && b.enq ? String(Math.round(((b.enq.ox * QW) / b.largura) * 1e6) / 1e6) : '0'
     const cy = escala == null && b.enq ? String(Math.round(((b.enq.oy * QH) / b.altura) * 1e6) / 1e6) : '0'
     movimento(n, esc, cx, cy)
+    if (escala == null && b.enq?.c) recorte(n, b.enq.c)
+    if (escala == null && b.op != null && b.op < 0.995) opacidade(n, b.op)
+    // slide para a direita: keyframes de Posição no começo (entra pela esquerda) e no fim (sai pela direita). Os quadros
+    // dos keyframes são os da mídia (a partir do in do clipe, na taxa do clipe: 24 nas imagens)
+    const qSl = (t: Transicao | null | undefined) => (t && t.tipo === 'slide' ? Math.max(1, Math.min(Math.round(t.quadros), Math.floor((en - st) / 2))) : 0)
+    const kE = escala == null ? qSl(b.transicoes?.entrada) : 0
+    const kS = escala == null ? qSl(b.transicoes?.saida) : 0
+    if (kE || kS) {
+      const e0 = b.enq || { z: 1, ox: 0, oy: 0 }
+      const lw = e0.z * Math.max(1, b.largura / b.altura / (QW / QH))
+      const hx = (dx: number) => ((e0.ox + dx) * QW) / b.largura
+      const inQ = Number(texto(filho(n, 'in')))
+      const taxa = ehImagem ? 24 / FPS : 1
+      const q = (x: number) => inQ + Math.round(x * taxa)
+      const tot = en - st
+      const ks: [number, number][] = []
+      if (kE) ks.push([q(0), hx(slideFora('e', 0.5 + e0.ox, lw, e0.c))], [q(kE), hx(0)])
+      if (kS) ks.push([q(tot - kS), hx(0)], [q(tot), hx(slideFora('d', 0.5 + e0.ox, lw, e0.c))])
+      keyframesCentro(n, ks, cy)
+    }
     // Cross Dissolve só nas pontas que pediram transição (a ponta com transição fica com start/end -1)
     // (duração escolhida em cada ponta, sem passar da metade do clipe; sem o campo, dq nas duas)
-    const qDe = (t: Transicao | null) => (t ? Math.max(1, Math.min(Math.round(t.quadros), Math.floor((en - st) / 2))) : 0)
+    const qDe = (t: Transicao | null) => (t && t.tipo !== 'slide' ? Math.max(1, Math.min(Math.round(t.quadros), Math.floor((en - st) / 2))) : 0)
     const qe = dq <= 0 ? 0 : b.transicoes ? qDe(b.transicoes.entrada) : dq
     const qs = dq <= 0 ? 0 : b.transicoes ? qDe(b.transicoes.saida) : dq
     if (qe) {
@@ -394,9 +475,44 @@ export function gerarXml(plano: PlanoXml, referencia: Referencia, uuid: string):
     const k = Math.min(QW / m.largura, QH / m.altura)
     novoBroll(m, VV[2 + nCam], Math.abs(k - 1) < 1e-9 ? '100' : textoDouble(roundEvenCasas(100 * k, 4)), 0)
   }
+  const paiA = AT[0].parentNode as Element
+  // som dos inserts de vídeo com o áudio ligado: L/R (canais 1 e 2 do arquivo) num par de faixas novo depois da última
+  // (clonado da A1/A2, como o som da câmera), no volume escolhido; sons que se sobrepõem vão para outro par
+  const paresIns: { L: Element; R: Element; idx: number; fim: number; n: number }[] = []
+  for (const { b, st, en, durQ } of sonsInsert) {
+    let par = paresIns.find((p) => p.fim <= st)
+    if (!par) {
+      const tr2: Element[] = []
+      for (const k of [0, 1]) {
+        const nt = AT[k].cloneNode(true) as Element
+        for (const c of filhos(nt, 'clipitem', 'transitionitem', 'generatoritem')) nt.removeChild(c)
+        const ts = filhos(paiA, 'track')
+        paiA.insertBefore(nt, ts[ts.length - 1].nextSibling)
+        tr2.push(nt)
+      }
+      par = { L: tr2[0], R: tr2[1], idx: filhos(paiA, 'track').length - 1, fim: 0, n: 0 }
+      paresIns.push(par)
+    }
+    par.n++
+    par.fim = en
+    const idL = novoId()
+    const idR = novoId()
+    for (const lado of [1, 2]) {
+      const n = MOD.audioCam.cloneNode(true) as Element
+      const d0 = Q(b.desde || 0)
+      base(n, lado === 1 ? idL : idR, b.nome, durQ, st, en, d0, d0 + en - st)
+      preencheFile(n, arquivo(b.caminho, null, null))
+      caminho(n, 'sourcetrack/trackindex')!.textContent = String(lado)
+      n.setAttribute('premiereChannelType', 'stereo')
+      nivel(n, Math.round((b.volume ?? 1) * 1e5) / 1e5)
+      link(n, idL, 'audio', par.idx, par.n, true)
+      link(n, idR, 'audio', par.idx + 1, par.n, true)
+      insere(lado === 1 ? par.L : par.R, n)
+    }
+  }
+
   // efeitos sonoros dos motions: WAV estéreo em pares L/R novos depois da última faixa (clonados da A5/A6);
   // sons que se sobrepõem vão para outro par
-  const paiA = AT[0].parentNode as Element
   const pares: { L: Element; R: Element; idx: number; fim: number; n: number }[] = []
   for (const m of motions.filter((x) => x.som)) {
     const s = m.som!

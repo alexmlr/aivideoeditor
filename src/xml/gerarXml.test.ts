@@ -85,8 +85,76 @@ describe('gerarXml com enquadramento da mídia', () => {
     expect(Number(texto(filho(c, 'horiz')))).toBeCloseTo((-0.5 * 1080) / 1920, 5)
     expect(Number(texto(filho(c, 'vert')))).toBeCloseTo((0.1 * 1920) / 1080, 5)
   })
+  const clipDe = (extra: Partial<PlanoXml['broll'][0]>) => {
+    const base = casos.find((c) => c.plano.broll.length)!.plano
+    const b0 = { ...base.broll[0], largura: 1920, altura: 1080, ...extra }
+    const doc = gerarXml({ ...base, broll: [b0], motions: [] }, { doc: parse(REFERENCIA), lumetri: null }, 'teste')
+    return filhos(filhos(filho(filho(filho(doc.documentElement, 'sequence')!, 'media')!, 'video')!, 'track')[1], 'clipitem')[0]
+  }
+  const efeito = (n: Element, id: string) => filhos(n, 'filter').map((f) => filho(f, 'effect')!).find((e) => texto(filho(e, 'effectid')) === id)
+  const param = (ef: Element, id: string) => filhos(ef, 'parameter').find((p) => texto(filho(p, 'parameterid')) === id)!
+  it('insert com recorte: leftcrop/topcrop/rightcrop/bottomcrop do Movimento, em %', () => {
+    const ef = efeito(clipDe({ enq: { z: 0.6, ox: 0, oy: 0, c: [0, 0.25, 0.1, 0] } }), 'basic')!
+    const val = (id: string) => Number(texto(filho(param(ef, id), 'value')))
+    expect([val('leftcrop'), val('topcrop'), val('rightcrop'), val('bottomcrop')]).toEqual([0, 25, 10, 0])
+  })
+  it('opacidade: efeito Opacity logo depois do Movimento; 100% não cria o efeito', () => {
+    expect(efeito(clipDe({}), 'opacity')).toBeUndefined()
+    const n = clipDe({ op: 0.4 })
+    const ids = filhos(n, 'filter').map((f) => texto(filho(filho(f, 'effect')!, 'effectid')))
+    expect(ids.indexOf('opacity')).toBe(ids.indexOf('basic') + 1)
+    expect(Number(texto(filho(param(efeito(n, 'opacity')!, 'opacity'), 'value')))).toBe(40)
+  })
+  it('vídeo com áudio ligado: L/R num par de faixas novo, no volume escolhido, e o arquivo ganha o áudio', () => {
+    const base = casos.find((c) => c.plano.broll.some((b) => b.duracao))!.plano
+    const b0 = { ...base.broll.find((b) => b.duracao)!, largura: 1920, altura: 1080 }
+    const contar = (extra: Partial<PlanoXml['broll'][0]>) => {
+      const doc = gerarXml({ ...base, broll: [{ ...b0, ...extra }], motions: [] }, { doc: parse(REFERENCIA), lumetri: null }, 'teste')
+      const tracks = filhos(filho(filho(filho(doc.documentElement, 'sequence')!, 'media')!, 'audio')!, 'track')
+      const clips = tracks.flatMap((t) => filhos(t, 'clipitem')).filter((c) => texto(filho(c, 'name')) === b0.nome)
+      return { doc, tracks: tracks.length, clips }
+    }
+    const sem = contar({})
+    expect(sem.clips.length).toBe(0)
+    const com = contar({ audio: true, volume: 0.5 })
+    expect(com.tracks).toBe(sem.tracks + 2)
+    expect(com.clips.length).toBe(2)
+    expect(com.clips.map((c) => texto(caminho(c, 'sourcetrack/trackindex')))).toEqual(['1', '2'])
+    const nivel = (c: Element) => texto(caminho(filhos(c, 'filter').map((x) => filho(x, 'effect')!).find((e) => texto(filho(e, 'effectid')) === 'audiolevels')!, 'parameter/value'))
+    expect(com.clips.map(nivel)).toEqual(['0.5', '0.5'])
+    const v = filhos(filhos(filho(filho(filho(com.doc.documentElement, 'sequence')!, 'media')!, 'video')!, 'track')[1], 'clipitem')[0]
+    expect(filhos(caminho(v, 'file/media')!, 'audio').length).toBeGreaterThan(0)
+  })
+  it('clipe cortado (desde): o vídeo e o áudio começam no ponto da mídia, com a mesma duração', () => {
+    const base = casos.find((c) => c.plano.broll.some((b) => b.duracao))!.plano
+    const b0 = { ...base.broll.find((b) => b.duracao)!, largura: 1920, altura: 1080, audio: true }
+    const clipes = (extra: Partial<PlanoXml['broll'][0]>) => {
+      const doc = gerarXml({ ...base, broll: [{ ...b0, ...extra }], motions: [] }, { doc: parse(REFERENCIA), lumetri: null }, 'teste')
+      const media = filho(filho(doc.documentElement, 'sequence')!, 'media')!
+      const v = filhos(filhos(filho(media, 'video')!, 'track')[1], 'clipitem')[0]
+      const au = filhos(filho(media, 'audio')!, 'track').flatMap((t) => filhos(t, 'clipitem')).filter((c) => texto(filho(c, 'name')) === b0.nome)
+      return [v, ...au].map((c) => [Number(texto(filho(c, 'in'))), Number(texto(filho(c, 'out')))])
+    }
+    const sem = clipes({})
+    const com = clipes({ desde: 2 })
+    const d0 = Math.round(2 * 29.97)
+    expect(sem.every(([i]) => i === 0)).toBe(true)
+    for (let k = 0; k < com.length; k++) {
+      expect(Math.abs(com[k][0] - d0)).toBeLessThanOrEqual(1)
+      expect(com[k][1] - com[k][0]).toBe(sem[k][1] - sem[k][0])
+    }
+  })
+  it('slide para a direita: keyframes de Posição (entra de fora pela esquerda, sai pela direita), sem Cross Dissolve', () => {
+    const tr = { entrada: { tipo: 'slide' as const, quadros: 12 }, saida: { tipo: 'slide' as const, quadros: 12 } }
+    const n = clipDe({ transicoes: tr })
+    expect(texto(filho(n, 'start'))).not.toBe('-1')
+    const ks = filhos(param(efeito(n, 'basic')!, 'center'), 'keyframe').map((k) => [Number(texto(filho(k, 'when'))), Number(texto(caminho(k, 'value/horiz')))])
+    const inQ = Number(texto(filho(n, 'in')))
+    const tot = Number(texto(filho(n, 'end'))) - Number(texto(filho(n, 'start')))
+    // mídia 16:9 preenchendo o quadro: fica toda fora andando 1 quadro inteiro (Center −1 e +1)
+    expect(ks).toEqual([[inQ, -1], [inQ + 12, 0], [inQ + tot - 12, 0], [inQ + tot, 1]])
+  })
 })
-
 describe('gerarXml com transições por insert', () => {
   const D = { tipo: 'dissolve' as const, quadros: 12 }
   const faixaV2 = (tr: { entrada: typeof D | null; saida: typeof D | null }) => {

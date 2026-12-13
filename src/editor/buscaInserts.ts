@@ -3,7 +3,7 @@
 import { campoCamada, insRange, selRange, selTexto, termoBusca, textoMantido, buscarPixabay, type HitPixabay, type HitYoutube, type Transicao } from '../core/inserts'
 import type { Fala, InsertFala } from '../core/tipos'
 import { SUPABASE_CHAVE_PUBLICA, SUPABASE_URL, supabase } from '../lib/supabase'
-import { sondar } from '../media/ler'
+import { sondar, temAudio } from '../media/ler'
 import { projetoAtual, somarCustoIA } from './consumo'
 import { fmtDur } from './formato'
 import { previaAtual } from './previa'
@@ -40,12 +40,22 @@ export interface Insert extends InsertFala {
   dur?: number
   w?: number
   h?: number
+  /** Vídeo: de onde a mídia começa a tocar, em segundos (a 2ª parte de um clipe cortado). Sem ele: do começo. */
+  mi?: number
   /** Mídia do pool que originou o insert (id). */
   pool?: string
   /** Enquadramento da mídia no quadro (zoom e deslocamento, como o das partes do vídeo). */
-  enq?: { z: number; ox: number; oy: number }
+  enq?: { z: number; ox: number; oy: number; c?: [number, number, number, number] }
   /** Transição na entrada (e) e na saída (d) da mídia. Sem ela, corte seco. */
   tr?: { e?: Transicao; d?: Transicao }
+  /** Opacidade (0 a 1). Sem ela: 100%. */
+  op?: number
+  /** Áudio da mídia de vídeo ligado (sem o campo: mudo). Ao entrar, um vídeo com som já vem ligado. */
+  aud?: boolean
+  /** O vídeo não tem faixa de áudio (sem botão nem opções de áudio). */
+  semAud?: boolean
+  /** Volume do áudio da mídia (0 a 1). Sem ele: 100%. */
+  vol?: number
 }
 
 async function chamar<T>(corpo: Record<string, unknown>): Promise<T> {
@@ -91,6 +101,13 @@ function mudarV(uid: number, fn: (v: Insert) => Insert | null, bid?: number, cam
   out[i] = n
   useEditor.getState().setItems(out)
   return true
+}
+
+/** A mídia de um insert como está agora no estado (a prévia guarda a do último desenho, que pode estar atrasada). */
+export function insertAtual(uid: number, camada = 0): Insert | null {
+  const { it } = itemPorUid(uid)
+  if (!it || it.type !== 'row') return null
+  return (it[campoCamada(camada)] as Insert | undefined) || null
 }
 
 function mudarFala(uid: number, fn: (it: Fala) => Fala) {
@@ -272,6 +289,13 @@ export interface MidiaPronta {
   h?: number
 }
 
+/** Vídeo que acabou de entrar: com som, o áudio já vem ligado; sem faixa de áudio, fica marcado (sem botão de áudio). */
+async function audioPadrao(uid: number, f: File, bid: number, camada: number) {
+  const tem = await temAudio(f)
+  if (tem == null) return
+  mudarV(uid, (v) => (tem ? { ...v, aud: true } : { ...v, semAud: true }), bid, camada)
+}
+
 export async function enviarArquivo(uid: number, f: File, trecho?: { ini: number; fim: number } | null, pronta?: MidiaPronta, camada = 0) {
   const { it } = itemPorUid(uid)
   if (!it) return
@@ -286,6 +310,7 @@ export async function enviarArquivo(uid: number, f: File, trecho?: { ini: number
       thumb: video ? pronta.thumb || null : url, w: pronta.w, h: pronta.h,
       ...(video ? { dur: pronta.dur, t: fmtDur(Math.min(Math.max(1, (pronta.dur || 10) * 0.1), pronta.dur || 1)) } : {}),
     }), undefined, camada)
+    if (video) void audioPadrao(uid, f, bid, camada)
     return
   }
   const url = URL.createObjectURL(f)
@@ -298,6 +323,7 @@ export async function enviarArquivo(uid: number, f: File, trecho?: { ini: number
     return
   }
   mudarV(uid, () => ({ kind: 'up', name: f.name, size: f.size, isVideo: true, thumb: null, t: '--', url, file: f, bid, ...faixa }), undefined, camada)
+  void audioPadrao(uid, f, bid, camada)
   const r = await sondar(f)
   URL.revokeObjectURL(r.url)
   const ok = mudarV(uid, (v) => ({
@@ -305,6 +331,31 @@ export async function enviarArquivo(uid: number, f: File, trecho?: { ini: number
     ...(r.thumb ? { thumb: r.thumb, t: fmtDur(Math.min(Math.max(1, (r.dur || 10) * 0.1), r.dur || 1)) } : {}),
   }), bid, camada)
   if (ok && r.thumb) verInsert(uid, camada)
+}
+
+/**
+ * "Cortar clipe": divide a mídia do insert no tempo t (da fonte). A 1ª parte fica onde está, com a transição de entrada;
+ * a 2ª (com a de saída, e o vídeo continuando do ponto do corte) vai para o destino (outra fala, na mesma camada ou não).
+ */
+export function dividirInsert(uid: number, camada: number, t: number, destino: { uid: number; camada: number }): boolean {
+  const { it } = itemPorUid(uid)
+  if (!it || it.type !== 'row') return false
+  const v = it[campoCamada(camada)] as Insert | undefined
+  if (!v || v.kind !== 'up' || v.ini == null || v.fim == null || t <= v.ini + 0.05 || t >= v.fim - 0.05) return false
+  const ini = v.ini
+  const { e, d } = v.tr || {}
+  const dois: Insert = { ...v, ini: t, fim: v.fim, bid: proxBid++ }
+  if (v.isVideo) dois.mi = (v.mi || 0) + (t - ini)
+  if (d) dois.tr = { d }
+  else delete dois.tr
+  mudarV(uid, (v0) => {
+    const n: Insert = { ...v0, fim: t }
+    if (e) n.tr = { e }
+    else delete n.tr
+    return n
+  }, undefined, camada)
+  mudarV(destino.uid, () => dois, undefined, destino.camada)
+  return true
 }
 
 /** Nome do insert na faixa da linha do tempo. */
@@ -329,12 +380,41 @@ export function definirTransicao(uid: number, lado: 'e' | 'd', t: Transicao | nu
   }, undefined, camada)
 }
 
-/** Enquadramento da mídia do insert (null = volta ao padrão: preenche o quadro, centralizada). */
-export function definirEnqInsert(uid: number, enq: { z: number; ox: number; oy: number } | null, camada = 0) {
+/** Áudio da mídia de vídeo do insert: ligar/desligar (aud) e volume (vol, 0 a 1). */
+export function definirAudioInsert(uid: number, mud: { aud?: boolean; vol?: number }, camada = 0) {
   mudarV(uid, (v) => {
     const nv = { ...v }
-    if (enq && (Math.abs(enq.z - 1) > 1e-3 || Math.abs(enq.ox) > 1e-4 || Math.abs(enq.oy) > 1e-4)) nv.enq = enq
-    else delete nv.enq
+    if (mud.aud != null) {
+      if (mud.aud) nv.aud = true
+      else delete nv.aud
+    }
+    if (mud.vol != null) {
+      if (mud.vol < 0.995) nv.vol = Math.max(0, Math.round(mud.vol * 100) / 100)
+      else delete nv.vol
+    }
+    return nv
+  }, undefined, camada)
+}
+
+/** Opacidade da mídia do insert (0 a 1; null ou 1 = 100%, sem o campo). */
+export function definirOpInsert(uid: number, op: number | null, camada = 0) {
+  mudarV(uid, (v) => {
+    const nv = { ...v }
+    if (op != null && op < 0.995) nv.op = Math.max(0, Math.round(op * 100) / 100)
+    else delete nv.op
+    return nv
+  }, undefined, camada)
+}
+
+/** Enquadramento da mídia do insert (null = volta ao padrão: preenche o quadro, centralizada). */
+export function definirEnqInsert(uid: number, enq: { z: number; ox: number; oy: number; c?: [number, number, number, number] } | null, camada = 0) {
+  mudarV(uid, (v) => {
+    const nv = { ...v }
+    const temC = !!enq?.c && enq.c.some((x) => x > 1e-4)
+    if (enq && (temC || Math.abs(enq.z - 1) > 1e-3 || Math.abs(enq.ox) > 1e-4 || Math.abs(enq.oy) > 1e-4)) {
+      const { c, ...resto } = enq
+      nv.enq = temC ? { ...resto, c } : resto
+    } else delete nv.enq
     return nv
   }, undefined, camada)
 }
