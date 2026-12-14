@@ -18,7 +18,7 @@ export interface FontePlano extends Fonte {
   w?: number
   h?: number
   assin?: string
-  enq?: { z: number; ox: number; oy: number; c?: [number, number, number, number] }
+  enq?: { z: number; ox: number; oy: number; c?: [number, number, number, number]; r?: number }
 }
 
 /** Vídeo do banco (Pixabay ou YouTube) já salvo na pasta do projeto. */

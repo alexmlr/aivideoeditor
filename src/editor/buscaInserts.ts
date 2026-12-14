@@ -45,7 +45,7 @@ export interface Insert extends InsertFala {
   /** Mídia do pool que originou o insert (id). */
   pool?: string
   /** Enquadramento da mídia no quadro (zoom e deslocamento, como o das partes do vídeo). */
-  enq?: { z: number; ox: number; oy: number; c?: [number, number, number, number] }
+  enq?: { z: number; ox: number; oy: number; c?: [number, number, number, number]; r?: number }
   /** Transição na entrada (e) e na saída (d) da mídia. Sem ela, corte seco. */
   tr?: { e?: Transicao; d?: Transicao }
   /** Opacidade (0 a 1). Sem ela: 100%. */
@@ -358,6 +358,15 @@ export function dividirInsert(uid: number, camada: number, t: number, destino: {
   return true
 }
 
+/** "Duplicar": uma cópia da mídia (mesmo enquadramento, transições e áudio) no destino, no trecho [ini, fim] da fonte. */
+export function copiarInsert(uid: number, camada: number, destino: { uid: number; camada: number }, ini: number, fim: number): boolean {
+  const { it } = itemPorUid(uid)
+  if (!it || it.type !== 'row') return false
+  const v = it[campoCamada(camada)] as Insert | undefined
+  if (!v || v.kind !== 'up') return false
+  return mudarV(destino.uid, () => ({ ...v, ini, fim, bid: proxBid++ }), undefined, destino.camada)
+}
+
 /** Nome do insert na faixa da linha do tempo. */
 export function insRotulo(v: Insert): string {
   return v.kind === 'up' ? v.name || 'Enviado' : v.kind === 'yt' ? 'YouTube CC · ' + (v.q || '') : 'Banco · ' + (v.q || '')
@@ -407,13 +416,14 @@ export function definirOpInsert(uid: number, op: number | null, camada = 0) {
 }
 
 /** Enquadramento da mídia do insert (null = volta ao padrão: preenche o quadro, centralizada). */
-export function definirEnqInsert(uid: number, enq: { z: number; ox: number; oy: number; c?: [number, number, number, number] } | null, camada = 0) {
+export function definirEnqInsert(uid: number, enq: { z: number; ox: number; oy: number; c?: [number, number, number, number]; r?: number } | null, camada = 0) {
   mudarV(uid, (v) => {
     const nv = { ...v }
     const temC = !!enq?.c && enq.c.some((x) => x > 1e-4)
-    if (enq && (temC || Math.abs(enq.z - 1) > 1e-3 || Math.abs(enq.ox) > 1e-4 || Math.abs(enq.oy) > 1e-4)) {
-      const { c, ...resto } = enq
-      nv.enq = temC ? { ...resto, c } : resto
+    const temR = !!enq?.r && Math.abs(enq.r) > 0.05
+    if (enq && (temC || temR || Math.abs(enq.z - 1) > 1e-3 || Math.abs(enq.ox) > 1e-4 || Math.abs(enq.oy) > 1e-4)) {
+      const { c, r, ...resto } = enq
+      nv.enq = { ...resto, ...(temC ? { c } : {}), ...(temR ? { r: Math.round(r! * 10) / 10 } : {}) }
     } else delete nv.enq
     return nv
   }, undefined, camada)

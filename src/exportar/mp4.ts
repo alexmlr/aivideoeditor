@@ -12,7 +12,7 @@ const DISSOLVE = 12 // quadros, igual ao brollDissolveQuadros do XML
 
 export interface CameraMp4 {
   arquivo: Blob
-  enq?: { z: number; ox: number; oy: number; c?: [number, number, number, number] }
+  enq?: { z: number; ox: number; oy: number; c?: [number, number, number, number]; r?: number }
 }
 export interface InsertMp4 {
   inicio: number
@@ -21,7 +21,7 @@ export interface InsertMp4 {
   arquivo: Blob | null
   imagem: boolean
   /** Enquadramento da mídia (zoom e deslocamento no quadro). */
-  enq?: { z: number; ox: number; oy: number; c?: [number, number, number, number] }
+  enq?: { z: number; ox: number; oy: number; c?: [number, number, number, number]; r?: number }
   /** Transição na entrada e na saída (null = corte seco); sem o campo, dissolve nas duas, como no XML. */
   transicoes?: { entrada: { tipo?: string; quadros: number } | null; saida: { tipo?: string; quadros: number } | null }
   /** Opacidade (0 a 1). Sem ela: 100%. */
@@ -89,22 +89,33 @@ function cobrir(
   w: number,
   h: number,
   desenhar: (x: number, y: number, w: number, h: number) => void,
-  enq?: { z: number; ox: number; oy: number; c?: [number, number, number, number] },
+  enq?: { z: number; ox: number; oy: number; c?: [number, number, number, number]; r?: number },
   ctx?: OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D,
 ) {
   const e = enq || { z: 1, ox: 0, oy: 0 }
   const s = Math.max(W / w, H / h) * e.z
   const dw = w * s
   const dh = h * s
-  const x = W / 2 + e.ox * W - dw / 2
-  const y = H / 2 + e.oy * H - dh / 2
-  // recorte (esquerda, cima, direita, baixo em frações da mídia): só desenha a parte que sobra
+  const cx = W / 2 + e.ox * W
+  const cy = H / 2 + e.oy * H
+  const x = cx - dw / 2
+  const y = cy - dh / 2
+  // recorte (esquerda, cima, direita, baixo em frações da mídia): só desenha a parte que sobra; rotação em volta do centro
   const c = e.c
-  if (c && ctx && c.some((v) => v > 1e-4)) {
+  const temC = !!c && c.some((v) => v > 1e-4)
+  const rot = e.r ? (e.r * Math.PI) / 180 : 0
+  if (ctx && (temC || rot)) {
     ctx.save()
-    ctx.beginPath()
-    ctx.rect(x + dw * c[0], y + dh * c[1], dw * (1 - c[0] - c[2]), dh * (1 - c[1] - c[3]))
-    ctx.clip()
+    if (rot) {
+      ctx.translate(cx, cy)
+      ctx.rotate(rot)
+      ctx.translate(-cx, -cy)
+    }
+    if (temC) {
+      ctx.beginPath()
+      ctx.rect(x + dw * c![0], y + dh * c![1], dw * (1 - c![0] - c![2]), dh * (1 - c![1] - c![3]))
+      ctx.clip()
+    }
     desenhar(x, y, dw, dh)
     ctx.restore()
   } else desenhar(x, y, dw, dh)

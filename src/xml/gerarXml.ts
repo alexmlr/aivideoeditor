@@ -44,7 +44,7 @@ export interface Insert {
   /** Vídeo: de onde a mídia começa, em segundos (a 2ª parte de um clipe cortado). Sem ele: do começo. */
   desde?: number
   /** Enquadramento escolhido na plataforma (zoom e deslocamento em frações do quadro). Sem ele: preenche o quadro. */
-  enq?: { z: number; ox: number; oy: number; c?: [number, number, number, number] }
+  enq?: { z: number; ox: number; oy: number; c?: [number, number, number, number]; r?: number }
   /** Opacidade da mídia (0 a 1). Sem ela: 100%. */
   op?: number
   /** Vídeo com o áudio ligado (sem o campo: só a imagem, como no protótipo) e o volume (0 a 1). */
@@ -431,6 +431,11 @@ export function gerarXml(plano: PlanoXml, referencia: Referencia, uuid: string):
     const cy = escala == null && b.enq ? String(Math.round(((b.enq.oy * QH) / b.altura) * 1e6) / 1e6) : '0'
     movimento(n, esc, cx, cy)
     if (escala == null && b.enq?.c) recorte(n, b.enq.c)
+    // rotação (graus, horário, em volta do centro da mídia): o Rotation do Movimento
+    if (escala == null && b.enq?.r) {
+      const p = efeitoBasico(n) && filhoOnde(efeitoBasico(n)!, 'parameter', 'parameterid', 'rotation')
+      if (p) caminho(p, 'value')!.textContent = String(Math.round(b.enq.r * 100) / 100)
+    }
     if (escala == null && b.op != null && b.op < 0.995) opacidade(n, b.op)
     // slide para a direita: keyframes de Posição no começo (entra pela esquerda) e no fim (sai pela direita). Os quadros
     // dos keyframes são os da mídia (a partir do in do clipe, na taxa do clipe: 24 nas imagens)

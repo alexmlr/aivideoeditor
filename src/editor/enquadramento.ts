@@ -58,7 +58,46 @@ export function enqLimpaMidia<T extends Enquadramento>(e: T, w: number | undefin
 
 /** Recorte da mídia de um insert: o que sai de cada lado (esquerda, cima, direita, baixo), em frações da mídia. */
 export type Recorte = [number, number, number, number]
-export type EnqMidia = Enquadramento & { c?: Recorte }
+/** r = rotação em graus (horário), em volta do centro da mídia. */
+export type EnqMidia = Enquadramento & { c?: Recorte; r?: number }
+
+/**
+ * Onde a mídia fica na caixa W×H (px, sem a rotação), como o enqEstilo a desenha: o centro (eixo da rotação), a mídia
+ * inteira e a parte que aparece (sem o recorte).
+ */
+export function geoMidia(e: EnqMidia, w: number | undefined, h: number | undefined, W: number, H: number) {
+  const ar = (w || W) / (h || H)
+  const qa = W / H
+  const fw = Math.max(1, ar / qa) * W * e.z
+  const fh = Math.max(1, qa / ar) * H * e.z
+  const cx = W / 2 + e.ox * W
+  const cy = H / 2 + e.oy * H
+  const l = cx - fw / 2
+  const t = cy - fh / 2
+  const c = e.c || [0, 0, 0, 0]
+  return {
+    cx, cy, r: e.r || 0,
+    full: { left: l, top: t, width: fw, height: fh, right: l + fw, bottom: t + fh },
+    vis: { l: l + fw * c[0], t: t + fh * c[1], r: l + fw * (1 - c[2]), b: t + fh * (1 - c[3]) },
+  }
+}
+
+/** Gira o ponto (x, y) em volta de (cx, cy) por g graus. */
+export function girarPonto(x: number, y: number, cx: number, cy: number, g: number): [number, number] {
+  const a = (g * Math.PI) / 180
+  const dx = x - cx
+  const dy = y - cy
+  return [cx + dx * Math.cos(a) - dy * Math.sin(a), cy + dx * Math.sin(a) + dy * Math.cos(a)]
+}
+
+/** Ângulo com ímã: perto (5°) de um múltiplo de 45°, gruda nele; sempre entre -180 e 180. */
+export function anguloComIma(g: number): number {
+  let r = ((((g + 180) % 360) + 360) % 360) - 180
+  const m = Math.round(r / 45) * 45
+  if (Math.abs(r - m) <= 5) r = m
+  if (r <= -180) r += 360
+  return Math.round(r * 10) / 10
+}
 
 /** O mesmo enquadramento na prévia: object-fit cover + translate/scale. */
 export function enqCSS(e: Enquadramento): string {
@@ -100,7 +139,7 @@ export function enqEstilo(e: EnqMidia, w: number | undefined, h: number | undefi
     height: rh * 100 + '%',
     objectFit: 'fill',
     transformOrigin: '50% 50%',
-    transform: `translate(${((e.ox / rw) * 100).toFixed(3)}%,${((e.oy / rh) * 100).toFixed(3)}%) scale(${e.z.toFixed(4)})`,
+    transform: `translate(${((e.ox / rw) * 100).toFixed(3)}%,${((e.oy / rh) * 100).toFixed(3)}%) scale(${e.z.toFixed(4)})` + (e.r ? ` rotate(${e.r}deg)` : ''),
     clipPath: e.c && e.c.some((x) => x > 1e-4) ? `inset(${[1, 2, 3, 0].map((i) => (e.c![i] * 100).toFixed(3) + '%').join(' ')})` : '',
   }
 }

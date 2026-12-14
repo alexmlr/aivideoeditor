@@ -925,10 +925,8 @@ body.movendomidia,body.movendomidia *{cursor:grabbing!important}
 .edv .prevbarra .tbtn.pbmidia.on{border-color:var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--sunk))}
 .edv .prevbarra .tbtn.pbmidia.on:hover{background:color-mix(in srgb,var(--accent) 24%,var(--sunk))}
 /* remover: o mesmo × do bloco da linha do tempo, vermelho ao passar o mouse */
-.edv .prevbarra .tbtn.pbrem{font-size:20px;line-height:1;padding:0}
 .edv .prevbarra .tbtn.pbrem.on:hover{background:#e5484d;border-color:#e5484d;color:#fff}
 /* o × desenhado: mesmo tamanho do caractere (acompanha o font-size do botão), centralizado */
-.edv svg.icx{display:block;flex:none;width:.62em!important;height:.62em!important}
 /* alças de tamanho nos cantos da moldura da mídia selecionada */
 .edv .prev .selmidia .selalca{display:none;position:absolute;width:20px;height:20px;margin:-10px;pointer-events:auto;z-index:1}
 .edv .prev .selmidia .selalca::after{content:"";position:absolute;left:50%;top:50%;width:8px;height:8px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.12),0 1px 4px rgba(0,0,0,.45);transform:translate(-50%,-50%);transition:transform .12s ease,background .12s ease}
@@ -1030,3 +1028,23 @@ body.redim-ns *{cursor:ns-resize!important}
 .edv .inslane .ib.snap-s .mh.e::after,.edv .inslane .ib.snap-e .mh.d::after,.edv .colpool .cxfala.snap-s .cxh.ini::after,.edv .colpool .cxfala.snap-e .cxh.fim::after{border-color:#fff!important}
 /* faixa do vídeo fina (3 camadas ou mais): cantos só levemente arredondados, para não parecer um slider */
 @media (min-width:1101px){.edv.compool .vstrip .tline .tl{border-radius:calc(6px - var(--tlenc,0px) / 5)}}
+/* alça de girar: um círculo ao lado da moldura (gira junto com ela) */
+.edv .prev .selmidia .selgira{position:absolute;left:calc(100% + 14px);top:50%;width:26px;height:26px;margin-top:-13px;border-radius:50%;background:#fff;color:#2a2540;display:none;place-items:center;pointer-events:auto;cursor:grab;z-index:2;box-shadow:0 0 0 1px rgba(0,0,0,.12),0 1px 5px rgba(0,0,0,.45);transition:transform .12s ease,background .12s ease}
+.edv .prev .selmidia .selgira svg{width:15px;height:15px}
+.edv .prev .selmidia .selgira:hover{transform:scale(1.1);background:color-mix(in srgb,var(--accent) 18%,#fff)}
+.edv .prev .selmidia.redim .selgira{display:grid}
+.edv .prev .selmidia.giraesq .selgira{left:auto;right:calc(100% + 14px)}
+.edv .prev .selmidia.giradentro .selgira{left:auto;right:16px}
+body.girando,body.girando *{cursor:grabbing!important}
+/* valor do ângulo enquanto gira */
+.edv .prev .giratip{position:absolute;z-index:8;padding:4px 8px;border-radius:7px;background:rgba(18,16,30,.92);color:#fff;font-size:12px;font-weight:700;pointer-events:none;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+/* barra flutuante da mídia selecionada: Enquadramento, Duplicar, Remover e ⋯ */
+.edv .prev .selbarra{position:absolute;z-index:7;display:flex;align-items:center;gap:2px;padding:4px 5px 4px 9px;border-radius:12px;background:color-mix(in srgb,var(--panel,#1c1a2e) 96%,transparent);border:1px solid var(--line-strong);box-shadow:0 8px 22px rgba(0,0,0,.42);backdrop-filter:blur(8px)}
+.edv .prev .selbarra[hidden]{display:none}
+.edv .prev .selbarra .sbb{flex:none;width:34px;height:34px;margin:0;border:0;border-radius:9px;padding:0;background:transparent;color:var(--ink);display:grid;place-items:center;cursor:pointer;line-height:0;box-shadow:none}
+.edv .prev .selbarra .sbb svg{width:18px;height:18px;display:block}
+.edv .prev .selbarra .sbb.mais{position:relative;margin-left:5px}
+.edv .prev .selbarra .sbb.mais::before{content:'';position:absolute;left:-4px;top:8px;bottom:8px;width:1px;background:var(--line-strong)}
+.edv .prev .selbarra .sbb:hover{background:color-mix(in srgb,var(--accent) 22%,transparent)}
+.edv .prev .selbarra .sbb.rem:hover{background:#e5484d;color:#fff}
+body.movendomidia .edv .prev .selbarra,body.redimmidia .edv .prev .selbarra,body.girando .edv .prev .selbarra{display:none}

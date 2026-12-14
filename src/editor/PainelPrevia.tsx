@@ -8,14 +8,14 @@ import { ed2src, keptGroups, rowKeepDur, src2ed } from '../core/trechos'
 import { LEG_LIN, legendaBlocos, type BlocoLegenda } from '../core/validacao'
 import type { Fala, Fonte, Intervalo, ItemRoteiro } from '../core/tipos'
 import { useAgora, useTrechos } from './agora'
-import { enqLimpaMidia, enqPadrao, fmtAgulha, fmtT, type EnqMidia, type Recorte } from './enquadramento'
+import { anguloComIma, enqLimpaMidia, enqPadrao, fmtAgulha, fmtT, girarPonto, type EnqMidia, type Recorte } from './enquadramento'
 import { definirEnqInsert, definirTrecho, insertAtual, insRotulo, removerInsert, type Insert } from './buscaInserts'
-import { abrirEnqInsert, selecionarMidia, useSelMidia, adicionarCamada, camadaMaisAlta, CAMADAS_VISIVEIS, previaSoltura, removerCamada, rolarCamadas, soltarNoTempo, useCamadas, useNumCamadas } from './insercaoPool'
+import { abrirEnqInsert, duplicarClipe, selecionarMidia, useSelMidia, adicionarCamada, camadaMaisAlta, CAMADAS_VISIVEIS, previaSoltura, removerCamada, rolarCamadas, soltarNoTempo, useCamadas, useNumCamadas } from './insercaoPool'
 import { JanelaEnqInsert } from './JanelaEnqInsert'
 import { abrirMenuMidia, BotaoAudio, BotaoMais, MenuMidia, temSom } from './MenuMidia'
 import { comSnap, marcarSnap, pontosSnap, useSnap } from './snap'
 import { fracTransicao, MenuTransicao } from './Transicoes'
-import { IconeEnq, IconeX } from './PoolMidias'
+import { IconeEnq, IconeLixeira } from './PoolMidias'
 import { ARRASTE_POOL, usePool } from './pool'
 import { Previa, previaAtual, prontoPrevia, type Quadro } from './previa'
 import { ehVertical, useEditor } from './store'
@@ -227,11 +227,16 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
       e.stopPropagation()
       const e0: EnqMidia = (insertAtual(m.uid, c) || m.v).enq || enqPadrao()
       const c0: Recorte = e0.c || [0, 0, 0, 0]
-      const r = m.r // a mídia inteira, com a parte recortada
+      // a mídia inteira (com a parte recortada) na tela, sem a rotação; o ponteiro entra no espaço da mídia (desgirado)
+      const bx = box.getBoundingClientRect()
+      const g = m.g
+      const gcx = bx.left + g.cx
+      const gcy = bx.top + g.cy
+      const loc = (x: number, y: number) => (g.r ? girarPonto(x, y, gcx, gcy, -g.r) : [x, y])
+      const r = { left: bx.left + g.full.left, top: bx.top + g.full.top, right: bx.left + g.full.right, bottom: bx.top + g.full.bottom, width: g.full.width, height: g.full.height }
       const vis = { l: r.left + r.width * c0[0], t: r.top + r.height * c0[1], r: r.right - r.width * c0[2], b: r.bottom - r.height * c0[3] }
       const vert = ehVertical(useEditor.getState().fontes)
-      const x0 = e.clientX
-      const y0 = e.clientY
+      const [x0, y0] = loc(e.clientX, e.clientY)
       const lado = k.length === 1
       let atual = e0
       let mexeu = false
@@ -243,8 +248,9 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
         const lim = (v: number, max: number) => Math.max(0, Math.min(max, v))
         mv = (ev) => {
           mexeu = true
-          const dx = (ev.clientX - x0) / r.width
-          const dy = (ev.clientY - y0) / r.height
+          const [px, py] = loc(ev.clientX, ev.clientY)
+          const dx = (px - x0) / r.width
+          const dy = (py - y0) / r.height
           const n: Recorte = [...c0]
           if (k === 'w') n[0] = lim(c0[0] + dx, 1 - c0[2] - MIN)
           if (k === 'e') n[2] = lim(c0[2] - dx, 1 - c0[0] - MIN)
@@ -269,10 +275,11 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
         mv = (ev) => {
           mexeu = true
           const b = box.getBoundingClientRect()
-          const z = Math.max(0.05, Math.min(3, e0.z * (proj(ev.clientX, ev.clientY) / p0)))
+          const [px, py] = loc(ev.clientX, ev.clientY)
+          const z = Math.max(0.05, Math.min(3, e0.z * (proj(px, py) / p0)))
           const f = z / e0.z
-          const cx = ax + (cx0 - ax) * f
-          const cy = ay + (cy0 - ay) * f
+          // o centro novo (no espaço da mídia) volta para a tela girado em volta do centro antigo
+          const [cx, cy] = g.r ? girarPonto(ax + (cx0 - ax) * f, ay + (cy0 - ay) * f, gcx, gcy, g.r) : [ax + (cx0 - ax) * f, ay + (cy0 - ay) * f]
           atual = enqLimpaMidia({ ...e0, z, ox: (cx - b.left) / b.width - 0.5, oy: (cy - b.top) / b.height - 0.5 }, m.v.w, m.v.h, vert)
           s.moverTemp(atual)
         }
@@ -292,10 +299,68 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
       addEventListener('pointerup', up)
       addEventListener('pointercancel', up)
     }
+    // alça de girar: o ângulo segue o ponteiro em volta do centro da mídia, com ímã de 45 em 45 graus e o valor ao lado
+    const girar = (e: PointerEvent, c: number) => {
+      const s = ss[c]
+      const m = s?.midiaSelecionada()
+      if (!m || m.v.kind !== 'up') return
+      e.preventDefault()
+      e.stopPropagation()
+      const e0: EnqMidia = (insertAtual(m.uid, c) || m.v).enq || enqPadrao()
+      const bx = box.getBoundingClientRect()
+      const cx = bx.left + m.g.cx
+      const cy = bx.top + m.g.cy
+      const ang = (x: number, y: number) => (Math.atan2(y - cy, x - cx) * 180) / Math.PI
+      const a0 = ang(e.clientX, e.clientY)
+      const r0 = e0.r || 0
+      const tip = document.createElement('div')
+      tip.className = 'giratip'
+      box.appendChild(tip)
+      let atual = e0
+      let mexeu = false
+      document.body.classList.add('girando')
+      const mv = (ev: PointerEvent) => {
+        mexeu = true
+        const r = anguloComIma(r0 + ang(ev.clientX, ev.clientY) - a0)
+        atual = { ...e0, r }
+        s.moverTemp(atual)
+        tip.textContent = Math.round(r) + '°'
+        const b = box.getBoundingClientRect()
+        tip.style.left = Math.min(b.width - tip.offsetWidth - 4, Math.max(4, ev.clientX - b.left + 18)) + 'px'
+        tip.style.top = Math.min(b.height - tip.offsetHeight - 4, Math.max(4, ev.clientY - b.top + 18)) + 'px'
+      }
+      const up = () => {
+        removeEventListener('pointermove', mv)
+        removeEventListener('pointerup', up)
+        removeEventListener('pointercancel', up)
+        document.body.classList.remove('girando')
+        tip.remove()
+        if (!mexeu) return
+        definirEnqInsert(m.uid, atual, c)
+        s.moverTemp(null)
+        const p = previaAtual.p
+        if (p && p.paused) p.irPara(p.currentTime, true)
+      }
+      addEventListener('pointermove', mv)
+      addEventListener('pointerup', up)
+      addEventListener('pointercancel', up)
+    }
+    // barra flutuante da mídia selecionada (embaixo da moldura)
+    const acao = (ev: Event) => {
+      const d = (ev as CustomEvent<{ acao: string; uid: number; camada: number; botao: HTMLElement }>).detail
+      if (d.acao === 'enq') abrirEnqInsert(d.uid, d.camada)
+      else if (d.acao === 'dup') duplicarClipe(d.uid, d.camada)
+      else if (d.acao === 'rem') removerSelecionada()
+      else if (d.acao === 'mais') {
+        const r = d.botao.getBoundingClientRect()
+        abrirMenuMidia({ preventDefault() {}, stopPropagation() {}, clientX: r.left, clientY: r.bottom + 6 }, d.uid, d.camada)
+      }
+    }
     const baixo = (e: PointerEvent) => {
       if (e.button !== 0 || comMotion) return
-      const alca = (e.target as HTMLElement).closest?.('.selalca') as HTMLElement | null
+      const alca = (e.target as HTMLElement).closest?.('.selalca, .selgira') as HTMLElement | null
       const selAgora = useSelMidia.getState().sel
+      if (alca && selAgora && alca.dataset.alca === 'gira') return girar(e, selAgora.camada)
       if (alca && selAgora) return redimensionar(e, alca.dataset.alca || 'se', selAgora.camada)
       const alvo = achar(e.clientX, e.clientY)
       // a mídia clicada fica selecionada (moldura); clicar fora dela tira a seleção
@@ -361,11 +426,13 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
       selecionarMidia(null)
     }
     box.addEventListener('pointerdown', baixo)
+    box.addEventListener('selacao', acao)
     box.addEventListener('contextmenu', menu)
     box.addEventListener('dragstart', semNativo)
     addEventListener('pointerdown', fora, true)
     return () => {
       box.removeEventListener('pointerdown', baixo)
+      box.removeEventListener('selacao', acao)
       box.removeEventListener('contextmenu', menu)
       box.removeEventListener('dragstart', semNativo)
       semSel()
@@ -953,7 +1020,7 @@ function FaixaInserts({ items, fontes, fps, ranges, edDur }: { items: ItemRoteir
   )
 }
 
-/** Remove a mídia selecionada na prévia (botão × embaixo dela e tecla Delete). */
+/** Remove a mídia selecionada na prévia (botão da lixeira embaixo dela e tecla Delete). */
 function removerSelecionada() {
   const sel = useSelMidia.getState().sel
   if (!sel) return
@@ -1018,7 +1085,7 @@ function BotoesMidia() {
       title={dicaRem}
       onClick={removerSelecionada}
     >
-      <IconeX />
+      <IconeLixeira />
     </button>
     </>
   )
