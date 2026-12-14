@@ -7,7 +7,7 @@ import { CAMADAS_MAX, insDe, insFaixas, insRange, limitesInsert, INSERT_MIN } fr
 import { ed2src, keptGroups, src2ed } from '../core/trechos'
 import type { Fala, ItemRoteiro } from '../core/tipos'
 import { trechosAgora } from './agora'
-import { dividirInsert, enviarArquivo, removerInsert, verInsert } from './buscaInserts'
+import { copiarInsert, dividirInsert, enviarArquivo, removerInsert, verInsert } from './buscaInserts'
 import { duracaoInsert, midiaPorId, type MidiaPool } from './pool'
 import { previaAtual } from './previa'
 import { useEditor } from './store'
@@ -168,40 +168,84 @@ export function cortarClipe(uid: number, camada: number): boolean {
   const rg = insRange(it, fontes, fps, camada)!
   const a = src2ed(ranges, edDur, t)
   const b = src2ed(ranges, edDur, rg[1])
-  // a fala sem mídia na camada c mais perto do trecho da 2ª parte
-  const livre = (c: number): number | null => {
-    let melhor: { uid: number; d: number } | null = null
-    for (const f of items) {
-      if (f.type !== 'row' || f.cut || f.start == null || f.uid == null) continue
-      const v = insDe(f, c)
-      if (v && v.kind !== 'ap') continue
-      const g = keptGroups(f as Fala, fontes, fps)
-      if (!g.length) continue
-      const fa = src2ed(ranges, edDur, g[0].s)
-      const fb = src2ed(ranges, edDur, g[g.length - 1].e)
-      const d = a < fa ? fa - a : a > fb ? a - fb : 0
-      if (!melhor || d < melhor.d) melhor = { uid: f.uid, d }
-    }
-    return melhor ? melhor.uid : null
+  const destino = destinoLivre(camada, a, b, true)
+  if (!destino || !dividirInsert(uid, camada, t, destino)) return false
+  const p = previaAtual.p
+  if (p && p.paused) p.irPara(p.currentTime, true)
+  return true
+}
+
+/** A fala sem mídia na camada c mais perto do instante x (tempo editado): é ela que guarda uma mídia nova ali. */
+function falaLivre(c: number, x: number): number | null {
+  const { items, fontes, fps, ranges, edDur } = trechosAgora()
+  let melhor: { uid: number; d: number } | null = null
+  for (const f of items) {
+    if (f.type !== 'row' || f.cut || f.start == null || f.uid == null) continue
+    const v = insDe(f, c)
+    if (v && v.kind !== 'ap') continue
+    const g = keptGroups(f as Fala, fontes, fps)
+    if (!g.length) continue
+    const fa = src2ed(ranges, edDur, g[0].s)
+    const fb = src2ed(ranges, edDur, g[g.length - 1].e)
+    const d = x < fa ? fa - x : x > fb ? x - fb : 0
+    if (!melhor || d < melhor.d) melhor = { uid: f.uid, d }
   }
+  return melhor ? melhor.uid : null
+}
+
+/**
+ * Onde pôr uma mídia no trecho [a, b] (tempo editado): a camada dada primeiro (se `propria`: ela já está livre ali),
+ * depois uma camada livre naquele trecho; sem nenhuma, cria uma camada.
+ */
+function destinoLivre(camada: number, a: number, b: number, propria: boolean): { uid: number; camada: number } | null {
+  const { items, fontes, fps, ranges, edDur } = trechosAgora()
   const n = Math.min(CAMADAS_MAX, Math.max(useCamadas.getState().n, camadaMaisAlta(items) + 1, 1))
-  let destino: { uid: number; camada: number } | null = null
-  for (const c of [camada, ...Array.from({ length: n }, (_, k) => k).filter((k) => k !== camada)]) {
-    if (c !== camada && insFaixas(items, fontes, ranges, edDur, fps, c).some((f) => f.a < b && f.b > a)) continue
-    const u = livre(c)
-    if (u != null) {
-      destino = { uid: u, camada: c }
-      break
-    }
+  const ordem = [...(propria ? [camada] : []), ...Array.from({ length: n }, (_, k) => k).filter((k) => k !== camada)]
+  for (const c of ordem) {
+    if (!(propria && c === camada) && insFaixas(items, fontes, ranges, edDur, fps, c).some((f) => f.a < b - 1e-6 && f.b > a + 1e-6)) continue
+    const u = falaLivre(c, a)
+    if (u != null) return { uid: u, camada: c }
   }
-  if (!destino && n < CAMADAS_MAX) {
-    const u = livre(n)
+  if (n < CAMADAS_MAX) {
+    const u = falaLivre(n, a)
     if (u != null) {
       adicionarCamada()
-      destino = { uid: u, camada: n }
+      return { uid: u, camada: n }
     }
   }
-  if (!destino || !dividirInsert(uid, camada, t, destino)) return false
+  return null
+}
+
+/**
+ * "Duplicar": a cópia entra no mesmo trecho, na camada de cima (a primeira livre ali acima da mídia; cria uma, se
+ * precisar). A cópia fica selecionada.
+ */
+export function duplicarClipe(uid: number, camada: number): boolean {
+  const { items, fontes, fps, ranges, edDur } = trechosAgora()
+  const it = items.find((x) => x.uid === uid) as Fala | undefined
+  const v = it ? insDe(it, camada) : undefined
+  const rg = it && v?.kind === 'up' ? insRange(it, fontes, fps, camada) : null
+  if (!rg) return false
+  const a = src2ed(ranges, edDur, rg[0])
+  const b = src2ed(ranges, edDur, rg[1])
+  const n = Math.min(CAMADAS_MAX, Math.max(useCamadas.getState().n, camadaMaisAlta(items) + 1, 1))
+  let alvo: { uid: number; camada: number } | null = null
+  for (let c = camada + 1; c < n && !alvo; c++) {
+    if (insFaixas(items, fontes, ranges, edDur, fps, c).some((f) => f.a < b - 1e-6 && f.b > a + 1e-6)) continue
+    const u = falaLivre(c, a)
+    if (u != null) alvo = { uid: u, camada: c }
+  }
+  if (!alvo && n < CAMADAS_MAX) {
+    const u = falaLivre(n, a)
+    if (u != null) {
+      adicionarCamada()
+      alvo = { uid: u, camada: n }
+    }
+  }
+  // sem camada livre acima: qualquer camada livre naquele trecho
+  if (!alvo) alvo = destinoLivre(camada, a, b, false)
+  if (!alvo || !copiarInsert(uid, camada, alvo, rg[0], rg[1])) return false
+  selecionarMidia({ uid: alvo.uid, camada: alvo.camada })
   const p = previaAtual.p
   if (p && p.paused) p.irPara(p.currentTime, true)
   return true

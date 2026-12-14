@@ -3,14 +3,16 @@
 // num <img>; YouTube no player oficial (IFrame API, youtube-nocookie), mudo e sem controles.
 import type { HitPixabay, HitYoutube } from '../core/inserts'
 import { hitAtual, ytInicio, type Insert } from './buscaInserts'
-import { enqEstilo, type EnqMidia } from './enquadramento'
-
-/** O retângulo da mídia na tela sem a parte recortada. */
-function semRecorte(r: DOMRect, c?: number[]) {
-  if (!c) return { left: r.left, top: r.top, right: r.right, bottom: r.bottom }
-  return { left: r.left + r.width * c[0], top: r.top + r.height * c[1], right: r.right - r.width * c[2], bottom: r.bottom - r.height * c[3] }
-}
-const chaveEnq = (e: EnqMidia) => [e.z, e.ox, e.oy, e.c ? e.c.join('/') : ''].join(',')
+import { enqEstilo, geoMidia, girarPonto, type EnqMidia } from './enquadramento'
+const chaveEnq = (e: EnqMidia) => [e.z, e.ox, e.oy, e.c ? e.c.join('/') : '', e.r || 0].join(',')
+// barra flutuante embaixo da mídia selecionada (Enquadramento, Duplicar, Remover e o menu ⋯)
+const BARRA: [string, string, string][] = [
+  ['enq', 'Enquadramento', "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M7 3v14h14M3 7h14v14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>"],
+  ['dup', 'Duplicar', "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"8\" y=\"8\" width=\"12\" height=\"12\" rx=\"2.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\"/><path d=\"M16 5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\"/></svg>"],
+  ['rem', 'Remover (Delete)', "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 6.5h16M9.5 6.5V4.8c0-.7.6-1.3 1.3-1.3h2.4c.7 0 1.3.6 1.3 1.3v1.7M6.2 6.5l.8 12.2c.1 1 .9 1.8 1.9 1.8h6.2c1 0 1.8-.8 1.9-1.8l.8-12.2M10.2 10.5v6M13.8 10.5v6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>"],
+  ['mais', 'Mais opções', "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"6\" cy=\"12\" r=\"1.9\" fill=\"currentColor\"/><circle cx=\"12\" cy=\"12\" r=\"1.9\" fill=\"currentColor\"/><circle cx=\"18\" cy=\"12\" r=\"1.9\" fill=\"currentColor\"/></svg>"],
+]
+const ICONE_GIRAR = "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M19 12a7 7 0 0 1-12.2 4.7M5 12a7 7 0 0 1 12.2-4.7\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\"/><path d=\"M17.6 3.6v3.8h-3.8M6.4 20.4v-3.8h3.8\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>"
 import { alfaTransicao, deslocTransicao } from './Transicoes'
 
 interface YTPlayer {
@@ -70,6 +72,9 @@ export class Sobreposicao {
   /** Insert selecionado na prévia (uid): ganha a moldura de seleção enquanto está na tela. */
   private selUid: number | null = null
   private moldura: HTMLDivElement | null = null
+  private barra: HTMLDivElement | null = null
+  /** O enquadramento com que a mídia está desenhada agora (com o deslize do slide); null = o padrão. */
+  private enqPintado: EnqMidia | null = null
 
   constructor(box: HTMLElement, camada = 0) {
     this.box = box
@@ -94,6 +99,7 @@ export class Sobreposicao {
     this.ov?.remove()
     this.yo?.remove()
     this.moldura?.remove()
+    this.barra?.remove()
   }
 
   /** Seleciona (uid) ou tira a seleção (null) da mídia desta camada na prévia. */
@@ -102,7 +108,15 @@ export class Sobreposicao {
     this.pintarMoldura()
   }
 
-  /** Moldura fina em volta da mídia selecionada (do tamanho dela na tela; não engrossa com o zoom). */
+  /** Onde a mídia desta camada está na caixa da prévia (px, sem a rotação; ver geoMidia). */
+  private geo() {
+    const v = this.achou?.v
+    const W = this.box.clientWidth || 16
+    const H = this.box.clientHeight || 9
+    return geoMidia(this.enqTemp || this.enqPintado || { z: 1, ox: 0, oy: 0 }, v?.w, v?.h, W, H)
+  }
+
+  /** Moldura fina em volta da mídia selecionada (do tamanho dela na tela; não engrossa com o zoom); gira com ela. */
   private pintarMoldura() {
     const a = this.achou
     const ov = this.ov
@@ -110,6 +124,7 @@ export class Sobreposicao {
     const on = this.selUid != null && !!a && a.uid === this.selUid && !!ov && !ov.hidden && !!el
     if (!on) {
       if (this.moldura) this.moldura.hidden = true
+      if (this.barra) this.barra.hidden = true
       return
     }
     let m = this.moldura
@@ -124,27 +139,103 @@ export class Sobreposicao {
         h.dataset.alca = k
         m.appendChild(h)
       }
+      // alça de girar (com ímã de 45 em 45 graus)
+      const gi = document.createElement('i')
+      gi.className = 'selgira'
+      gi.title = 'Girar'
+      gi.dataset.alca = 'gira'
+      gi.innerHTML = ICONE_GIRAR
+      m.appendChild(gi)
       this.box.appendChild(m)
       this.moldura = m
     }
-    // só a parte da mídia que aparece na prévia (a que passa da borda fica cortada; a moldura acompanha a borda)
-    const r = semRecorte(el!.getBoundingClientRect(), (this.enqTemp || a!.v.enq)?.c)
-    const b = this.box.getBoundingClientRect()
-    const x0 = Math.max(r.left, b.left)
-    const y0 = Math.max(r.top, b.top)
-    const x1 = Math.min(r.right, b.right)
-    const y1 = Math.min(r.bottom, b.bottom)
+    const W = this.box.clientWidth
+    const H = this.box.clientHeight
+    const g = this.geo()
+    const up = a!.v.kind === 'up'
+    let x0: number, y0: number, x1: number, y1: number
+    if (!g.r) {
+      // só a parte da mídia que aparece na prévia (a que passa da borda fica cortada; a moldura acompanha a borda)
+      x0 = Math.max(g.vis.l, 0)
+      y0 = Math.max(g.vis.t, 0)
+      x1 = Math.min(g.vis.r, W)
+      y1 = Math.min(g.vis.b, H)
+      m.style.transform = ''
+    } else {
+      // girada: a moldura inteira, girando em volta do centro da mídia
+      x0 = g.vis.l
+      y0 = g.vis.t
+      x1 = g.vis.r
+      y1 = g.vis.b
+      m.style.transformOrigin = g.cx - x0 + 'px ' + (g.cy - y0) + 'px'
+      m.style.transform = 'rotate(' + g.r + 'deg)'
+    }
     m.hidden = x1 - x0 < 2 || y1 - y0 < 2
-    m.classList.toggle('redim', a!.v.kind === 'up')
+    m.classList.toggle('redim', up)
     // lado encostado na borda da prévia: a alça entra um pouco para não ser cortada
-    m.classList.toggle('bl', x0 - b.left < 6)
-    m.classList.toggle('bt', y0 - b.top < 6)
-    m.classList.toggle('br', b.right - x1 < 6)
-    m.classList.toggle('bb', b.bottom - y1 < 6)
-    m.style.left = x0 - b.left + 'px'
-    m.style.top = y0 - b.top + 'px'
+    m.classList.toggle('bl', !g.r && x0 < 6)
+    m.classList.toggle('bt', !g.r && y0 < 6)
+    m.classList.toggle('br', !g.r && W - x1 < 6)
+    m.classList.toggle('bb', !g.r && H - y1 < 6)
+    // sem espaço do lado direito para a alça de girar: vai para a esquerda; sem nenhum dos dois, fica por dentro
+    m.classList.toggle('giraesq', !g.r && W - x1 < 40 && x0 >= 40)
+    m.classList.toggle('giradentro', !g.r && W - x1 < 40 && x0 < 40)
+    m.style.left = x0 + 'px'
+    m.style.top = y0 + 'px'
     m.style.width = x1 - x0 + 'px'
     m.style.height = y1 - y0 + 'px'
+    this.pintarBarra(up && !m.hidden, g, x0, y0, x1, y1)
+  }
+
+  /** A barra flutuante embaixo da moldura (em cima, sem espaço embaixo), sempre dentro da prévia. */
+  private pintarBarra(on: boolean, g: ReturnType<typeof geoMidia>, x0: number, y0: number, x1: number, y1: number) {
+    let bar = this.barra
+    if (!on) {
+      if (bar) bar.hidden = true
+      return
+    }
+    if (!bar || !bar.isConnected) {
+      bar = document.createElement('div')
+      bar.className = 'selbarra'
+      bar.setAttribute('role', 'toolbar')
+      bar.setAttribute('aria-label', 'Opções da mídia')
+      for (const [acao, rot, ico] of BARRA) {
+        const bt = document.createElement('button')
+        bt.type = 'button'
+        bt.className = 'sbb ' + acao
+        bt.dataset.acao = acao
+        bt.title = rot
+        bt.setAttribute('aria-label', rot)
+        bt.innerHTML = ico
+        bar.appendChild(bt)
+      }
+      // os cliques da barra não tocam/pausam nem tiram a seleção; quem trata é o painel da prévia (evento "selacao")
+      bar.addEventListener('pointerdown', (e) => e.stopPropagation())
+      bar.addEventListener('click', (e) => {
+        e.stopPropagation()
+        const bt = (e.target as HTMLElement).closest('button[data-acao]') as HTMLButtonElement | null
+        if (!bt || this.selUid == null) return
+        this.box.dispatchEvent(new CustomEvent('selacao', { detail: { acao: bt.dataset.acao, uid: this.selUid, camada: this.camada, botao: bt } }))
+      })
+      this.box.appendChild(bar)
+      this.barra = bar
+    }
+    bar.hidden = false
+    // a caixa que a moldura ocupa na tela (girada: os 4 cantos)
+    const cs = g.r ? [[x0, y0], [x1, y0], [x0, y1], [x1, y1]].map(([x, y]) => girarPonto(x, y, g.cx, g.cy, g.r)) : [[x0, y0], [x1, y1]]
+    const ax0 = Math.min(...cs.map((p) => p[0]))
+    const ax1 = Math.max(...cs.map((p) => p[0]))
+    const ay0 = Math.min(...cs.map((p) => p[1]))
+    const ay1 = Math.max(...cs.map((p) => p[1]))
+    const W = this.box.clientWidth
+    const H = this.box.clientHeight
+    const bw = bar.offsetWidth
+    const bh = bar.offsetHeight
+    let top = ay1 + 14
+    if (top + bh > H - 6) top = ay0 - bh - 14
+    if (top < 6) top = H - bh - 8
+    bar.style.top = top + 'px'
+    bar.style.left = Math.max(6, Math.min(W - bw - 6, (ax0 + ax1) / 2 - bw / 2)) + 'px'
   }
 
   /** Ponto do vídeo do YouTube que está na tela agora (para o "usar ponto do preview"). */
@@ -246,6 +337,7 @@ export class Sobreposicao {
     // slide para a direita: o centro anda durante a transição
     const dx = v && achou ? deslocTransicao(v, t, achou.rg, paraEd, (this.box.clientWidth || 16) / (this.box.clientHeight || 9)) : 0
     const enq = dx ? { ...(enq0 || { z: 1, ox: 0, oy: 0 }), ox: (enq0?.ox || 0) + dx } : enq0
+    this.enqPintado = enq || null
     const chave = v && enq ? [chaveEnq(enq), v.w, v.h, this.box.clientWidth, this.box.clientHeight].join(',') : ''
     if (atual.dataset.enq !== chave) {
       atual.dataset.enq = chave
@@ -282,19 +374,23 @@ export class Sobreposicao {
     if (!a || a.uid == null || (qualquer ? a.v.kind === 'ap' : a.v.kind !== 'up') || !ov || ov.hidden || Number(ov.dataset.alfa ?? 1) < 0.05) return null
     const el = ov.firstElementChild as HTMLElement | null
     if (!el) return null
-    const r = semRecorte(el.getBoundingClientRect(), (this.enqTemp || a.v.enq)?.c)
     const b = this.box.getBoundingClientRect()
-    // só a parte da mídia que está dentro da prévia (e fora do recorte)
-    if (x < Math.max(r.left, b.left) || x > Math.min(r.right, b.right) || y < Math.max(r.top, b.top) || y > Math.min(r.bottom, b.bottom)) return null
+    // só a parte da mídia que está dentro da prévia (e fora do recorte); girada, o ponto volta para o espaço da mídia
+    const px = x - b.left
+    const py = y - b.top
+    if (px < 0 || py < 0 || px > b.width || py > b.height) return null
+    const g = this.geo()
+    const [lx, ly] = g.r ? girarPonto(px, py, g.cx, g.cy, -g.r) : [px, py]
+    if (lx < g.vis.l || lx > g.vis.r || ly < g.vis.t || ly > g.vis.b) return null
     return { uid: a.uid, v: a.v }
   }
 
-  /** A mídia selecionada na tela (retângulo real, com o que passa da prévia), para as alças de tamanho. */
-  midiaSelecionada(): { uid: number; v: Insert; r: DOMRect } | null {
+  /** A mídia selecionada na tela (geometria na caixa da prévia, com o que passa dela), para as alças. */
+  midiaSelecionada(): { uid: number; v: Insert; g: ReturnType<typeof geoMidia> } | null {
     const a = this.achou
     const el = this.ov?.firstElementChild as HTMLElement | null
     if (!a || a.uid == null || a.uid !== this.selUid || !el || this.ov!.hidden) return null
-    return { uid: a.uid, v: a.v, r: el.getBoundingClientRect() }
+    return { uid: a.uid, v: a.v, g: this.geo() }
   }
 
   /** Enquadramento provisório durante o arraste (null volta ao do insert); já redesenha a mídia. */

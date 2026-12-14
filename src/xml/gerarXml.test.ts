@@ -98,6 +98,11 @@ describe('gerarXml com enquadramento da mídia', () => {
     const val = (id: string) => Number(texto(filho(param(ef, id), 'value')))
     expect([val('leftcrop'), val('topcrop'), val('rightcrop'), val('bottomcrop')]).toEqual([0, 25, 10, 0])
   })
+  it('rotação: o Rotation do Movimento, em graus; sem rotação fica 0', () => {
+    expect(Number(texto(filho(param(efeito(clipDe({}), 'basic')!, 'rotation'), 'value')))).toBe(0)
+    const ef = efeito(clipDe({ enq: { z: 0.6, ox: 0, oy: 0, r: -55 } }), 'basic')!
+    expect(Number(texto(filho(param(ef, 'rotation'), 'value')))).toBe(-55)
+  })
   it('opacidade: efeito Opacity logo depois do Movimento; 100% não cria o efeito', () => {
     expect(efeito(clipDe({}), 'opacity')).toBeUndefined()
     const n = clipDe({ op: 0.4 })

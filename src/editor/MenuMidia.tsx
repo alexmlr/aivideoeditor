@@ -5,8 +5,9 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { create } from 'zustand'
 import { insDe } from '../core/inserts'
+import { IconeLixeira } from './PoolMidias'
 import { definirAudioInsert, definirOpInsert, removerInsert, type Insert } from './buscaInserts'
-import { abrirEnqInsert, agulhaDentro, cortarClipe } from './insercaoPool'
+import { abrirEnqInsert, agulhaDentro, cortarClipe, duplicarClipe } from './insercaoPool'
 import { useEditor } from './store'
 import { abrirMenuTransicao, fmtDurTr, TRANSICOES } from './Transicoes'
 
@@ -142,6 +143,24 @@ export function MenuMidia() {
           Enquadramento
         </button>
       )}
+      {v.kind === 'up' && (
+        <button
+          type="button"
+          role="menuitem"
+          onClick={() => {
+            fechar()
+            duplicarClipe(m.uid, m.camada)
+          }}
+        >
+          <span className="mmic">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="8" y="8" width="12" height="12" rx="2.5" fill="none" stroke="currentColor" strokeWidth="1.8" />
+              <path d="M16 5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+            </svg>
+          </span>
+          Duplicar
+        </button>
+      )}
       <button
         type="button"
         role="menuitem"
@@ -151,7 +170,9 @@ export function MenuMidia() {
           removerInsert(m.uid, m.camada)
         }}
       >
-        <span className="mmic">×</span>
+        <span className="mmic">
+          <IconeLixeira />
+        </span>
         Remover
         <kbd className="mmkbd">Delete</kbd>
       </button>
