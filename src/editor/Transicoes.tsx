@@ -21,11 +21,12 @@ const rotulo = (t: Transicao) => nomeDe(t.tipo) + ' · ' + fmtDurTr(t.quadros)
 type Lado = 'e' | 'd'
 /** No menu: 'ed' = a mesma transição na entrada e na saída. */
 type LadoMenu = Lado | 'ed'
-const useMenuTr = create<{ uid: number; camada: number; lado: LadoMenu; x: number; y: number } | null>(() => null)
+const useMenuTr = create<{ uid: number; camada: number; lado: LadoMenu; x: number; y: number; junta?: boolean } | null>(() => null)
 
 /** Abre o menu de transições de um lado, com a ponta em (x, y) (usado pelo menu do botão direito). */
-export function abrirMenuTransicao(uid: number, camada: number, lado: LadoMenu, x: number, y: number) {
-  useMenuTr.setState({ uid, camada, lado, x, y }, true)
+/** junta: a entrada de uma mídia colada na anterior (a transição entre as duas). */
+export function abrirMenuTransicao(uid: number, camada: number, lado: LadoMenu, x: number, y: number, junta = false) {
+  useMenuTr.setState({ uid, camada, lado, x, y, junta }, true)
 }
 
 /**
@@ -127,7 +128,7 @@ export function MenuTransicao() {
   const y = m.y + 150 > innerHeight ? m.y - 162 : m.y
   return createPortal(
     <div className="trmenu" role="menu" style={{ left: x, top: y }}>
-      <div className="trtit">{m.lado === 'e' ? 'Transição de entrada' : m.lado === 'd' ? 'Transição de saída' : 'Transição de entrada e saída'}</div>
+      <div className="trtit">{m.junta ? 'Transição entre as mídias' : m.lado === 'e' ? 'Transição de entrada' : m.lado === 'd' ? 'Transição de saída' : 'Transição de entrada e saída'}</div>
       {TRANSICOES.map((t) => {
         const on = atual?.tipo === t.id
         return (

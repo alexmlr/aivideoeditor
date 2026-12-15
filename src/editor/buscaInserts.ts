@@ -5,6 +5,7 @@ import type { Fala, InsertFala } from '../core/tipos'
 import { SUPABASE_CHAVE_PUBLICA, SUPABASE_URL, supabase } from '../lib/supabase'
 import { sondar, temAudio } from '../media/ler'
 import { projetoAtual, somarCustoIA } from './consumo'
+import type { EdicaoImagem } from './edicaoImagem'
 import { fmtDur } from './formato'
 import { previaAtual } from './previa'
 import { useEditor } from './store'
@@ -44,6 +45,12 @@ export interface Insert extends InsertFala {
   mi?: number
   /** Mídia do pool que originou o insert (id). */
   pool?: string
+  /** Editar mídia: o arquivo original, o nome dele e os ajustes; "file" passa a ser a imagem (ou o vídeo) editada. */
+  orig?: File
+  origNome?: string
+  /** Miniatura do original (vídeo: a do vídeo editado é outra). */
+  origThumb?: string | null
+  edicao?: EdicaoImagem
   /** Enquadramento da mídia no quadro (zoom e deslocamento, como o das partes do vídeo). */
   enq?: { z: number; ox: number; oy: number; c?: [number, number, number, number]; r?: number }
   /** Transição na entrada (e) e na saída (d) da mídia. Sem ela, corte seco. */
@@ -296,6 +303,47 @@ async function audioPadrao(uid: number, f: File, bid: number, camada: number) {
   mudarV(uid, (v) => (tem ? { ...v, aud: true } : { ...v, semAud: true }), bid, camada)
 }
 
+/**
+ * Editar mídia: troca a imagem do insert pela versão editada (f, com o tamanho dela), guardando o original e os ajustes
+ * para reabrir. Sem f, volta ao original. A prévia, a linha do tempo, o MP4 e o XML usam o arquivo novo.
+ */
+export function trocarArquivoInsert(
+  uid: number,
+  camada: number,
+  f: File | null,
+  w: number,
+  h: number,
+  edicao: EdicaoImagem | null,
+  /** Vídeo: miniatura do quadro editado (imagem usa o próprio arquivo). */
+  thumbVideo?: string,
+) {
+  return mudarV(
+    uid,
+    (v) => {
+      if (v.kind !== 'up') return null
+      const orig = v.orig || v.file
+      const origNome = v.origNome || v.name
+      const origThumb = v.orig ? v.origThumb : v.thumb
+      if (!orig) return null
+      if (!f) {
+        if (!v.orig) return null
+        const url = URL.createObjectURL(orig)
+        const resto = { ...v }
+        delete resto.orig
+        delete resto.origNome
+        delete resto.origThumb
+        delete resto.edicao
+        return { ...resto, file: orig, name: origNome, size: orig.size, url, thumb: v.isVideo ? origThumb ?? null : url, w, h }
+      }
+      const url = URL.createObjectURL(f)
+      const thumb = v.isVideo ? thumbVideo ?? v.thumb : url
+      return { ...v, file: f, name: f.name, size: f.size, url, thumb, w, h, orig, origNome, origThumb, edicao: edicao || undefined }
+    },
+    undefined,
+    camada,
+  )
+}
+
 export async function enviarArquivo(uid: number, f: File, trecho?: { ini: number; fim: number } | null, pronta?: MidiaPronta, camada = 0) {
   const { it } = itemPorUid(uid)
   if (!it) return
@@ -365,6 +413,17 @@ export function copiarInsert(uid: number, camada: number, destino: { uid: number
   const v = it[campoCamada(camada)] as Insert | undefined
   if (!v || v.kind !== 'up') return false
   return mudarV(destino.uid, () => ({ ...v, ini, fim, bid: proxBid++ }), undefined, destino.camada)
+}
+
+/** Leva o insert (de qualquer tipo) para outra fala/camada, no trecho [ini, fim] (tempo T). */
+export function moverInsert(uid: number, camada: number, destino: { uid: number; camada: number }, ini: number, fim: number): boolean {
+  const { it } = itemPorUid(uid)
+  if (!it || it.type !== 'row') return false
+  const v = it[campoCamada(camada)] as Insert | undefined
+  if (!v || v.kind === 'ap') return false
+  if (!mudarV(destino.uid, () => ({ ...v, ini, fim, bid: proxBid++ }), undefined, destino.camada)) return false
+  removerInsert(uid, camada)
+  return true
 }
 
 /** Nome do insert na faixa da linha do tempo. */

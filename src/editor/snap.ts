@@ -5,12 +5,13 @@ import { INSERT_MIN } from '../core/inserts'
 
 type Lado = 's' | 'e'
 /** A borda da mídia arrastada que está grudada (s = começo, e = fim): fica azul na linha do tempo e no roteiro. */
-export const useSnap = create<{ uid: number; camada: number; lado: Lado } | null>(() => null)
-export function marcarSnap(uid: number, camada: number, lado: Lado | undefined) {
+/** t = o instante (tempo editado) onde grudou: a linha do ímã e a borda da outra mídia acendem ali. */
+export const useSnap = create<{ uid: number; camada: number; lado: Lado; t: number } | null>(() => null)
+export function marcarSnap(uid: number, camada: number, lado: Lado | undefined, t = 0) {
   const a = useSnap.getState()
   if (!lado) {
     if (a) useSnap.setState(null, true)
-  } else if (!a || a.uid !== uid || a.camada !== camada || a.lado !== lado) useSnap.setState({ uid, camada, lado }, true)
+  } else if (!a || a.uid !== uid || a.camada !== camada || a.lado !== lado || Math.abs(a.t - t) > 1e-4) useSnap.setState({ uid, camada, lado, t }, true)
 }
 
 /** As bordas (começo e fim, tempo editado) das outras mídias de todas as camadas, mais o começo do vídeo. */

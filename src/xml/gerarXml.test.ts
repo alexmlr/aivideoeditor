@@ -234,3 +234,24 @@ describe('gerarXml com camadas de mídia', () => {
     if ((base.motions ?? []).length) expect(nomes(11)).toHaveLength(base.motions!.length)
   })
 })
+
+describe('gerarXml com mídias coladas', () => {
+  it('mesma faixa: Cross Dissolve entre as duas (alinhado no começo), end -1 na que sai e start -1 na que entra', () => {
+    const base = casos.find((c) => c.plano.broll.length)!.plano
+    const b0 = base.broll[0]
+    const ini = b0.inicio
+    const DIS = { tipo: 'dissolve' as const, quadros: 12 }
+    const a = { ...b0, inicio: ini, fim: ini + 3, transicoes: { entrada: null, saida: null }, alem: 0.4 }
+    const b = { ...b0, inicio: ini + 3, fim: ini + 6, transicoes: { entrada: DIS, saida: null }, cruzada: true }
+    const doc = gerarXml({ ...base, broll: [a, b], motions: [] }, { doc: parse(REFERENCIA), lumetri: null }, 'teste')
+    const v2 = filhos(filho(filho(filho(doc.documentElement, 'sequence')!, 'media')!, 'video')!, 'track')[1]
+    const seq = filhos(v2).map((x) => x.tagName)
+    expect(seq).toEqual(['clipitem', 'transitionitem', 'clipitem', ...seq.slice(3)])
+    const [ca, cb] = filhos(v2, 'clipitem')
+    const t = filhos(v2, 'transitionitem')[0]
+    expect(texto(filho(ca, 'end'))).toBe('-1')
+    expect(texto(filho(cb, 'start'))).toBe('-1')
+    expect(texto(filho(t, 'alignment'))).toBe('start')
+    expect(Number(texto(filho(t, 'end'))) - Number(texto(filho(t, 'start')))).toBe(12)
+  })
+})

@@ -20,6 +20,10 @@ import { fmtTamanho } from './formato'
 
 const ED = () => useEditor.getState()
 
+/** Sugestão automática de blocos pela IA: desligada por enquanto (tudo começa num bloco só, "Início"). */
+export const BLOCOS_AUTO_LIGADO = false
+const blocosAuto = () => BLOCOS_AUTO_LIGADO && ED().blocosAuto
+
 export const EXTENSOES_VIDEO = /\.(mxf|mov|mp4|mkv|avi|mts|m2ts|webm)$/i
 
 function proc(estados: EstadoEtapa[], pct: number[], msgs: string[]) {
@@ -230,7 +234,7 @@ export async function enviar(opcoes: { exemplo?: boolean; decExemplo?: boolean }
   }
   if (tk !== ED().token) return
   res._roteiro = rt
-  const m = montar(segs, res, { blocosAuto: ED().blocosAuto, fontes: ED().fontes })
+  const m = montar(segs, res, { blocosAuto: blocosAuto(), fontes: ED().fontes })
   ED().set({ decupagem: res, items: comIds(m.items), cortesOk: false, validacaoOk: false, insertsOk: false, motionOk: false, motions: [], moPeds: [], decExemplo: !!opcoes.decExemplo, titulo: m.titulo, comparacao: m.comparacao, roteiroUsado: m.roteiroUsado })
   ms[3] =
     res.cortes.length + ' cortes · ' + res.blocos.length + ' blocos' +
@@ -246,7 +250,7 @@ export async function enviar(opcoes: { exemplo?: boolean; decExemplo?: boolean }
 export function continuarSemIA() {
   const ed = ED()
   if (!ed.segs || !ed.proc) return
-  const m = montar(ed.segs, null, { blocosAuto: ed.blocosAuto, fontes: ed.fontes })
+  const m = montar(ed.segs, null, { blocosAuto: blocosAuto(), fontes: ed.fontes })
   const { estados, pct, msgs } = ed.proc
   estados[3] = 'ok'
   pct[3] = 100
@@ -271,10 +275,10 @@ export function resumoProcesso(p: EstadoEditorProc, nFontes: number, copiando: b
     cls = 'erro'
   } else if (iRun >= 0) txt = 'Processando…'
   else if (st.every((s) => s === 'ok')) {
-    txt = '✓ Pronto: pode ir para os cortes'
+    txt = '✓ Pronto: pode ir para a Decupagem'
     cls = 'ok'
     pct = 100
-  } else txt = (nFontes > 1 ? 'Vídeos lidos' : 'Vídeo lido') + ' · confira e clique em Enviar'
+  } else txt = (nFontes > 1 ? 'Vídeos lidos' : 'Vídeo lido') + ' · confira e clique em Enviar para Decupagem'
   // a cópia leve da prévia também conta como processamento
   if (copiando && cls === 'ok') {
     txt = 'Processando…'

@@ -76,15 +76,20 @@ export class Sobreposicao {
   /** O enquadramento com que a mídia está desenhada agora (com o deslize do slide); null = o padrão. */
   private enqPintado: EnqMidia | null = null
 
-  constructor(box: HTMLElement, camada = 0) {
+  /** Pedaço a mais da mídia que sai numa junção (só desenha; não recebe clique nem seleção). */
+  private rabo: boolean
+
+  constructor(box: HTMLElement, camada = 0, rabo = false) {
     this.box = box
     this.camada = camada
+    this.rabo = rabo
   }
 
   /** Põe a sobreposição na caixa da prévia na ordem das camadas (a de cima depois, na frente). */
   private por(el: HTMLElement) {
     el.dataset.camada = String(this.camada)
     if (this.camada > 0) el.classList.add('sup')
+    if (this.rabo) el.classList.add('rabo')
     const depois = [...this.box.querySelectorAll<HTMLElement>(':scope > .insov, :scope > .ytov')].find((x) => Number(x.dataset.camada || 0) > this.camada)
     this.box.insertBefore(el, depois || null)
   }
@@ -261,13 +266,13 @@ export class Sobreposicao {
   }
 
   /** t = tempo T da agulha; achou = insert sob a agulha (v e o trecho dele) ou null. */
-  pintar(t: number, tocando: boolean, achou: { v: Insert; rg: [number, number]; uid?: number } | null, paraEd?: (x: number) => number) {
+  pintar(t: number, tocando: boolean, achou: { v: Insert; rg: [number, number]; uid?: number } | null, paraEd?: (x: number) => number, mult = 1) {
     this.achou = achou
     let ov = this.ov
     if (achou && achou.v.kind === 'yt') {
       if (ov) ov.hidden = true
       this.pintarYt(achou.v, t, achou.rg, tocando)
-      if (this.yo) this.yo.style.opacity = String(alfaTransicao(achou.v, t, achou.rg, paraEd) * (achou.v.op ?? 1))
+      if (this.yo) this.yo.style.opacity = String(alfaTransicao(achou.v, t, achou.rg, paraEd) * (achou.v.op ?? 1) * mult)
       return
     }
     this.esconderYt()
@@ -330,7 +335,7 @@ export class Sobreposicao {
     // (a opacidade escolhida multiplica; o clique na prévia olha só a da transição)
     const alfa = achou ? alfaTransicao(achou.v, t, achou.rg, paraEd) : 1
     ov.dataset.alfa = String(alfa)
-    ov.style.opacity = String(alfa * (achou?.v.op ?? 1))
+    ov.style.opacity = String(alfa * (achou?.v.op ?? 1) * mult)
     // enquadramento da mídia (zoom e posição no quadro); sem ele, o CSS padrão (preenche o quadro)
     const v = achou?.v
     const enq0 = (v && this.enqTemp) || v?.enq

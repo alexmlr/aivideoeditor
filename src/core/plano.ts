@@ -3,13 +3,70 @@
 // os inserts na V2, os motions na V3 e os efeitos sonoros deles). Sem DOM: o caminho de cada arquivo e os vídeos do banco
 // já baixados chegam como funções.
 import type { Camera, Corte, Insert, Motion as MotionXml, PlanoXml, Som } from '../xml/gerarXml'
-import { CAMADAS_MAX, insDe, insRange, type Transicao } from './inserts'
+import { CAMADAS_MAX, insDe, insRange, quadrosEmS, type Transicao } from './inserts'
 import { MO_FPS, MO_H, MO_TPL, MO_W, type Motion } from './motion'
 import { fonteDe } from './partes'
 import { calcRanges, keptGroups, src2ed } from './trechos'
 import type { Fala, Fonte, ItemRoteiro } from './tipos'
 
 const r3 = (x: number) => Math.round(x * 1000) / 1000
+
+/**
+ * Mídias coladas com transição (uma termina onde a outra começa): a que sai continua durante a transição, para não
+ * aparecer a câmera no meio. A transição é a de entrada da que começa (ou a de saída da que termina).
+ * - mesma camada: a que sai ganha "alem" (o MP4 desenha esse tanto a mais por baixo; no XML vira um Cross Dissolve
+ *   entre as duas, com a sobra do arquivo da que sai) e a que entra fica "cruzada";
+ * - camadas diferentes: a que sai fica mais longa; a de cima faz a transição (a que entra aparece, ou a que sai some).
+ * Só vale para as mídias com o campo "transicoes" (as do protótipo ficam como eram).
+ */
+export function juntarColados(camadas: Insert[][]) {
+  const JUNTA = 0.02
+  const usados = new Set<Insert>()
+  camadas.forEach((lista, cb) =>
+    lista.forEach((B) => {
+      if (!B.transicoes) return
+      // a que termina aqui: primeiro na mesma camada, depois a de cima
+      const ordem = [cb, ...camadas.map((_, c) => camadas.length - 1 - c).filter((c) => c !== cb)]
+      let ca = -1
+      let A: Insert | undefined
+      for (const c of ordem) {
+        A = camadas[c].find((x) => x !== B && x.transicoes && !usados.has(x) && Math.abs(x.fim - B.inicio) < JUNTA)
+        if (A) {
+          ca = c
+          break
+        }
+      }
+      if (!A) return
+      const tr = B.transicoes.entrada ?? A.transicoes!.saida
+      if (!tr) return
+      let ext = quadrosEmS(tr.quadros)
+      if (A.duracao != null) ext = Math.min(ext, A.duracao - (A.desde || 0) - (A.fim - A.inicio))
+      // camadas diferentes: a que sai não pode passar por cima da seguinte da camada dela
+      if (ca !== cb) {
+        const prox = camadas[ca].filter((x) => x !== A && x.inicio >= A!.fim - JUNTA).reduce((m, x) => Math.min(m, x.inicio), Infinity)
+        ext = Math.min(ext, prox - A.fim)
+      }
+      const q = Math.min(tr.quadros, Math.floor((ext * 30000) / 1001 + 1e-6))
+      if (q < 1) return
+      const trJ: Transicao = { ...tr, quadros: q }
+      const dx = r3(quadrosEmS(q))
+      usados.add(A)
+      A.transicoes = { entrada: A.transicoes!.entrada, saida: null }
+      if (ca === cb) {
+        A.alem = dx
+        B.transicoes = { entrada: trJ, saida: B.transicoes.saida }
+        B.cruzada = true
+      } else {
+        A.fim = r3(A.fim + dx)
+        if (cb > ca) B.transicoes = { entrada: trJ, saida: B.transicoes.saida }
+        else {
+          A.transicoes.saida = trJ
+          B.transicoes = { entrada: null, saida: B.transicoes.saida }
+        }
+      }
+    }),
+  )
+}
 
 /** Parte do vídeo (o que o plano usa de cada arquivo). */
 export interface FontePlano extends Fonte {
@@ -240,6 +297,7 @@ export function montarPlano(e: EntradaPlano): ResultadoPlano {
   // só até a camada mais alta com mídia (sem camadas extras, o plano fica como o do protótipo)
   while (camadas.length && !camadas[camadas.length - 1].length) camadas.pop()
   if (camadas.length) plano.brollCamadas = camadas.map((l) => l.sort((x, y) => x.inicio - y.inicio))
+  juntarColados([broll, ...camadas])
   // motions: .mov com alfa na V3, sem dissolve, escala 100; o som vai numa faixa de áudio própria
   plano.motions = (e.motions || [])
     .slice()

@@ -8,6 +8,7 @@ import { insDe } from '../core/inserts'
 import { IconeLixeira } from './PoolMidias'
 import { definirAudioInsert, definirOpInsert, removerInsert, type Insert } from './buscaInserts'
 import { abrirEnqInsert, agulhaDentro, cortarClipe, duplicarClipe } from './insercaoPool'
+import { abrirEditarMidia, podeEditarMidia } from './JanelaEditarMidia'
 import { useEditor } from './store'
 import { abrirMenuTransicao, fmtDurTr, TRANSICOES } from './Transicoes'
 
@@ -141,6 +142,27 @@ export function MenuMidia() {
             </svg>
           </span>
           Enquadramento
+        </button>
+      )}
+      {v.kind === 'up' && (
+        <button
+          type="button"
+          role="menuitem"
+          disabled={!podeEditarMidia(v)}
+          title={podeEditarMidia(v) ? 'Ajustes, filtros, corte e bordas ' + (v?.isVideo ? 'do vídeo' : 'da imagem') : 'Esta mídia não pode ser editada aqui'}
+          onClick={() => {
+            fechar()
+            abrirEditarMidia(m.uid, m.camada)
+          }}
+        >
+          <span className="mmic">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 7h9M17 7h3M4 17h3M11 17h9" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+              <circle cx="15" cy="7" r="2.2" fill="none" stroke="currentColor" strokeWidth="1.8" />
+              <circle cx="9" cy="17" r="2.2" fill="none" stroke="currentColor" strokeWidth="1.8" />
+            </svg>
+          </span>
+          Editar mídia
         </button>
       )}
       {v.kind === 'up' && (
