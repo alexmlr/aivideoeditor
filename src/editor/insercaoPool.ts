@@ -1,13 +1,13 @@
 // Mídia do pool solta no roteiro (entra no começo da fala, como o "+") ou na linha do tempo (entra no ponto solto).
 // O insert continua guardado numa fala (it.v, ou it.v1/it.v2 nas camadas de cima), com o trecho em ini/fim (tempo T):
-// na linha do tempo ele vai para a fala sob o ponto; se ela já tiver insert naquela camada, para a fala livre mais perto,
-// e só se não houver nenhuma o insert dela é trocado.
+// na linha do tempo ele vai para a fala sob o ponto; se ela já tiver insert naquela camada, para a fala livre mais perto.
+// Soltar em cima de uma mídia não troca a mídia: a nova vai para a camada de cima livre ali (ou para uma camada nova).
 import { create } from 'zustand'
 import { CAMADAS_MAX, insDe, insFaixas, insRange, limitesInsert, INSERT_MIN } from '../core/inserts'
 import { ed2src, keptGroups, src2ed } from '../core/trechos'
 import type { Fala, ItemRoteiro } from '../core/tipos'
 import { trechosAgora } from './agora'
-import { copiarInsert, dividirInsert, enviarArquivo, removerInsert, verInsert } from './buscaInserts'
+import { copiarInsert, dividirInsert, enviarArquivo, moverInsert, removerInsert, verInsert } from './buscaInserts'
 import { duracaoInsert, midiaPorId, type MidiaPool } from './pool'
 import { previaAtual } from './previa'
 import { useEditor } from './store'
@@ -134,15 +134,72 @@ export function inserirNaAgulha(midiaId: string) {
   return soltarNoTempo(x, midiaId, camada)
 }
 
-/** Solta na linha do tempo, no ponto x (tempo editado) da camada. */
+/**
+ * Para onde vai a mídia solta no ponto x da camada: a própria camada, se o ponto está livre; se já tem mídia ali, a
+ * primeira camada de cima livre naquele ponto; sem nenhuma, uma camada nova (nova = ainda não existe).
+ */
+export function destinoSoltura(x: number, m: Pick<MidiaPool, 'video' | 'dur'>, camada = 0): { camada: number; a: number; b: number; uid: number; nova: boolean } | null {
+  const { items, fontes, fps, ranges, edDur } = trechosAgora()
+  const ocupado = (c: number) => insFaixas(items, fontes, ranges, edDur, fps, c).some((f) => x >= f.a && x < f.b)
+  if (!ocupado(camada)) {
+    const p = previaSoltura(x, m, camada)
+    return p ? { ...p, camada, nova: false } : null
+  }
+  const n = numCamadas(items)
+  for (let c = camada + 1; c < n; c++) {
+    if (ocupado(c)) continue
+    const p = previaSoltura(x, m, c)
+    if (p) return { ...p, camada: c, nova: false }
+  }
+  if (n < CAMADAS_MAX) {
+    const p = previaSoltura(x, m, n)
+    if (p) return { ...p, camada: n, nova: true }
+  }
+  return null
+}
+
+const numCamadas = (items: ItemRoteiro[]) => Math.min(CAMADAS_MAX, Math.max(useCamadas.getState().n, camadaMaisAlta(items) + 1, 1))
+
+/** Solta na linha do tempo, no ponto x (tempo editado) da camada (em cima de outra mídia: na camada de cima). */
 export async function soltarNoTempo(x: number, midiaId: string, camada = 0) {
   const m = midiaPorId(midiaId)
   if (!m) return
-  const p = previaSoltura(x, m, camada)
-  if (!p) return
+  const d = destinoSoltura(x, m, camada)
+  if (!d) return
+  if (d.nova) adicionarCamada()
   const { ranges } = trechosAgora()
-  await enviarArquivo(p.uid, m.arquivo, { ini: ed2src(ranges, p.a), fim: ed2src(ranges, p.b) }, pronta(m), camada)
-  previaAtual.p?.irPara(ed2src(ranges, p.a + 0.02), true)
+  await enviarArquivo(d.uid, m.arquivo, { ini: ed2src(ranges, d.a), fim: ed2src(ranges, d.b) }, pronta(m), d.camada)
+  previaAtual.p?.irPara(ed2src(ranges, d.a + 0.02), true)
+}
+
+// ---------- mudar de camada (arrastando na linha do tempo ou no roteiro) ----------
+
+/** Mídia arrastada para outra camada: onde ela entraria e se cabe ali (as duas vistas mostram o mesmo fantasma). */
+export type MovCamada = { uid: number; de: number; camada: number; a: number; b: number; ok: boolean; /** camada nova (sugerida ao arrastar acima da de cima) */ nova?: boolean }
+export const useMovCamada = create<{ alvo: MovCamada | null }>(() => ({ alvo: null }))
+export const marcarMovCamada = (alvo: MovCamada | null) => {
+  const a = useMovCamada.getState().alvo
+  if (a === alvo || (a && alvo && a.camada === alvo.camada && a.a === alvo.a && a.b === alvo.b && a.ok === alvo.ok && a.uid === alvo.uid && a.nova === alvo.nova)) return
+  useMovCamada.setState({ alvo })
+}
+
+/** Nenhuma mídia da camada encosta no trecho [a, b] (tempo editado)? */
+export function camadaLivre(faixas: { a: number; b: number }[], a: number, b: number): boolean {
+  return !faixas.some((f) => f.a < b - 1e-6 && f.b > a + 1e-6)
+}
+
+/** Leva a mídia para outra camada, no trecho [a, b] (tempo editado). Não deixa sobrepor outra mídia. */
+export function moverParaCamada(uid: number, de: number, para: number, a: number, b: number): boolean {
+  if (de === para) return false
+  const { items, fontes, fps, ranges, edDur } = trechosAgora()
+  if (!camadaLivre(insFaixas(items, fontes, ranges, edDur, fps, para), a, b)) return false
+  const u = falaLivre(para, a)
+  if (u == null) return false
+  if (!moverInsert(uid, de, { uid: u, camada: para }, ed2src(ranges, a), ed2src(ranges, b))) return false
+  selecionarMidia({ uid: u, camada: para })
+  const p = previaAtual.p
+  if (p && p.paused) p.irPara(ed2src(ranges, a + 0.02), true)
+  return true
 }
 
 /** A agulha está dentro da mídia (com folga nas pontas)? É quando dá para cortar o clipe. */

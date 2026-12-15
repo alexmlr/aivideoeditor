@@ -52,6 +52,10 @@ export interface Insert {
   volume?: number
   /** Transição na entrada e na saída (null = corte seco). Sem o campo: dissolve nas duas pontas, como no protótipo. */
   transicoes?: { entrada: Transicao | null; saida: Transicao | null }
+  /** Colada na seguinte da mesma faixa, com transição: segundos que a mídia continua por baixo dela (sobra do arquivo). */
+  alem?: number
+  /** A transição de entrada é entre esta e a anterior da mesma faixa (Cross Dissolve entre as duas, sem fundo). */
+  cruzada?: boolean
 }
 
 export interface Som {
@@ -389,7 +393,7 @@ export function gerarXml(plano: PlanoXml, referencia: Referencia, uuid: string):
   // ---------- 2) inserts (V2) e motions (V3) ----------
   // inserts de vídeo com o áudio ligado (o som entra depois, em faixas de áudio próprias)
   const sonsInsert: { b: Insert; st: number; en: number; durQ: number }[] = []
-  const novoBroll = (b: Insert, trk: Element, escala: string | null, dq: number) => {
+  const novoBroll = (b: Insert, trk: Element, escala: string | null, dq: number, prox?: Insert) => {
     const st = Q(b.inicio)
     let en = Q(b.fim)
     const durQ = b.duracao ? Math.floor(b.duracao * FPS) : 999999
@@ -460,19 +464,20 @@ export function gerarXml(plano: PlanoXml, referencia: Referencia, uuid: string):
     const qDe = (t: Transicao | null) => (t && t.tipo !== 'slide' ? Math.max(1, Math.min(Math.round(t.quadros), Math.floor((en - st) / 2))) : 0)
     const qe = dq <= 0 ? 0 : b.transicoes ? qDe(b.transicoes.entrada) : dq
     const qs = dq <= 0 ? 0 : b.transicoes ? qDe(b.transicoes.saida) : dq
+    // entre duas mídias coladas: a transição começa na junção e usa a sobra do arquivo da anterior
     if (qe) {
-      insere(trk, transicao(st, st + qe, 'start-black', '0'))
+      insere(trk, transicao(st, st + qe, b.cruzada ? 'start' : 'start-black', '0'))
       definir(n, 'start', -1)
     }
-    if (qs) definir(n, 'end', -1)
+    if (qs || (prox?.cruzada && prox.transicoes?.entrada && prox.transicoes.entrada.tipo !== 'slide')) definir(n, 'end', -1)
     insere(trk, n)
     if (qs) insere(trk, transicao(en - qs, en, 'end-black', ticks(qs, TPF)))
   }
   const dq = Math.trunc(plano.brollDissolveQuadros)
-  for (const b of plano.broll) novoBroll(b, VT[1], null, dq)
+  plano.broll.forEach((b, i) => novoBroll(b, VT[1], null, dq, plano.broll[i + 1]))
   // camadas de cima: V3, V4 (as faixas já existem até a V5); os motions ficam logo acima delas
   const VV = filhos(paiV, 'track') // com a V5 clonada
-  ;(plano.brollCamadas ?? []).forEach((lista, k) => lista.forEach((b) => novoBroll(b, VV[2 + k], null, dq)))
+  ;(plano.brollCamadas ?? []).forEach((lista, k) => lista.forEach((b, i) => novoBroll(b, VV[2 + k], null, dq, lista[i + 1])))
 
   // motions: .mov com alfa 1920×1080 na V3, sem dissolve, escala 100 (no vertical: encaixados numa faixa no meio)
   const motions = plano.motions ?? []

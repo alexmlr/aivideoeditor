@@ -1,17 +1,24 @@
 // Vídeo de teste (só administradores): guarda no navegador (IndexedDB) um vídeo já transcrito e decupado, com os
 // arquivos, para testar as etapas seguintes sem pagar transcrição e decupagem de novo.
 // É uma ferramenta explícita de teste, não um cache: nada é reaproveitado sozinho; o envio normal continua refazendo
-// tudo. Fica só neste navegador (o vídeo nunca vai para o servidor) e há um vídeo de teste por vez.
+// tudo. Fica só neste navegador (o vídeo nunca vai para o servidor) e há um vídeo de teste por formato (horizontal e vertical).
 import { montar, type Decupagem } from '../core/montar'
 import type { Trecho } from '../core/tipos'
 import { sondar } from '../media/ler'
 import { iniciarCopiaLeve, novoIdFonte } from './processar'
-import { comIds, useEditor, type Enquadramento, type FonteVideo } from './store'
+import { comIds, ehVertical, useEditor, type Enquadramento, type FonteVideo } from './store'
 import type { Idioma, Motor, Transcricao } from './transcricao'
 
 const BANCO = 'ed-video-teste'
 const TABELA = 'teste'
-const CHAVE = 'atual'
+/** A chave de antes, de quando havia um vídeo de teste só: passa para o espaço do formato dele na primeira leitura. */
+const CHAVE_ANTIGA = 'atual'
+
+export type FormatoTeste = 'horizontal' | 'vertical'
+export const FORMATOS_TESTE: FormatoTeste[] = ['horizontal', 'vertical']
+
+/** O formato do vídeo aberto agora (o mesmo critério do resto do editor). */
+export const formatoAtual = (): FormatoTeste => (ehVertical(useEditor.getState().fontes) ? 'vertical' : 'horizontal')
 
 interface ParteSalva {
   file: File
@@ -75,11 +82,29 @@ async function pedido<T>(modo: IDBTransactionMode, fazer: (t: IDBObjectStore) =>
   }
 }
 
-const ler = () => pedido<VideoTeste | undefined>('readonly', (t) => t.get(CHAVE))
+const ler = (f: FormatoTeste | typeof CHAVE_ANTIGA) => pedido<VideoTeste | undefined>('readonly', (t) => t.get(f))
 
-/** O que está salvo (sem abrir os arquivos), ou null. */
-export async function resumoVideoTeste(): Promise<ResumoVideoTeste | null> {
-  const v = await ler().catch(() => undefined)
+let migrado = false
+/** Move o vídeo de teste da chave antiga para o espaço do formato dele (se esse espaço estiver vazio). */
+async function migrar() {
+  if (migrado) return
+  migrado = true
+  const v = await ler(CHAVE_ANTIGA).catch(() => undefined)
+  if (!v) return
+  const f: FormatoTeste = ehVertical(v.partes as FonteVideo[]) ? 'vertical' : 'horizontal'
+  if (!(await ler(f).catch(() => undefined))) await pedido('readwrite', (t) => t.put(v, f))
+  await pedido('readwrite', (t) => t.delete(CHAVE_ANTIGA))
+}
+
+/** O que está salvo em cada formato (sem abrir os arquivos). */
+export async function resumosVideoTeste(): Promise<Record<FormatoTeste, ResumoVideoTeste | null>> {
+  await migrar().catch(() => {})
+  const [horizontal, vertical] = await Promise.all(FORMATOS_TESTE.map(resumo))
+  return { horizontal, vertical }
+}
+
+async function resumo(f: FormatoTeste): Promise<ResumoVideoTeste | null> {
+  const v = await ler(f).catch(() => undefined)
   if (!v || v.versao !== 1 || !v.partes?.length) return null
   return {
     nome: v.partes.length > 1 ? `${v.partes[0].name} + ${v.partes.length - 1}` : v.partes[0].name,
@@ -89,10 +114,11 @@ export async function resumoVideoTeste(): Promise<ResumoVideoTeste | null> {
   }
 }
 
-/** Salva o vídeo aberto (já processado) como vídeo de teste, no lugar do anterior. */
-export async function salvarVideoTeste(): Promise<void> {
+/** Salva o vídeo aberto (já processado) como vídeo de teste do formato dele, no lugar do anterior desse formato. */
+export async function salvarVideoTeste(f: FormatoTeste): Promise<void> {
   const s = useEditor.getState()
   if (!s.pronto || !s.segs || !s.fontes.length) throw new Error('Processe o vídeo antes de salvar.')
+  if (formatoAtual() !== f) throw new Error('O vídeo aberto é ' + formatoAtual() + '.')
   const v: VideoTeste = {
     versao: 1,
     salvoEm: new Date().toISOString(),
@@ -121,17 +147,17 @@ export async function salvarVideoTeste(): Promise<void> {
     decExemplo: s.decExemplo,
     msgs: s.proc?.msgs ?? [],
   }
-  await pedido('readwrite', (t) => t.put(v, CHAVE))
+  await pedido('readwrite', (t) => t.put(v, f))
 }
 
-export async function apagarVideoTeste(): Promise<void> {
-  await pedido('readwrite', (t) => t.delete(CHAVE))
+export async function apagarVideoTeste(f: FormatoTeste): Promise<void> {
+  await pedido('readwrite', (t) => t.delete(f))
 }
 
 /** Abre o vídeo de teste como se tivesse acabado de ser processado (pronto para os cortes). */
-export async function usarVideoTeste(): Promise<void> {
-  const v = await ler()
-  if (!v || v.versao !== 1 || !v.partes?.length) throw new Error('Nenhum vídeo de teste salvo neste navegador.')
+export async function usarVideoTeste(f: FormatoTeste): Promise<void> {
+  const v = await ler(f)
+  if (!v || v.versao !== 1 || !v.partes?.length) throw new Error('Nenhum vídeo de teste ' + f + ' salvo neste navegador.')
   const ED = useEditor.getState
   ED().limpar()
   const tk = ED().token
@@ -154,7 +180,7 @@ export async function usarVideoTeste(): Promise<void> {
   for (const f of ED().fontes) if (!f.ok) iniciarCopiaLeve(f, tk)
   const m = montar(v.segs, v.decupagem, { blocosAuto: ED().blocosAuto, fontes: ED().fontes })
   const msgs = [...v.msgs]
-  msgs[3] = (msgs[3] || 'pronto') + ' · vídeo de teste'
+  msgs[3] = (msgs[3] || 'pronto') + ' · vídeo de teste ' + f
   ED().set({
     segs: v.segs,
     decupagem: v.decupagem,

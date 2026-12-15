@@ -1,10 +1,11 @@
 // Etapa Cortes (igual ao protótipo): prévia editada e linha do tempo à esquerda, roteiro editável à direita.
-// Resumo ao lado do título, "Ordem das partes" (vídeo em várias partes) e "Concluir cortes e ir para a validação".
-import { useState } from 'react'
+// Resumo ao lado do título, "Ordem das partes" (vídeo em várias partes) e "Concluir e ir para sessão Refinamento".
+import { useEffect, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { aplicarOrdem, resumoCortes } from '../core/cortes'
 import { ordemPartes } from '../core/partes'
 import { useTrechos } from './agora'
+import { desligarGrade } from './BotaoGrade'
 import { fmtT } from './enquadramento'
 import { fmtDur } from './formato'
 import { previaAtual } from './previa'
@@ -16,6 +17,10 @@ export function Cortes() {
   const set = useEditor((s) => s.set)
   const { items, fontes, edDur } = useTrechos()
   const nav = useNavigate()
+  // a grade ajuda no enquadramento (Upload); na Decupagem a prévia abre sem ela (o botão liga de novo, se quiser)
+  useEffect(() => {
+    if (pronto) desligarGrade()
+  }, [pronto])
   if (!pronto) return <Navigate to="/editor" replace />
 
   const r = resumoCortes(items)
@@ -23,8 +28,12 @@ export function Cortes() {
     <TelaEdicao
       etapa="cut"
       modo="cut"
-      titulo="Revise os cortes"
-      texto="Clique numa palavra para cortar só ela (ou arraste sobre várias). Clique no espaço vazio da fala para cortar a fala inteira."
+      titulo="Revise a decupagem"
+      texto={
+        <>
+          Aperte o <b className="destaque">play</b> para assistir ao vídeo já com os cortes aplicados.
+        </>
+      }
       resumo={
         <div className="hstats">
           <span><b>{r.falas}</b> falas</span>
@@ -46,7 +55,7 @@ export function Cortes() {
               nav('/validacao')
             }}
           >
-            Concluir cortes e ir para a validação
+            Concluir e ir para sessão Refinamento
           </button>
         </div>
       }

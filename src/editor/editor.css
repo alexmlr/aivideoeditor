@@ -98,6 +98,17 @@
 .exemplo.vteste .vteste-acoes button{margin-top:2px;border-color:var(--accent);color:var(--accent)}
 .exemplo.vteste .vteste-acoes button.primary{background:var(--accent);color:#fff}
 .exemplo.vteste button:disabled{opacity:.5;cursor:default}
+.vteste-linha{display:flex;align-items:center;gap:12px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:color-mix(in srgb,var(--panel) 55%,transparent)}
+.vteste-linha.atual{border-color:var(--accent)}
+.vteste-fmt{flex:none;width:24px;height:24px;display:grid;place-items:center}
+.vteste-fmt::before{content:'';border:2px solid var(--accent);border-radius:3px}
+.vteste-fmt.horizontal::before{width:20px;height:12px}
+.vteste-fmt.vertical::before{width:12px;height:20px}
+.vteste-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.vteste-info b{font-weight:600}
+.vteste-info .tsub{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vteste-linha .vteste-acoes{flex:none;flex-wrap:nowrap}
+.exemplo.vteste .vteste-linha .vteste-acoes button{margin:0}
 
 .flist{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,260px));gap:8px}
 .fcard{display:flex;flex-direction:row;align-items:center;gap:8px;background:var(--sunk);border:1px solid var(--line);padding:6px;cursor:pointer;position:relative;border-radius:10px}
@@ -240,3 +251,76 @@
 .custoest b{font-weight:600;color:var(--ink)}
 .upact .custoest,.modir .custoest{text-align:center;margin-top:-4px}
 .valtop .custoest{margin-top:6px}
+
+/* Upload com o vídeo na tela: layout como o de Cortes. Quadro | enquadramento e partes | opções, e a linha do tempo
+   das partes na largura toda embaixo (vertical e horizontal). */
+.upv.ulay{display:flex;flex-direction:column;overflow-x:hidden;overflow-y:auto;padding-bottom:20px}
+/* o layout ocupa a altura da tela; o bloco de administrador (se houver) fica embaixo e a página rola até ele */
+.upv.ulay>.upprinc{flex:none;height:100%;min-height:0;display:flex;flex-direction:column}
+.uadmin{margin-top:20px;padding-top:18px;border-top:1px dashed var(--line-strong)}
+.uadmin .uadtit{display:flex;align-items:baseline;gap:10px;margin-bottom:12px}
+.uadmin .uadtit b{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.uadmin .uadgrid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(300px,1fr);gap:20px;align-items:start}
+.uadmin .uadgrid>.opts{grid-area:auto;min-height:0;overflow:visible}
+.uadmin .exemplo.vteste{margin:0}
+.ulay .ugrid{flex:1;min-height:0;display:grid;gap:14px 20px;grid-template-columns:auto minmax(0,1fr) minmax(330px,420px);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"q e o" "q p o" "l l l"}
+/* horizontal: o mesmo layout do vertical (partes embaixo do enquadramento, linha do tempo na largura toda); só a coluna do quadro é mais larga */
+.ulay:not(.vertical) .ugrid{grid-template-columns:minmax(0,1.4fr) minmax(300px,1fr) minmax(320px,400px)}
+.ulay .ucard{background:var(--sunk);border:1px solid var(--line);border-radius:14px;padding:12px;min-width:0}
+.ulay .uquadro{grid-area:q;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+/* área do quadro (o editor mede esta caixa) e, embaixo, a barra de botões igual à da prévia de Cortes */
+.ulay .uqarea{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.ulay .uqarea .enqstage{flex:none}
+/* sem vídeo: a área de envio ocupa o lugar do quadro; enquadramento e partes ficam vazios */
+.ulay .uqenvio{align-items:stretch}
+/* cabeçalho em faixa do bloco de envio (o mesmo da Linha do Tempo) */
+.ulay .uqhead{flex:none;display:flex;align-items:center;margin:-12px -12px 12px;padding:10px 14px;border-radius:13px 13px 0 0;border-bottom:1px solid var(--line);background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 12%,transparent),color-mix(in srgb,var(--accent) 3%,transparent))}
+.ulay .uqhead .tltit{font-size:16px;font-weight:700;color:var(--ink);letter-spacing:-.005em}
+.ulay .uqhead:has(small){flex-direction:column;align-items:flex-start;gap:2px}
+.ulay .uqhead small{font-size:12.5px;color:var(--muted)}
+.ulay .uqenvio .drop{flex:1;min-height:0}
+.ulay .uvazio{display:flex;flex-direction:column;gap:6px}
+.ulay .uvazio .lab{margin:0}
+.ulay .uvazio b{font-size:16px;color:var(--ink)}
+/* tela cheia: só o quadro, no fundo preto (Esc sai) */
+.ulay .uqarea:fullscreen{background:#000;padding:0}
+.ulay .uqarea:fullscreen .enqstage{border-radius:0}
+.ulay .edv.upbarra{flex:none;display:block;min-height:0}
+.ulay .upbarra .prevbarra{margin-top:10px}
+/* a grade escolhida no botão, por cima do quadro */
+.enqstage .prevgrade{position:absolute;inset:0;z-index:2;pointer-events:none}
+.enqstage .prevgrade i{position:absolute;background:rgba(255,255,255,.55);box-shadow:0 0 0 .5px rgba(0,0,0,.35)}
+.enqstage .prevgrade i.v{top:0;bottom:0;width:1px;transform:translateX(-.5px)}
+.enqstage .prevgrade i.h{left:0;right:0;height:1px;transform:translateY(-.5px)}
+/* expandido: sem o título, o quadro fica maior */
+.upv.ulay.expandido .upprinc>.mhead{display:none}
+.upv.ulay.expandido{padding-top:16px}
+.ulay.expandido:not(.vertical) .ugrid{grid-template-columns:minmax(0,2fr) minmax(280px,.8fr) minmax(300px,360px)}
+.ulay.vertical.expandido .ugrid{grid-template-columns:auto minmax(0,1fr) minmax(300px,360px)}
+.ulay .uenq{grid-area:e;min-height:0;overflow-y:auto;padding:16px 18px}
+.ulay .uenq .enqside>.enqtrocar{display:inline-block;margin-top:10px}
+/* enquadramento do tamanho do conteúdo; as partes ocupam o resto da coluna (com rolagem) */
+.ulay .upartes{grid-area:p;min-height:0;overflow-y:auto}
+.ulay .upartes .flist{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
+.ulay .upartes .fcard .fthumb{width:64px}
+/* as setas de mudar a ordem ficam empilhadas à direita do cartão, sem cobrir o nome */
+.ulay .upartes .fmove{position:static;flex-direction:column;gap:4px;flex:none}
+.ulay .upartes .upnote,.ulay .upartes .proc{margin-top:10px}
+.ulay .opts{grid-area:o;min-height:0;overflow-y:auto}
+/* andamento, Enviar e Ir para os cortes sempre à vista, presos embaixo da coluna */
+.ulay .opts .upact{position:sticky;bottom:-16px;z-index:2;background:var(--sunk);margin:auto -16px -16px;padding:14px 16px 16px;box-shadow:0 -10px 18px -12px rgba(0,0,0,.6)}
+.ulay .opts .upact~*{position:relative;z-index:1}
+/* linha do tempo das partes: a mesma faixa de Cortes (classes .edv .vstrip), com o nome de cada parte no bloco */
+.ulay .edv.uptl{grid-area:l;flex:none;display:block;min-height:0;min-width:0}
+.ulay .uptl .vstrip{margin:0}
+.ulay .uptl .tseg.uppart{display:flex;align-items:center;overflow:hidden;padding:0 8px;box-shadow:inset -1px 0 0 var(--panel)}
+.ulay .uptl .tseg.uppart span{font-size:11px;font-weight:700;color:rgba(20,14,48,.75);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+.ulay .uptl .tseg.uppart.sel{box-shadow:inset 0 0 0 2px #fff}
+@media (max-width:1100px){
+  .upv.ulay{display:block;overflow-y:auto}
+  .upv.ulay>.upprinc{height:auto;display:block}
+  .uadmin .uadgrid{grid-template-columns:minmax(0,1fr)}
+  .ulay .ugrid,.ulay:not(.vertical) .ugrid{grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-template-areas:"q" "l" "e" "p" "o"}
+  .ulay .upartes{overflow:visible}
+  .ulay .opts{overflow:visible}
+}

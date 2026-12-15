@@ -1,16 +1,21 @@
 // Visão Pool do roteiro: a coluna de mídias ao lado do texto é a linha do tempo deitada na vertical. Cada fala ocupa a
 // altura da sua linha, e a caixa de um insert começa e termina na altura do tempo dele (dentro da fala, sem encaixar
 // fala por fala). Arrastar a caixa, ou as alças de cima e de baixo, muda o trecho na hora: a linha do tempo, a prévia e
-// as caixinhas "+" das falas (que somem embaixo da mídia e voltam quando ela encolhe) acompanham.
+// as caixinhas "+" das falas (que somem embaixo da mídia e voltam quando ela encolhe) acompanham. Arrastar a caixa para a
+// coluna de outra camada muda a mídia de camada (se couber ali sem sobrepor outra mídia); para além da última coluna,
+// aparece a sugestão de uma camada nova (some se voltar).
 import { useLayoutEffect, useRef, useState } from 'react'
-import { arrastarInsert, insDe, insFaixas, limitesInsert, type HitPixabay, type HitYoutube } from '../core/inserts'
+import { arrastarInsert, CAMADAS_MAX, insDe, insFaixas, limitesInsert, type HitPixabay, type HitYoutube } from '../core/inserts'
 import { ed2src, src2ed } from '../core/trechos'
 import type { Fala } from '../core/tipos'
 import { trechosAgora, useTrechos } from './agora'
 import { definirTrecho, hitAtual, verInsert, type Insert } from './buscaInserts'
 import { falasMantidas } from './cobertura'
-import { camadaMaisAlta, CAMADAS_VISIVEIS, rolarCamadas, soltarNoTempo, trocarMidia, useCamadas, useIniCamadas, useNumCamadas } from './insercaoPool'
-import { ARRASTE_POOL, enviarParaPool, usePool } from './pool'
+import {
+  adicionarCamada, camadaLivre, camadaMaisAlta, CAMADAS_VISIVEIS, marcarMovCamada, moverParaCamada, rolarCamadas, soltarNoTempo, useCamadas, useIniCamadas,
+  useMovCamada, useNumCamadas, type MovCamada,
+} from './insercaoPool'
+import { ARRASTE_POOL, usePool } from './pool'
 import { abrirMenuMidia, BotaoAudio, BotaoMais, temSom } from './MenuMidia'
 import { comSnap, marcarSnap, pontosSnap, useSnap } from './snap'
 import { previaAtual } from './previa'
@@ -50,6 +55,9 @@ export function ColunaPool() {
   // camadas: a área das caixas se divide em colunas (a camada 1 à esquerda)
   const n = useNumCamadas()
   const ini = useIniCamadas(n)
+  // mídia arrastada para outra camada: o fantasma dela na coluna de destino
+  const mov = useMovCamada((s) => s.alvo)
+  const snap = useSnap()
 
   // mede onde fica cada fala na lista (de novo quando o roteiro muda ou a lista muda de tamanho)
   useLayoutEffect(() => {
@@ -93,30 +101,56 @@ export function ColunaPool() {
   const GAP = 6
   // uma só camada: a caixa do tamanho de sempre; com mais, as colunas dividem a largura da área (no máximo 3 à vista;
   // as outras ficam ao lado e as barras de rolagem do roteiro, ligadas à linha do tempo, mostram cada uma)
-  const vis = Math.min(n, CAMADAS_VISIVEIS)
-  const colW = n === 1 ? 144 : Math.max(14, Math.floor((geo.w - GAP * (vis - 1)) / vis))
-  const colunas = Array.from({ length: n }, (_, c) => colunaDe(c))
-  const rola = n > CAMADAS_VISIVEIS
+  // mídia arrastada para além da última coluna (aqui ou acima da camada de cima na linha do tempo): coluna sugerida
+  const sugerida = !!mov?.nova && mov.camada === n
+  const nv = sugerida ? n + 1 : n
+  const vis = Math.min(nv, CAMADAS_VISIVEIS)
+  const colW = nv === 1 ? 144 : Math.max(14, Math.floor((geo.w - GAP * (vis - 1)) / vis))
+  const colunas = Array.from({ length: nv }, (_, c) => (c < n ? colunaDe(c) : { caixas: [], mais: [] }))
+  const rola = nv > CAMADAS_VISIVEIS
+  // a coluna sugerida fica à vista
+  const iniV = sugerida ? Math.max(ini, nv - CAMADAS_VISIVEIS) : ini
+  // como na linha do tempo (a camada de cima primeiro): a camada mais alta fica à esquerda e a Camada 1 à direita
+  const xCol = (c: number) => (nv - 1 - c) * (colW + GAP)
+  const altura = g[g.length - 1].bot
+  // ímã: a linha na altura onde grudou (todas as colunas) e as caixas de outras mídias com a borda ali
+  const snapY = snap ? yDoTempo(g, snap.t) : null
   return (
     <div
-      className={'colpool' + (n > 1 ? ' camadas' : '') + (rola ? ' rola' : '')}
+      className={'colpool' + (nv > 1 ? ' camadas' : '') + (rola ? ' rola' : '')}
       ref={ref}
       style={{ left: geo.x, width: vis * colW + (vis - 1) * GAP }}
       onWheel={(e) => {
         if (!rola || !e.shiftKey) return
-        rolarCamadas(useCamadas.getState().ini + Math.sign(e.deltaY || e.deltaX) * 0.5, n)
+        rolarCamadas(useCamadas.getState().ini - Math.sign(e.deltaY || e.deltaX) * 0.5, n)
       }}
     >
-      <div className="colmov" style={{ transform: 'translateX(' + -ini * (colW + GAP) + 'px)' }}>
+      {snapY != null && <i className="cxsnapline" style={{ top: snapY }} />}
+      <div className="colmov" style={{ transform: 'translateX(' + -(nv - vis - iniV) * (colW + GAP) + 'px)' }}>
+      {sugerida && (
+        <div className="colsug" style={{ left: xCol(n), width: colW, height: altura }}>
+          <span>{'Camada ' + (n + 1) + ' · nova'}</span>
+        </div>
+      )}
       {colunas.map((col, c) => (
-        <div key={c} className="colcam" data-camada={c} style={{ left: c * (colW + GAP), width: colW }}>
+        <div key={c} className="colcam" data-camada={c} style={{ left: xCol(c), width: colW }}>
           {col.mais.map((m) => (
             <Mais key={'m' + m.uid} top={m.top} h={m.h} t={m.t} camada={c} />
           ))}
           {col.caixas.map((cx) => {
             const it = items[cx.i] as Fala
-            return <CaixaInsert key={it.uid} it={it} camada={c} top={cx.top} h={cx.bot - cx.top} dur={cx.b - cx.a} g={g} />
+            const outra = !!snap && !(snap.uid === it.uid && snap.camada === c)
+            const alvo = outra ? (Math.abs(cx.a - snap!.t) < 0.02 ? 's' : Math.abs(cx.b - snap!.t) < 0.02 ? 'e' : null) : null
+            return <CaixaInsert key={it.uid} it={it} camada={c} top={cx.top} h={cx.bot - cx.top} dur={cx.b - cx.a} g={g} saindo={!!mov && mov.uid === it.uid && mov.de === c} alvoSnap={alvo} />
           })}
+          {mov && mov.camada === c && (() => {
+            const top = yDoTempo(g, mov.a) + PAD
+            return (
+              <div className={'cxfant' + (mov.ok ? '' : ' nao')} style={{ top, height: Math.max(MIN_H, yDoTempo(g, mov.b) - PAD - top) }}>
+                <span>{mov.nova ? 'solte para criar a Camada ' + (c + 1) : mov.ok ? 'mover para a Camada ' + (c + 1) : 'não cabe: já tem mídia aqui'}</span>
+              </div>
+            )
+          })()}
         </div>
       ))}
       </div>
@@ -168,7 +202,8 @@ export function BarraCamadas({ lugar }: { lugar: 'cima' | 'baixo' }) {
     const poe = () => {
       const max = el.scrollWidth - el.clientWidth
       const ini = Math.max(0, Math.min(n - CAMADAS_VISIVEIS, useCamadas.getState().ini))
-      const alvo = (ini / (n - CAMADAS_VISIVEIS)) * max
+      // a camada mais alta fica à esquerda: a barra no começo mostra as de cima
+      const alvo = max - (ini / (n - CAMADAS_VISIVEIS)) * max
       if (Math.abs(el.scrollLeft - alvo) > 1) {
         el.scrollLeft = alvo
         el.dataset.prog = String(el.scrollLeft) // o scroll que isso dispara não volta para o estado
@@ -190,7 +225,7 @@ export function BarraCamadas({ lugar }: { lugar: 'cima' | 'baixo' }) {
           if (el.dataset.prog != null && Math.abs(+el.dataset.prog - el.scrollLeft) <= 1) return
           delete el.dataset.prog
           const max = el.scrollWidth - el.clientWidth
-          if (max > 0) rolarCamadas((el.scrollLeft / max) * (n - CAMADAS_VISIVEIS), n)
+          if (max > 0) rolarCamadas(((max - el.scrollLeft) / max) * (n - CAMADAS_VISIVEIS), n)
         }}
       >
         <div style={{ width: (n / CAMADAS_VISIVEIS) * 100 + '%' }} />
@@ -200,15 +235,14 @@ export function BarraCamadas({ lugar }: { lugar: 'cima' | 'baixo' }) {
   )
 }
 
-/** Caixinha vazia: recebe uma mídia do pool (ou do computador) a partir do instante t. */
+/** Caixinha vazia: só recebe uma mídia arrastada de Minhas mídias, a partir do instante t. */
 function Mais({ top, h, t, camada }: { top: number; h: number; t: number; camada: number }) {
   const [quente, setQuente] = useState(false)
-  const arqRef = useRef<HTMLInputElement>(null)
   return (
     <div
       className={'cxfala vazia' + (quente ? ' quente' : '')}
       style={{ top, height: h }}
-      title="Arraste uma mídia de Minhas mídias para cá (ou clique para escolher no computador)"
+      title="Arraste uma mídia de Minhas mídias para cá"
       onDragOver={(e) => {
         if (![...e.dataTransfer.types].includes(ARRASTE_POOL)) return
         e.preventDefault()
@@ -224,31 +258,16 @@ function Mais({ top, h, t, camada }: { top: number; h: number; t: number; camada
         e.preventDefault()
         soltarNoTempo(t, id, camada)
       }}
-      onClick={() => arqRef.current?.click()}
     >
       <span className="mais" aria-hidden="true">
         +
       </span>
-      <input
-        ref={arqRef}
-        type="file"
-        accept="image/*,video/*"
-        hidden
-        onClick={(e) => e.stopPropagation()}
-        onChange={async (e) => {
-          const f = e.target.files?.[0]
-          e.target.value = ''
-          if (!f) return
-          const [m] = await enviarParaPool([f])
-          if (m) soltarNoTempo(t, m.id, camada)
-        }}
-      />
     </div>
   )
 }
 
-/** A mídia de um insert: arrastar move, as alças mudam o começo e o fim, e soltar outra mídia do pool troca. */
-function CaixaInsert({ it, camada, top, h, dur, g }: { it: Fala; camada: number; top: number; h: number; dur: number; g: Linha[] }) {
+/** A mídia de um insert: arrastar move, as alças mudam o começo e o fim; outra mídia do pool solta em cima vai para a camada de cima. */
+function CaixaInsert({ it, camada, top, h, dur, g, saindo, alvoSnap }: { it: Fala; camada: number; top: number; h: number; dur: number; g: Linha[]; saindo: boolean; alvoSnap: 's' | 'e' | null }) {
   const uid = it.uid!
   const v = insDe(it, camada) as Insert
   const [quente, setQuente] = useState(false)
@@ -267,7 +286,7 @@ function CaixaInsert({ it, camada, top, h, dur, g }: { it: Fala; camada: number;
   const hp = v.kind === 'stock' ? hitAtual<HitPixabay>(v) : null
   return (
     <div
-      className={'cxfala cheia' + (quente ? ' quente' : '') + (temSom(v) && v.aud ? ' audon' : '') + (snap ? ' snap-' + snap : '')}
+      className={'cxfala cheia' + (quente ? ' quente' : '') + (temSom(v) && v.aud ? ' audon' : '') + (snap ? ' snap-' + snap : '') + (alvoSnap ? ' snapalvo-' + alvoSnap : '') + (saindo ? ' saindo' : '')}
       style={{ top, height: h }}
       title={rot + ' · arraste para mover, ou pelas alças para mudar o começo e o fim · botão direito: mais opções'}
       onPointerDown={(e) => (e.button === 2 ? e.stopPropagation() : arrastar(e, uid, 'm', g, camada))}
@@ -285,7 +304,10 @@ function CaixaInsert({ it, camada, top, h, dur, g }: { it: Fala; camada: number;
         usePool.setState({ arrastando: null })
         if (!id) return
         e.preventDefault()
-        trocarMidia(uid, id, camada)
+        // o instante sob o ponteiro (a mídia nova não troca esta: vai para a camada de cima)
+        const rot = e.currentTarget.closest<HTMLElement>('.rot')
+        const y = rot ? e.clientY - rot.getBoundingClientRect().top + rot.scrollTop : top
+        soltarNoTempo(tempoDoY(g, y), id, camada)
       }}
     >
       {th ? (
@@ -328,29 +350,85 @@ function arrastar(e: React.PointerEvent, uid: number, lado: 'm' | 'e' | 'd', g: 
   const nCam = Math.max(useCamadas.getState().n, camadaMaisAlta(items) + 1, 1)
   const pontos = pontosSnap(Array.from({ length: nCam }, (_, c) => (c === camada ? faixas : insFaixas(items, fontes, ranges, edDur, fps, c))), camada, i)
   const y0 = yc(e.clientY)
+  const x0 = e.clientX
+  const todas = Array.from({ length: nCam }, (_, c) => (c === camada ? faixas : insFaixas(items, fontes, ranges, edDur, fps, c)))
+  /**
+   * A coluna de camada sob o ponteiro (só ao mover), lida da tela (a coluna sugerida conta). A camada mais alta fica
+   * à esquerda: arrastando para a esquerda até perto da borda (ou para fora dela), sugere uma camada nova; fora das
+   * colunas, à direita: a própria.
+   */
+  const pool = rot.querySelector<HTMLElement>('.colpool')
+  const camadaSob = (cx: number) => {
+    if (lado !== 'm' || !pool) return camada
+    const p = pool.getBoundingClientRect()
+    const podeNova = nCam < CAMADAS_MAX && cx < x0 - 12
+    if (podeNova && cx < p.left + 4) return nCam
+    for (const col of pool.querySelectorAll<HTMLElement>('.colcam')) {
+      const r = col.getBoundingClientRect()
+      if (r.right <= p.left || r.left >= p.right) continue // fora da vista (rolada)
+      if (cx >= r.left && cx <= r.right) {
+        const c = Number(col.dataset.camada)
+        // já na borda esquerda da coluna mais à esquerda: a camada nova
+        if (podeNova && c < nCam && cx < Math.max(r.left, p.left) + Math.min(16, r.width / 4) && r.left <= p.left + 1) return nCam
+        return c
+      }
+    }
+    return camada
+  }
+  // movendo para outra camada: o fantasma lá; a mídia fica no lugar até soltar
+  let alvo: MovCamada | null = null
   // a alça pega um pouco fora da borda: guarda a distância para a borda não pular
   const borda = lado === 'e' ? yDoTempo(g, me.a) : lado === 'd' ? yDoTempo(g, me.b) : y0
   const desvio = y0 - borda
   const t0 = tempoDoY(g, y0)
   let cy = e.clientY
+  let cx = e.clientX
   let moveu = false
   let ultimo = ''
   let raf = 0
+  let eraNova = false
   const aplica = () => {
     raf = 0
+    const cam = camadaSob(cx)
+    // a coluna sugerida entra ou sai: as colunas mudam de lugar, então lê de novo depois de redesenhar
+    const nova = cam >= nCam && cam !== camada
+    if (nova !== eraNova) {
+      eraNova = nova
+      requestAnimationFrame(() => requestAnimationFrame(agenda))
+    }
+    if (cam !== camada && cam >= 0 && cam <= nCam) {
+      if (!alvo && ultimo) {
+        // saiu da coluna: a mídia volta ao trecho original enquanto o fantasma anda na outra
+        ultimo = ''
+        marcarSnap(uid, camada, undefined)
+        definirTrecho(uid, ed2src(ranges, me.a), ed2src(ranges, me.b), camada)
+      }
+      const len = me.b - me.a
+      const a0 = Math.max(0, Math.min(edDur - len, me.a + tempoDoY(g, yc(cy)) - t0))
+      const ya = yDoTempo(g, a0)
+      const r = comSnap('m', { s: a0, e: a0 + len }, pontos, Math.abs(tempoDoY(g, ya + 8) - tempoDoY(g, ya)), 0, edDur)
+      alvo = { uid, de: camada, camada: cam, a: r.s, b: r.e, ok: nova || camadaLivre(todas[cam], r.s, r.e), nova }
+      marcarMovCamada(alvo)
+      return
+    }
+    if (alvo) {
+      alvo = null
+      marcarMovCamada(null)
+    }
     const t = tempoDoY(g, yc(cy) - desvio)
     const r0 = arrastarInsert(lado, me.a, me.b, t0, t, lo, hi)
     const yb = yDoTempo(g, lado === 'd' ? r0.e : r0.s)
     const r = comSnap(lado, r0, pontos, Math.abs(tempoDoY(g, yb + 8) - tempoDoY(g, yb)), lo, hi)
-    marcarSnap(uid, camada, r.lado)
+    marcarSnap(uid, camada, r.lado, r.lado === 's' ? r.s : r.e)
     const chave = r.s.toFixed(3) + ',' + r.e.toFixed(3)
     if (chave === ultimo) return
     ultimo = chave
     definirTrecho(uid, ed2src(ranges, r.s), ed2src(ranges, r.e), camada)
     previaAtual.p?.irPara(ed2src(ranges, lado === 'd' ? r.e - 0.05 : r.s + 0.02), true)
   }
+  let acabou = false
   const agenda = () => {
-    if (!raf) raf = requestAnimationFrame(aplica)
+    if (!raf && !acabou) raf = requestAnimationFrame(aplica)
   }
   const rolar = window.setInterval(() => {
     if (!moveu) return
@@ -363,7 +441,8 @@ function arrastar(e: React.PointerEvent, uid: number, lado: 'm' | 'e' | 'd', g: 
   }, 30)
   const mv = (ev: PointerEvent) => {
     cy = ev.clientY
-    if (!moveu && Math.abs(yc(cy) - y0) < 4) return
+    cx = ev.clientX
+    if (!moveu && Math.hypot(yc(cy) - y0, cx - x0) < 4) return
     if (!moveu) {
       moveu = true
       previaAtual.p?.pause()
@@ -372,10 +451,19 @@ function arrastar(e: React.PointerEvent, uid: number, lado: 'm' | 'e' | 'd', g: 
     agenda()
   }
   const fim = () => {
+    acabou = true
     clearInterval(rolar)
     if (raf) cancelAnimationFrame(raf)
     if (moveu) aplica()
     else if (lado === 'm') verInsert(uid, camada)
+    if (alvo) {
+      // soltou em outra coluna: muda de camada se couber (sem sobrepor outra mídia); senão fica onde estava
+      const m = alvo
+      alvo = null
+      marcarMovCamada(null)
+      if (m.ok && m.nova) adicionarCamada()
+      if (m.ok) moverParaCamada(uid, camada, m.camada, m.a, m.b)
+    }
     marcarSnap(uid, camada, undefined)
     document.body.classList.remove('esticando', 'movendo')
     removeEventListener('pointermove', mv)

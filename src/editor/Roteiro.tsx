@@ -8,7 +8,7 @@
 // marca a fala inteira; soltar um template numa fala fixa o template dela. A etiqueta ✦ abre o editor do motion.
 import { Fragment, memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
-  ajustarRespiro, alternarCorte, inicioFala, juntarComAcima, novoBloco, quebrarFala, removerBloco, renomearBloco, setWord,
+  ajustarRespiro, alternarCorte, fimFala, inicioFala, juntarComAcima, novoBloco, quebrarFala, removerBloco, renomearBloco, setWord,
 } from '../core/cortes'
 import { rowKeepDur } from '../core/trechos'
 import { avaliarComparacao, type PontoComparacao } from '../core/validacao'
@@ -21,9 +21,21 @@ import { alternarFalaMo, marcarPalavraMo, soltarMarcacao, soltarTemplate, useMot
 import { EditorMotion, EtiquetaMotion, PainelPedido } from './MotionRoteiro'
 import { fmtDur } from './formato'
 import { previaAtual } from './previa'
+import { alternarRespiroFala, useRespiroEd } from './respiroEdicao'
 import { useEditor } from './store'
 
 const ALTURA_FALA = 0.15
+
+/** Respiro antes/depois de cada fala na Decupagem: desligado (no Refinamento ele abre pelo botão de editar da fala). */
+const RESPIRO_LIGADO = false
+/** Botão "Editar blocos" (adicionar e remover blocos): desligado por enquanto em todas as etapas. */
+const EDITAR_BLOCOS_LIGADO = false
+
+const ICO_ATE_FIM = (
+  <svg viewBox="0 0 16 16" aria-hidden="true">
+    <path d="M2 3.2 7.6 8 2 12.8zM8.4 3.2 14 8l-5.6 4.8z" fill="currentColor" />
+  </svg>
+)
 
 /** Toca a versão cortada a partir do início da fala i (lida do estado mais recente). */
 function tocarFala(i: number) {
@@ -33,6 +45,15 @@ function tocarFala(i: number) {
   if (!it || !p) return
   const s = inicioFala(it, fontes, ranges, fps)
   if (s != null) p.tocarDe(s)
+}
+
+/** Leva a agulha ao começo da fala i (versão cortada), sem começar a tocar. */
+function irParaFala(i: number) {
+  const { items, fontes, fps, ranges } = trechosAgora()
+  const it = items[i] as Fala | undefined
+  const p = previaAtual.p
+  if (!it || !p || it.start == null) return
+  p.irPara(inicioFala(it, fontes, ranges, fps) ?? it.start)
 }
 
 const editar = (fn: (items: ItemRoteiro[]) => ItemRoteiro[]) => {
@@ -121,7 +142,7 @@ export function Roteiro({ modo = 'cut' }: { modo?: ModoRoteiro }) {
   const rotRef = useRef<HTMLDivElement>(null)
   const fala = useAgora((s) => s.fala)
 
-  // soltar o mouse depois de cortar/devolver palavras: toca a versão cortada da fala desde o começo
+  // soltar o mouse depois de cortar/devolver palavras: a agulha vai para o começo da fala (sem tocar)
   useEffect(() => {
     const solta = () => {
       selecao.uid = null
@@ -132,7 +153,7 @@ export function Roteiro({ modo = 'cut' }: { modo?: ModoRoteiro }) {
       }
       const i = arraste.fala
       arraste.fala = null
-      if (i != null) tocarFala(i)
+      if (i != null) irParaFala(i)
     }
     const esc = (e: KeyboardEvent) => e.key === 'Escape' && setQuebra(null)
     document.addEventListener('mouseup', solta)
@@ -295,7 +316,7 @@ const Bloco = memo(function Bloco({ it, i, primeira, segundos, editBl, setEditBl
           onInput={(e) => editar((items) => renomearBloco(items, i, e.currentTarget.textContent || ''))}
         />
         <span className="bt">
-          {primeira && (
+          {EDITAR_BLOCOS_LIGADO && primeira && (
             <button type="button" className="edbl" aria-pressed={editBl} onClick={(e) => (e.stopPropagation(), setEditBl(!editBl))}>
               {editBl ? 'Concluir edição' : 'Editar blocos'}
             </button>
@@ -365,9 +386,18 @@ const Linha = memo(function Linha({ it, i, modo, parte, nomeParte, quebrando, se
     if (!corta || quebrando) return
     editar((items) => alternarCorte(items, i))
   }
+  // clique no espaço vazio da fala: a agulha vai para o começo dela (cortar a fala inteira é pela tesoura)
+  // (no Refinamento também: clicar na fala, inclusive numa palavra, leva a agulha ao começo dela)
+  const posicionar = () => {
+    if ((!corta && modo !== 'val') || quebrando) return
+    irParaFala(i)
+  }
+  // Refinamento: o ajuste de frames da fala aparece só com a edição aberta (nela ou em todas, pelo cabeçalho)
+  const refina = modo === 'val' && it.start != null && !it.cut
+  const respAberto = useRespiroEd((s) => refina && (s.todos || (it.uid != null && s.abertos.has(it.uid))))
   const respiro = (e: React.MouseEvent, k: 'padIniF' | 'padFimF', d: number) => {
     e.stopPropagation()
-    if (!corta) return
+    if (!corta && !refina) return
     editar((items) => ajustarRespiro(items, i, k, d * (e.shiftKey ? 15 : 3)))
     // mudou o respiro: toca a versão cortada a partir do início desta fala
     tocarFala(i)
@@ -388,7 +418,7 @@ const Linha = memo(function Linha({ it, i, modo, parte, nomeParte, quebrando, se
   }
   return (
     <div
-      className={'row' + (it.cut ? ' cut' : '') + (quebrando ? ' quebrando' : '') + (agora > -2 ? ' playing' : '') + (wmo ? ' mo-sel' : '') + (alvo ? ' mo-alvo' : '')}
+      className={'row' + (it.cut ? ' cut' : '') + (quebrando ? ' quebrando' : '') + (respAberto ? ' resp-on' : '') + (agora > -2 ? ' playing' : '') + (wmo ? ' mo-sel' : '') + (alvo ? ' mo-alvo' : '')}
       data-i={i}
       onDragOver={
         modo === 'mo' && !it.cut
@@ -434,9 +464,9 @@ const Linha = memo(function Linha({ it, i, modo, parte, nomeParte, quebrando, se
       <div className="vc" />
       <div
         className="ac"
-        role={corta ? 'button' : undefined}
-        tabIndex={corta ? 0 : undefined}
-        onClick={alternar}
+        role={corta || modo === 'val' ? 'button' : undefined}
+        tabIndex={corta || modo === 'val' ? 0 : undefined}
+        onClick={posicionar}
         onMouseDown={
           modo === 'mo'
             ? (e) => {
@@ -451,7 +481,7 @@ const Linha = memo(function Linha({ it, i, modo, parte, nomeParte, quebrando, se
         onKeyDown={(e) => {
           if (e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return
           e.preventDefault()
-          alternar()
+          posicionar()
         }}
       >
         {parte != null && (
@@ -459,22 +489,40 @@ const Linha = memo(function Linha({ it, i, modo, parte, nomeParte, quebrando, se
             Parte {parte + 1}
           </span>
         )}
+        {it.cut && <span className="cortada">Cortada</span>}
         {it.start != null && (
-          <button
-            type="button"
-            className="tcode"
-            title="Ouvir este trecho"
-            onClick={(e) => {
-              e.stopPropagation()
-              // fala cortada inteira: toca o trecho original só para ouvir o que foi removido
-              const { fontes, fps, ranges } = trechosAgora()
-              const s = inicioFala(it, fontes, ranges, fps)
-              if (s != null) previaAtual.p?.tocarDe(s)
-              else previaAtual.p?.ouvirTrecho(it.start!, it.end)
-            }}
-          >
-            ▶ {fmtDur(it.start)}
-          </button>
+          <span className="tplays" onMouseDown={(e) => e.stopPropagation()}>
+            <button
+              type="button"
+              className="tcode"
+              title={it.cut ? 'Ouvir o que foi cortado' : 'Tocar só esta fala'}
+              onClick={(e) => {
+                e.stopPropagation()
+                const { fontes, fps, ranges } = trechosAgora()
+                const s = inicioFala(it, fontes, ranges, fps)
+                const fim = fimFala(it, fontes, fps)
+                if (s != null && fim != null) previaAtual.p?.tocarAte(s, fim)
+                // fala cortada inteira: toca o trecho original só para ouvir o que foi removido
+                else previaAtual.p?.ouvirTrecho(it.start!, it.end)
+              }}
+            >
+              ▶ {it.start > 0 ? fmtDur(it.start) : '0:00'}
+            </button>
+            <button
+              type="button"
+              className="tate"
+              aria-label="Tocar desta fala até o fim"
+              title="Tocar desta fala até o fim"
+              onClick={(e) => {
+                e.stopPropagation()
+                const { fontes, fps, ranges } = trechosAgora()
+                // fala cortada: começa no próximo trecho mantido
+                previaAtual.p?.tocarDe(inicioFala(it, fontes, ranges, fps) ?? it.start!)
+              }}
+            >
+              {ICO_ATE_FIM}
+            </button>
+          </span>
         )}
         <span
           className="tx"
@@ -530,7 +578,7 @@ const Linha = memo(function Linha({ it, i, modo, parte, nomeParte, quebrando, se
             if (w) aplicarPalavra(i, +w.dataset.w!, arraste.cortar)
           }}
           onClick={(e) => {
-            if ((e.target as HTMLElement).closest('.w') && !it.cut) e.stopPropagation()
+            if (modo !== 'val' && (e.target as HTMLElement).closest('.w') && !it.cut) e.stopPropagation()
           }}
         >
           {ws && ws.length
@@ -587,10 +635,29 @@ const Linha = memo(function Linha({ it, i, modo, parte, nomeParte, quebrando, se
         ))}
         {modo === 'mo' && ped && <PainelPedido it={it} p={ped} />}
         {aberto && <EditorMotion m={aberto} />}
-        {it.start != null && (
+        {refina && it.uid != null && (
+          <button
+            type="button"
+            className="edresp"
+            title={respAberto ? 'Fechar o ajuste de frames desta fala' : 'Cortar frames antes ou depois desta fala'}
+            aria-label={respAberto ? 'Fechar o ajuste de frames desta fala' : 'Cortar frames antes ou depois desta fala'}
+            aria-pressed={respAberto}
+            onClick={(e) => {
+              e.stopPropagation()
+              const uids = useEditor
+                .getState()
+                .items.filter((x): x is Fala => x.type === 'row' && x.start != null && !x.cut && x.uid != null)
+                .map((x) => x.uid!)
+              alternarRespiroFala(it.uid!, uids)
+            }}
+          >
+            {LAPIS}
+          </button>
+        )}
+        {((RESPIRO_LIGADO && corta) || respAberto) && it.start != null && (
           <div className="resp" onMouseDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
-            <span className="rg" title="Respiro no início do trecho: + começa mais cedo, − começa mais tarde">
-              <em>Respiro antes</em>
+            <span className="rg" title="Frames no início da fala: − corta frames (começa mais tarde), + devolve frames (começa mais cedo)">
+              <em>Cortar frames antes</em>
               <button type="button" aria-label="Mais respiro antes" onClick={(e) => respiro(e, 'padIniF', 1)}>
                 +
               </button>
@@ -599,7 +666,7 @@ const Linha = memo(function Linha({ it, i, modo, parte, nomeParte, quebrando, se
                 −
               </button>
             </span>
-            <span className="rg rfim" title="Respiro no fim do trecho: + termina mais tarde, − termina mais cedo">
+            <span className="rg rfim" title="Frames no fim da fala: − corta frames (termina mais cedo), + devolve frames (termina mais tarde)">
               <button type="button" aria-label="Menos respiro depois" onClick={(e) => respiro(e, 'padFimF', -1)}>
                 −
               </button>
@@ -607,7 +674,7 @@ const Linha = memo(function Linha({ it, i, modo, parte, nomeParte, quebrando, se
               <button type="button" aria-label="Mais respiro depois" onClick={(e) => respiro(e, 'padFimF', 1)}>
                 +
               </button>
-              <em>Respiro depois</em>
+              <em>Cortar frames depois</em>
             </span>
           </div>
         )}

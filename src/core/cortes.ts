@@ -151,6 +151,12 @@ export function inicioFala(it: Fala, fontes: Fonte[], ranges: Intervalo[], fps?:
   return r ? Math.max(r.s, s - 0.05) : s
 }
 
+/** Fim da parte mantida da fala (último trecho mantido, com o respiro), ou null se ela foi cortada inteira. */
+export function fimFala(it: Fala, fontes: Fonte[], fps?: number): number | null {
+  const g = keptGroups(it, fontes, fps)
+  return g.length ? g[g.length - 1].e : null
+}
+
 /** Resumo dos cortes: falas cortadas, pausas cortadas e palavras cortadas em falas mantidas. */
 export function resumoCortes(items: ItemRoteiro[]) {
   const rws = items.filter((i): i is Fala => i.type === 'row')

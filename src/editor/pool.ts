@@ -14,7 +14,7 @@ export interface MidiaPool {
   dur?: number
   w?: number
   h?: number
-  /** Pasta (null = sem pasta, só em "Todas"). */
+  /** Pasta (null = na raiz de Minhas mídias). */
   pasta: string | null
   criado: number
   arquivo: File
@@ -24,6 +24,8 @@ export interface PastaPool {
   id: string
   nome: string
   criado: number
+  /** Pasta-mãe (null ou ausente = na raiz). */
+  pai?: string | null
 }
 
 const BANCO = 'ed-pool'
@@ -67,7 +69,7 @@ interface EstadoPool {
   carregado: boolean
   midias: MidiaPool[]
   pastas: PastaPool[]
-  /** Pasta aberta (null = Todas). */
+  /** Pasta aberta (null = a raiz de Minhas mídias). */
   aberta: string | null
   busca: string
   /** Enviando (nº de arquivos ainda sendo lidos). */
@@ -121,12 +123,12 @@ export async function carregarPool() {
 const novoId = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2))
 const ehMidia = (f: File) => f.type.startsWith('image/') || f.type.startsWith('video/') || /\.(mov|mkv|mp4|webm|m4v|jpe?g|png|gif|webp)$/i.test(f.name)
 
-/** Envia arquivos do computador para o pool (na pasta aberta). */
-export async function enviarParaPool(files: File[]): Promise<MidiaPool[]> {
+/** Envia arquivos do computador para o pool (na pasta indicada; sem ela, na pasta aberta). */
+export async function enviarParaPool(files: File[], destino?: string | null): Promise<MidiaPool[]> {
   const lista = files.filter(ehMidia)
   const novas: MidiaPool[] = []
   if (!lista.length) return novas
-  const pasta = usePool.getState().aberta
+  const pasta = destino !== undefined ? destino : usePool.getState().aberta
   usePool.setState((s) => ({ enviando: s.enviando + lista.length, erro: null }))
   for (const f of lista) {
     try {
@@ -163,13 +165,26 @@ function dimensoesImagem(f: File): Promise<{ w: number; h: number } | null> {
   })
 }
 
-export async function criarPasta(nome: string): Promise<PastaPool | null> {
+/** Cria a pasta dentro de outra (pai) ou na raiz; quem está aberto continua aberto. */
+export async function criarPasta(nome: string, pai: string | null = null): Promise<PastaPool | null> {
   const n = nome.trim()
   if (!n) return null
-  const p: PastaPool = { id: novoId(), nome: n, criado: Date.now() }
+  const p: PastaPool = { id: novoId(), nome: n, criado: Date.now(), pai }
   await tx(PASTAS, 'readwrite', (s) => s.put(p))
-  usePool.setState((s) => ({ pastas: [...s.pastas, p], aberta: p.id }))
+  usePool.setState((s) => ({ pastas: [...s.pastas, p] }))
   return p
+}
+
+/** O caminho até a pasta, da raiz para dentro (sem a raiz). */
+export function caminhoPasta(id: string | null): PastaPool[] {
+  const { pastas } = usePool.getState()
+  const r: PastaPool[] = []
+  const vistos = new Set<string>()
+  for (let p = pastas.find((x) => x.id === id); p && !vistos.has(p.id); p = pastas.find((x) => x.id === p!.pai)) {
+    vistos.add(p.id)
+    r.unshift(p)
+  }
+  return r
 }
 
 export async function renomearPasta(id: string, nome: string) {
@@ -181,15 +196,20 @@ export async function renomearPasta(id: string, nome: string) {
   usePool.setState((s) => ({ pastas: s.pastas.map((x) => (x.id === id ? np : x)) }))
 }
 
-/** Apaga a pasta; as mídias dela continuam no pool, sem pasta. */
+/** Apaga a pasta; as mídias e as subpastas dela sobem para a pasta-mãe (ou para a raiz). */
 export async function apagarPasta(id: string) {
-  const soltas = usePool.getState().midias.filter((m) => m.pasta === id).map((m) => ({ ...m, pasta: null }))
+  const p = usePool.getState().pastas.find((x) => x.id === id)
+  if (!p) return
+  const pai = p.pai ?? null
+  const soltas = usePool.getState().midias.filter((m) => m.pasta === id).map((m) => ({ ...m, pasta: pai }))
   for (const m of soltas) await tx(MIDIAS, 'readwrite', (s) => s.put(semThumbImagem(m)))
+  const filhas = usePool.getState().pastas.filter((x) => x.pai === id).map((x) => ({ ...x, pai }))
+  for (const f of filhas) await tx(PASTAS, 'readwrite', (s) => s.put(f))
   await tx(PASTAS, 'readwrite', (s) => s.delete(id))
   usePool.setState((s) => ({
-    pastas: s.pastas.filter((x) => x.id !== id),
-    midias: s.midias.map((m) => (m.pasta === id ? { ...m, pasta: null } : m)),
-    aberta: s.aberta === id ? null : s.aberta,
+    pastas: s.pastas.filter((x) => x.id !== id).map((x) => (x.pai === id ? { ...x, pai } : x)),
+    midias: s.midias.map((m) => (m.pasta === id ? { ...m, pasta: pai } : m)),
+    aberta: s.aberta === id ? pai : s.aberta,
   }))
 }
 

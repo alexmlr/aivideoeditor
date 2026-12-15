@@ -6,6 +6,7 @@ import { useTrechos } from './agora'
 import { EditorShell, type Etapa } from './EditorShell'
 import { JanelaEnquadramento } from './JanelaEnquadramento'
 import { PainelPrevia } from './PainelPrevia'
+import { alternarRespiroTodos, useRespiroEd } from './respiroEdicao'
 import { Roteiro, type ModoRoteiro } from './Roteiro'
 import { ehVertical } from './store'
 import { BarraCamadas } from './ColunaPool'
@@ -26,7 +27,7 @@ interface Props {
   etapa: Etapa
   modo: ModoRoteiro
   titulo: string
-  texto: string
+  texto: ReactNode
   /** Ao lado do título (resumo dos cortes). */
   resumo?: ReactNode
   /** Cartão embaixo da prévia (ou na barra embaixo do roteiro, no vertical). */
@@ -48,7 +49,10 @@ export function TelaEdicao({ etapa, modo, titulo, texto, resumo, cartao, ajuste,
   const comPool = !!centro
   // com o pool, a linha do tempo fica na faixa de baixo também no vídeo horizontal
   const naFaixa = vertical || comPool
-  const [expandido, setExpandido] = useState(() => lerExpandido())
+  // Decupagem, Refinamento e Inserção de Mídias: sempre o layout grande (vídeo e roteiro lado a lado); o botão de expandir vira tela cheia
+  const telaCheia = modo === 'cut' || modo === 'val' || modo === 'ed'
+  const [expandidoSt, setExpandido] = useState(() => lerExpandido())
+  const expandido = telaCheia || expandidoSt
   const [enq, setEnq] = useState(false)
   // vídeo vertical: os controles e a linha do tempo vão para uma faixa na largura toda, embaixo
   const [faixa, setFaixa] = useState<HTMLDivElement | null>(null)
@@ -92,7 +96,24 @@ export function TelaEdicao({ etapa, modo, titulo, texto, resumo, cartao, ajuste,
             <div className="rhead">
               <div />
               <div>VÍDEO</div>
-              <div>ÁUDIO</div>
+              {modo === 'cut' ? (
+                <div>
+                  <span className="rtit">
+                    <b>Edição por texto da transcrição</b>
+                    <small>Clique numa palavra para cortar só ela (ou arraste sobre várias). Para cortar a fala inteira, use a tesoura.</small>
+                  </span>
+                </div>
+              ) : modo === 'val' ? (
+                <div>
+                  <span className="rtit">
+                    <b>Refinamento das falas</b>
+                    <small>Use o lápis de uma fala para cortar frames antes ou depois dela.</small>
+                  </span>
+                  <BotaoEditarTodas />
+                </div>
+              ) : (
+                <div>ÁUDIO</div>
+              )}
             </div>
             {modo === 'ed' && <BarraCamadas lugar="cima" />}
             <Roteiro modo={modo} />
@@ -106,6 +127,16 @@ export function TelaEdicao({ etapa, modo, titulo, texto, resumo, cartao, ajuste,
       </div>
       {enq && <JanelaEnquadramento aoFechar={() => setEnq(false)} />}
     </EditorShell>
+  )
+}
+
+/** Cabeçalho do Refinamento: abre (ou fecha) o ajuste de frames em todas as falas. */
+function BotaoEditarTodas() {
+  const on = useRespiroEd((s) => s.todos || s.abertos.size > 0)
+  return (
+    <button type="button" className={'edtodas' + (on ? ' on' : '')} aria-pressed={on} onClick={alternarRespiroTodos}>
+      {on ? 'Fechar edição' : 'Editar todas'}
+    </button>
   )
 }
 
@@ -151,8 +182,16 @@ function useAjustaPrev(leftRef: React.RefObject<HTMLElement | null>, vertical: b
         return v
       }
       let livre = sobra()
+      // horizontal com folga: o vídeo cresce até ocupar a altura livre (ou a largura do cartão); a linha do tempo desce
+      if (!vertical && livre >= 0) {
+        const c = p.parentElement!
+        const cs = getComputedStyle(c)
+        const larg = c.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)
+        const w = Math.floor(Math.min(larg, ((p.offsetHeight + livre) * 16) / 9))
+        if (w > p.offsetWidth) p.style.width = w + 'px'
+        return
+      }
       // 1) o vídeo ocupa o espaço que sobra (até um mínimo); no vertical ele também cresce
-      if (!vertical && livre >= 0) return
       const h = Math.max(vertical ? 200 : 140, p.offsetHeight + livre)
       if (vertical) p.style.width = Math.round((Math.min(h, innerHeight * 0.8) * 9) / 16) + 'px'
       else p.style.width = Math.round(Math.min(L.clientWidth - 24, (h * 16) / 9)) + 'px'

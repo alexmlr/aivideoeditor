@@ -1,9 +1,11 @@
 // Etapa Inserção de Mídias: as mídias do usuário em Minhas mídias (com pastas), arrastadas para a linha do tempo ou
 // para a caixa de uma fala. (A visão "Por fala" do protótipo, com a busca no Pixabay/YouTube, saiu da tela.)
 // Os inserts aparecem por cima da prévia e têm faixa própria na linha do tempo. O cartão tem o resumo e "Ir para Motion".
+import { useEffect } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { rowKeepDur } from '../core/trechos'
 import { useTrechos } from './agora'
+import { desligarGrade } from './BotaoGrade'
 import { PoolMidias } from './PoolMidias'
 import { previaAtual } from './previa'
 import { useEditor } from './store'
@@ -15,6 +17,10 @@ export function Inserts() {
   const set = useEditor((s) => s.set)
   const { items, fontes, fps } = useTrechos()
   const nav = useNavigate()
+  // como na Decupagem e no Refinamento: a prévia abre sem a grade (o botão liga de novo, se quiser)
+  useEffect(() => {
+    if (pronto && validacaoOk) desligarGrade()
+  }, [pronto, validacaoOk])
   if (!pronto || !validacaoOk) return <Navigate to="/editor" replace />
 
   const ins = items.filter((i) => i.type === 'row' && !i.cut && i.v && i.v.kind !== 'ap' && rowKeepDur(i, fontes, fps) > 0)

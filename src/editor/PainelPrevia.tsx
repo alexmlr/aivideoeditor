@@ -2,25 +2,30 @@
 // que foi removido e agulha). Igual ao protótipo; a agulha e o tempo são pintados direto no DOM a cada quadro.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { TituloLinha } from './TituloLinha'
 import { marcasRemovidas } from '../core/cortes'
 import { arrastarInsert, CAMADAS_MAX, insDe, insFaixas, insRange, limitesInsert, type FaixaInsert } from '../core/inserts'
 import { ed2src, keptGroups, rowKeepDur, src2ed } from '../core/trechos'
 import { LEG_LIN, legendaBlocos, type BlocoLegenda } from '../core/validacao'
 import type { Fala, Fonte, Intervalo, ItemRoteiro } from '../core/tipos'
 import { useAgora, useTrechos } from './agora'
-import { anguloComIma, enqLimpaMidia, enqPadrao, fmtAgulha, fmtT, girarPonto, type EnqMidia, type Recorte } from './enquadramento'
-import { definirEnqInsert, definirTrecho, insertAtual, insRotulo, removerInsert, type Insert } from './buscaInserts'
-import { abrirEnqInsert, duplicarClipe, selecionarMidia, useSelMidia, adicionarCamada, camadaMaisAlta, CAMADAS_VISIVEIS, previaSoltura, removerCamada, rolarCamadas, soltarNoTempo, useCamadas, useNumCamadas } from './insercaoPool'
+import { anguloComIma, enqLimpaMidia, enqPadrao, fmtAgulha, fmtT, geoMidia, girarPonto, type EnqMidia, type Recorte } from './enquadramento'
+import { imaGrade } from './grade'
+import { BotaoGrade, gradeAtual, LinhasGrade, useGrade } from './BotaoGrade'
+import { definirEnqInsert, definirTransicao, definirTrecho, insertAtual, insRotulo, removerInsert, type Insert } from './buscaInserts'
+import { abrirEnqInsert, duplicarClipe, selecionarMidia, useSelMidia, adicionarCamada, camadaLivre, camadaMaisAlta, CAMADAS_VISIVEIS, destinoSoltura, marcarMovCamada, moverParaCamada, removerCamada, rolarCamadas, soltarNoTempo, useCamadas, useMovCamada, useNumCamadas, type MovCamada } from './insercaoPool'
+import { JanelaEditarMidia } from './JanelaEditarMidia'
 import { JanelaEnqInsert } from './JanelaEnqInsert'
 import { abrirMenuMidia, BotaoAudio, BotaoMais, MenuMidia, temSom } from './MenuMidia'
 import { comSnap, marcarSnap, pontosSnap, useSnap } from './snap'
-import { fracTransicao, MenuTransicao } from './Transicoes'
+import { abrirMenuTransicao, fracTransicao, MenuTransicao } from './Transicoes'
 import { IconeEnq, IconeLixeira } from './PoolMidias'
 import { ARRASTE_POOL, usePool } from './pool'
 import { Previa, previaAtual, prontoPrevia, type Quadro } from './previa'
 import { ehVertical, useEditor } from './store'
 import type { ModoRoteiro } from './Roteiro'
 import { Sobreposicao, sobreposicaoAtual } from './sobreposicao'
+import { aplicarJuntas, type Rabo } from './juntas'
 import { FaixaMotions } from './MotionFaixa'
 import { MotionPrevia } from './motionPrevia'
 
@@ -53,6 +58,13 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
   const nCam = useNumCamadas()
   const tlEnc = comInserts && nCam >= 3 ? 20 : 0
   const prevRef = useRef<HTMLDivElement>(null)
+  // Decupagem e Refinamento: o botão de expandir põe a prévia em tela cheia (Esc sai)
+  const cardRef = useRef<HTMLDivElement>(null)
+  const usaTelaCheia = modo === 'cut' || modo === 'val' || modo === 'ed'
+  const alternarTelaCheia = () => {
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
+    else cardRef.current?.requestFullscreen().catch(() => {})
+  }
   const tlineRef = useRef<HTMLDivElement>(null)
   const tscrollRef = useRef<HTMLDivElement>(null)
   const agRef = useRef<HTMLDivElement>(null)
@@ -70,6 +82,8 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
       return true
     }
   })
+  // grade de composição (BotaoGrade): só uma ajuda visual na prévia; com ela ligada, mover a mídia gruda nas linhas
+  const grade = useGrade()
   const legRef = useRef<HTMLDivElement>(null)
   const legBlocos = useMemo(() => (legendas ? legendaBlocos(items) : []), [legendas, items])
   // inserts que aparecem por cima da prévia (nos Inserts)
@@ -86,14 +100,16 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
         }
         out.push(lista)
       }
-    return out
-  }, [comInserts, items, fontes, fps])
+    // mídias coladas com transição: a que sai continua por baixo da que entra (sem aparecer o apresentador no meio)
+    return aplicarJuntas(out, (x) => src2ed(ranges, edDur, x), (x) => ed2src(ranges, x))
+  }, [comInserts, items, fontes, fps, ranges, edDur])
   const sobRef = useRef<Sobreposicao[]>([])
+  const raboRef = useRef<Sobreposicao[]>([])
   const pronto = prontoPrevia(fontes)
   const copiando = fontes.some((f) => f.proxying)
   // dados mais recentes para o laço da prévia (que não re-renderiza)
-  const at = useRef({ items, ranges, edDur, fps, arrastando: false, posArraste: 0, ultAg: -1, fator: 1, leg: [] as BlocoLegenda[], legTxt: '', ins: insAtivos })
-  at.current = { ...at.current, items, ranges, edDur, fps, leg: legBlocos, ins: insAtivos }
+  const at = useRef({ items, ranges, edDur, fps, arrastando: false, posArraste: 0, ultAg: -1, fator: 1, leg: [] as BlocoLegenda[], legTxt: '', ins: insAtivos.camadas, rabos: insAtivos.rabos as Rabo[][] })
+  at.current = { ...at.current, items, ranges, edDur, fps, leg: legBlocos, ins: insAtivos.camadas, rabos: insAtivos.rabos }
 
   const zoomMax = Math.max(1, (edDur || 0) / 5)
   const fator = Math.pow(zoomMax, zoom / 100)
@@ -156,7 +172,13 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
       const a = useAgora.getState()
       if (a.fala !== fala || a.palavra !== palavra) useAgora.setState({ fala, palavra })
       pintaLegenda(t)
-      sobRef.current.forEach((s, k) => s.pintar(t, q.tocando, c.ins[k]?.find((x) => t >= x.rg[0] && t < x.rg[1]) || null, (x) => src2ed(c.ranges, c.edDur, x)))
+      const paraEd = (x: number) => src2ed(c.ranges, c.edDur, x)
+      sobRef.current.forEach((s, k) => s.pintar(t, q.tocando, c.ins[k]?.find((x) => t >= x.rg[0] && t < x.rg[1]) || null, paraEd))
+      // o pedaço a mais da mídia que sai numa junção (antes da junção: invisível, só carregando)
+      raboRef.current.forEach((s, k) => {
+        const r = c.rabos[k]?.find((x) => t >= x.de && t < x.rg[1]) || null
+        s.pintar(t, q.tocando, r, paraEd, r && t < r.ate ? 0 : 1)
+      })
     },
     [pintaAgulha, pintaLegenda],
   )
@@ -203,6 +225,8 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
     const box = prevRef.current
     const ss = Array.from({ length: CAMADAS_MAX }, (_, c) => new Sobreposicao(box, c))
     sobRef.current = ss
+    const rs = Array.from({ length: CAMADAS_MAX }, (_, c) => new Sobreposicao(box, c - 0.5, true))
+    raboRef.current = rs
     sobreposicaoAtual.s = ss[0]
     // arrastar a mídia (enviada) na prévia muda a posição dela no quadro; pode passar da borda (clicar na prévia não
     // toca/pausa). Vale a camada de cima que tem mídia sob o ponteiro.
@@ -385,6 +409,22 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
           document.body.classList.add('movendomidia')
         }
         atual = enqLimpaMidia({ ...e0, ox: e0.ox + dx / W, oy: e0.oy + dy / H }, A.v.w, A.v.h, vert)
+        // com a grade ligada, as bordas e o centro da mídia grudam de leve nas linhas (Alt solta o ímã)
+        const d = gradeAtual()
+        if (d && !ev.altKey) {
+          const g = geoMidia(atual, A.v.w, A.v.h, W, H)
+          let { l, t, r, b } = g.vis
+          if (g.r) {
+            // girada: vale a caixa em volta da parte que aparece
+            const ps = [[l, t], [r, t], [r, b], [l, b]].map(([x, y]) => girarPonto(x, y, g.cx, g.cy, g.r))
+            l = Math.min(...ps.map((p) => p[0]))
+            r = Math.max(...ps.map((p) => p[0]))
+            t = Math.min(...ps.map((p) => p[1]))
+            b = Math.max(...ps.map((p) => p[1]))
+          }
+          const im = imaGrade({ l, t, r, b }, W, H, d)
+          if (im.dx || im.dy) atual = enqLimpaMidia({ ...atual, ox: atual.ox + im.dx / W, oy: atual.oy + im.dy / H }, A.v.w, A.v.h, vert)
+        }
         A.s.moverTemp(atual)
       }
       const up = () => {
@@ -439,6 +479,8 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
       removeEventListener('pointerdown', fora, true)
       ss.forEach((s) => s.destruir())
       sobRef.current = []
+      rs.forEach((s) => s.destruir())
+      raboRef.current = []
       if (sobreposicaoAtual.s === ss[0]) sobreposicaoAtual.s = null
     }
   }, [pronto, comInserts, comMotion])
@@ -483,7 +525,8 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
   useEffect(() => {
     const sc = tscrollRef.current!
     const roda = (e: WheelEvent) => {
-      if (!(e.ctrlKey || e.altKey)) return // Ctrl/Alt + roda = zoom, como nos editores
+      // roda do mouse = zoom (no ponto do mouse); Shift + roda ou o gesto de lado no touchpad rolam a linha do tempo
+      if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY) || !e.deltaY) return
       e.preventDefault()
       const r = sc.getBoundingClientRect()
       setZoom((z) => {
@@ -568,11 +611,9 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
   // Inserção de Mídias e Motion: os cortes já foram validados
   const validado = comInserts || comMotion
   const temVideo = fontes.some((f) => f.thumb || f.ok)
-  const controles = (
-    <>
-      <div className="transport" role="group" aria-label="Controles da prévia">
-        {comInserts && <ControleCamadas />}
-        {legendas && (
+  // Refinamento: o botão de Legendas vai para o cabeçalho da Linha do Tempo, para o play ficar no mesmo lugar da Decupagem
+  const legNoTopo = modo === 'val'
+  const botaoLegendas = legendas && (
           <button
             type="button"
             className="moleg"
@@ -593,7 +634,12 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
             <span>Legendas</span>
             <i aria-hidden="true" />
           </button>
-        )}
+  )
+  const controles = (
+    <>
+      <div className="transport" role="group" aria-label="Controles da prévia">
+        {comInserts && <ControleCamadas />}
+        {!legNoTopo && botaoLegendas}
         <button
           type="button"
           className={'tbtn tplay' + (tocando ? ' ativo' : '')}
@@ -628,6 +674,9 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
           0:00 / {fmtT(edDur)}
         </span>
       </div>
+      <div className="tlhead">
+      <TituloLinha />
+      {legNoTopo && botaoLegendas}
       <div className="tzoombar">
         <label htmlFor="tzoom">Zoom</label>
         <button type="button" aria-label="Diminuir zoom" onClick={() => aplicaZoom(zoom - 10, ancoraAgulha())}>
@@ -638,6 +687,7 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
           +
         </button>
         <b>{(fator < 10 ? fator.toFixed(1) : Math.round(fator)) + 'x'}</b>
+      </div>
       </div>
       <div className="tscroll" ref={tscrollRef}>
         <div
@@ -721,17 +771,26 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
         </div>
       </div>
       <div className="legend">
-        <span style={{ ['--c' as string]: 'var(--accent)' }}>Apresentador</span>
-        {comInserts && <span style={{ ['--c' as string]: 'var(--ok)' }}>{comMotion ? 'Inserts e motions' : 'Com insert'}</span>}
-        <span style={{ ['--c' as string]: 'var(--cortado-marca)' }}>Ponto onde algo foi removido (passe o mouse)</span>
+        <p className="tldica">Arraste a agulha ou clique em algum ponto para mover na Linha do Tempo</p>
+        <div className="legitens">
+          <span style={{ ['--c' as string]: 'var(--accent)' }}>Apresentador</span>
+          {comInserts && <span style={{ ['--c' as string]: 'var(--ok)' }}>{comMotion ? 'Inserts e motions' : 'Com insert'}</span>}
+          <span style={{ ['--c' as string]: 'var(--cortado-marca)' }}>Ponto onde algo foi removido (passe o mouse)</span>
+        </div>
       </div>
     </>
   )
   return (
-    <div className="card">
-      <div className="prev" ref={prevRef}>
+    <div className="card" ref={cardRef}>
+      <div
+        className={'prev' + (pronto && (modo === 'cut' || modo === 'val') ? ' clicavel' : '')}
+        ref={prevRef}
+        // Decupagem e Validação: clicar no vídeo toca ou pausa
+        onClick={pronto && (modo === 'cut' || modo === 'val') ? () => previaAtual.p?.alternar() : undefined}
+      >
         {!pronto && <span className="play" aria-hidden="true" />}
         {legendas && legOn && <div className="prevleg" aria-live="off" ref={legRef} />}
+        {pronto && <LinhasGrade d={grade} />}
       </div>
       {/* barra embaixo da prévia: ferramentas da prévia (novos botões entram aqui; à esquerda ou à direita) */}
       <div className="prevbarra" role="toolbar" aria-label="Ferramentas da prévia">
@@ -754,6 +813,25 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
             </svg>
           </button>
         )}
+        {temVideo && (
+          <BotaoGrade />
+        )}
+        {usaTelaCheia ? (
+          <button
+            type="button"
+            className="tbtn texp tcheia"
+            aria-label="Tela cheia (Esc para sair)"
+            title="Tela cheia (Esc para sair)"
+            onClick={(e) => {
+              e.stopPropagation()
+              alternarTelaCheia()
+            }}
+          >
+            <svg className="ic-max" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+        ) : (
         <button
           type="button"
           className="tbtn texp"
@@ -772,10 +850,12 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
             <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </button>
+        )}
         </div>
       </div>
       {faixa ? createPortal(controles, faixa) : controles}
       {comInserts && <JanelaEnqInsert />}
+      {comInserts && <JanelaEditarMidia />}
       {comInserts && <MenuTransicao />}
       {comInserts && <MenuMidia />}
       {!pronto && (
@@ -826,8 +906,11 @@ function ControleCamadas() {
 function FaixaInserts({ items, fontes, fps, ranges, edDur }: { items: ItemRoteiro[]; fontes: Fonte[]; fps: number; ranges: Intervalo[]; edDur: number }) {
   // camadas: a faixa se divide na altura, com a camada de cima (na frente) no alto, como no Premiere
   const n = useNumCamadas()
+  // mídia arrastada acima da camada de cima: aparece a sugestão de uma camada nova (some se voltar)
+  const sugerida = useMovCamada((s) => !!s.alvo?.nova && s.alvo.camada === n)
+  const nv = sugerida ? n + 1 : n
   // cada camada tem no mínimo a altura de quando são 3; com mais, a faixa rola
-  const altFx = n > CAMADAS_VISIVEIS ? 'calc(100% / ' + CAMADAS_VISIVEIS + ')' : 100 / n + '%'
+  const altFx = nv > CAMADAS_VISIVEIS ? 'calc(100% / ' + CAMADAS_VISIVEIS + ')' : 100 / nv + '%'
   const snap = useSnap()
   const faixasC = useMemo(
     () => Array.from({ length: n }, (_, c) => insFaixas(items, fontes, ranges, edDur, fps, c)),
@@ -837,8 +920,17 @@ function FaixaInserts({ items, fontes, fps, ranges, edDur }: { items: ItemRoteir
   const sel = useSelMidia((s) => s.sel)
   const setSel = selecionarMidia
   const [arr, setArr] = useState<{ i: number; camada: number; s: number; e: number } | null>(null)
+  // mouse em cima do canto de uma mídia (começo ou fim): o canto acende; se a mídia está colada na do lado, a junção toda
+  const [canto, setCanto] = useState<{ camada: number; t: number; junta: boolean } | null>(null)
+  // ímã pegou: o ponto onde grudou (linha na faixa toda e a borda da outra mídia acesa)
+  // (vale também quando o arraste é na coluna do roteiro)
+  const snapT = snap ? snap.t : null
+  const JUNTA = 0.02
   // mídia do pool passando por cima da faixa: onde ela entraria
-  const [fant, setFant] = useState<{ a: number; b: number; camada: number } | null>(null)
+  // (em cima de outra mídia ela vai para a camada de cima: rot diz para qual)
+  const [fant, setFant] = useState<{ a: number; b: number; camada: number; rot: string | null } | null>(null)
+  // mídia arrastada para outra camada (daqui ou do roteiro): o fantasma dela na camada de destino
+  const mov = useMovCamada((s) => s.alvo)
   const lnRef = useRef<HTMLDivElement>(null)
   // rolagem das camadas: anda junto com as barras do roteiro (scrollTop 0 = as camadas de cima à vista)
   const rola = n > CAMADAS_VISIVEIS
@@ -870,6 +962,21 @@ function FaixaInserts({ items, fontes, fps, ranges, edDur }: { items: ItemRoteir
     const k = Math.floor((clientY - r.top + ln.scrollTop) / Math.max(1, alt))
     return Math.max(0, Math.min(n - 1, n - 1 - k))
   }
+  /**
+   * Arrastando uma mídia: a camada sob o ponteiro, lida da tela (a faixa sugerida conta). Acima da camada de cima: uma
+   * camada nova (sugerida); abaixo da faixa: a camada 1.
+   */
+  const camadaMovendo = (clientY: number) => {
+    const ln = lnRef.current!
+    const fx = [...ln.querySelectorAll<HTMLElement>('.insfx')]
+    for (const el of fx) {
+      const r = el.getBoundingClientRect()
+      if (clientY >= r.top && clientY < r.bottom) return Number(el.dataset.camada)
+    }
+    const r = ln.getBoundingClientRect()
+    if (clientY < r.top) return n < CAMADAS_MAX ? n : n - 1
+    return clientY >= r.bottom ? 0 : camadaDe(clientY)
+  }
   const ultIr = useRef(0)
   const doPool = (e: React.DragEvent) => [...e.dataTransfer.types].includes(ARRASTE_POOL)
   const comecar = (e: React.PointerEvent, f: FaixaInsert, lado: 'm' | 'e' | 'd', camada: number) => {
@@ -879,6 +986,7 @@ function FaixaInserts({ items, fontes, fps, ranges, edDur }: { items: ItemRoteir
     const edT = (x: number) => Math.max(0, Math.min(edDur, ((x - r.left) / r.width) * edDur))
     const t0 = edT(e.clientX)
     const x0 = e.clientX
+    const y0 = e.clientY
     const [lo, hi] = limitesInsert(faixasC[camada], f.i, f.a, f.b, edDur)
     // ímã: as bordas das outras mídias (todas as camadas), a 8 px
     const pontos = pontosSnap(faixasC, camada, f.i)
@@ -887,6 +995,8 @@ function FaixaInserts({ items, fontes, fps, ranges, edDur }: { items: ItemRoteir
     let mexeu = false
     let s = f.a
     let en = f.b
+    // movendo para outra camada: o fantasma lá; a mídia fica no lugar até soltar
+    let alvo: MovCamada | null = null
     // o trecho é gravado enquanto arrasta (no máximo uma vez por quadro): a prévia mostra o insert no lugar novo
     let quadro = 0
     const grava = () => {
@@ -895,12 +1005,36 @@ function FaixaInserts({ items, fontes, fps, ranges, edDur }: { items: ItemRoteir
       ir(lado === 'd' ? en - 0.05 : s + 0.02)
     }
     const mv = (ev: PointerEvent) => {
-      if (!mexeu && Math.abs(ev.clientX - x0) < 3) return
+      if (!mexeu && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 3) return
       mexeu = true
+      const cam = lado === 'm' ? camadaMovendo(ev.clientY) : camada
+      if (cam !== camada) {
+        if (!alvo) {
+          // saiu da camada: a mídia volta ao trecho original enquanto o fantasma anda na outra
+          if (quadro) cancelAnimationFrame(quadro)
+          quadro = 0
+          s = f.a
+          en = f.b
+          setArr(null)
+          marcarSnap(uid, camada, undefined)
+          definirTrecho(uid, ed2src(ranges, f.a), ed2src(ranges, f.b), camada)
+        }
+        const len = f.b - f.a
+        const a0 = Math.max(0, Math.min(edDur - len, f.a + edT(ev.clientX) - t0))
+        const r = comSnap('m', { s: a0, e: a0 + len }, pontos, tol, 0, edDur)
+        const nova = cam >= n
+        alvo = { uid, de: camada, camada: cam, a: r.s, b: r.e, ok: nova || camadaLivre(faixasC[cam], r.s, r.e), nova }
+        marcarMovCamada(alvo)
+        return
+      }
+      if (alvo) {
+        alvo = null
+        marcarMovCamada(null)
+      }
       const rs = comSnap(lado, arrastarInsert(lado, f.a, f.b, t0, edT(ev.clientX), lo, hi), pontos, tol, lo, hi)
       s = rs.s
       en = rs.e
-      marcarSnap(uid, camada, rs.lado)
+      marcarSnap(uid, camada, rs.lado, rs.lado === 's' ? rs.s : rs.e)
       setArr({ i: f.i, camada, s, e: en })
       if (!quadro) quadro = requestAnimationFrame(grava)
     }
@@ -911,6 +1045,15 @@ function FaixaInserts({ items, fontes, fps, ranges, edDur }: { items: ItemRoteir
       if (quadro) cancelAnimationFrame(quadro)
       marcarSnap(uid, camada, undefined)
       setArr(null)
+      if (alvo) {
+        // soltou em outra camada: muda se couber (sem sobrepor outra mídia); senão fica onde estava
+        const m = alvo
+        alvo = null
+        marcarMovCamada(null)
+        if (m.ok && m.nova) adicionarCamada()
+        if (!(m.ok && moverParaCamada(uid, camada, m.camada, m.a, m.b))) setSel({ uid, camada })
+        return
+      }
       setSel({ uid, camada })
       if (mexeu) definirTrecho(uid, ed2src(ranges, s), ed2src(ranges, en), camada)
       // clique sem arrastar: a agulha vai para o ponto clicado na mídia
@@ -922,7 +1065,7 @@ function FaixaInserts({ items, fontes, fps, ranges, edDur }: { items: ItemRoteir
   }
   return (
     <div
-      className={'inslane' + (fant ? ' alvo' : '') + (n > 1 ? ' camadas c' + n : '') + (n > CAMADAS_VISIVEIS ? ' rola' : '')}
+      className={'inslane' + (fant ? ' alvo' : '') + (nv > 1 ? ' camadas c' + nv : '') + (nv > CAMADAS_VISIVEIS ? ' rola' : '')}
       ref={lnRef}
       onScroll={(e) => {
         if (!rola) return
@@ -944,8 +1087,17 @@ function FaixaInserts({ items, fontes, fps, ranges, edDur }: { items: ItemRoteir
         e.preventDefault()
         e.dataTransfer.dropEffect = 'copy'
         const camada = camadaDe(e.clientY)
-        const p = m ? previaSoltura(xDe(e.clientX), m, camada) : null
-        setFant(p ? { a: p.a, b: p.b, camada } : null)
+        const p = m ? destinoSoltura(xDe(e.clientX), m, camada) : null
+        setFant(
+          p
+            ? {
+                a: p.a,
+                b: p.b,
+                camada: p.nova ? camada : p.camada,
+                rot: p.camada === camada ? null : p.nova ? 'vai para uma camada nova' : 'vai para a Camada ' + (p.camada + 1),
+              }
+            : null,
+        )
         // a prévia acompanha o ponto onde a mídia vai entrar
         const agora = performance.now()
         if (p && agora - ultIr.current > 80) {
@@ -965,17 +1117,24 @@ function FaixaInserts({ items, fontes, fps, ranges, edDur }: { items: ItemRoteir
         if (id) soltarNoTempo(xDe(e.clientX), id, camadaDe(e.clientY))
       }}
     >
-      {Array.from({ length: n }, (_, k) => {
-        const camada = n - 1 - k
+      {snapT != null && <i className="isnapline" style={{ left: (snapT / edDur) * 100 + '%' }} />}
+      {Array.from({ length: nv }, (_, k) => {
+        const camada = nv - 1 - k
         return (
-          <div key={camada} className="insfx" data-camada={camada} style={{ top: 'calc(' + k + ' * ' + altFx + ')', height: altFx }}>
-            {n > 1 && <span className="insrot">{'Camada ' + (camada + 1)}</span>}
+          <div key={camada} className={'insfx' + (camada >= n ? ' sugerida' : '')} data-camada={camada} style={{ top: 'calc(' + k + ' * ' + altFx + ')', height: altFx }}>
+            {nv > 1 && <span className="insrot">{'Camada ' + (camada + 1) + (camada >= n ? ' · nova' : '')}</span>}
             {fant && fant.camada === camada && (
               <div className="ifant" style={{ left: (fant.a / edDur) * 100 + '%', width: ((fant.b - fant.a) / edDur) * 100 + '%' }}>
-                <span>solte aqui · {fmtT(fant.a)}</span>
+                <span>{(fant.rot || 'solte aqui') + ' · ' + fmtT(fant.a)}</span>
               </div>
             )}
-            {faixasC[camada].map((f) => {
+            {mov && mov.camada === camada && (
+              <div className={'ifant mov' + (mov.ok ? '' : ' nao')} style={{ left: (mov.a / edDur) * 100 + '%', width: ((mov.b - mov.a) / edDur) * 100 + '%' }}>
+                <span>{mov.nova ? 'solte para criar a Camada ' + (camada + 1) : mov.ok ? 'mover para a Camada ' + (camada + 1) : 'não cabe: já tem mídia aqui'}</span>
+              </div>
+            )}
+            {!arr && canto && canto.junta && canto.camada === camada && <i className="ijunta" style={{ left: (canto.t / edDur) * 100 + '%' }} />}
+            {(faixasC[camada] || []).map((f) => {
               const it = items[f.i] as Fala
               const v = insDe(it, camada) as Insert
               const on = !!sel && it.uid === sel.uid && sel.camada === camada
@@ -983,10 +1142,18 @@ function FaixaInserts({ items, fontes, fps, ranges, edDur }: { items: ItemRoteir
               const a = meu ? arr!.s : f.a
               const b = meu ? arr!.e : f.b
               const rot = insRotulo(v)
+              // colada na mídia do lado (mesma camada): a junção vale para os dois cantos
+              const outras = (faixasC[camada] || []).filter((g) => g.i !== f.i)
+              const juntaE = outras.some((g) => Math.abs(g.b - a) < JUNTA)
+              const juntaD = outras.some((g) => Math.abs(g.a - b) < JUNTA)
+              const perto = (t: number) => Math.abs(t - (snapT ?? -1)) < JUNTA
+              // a outra mídia em que a arrastada grudou (qualquer camada): a borda dela acende também
+              const alvoSnap = snapT != null && !meu && !(snap && snap.uid === it.uid && snap.camada === camada) ? (perto(a) ? ' snapalvo-s' : perto(b) ? ' snapalvo-e' : '') : ''
+              const cantoAceso = !arr && canto && canto.camada === camada ? (Math.abs(canto.t - a) < JUNTA ? ' canto-e' : Math.abs(canto.t - b) < JUNTA ? ' canto-d' : '') : ''
               return (
                 <div
                   key={it.uid}
-                  className={'ib ' + v.kind + (v.kind === 'up' && v.thumb ? ' comth' : '') + (temSom(v) && v.aud ? ' audon' : '') + (snap && snap.uid === it.uid && snap.camada === camada ? ' snap-' + snap.lado : '') + (on ? ' on alcas' : '') + (meu ? ' arrastando' : '')}
+                  className={'ib ' + v.kind + (v.kind === 'up' && v.thumb ? ' comth' : '') + (temSom(v) && v.aud ? ' audon' : '') + (snap && snap.uid === it.uid && snap.camada === camada ? ' snap-' + snap.lado : '') + (on ? ' on alcas' : '') + (meu ? ' arrastando' : '') + (mov && mov.uid === it.uid && mov.de === camada ? ' saindo' : '') + alvoSnap + cantoAceso}
                   style={{ left: (a / edDur) * 100 + '%', width: ((b - a) / edDur) * 100 + '%', ...(v.kind === 'up' && v.thumb ? { ['--th' as string]: 'url("' + v.thumb + '")' } : {}) }}
                   title={rot + ' · ' + fmtT(a) + ' → ' + fmtT(b) + (on ? ' · arraste para mover; puxe as alças para mudar começo e fim' : ' · arraste para mover; clique para ver as alças')}
                   onPointerDown={(e) => (e.button === 2 ? e.stopPropagation() : comecar(e, f, 'm', camada))}
@@ -998,6 +1165,41 @@ function FaixaInserts({ items, fontes, fps, ranges, edDur }: { items: ItemRoteir
                   {(['e', 'd'] as const).map((l) =>
                     v.tr?.[l] ? <i key={'fx' + l} className={'trfx ' + l} style={{ width: fracTransicao(b - a, v.tr[l]!) * 100 + '%' }} /> : null,
                   )}
+                  {/* cantos: o mouse em cima acende o canto (ou a junção com a mídia colada); clique abre as transições daquele lado */}
+                  {!arr &&
+                    (['e', 'd'] as const).map((lado) => {
+                      const t = lado === 'e' ? a : b
+                      const junta = lado === 'e' ? juntaE : juntaD
+                      const dica = junta ? 'Junção com a mídia ' + (lado === 'e' ? 'de antes' : 'de depois') + ': clique para escolher a transição entre as duas' : (lado === 'e' ? 'Começo da mídia' : 'Fim da mídia') + ': clique para escolher a transição de ' + (lado === 'e' ? 'entrada' : 'saída')
+                      return (
+                        <i
+                          key={'c' + lado}
+                          className={'ibcanto ' + lado + (junta ? ' junta' : '')}
+                          title={dica}
+                          onPointerEnter={() => setCanto({ camada, t, junta })}
+                          onPointerLeave={() => setCanto(null)}
+                          onPointerDown={(e) => {
+                            if (e.button !== 0) return
+                            e.stopPropagation()
+                          }}
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            setSel({ uid: it.uid!, camada })
+                            // na junção, a transição é uma só (entre as duas mídias): fica na entrada da que começa
+                            const par = junta ? outras.find((g) => Math.abs(lado === 'e' ? g.b - a : g.a - b) < JUNTA) : undefined
+                            if (!par) return abrirMenuTransicao(it.uid!, camada, lado, e.clientX, e.clientY)
+                            const [ua, ub] = lado === 'e' ? [(items[par.i] as Fala).uid!, it.uid!] : [it.uid!, (items[par.i] as Fala).uid!]
+                            const va = insDe(items.find((x) => x.uid === ua) as Fala, camada) as Insert | undefined
+                            const vb = insDe(items.find((x) => x.uid === ub) as Fala, camada) as Insert | undefined
+                            if (va?.tr?.d) {
+                              if (!vb?.tr?.e) definirTransicao(ub, 'e', va.tr.d, camada)
+                              definirTransicao(ua, 'd', null, camada)
+                            }
+                            abrirMenuTransicao(ub, camada, 'e', e.clientX, e.clientY, true)
+                          }}
+                        />
+                      )
+                    })}
                   {/* opções da mídia (enquadramento, remover, opacidade, transições) num botão só */}
                   <BotaoMais uid={it.uid!} camada={camada} className="ibmais" />
                   <BotaoAudio uid={it.uid!} camada={camada} v={v} className="ibaud" />

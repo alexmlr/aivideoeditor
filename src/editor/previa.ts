@@ -37,6 +37,8 @@ export class Previa {
   tocando = false
   /** Ouvindo um trecho do original até `end` (sem pular cortes). */
   private rowMode: { end: number } | null = null
+  /** Tocando só uma fala (versão cortada): pausa ao chegar neste tempo. */
+  private ate: number | null = null
   private raf = 0
   private iv = 0
   private retry = 0
@@ -314,6 +316,11 @@ export class Previa {
         const acabou = this.el.ended || T >= f.off + (f.dur || 0) - 0.05
         const dentro = !acabou && !!emRange(R, T)
         let alvo: number | null = null
+        if (this.ate != null && T >= this.ate - 0.05) {
+          this.ate = null
+          this.tocando = false
+          return
+        }
         if (!dentro) {
           const n = R.find((r) => r.s > T + 0.05)
           if (n) alvo = n.s
@@ -330,7 +337,10 @@ export class Previa {
     if (!this.paused) this.vigiaQuadros(this.el, t)
     else this.vq.delete(this.el)
     if (!this.paused) {
-      if (this.rowMode) {
+      if (this.ate != null && t >= this.ate) {
+        this.ate = null
+        this.pause()
+      } else if (this.rowMode) {
         if (t >= this.rowMode.end + 0.15) {
           this.el.pause()
           this.tocando = false
@@ -354,6 +364,7 @@ export class Previa {
   /** Tocar: se a agulha está fora dos trechos mantidos, vai para o próximo (ou volta ao começo, se está no fim). */
   tocar() {
     this.rowMode = null
+    this.ate = null
     if (this.ranges.length && !emRange(this.ranges, this.currentTime)) {
       const x = src2ed(this.ranges, this.edDur, this.currentTime)
       this.currentTime = x >= this.edDur - 0.05 ? this.ranges[0].s : ed2src(this.ranges, x)
@@ -369,6 +380,7 @@ export class Previa {
 
   doComeco() {
     this.rowMode = null
+    this.ate = null
     this.currentTime = this.ranges.length ? this.ranges[0].s : 0
     this.play()
   }
@@ -376,13 +388,21 @@ export class Previa {
   /** Toca a versão cortada a partir de t e segue tocando normalmente. */
   tocarDe(t: number) {
     this.rowMode = null
+    this.ate = null
     this.currentTime = Math.max(0, t)
     this.play()
+  }
+
+  /** Toca só a fala: a versão cortada de t até fim (os cortes dentro dela são pulados) e pausa. */
+  tocarAte(t: number, fim: number) {
+    this.tocarDe(t)
+    this.ate = fim
   }
 
   /** Ouve um trecho do original (fala cortada inteira), sem pular cortes. */
   ouvirTrecho(t: number, end: number) {
     this.rowMode = { end }
+    this.ate = null
     this.currentTime = Math.max(0, t - 0.1)
     this.play()
   }
@@ -390,6 +410,7 @@ export class Previa {
   /** Agulha arrastada ou teclado: vai para o tempo T sem mudar se está tocando. */
   irPara(t: number, pausar = false) {
     this.rowMode = null
+    this.ate = null
     if (pausar) this.pause()
     this.currentTime = t
   }

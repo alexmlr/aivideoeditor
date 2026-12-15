@@ -1,18 +1,22 @@
 // Etapa Validação (igual ao protótipo): o texto já cortado, sem edição, comparado com o roteiro planejado. O que
 // faltou gravar, o que ficou diferente e o que foi dito a mais aparecem no roteiro; o que já foi cortado some.
 // O cartão embaixo da prévia tem o estado da comparação (ou a caixa para colar o roteiro e "Comparar com a IA"),
-// o resumo e "Ir para os inserts".
+// o resumo e "Ir para Inserção de Mídias".
 import { useEffect, useRef, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { avaliarComparacao } from '../core/validacao'
 import { lerRoteiro } from '../lib/roteiro'
 import { useTrechos } from './agora'
+import { desligarGrade } from './BotaoGrade'
 import { CustoEstimado, useEhAdmin } from './CustoEstimado'
 import { comparacaoExemplo, decupar, montarPedido } from './decupagem'
 import { estimarDecupagem, somar } from './estimativaIA'
 import { previaAtual } from './previa'
 import { useEditor } from './store'
 import { TelaEdicao } from './TelaEdicao'
+
+/** Colar ou trocar o roteiro aqui: desligado (o roteiro entra no Upload). O código fica para voltar, se precisar. */
+const TROCAR_ROTEIRO_LIGADO = false
 
 export function Validacao() {
   const pronto = useEditor((s) => s.pronto)
@@ -22,6 +26,12 @@ export function Validacao() {
   const { items } = useTrechos()
   const nav = useNavigate()
   const [editando, setEditando] = useState(false)
+  // janela flutuante "Comparar com o roteiro"
+  const [janela, setJanela] = useState(false)
+  // como na Decupagem: a prévia abre sem a grade (o botão liga de novo, se quiser)
+  useEffect(() => {
+    if (pronto && cortesOk) desligarGrade()
+  }, [pronto, cortesOk])
   if (!pronto || !cortesOk) return <Navigate to="/editor" replace />
 
   const lista = avaliarComparacao(comparacao, items)
@@ -29,7 +39,7 @@ export function Validacao() {
   const res = lista.length - pend.length
   const n = (t: string) => pend.filter((x) => x.c.tipo === t).length
   const s = (k: number, um: string, varios: string) => (k > 1 ? varios : um)
-  const mostrarEditor = !comparacao || editando
+  const mostrarEditor = TROCAR_ROTEIRO_LIGADO && (!comparacao || editando)
 
   return (
     <TelaEdicao
@@ -42,18 +52,19 @@ export function Validacao() {
         <div className="card cutcard valcard">
           {mostrarEditor ? (
             <CaixaRoteiro temComparacao={!!comparacao} aoCancelar={() => setEditando(false)} aoComparar={() => setEditando(false)} />
-          ) : (
+          ) : TROCAR_ROTEIRO_LIGADO ? (
             <div className="valtop">
               <span className="ok">✓ Comparado com o roteiro</span> ·{' '}
               {pend.length ? pend.length + ' ' + s(pend.length, 'ponto', 'pontos') + ' para conferir' : 'nada pendente: o que ficou no vídeo bate com o roteiro'}
-              {res ? ' · ' + res + ' já ' + s(res, 'resolvido', 'resolvidos') + ' nos cortes' : ''}{' '}
+              {res ? ' · ' + res + ' já ' + s(res, 'resolvido', 'resolvidos') + ' na decupagem' : ''}{' '}
               <button type="button" className="lnk" onClick={() => setEditando(true)}>
                 Trocar roteiro
               </button>
             </div>
-          )}
+          ) : null}
+          {comparacao && (
           <div className="valsum">
-            <div className="lab">Validação com o roteiro</div>
+            <div className="lab">Comparação com o roteiro</div>
             {comparacao ? (
               <>
                 <div className="csg">
@@ -62,14 +73,17 @@ export function Validacao() {
                   <span><b>{n('a_mais')}</b>a mais</span>
                 </div>
                 <div className="vnote">
-                  {res ? res + ' ' + s(res, 'apontamento', 'apontamentos') + ' já ' + s(res, 'resolvido', 'resolvidos') + ' nos cortes · ' : ''}
+                  {res ? res + ' ' + s(res, 'apontamento', 'apontamentos') + ' já ' + s(res, 'resolvido', 'resolvidos') + ' na decupagem · ' : ''}
                   Volte aos Cortes para ajustar; a lista se atualiza sozinha.
                 </div>
               </>
-            ) : (
-              <div className="vnote">Sem roteiro comparado. Cole o roteiro ao lado para a IA comparar, ou siga para os inserts.</div>
-            )}
+            ) : null}
           </div>
+          )}
+          <button type="button" className="vcomp" onClick={() => setJanela(true)}>
+            {comparacao ? 'Comparar de novo com o roteiro' : 'Comparar com o roteiro'}
+          </button>
+          {janela && <JanelaRoteiro temComparacao={!!comparacao} aoFechar={() => setJanela(false)} />}
           <button
             type="button"
             className="export"
@@ -80,11 +94,46 @@ export function Validacao() {
               nav('/inserts')
             }}
           >
-            Ir para os inserts
+            Ir para Inserção de Mídias
           </button>
         </div>
       }
     />
+  )
+}
+
+/** Janela flutuante do Refinamento: colar ou enviar o roteiro e comparar com a gravação (com a prévia do custo). */
+function JanelaRoteiro({ temComparacao, aoFechar }: { temComparacao: boolean; aoFechar: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const d = ref.current
+    if (d && !d.open) d.showModal()
+  }, [])
+  const fechar = () => {
+    ref.current?.close()
+    aoFechar()
+  }
+  return (
+    <dialog
+      ref={ref}
+      className="dlg dlgrot"
+      aria-label="Comparar com o roteiro"
+      onCancel={(e) => {
+        e.preventDefault()
+        fechar()
+      }}
+      onClick={(e) => {
+        if (e.target === ref.current) fechar()
+      }}
+    >
+      <div className="dlghead">
+        <b>Comparar com o roteiro</b>
+        <button type="button" className="dlgx" aria-label="Fechar" onClick={fechar}>
+          ✕
+        </button>
+      </div>
+      <CaixaRoteiro temComparacao={temComparacao} naJanela aoCancelar={fechar} aoComparar={fechar} />
+    </dialog>
   )
 }
 
@@ -93,7 +142,17 @@ export function Validacao() {
  * trechos guardados e só aproveita a "comparacao", sem mexer nos cortes. Com a decupagem de exemplo, a comparação
  * também é a de exemplo (não gasta créditos).
  */
-function CaixaRoteiro({ temComparacao, aoCancelar, aoComparar }: { temComparacao: boolean; aoCancelar: () => void; aoComparar: () => void }) {
+function CaixaRoteiro({
+  temComparacao,
+  naJanela = false,
+  aoCancelar,
+  aoComparar,
+}: {
+  temComparacao: boolean
+  naJanela?: boolean
+  aoCancelar: () => void
+  aoComparar: () => void
+}) {
   const roteiro = useEditor((s) => s.roteiro)
   const set = useEditor((s) => s.set)
   const [msg, setMsg] = useState('')
@@ -196,8 +255,11 @@ function CaixaRoteiro({ temComparacao, aoCancelar, aoComparar }: { temComparacao
           </div>
         </div>
       )}
-      <b>{temComparacao ? 'Trocar o roteiro' : 'Sem roteiro para comparar'}</b>
-      <div className="vtst">Cole o roteiro e a IA compara com a gravação: falas puladas, trechos diferentes e o que foi dito a mais.</div>
+      {!naJanela && <b>{temComparacao ? 'Trocar o roteiro' : 'Sem roteiro para comparar'}</b>}
+      <div className="vtst">
+        {naJanela && temComparacao ? 'Já existe uma comparação: comparar de novo troca o resultado. ' : ''}
+        Cole o roteiro e a IA compara com a gravação: falas puladas, trechos diferentes e o que foi dito a mais.
+      </div>
       <textarea
         spellCheck={false}
         placeholder="Cole aqui o texto do roteiro"
@@ -210,12 +272,12 @@ function CaixaRoteiro({ temComparacao, aoCancelar, aoComparar }: { temComparacao
       />
       <div className="vtact">
         <button type="button" className="btnp" disabled={ocupado} onClick={comparar}>
-          Comparar com a IA
+          {naJanela ? 'Iniciar comparação com roteiro' : 'Comparar com a IA'}
         </button>
         <button type="button" disabled={ocupado} onClick={() => arqRef.current?.click()}>
           Enviar arquivo
         </button>
-        {temComparacao && (
+        {temComparacao && !naJanela && (
           <button type="button" disabled={ocupado} onClick={aoCancelar}>
             Cancelar
           </button>

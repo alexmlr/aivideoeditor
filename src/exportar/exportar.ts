@@ -271,7 +271,8 @@ export async function exportarProjeto(o: OpcoesExportacao): Promise<ResultadoExp
     const inserts = await Promise.all(
       comCamada.map(async ({ b, camada }) => ({
         inicio: b.inicio,
-        fim: b.fim,
+        // colada na seguinte com transição: continua por baixo dela
+        fim: b.fim + (b.alem || 0),
         imagem: ehImagem(b.nome),
         enq: b.enq,
         op: b.op,
