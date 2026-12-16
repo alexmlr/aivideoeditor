@@ -92,6 +92,7 @@ export function MenuUsuario({ tam = 36 }: { tam?: number }) {
           <Link to="/" role="menuitem" onClick={fechar}><Icone n="inicio" />Início</Link>
           <Link to="/conta" role="menuitem" onClick={fechar}><Icone n="perfil" />Meu perfil</Link>
           {admin && <Link to="/admin/usuarios" role="menuitem" onClick={fechar}><Icone n="equipe" />Usuários</Link>}
+          {admin && <Link to="/admin/organizacoes" role="menuitem" onClick={fechar}><Icone n="empresa" />Organizações</Link>}
           {admin && <Link to="/admin/chaves" role="menuitem" onClick={fechar}><Icone n="chave" />Chaves das APIs</Link>}
           <button role="menuitemcheckbox" aria-checked={escuro} className="mu-tema" onClick={() => setTema(escuro ? 'light' : 'dark')}>
             <Icone n="lua" />

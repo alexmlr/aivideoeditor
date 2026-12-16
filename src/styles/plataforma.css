@@ -144,3 +144,31 @@ input,select{border-radius:12px}
 /* Login e telas de etapa da conta */
 .center .card.login{background:var(--glass);-webkit-backdrop-filter:blur(24px) saturate(1.4);backdrop-filter:blur(24px) saturate(1.4);box-shadow:var(--sombra-g);border-radius:28px;padding:32px}
 .center .card.login button.primary{min-height:44px;border-radius:99px}
+
+/* Modal */
+.modal{width:min(440px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;margin:auto;padding:24px;border:1px solid var(--glass-linha);border-radius:24px;background:var(--panel);color:var(--ink);box-shadow:var(--sombra-g)}
+.modal::backdrop{background:rgba(20,14,40,.45);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.modal-topo{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.modal-topo h2{margin:0;font-size:20px;font-weight:700}
+.modal-x{width:36px;height:36px;padding:0;border:0;border-radius:50%;background:none;color:var(--muted);display:flex;align-items:center;justify-content:center}
+.modal-x:hover{background:var(--hover);color:var(--ink)}
+.modal-form{display:flex;flex-direction:column;gap:14px}
+.modal-form .field>span{font-size:12px;color:var(--muted)}
+.modal-form .field input,.modal-form .field select{width:100%}
+.modal-form .field.org-num input{width:150px}
+.modal-acoes{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
+.modal-acoes button{min-height:40px}
+
+/* Organizações (admin) */
+.org-form{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.org-form .field{flex:1 1 200px;min-width:0}
+.org-form .field>span{font-size:12px;color:var(--muted)}
+.org-form .field.org-num{flex:0 1 150px}
+.org-form .field input,.org-form .field select{width:100%}
+.org-barra{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:14px 0 8px}
+.org-criar{display:inline-flex;align-items:center;gap:8px;min-height:38px}
+.org-rolagem{overflow-x:auto}
+.org-detalhe{padding:14px;border-radius:16px;background:var(--grad-suave)}
+.org-detalhe .nota{margin:0 0 12px}
+.org-detalhe .pessoas{margin-bottom:14px}
+.org-confirma{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px}
