@@ -21,6 +21,7 @@ import './editor/editor.css'
 import { Conta } from './pages/Conta'
 import { Usuarios } from './pages/admin/Usuarios'
 import { Chaves } from './pages/admin/Chaves'
+import { Organizacoes } from './pages/admin/Organizacoes'
 
 function Etapa({ titulo, sub, children }: { titulo: string; sub?: string; children: ReactNode }) {
   const { sair } = useAuth()
@@ -93,6 +94,7 @@ export function App() {
             <Route path="/" element={<Inicio />} />
             <Route path="/conta" element={<Conta />} />
             <Route path="/admin/usuarios" element={<Protegido soAdmin><Usuarios /></Protegido>} />
+            <Route path="/admin/organizacoes" element={<Protegido soAdmin><Organizacoes /></Protegido>} />
             <Route path="/admin/chaves" element={<Protegido soAdmin><Chaves /></Protegido>} />
           </Route>
           <Route path="/admin" element={<Navigate to="/admin/usuarios" replace />} />

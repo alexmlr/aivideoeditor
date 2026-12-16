@@ -7,6 +7,7 @@ import { MenuUsuario } from './MenuUsuario'
 
 const TITULOS: [string, string][] = [
   ['/admin/usuarios', 'Usuários'],
+  ['/admin/organizacoes', 'Organizações'],
   ['/admin/chaves', 'Chaves das APIs'],
   ['/conta', 'Meu perfil'],
   ['/', 'Início'],
@@ -31,6 +32,7 @@ export function PlataformaLayout() {
             <>
               <span className="plat-grupo">Administração</span>
               <NavLink to="/admin/usuarios"><Icone n="equipe" />Usuários</NavLink>
+              <NavLink to="/admin/organizacoes"><Icone n="empresa" />Organizações</NavLink>
               <NavLink to="/admin/chaves"><Icone n="chave" />Chaves das APIs</NavLink>
             </>
           )}

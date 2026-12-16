@@ -28,3 +28,14 @@ export interface Perfil {
   avatar?: string | null
   created_at: string
 }
+
+export interface Organizacao {
+  id: string
+  /** Vazio na organização individual: mostra o nome da pessoa. */
+  nome: string | null
+  tipo: 'individual' | 'corporativo'
+  /** Total de usuários que a organização pode ter, contando o gestor. */
+  vagas: number
+  created_at: string
+  membros: { usuario_id: string; papel: 'gestor' | 'editor' }[]
+}
