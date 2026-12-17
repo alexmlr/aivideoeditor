@@ -10,6 +10,7 @@ const TITULOS: [string, string][] = [
   ['/admin/analytics', 'Analytics'],
   ['/admin/usuarios', 'Usuários'],
   ['/admin/organizacoes', 'Organizações'],
+  ['/admin/planos', 'Planos'],
   ['/admin/chaves', 'Chaves das APIs'],
   ['/equipe', 'Equipe'],
   ['/conta', 'Meu perfil'],
@@ -38,6 +39,7 @@ export function PlataformaLayout() {
               <NavLink to="/admin/analytics"><Icone n="grafico" />Analytics</NavLink>
               <NavLink to="/admin/usuarios"><Icone n="equipe" />Usuários</NavLink>
               <NavLink to="/admin/organizacoes"><Icone n="empresa" />Organizações</NavLink>
+              <NavLink to="/admin/planos"><Icone n="plano" />Planos</NavLink>
               <NavLink to="/admin/chaves"><Icone n="chave" />Chaves das APIs</NavLink>
             </>
           )}
