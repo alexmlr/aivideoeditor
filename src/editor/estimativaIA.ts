@@ -19,7 +19,9 @@ const CPT = 3.5
 /** Tokens que a API acrescenta com o formato JSON (structured outputs). */
 const EXTRA_FORMATO = 300
 /** Instruções fixas de cada função (caracteres, medidos em supabase/functions). */
-const FIXO = { decupar: 5950, inserts: 1300, motionPedidos: 2700, motionAuto: 3300 }
+const FIXO = { decupar: 5950, inserts: 1300, motionPedidos: 2700, motionAuto: 3300, inserirIA: 1900 }
+/** Tokens de uma imagem enviada à IA (lado maior de 768 px: no máximo ~790). */
+const TOK_IMAGEM = 800
 /** Texto do pedido da decupagem por minuto de fala (~150 palavras + tempo e falante de cada trecho). */
 const CHARS_POR_MINUTO = 1050
 
@@ -63,6 +65,17 @@ export function estimarMotion(charsTexto: number, acao: 'pedidos' | 'auto', nPed
   const fixo = acao === 'pedidos' ? FIXO.motionPedidos : FIXO.motionAuto
   const ent = tok(fixo + charsTexto) + EXTRA_FORMATO
   const sai = acao === 'pedidos' ? Math.min(6000, 600 + 250 * nPedidos) : Math.min(8000, 1200 + 0.4 * tok(charsTexto))
+  return claude(ent, sai)
+}
+
+/**
+ * "Inserir mídias com IA": o roteiro cortado (caracteres) e as imagens escolhidas. Esforço médio; a saída cresce com
+ * o número de mídias (o raciocínio e um momento + motivo por mídia).
+ */
+export function estimarInserirIA(charsRoteiro: number, nMidias: number): number {
+  if (nMidias <= 0 || charsRoteiro <= 0) return 0
+  const ent = tok(FIXO.inserirIA + charsRoteiro + 120 * nMidias) + TOK_IMAGEM * nMidias + EXTRA_FORMATO
+  const sai = Math.min(16000, 1500 + 350 * nMidias)
   return claude(ent, sai)
 }
 

@@ -88,6 +88,19 @@ export function juntarComAcima(items: ItemRoteiro[], i: number): { items: ItemRo
   return { items: juntarFalas(items, j, i), i: j }
 }
 
+/**
+ * "Juntar com a fala de baixo": a fala logo abaixo (sem nada entre as duas) entra no fim desta. Só entre falas não
+ * cortadas, com palavras e da mesma parte do vídeo; um trecho cortado no meio (uma pausa) voltaria ao juntar. Sem como: null.
+ */
+export function juntarComAbaixo(items: ItemRoteiro[], i: number): ItemRoteiro[] | null {
+  const a = items[i]
+  const b = items[i + 1]
+  if (!a || !b || a.type !== 'row' || b.type !== 'row') return null
+  if (a.cut || b.cut || a.start == null || b.start == null || !a.words?.length || !b.words?.length) return null
+  if ((a.parte ?? null) !== (b.parte ?? null)) return null
+  return juntarFalas(items, i, i + 1)
+}
+
 export function novoBloco(items: ItemRoteiro[], i: number): ItemRoteiro[] {
   const out = items.slice()
   out.splice(i, 0, { type: 'band', name: 'Novo bloco', alvo: null })

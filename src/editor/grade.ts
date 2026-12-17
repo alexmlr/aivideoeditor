@@ -35,6 +35,7 @@ export const IMA_GRADE = 6
 /**
  * Ímã leve da grade ao mover uma mídia: as bordas e o centro da parte que aparece (l, t, r, b em px na caixa W×H)
  * grudam na linha mais perto (ou na borda do quadro), se estiver a até `tol` px. Devolve quanto andar em x e em y.
+ * Com d = 1 (grade desligada) só as bordas da mídia grudam, e só nas bordas do quadro.
  */
 export function imaGrade(
   vis: { l: number; t: number; r: number; b: number },
@@ -59,8 +60,9 @@ export function imaGrade(
     }
     return melhor
   }
+  const meio = d > 1
   return {
-    dx: eixo([vis.l, (vis.l + vis.r) / 2, vis.r], W),
-    dy: eixo([vis.t, (vis.t + vis.b) / 2, vis.b], H),
+    dx: eixo(meio ? [vis.l, (vis.l + vis.r) / 2, vis.r] : [vis.l, vis.r], W),
+    dy: eixo(meio ? [vis.t, (vis.t + vis.b) / 2, vis.b] : [vis.t, vis.b], H),
   }
 }

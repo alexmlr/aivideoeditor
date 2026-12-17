@@ -12,14 +12,15 @@ import { trechosAgora, useTrechos } from './agora'
 import { definirTrecho, hitAtual, verInsert, type Insert } from './buscaInserts'
 import { falasMantidas } from './cobertura'
 import {
-  adicionarCamada, camadaLivre, camadaMaisAlta, CAMADAS_VISIVEIS, marcarMovCamada, moverParaCamada, rolarCamadas, soltarNoTempo, useCamadas, useIniCamadas,
-  useMovCamada, useNumCamadas, type MovCamada,
+  adicionarCamada, camadaLivre, camadaMaisAlta, CAMADAS_VISIVEIS, fantVista, limparPool, marcarMovCamada, moverParaCamada, passarPool, rolarCamadas, soltarDoPool,
+  useCamadas, useFantPool, useIniCamadas, useMovCamada, useNumCamadas, type MovCamada,
 } from './insercaoPool'
-import { ARRASTE_POOL, usePool } from './pool'
+import { ARRASTE_POOL, idsArrastados, usePool, useSelPool } from './pool'
 import { abrirMenuMidia, BotaoAudio, BotaoMais, temSom } from './MenuMidia'
 import { comSnap, marcarSnap, pontosSnap, useSnap } from './snap'
 import { previaAtual } from './previa'
-import { fracTransicao } from './Transicoes'
+import { JUNTA } from './juntas'
+import { bordasTransicao, fracTransicao, hovMidia, Losango } from './Transicoes'
 
 /** Uma fala mantida: [a, b] em tempo editado e a faixa vertical [top, bot] da linha dela (px no conteúdo do roteiro). */
 type Linha = { i: number; uid: number; a: number; b: number; top: number; bot: number }
@@ -58,6 +59,10 @@ export function ColunaPool() {
   // mídia arrastada para outra camada: o fantasma dela na coluna de destino
   const mov = useMovCamada((s) => s.alvo)
   const snap = useSnap()
+  // mídia de Minhas mídias passando por cima (daqui ou da linha do tempo): o fantasma dela onde vai entrar
+  const fantP = useFantPool((s) => s.f)
+  const fant = fantP ? { ...fantP, ...fantVista(fantP) } : null
+  const nLev = useSelPool((s) => s.levando.length)
 
   // mede onde fica cada fala na lista (de novo quando o roteiro muda ou a lista muda de tamanho)
   useLayoutEffect(() => {
@@ -135,7 +140,7 @@ export function ColunaPool() {
       {colunas.map((col, c) => (
         <div key={c} className="colcam" data-camada={c} style={{ left: xCol(c), width: colW }}>
           {col.mais.map((m) => (
-            <Mais key={'m' + m.uid} top={m.top} h={m.h} t={m.t} camada={c} />
+            <Mais key={'m' + m.uid} top={m.top} h={m.h} t={m.t} camada={c} g={g} />
           ))}
           {col.caixas.map((cx) => {
             const it = items[cx.i] as Fala
@@ -143,6 +148,23 @@ export function ColunaPool() {
             const alvo = outra ? (Math.abs(cx.a - snap!.t) < 0.02 ? 's' : Math.abs(cx.b - snap!.t) < 0.02 ? 'e' : null) : null
             return <CaixaInsert key={it.uid} it={it} camada={c} top={cx.top} h={cx.bot - cx.top} dur={cx.b - cx.a} g={g} saindo={!!mov && mov.uid === it.uid && mov.de === c} alvoSnap={alvo} />
           })}
+          {/* losangos de transição no canto das caixas (o da junção de duas mídias coladas fica no meio do vão) */}
+          {c < n &&
+            bordasTransicao(col.caixas, items, c).map((bd) => {
+              const cx = col.caixas.find((k) => k.i === bd.i)
+              if (!cx) return null
+              const dep = bd.junta ? col.caixas.find((k) => k !== cx && Math.abs(k.a - bd.t) < 0.02) : null
+              const y = bd.lado === 'e' ? cx.top : dep ? (cx.bot + dep.top) / 2 : cx.bot
+              return <Losango key={bd.uid + bd.lado} b={bd} camada={c} style={{ top: y, left: Math.min(16, colW / 2) }} />
+            })}
+          {fant && fant.camada === c && (() => {
+            const top = yDoTempo(g, fant.a) + PAD
+            return (
+              <div className="cxfant pool" style={{ top, height: Math.max(MIN_H, yDoTempo(g, fant.b) - PAD - top) }}>
+                <span>{(fant.rot || 'solte aqui') + (nLev > 1 ? ' (' + nLev + ' mídias)' : '')}</span>
+              </div>
+            )
+          })()}
           {mov && mov.camada === c && (() => {
             const top = yDoTempo(g, mov.a) + PAD
             return (
@@ -162,7 +184,10 @@ export function ColunaPool() {
   const caixas: (ReturnType<typeof insFaixas>[number] & { top: number; bot: number })[] = []
   for (const f of insFaixas(items, fontes, ranges, edDur, fps, camada).sort((p, q) => p.a - q.a)) {
     const ant = caixas[caixas.length - 1]
-    const top = Math.max(yDoTempo(g, f.a) + PAD, ant ? ant.bot + 4 : -Infinity)
+    // colada na de antes (o fim dela é o começo desta): as caixas encostam, como na linha do tempo
+    const colada = !!ant && Math.abs(ant.b - f.a) < JUNTA
+    if (colada) ant.bot = Math.max(ant.top + MIN_H, yDoTempo(g, f.a))
+    const top = colada ? ant.bot : Math.max(yDoTempo(g, f.a) + PAD, ant ? ant.bot + 4 : -Infinity)
     caixas.push({ ...f, top, bot: Math.max(top + MIN_H, yDoTempo(g, f.b) - PAD) })
   }
 
@@ -236,7 +261,14 @@ export function BarraCamadas({ lugar }: { lugar: 'cima' | 'baixo' }) {
 }
 
 /** Caixinha vazia: só recebe uma mídia arrastada de Minhas mídias, a partir do instante t. */
-function Mais({ top, h, t, camada }: { top: number; h: number; t: number; camada: number }) {
+/** Ímã do arraste vindo do pool no roteiro: a uns 12 px na altura y. */
+const tolY = (g: Linha[], y: number) => Math.abs(tempoDoY(g, y + 12) - tempoDoY(g, y))
+/** Saiu de uma caixa para fora da coluna: o fantasma do pool some. */
+const saiuDaColuna = (e: React.DragEvent) => {
+  if (!(e.relatedTarget as Element | null)?.closest?.('.colpool')) limparPool()
+}
+
+function Mais({ top, h, t, camada, g }: { top: number; h: number; t: number; camada: number; g: Linha[] }) {
   const [quente, setQuente] = useState(false)
   return (
     <div
@@ -248,15 +280,23 @@ function Mais({ top, h, t, camada }: { top: number; h: number; t: number; camada
         e.preventDefault()
         e.dataTransfer.dropEffect = 'copy'
         setQuente(true)
+        const m = usePool.getState().arrastando
+        if (m) passarPool(t, m, camada, tolY(g, top))
       }}
-      onDragLeave={() => setQuente(false)}
-      onDrop={(e) => {
-        const id = e.dataTransfer.getData(ARRASTE_POOL)
+      onDragLeave={(e) => {
         setQuente(false)
+        saiuDaColuna(e)
+      }}
+      onDrop={(e) => {
+        const ids = idsArrastados(e.dataTransfer)
+        const m = usePool.getState().arrastando
+        const x = m ? (passarPool(t, m, camada, tolY(g, top)) ?? t) : t
+        setQuente(false)
+        limparPool()
         usePool.setState({ arrastando: null })
-        if (!id) return
+        if (!ids.length) return
         e.preventDefault()
-        soltarNoTempo(t, id, camada)
+        soltarDoPool(x, ids, camada)
       }}
     >
       <span className="mais" aria-hidden="true">
@@ -267,6 +307,12 @@ function Mais({ top, h, t, camada }: { top: number; h: number; t: number; camada
 }
 
 /** A mídia de um insert: arrastar move, as alças mudam o começo e o fim; outra mídia do pool solta em cima vai para a camada de cima. */
+/** A altura do ponteiro na lista do roteiro (com a rolagem). */
+function yNaLista(e: React.DragEvent) {
+  const rot = (e.currentTarget as HTMLElement).closest<HTMLElement>('.rot')
+  return rot ? e.clientY - rot.getBoundingClientRect().top + rot.scrollTop : 0
+}
+
 function CaixaInsert({ it, camada, top, h, dur, g, saindo, alvoSnap }: { it: Fala; camada: number; top: number; h: number; dur: number; g: Linha[]; saindo: boolean; alvoSnap: 's' | 'e' | null }) {
   const uid = it.uid!
   const v = insDe(it, camada) as Insert
@@ -291,23 +337,33 @@ function CaixaInsert({ it, camada, top, h, dur, g, saindo, alvoSnap }: { it: Fal
       title={rot + ' · arraste para mover, ou pelas alças para mudar o começo e o fim · botão direito: mais opções'}
       onPointerDown={(e) => (e.button === 2 ? e.stopPropagation() : arrastar(e, uid, 'm', g, camada))}
       onContextMenu={(e) => abrirMenuMidia(e, uid, camada)}
+      onPointerEnter={() => hovMidia(camada, uid)}
+      onPointerLeave={() => hovMidia(camada, null)}
       onDragOver={(e) => {
         if (![...e.dataTransfer.types].includes(ARRASTE_POOL)) return
         e.preventDefault()
         e.dataTransfer.dropEffect = 'copy'
         setQuente(true)
+        const m = usePool.getState().arrastando
+        const y = yNaLista(e)
+        if (m) passarPool(tempoDoY(g, y), m, camada, tolY(g, y))
       }}
-      onDragLeave={() => setQuente(false)}
-      onDrop={(e) => {
-        const id = e.dataTransfer.getData(ARRASTE_POOL)
+      onDragLeave={(e) => {
         setQuente(false)
+        saiuDaColuna(e)
+      }}
+      onDrop={(e) => {
+        const ids = idsArrastados(e.dataTransfer)
+        const m = usePool.getState().arrastando
+        // o instante sob o ponteiro, com o ímã (a mídia nova não troca esta: vai para a camada de cima)
+        const y = yNaLista(e)
+        const x = m ? (passarPool(tempoDoY(g, y), m, camada, tolY(g, y)) ?? tempoDoY(g, y)) : tempoDoY(g, y)
+        setQuente(false)
+        limparPool()
         usePool.setState({ arrastando: null })
-        if (!id) return
+        if (!ids.length) return
         e.preventDefault()
-        // o instante sob o ponteiro (a mídia nova não troca esta: vai para a camada de cima)
-        const rot = e.currentTarget.closest<HTMLElement>('.rot')
-        const y = rot ? e.clientY - rot.getBoundingClientRect().top + rot.scrollTop : top
-        soltarNoTempo(tempoDoY(g, y), id, camada)
+        soltarDoPool(x, ids, camada)
       }}
     >
       {th ? (

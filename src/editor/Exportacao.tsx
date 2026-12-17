@@ -6,6 +6,7 @@ import { rowKeepDur } from '../core/trechos'
 import { exportarProjeto, type Progresso, type ResultadoExportacao } from '../exportar/exportar'
 import { caminhoSalvo, conferirCaminho, escolherPasta, limparCaminho, pastaSalva, permitir, salvarCaminho, temPastas } from '../exportar/pasta'
 import { useTrechos } from './agora'
+import { BotoesHistorico } from './BotoesHistorico'
 import { EditorShell } from './EditorShell'
 import { fmtDur } from './formato'
 import { useMotion } from './motionEstado'
@@ -112,6 +113,7 @@ export function Exportacao() {
         <div className="mhead">
           <h1>Exporte o vídeo</h1>
           <p>Tudo é gerado no seu computador e gravado na pasta do projeto. O vídeo bruto não é enviado para nenhum servidor.</p>
+          <BotoesHistorico />
         </div>
         {!suporta && (
           <div className="expaviso" role="alert">

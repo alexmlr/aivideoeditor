@@ -8,6 +8,7 @@ import {
   buscarSelecao, buscarYoutubeSelecao, carregarPixabay, carregarYoutube, definirYtInicio, enviarArquivo, escolherBanco,
   hitAtual, limparSelecao, proximoVideo, removerInsert, termoEmCache, trocarTermo, verInsert, ytInicio, type Insert,
 } from './buscaInserts'
+import { ACCEPT_MIDIAS, converterMidia } from '../media/converter'
 import { trechosAgora } from './agora'
 import { CustoEstimado, useEhAdmin } from './CustoEstimado'
 import { estimarTermoInsert, somar } from './estimativaIA'
@@ -162,12 +163,15 @@ export function CelulaInsert({ it }: { it: Fala }) {
       <input
         ref={arqRef}
         type="file"
-        accept="image/*,video/*"
+        accept={ACCEPT_MIDIAS}
         hidden
         onChange={(e) => {
           const f = e.target.files?.[0]
           e.target.value = ''
-          if (f) enviarArquivo(uid, f)
+          if (f)
+            converterMidia(f)
+              .then((c) => enviarArquivo(uid, c.arquivo))
+              .catch((er) => alert('Não deu para usar "' + f.name + '": ' + (er as Error).message))
         }}
       />
     </>

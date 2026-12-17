@@ -39,3 +39,14 @@ describe('grade da prévia', () => {
     expect(r).toEqual({ dx: 0, dy: 0 })
   })
 })
+
+describe('imaGrade sem grade (só as bordas do quadro)', () => {
+  it('a borda da mídia gruda na borda do quadro', () => {
+    expect(imaGrade({ l: 4, t: 50, r: 204, b: 150 }, 400, 300, 1)).toEqual({ dx: -4, dy: 0 })
+    expect(imaGrade({ l: 100, t: 50, r: 397, b: 296 }, 400, 300, 1)).toEqual({ dx: 3, dy: 4 })
+  })
+  it('longe da borda, ou o centro da mídia: não gruda', () => {
+    expect(imaGrade({ l: 20, t: 20, r: 100, b: 100 }, 400, 300, 1)).toEqual({ dx: 0, dy: 0 })
+    expect(imaGrade({ l: -100, t: 50, r: 102, b: 150 }, 400, 300, 1)).toEqual({ dx: 0, dy: 0 })
+  })
+})

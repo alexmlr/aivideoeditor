@@ -3,6 +3,7 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { rowKeepDur } from '../core/trechos'
 import { useTrechos } from './agora'
+import { BotoesHistorico } from './BotoesHistorico'
 import { EditorShell, type Etapa } from './EditorShell'
 import { JanelaEnquadramento } from './JanelaEnquadramento'
 import { PainelPrevia } from './PainelPrevia'
@@ -79,6 +80,7 @@ export function TelaEdicao({ etapa, modo, titulo, texto, resumo, cartao, ajuste,
             {resumo}
           </div>
           <p>{texto}</p>
+          <BotoesHistorico />
         </div>
         <main className="main">
           <section className="left" aria-label="Prévia e resumo" ref={leftRef}>
@@ -100,14 +102,15 @@ export function TelaEdicao({ etapa, modo, titulo, texto, resumo, cartao, ajuste,
                 <div>
                   <span className="rtit">
                     <b>Edição por texto da transcrição</b>
-                    <small>Clique numa palavra para cortar só ela (ou arraste sobre várias). Para cortar a fala inteira, use a tesoura.</small>
+                    <small>Clique numa palavra para cortar só ela (ou arraste sobre várias). Para cortar a fala inteira, use a tesoura. O lápis abre os cortes finos.</small>
                   </span>
+                  <BotaoEditarTodas />
                 </div>
               ) : modo === 'val' ? (
                 <div>
                   <span className="rtit">
                     <b>Refinamento das falas</b>
-                    <small>Use o lápis de uma fala para cortar frames antes ou depois dela.</small>
+                    <small>Use o lápis de uma fala para os cortes finos: cortar frames antes ou depois dela.</small>
                   </span>
                   <BotaoEditarTodas />
                 </div>
@@ -130,12 +133,12 @@ export function TelaEdicao({ etapa, modo, titulo, texto, resumo, cartao, ajuste,
   )
 }
 
-/** Cabeçalho do Refinamento: abre (ou fecha) o ajuste de frames em todas as falas. */
+/** Cabeçalho da Decupagem e do Refinamento: abre (ou fecha) os cortes finos (frames antes e depois) em todas as falas. */
 function BotaoEditarTodas() {
   const on = useRespiroEd((s) => s.todos || s.abertos.size > 0)
   return (
     <button type="button" className={'edtodas' + (on ? ' on' : '')} aria-pressed={on} onClick={alternarRespiroTodos}>
-      {on ? 'Fechar edição' : 'Editar todas'}
+      {on ? 'Fechar cortes finos' : 'Editar cortes finos'}
     </button>
   )
 }

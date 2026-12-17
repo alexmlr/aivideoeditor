@@ -8,7 +8,7 @@
 // marca a fala inteira; soltar um template numa fala fixa o template dela. A etiqueta ✦ abre o editor do motion.
 import { Fragment, memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
-  ajustarRespiro, alternarCorte, fimFala, inicioFala, juntarComAcima, novoBloco, quebrarFala, removerBloco, renomearBloco, setWord,
+  ajustarRespiro, alternarCorte, fimFala, inicioFala, juntarComAbaixo, juntarComAcima, novoBloco, quebrarFala, removerBloco, renomearBloco, setWord,
 } from '../core/cortes'
 import { rowKeepDur } from '../core/trechos'
 import { avaliarComparacao, type PontoComparacao } from '../core/validacao'
@@ -393,7 +393,8 @@ const Linha = memo(function Linha({ it, i, modo, parte, nomeParte, quebrando, se
     irParaFala(i)
   }
   // Refinamento: o ajuste de frames da fala aparece só com a edição aberta (nela ou em todas, pelo cabeçalho)
-  const refina = modo === 'val' && it.start != null && !it.cut
+  // cortes finos (frames antes e depois): pelo lápis da fala, na Decupagem e no Refinamento
+  const refina = (modo === 'val' || corta) && it.start != null && !it.cut
   const respAberto = useRespiroEd((s) => refina && (s.todos || (it.uid != null && s.abertos.has(it.uid))))
   const respiro = (e: React.MouseEvent, k: 'padIniF' | 'padFimF', d: number) => {
     e.stopPropagation()
@@ -407,6 +408,10 @@ const Linha = memo(function Linha({ it, i, modo, parte, nomeParte, quebrando, se
   const wmo = modo === 'mo' && ped ? new Set(ped.sel) : null
   const aberto = modo === 'mo' && motions ? motions.find((m) => m.id === moSel) : undefined
   const temLapis = !!ws && (ws.length > 1 || !!it.quebra) && !it.cut
+  // a fala logo abaixo pode entrar nesta ("Juntar com a fala de baixo", nos cortes finos)
+  const podeJuntar = useEditor((s) => corta && s.items[i] === it && juntarComAbaixo(s.items, i) != null)
+  // ...e esta pode entrar na de cima ("Juntar com a fala de cima")
+  const podeJuntarCima = useEditor((s) => corta && i > 0 && s.items[i] === it && juntarComAbaixo(s.items, i - 1) != null)
   const rv = (k: 'padIniF' | 'padFimF') => {
     const n = it[k] || 0
     return (
@@ -506,7 +511,10 @@ const Linha = memo(function Linha({ it, i, modo, parte, nomeParte, quebrando, se
                 else previaAtual.p?.ouvirTrecho(it.start!, it.end)
               }}
             >
-              ▶ {it.start > 0 ? fmtDur(it.start) : '0:00'}
+              <span className="tri" aria-hidden="true">
+                ▶
+              </span>
+              {it.start > 0 ? fmtDur(it.start) : '0:00'}
             </button>
             <button
               type="button"
@@ -554,8 +562,8 @@ const Linha = memo(function Linha({ it, i, modo, parte, nomeParte, quebrando, se
             // modo de quebra: a palavra clicada começa a fala nova (não corta a palavra)
             if (quebrando) {
               setQuebra(null)
+              // (sem tocar: a quebra não muda o que se ouve)
               editar((items) => quebrarFala(items, i, wi))
-              tocarFala(i + 1)
               return
             }
             arraste.cortar = !ws![wi].cut
@@ -596,16 +604,6 @@ const Linha = memo(function Linha({ it, i, modo, parte, nomeParte, quebrando, se
         {it.tag && <span className={'tag ' + it.tag[1]}>{it.tag[0]}</span>}
         {temLapis && (
           <>
-            <button
-              type="button"
-              className="lapis"
-              title="Quebrar esta fala em um novo bloco"
-              aria-label="Quebrar esta fala em um novo bloco"
-              aria-pressed={quebrando}
-              onClick={(e) => (e.stopPropagation(), setQuebra(quebrando ? null : i))}
-            >
-              {LAPIS}
-            </button>
             <div className="qhint" onClick={(e) => e.stopPropagation()}>
               Clique na palavra que vai começar a nova fala{' '}
               <button type="button" className="qcancel" onClick={() => setQuebra(null)}>
@@ -639,8 +637,8 @@ const Linha = memo(function Linha({ it, i, modo, parte, nomeParte, quebrando, se
           <button
             type="button"
             className="edresp"
-            title={respAberto ? 'Fechar o ajuste de frames desta fala' : 'Cortar frames antes ou depois desta fala'}
-            aria-label={respAberto ? 'Fechar o ajuste de frames desta fala' : 'Cortar frames antes ou depois desta fala'}
+            title={respAberto ? 'Fechar os cortes finos desta fala' : corta ? 'Cortes finos: cortar frames antes ou depois desta fala, ou quebrar a fala' : 'Cortes finos: cortar frames antes ou depois desta fala'}
+            aria-label={respAberto ? 'Fechar os cortes finos desta fala' : 'Cortes finos desta fala'}
             aria-pressed={respAberto}
             onClick={(e) => {
               e.stopPropagation()
@@ -657,7 +655,9 @@ const Linha = memo(function Linha({ it, i, modo, parte, nomeParte, quebrando, se
         {((RESPIRO_LIGADO && corta) || respAberto) && it.start != null && (
           <div className="resp" onMouseDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
             <span className="rg" title="Frames no início da fala: − corta frames (começa mais tarde), + devolve frames (começa mais cedo)">
-              <em>Cortar frames antes</em>
+              <em>
+                Cortar ou adicionar frames <span className="lado">antes</span> da frase
+              </em>
               <button type="button" aria-label="Mais respiro antes" onClick={(e) => respiro(e, 'padIniF', 1)}>
                 +
               </button>
@@ -666,6 +666,45 @@ const Linha = memo(function Linha({ it, i, modo, parte, nomeParte, quebrando, se
                 −
               </button>
             </span>
+            {corta && temLapis && (
+              <button
+                type="button"
+                className={'qbtn' + (quebrando ? ' on' : '')}
+                title="Quebrar esta fala em um novo bloco: depois clique na palavra que vai começar a nova fala"
+                aria-pressed={quebrando}
+                onClick={(e) => (e.stopPropagation(), setQuebra(quebrando ? null : i))}
+              >
+                Quebrar fala
+              </button>
+            )}
+            {corta && podeJuntarCima && (
+              <button
+                type="button"
+                className="qbtn"
+                title="Juntar esta fala no fim da fala de cima (vira uma fala só)"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  const n = juntarComAbaixo(useEditor.getState().items, i - 1)
+                  if (n) useEditor.getState().setItems(n)
+                }}
+              >
+                Juntar com a fala de cima
+              </button>
+            )}
+            {corta && podeJuntar && (
+              <button
+                type="button"
+                className="qbtn"
+                title="Juntar a fala de baixo no fim desta (vira uma fala só)"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  const n = juntarComAbaixo(useEditor.getState().items, i)
+                  if (n) useEditor.getState().setItems(n)
+                }}
+              >
+                Juntar com a fala de baixo
+              </button>
+            )}
             <span className="rg rfim" title="Frames no fim da fala: − corta frames (termina mais cedo), + devolve frames (termina mais tarde)">
               <button type="button" aria-label="Menos respiro depois" onClick={(e) => respiro(e, 'padFimF', -1)}>
                 −
@@ -674,7 +713,9 @@ const Linha = memo(function Linha({ it, i, modo, parte, nomeParte, quebrando, se
               <button type="button" aria-label="Mais respiro depois" onClick={(e) => respiro(e, 'padFimF', 1)}>
                 +
               </button>
-              <em>Cortar frames depois</em>
+              <em>
+                Cortar ou adicionar frames <span className="lado">depois</span> da frase
+              </em>
             </span>
           </div>
         )}

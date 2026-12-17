@@ -10,7 +10,7 @@ import { definirAudioInsert, definirOpInsert, removerInsert, type Insert } from 
 import { abrirEnqInsert, agulhaDentro, cortarClipe, duplicarClipe } from './insercaoPool'
 import { abrirEditarMidia, podeEditarMidia } from './JanelaEditarMidia'
 import { useEditor } from './store'
-import { abrirMenuTransicao, fmtDurTr, TRANSICOES } from './Transicoes'
+import { abrirMenuTransicao, fmtDurTr, topoAcima, TRANSICOES } from './Transicoes'
 
 const useMenuMidia = create<{ uid: number; camada: number; x: number; y: number } | null>(() => null)
 
@@ -45,13 +45,12 @@ export function MenuMidia() {
       removeEventListener('resize', fechar)
     }
   }, [m])
-  // depois de abrir: se não couber embaixo, sobe (fica sempre inteiro na tela)
+  // abre acima do ponteiro; só desce se não couber em cima (fica sempre inteiro na tela)
   const ref = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     const el = ref.current
     if (!el || !m) return
-    const h = el.offsetHeight
-    if (m.y + h > innerHeight - 8) el.style.top = Math.max(8, innerHeight - h - 8) + 'px'
+    el.style.top = topoAcima(m.y, el.offsetHeight) + 'px'
   })
   if (!m) return null
   const it = items.find((x) => x.uid === m.uid)
@@ -71,13 +70,13 @@ export function MenuMidia() {
     const t = v.tr?.[lado]
     return t ? (TRANSICOES.find((q) => q.id === t.tipo)?.nome || t.tipo) + ' · ' + fmtDurTr(t.quadros) : 'Sem transição'
   }
-  // o submenu abre à direita (ou à esquerda, sem espaço) e para cima quando não cabe embaixo
+  // o submenu abre à direita (ou à esquerda, sem espaço) e para cima (para baixo só se não couber em cima)
   const subEsq = x + W * 2 + 8 > innerWidth
-  const subCima = (ref.current?.getBoundingClientRect().top ?? y) + 200 + 150 > innerHeight
+  const subCima = (ref.current?.getBoundingClientRect().bottom ?? y) - 170 > 8
   const abrirTr = (e: React.MouseEvent, lado: 'e' | 'd' | 'ed') => {
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect()
     fechar()
-    abrirMenuTransicao(m.uid, m.camada, lado, r.left + r.width / 2, r.bottom + 4)
+    abrirMenuTransicao(m.uid, m.camada, lado, r.left + r.width / 2, r.top - 2)
   }
   // áudio: só nas mídias de vídeo com som (ligado quando entram)
   const ehVideo = temSom(v)

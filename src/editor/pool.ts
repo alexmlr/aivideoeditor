@@ -3,6 +3,7 @@
 // A mídia é arrastada do pool para a linha do tempo (entra no ponto solto) ou para a caixa de uma fala do roteiro.
 import { create } from 'zustand'
 import { sondar } from '../media/ler'
+import { converterMidia, ehMidiaAceita, motivoRecusa } from '../media/converter'
 
 export interface MidiaPool {
   id: string
@@ -18,6 +19,8 @@ export interface MidiaPool {
   pasta: string | null
   criado: number
   arquivo: File
+  /** Formato original quando a mídia foi convertida no envio (ex.: "PSD", "AVI"). */
+  de?: string
 }
 
 export interface PastaPool {
@@ -34,6 +37,26 @@ const PASTAS = 'pastas'
 
 /** Tipo do arraste do pool (dataTransfer): o id da mídia. */
 export const ARRASTE_POOL = 'application/x-ed-midia'
+/** Arrastando várias mídias selecionadas: os ids em JSON (ARRASTE_POOL leva a que o ponteiro pegou). */
+export const ARRASTE_VARIAS = 'application/x-ed-midias'
+
+/**
+ * Mídias selecionadas em Minhas mídias (caixa de seleção, Ctrl/Shift + clique, como no Windows). ancora = a do último
+ * clique (o Shift seleciona dela até a clicada); levando = os ids que estão sendo arrastados juntos (2 ou mais).
+ */
+export const useSelPool = create<{ ids: string[]; ancora: string | null; levando: string[] }>(() => ({ ids: [], ancora: null, levando: [] }))
+
+/** Os ids que vieram num soltar do pool (várias, se arrastou uma seleção; senão, a mídia arrastada). */
+export function idsArrastados(dt: DataTransfer): string[] {
+  try {
+    const v = JSON.parse(dt.getData(ARRASTE_VARIAS) || '[]')
+    if (Array.isArray(v) && v.length > 1) return v.filter((x): x is string => typeof x === 'string')
+  } catch {
+    /* sem a lista: só a mídia arrastada */
+  }
+  const id = dt.getData(ARRASTE_POOL)
+  return id ? [id] : []
+}
 
 let banco: Promise<IDBDatabase> | null = null
 function abrir(): Promise<IDBDatabase> {
@@ -74,6 +97,8 @@ interface EstadoPool {
   busca: string
   /** Enviando (nº de arquivos ainda sendo lidos). */
   enviando: number
+  /** Arquivo sendo convertido agora (vídeos informam o andamento, 0..1). */
+  convertendo: { nome: string; p: number | null } | null
   erro: string | null
   /** Mídia sendo arrastada do pool (para a linha do tempo mostrar onde ela entra). */
   arrastando: MidiaPool | null
@@ -86,6 +111,7 @@ export const usePool = create<EstadoPool>(() => ({
   aberta: null,
   busca: '',
   enviando: 0,
+  convertendo: null,
   erro: null,
   arrastando: null,
 }))
@@ -121,19 +147,22 @@ export async function carregarPool() {
 
 
 const novoId = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2))
-const ehMidia = (f: File) => f.type.startsWith('image/') || f.type.startsWith('video/') || /\.(mov|mkv|mp4|webm|m4v|jpe?g|png|gif|webp)$/i.test(f.name)
 
 /** Envia arquivos do computador para o pool (na pasta indicada; sem ela, na pasta aberta). */
 export async function enviarParaPool(files: File[], destino?: string | null): Promise<MidiaPool[]> {
-  const lista = files.filter(ehMidia)
+  const lista = files.filter(ehMidiaAceita)
+  const erros = files.filter((f) => !ehMidiaAceita(f)).map((f) => '"' + f.name + '": ' + motivoRecusa(f))
   const novas: MidiaPool[] = []
+  usePool.setState({ erro: erros.length ? erros.join('\n') : null })
   if (!lista.length) return novas
   const pasta = destino !== undefined ? destino : usePool.getState().aberta
-  usePool.setState((s) => ({ enviando: s.enviando + lista.length, erro: null }))
-  for (const f of lista) {
+  usePool.setState((s) => ({ enviando: s.enviando + lista.length }))
+  for (const orig of lista) {
     try {
+      usePool.setState({ convertendo: { nome: orig.name, p: null } })
+      const { arquivo: f, de } = await converterMidia(orig, (p) => usePool.setState({ convertendo: { nome: orig.name, p } }))
       const video = !f.type.startsWith('image/')
-      let m: MidiaPool = { id: novoId(), nome: f.name, tamanho: f.size, video, thumb: null, pasta, criado: Date.now(), arquivo: f }
+      let m: MidiaPool = { id: novoId(), nome: f.name, tamanho: f.size, video, thumb: null, pasta, criado: Date.now(), arquivo: f, ...(de ? { de } : {}) }
       if (video) {
         const r = await sondar(f)
         URL.revokeObjectURL(r.url)
@@ -147,9 +176,10 @@ export async function enviarParaPool(files: File[], destino?: string | null): Pr
       novas.push(mt)
       usePool.setState((s) => ({ midias: [mt, ...s.midias] }))
     } catch (e) {
-      usePool.setState({ erro: 'Não deu para guardar "' + f.name + '": ' + (e as Error).message })
+      erros.push('"' + orig.name + '": ' + (e as Error).message)
+      usePool.setState({ erro: erros.join('\n') })
     } finally {
-      usePool.setState((s) => ({ enviando: s.enviando - 1 }))
+      usePool.setState((s) => ({ enviando: s.enviando - 1, convertendo: null }))
     }
   }
   return novas
