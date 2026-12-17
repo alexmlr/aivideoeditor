@@ -21,7 +21,7 @@ import './editor/editor.css'
 import { Conta } from './pages/Conta'
 import { Convite } from './pages/Convite'
 import { Equipe } from './pages/Equipe'
-import { Analytics } from './pages/admin/Analytics'
+import { Analytics } from './pages/admin/analytics/Analytics'
 import { Planos } from './pages/admin/Planos'
 import { Usuarios } from './pages/admin/Usuarios'
 import { Chaves } from './pages/admin/Chaves'
@@ -99,7 +99,7 @@ export function App() {
             <Route path="/" element={<Inicio />} />
             <Route path="/conta" element={<Conta />} />
             <Route path="/equipe" element={<Equipe />} />
-            <Route path="/admin/analytics" element={<Protegido soAdmin><Analytics /></Protegido>} />
+            <Route path="/admin/analytics/:aba?" element={<Protegido soAdmin><Analytics /></Protegido>} />
             <Route path="/admin/usuarios" element={<Protegido soAdmin><Usuarios /></Protegido>} />
             <Route path="/admin/organizacoes" element={<Protegido soAdmin><Organizacoes /></Protegido>} />
             <Route path="/admin/planos" element={<Protegido soAdmin><Planos /></Protegido>} />

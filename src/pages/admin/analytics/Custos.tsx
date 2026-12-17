@@ -1,16 +1,11 @@
-// Analytics: quanto a IA custou no período, por dia, por etapa, por organização, por usuário e por vídeo.
-// Só administradores (a função analytics_ia do banco também exige). O banco guarda em dólar; a tela mostra em reais.
-import { useEffect, useState } from 'react'
-import { dataLonga, GraficoCusto } from '../../components/GraficoCusto'
-import { formatarBRL } from '../../editor/estimativaIA'
-import {
-  colunas, diaBrasilia, diasNoIntervalo, ETAPAS_IA, intervaloDe, intervaloValido, PERIODOS, variacao,
-  type AnalyticsIA, type Intervalo, type Periodo,
-} from '../../lib/analytics'
-import { supabase } from '../../lib/supabase'
+// Aba Custos de IA: quanto a IA custou no período, por dia, por etapa, por organização, por usuário e por vídeo, e a
+// margem por cliente e por plano. O banco guarda em dólar; a tela mostra em reais.
+import { GraficoColunas, dataLonga } from '../../../components/GraficoColunas'
+import { formatarBRL, PRECOS } from '../../../editor/estimativaIA'
+import { colunas, diasNoIntervalo, ETAPAS_IA, variacao, type AnalyticsIA, type Intervalo } from '../../../lib/analytics'
+import { reais } from '../../../lib/planos'
+import { Ajuda, num, pct, plural, type DadosAbas } from './comum'
 
-const num = (v: number) => v.toLocaleString('pt-BR')
-const plural = (n: number, um: string, varios: string) => `${num(n)} ${n === 1 ? um : varios}`
 const media = (custo: number, videos: number) => (videos > 0 ? formatarBRL(custo / videos) : '—')
 const dataBrasilia = (d: string) => new Date(d).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' })
 
@@ -59,8 +54,9 @@ function Ranking({ titulo, coluna, linhas }: { titulo: string; coluna: string; l
   )
 }
 
-function Dados({ d, int }: { d: AnalyticsIA; int: Intervalo }) {
-  const { porMes, cols } = colunas(d.dias, int)
+export function Custos({ ia: d, int, margens, margensPlano }: DadosAbas) {
+  const emCentavos = d.dias.map((x) => ({ ...x, custo: x.custo * PRECOS.dolar * 100 }))
+  const { porMes, cols } = colunas(emCentavos, int)
   const etapas = ETAPAS_IA
     .map((e) => {
       const x = d.etapas.find((y) => y.etapa === e.id)
@@ -113,7 +109,7 @@ function Dados({ d, int }: { d: AnalyticsIA; int: Intervalo }) {
                 {ETAPAS_IA.map((e) => <span key={e.id}><i style={{ background: e.cor }} />{e.nome}</span>)}
               </div>
             </div>
-            <GraficoCusto cols={cols} porMes={porMes} />
+            <GraficoColunas titulo="Custo de IA" series={ETAPAS_IA} cols={cols} porMes={porMes} />
             <details className="ana-tabela">
               <summary>Ver em tabela</summary>
               <div>
@@ -129,8 +125,8 @@ function Dados({ d, int }: { d: AnalyticsIA; int: Intervalo }) {
                     {cols.filter((c) => c.total > 0).reverse().map((c) => (
                       <tr key={c.dia}>
                         <td>{dataLonga(c.dia, porMes)}</td>
-                        {ETAPAS_IA.map((e) => <td key={e.id} className="num">{c.valores[e.id] ? formatarBRL(c.valores[e.id]) : '—'}</td>)}
-                        <td className="num"><b>{formatarBRL(c.total)}</b></td>
+                        {ETAPAS_IA.map((e) => <td key={e.id} className="num">{c.valores[e.id] ? reais(c.valores[e.id]!) : '—'}</td>)}
+                        <td className="num"><b>{reais(c.total)}</b></td>
                       </tr>
                     ))}
                   </tbody>
@@ -196,71 +192,37 @@ function Dados({ d, int }: { d: AnalyticsIA; int: Intervalo }) {
           </div>
         </>
       )}
+      {margens.length > 0 && (
+        <div className="ana-duas">
+          {([['Margem por cliente', 'Cliente', margens], ['Margem por plano', 'Plano', margensPlano]] as const).map(([titulo, coluna, linhas]) => (
+            <section className="cartao vidro" key={titulo}>
+              <div className="cartao-topo">
+                <h2>{titulo}</h2>
+                <Ajuda texto="Receita do período (o valor mensal, proporcional aos dias de assinatura) menos o custo de IA. Não inclui impostos, taxas de pagamento nem outros custos." />
+              </div>
+              <div className="ana-rolagem alta">
+                <table className="lista">
+                  <thead><tr><th>{coluna}</th><th className="num">Receita</th><th className="num">Custo de IA</th><th className="num">Margem</th></tr></thead>
+                  <tbody>
+                    {linhas.map((m) => (
+                      <tr key={m.id}>
+                        <td className="corta" title={m.nome}><b>{m.nome}</b>{m.detalhe && <small>{m.detalhe}</small>}</td>
+                        <td className="num">{reais(m.receita)}</td>
+                        <td className="num">{reais(m.custo)}</td>
+                        <td className="num"><b>{reais(m.receita - m.custo)}</b><small>{m.receita > 0 ? pct((m.receita - m.custo) / m.receita) : 'Sem receita'}</small></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          ))}
+        </div>
+      )}
       <p className="nota">
         Valores calculados com o uso de cada chamada e os preços de tabela da Anthropic e da ElevenLabs, com US$ 1 = {formatarBRL(1)}.
         A fatura pode variar um pouco.{d.desde && ` Registro desde ${dataBrasilia(d.desde)}.`}
       </p>
     </>
-  )
-}
-
-export function Analytics() {
-  const [hoje] = useState(() => diaBrasilia(new Date()))
-  const [periodo, setPeriodo] = useState<Periodo>('d30')
-  const [int, setInt] = useState<Intervalo>(() => intervaloDe('d30', hoje))
-  const [res, setRes] = useState<{ d: AnalyticsIA; int: Intervalo } | null>(null)
-  const [carregando, setCarregando] = useState(true)
-  const [erro, setErro] = useState('')
-  const valido = intervaloValido(int)
-
-  useEffect(() => {
-    if (!valido) return
-    let vale = true
-    setCarregando(true)
-    setErro('')
-    supabase.rpc('analytics_ia', { p_de: int.de, p_ate: int.ate }).then(({ data, error }) => {
-      if (!vale) return
-      setCarregando(false)
-      if (error) setErro(error.message)
-      else setRes({ d: data as AnalyticsIA, int })
-    })
-    return () => {
-      vale = false
-    }
-  }, [int, valido])
-
-  function escolher(p: Periodo) {
-    setPeriodo(p)
-    if (p !== 'livre') setInt(intervaloDe(p, hoje))
-  }
-
-  return (
-    <div className="ana">
-      <div className="ana-topo">
-        <div>
-          <h1>Analytics</h1>
-          <p>Custo de IA da plataforma. Só administradores veem esta tela.</p>
-        </div>
-        <div className="ana-filtro">
-          {periodo === 'livre' && (
-            <>
-              <input type="date" aria-label="De" value={int.de} max={int.ate || hoje} onChange={(e) => setInt({ ...int, de: e.target.value })} />
-              até
-              <input type="date" aria-label="Até" value={int.ate} min={int.de} max={hoje} onChange={(e) => setInt({ ...int, ate: e.target.value })} />
-            </>
-          )}
-          <select aria-label="Período" value={periodo} onChange={(e) => escolher(e.target.value as Periodo)}>
-            {Object.entries(PERIODOS).map(([id, nome]) => <option key={id} value={id}>{nome}</option>)}
-          </select>
-        </div>
-      </div>
-      {!valido && <div className="msg err" role="alert">Escolha um período válido, de até 2 anos.</div>}
-      {erro && <div className="msg err" role="alert">{erro}</div>}
-      {res ? (
-        <div className={'ana-dados' + (carregando ? ' recarregando' : '')} aria-busy={carregando}><Dados d={res.d} int={res.int} /></div>
-      ) : (
-        carregando && <p className="nota">Carregando…</p>
-      )}
-    </div>
   )
 }

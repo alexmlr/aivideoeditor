@@ -19,9 +19,9 @@ export interface Plano {
   a_venda: boolean
 }
 
-/** Centavos → "R$ 49,90". */
+/** Centavos → "R$ 49,90" (ou "− R$ 49,90"). */
 export const reais = (centavos: number) =>
-  'R$ ' + (centavos / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  (centavos < 0 ? '− ' : '') + 'R$ ' + (Math.abs(centavos) / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
 /** Centavos → texto do campo ("49,90"); vazio quando não há valor. */
 export const paraCampo = (centavos: number | null) => (centavos == null ? '' : (centavos / 100).toFixed(2).replace('.', ','))
