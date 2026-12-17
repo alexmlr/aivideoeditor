@@ -180,3 +180,6 @@ button.perigo:hover{border-color:transparent;filter:brightness(1.06)}
 .equipe-vagas progress::-webkit-progress-bar{background:var(--trilha)}
 .equipe-vagas progress::-webkit-progress-value{background:var(--grad-btn);border-radius:99px}
 .equipe-vagas progress::-moz-progress-bar{background:var(--grad-btn)}
+.equipe-vagas-topo{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.equipe-secao{margin:22px 0 6px;font-size:15px;font-weight:700}
+.modal-form>input{width:100%}

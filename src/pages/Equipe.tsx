@@ -1,10 +1,12 @@
-// Equipe da empresa: todos os membros veem quem faz parte; só o gestor remove pessoas.
+// Equipe da empresa: todos os membros veem quem faz parte; só o gestor convida e remove pessoas.
 import { useCallback, useEffect, useState } from 'react'
 import { useAuth } from '../auth/AuthProvider'
 import { Avatar } from '../components/Avatar'
+import { Icone } from '../components/Icone'
 import { Modal } from '../components/Modal'
 import { useEmpresas, type MinhaEmpresa } from '../lib/empresas'
 import { supabase } from '../lib/supabase'
+import { conviteVale, ListaConvites, ModalConvidar, type ConvitePendente } from './EquipeConvites'
 
 interface Membro {
   usuario_id: string
@@ -20,16 +22,26 @@ function Membros({ empresa }: { empresa: MinhaEmpresa }) {
   const { perfil } = useAuth()
   const [membros, setMembros] = useState<Membro[] | null>(null)
   const [remover, setRemover] = useState<Membro | null>(null)
+  const [convites, setConvites] = useState<ConvitePendente[]>([])
+  /** '' = convite novo; um e-mail = novo link para ele. */
+  const [convidar, setConvidar] = useState<string | null>(null)
   const [erro, setErro] = useState('')
   const [aviso, setAviso] = useState('')
   const [ocupado, setOcupado] = useState(false)
   const gestor = empresa.papel === 'gestor'
 
   const carregar = useCallback(async () => {
-    const { data, error } = await supabase.rpc('equipe_listar', { p_organizacao: empresa.id })
-    if (error) setErro(error.message)
-    else setMembros(data as Membro[])
-  }, [empresa.id])
+    const [m, c] = await Promise.all([
+      supabase.rpc('equipe_listar', { p_organizacao: empresa.id }),
+      gestor
+        ? supabase.from('convites').select('id, email, expira_em').eq('organizacao_id', empresa.id).is('aceito_em', null).order('criado_em')
+        : null,
+    ])
+    const error = m.error ?? c?.error
+    if (error) return setErro(error.message)
+    setMembros(m.data as Membro[])
+    setConvites((c?.data ?? []) as ConvitePendente[])
+  }, [empresa.id, gestor])
 
   useEffect(() => {
     carregar()
@@ -48,6 +60,18 @@ function Membros({ empresa }: { empresa: MinhaEmpresa }) {
     setOcupado(false)
   }
 
+  async function cancelar(c: ConvitePendente) {
+    setErro('')
+    setAviso('')
+    const { error } = await supabase.rpc('convite_cancelar', { p_convite: c.id })
+    if (error) setErro(error.message)
+    else setAviso(`Convite de ${c.email} cancelado.`)
+    carregar()
+  }
+
+  const reservadas = convites.filter(conviteVale).length
+  const cheia = !!membros && membros.length + reservadas >= empresa.vagas
+
   return (
     <>
       {erro && !remover && <div className="msg err" role="alert">{erro}</div>}
@@ -55,7 +79,18 @@ function Membros({ empresa }: { empresa: MinhaEmpresa }) {
 
       {membros && (
         <div className="equipe-vagas">
-          <span><b>{membros.length}</b> de <b>{empresa.vagas}</b> vagas em uso</span>
+          <div className="equipe-vagas-topo">
+            <span>
+              <b>{membros.length}</b> de <b>{empresa.vagas}</b> vagas em uso
+              {reservadas > 0 && ` · ${reservadas} reservada${reservadas > 1 ? 's' : ''} por convite`}
+            </span>
+            {gestor && (
+              <button className="primary org-criar" disabled={cheia} title={cheia ? 'Todas as vagas estão em uso ou reservadas' : undefined}
+                onClick={() => { setErro(''); setAviso(''); setConvidar('') }}>
+                <Icone n="mais" tam={15} />Convidar
+              </button>
+            )}
+          </div>
           <progress max={empresa.vagas} value={membros.length} aria-label="Vagas em uso" />
         </div>
       )}
@@ -77,6 +112,12 @@ function Membros({ empresa }: { empresa: MinhaEmpresa }) {
           </li>
         ))}
       </ul>
+
+      <ListaConvites convites={convites} aoNovoLink={(email) => { setErro(''); setAviso(''); setConvidar(email) }} aoCancelar={cancelar} />
+
+      {convidar !== null && (
+        <ModalConvidar organizacao={empresa.id} empresa={empresa.nome} email={convidar} aoMudar={carregar} aoFechar={() => setConvidar(null)} />
+      )}
 
       {remover && (
         <Modal titulo="Remover da equipe" aoFechar={() => { setRemover(null); setErro('') }}>
@@ -109,7 +150,7 @@ export function Equipe() {
             {!empresa
               ? 'As pessoas da sua empresa.'
               : empresa.papel === 'gestor'
-                ? `Quem faz parte de ${empresa.nome}. Você é o gestor e pode remover pessoas.`
+                ? `Quem faz parte de ${empresa.nome}. Você é o gestor e pode convidar e remover pessoas.`
                 : `Quem faz parte de ${empresa.nome}.`}
           </p>
         </div>

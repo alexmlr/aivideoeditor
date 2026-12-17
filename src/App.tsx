@@ -19,6 +19,7 @@ import { Exportacao } from './editor/Exportacao'
 import { Validacao } from './editor/Validacao'
 import './editor/editor.css'
 import { Conta } from './pages/Conta'
+import { Convite } from './pages/Convite'
 import { Equipe } from './pages/Equipe'
 import { Usuarios } from './pages/admin/Usuarios'
 import { Chaves } from './pages/admin/Chaves'
@@ -91,6 +92,7 @@ export function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/recuperar" element={<Recuperar />} />
           <Route path="/nova-senha" element={<NovaSenha />} />
+          <Route path="/convite" element={<Convite />} />
           <Route element={<Protegido><PlataformaLayout /></Protegido>}>
             <Route path="/" element={<Inicio />} />
             <Route path="/conta" element={<Conta />} />
