@@ -8,6 +8,7 @@
 // (o editor monta os textos por regras). A chave fica no Vault (public.chave_servidor).
 import Anthropic from 'npm:@anthropic-ai/sdk'
 import { createClient } from 'npm:@supabase/supabase-js@2'
+import { registrarConsumo, semGasto, somarAnthropic, somarOpenRouter, type Gasto } from '../_shared/consumo.ts'
 import { custoAnthropic, custoOpenRouter, type Uso } from '../_shared/custo.ts'
 
 const ORIGENS = ['https://aivideoeditor-two.vercel.app', 'http://localhost:5173']
@@ -87,11 +88,6 @@ function resposta(req: Request, status: number, corpo: unknown) {
   return new Response(JSON.stringify(corpo), { status, headers: { ...cors(req), 'Content-Type': 'application/json' } })
 }
 
-/** Soma do custo das chamadas à IA de um pedido. */
-interface Gasto {
-  usd: number
-}
-
 class Falha extends Error {
   constructor(public status: number, msg: string, public codigo?: string) {
     super(msg)
@@ -111,7 +107,7 @@ Deno.serve(async (req) => {
   const { data: perfil } = await servico.from('profiles').select('ativo, role').eq('id', usuario.user.id).maybeSingle()
   if (!perfil?.ativo) return resposta(req, 403, { erro: 'Sua conta não está liberada.' })
   // custo real da IA neste pedido (US$); vai na resposta só para administradores, inclusive quando falha
-  const gasto: Gasto = { usd: 0 }
+  const gasto = semGasto()
   const comCusto = <T extends object>(o: T) => (perfil.role === 'admin' && gasto.usd > 0 ? { ...o, custo: gasto.usd } : o)
 
   let corpo: Record<string, unknown>
@@ -135,8 +131,10 @@ Deno.serve(async (req) => {
         : await claudeJSON(String(chave), SYS_AUTO, texto, SCHEMA_AUTO, 8000, gasto)
     const motions = Array.isArray((r as { motions?: unknown }).motions) ? (r as { motions: unknown[] }).motions : null
     if (!motions) throw new Falha(502, 'a IA não devolveu os motions')
+    await registrarConsumo(servico, usuario.user.id, corpo, 'motion', gasto, true)
     return resposta(req, 200, comCusto({ motions }))
   } catch (e) {
+    await registrarConsumo(servico, usuario.user.id, corpo, 'motion', gasto, false)
     if (e instanceof Falha) return resposta(req, e.status, comCusto({ erro: e.message, codigo: e.codigo }))
     console.error('motion', e)
     return resposta(req, 502, comCusto({ erro: String((e as Error)?.message || e).slice(0, 300) }))
@@ -161,7 +159,7 @@ async function claudeJSON(chave: string, sys: string, user: string, schema: unkn
     })
     if (!r.ok) throw new Falha(502, 'O OpenRouter respondeu ' + r.status + '.')
     const j = await r.json()
-    gasto.usd += custoOpenRouter(j.usage)
+    somarOpenRouter(gasto, 'anthropic/claude-opus-5.5', j.usage, custoOpenRouter(j.usage))
     txt = j.choices?.[0]?.message?.content ?? ''
   } else {
     const cliente = new Anthropic({ apiKey: chave })
@@ -175,7 +173,7 @@ async function claudeJSON(chave: string, sys: string, user: string, schema: unkn
         betas: ['server-side-fallback-2026-07-01'],
         fallbacks: 'default',
       } as never)) as unknown as { stop_reason: string; model?: string; usage?: Uso; content: { type: string; text?: string }[] }
-      gasto.usd += custoAnthropic(m)
+      somarAnthropic(gasto, m, custoAnthropic(m))
       if (m.stop_reason === 'refusal') throw new Falha(502, 'A IA recusou o pedido.')
       if (m.stop_reason === 'max_tokens') throw new Falha(502, 'A resposta da IA ficou grande demais.')
       txt = m.content.filter((b) => b.type === 'text').map((b) => b.text).join('')

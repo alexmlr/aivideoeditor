@@ -9,10 +9,10 @@ import { segmentar } from '../core/segmentar'
 import type { Trecho } from '../core/tipos'
 import { assinaturaArquivo, copiaLeve, extrairAudio, sondar } from '../media/ler'
 import { comIds, ETAPAS_PROC, useEditor, type EstadoEtapa, type FonteVideo } from './store'
-import { somarCustoIA } from './consumo'
+import { projetoAtual, somarCustoIA } from './consumo'
 import { decupagemExemplo, decupar } from './decupagem'
 import { estimarTranscricao } from './estimativaIA'
-import { MOTORES, SemChave, transcrever, transcricaoExemplo } from './transcricao'
+import { MOTORES, registrarTranscricao, SemChave, transcrever, transcricaoExemplo } from './transcricao'
 import type { Decupagem } from '../core/montar'
 
 export { fmtDur, fmtTamanho } from './formato'
@@ -151,6 +151,7 @@ export async function enviar(opcoes: { exemplo?: boolean; decExemplo?: boolean }
   pc[2] = 3
   proc(st, pc, ms)
   const { idioma, falantes, motor } = ED()
+  const projeto = projetoAtual()
   for (let i = 0; i < N; i++) {
     const f = ED().fontes[i]
     if (!f.assin) {
@@ -171,7 +172,10 @@ export async function enviar(opcoes: { exemplo?: boolean; decExemplo?: boolean }
       const tr = opcoes.exemplo ? transcricaoExemplo(f.dur || 60, falantes) : await transcrever(f.audio!, { idioma, falantes, motor })
       clearInterval(tick)
       // a ElevenLabs cobra pela duração do áudio enviado
-      if (!opcoes.exemplo) somarCustoIA(estimarTranscricao(f.dur || 0))
+      if (!opcoes.exemplo) {
+        registrarTranscricao(projeto, f.dur || 0, motor)
+        somarCustoIA(estimarTranscricao(f.dur || 0))
+      }
       if (tk !== ED().token) return
       ED().atualizarFonte(f.id, { tr })
     } catch (e) {

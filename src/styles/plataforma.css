@@ -183,3 +183,45 @@ button.perigo:hover{border-color:transparent;filter:brightness(1.06)}
 .equipe-vagas-topo{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .equipe-secao{margin:22px 0 6px;font-size:15px;font-weight:700}
 .modal-form>input{width:100%}
+
+/* Analytics (admin) */
+.ana{display:flex;flex-direction:column;gap:16px;max-width:1200px}
+.ana-topo{display:flex;align-items:flex-end;justify-content:space-between;gap:12px 20px;flex-wrap:wrap}
+.ana-topo h1{margin:0 0 4px;font-size:24px;font-weight:700;letter-spacing:-.02em}
+.ana-topo p{margin:0;font-size:13px;color:var(--muted)}
+.ana-filtro{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.ana-dados{display:flex;flex-direction:column;gap:16px;transition:opacity .15s}
+.ana-dados.recarregando{opacity:.55}
+.ana .numeros{grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr))}
+.ana .numero b{font-family:var(--ui);font-size:28px}
+.ana .numero small{font-size:12px}
+.ana-duas{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr));gap:16px;align-items:start}
+.ana .cartao{min-width:0}
+.ana-legenda{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--muted)}
+.ana-legenda span{display:inline-flex;align-items:center;gap:6px}
+.ana-legenda i{width:10px;height:10px;border-radius:3px}
+.ana-grafico{position:relative;width:100%}
+.ana-grafico svg{display:block;width:100%;border-radius:8px}
+.ana-grafico svg:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.ana-grafico text{font-size:11px;fill:var(--muted);font-variant-numeric:tabular-nums}
+.ana-grafico .grade{stroke:var(--line);stroke-width:1}
+.ana-grafico .alvo{fill:transparent}
+.ana-grafico .alvo.sobre{fill:var(--hover)}
+.ana-dica{position:absolute;top:0;z-index:5;pointer-events:none;min-width:170px;padding:10px 12px;border-radius:12px;background:var(--panel);border:1px solid var(--line-strong);box-shadow:var(--shadow);font-size:12.5px;display:flex;flex-direction:column;gap:4px}
+.ana-dica>span{color:var(--muted)}
+.ana-dica>b{font-size:15px}
+.ana-dica div{display:flex;align-items:center;gap:8px}
+.ana-dica div i{width:12px;height:3px;border-radius:2px}
+.ana-dica div span{flex:1;color:var(--muted)}
+.ana-tabela{margin-top:12px;font-size:13px}
+.ana-tabela summary{cursor:pointer;color:var(--muted);width:max-content}
+.ana-tabela>div{max-height:320px;overflow:auto;margin-top:8px}
+.ana-etapas{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:16px}
+.ana-etapas div{display:flex;justify-content:space-between;gap:10px;font-size:13.5px}
+.ana-etapas b{font-weight:600}
+.ana-etapas small{font-size:12px;color:var(--muted)}
+.ana-barra{display:block;height:10px;margin:6px 0 4px;border-radius:0 4px 4px 0}
+.ana table.lista th.num,.ana table.lista td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ana table.lista td small{display:block;font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis}
+.ana table.lista td.corta{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ana-rolagem{overflow-x:auto}
