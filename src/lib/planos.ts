@@ -42,3 +42,55 @@ export function descontoAnual(p: Pick<Plano, 'preco_mensal' | 'preco_anual'>): n
   if (p.preco_anual == null || p.preco_mensal <= 0) return 0
   return Math.max(0, Math.round((1 - p.preco_anual / (p.preco_mensal * 12)) * 100))
 }
+
+export type Ciclo = 'mensal' | 'anual'
+
+/** Assinatura ativa (tabela public.assinaturas), com o que foi contratado. */
+export interface Assinatura {
+  id: string
+  organizacao_id: string
+  plano_id: string
+  ciclo: Ciclo
+  /** Centavos por ciclo, com os usuários extras. Zero = cortesia. */
+  preco: number
+  /** Receita mensal equivalente (anual ÷ 12). */
+  mrr: number
+  creditos: number
+  usuarios: number
+  inicio: string
+  plano: { nome: string }
+}
+
+export interface EventoAssinatura {
+  id: number
+  criado_em: string
+  tipo: 'nova' | 'retorno' | 'expansao' | 'contracao' | 'troca' | 'cancelamento'
+  plano_antes: string | null
+  plano_antes_nome: string | null
+  plano_depois: string | null
+  plano_depois_nome: string | null
+  ciclo_antes: Ciclo | null
+  ciclo_depois: Ciclo | null
+  mrr_antes: number
+  mrr_depois: number
+  motivo: string | null
+}
+
+/** Preço de tabela por ciclo, com os usuários além dos incluídos no plano. */
+export function precoTabela(p: Plano, ciclo: Ciclo, usuarios: number): number {
+  const extras = Math.max(0, usuarios - p.vagas) * (p.preco_vaga_extra ?? 0)
+  return ciclo === 'anual' ? (p.preco_anual ?? p.preco_mensal * 12) + extras * 12 : p.preco_mensal + extras
+}
+
+/** Uma linha do histórico, em linguagem simples. */
+export function descreverEvento(e: EventoAssinatura): string {
+  const porMes = (v: number) => (v ? `${reais(v)} por mês` : 'cortesia')
+  if (e.tipo === 'cancelamento') return `Cancelou o ${e.plano_antes_nome} (${porMes(e.mrr_antes)})`
+  const depois = `${e.plano_depois_nome} ${e.ciclo_depois}`
+  if (e.tipo === 'nova') return `Assinou o ${depois} (${porMes(e.mrr_depois)})`
+  if (e.tipo === 'retorno') return `Voltou a assinar, no ${depois} (${porMes(e.mrr_depois)})`
+  const valores = e.mrr_antes === e.mrr_depois ? `segue em ${porMes(e.mrr_depois)}` : `de ${porMes(e.mrr_antes)} para ${porMes(e.mrr_depois)}`
+  if (e.plano_antes !== e.plano_depois) return `Mudou do ${e.plano_antes_nome} para o ${depois}: ${valores}`
+  if (e.ciclo_antes !== e.ciclo_depois) return `Passou do ${e.ciclo_antes} para o ${e.ciclo_depois}: ${valores}`
+  return `Ajuste no ${e.plano_depois_nome}: ${valores}`
+}
