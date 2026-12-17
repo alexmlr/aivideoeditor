@@ -1,23 +1,33 @@
 // Pool de mídias (Inserção de Mídias): Minhas mídias como um explorador de arquivos, em grade ou lista, e a dica de como
 // inserir. Na grade, clicar numa pasta entra nela (o caminho no topo volta). Na lista, as pastas abrem ali mesmo, em árvore
 // com recuo (como os bins do Premiere); a pasta clicada fica selecionada e recebe o que for enviado ou criado. As mídias ficam só neste computador (ver pool.ts).
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { fmtDur } from './formato'
 import {
-  apagarMidia, apagarPasta, ARRASTE_POOL, caminhoPasta, carregarPool, criarPasta, enviarParaPool, moverParaPasta, renomearPasta,
-  usePool, type MidiaPool, type PastaPool,
+  apagarMidia, apagarPasta, ARRASTE_POOL, ARRASTE_VARIAS, caminhoPasta, carregarPool, criarPasta, enviarParaPool, idsArrastados, moverParaPasta,
+  renomearPasta, usePool, useSelPool, type MidiaPool, type PastaPool,
 } from './pool'
-import { useEditor } from './store'
+import { inserirNaAgulha, limparPool, selecionarMidia, useSelMidia } from './insercaoPool'
+import { previaAtual } from './previa'
 import { CAMADAS_MAX, insDe } from '../core/inserts'
-import { inserirNaAgulha } from './insercaoPool'
+import { removerInsert } from './buscaInserts'
+import { useEditor } from './store'
+import { definirSelIA, selecionarTodasIA, useInsIA } from './insercaoIA'
 // a mão aberta do cursor "grab" do Chromium (ui/resources/cursors/hand_grab.cur, licença BSD), convertida para PNG
 import maoArrastar from './img/mao-arrastar.png'
+import { ACCEPT_MIDIAS } from '../media/converter'
+import { soltarNoPool } from './pastasPool'
 
 export function PoolMidias() {
-  const { carregado, midias, pastas, aberta, busca, enviando, erro } = usePool()
-  const items = useEditor((s) => s.items)
+  const { carregado, midias, pastas, aberta, busca, enviando, convertendo, erro } = usePool()
+  // escolhendo mídias para a inserção com IA: clicar numa mídia marca ou desmarca
+  const ia = useInsIA((s) => s.ativo)
+  const nSelIA = useInsIA((s) => s.sel.length)
   const arqRef = useRef<HTMLInputElement>(null)
   const [novaPasta, setNovaPasta] = useState(false)
+  // caixa de seleção (arrastando no fundo da grade), em coordenadas da grade com a rolagem
+  const gradeRef = useRef<HTMLDivElement>(null)
+  const [marq, setMarq] = useState<Caixa | null>(null)
   const [soltandoArq, setSoltandoArq] = useState(false)
   const [modo, setModo] = useState<ModoPool>(lerModo)
   // tamanho dos ícones na grade (− e +, como no Windows)
@@ -51,20 +61,6 @@ export function PoolMidias() {
   useEffect(() => {
     carregarPool()
   }, [])
-
-  // quantas vezes cada mídia do pool está em uso no projeto
-  const usos = useMemo(() => {
-    const n = new Map<string, number>()
-    for (const it of items) {
-      if (it.type !== 'row' || it.cut) continue
-      for (let c = 0; c < CAMADAS_MAX; c++) {
-        const v = insDe(it, c)
-        const id = v && v.kind === 'up' ? (v.pool as string | undefined) : undefined
-        if (id) n.set(id, (n.get(id) || 0) + 1)
-      }
-    }
-    return n
-  }, [items])
 
   // a pasta aberta pode ter sido apagada (ou não existir mais): volta para a raiz
   const atual = aberta != null && pastas.some((p) => p.id === aberta) ? aberta : null
@@ -127,7 +123,7 @@ export function PoolMidias() {
           ),
         ]
       }),
-    ...midias.filter((m) => (m.pasta ?? null) === pai).map((m) => <CartaoMidia key={m.id} m={m} usos={usos.get(m.id) || 0} lista />),
+    ...midias.filter((m) => (m.pasta ?? null) === pai).map((m) => <CartaoMidia key={m.id} m={m} lista />),
   ]
   // grade dentro de uma pasta: voltar para a pasta de cima (botão no topo e o cartão "Voltar" no começo da grade)
   const dentro = !emArvore && !q && atual != null
@@ -139,8 +135,10 @@ export function PoolMidias() {
 
   return (
     <section
-      className={'pool' + (soltandoArq ? ' soltando' : '')}
+      className={'pool' + (soltandoArq ? ' soltando' : '') + (ia ? ' escolhendoia' : '')}
       aria-label="Minhas mídias"
+      tabIndex={-1}
+      onKeyDown={teclaPool}
       onDragOver={(e) => {
         if (!temArquivos(e)) return
         e.preventDefault()
@@ -153,7 +151,7 @@ export function PoolMidias() {
         if (!temArquivos(e)) return
         e.preventDefault()
         setSoltandoArq(false)
-        if (!soltosNaPasta.has(e.nativeEvent)) enviarParaPool([...e.dataTransfer.files], atual)
+        if (!soltosNaPasta.has(e.nativeEvent)) void soltarNoPool(e.dataTransfer, atual)
       }}
     >
       <div className="pooltopo">
@@ -189,7 +187,7 @@ export function PoolMidias() {
         <input
           ref={arqRef}
           type="file"
-          accept="image/*,video/*"
+          accept={ACCEPT_MIDIAS}
           multiple
           hidden
           onChange={(e) => {
@@ -231,11 +229,29 @@ export function PoolMidias() {
           )}
         </div>
       </div>
+      {ia && (
+        <div className="poolia" role="status">
+          <span>
+            <b>Escolha as mídias</b> que a IA vai inserir: clique em cada uma.
+          </span>
+          {lista.length > 0 && (
+            <button type="button" onClick={() => selecionarTodasIA(lista.map((m) => m.id))}>
+              Escolher todas daqui
+            </button>
+          )}
+          <button type="button" disabled={!nSelIA} onClick={() => useInsIA.setState({ sel: [], erro: null })}>
+            Limpar
+          </button>
+        </div>
+      )}
       {erro && <div className="poolerro">{erro}</div>}
       <div
+        ref={gradeRef}
         className={'poolgrade' + (modo === 'lista' ? ' lista' : '') + (dentro ? ' dentro' : '') + (tam <= 76 ? ' pequenos' : '')}
         style={{ ['--pmtam' as string]: tam + 'px' }}
+        onPointerDown={(e) => caixaDeSelecao(e, gradeRef.current!, setMarq)}
       >
+        {marq && <div className="poolmarq" style={{ left: marq.x, top: marq.y, width: marq.w, height: marq.h }} />}
         {emArvore ? (
           ramo(null)
         ) : (
@@ -246,14 +262,17 @@ export function PoolMidias() {
               <ItemPasta key={p.id} p={p} n={conteudo(p.id)} lista={modo === 'lista'} aoAbrir={() => abrir(p.id)} />
             ))}
             {lista.map((m) => (
-              <CartaoMidia key={m.id} m={m} usos={usos.get(m.id) || 0} lista={modo === 'lista'} />
+              <CartaoMidia key={m.id} m={m} lista={modo === 'lista'} />
             ))}
           </>
         )}
         {enviando > 0 && (
           <div className={'pmid carregando' + (modo === 'lista' ? ' linha' : '')} aria-live="polite">
-            <div className="th">Lendo…</div>
-            <div className="nm">{enviando} arquivo(s)</div>
+            <div className="th">
+              {convertendo ? 'Convertendo…' : 'Lendo…'}
+              {convertendo?.p != null && <b className="pmprog">{Math.round(convertendo.p * 100)}%</b>}
+            </div>
+            <div className="nm" title={convertendo?.nome}>{convertendo ? convertendo.nome : enviando + ' arquivo(s)'}</div>
           </div>
         )}
         {carregado && vazio && !novaPasta && !enviando && (
@@ -320,10 +339,51 @@ function lerModo(): ModoPool {
 }
 
 /** Uma mídia do pool: cartão na grade, ou linha na lista (miniatura pequena, nome, tipo/duração e o + Inserir sempre à mão). */
-function CartaoMidia({ m, usos, lista }: { m: MidiaPool; usos: number; lista: boolean }) {
+function CartaoMidia({ m, lista }: { m: MidiaPool; lista: boolean }) {
+  // inserção com IA: a mídia vira um item de escolher (sem arrastar, sem + Inserir e sem tirar)
+  const ia = useInsIA((s) => s.ativo)
+  const ordemIA = useInsIA((s) => s.sel.indexOf(m.id))
+  if (ia)
+    return (
+      <button
+        type="button"
+        className={'pmid pmia' + (lista ? ' linha' : '') + (ordemIA >= 0 ? ' iasel' : '')}
+        aria-pressed={ordemIA >= 0}
+        title={(ordemIA >= 0 ? 'Tirar da inserção com IA: ' : 'Escolher para a inserção com IA: ') + m.nome}
+        data-midia={m.id}
+        onClick={(e) => clicarMidia(m.id, e)}
+      >
+        <div className="th">
+          {m.thumb ? <img alt="" src={m.thumb} draggable={false} /> : <span className="semth">{m.video ? 'vídeo' : 'imagem'}</span>}
+          <i className="iacheck" aria-hidden="true">
+            {ordemIA >= 0 ? (
+              <svg viewBox="0 0 16 16">
+                <path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            ) : null}
+          </i>
+          {!lista && <em>{m.video ? fmtDur(m.dur || 0) : m.de || 'IMG'}</em>}
+        </div>
+        {lista ? (
+          <div className="pminfo">
+            <div className="nm">{m.nome}</div>
+            <div className="pmmeta">{m.video ? 'Vídeo · ' + fmtDur(m.dur || 0) : 'Imagem'}</div>
+          </div>
+        ) : (
+          <div className="nm">{m.nome}</div>
+        )}
+      </button>
+    )
+  return <CartaoMidiaNormal m={m} lista={lista} />
+}
+
+function CartaoMidiaNormal({ m, lista }: { m: MidiaPool; lista: boolean }) {
+  const sel = useSelPool((s) => s.ids.includes(m.id))
   const tirar = (e: React.MouseEvent) => {
     e.stopPropagation()
-    if (confirm('Tirar "' + m.nome + '" de Minhas mídias? Os inserts que já usam a mídia continuam no vídeo.')) apagarMidia(m.id)
+    // × numa das selecionadas: tira todas elas
+    const ids = useSelPool.getState().ids
+    apagarVarias(sel && ids.length > 1 ? ids : [m.id], m.nome)
   }
   const inserir = (e: React.MouseEvent) => {
     e.stopPropagation()
@@ -336,36 +396,46 @@ function CartaoMidia({ m, usos, lista }: { m: MidiaPool; usos: number; lista: bo
       e.dataTransfer.setData(ARRASTE_POOL, m.id)
       e.dataTransfer.setData('text/plain', m.nome)
       e.dataTransfer.effectAllowed = 'copyMove'
+      // arrastando uma das selecionadas: vão todas (na ordem da tela, a pegada primeiro); senão, só ela fica selecionada
+      const ids = useSelPool.getState().ids
+      if (ids.includes(m.id) && ids.length > 1) {
+        const ordem = ordemNaTela().filter((id) => ids.includes(id))
+        const levando = [m.id, ...ordem.filter((id) => id !== m.id)]
+        e.dataTransfer.setData(ARRASTE_VARIAS, JSON.stringify(levando))
+        useSelPool.setState({ levando })
+      } else useSelPool.setState({ ids: [m.id], ancora: m.id, levando: [] })
       usePool.setState({ arrastando: m })
     },
-    onDragEnd: () => usePool.setState({ arrastando: null }),
+    onDragEnd: () => {
+      usePool.setState({ arrastando: null })
+      useSelPool.setState({ levando: [] })
+      limparPool()
+    },
   }
   const miniatura = m.thumb ? <img alt="" src={m.thumb} draggable={false} /> : <span className="semth">{m.video ? 'vídeo' : 'imagem'}</span>
   if (lista)
     return (
-      <div className={'pmid linha' + (usos ? ' usada' : '')} {...arraste}>
+      <div className={'pmid linha' + (sel ? ' sel' : '')} data-midia={m.id} onClick={(e) => clicarMidia(m.id, e)} {...arraste}>
         <div className="th">{miniatura}</div>
         <div className="pminfo">
           <div className="nm">{m.nome}</div>
           <div className="pmmeta">
-            {m.video ? 'Vídeo · ' + fmtDur(m.dur || 0) : 'Imagem'}
-            {usos > 0 && <b> · usada {usos}×</b>}
+            {(m.video ? 'Vídeo · ' + fmtDur(m.dur || 0) : 'Imagem') + (m.de ? ' · convertida de ' + m.de : '')}
           </div>
         </div>
         <button type="button" className="pmins" aria-label={'Inserir ' + m.nome + ' onde a agulha está'} title="Inserir onde a agulha está" onClick={inserir}>
           + Inserir
         </button>
         <button type="button" className="pmrem" aria-label={'Tirar ' + m.nome + ' de Minhas mídias'} title="Tirar de Minhas mídias" onClick={tirar}>
-          ×
+          <IconeLixeira />
         </button>
       </div>
     )
   return (
-    <div className={'pmid' + (usos ? ' usada' : '')} {...arraste}>
+    <div className={'pmid' + (sel ? ' sel' : '')} data-midia={m.id} onClick={(e) => clicarMidia(m.id, e)} {...arraste}>
       <div className="th">
         {miniatura}
-        {usos > 0 && <u>usada {usos}×</u>}
-        <em>{m.video ? fmtDur(m.dur || 0) : 'IMG'}</em>
+        <em title={m.de ? 'Convertida de ' + m.de : undefined}>{m.video ? fmtDur(m.dur || 0) : m.de || 'IMG'}</em>
         <button
           type="button"
           className="pmrem"
@@ -373,7 +443,7 @@ function CartaoMidia({ m, usos, lista }: { m: MidiaPool; usos: number; lista: bo
           title="Tirar de Minhas mídias"
           onClick={tirar}
         >
-          ×
+          <IconeLixeira />
         </button>
         <button
           type="button"
@@ -388,6 +458,207 @@ function CartaoMidia({ m, usos, lista }: { m: MidiaPool; usos: number; lista: bo
       <div className="nm">{m.nome}</div>
     </div>
   )
+}
+
+// ---------- seleção de várias mídias (como no Windows) ----------
+// Fora da inserção com IA vale a seleção de Minhas mídias (useSelPool); na escolha da IA, a mesma mecânica escolhe as
+// mídias que vão para a IA (lá, o clique simples marca e desmarca).
+
+type Caixa = { x: number; y: number; w: number; h: number }
+const naIA = () => useInsIA.getState().ativo
+const selAgora = () => (naIA() ? useInsIA.getState().sel : useSelPool.getState().ids)
+function definirSel(ids: string[], ancora?: string | null) {
+  if (naIA()) definirSelIA(ids)
+  else useSelPool.setState({ ids: [...new Set(ids)] })
+  if (ancora !== undefined) useSelPool.setState({ ancora })
+}
+/** As mídias na ordem em que aparecem na tela (para o Shift + clique e o Ctrl+A). */
+const ordemNaTela = () => [...document.querySelectorAll<HTMLElement>('.pool .poolgrade [data-midia]')].map((el) => el.dataset.midia!)
+
+/** Clique numa mídia: só ela; Ctrl alterna; Shift vai da última clicada até ela. Na escolha da IA, o clique alterna. */
+function clicarMidia(id: string, e: React.MouseEvent) {
+  const atual = selAgora()
+  const ancora = useSelPool.getState().ancora
+  const ctrl = e.ctrlKey || e.metaKey
+  if (e.shiftKey && ancora) {
+    const o = ordemNaTela()
+    const a = o.indexOf(ancora)
+    const b = o.indexOf(id)
+    if (a >= 0 && b >= 0) {
+      const faixa = o.slice(Math.min(a, b), Math.max(a, b) + 1)
+      return definirSel(ctrl ? [...atual, ...faixa] : faixa)
+    }
+  }
+  if (ctrl || naIA()) return definirSel(atual.includes(id) ? atual.filter((x) => x !== id) : [...atual, id], id)
+  definirSel([id], id)
+}
+
+/** Teclas com o foco em Minhas mídias: Ctrl+A seleciona tudo à vista, Delete tira as selecionadas, Esc limpa. */
+function teclaPool(e: React.KeyboardEvent) {
+  const t = e.target as HTMLElement
+  if (t.closest('input, textarea, [contenteditable="true"]')) return
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a') {
+    e.preventDefault()
+    definirSel(ordemNaTela())
+  } else if (e.key === 'Escape' && !naIA() && useSelPool.getState().ids.length) {
+    e.preventDefault()
+    e.stopPropagation()
+    useSelPool.setState({ ids: [] })
+  } else if ((e.key === 'Delete' || e.key === 'Backspace') && !naIA() && useSelPool.getState().ids.length) {
+    e.preventDefault()
+    e.stopPropagation()
+    apagarVarias(useSelPool.getState().ids)
+  }
+}
+
+/** Onde as mídias do pool estão no vídeo: a fala dona e a camada de cada insert que usa uma delas. */
+function usosNoVideo(ids: string[]): { uid: number; camada: number }[] {
+  const alvo = new Set(ids)
+  const out: { uid: number; camada: number }[] = []
+  for (const it of useEditor.getState().items) {
+    if (it.type !== 'row' || it.uid == null) continue
+    for (let c = 0; c < CAMADAS_MAX; c++) {
+      const v = insDe(it, c)
+      if (v && v.kind === 'up' && alvo.has(v.pool as string)) out.push({ uid: it.uid, camada: c })
+    }
+  }
+  return out
+}
+
+/** A pasta e as subpastas dela (a pasta primeiro, as mais fundas por último). */
+function pastasDentro(id: string): string[] {
+  const { pastas } = usePool.getState()
+  const out = [id]
+  for (let i = 0; i < out.length; i++) for (const p of pastas) if ((p.pai ?? null) === out[i]) out.push(p.id)
+  return out
+}
+
+/** As mídias da pasta, com as das subpastas, na ordem da tela (a pasta primeiro). */
+function midiasDaPasta(id: string): string[] {
+  const { midias } = usePool.getState()
+  return pastasDentro(id).flatMap((pid) => midias.filter((m) => m.pasta === pid).map((m) => m.id))
+}
+
+/** Apaga a pasta com tudo o que está dentro (subpastas e mídias); as mídias usadas no vídeo saem da linha do tempo. */
+async function apagarPastaToda(p: PastaPool) {
+  const pastas = pastasDentro(p.id)
+  const ids = midiasDaPasta(p.id)
+  const subs = pastas.length - 1
+  const usos = usosNoVideo(ids)
+  let msg = 'Apagar a pasta "' + p.nome + '"'
+  if (ids.length || subs)
+    msg +=
+      ' e tudo o que está dentro (' +
+      [ids.length ? (ids.length === 1 ? '1 mídia' : ids.length + ' mídias') : '', subs ? (subs === 1 ? '1 subpasta' : subs + ' subpastas') : '']
+        .filter(Boolean)
+        .join(' e ') +
+      ')'
+  msg += '?'
+  if (usos.length) msg += '\n\n' + (ids.length === 1 ? 'A mídia também sai' : 'As mídias também saem') + ' da linha do tempo (' + (usos.length === 1 ? '1 lugar' : usos.length + ' lugares') + ' do vídeo).'
+  if (!confirm(msg)) return
+  await tirarDoPool(ids, usos)
+  for (const id of pastas.reverse()) await apagarPasta(id)
+}
+
+/** Tira mídias de Minhas mídias (com confirmação); as que estão no vídeo saem da linha do tempo junto (Ctrl+Z volta). */
+async function apagarVarias(ids: string[], nome?: string) {
+  if (!ids.length) return
+  const usos = usosNoVideo(ids)
+  const um = ids.length === 1
+  let msg = um ? 'Tirar ' + (nome ? '"' + nome + '"' : 'a mídia selecionada') + ' de Minhas mídias?' : 'Tirar as ' + ids.length + ' mídias selecionadas de Minhas mídias?'
+  if (usos.length)
+    msg +=
+      '\n\n' +
+      (um ? 'Ela também sai da linha do tempo' : 'Elas também saem da linha do tempo') +
+      ' (' + (um ? 'está' : 'estão') + ' em ' + (usos.length === 1 ? '1 lugar' : usos.length + ' lugares') + ' do vídeo).'
+  if (!confirm(msg)) return
+  await tirarDoPool(ids, usos)
+}
+
+/** Tira as mídias do vídeo (onde são usadas) e de Minhas mídias, sem perguntar. */
+async function tirarDoPool(ids: string[], usos: { uid: number; camada: number }[]) {
+  const selPrevia = useSelMidia.getState().sel
+  if (selPrevia && usos.some((u) => u.uid === selPrevia.uid && u.camada === selPrevia.camada)) selecionarMidia(null)
+  for (const u of usos) removerInsert(u.uid, u.camada)
+  // a prévia parada redesenha o quadro sem a mídia
+  const pv = previaAtual.p
+  if (usos.length && pv && pv.paused) pv.irPara(pv.currentTime, true)
+  useSelPool.setState({ ids: [], ancora: null })
+  for (const id of ids) await apagarMidia(id)
+}
+
+/**
+ * Caixa de seleção: arrastando no fundo da grade (fora de mídias e pastas), seleciona as mídias que a caixa toca. Com
+ * Ctrl ou Shift, soma ao que já estava selecionado. Um clique no fundo, sem arrastar, limpa a seleção.
+ */
+function caixaDeSelecao(e: React.PointerEvent, grade: HTMLDivElement, setMarq: (c: Caixa | null) => void) {
+  if (e.button !== 0) return
+  if ((e.target as HTMLElement).closest('.pmid, .poolvazio, button, input, a')) return
+  // a barra de rolagem da grade não começa a caixa
+  const r0 = grade.getBoundingClientRect()
+  if (e.clientX > r0.left + grade.clientWidth) return
+  e.preventDefault()
+  ;(e.currentTarget.closest('.pool') as HTMLElement | null)?.focus({ preventScroll: true })
+  const ponto = (cx: number, cy: number) => {
+    const r = grade.getBoundingClientRect()
+    return { x: cx - r.left + grade.scrollLeft, y: cy - r.top + grade.scrollTop }
+  }
+  const p0 = ponto(e.clientX, e.clientY)
+  const base = e.ctrlKey || e.metaKey || e.shiftKey ? selAgora() : []
+  let ultimo = { x: e.clientX, y: e.clientY }
+  let moveu = false
+  let raf = 0
+  const aplica = () => {
+    const p1 = ponto(ultimo.x, ultimo.y)
+    const c: Caixa = { x: Math.min(p0.x, p1.x), y: Math.min(p0.y, p1.y), w: Math.abs(p1.x - p0.x), h: Math.abs(p1.y - p0.y) }
+    setMarq(c)
+    const r = grade.getBoundingClientRect()
+    const dentro = [...grade.querySelectorAll<HTMLElement>('[data-midia]')]
+      .filter((el) => {
+        const b = el.getBoundingClientRect()
+        const x = b.left - r.left + grade.scrollLeft
+        const y = b.top - r.top + grade.scrollTop
+        return x < c.x + c.w && x + b.width > c.x && y < c.y + c.h && y + b.height > c.y
+      })
+      .map((el) => el.dataset.midia!)
+    definirSel([...base, ...dentro])
+  }
+  // perto da borda de cima ou de baixo, a grade rola sozinha
+  let rolar = 0
+  const rola = () => {
+    const r = grade.getBoundingClientRect()
+    const d = ultimo.y < r.top + 24 ? -12 : ultimo.y > r.bottom - 24 ? 12 : 0
+    if (d) {
+      grade.scrollTop += d
+      aplica()
+    }
+    rolar = requestAnimationFrame(rola)
+  }
+  const mv = (ev: PointerEvent) => {
+    ultimo = { x: ev.clientX, y: ev.clientY }
+    if (!moveu && Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) < 4) return
+    if (!moveu) {
+      moveu = true
+      rolar = requestAnimationFrame(rola)
+    }
+    if (!raf)
+      raf = requestAnimationFrame(() => {
+        raf = 0
+        aplica()
+      })
+  }
+  const up = () => {
+    removeEventListener('pointermove', mv)
+    removeEventListener('pointerup', up)
+    removeEventListener('pointercancel', up)
+    cancelAnimationFrame(raf)
+    cancelAnimationFrame(rolar)
+    setMarq(null)
+    if (!moveu) definirSel(base)
+  }
+  addEventListener('pointermove', mv)
+  addEventListener('pointerup', up)
+  addEventListener('pointercancel', up)
 }
 
 /** Soltar que uma pasta já tratou (arquivos do computador): a seção do pool não envia de novo. */
@@ -423,11 +694,10 @@ function useAlvoPasta(pasta: string | null) {
       e.preventDefault()
       if (k === 'mover') {
         e.stopPropagation()
-        const id = e.dataTransfer.getData(ARRASTE_POOL)
-        if (id) moverParaPasta(id, pasta)
+        for (const id of idsArrastados(e.dataTransfer)) moverParaPasta(id, pasta)
       } else {
         soltosNaPasta.add(e.nativeEvent)
-        enviarParaPool([...e.dataTransfer.files], pasta)
+        void soltarNoPool(e.dataTransfer, pasta)
       }
     },
   }
@@ -554,8 +824,44 @@ function ItemPasta({
   const resumo = [n.pastas ? s(n.pastas, 'pasta', 'pastas') : '', s(n.midias, 'mídia', 'mídias')].filter(Boolean).join(' · ')
   const apagar = (e: React.MouseEvent) => {
     e.stopPropagation()
-    if (confirm('Apagar a pasta "' + p.nome + '"? O que está dentro dela vai para a pasta de cima.')) apagarPasta(p.id)
+    void apagarPastaToda(p)
   }
+  // inserção com IA: a pasta escolhe (ou tira) de uma vez todas as mídias dela, com as das subpastas
+  const ia = useInsIA((st) => st.ativo)
+  const selIA = useInsIA((st) => st.sel)
+  usePool((st) => st.midias)
+  const idsIA = ia ? midiasDaPasta(p.id) : []
+  const nIA = idsIA.filter((id) => selIA.includes(id)).length
+  const estadoIA = !idsIA.length ? '' : nIA === idsIA.length ? 'tudo' : nIA ? 'parte' : 'nada'
+  const escolherPasta = (e: React.MouseEvent) => {
+    e.stopPropagation()
+    const ids = new Set(idsIA)
+    definirSelIA(estadoIA === 'tudo' ? selIA.filter((id) => !ids.has(id)) : [...selIA, ...idsIA])
+  }
+  const checkIA = estadoIA && (
+    <button
+      type="button"
+      className={'ppia ' + estadoIA}
+      aria-pressed={estadoIA === 'tudo' ? true : estadoIA === 'parte' ? 'mixed' : false}
+      aria-label={(estadoIA === 'tudo' ? 'Tirar da inserção com IA as mídias da pasta ' : 'Escolher para a inserção com IA todas as mídias da pasta ') + p.nome}
+      title={
+        estadoIA === 'tudo'
+          ? 'Tirar as ' + idsIA.length + ' mídias desta pasta da inserção com IA'
+          : 'Escolher as ' + idsIA.length + ' mídias desta pasta' + (estadoIA === 'parte' ? ' (' + nIA + ' já escolhidas)' : '')
+      }
+      onClick={escolherPasta}
+    >
+      {estadoIA === 'tudo' ? (
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      ) : estadoIA === 'parte' ? (
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M4 8h8" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+        </svg>
+      ) : null}
+    </button>
+  )
   const renomear = (e: React.MouseEvent) => {
     e.stopPropagation()
     setEditando(true)
@@ -572,14 +878,14 @@ function ItemPasta({
           <path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       </button>
-      <button type="button" className="pmrem" aria-label={'Apagar a pasta ' + p.nome} title="Apagar a pasta" onClick={apagar}>
-        ×
+      <button type="button" className="pmrem" aria-label={'Apagar a pasta ' + p.nome} title="Apagar a pasta e o que está dentro" onClick={apagar}>
+        <IconeLixeira />
       </button>
     </>
   )
   return (
     <div
-      className={'pmid ppasta' + (lista ? ' linha' : '') + (arvore ? ' arv' : '') + (sel ? ' sel' : '') + (alvo ? ' alvo' : '')}
+      className={'pmid ppasta' + (lista ? ' linha' : '') + (arvore ? ' arv' : '') + (sel ? ' sel' : '') + (alvo ? ' alvo' : '') + (estadoIA === 'tudo' ? ' iasel' : estadoIA === 'parte' ? ' iaparte' : '')}
       role="button"
       tabIndex={0}
       aria-expanded={arvore ? !!aberta : undefined}
@@ -601,16 +907,17 @@ function ItemPasta({
           </svg>
         )}
         <IconePastaCheia />
-        {!lista && <em>{n.midias + n.pastas}</em>}
-        {!lista && <span className="ppacoes">{acoes}</span>}
+        {!lista && checkIA}
+        {!lista && <em>{estadoIA ? nIA + '/' + idsIA.length : n.midias + n.pastas}</em>}
+        {!lista && !ia && <span className="ppacoes">{acoes}</span>}
       </div>
       {lista ? (
         <>
           <div className="pminfo">
             {nome}
-            <div className="pmmeta">{resumo}</div>
+            <div className="pmmeta">{resumo + (estadoIA ? ' · ' + nIA + ' de ' + idsIA.length + ' escolhidas' : '')}</div>
           </div>
-          <span className="ppacoes">{acoes}</span>
+          {ia ? <span className="ppacoes ppiaacao">{checkIA}</span> : <span className="ppacoes">{acoes}</span>}
         </>
       ) : (
         nome

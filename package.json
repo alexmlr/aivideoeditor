@@ -22,10 +22,14 @@
     "@ffmpeg/ffmpeg": "^0.12.15",
     "@ffmpeg/util": "^0.12.2",
     "@supabase/supabase-js": "^2.120.0",
+    "ag-psd": "^34.2.8",
+    "heic2any": "^0.0.4",
     "mediabunny": "^1.66.5",
+    "pdfjs-dist": "^6.5.438",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.7",
+    "utif2": "^4.1.0",
     "zustand": "^5.1.0"
   },
   "devDependencies": {

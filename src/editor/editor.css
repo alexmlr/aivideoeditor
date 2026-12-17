@@ -29,6 +29,21 @@
 .prog i{flex:1;height:5px;border-radius:99px;background:var(--line)}
 .prog i.f{background:var(--accent)}
 .prog span{font-size:11px;font-weight:600;margin-left:12px;white-space:nowrap}
+/* desfazer e refazer: na linha do título da etapa, no meio da tela */
+.mhead:has(>.hist){position:relative}
+/* desfazer/refazer: uma pílula só, centrada na linha do título (não invade os painéis de baixo) */
+.mhead>.hist{position:absolute;top:calc(10px + 11.5px);left:50%;transform:translate(-50%,-50%);z-index:3}
+.hist{display:inline-flex;align-items:center;gap:2px;height:30px;padding:2px;border:1px solid var(--line);border-radius:99px;background:color-mix(in srgb,var(--panel) 80%,transparent);backdrop-filter:blur(8px)}
+.hist::before{content:"";order:1;width:1px;height:14px;background:var(--line-strong)}
+.hist button:last-child{order:2}
+.hist button{display:inline-flex;align-items:center;gap:6px;height:24px;margin:0;padding:0 11px 0 9px;border:0;border-radius:99px;background:transparent;color:var(--muted);font:inherit;font-size:12.5px;font-weight:600;letter-spacing:.01em;cursor:pointer;box-shadow:none;transition:background .15s,color .15s}
+.hist button svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
+.hist button:hover:not(:disabled){color:var(--ink);background:color-mix(in srgb,var(--accent) 16%,transparent)}
+.hist button:first-child:hover:not(:disabled) svg{transform:rotate(-14deg)}
+.hist button:last-child:hover:not(:disabled) svg{transform:rotate(14deg)}
+.hist button:active:not(:disabled){background:color-mix(in srgb,var(--accent) 26%,transparent)}
+.hist button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.hist button:disabled{opacity:.38;cursor:default}
 .mhead{padding:14px 24px 12px}
 .mhead h1{font-size:20px;font-weight:600;margin:0;letter-spacing:-.01em}
 .mhead p{margin:4px 0 0;font-size:13px;color:var(--muted)}

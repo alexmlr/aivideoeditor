@@ -12,15 +12,15 @@ import { useAgora, useTrechos } from './agora'
 import { anguloComIma, enqLimpaMidia, enqPadrao, fmtAgulha, fmtT, geoMidia, girarPonto, type EnqMidia, type Recorte } from './enquadramento'
 import { imaGrade } from './grade'
 import { BotaoGrade, gradeAtual, LinhasGrade, useGrade } from './BotaoGrade'
-import { definirEnqInsert, definirTransicao, definirTrecho, insertAtual, insRotulo, removerInsert, type Insert } from './buscaInserts'
-import { abrirEnqInsert, duplicarClipe, selecionarMidia, useSelMidia, adicionarCamada, camadaLivre, camadaMaisAlta, CAMADAS_VISIVEIS, destinoSoltura, marcarMovCamada, moverParaCamada, removerCamada, rolarCamadas, soltarNoTempo, useCamadas, useMovCamada, useNumCamadas, type MovCamada } from './insercaoPool'
+import { definirEnqInsert, definirTrecho, insertAtual, insRotulo, removerInsert, type Insert } from './buscaInserts'
+import { abrirEnqInsert, duplicarClipe, selecionarMidia, useSelMidia, adicionarCamada, camadaLivre, camadaMaisAlta, CAMADAS_VISIVEIS, fantVista, limparPool, marcarMovCamada, passarPool, moverParaCamada, removerCamada, rolarCamadas, soltarDoPool, useCamadas, useFantPool, useMovCamada, useNumCamadas, type MovCamada } from './insercaoPool'
 import { JanelaEditarMidia } from './JanelaEditarMidia'
 import { JanelaEnqInsert } from './JanelaEnqInsert'
 import { abrirMenuMidia, BotaoAudio, BotaoMais, MenuMidia, temSom } from './MenuMidia'
 import { comSnap, marcarSnap, pontosSnap, useSnap } from './snap'
-import { abrirMenuTransicao, fracTransicao, MenuTransicao } from './Transicoes'
+import { bordasTransicao, fracTransicao, hovMidia, Losango, MenuTransicao } from './Transicoes'
 import { IconeEnq, IconeLixeira } from './PoolMidias'
-import { ARRASTE_POOL, usePool } from './pool'
+import { ARRASTE_POOL, idsArrastados, usePool, useSelPool } from './pool'
 import { Previa, previaAtual, prontoPrevia, type Quadro } from './previa'
 import { ehVertical, useEditor } from './store'
 import type { ModoRoteiro } from './Roteiro'
@@ -205,7 +205,7 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
       // digitando num campo, ou com uma janela aberta, as teclas são do campo/janela
       const tipo = t?.tagName === 'INPUT' ? (t as HTMLInputElement).type : ''
       if (t && (t.isContentEditable || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || (t.tagName === 'INPUT' && !['checkbox', 'radio', 'button', 'range'].includes(tipo)))) return
-      if (document.querySelector('dialog[open], .mmenu, .trmenu')) return
+      if (document.querySelector('dialog[open], .mmenu, .trpainel')) return
       if (e.code === 'Space' || e.key === ' ') {
         // Shift + espaço: toca do começo
         e.preventDefault()
@@ -409,9 +409,10 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
           document.body.classList.add('movendomidia')
         }
         atual = enqLimpaMidia({ ...e0, ox: e0.ox + dx / W, oy: e0.oy + dy / H }, A.v.w, A.v.h, vert)
-        // com a grade ligada, as bordas e o centro da mídia grudam de leve nas linhas (Alt solta o ímã)
-        const d = gradeAtual()
-        if (d && !ev.altKey) {
+        // as bordas da mídia grudam de leve nas bordas do quadro; com a grade ligada, também nas linhas dela
+        // (Alt solta o ímã)
+        const d = gradeAtual() || 1
+        if (!ev.altKey) {
           const g = geoMidia(atual, A.v.w, A.v.h, W, H)
           let { l, t, r, b } = g.vis
           if (g.r) {
@@ -459,21 +460,32 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
       selecionarMidia({ uid: alvo.uid, camada: alvo.c })
       abrirMenuMidia(e, alvo.uid, alvo.c)
     }
+    // dois cliques na mídia: abre o enquadramento dela
+    const duplo = (e: MouseEvent) => {
+      if (comMotion || e.button !== 0) return
+      const alvo = achar(e.clientX, e.clientY, true)
+      if (!alvo) return
+      e.preventDefault()
+      selecionarMidia({ uid: alvo.uid, camada: alvo.c })
+      abrirEnqInsert(alvo.uid, alvo.c)
+    }
     // clicar fora da prévia também tira a seleção (menos na barra embaixo dela, nos menus e nas janelas)
     const fora = (e: PointerEvent) => {
       const t = e.target as HTMLElement
-      if (box.contains(t) || t.closest?.('.prevbarra, .mmenu, .trmenu, dialog, [role="dialog"], .inslane .ib')) return
+      if (box.contains(t) || t.closest?.('.prevbarra, .mmenu, .trpainel, dialog, [role="dialog"], .inslane .ib, .trlos')) return
       selecionarMidia(null)
     }
     box.addEventListener('pointerdown', baixo)
     box.addEventListener('selacao', acao)
     box.addEventListener('contextmenu', menu)
+    box.addEventListener('dblclick', duplo)
     box.addEventListener('dragstart', semNativo)
     addEventListener('pointerdown', fora, true)
     return () => {
       box.removeEventListener('pointerdown', baixo)
       box.removeEventListener('selacao', acao)
       box.removeEventListener('contextmenu', menu)
+      box.removeEventListener('dblclick', duplo)
       box.removeEventListener('dragstart', semNativo)
       semSel()
       removeEventListener('pointerdown', fora, true)
@@ -920,15 +932,17 @@ function FaixaInserts({ items, fontes, fps, ranges, edDur }: { items: ItemRoteir
   const sel = useSelMidia((s) => s.sel)
   const setSel = selecionarMidia
   const [arr, setArr] = useState<{ i: number; camada: number; s: number; e: number } | null>(null)
-  // mouse em cima do canto de uma mídia (começo ou fim): o canto acende; se a mídia está colada na do lado, a junção toda
-  const [canto, setCanto] = useState<{ camada: number; t: number; junta: boolean } | null>(null)
   // ímã pegou: o ponto onde grudou (linha na faixa toda e a borda da outra mídia acesa)
   // (vale também quando o arraste é na coluna do roteiro)
   const snapT = snap ? snap.t : null
   const JUNTA = 0.02
   // mídia do pool passando por cima da faixa: onde ela entraria
   // (em cima de outra mídia ela vai para a camada de cima: rot diz para qual)
-  const [fant, setFant] = useState<{ a: number; b: number; camada: number; rot: string | null } | null>(null)
+  // (o mesmo fantasma aparece na coluna do roteiro; o ímã gruda o começo ou o fim dela na borda de outra mídia)
+  const fantP = useFantPool((s) => s.f)
+  const fant = fantP ? { ...fantP, ...fantVista(fantP) } : null
+  // arrastando uma seleção de Minhas mídias: o fantasma é o da primeira e diz quantas entram
+  const nLev = useSelPool((s) => s.levando.length)
   // mídia arrastada para outra camada (daqui ou do roteiro): o fantasma dela na camada de destino
   const mov = useMovCamada((s) => s.alvo)
   const lnRef = useRef<HTMLDivElement>(null)
@@ -1087,17 +1101,10 @@ function FaixaInserts({ items, fontes, fps, ranges, edDur }: { items: ItemRoteir
         e.preventDefault()
         e.dataTransfer.dropEffect = 'copy'
         const camada = camadaDe(e.clientY)
-        const p = m ? destinoSoltura(xDe(e.clientX), m, camada) : null
-        setFant(
-          p
-            ? {
-                a: p.a,
-                b: p.b,
-                camada: p.nova ? camada : p.camada,
-                rot: p.camada === camada ? null : p.nova ? 'vai para uma camada nova' : 'vai para a Camada ' + (p.camada + 1),
-              }
-            : null,
-        )
+        // ímã a uns 12 px
+        const tol = (12 / Math.max(1, lnRef.current!.getBoundingClientRect().width)) * edDur
+        if (m) passarPool(xDe(e.clientX), m, camada, tol)
+        const p = useFantPool.getState().f
         // a prévia acompanha o ponto onde a mídia vai entrar
         const agora = performance.now()
         if (p && agora - ultIr.current > 80) {
@@ -1106,15 +1113,19 @@ function FaixaInserts({ items, fontes, fps, ranges, edDur }: { items: ItemRoteir
         }
       }}
       onDragLeave={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget as Node)) setFant(null)
+        if (!e.currentTarget.contains(e.relatedTarget as Node)) limparPool()
       }}
       onDrop={(e) => {
         if (!doPool(e)) return
         e.preventDefault()
-        const id = e.dataTransfer.getData(ARRASTE_POOL)
-        setFant(null)
+        const ids = idsArrastados(e.dataTransfer)
+        const m = usePool.getState().arrastando
+        const camada = camadaDe(e.clientY)
+        const tol = (12 / Math.max(1, lnRef.current!.getBoundingClientRect().width)) * edDur
+        const x = m ? (passarPool(xDe(e.clientX), m, camada, tol) ?? xDe(e.clientX)) : xDe(e.clientX)
+        limparPool()
         usePool.setState({ arrastando: null })
-        if (id) soltarNoTempo(xDe(e.clientX), id, camadaDe(e.clientY))
+        soltarDoPool(x, ids, camada)
       }}
     >
       {snapT != null && <i className="isnapline" style={{ left: (snapT / edDur) * 100 + '%' }} />}
@@ -1125,7 +1136,7 @@ function FaixaInserts({ items, fontes, fps, ranges, edDur }: { items: ItemRoteir
             {nv > 1 && <span className="insrot">{'Camada ' + (camada + 1) + (camada >= n ? ' · nova' : '')}</span>}
             {fant && fant.camada === camada && (
               <div className="ifant" style={{ left: (fant.a / edDur) * 100 + '%', width: ((fant.b - fant.a) / edDur) * 100 + '%' }}>
-                <span>{(fant.rot || 'solte aqui') + ' · ' + fmtT(fant.a)}</span>
+                <span>{(fant.rot || 'solte aqui') + (nLev > 1 ? ' (' + nLev + ' mídias, uma depois da outra)' : '') + ' · ' + fmtT(fant.a)}</span>
               </div>
             )}
             {mov && mov.camada === camada && (
@@ -1133,7 +1144,10 @@ function FaixaInserts({ items, fontes, fps, ranges, edDur }: { items: ItemRoteir
                 <span>{mov.nova ? 'solte para criar a Camada ' + (camada + 1) : mov.ok ? 'mover para a Camada ' + (camada + 1) : 'não cabe: já tem mídia aqui'}</span>
               </div>
             )}
-            {!arr && canto && canto.junta && canto.camada === camada && <i className="ijunta" style={{ left: (canto.t / edDur) * 100 + '%' }} />}
+            {/* losangos de transição nas bordas (o da junção de duas mídias coladas é um só) */}
+            {!arr && camada < n && bordasTransicao(faixasC[camada] || [], items, camada).map((bd) => (
+              <Losango key={bd.uid + bd.lado} b={bd} camada={camada} style={{ left: (bd.t / edDur) * 100 + '%' }} />
+            ))}
             {(faixasC[camada] || []).map((f) => {
               const it = items[f.i] as Fala
               const v = insDe(it, camada) as Insert
@@ -1142,21 +1156,18 @@ function FaixaInserts({ items, fontes, fps, ranges, edDur }: { items: ItemRoteir
               const a = meu ? arr!.s : f.a
               const b = meu ? arr!.e : f.b
               const rot = insRotulo(v)
-              // colada na mídia do lado (mesma camada): a junção vale para os dois cantos
-              const outras = (faixasC[camada] || []).filter((g) => g.i !== f.i)
-              const juntaE = outras.some((g) => Math.abs(g.b - a) < JUNTA)
-              const juntaD = outras.some((g) => Math.abs(g.a - b) < JUNTA)
               const perto = (t: number) => Math.abs(t - (snapT ?? -1)) < JUNTA
               // a outra mídia em que a arrastada grudou (qualquer camada): a borda dela acende também
               const alvoSnap = snapT != null && !meu && !(snap && snap.uid === it.uid && snap.camada === camada) ? (perto(a) ? ' snapalvo-s' : perto(b) ? ' snapalvo-e' : '') : ''
-              const cantoAceso = !arr && canto && canto.camada === camada ? (Math.abs(canto.t - a) < JUNTA ? ' canto-e' : Math.abs(canto.t - b) < JUNTA ? ' canto-d' : '') : ''
               return (
                 <div
                   key={it.uid}
-                  className={'ib ' + v.kind + (v.kind === 'up' && v.thumb ? ' comth' : '') + (temSom(v) && v.aud ? ' audon' : '') + (snap && snap.uid === it.uid && snap.camada === camada ? ' snap-' + snap.lado : '') + (on ? ' on alcas' : '') + (meu ? ' arrastando' : '') + (mov && mov.uid === it.uid && mov.de === camada ? ' saindo' : '') + alvoSnap + cantoAceso}
+                  className={'ib ' + v.kind + (v.kind === 'up' && v.thumb ? ' comth' : '') + (temSom(v) && v.aud ? ' audon' : '') + (snap && snap.uid === it.uid && snap.camada === camada ? ' snap-' + snap.lado : '') + (on ? ' on alcas' : '') + (meu ? ' arrastando' : '') + (mov && mov.uid === it.uid && mov.de === camada ? ' saindo' : '') + alvoSnap}
                   style={{ left: (a / edDur) * 100 + '%', width: ((b - a) / edDur) * 100 + '%', ...(v.kind === 'up' && v.thumb ? { ['--th' as string]: 'url("' + v.thumb + '")' } : {}) }}
                   title={rot + ' · ' + fmtT(a) + ' → ' + fmtT(b) + (on ? ' · arraste para mover; puxe as alças para mudar começo e fim' : ' · arraste para mover; clique para ver as alças')}
                   onPointerDown={(e) => (e.button === 2 ? e.stopPropagation() : comecar(e, f, 'm', camada))}
+                  onPointerEnter={() => hovMidia(camada, it.uid!)}
+                  onPointerLeave={() => hovMidia(camada, null)}
                   onContextMenu={(e) => {
                     setSel({ uid: it.uid!, camada })
                     abrirMenuMidia(e, it.uid!, camada)
@@ -1165,45 +1176,11 @@ function FaixaInserts({ items, fontes, fps, ranges, edDur }: { items: ItemRoteir
                   {(['e', 'd'] as const).map((l) =>
                     v.tr?.[l] ? <i key={'fx' + l} className={'trfx ' + l} style={{ width: fracTransicao(b - a, v.tr[l]!) * 100 + '%' }} /> : null,
                   )}
-                  {/* cantos: o mouse em cima acende o canto (ou a junção com a mídia colada); clique abre as transições daquele lado */}
-                  {!arr &&
-                    (['e', 'd'] as const).map((lado) => {
-                      const t = lado === 'e' ? a : b
-                      const junta = lado === 'e' ? juntaE : juntaD
-                      const dica = junta ? 'Junção com a mídia ' + (lado === 'e' ? 'de antes' : 'de depois') + ': clique para escolher a transição entre as duas' : (lado === 'e' ? 'Começo da mídia' : 'Fim da mídia') + ': clique para escolher a transição de ' + (lado === 'e' ? 'entrada' : 'saída')
-                      return (
-                        <i
-                          key={'c' + lado}
-                          className={'ibcanto ' + lado + (junta ? ' junta' : '')}
-                          title={dica}
-                          onPointerEnter={() => setCanto({ camada, t, junta })}
-                          onPointerLeave={() => setCanto(null)}
-                          onPointerDown={(e) => {
-                            if (e.button !== 0) return
-                            e.stopPropagation()
-                          }}
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            setSel({ uid: it.uid!, camada })
-                            // na junção, a transição é uma só (entre as duas mídias): fica na entrada da que começa
-                            const par = junta ? outras.find((g) => Math.abs(lado === 'e' ? g.b - a : g.a - b) < JUNTA) : undefined
-                            if (!par) return abrirMenuTransicao(it.uid!, camada, lado, e.clientX, e.clientY)
-                            const [ua, ub] = lado === 'e' ? [(items[par.i] as Fala).uid!, it.uid!] : [it.uid!, (items[par.i] as Fala).uid!]
-                            const va = insDe(items.find((x) => x.uid === ua) as Fala, camada) as Insert | undefined
-                            const vb = insDe(items.find((x) => x.uid === ub) as Fala, camada) as Insert | undefined
-                            if (va?.tr?.d) {
-                              if (!vb?.tr?.e) definirTransicao(ub, 'e', va.tr.d, camada)
-                              definirTransicao(ua, 'd', null, camada)
-                            }
-                            abrirMenuTransicao(ub, camada, 'e', e.clientX, e.clientY, true)
-                          }}
-                        />
-                      )
-                    })}
                   {/* opções da mídia (enquadramento, remover, opacidade, transições) num botão só */}
                   <BotaoMais uid={it.uid!} camada={camada} className="ibmais" />
                   <BotaoAudio uid={it.uid!} camada={camada} v={v} className="ibaud" />
-                  {on &&
+                  {/* alças de começo e fim: sempre na mídia selecionada; nas outras, aparecem com o mouse na borda */}
+                  {(on || !arr) &&
                     (['e', 'd'] as const).map((lado) => (
                       <i
                         key={lado}

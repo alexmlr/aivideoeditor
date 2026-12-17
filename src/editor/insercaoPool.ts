@@ -10,7 +10,11 @@ import { trechosAgora } from './agora'
 import { copiarInsert, dividirInsert, enviarArquivo, moverInsert, removerInsert, verInsert } from './buscaInserts'
 import { duracaoInsert, midiaPorId, type MidiaPool } from './pool'
 import { previaAtual } from './previa'
+import { marcarSnap, pontosSnap, useSnap } from './snap'
 import { useEditor } from './store'
+
+/** O ponto x está em cima da mídia [a, b)? Encostar no fim dela (com a folga do arredondamento) não conta. */
+const sobre = (x: number, f: { a: number; b: number }) => x >= f.a && x < f.b - 0.001
 
 const pronta = (m: MidiaPool) => ({ pool: m.id, video: m.video, thumb: m.thumb, dur: m.dur, w: m.w, h: m.h })
 
@@ -94,7 +98,7 @@ export function previaSoltura(x: number, m: Pick<MidiaPool, 'video' | 'dur'>, ca
   const faixas = insFaixas(items, fontes, ranges, edDur, fps, camada)
   const i = items.findIndex((it) => it.uid === alvo.uid)
   // em cima de um insert: troca a mídia dele, no mesmo trecho
-  const sob = faixas.find((f) => x >= f.a && x < f.b)
+  const sob = faixas.find((f) => sobre(x, f))
   if (sob && sob.i === i) return { a: sob.a, b: sob.b, uid: alvo.uid }
   const outras = faixas.filter((f) => f.i !== i)
   const [lo, hi] = limitesInsert(outras, -1, x, x, edDur)
@@ -120,7 +124,7 @@ export function inserirNaAgulha(midiaId: string) {
   const n = Math.min(CAMADAS_MAX, Math.max(useCamadas.getState().n, camadaMaisAlta(items) + 1, 1))
   let camada = -1
   for (let c = 0; c < n; c++) {
-    if (!insFaixas(items, fontes, ranges, edDur, fps, c).some((f) => x >= f.a && x < f.b)) {
+    if (!insFaixas(items, fontes, ranges, edDur, fps, c).some((f) => sobre(x, f))) {
       camada = c
       break
     }
@@ -140,7 +144,7 @@ export function inserirNaAgulha(midiaId: string) {
  */
 export function destinoSoltura(x: number, m: Pick<MidiaPool, 'video' | 'dur'>, camada = 0): { camada: number; a: number; b: number; uid: number; nova: boolean } | null {
   const { items, fontes, fps, ranges, edDur } = trechosAgora()
-  const ocupado = (c: number) => insFaixas(items, fontes, ranges, edDur, fps, c).some((f) => x >= f.a && x < f.b)
+  const ocupado = (c: number) => insFaixas(items, fontes, ranges, edDur, fps, c).some((f) => sobre(x, f))
   if (!ocupado(camada)) {
     const p = previaSoltura(x, m, camada)
     return p ? { ...p, camada, nova: false } : null
@@ -171,6 +175,89 @@ export async function soltarNoTempo(x: number, midiaId: string, camada = 0) {
   await enviarArquivo(d.uid, m.arquivo, { ini: ed2src(ranges, d.a), fim: ed2src(ranges, d.b) }, pronta(m), d.camada)
   previaAtual.p?.irPara(ed2src(ranges, d.a + 0.02), true)
 }
+
+/** Várias mídias soltas no ponto x: entram coladas uma depois da outra, na ordem (cada uma como se fosse solta ali). */
+export async function soltarVarias(x: number, ids: string[], camada = 0) {
+  let t = x
+  for (const id of ids) {
+    const m = midiaPorId(id)
+    if (!m) continue
+    const d = destinoSoltura(t, m, camada)
+    if (!d) break
+    await soltarNoTempo(t, id, camada)
+    t = d.b
+  }
+}
+
+/** Solta o que veio do pool: uma mídia ou a seleção inteira. */
+export function soltarDoPool(x: number, ids: string[], camada = 0) {
+  if (ids.length > 1) return soltarVarias(x, ids, camada)
+  if (ids[0]) return soltarNoTempo(x, ids[0], camada)
+}
+
+// ---------- arrastando de Minhas mídias: fantasma e ímã ----------
+
+/**
+ * Mídia de Minhas mídias passando por cima da linha do tempo ou do roteiro: onde ela entraria (as duas vistas mostram
+ * o mesmo fantasma). sob = a camada sob o ponteiro; camada = para onde ela vai (nova = uma camada que ainda não existe).
+ */
+export type FantPool = { a: number; b: number; camada: number; sob: number; nova: boolean }
+export const useFantPool = create<{ f: FantPool | null }>(() => ({ f: null }))
+const marcarFantPool = (f: FantPool | null) => {
+  const a = useFantPool.getState().f
+  if (a === f || (a && f && a.a === f.a && a.b === f.b && a.camada === f.camada && a.sob === f.sob && a.nova === f.nova)) return
+  useFantPool.setState({ f })
+}
+
+/**
+ * Ímã do arraste vindo de Minhas mídias: o ponto x (tempo editado) ajustado para o começo ou o fim da mídia grudar na
+ * borda de outra mídia (de qualquer camada) ou no começo do vídeo, a até tol segundos. A camada de destino não muda.
+ */
+export function soltarComIma(x: number, m: Pick<MidiaPool, 'video' | 'dur'>, camada: number, tol: number) {
+  const d0 = destinoSoltura(x, m, camada)
+  if (!d0 || tol <= 0) return { x, d: d0 }
+  const { items, fontes, fps, ranges, edDur } = trechosAgora()
+  const n = numCamadas(items)
+  const pontos = pontosSnap(Array.from({ length: n }, (_, c) => insFaixas(items, fontes, ranges, edDur, fps, c)), -1, -1)
+  const cands: { x: number; lado: 's' | 'e'; t: number; dist: number }[] = []
+  // o fim pela duração inteira da mídia (perto da próxima, ela anda para trás em vez de encolher)
+  const fim = d0.a + duracaoInsert(m)
+  for (const p of pontos) {
+    // o começo: x = a borda exata (soltar no fim de uma mídia da mesma camada não conta como em cima dela)
+    if (Math.abs(p - d0.a) <= tol) cands.push({ x: Math.abs(x - d0.a) < 1e-9 ? p : x + (p - d0.a), lado: 's', t: p, dist: Math.abs(p - d0.a) })
+    if (Math.abs(p - fim) <= tol) cands.push({ x: x + (p - fim), lado: 'e', t: p, dist: Math.abs(p - fim) })
+  }
+  cands.sort((p, q) => p.dist - q.dist)
+  for (const c of cands) {
+    if (c.x < 0 || c.x > edDur) continue
+    const d = destinoSoltura(c.x, m, camada)
+    if (!d || d.camada !== d0.camada || d.nova !== d0.nova) continue
+    if (Math.abs((c.lado === 's' ? d.a : d.b) - c.t) > 1e-3) continue
+    return { x: c.x, d, lado: c.lado, t: c.t }
+  }
+  return { x, d: d0 }
+}
+
+/** A mídia do pool passa pelo ponto x da camada: mostra o fantasma e o ímã; devolve o ponto onde ela entra ao soltar. */
+export function passarPool(x: number, m: Pick<MidiaPool, 'video' | 'dur'>, camada: number, tol: number): number | null {
+  const s = soltarComIma(x, m, camada, tol)
+  marcarFantPool(s.d ? { a: s.d.a, b: s.d.b, camada: s.d.camada, sob: camada, nova: s.d.nova } : null)
+  marcarSnap(-1, -1, s.d ? s.lado : undefined, s.t)
+  return s.d ? s.x : null
+}
+
+/** O arraste vindo do pool acabou (soltou, cancelou ou saiu): some o fantasma e a linha do ímã. */
+export function limparPool() {
+  marcarFantPool(null)
+  const s = useSnap.getState()
+  if (s && s.uid === -1) marcarSnap(-1, -1, undefined)
+}
+
+/** Em que camada o fantasma aparece (o destino; uma camada nova aparece na de baixo) e o aviso dele. */
+export const fantVista = (f: FantPool) => ({
+  camada: f.nova ? f.sob : f.camada,
+  rot: f.camada === f.sob ? null : f.nova ? 'vai para uma camada nova' : 'vai para a Camada ' + (f.camada + 1),
+})
 
 // ---------- mudar de camada (arrastando na linha do tempo ou no roteiro) ----------
 
@@ -315,7 +402,7 @@ export function duplicarClipe(uid: number, camada: number): boolean {
 function escolherFala(x: number, camada: number): { uid: number } | null {
   const { items, fontes, fps, ranges, edDur } = trechosAgora()
   const faixas = insFaixas(items, fontes, ranges, edDur, fps, camada)
-  const sob = faixas.find((f) => x >= f.a && x < f.b)
+  const sob = faixas.find((f) => sobre(x, f))
   if (sob) return { uid: items[sob.i].uid! }
   let melhor: { uid: number; d: number; livre: boolean } | null = null
   let doPonto: { uid: number } | null = null

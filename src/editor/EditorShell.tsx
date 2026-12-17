@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { useEhAdmin } from './CustoEstimado'
 import { formatarBRL } from './estimativaIA'
 import { resumoProcesso } from './processar'
+import { useAtalhosHistorico } from './historico'
 import { useEditor } from './store'
 
 const ICO = {
@@ -41,6 +42,8 @@ export function EditorShell({ etapa, children, lateral }: { etapa: Etapa; childr
   const custoIA = useEditor((s) => s.custoIA)
   const admin = useEhAdmin()
   const nav = useNavigate()
+  // Ctrl+Z e Ctrl+Shift+Z: da Decupagem em diante (os botões ficam no título de cada etapa)
+  useAtalhosHistorico(etapa !== 'up' && pronto)
 
   const passos: { id: Etapa; nome: string; ico: ReactNode; liberado: boolean; feito: boolean; rota: string }[] = [
     { id: 'up', nome: 'Upload do vídeo', ico: ICO.up, liberado: true, feito: pronto, rota: '/editor' },
