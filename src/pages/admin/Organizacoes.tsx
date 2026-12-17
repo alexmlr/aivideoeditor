@@ -1,6 +1,6 @@
 // Organizações: o admin da plataforma cria empresas, converte individual em corporativo, define as vagas
 // (total de usuários, com o gestor) e troca o gestor. As regras ficam nas funções admin_org_* do banco.
-import { Fragment, useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { supabase, type Organizacao, type Perfil } from '../../lib/supabase'
 import { Avatar } from '../../components/Avatar'
 import { Icone } from '../../components/Icone'
@@ -72,11 +72,12 @@ function NovaEmpresa({ pessoas, ocupado, erro, aoCriar, aoFechar }: {
   )
 }
 
-function Detalhe({ org, perfis, pessoas, ocupado, aoSalvar, aoTrocar, aoFechar }: {
+function Detalhe({ org, perfis, pessoas, ocupado, erro, aoSalvar, aoTrocar, aoFechar }: {
   org: Organizacao
   perfis: Map<string, Perfil>
   pessoas: Perfil[]
   ocupado: boolean
+  erro: string
   aoSalvar: (nome: string, vagas: number) => void
   aoTrocar: (gestor: string) => void
   aoFechar: () => void
@@ -89,23 +90,29 @@ function Detalhe({ org, perfis, pessoas, ocupado, aoSalvar, aoTrocar, aoFechar }
   const [confirmar, setConfirmar] = useState(false)
 
   return (
-    <div className="org-detalhe">
-      {individual && (
-        <p className="nota">
-          Ao converter, a organização vira uma empresa com a mesma pessoa como gestora. Não há como voltar para individual por aqui.
-        </p>
-      )}
-      <form className="org-form" onSubmit={(e) => { e.preventDefault(); aoSalvar(nome, Number(vagas)) }}>
+    <Modal
+      titulo={individual ? 'Converter em empresa' : 'Gerenciar empresa'}
+      sub={individual
+        ? `A organização de ${rotulo(perfis.get(gestor ?? ''))} vira uma empresa, com a mesma pessoa no papel de gestor. Não há como voltar para individual por aqui.`
+        : undefined}
+      aoFechar={aoFechar}
+    >
+      {erro && <div className="msg err" role="alert">{erro}</div>}
+      <form className="modal-form" onSubmit={(e) => { e.preventDefault(); aoSalvar(nome, Number(vagas)) }}>
         <label className="field">
           <span>Nome da empresa</span>
           <input required maxLength={80} value={nome} onChange={(e) => setNome(e.target.value)} />
         </label>
         <CampoVagas valor={vagas} min={org.membros.length} aoMudar={setVagas} />
-        <button className="primary" type="submit" disabled={ocupado}>{individual ? 'Converter em corporativo' : 'Salvar'}</button>
+        <div className="modal-acoes">
+          <button type="button" onClick={aoFechar}>{individual ? 'Cancelar' : 'Fechar'}</button>
+          <button className="primary" type="submit" disabled={ocupado}>{individual ? 'Converter' : 'Salvar'}</button>
+        </div>
       </form>
 
       {!individual && (
         <>
+          <h3 className="modal-secao">Usuários ({org.membros.length} de {org.vagas})</h3>
           <ul className="pessoas">
             {org.membros.map((m) => {
               const p = perfis.get(m.usuario_id)
@@ -118,9 +125,10 @@ function Detalhe({ org, perfis, pessoas, ocupado, aoSalvar, aoTrocar, aoFechar }
               )
             })}
           </ul>
-          <form className="org-form" onSubmit={(e) => { e.preventDefault(); setConfirmar(true) }}>
+          <h3 className="modal-secao">Trocar gestor</h3>
+          <form className="modal-form" onSubmit={(e) => { e.preventDefault(); setConfirmar(true) }}>
             <EscolherPessoa
-              rotulo="Trocar gestor"
+              rotulo="Novo gestor"
               valor={novoGestor}
               pessoas={pessoas.filter((p) => p.id !== gestor)}
               aoMudar={(id) => { setNovoGestor(id); setConfirmar(false) }}
@@ -131,17 +139,20 @@ function Detalhe({ org, perfis, pessoas, ocupado, aoSalvar, aoTrocar, aoFechar }
                   <b>{rotulo(perfis.get(novoGestor))}</b> passa a ser gestor
                   {gestor ? <> e <b>{rotulo(perfis.get(gestor))}</b> vira editor</> : null}.
                 </span>
-                <button type="button" className="primary" disabled={ocupado} onClick={() => aoTrocar(novoGestor)}>Confirmar troca</button>
-                <button type="button" onClick={() => setConfirmar(false)}>Cancelar</button>
+                <div className="modal-acoes">
+                  <button type="button" onClick={() => setConfirmar(false)}>Cancelar</button>
+                  <button type="button" className="primary" disabled={ocupado} onClick={() => aoTrocar(novoGestor)}>Confirmar troca</button>
+                </div>
               </div>
             ) : (
-              <button type="submit" disabled={ocupado || !novoGestor}>Trocar gestor</button>
+              <div className="modal-acoes">
+                <button type="submit" disabled={ocupado || !novoGestor}>Trocar gestor</button>
+              </div>
             )}
           </form>
         </>
       )}
-      <button type="button" className="org-fechar" onClick={aoFechar}>Fechar</button>
-    </div>
+    </Modal>
   )
 }
 
@@ -187,6 +198,7 @@ export function Organizacoes() {
 
   const pessoas = [...perfis.values()].filter((p) => p.ativo).sort(porRotulo)
   const gestorDe = (o: Organizacao) => perfis.get(o.membros.find((m) => m.papel === 'gestor')?.usuario_id ?? '')
+  const abertaOrg = orgs.find((o) => o.id === aberta)
   const visiveis = orgs.filter((o) => filtro === 'todas' || o.tipo === filtro)
 
   return (
@@ -207,7 +219,23 @@ export function Organizacoes() {
         />
       )}
 
-      {erro && !criando && <div className="msg err" role="alert">{erro}</div>}
+      {abertaOrg && (
+        <Detalhe
+          key={abertaOrg.id}
+          org={abertaOrg}
+          perfis={perfis}
+          pessoas={pessoas}
+          ocupado={ocupado}
+          erro={erro}
+          aoSalvar={(nome, vagas) =>
+            executar('admin_org_salvar_empresa', { p_organizacao: abertaOrg.id, p_nome: nome, p_vagas: vagas },
+              abertaOrg.tipo === 'individual' ? `"${nome.trim()}" agora é uma empresa.` : 'Alterações salvas.')}
+          aoTrocar={(gestor) => executar('admin_org_trocar_gestor', { p_organizacao: abertaOrg.id, p_gestor: gestor }, 'Gestor trocado.')}
+          aoFechar={() => { setAberta(null); setErro('') }}
+        />
+      )}
+
+      {erro && !criando && !abertaOrg && <div className="msg err" role="alert">{erro}</div>}
       {aviso && <div className="msg ok" role="status">{aviso}</div>}
 
       <div className="org-barra">
@@ -231,39 +259,16 @@ export function Organizacoes() {
               const g = gestorDe(o)
               const individual = o.tipo === 'individual'
               return (
-                <Fragment key={o.id}>
-                  <tr>
-                    <td><b>{o.nome ?? (g?.nome || g?.email || 'Sem gestor')}</b></td>
-                    <td><span className={'tag' + (individual ? '' : ' admin')}>{individual ? 'Individual' : 'Corporativa'}</span></td>
-                    <td>{g?.email ?? '—'}</td>
-                    <td>
-                      {o.membros.length} de {o.vagas}
-                    </td>
-                    <td>{new Date(o.created_at).toLocaleDateString('pt-BR')}</td>
-                    <td>
-                      <button aria-expanded={aberta === o.id} onClick={() => setAberta(aberta === o.id ? null : o.id)}>
-                        {individual ? 'Converter' : 'Gerenciar'}
-                      </button>
-                    </td>
-                  </tr>
-                  {aberta === o.id && (
-                    <tr>
-                      <td colSpan={6}>
-                        <Detalhe
-                          org={o}
-                          perfis={perfis}
-                          pessoas={pessoas}
-                          ocupado={ocupado}
-                          aoSalvar={(nome, vagas) =>
-                            executar('admin_org_salvar_empresa', { p_organizacao: o.id, p_nome: nome, p_vagas: vagas },
-                              individual ? `"${nome.trim()}" agora é uma empresa.` : 'Alterações salvas.')}
-                          aoTrocar={(gestor) => executar('admin_org_trocar_gestor', { p_organizacao: o.id, p_gestor: gestor }, 'Gestor trocado.')}
-                          aoFechar={() => setAberta(null)}
-                        />
-                      </td>
-                    </tr>
-                  )}
-                </Fragment>
+                <tr key={o.id}>
+                  <td><b>{o.nome ?? (g?.nome || g?.email || 'Sem gestor')}</b></td>
+                  <td><span className={'tag' + (individual ? '' : ' admin')}>{individual ? 'Individual' : 'Corporativa'}</span></td>
+                  <td>{g?.email ?? '—'}</td>
+                  <td>{o.membros.length} de {o.vagas}</td>
+                  <td>{new Date(o.created_at).toLocaleDateString('pt-BR')}</td>
+                  <td>
+                    <button onClick={() => { setErro(''); setAviso(''); setAberta(o.id) }}>{individual ? 'Converter' : 'Gerenciar'}</button>
+                  </td>
+                </tr>
               )
             })}
           </tbody>

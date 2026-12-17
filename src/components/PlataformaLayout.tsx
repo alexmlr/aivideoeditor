@@ -1,6 +1,7 @@
 // Estrutura das telas da plataforma (início, perfil, admin): menu lateral em vidro e barra do topo.
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
+import { useMinhasEmpresas } from '../lib/empresas'
 import { Icone } from './Icone'
 import { Logo } from './Logo'
 import { MenuUsuario } from './MenuUsuario'
@@ -9,6 +10,7 @@ const TITULOS: [string, string][] = [
   ['/admin/usuarios', 'Usuários'],
   ['/admin/organizacoes', 'Organizações'],
   ['/admin/chaves', 'Chaves das APIs'],
+  ['/equipe', 'Equipe'],
   ['/conta', 'Meu perfil'],
   ['/', 'Início'],
 ]
@@ -17,6 +19,7 @@ export function PlataformaLayout() {
   const { perfil } = useAuth()
   const { pathname } = useLocation()
   const admin = perfil?.role === 'admin'
+  const empresas = useMinhasEmpresas(perfil?.id, pathname)
   const titulo = TITULOS.find(([p]) => (p === '/' ? pathname === '/' : pathname.startsWith(p)))?.[1] ?? ''
 
   return (
@@ -36,6 +39,12 @@ export function PlataformaLayout() {
               <NavLink to="/admin/chaves"><Icone n="chave" />Chaves das APIs</NavLink>
             </>
           )}
+          {!!empresas.empresas?.length && (
+            <>
+              <span className="plat-grupo">Empresa</span>
+              <NavLink to="/equipe"><Icone n="equipe" />Equipe</NavLink>
+            </>
+          )}
           <span className="plat-grupo">Conta</span>
           <NavLink to="/conta"><Icone n="perfil" />Meu perfil</NavLink>
         </nav>
@@ -49,7 +58,7 @@ export function PlataformaLayout() {
           <MenuUsuario />
         </header>
         <main className="plat-conteudo">
-          <Outlet />
+          <Outlet context={empresas} />
         </main>
       </div>
     </div>
