@@ -61,6 +61,19 @@ export async function transcrever(audio: ArrayBuffer, op: OpcoesTranscricao, mot
   return r.json()
 }
 
+/**
+ * Registra o custo de uma transcrição concluída em public.consumo_ia (tela Analytics). O áudio vai direto do navegador
+ * para a ElevenLabs, então quem avisa o banco é o navegador. Não espera nem interrompe a edição se falhar.
+ */
+export function registrarTranscricao(projeto: { projeto: string; projeto_nome: string }, segundos: number, motor: Motor) {
+  if (!(segundos > 0)) return
+  supabase
+    .rpc('consumo_transcricao', { p_projeto: projeto.projeto, p_projeto_nome: projeto.projeto_nome, p_segundos: segundos, p_modelo: motor })
+    .then(({ error }) => {
+      if (error) console.warn('Registro do consumo da transcrição falhou:', error.message)
+    })
+}
+
 // ---------- transcrição de exemplo (só no desenvolvimento, sem gastar créditos) ----------
 
 const FRASES = [

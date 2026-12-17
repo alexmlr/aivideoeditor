@@ -10,6 +10,7 @@
 //   {"erro":"..."}    falhou no meio
 import Anthropic from 'npm:@anthropic-ai/sdk'
 import { createClient } from 'npm:@supabase/supabase-js@2'
+import { registrarConsumo, semGasto, somarAnthropic, somarOpenRouter, type Gasto } from '../_shared/consumo.ts'
 import { custoAnthropic, custoOpenRouter, type Uso } from '../_shared/custo.ts'
 
 const ORIGENS = ['https://aivideoeditor-two.vercel.app', 'http://localhost:5173']
@@ -136,8 +137,10 @@ Deno.serve(async (req) => {
   const admin = perfil.role === 'admin'
 
   let pedido = ''
+  let dados: Record<string, unknown> = {}
   try {
-    pedido = String((await req.json())?.pedido ?? '')
+    dados = (await req.json()) ?? {}
+    pedido = String(dados.pedido ?? '')
   } catch {
     return resposta(req, 400, { erro: 'Pedido inválido.' })
   }
@@ -153,14 +156,18 @@ Deno.serve(async (req) => {
     })
   }
 
+  const registrar = (g: Gasto, ok: boolean) => registrarConsumo(servico, usuario.user.id, dados, 'decupagem', g, ok)
   const enc = new TextEncoder()
   const ndjson = { ...cors(req), 'Content-Type': 'application/x-ndjson; charset=utf-8', 'Cache-Control': 'no-store' }
-  if (/^sk-or-/.test(String(chave))) return new Response(viaOpenRouter(String(chave), pedido, admin), { headers: ndjson })
+  if (/^sk-or-/.test(String(chave))) return new Response(viaOpenRouter(String(chave), pedido, admin, registrar), { headers: ndjson })
 
   const cliente = new Anthropic({ apiKey: String(chave) })
   const corpo = new ReadableStream({
     async start(ctl) {
       const linha = (o: unknown) => ctl.enqueue(enc.encode(JSON.stringify(o) + '\n'))
+      // se a resposta parar no meio (ex.: a pessoa fechou a página), o que já foi gerado é cobrado: registra aproximado
+      let inicio: { model?: string; usage?: Uso } | null = null
+      let recebido = 0
       try {
         const stream = cliente.beta.messages.stream({
           model: 'claude-opus-5-5',
@@ -171,15 +178,33 @@ Deno.serve(async (req) => {
           betas: ['server-side-fallback-2026-07-01'],
           fallbacks: 'default',
         } as never)
-        for await (const ev of stream as AsyncIterable<{ type: string; content_block?: { type: string }; delta?: { type?: string; text?: string } }>) {
-          if (ev.type === 'content_block_start' && ev.content_block?.type === 'fallback') linha({ reinicia: true })
-          else if (ev.type === 'content_block_delta' && ev.delta?.type === 'text_delta' && ev.delta.text) linha({ t: ev.delta.text })
+        for await (const ev of stream as AsyncIterable<{ type: string; message?: { model?: string; usage?: Uso }; content_block?: { type: string }; delta?: { type?: string; text?: string } }>) {
+          if (ev.type === 'message_start' && ev.message) inicio = ev.message
+          else if (ev.type === 'content_block_start' && ev.content_block?.type === 'fallback') linha({ reinicia: true })
+          else if (ev.type === 'content_block_delta' && ev.delta?.type === 'text_delta' && ev.delta.text) {
+            recebido += ev.delta.text.length
+            linha({ t: ev.delta.text })
+          }
         }
         const final = await (stream as unknown as { finalMessage(): Promise<{ stop_reason: string | null; model?: string; usage?: Uso }> }).finalMessage()
-        linha(admin ? { fim: final.stop_reason, custo: custoAnthropic(final) } : { fim: final.stop_reason })
+        inicio = null
+        const g = semGasto()
+        somarAnthropic(g, final, custoAnthropic(final))
+        await registrar(g, true)
+        linha(admin ? { fim: final.stop_reason, custo: g.usd } : { fim: final.stop_reason })
       } catch (e) {
         console.error('decupar', e)
-        linha({ erro: mensagemErro(e) })
+        if (inicio) {
+          const parcial = { model: inicio.model, usage: { ...inicio.usage, iterations: undefined, output_tokens: Math.round(recebido / 3.5) } }
+          const g = semGasto()
+          somarAnthropic(g, parcial, custoAnthropic(parcial))
+          await registrar(g, false)
+        }
+        try {
+          linha({ erro: mensagemErro(e) })
+        } catch {
+          return // quem pediu já saiu
+        }
       }
       ctl.close()
     },
@@ -188,7 +213,7 @@ Deno.serve(async (req) => {
 })
 
 // Chave do OpenRouter (sk-or-): mesmo modelo, no formato de chat da OpenAI que o OpenRouter usa (como no protótipo).
-function viaOpenRouter(chave: string, pedido: string, admin: boolean): ReadableStream<Uint8Array> {
+function viaOpenRouter(chave: string, pedido: string, admin: boolean, registrar: (g: Gasto, ok: boolean) => Promise<void>): ReadableStream<Uint8Array> {
   const enc = new TextEncoder()
   return new ReadableStream({
     async start(ctl) {
@@ -245,7 +270,10 @@ function viaOpenRouter(chave: string, pedido: string, admin: boolean): ReadableS
         }
         // mesmos nomes do stop_reason da Anthropic, para o navegador tratar igual
         const fimAnthropic = fim === 'length' ? 'max_tokens' : fim === 'content_filter' ? 'refusal' : 'end_turn'
-        linha(admin ? { fim: fimAnthropic, custo: custoOpenRouter(uso) } : { fim: fimAnthropic })
+        const g = semGasto()
+        somarOpenRouter(g, 'anthropic/claude-opus-5.5', uso, custoOpenRouter(uso))
+        await registrar(g, true)
+        linha(admin ? { fim: fimAnthropic, custo: g.usd } : { fim: fimAnthropic })
       } catch (e) {
         console.error('decupar/openrouter', e)
         linha({ erro: String((e as Error)?.message || e).slice(0, 400) })
