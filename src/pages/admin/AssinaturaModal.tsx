@@ -37,13 +37,13 @@ export function AssinaturaModal({ org, nome, planos, atual, ocupado, erro, aoSal
       .then(({ data }) => setEventos((data ?? []) as EventoAssinatura[]))
   }, [org.id])
 
-  /** Qualquer mudança de plano, ciclo ou usuários refaz o valor pela tabela; depois dá para ajustar à mão. */
+  /** Qualquer mudança de plano, ciclo ou usuários refaz o valor pela tabela; cortesia (0) continua cortesia. */
   function mudar(p: Plano | undefined, c: Ciclo, u: string) {
     const cicloOk = c === 'anual' && p?.preco_anual == null ? 'mensal' : c
     setPlanoId(p?.id ?? '')
     setCiclo(cicloOk)
     setUsuarios(u)
-    if (p) setValor(paraCampo(precoTabela(p, cicloOk, Number(u) || 1)))
+    if (p && digitado !== 0) setValor(paraCampo(precoTabela(p, cicloOk, Number(u) || 1)))
   }
 
   function enviar(e: FormEvent) {

@@ -11,8 +11,8 @@
   --ok:#23845a; --ok-bg:#e3f5ec;
   --brand:#1c1830;
   --rosa:#e46aa6; --azul:#3ba7e8;
-  /* gráficos: uma cor por etapa da IA, nesta ordem (validadas para daltonismo) */
-  --g1:#6c4fdb; --g2:#3ba7e8; --g3:#e0559a; --g4:#e59a1c;
+  /* gráficos: cores das séries, nesta ordem, e a de perdas (validadas para daltonismo) */
+  --g1:#6c4fdb; --g2:#3ba7e8; --g3:#e0559a; --g4:#e59a1c; --g-neg:#c8413a;
   --grad-btn:linear-gradient(135deg,#6c4fdb 0%,#5470da 100%);
   --grad-barra:linear-gradient(90deg,#b9a4ff,#9fd4ff 55%,#ffb3d4);
   --grad-forte:linear-gradient(90deg,#7c5ce6,#5a9be6 60%,#e46aa6);
@@ -40,7 +40,7 @@
   --warn:#f0bf5e; --warn-bg:#382c14;
   --ok:#6fd3a0; --ok-bg:#15302a;
   --brand:#f3f0fa;
-  --g1:#7650e6; --g2:#3fa4e0; --g3:#e0559a; --g4:#cb8b1a;
+  --g1:#7650e6; --g2:#3fa4e0; --g3:#e0559a; --g4:#cb8b1a; --g-neg:#d63a3a;
   --grad-suave:linear-gradient(135deg,rgba(160,130,255,.16),rgba(120,190,255,.1) 60%,rgba(255,150,200,.12));
   --grad-hero:linear-gradient(135deg,rgba(124,92,230,.3),rgba(84,140,220,.16) 55%,rgba(228,106,166,.18)),rgba(30,26,44,.5);
   --aurora:radial-gradient(900px 620px at 8% -8%,rgba(140,108,240,.32),transparent 62%),radial-gradient(760px 520px at 96% 0%,rgba(110,170,235,.2),transparent 60%),radial-gradient(820px 600px at 58% 112%,rgba(228,106,166,.18),transparent 62%);
@@ -61,7 +61,7 @@
   --warn:#f0bf5e; --warn-bg:#382c14;
   --ok:#6fd3a0; --ok-bg:#15302a;
   --brand:#f3f0fa;
-  --g1:#7650e6; --g2:#3fa4e0; --g3:#e0559a; --g4:#cb8b1a;
+  --g1:#7650e6; --g2:#3fa4e0; --g3:#e0559a; --g4:#cb8b1a; --g-neg:#d63a3a;
   --grad-suave:linear-gradient(135deg,rgba(160,130,255,.16),rgba(120,190,255,.1) 60%,rgba(255,150,200,.12));
   --grad-hero:linear-gradient(135deg,rgba(124,92,230,.3),rgba(84,140,220,.16) 55%,rgba(228,106,166,.18)),rgba(30,26,44,.5);
   --aurora:radial-gradient(900px 620px at 8% -8%,rgba(140,108,240,.32),transparent 62%),radial-gradient(760px 520px at 96% 0%,rgba(110,170,235,.2),transparent 60%),radial-gradient(820px 600px at 58% 112%,rgba(228,106,166,.18),transparent 62%);

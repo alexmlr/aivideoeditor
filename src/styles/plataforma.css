@@ -235,6 +235,33 @@ button.perigo:hover{border-color:transparent;filter:brightness(1.06)}
 .ana table.lista td small{display:block;font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis}
 .ana table.lista td.corta{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ana-rolagem{overflow-x:auto}
+.ana-rolagem.alta{max-height:420px;overflow:auto}
+.ana .seg.abas{margin:0;max-width:100%;flex-wrap:wrap;align-self:flex-start}
+.ana .cartao>.ana-legenda{margin-bottom:10px}
+.ana .seg.abas a{font-size:13px;padding:7px 14px}
+.ana-grafico .zero{stroke:var(--line-strong);stroke-width:1}
+.ana .numero,.ana .cartao{position:relative}
+.ana .numero>span{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ana .numero a{color:inherit}
+.ajuda{display:inline-flex;align-items:center;justify-content:center;flex:none;width:20px;height:20px;padding:0;border-radius:50%;border:1px solid currentColor;background:none;color:inherit;font-size:11px;font-weight:700;line-height:1;opacity:.6;cursor:help}
+.ajuda:hover,.ajuda:focus-visible{opacity:1;background:none}
+.ajuda>span{display:none;position:absolute;left:8px;right:8px;top:44px;z-index:6;max-width:340px;margin-left:auto;padding:10px 12px;border-radius:12px;background:var(--panel);color:var(--ink);border:1px solid var(--line-strong);box-shadow:var(--shadow);font-size:12.5px;font-weight:400;line-height:1.5;text-align:left;white-space:normal}
+.ajuda:hover>span,.ajuda:focus>span{display:block}
+.ana-conta{list-style:none;margin:0;padding:0;font-size:13.5px}
+.ana-conta li{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--line)}
+.ana-conta li:last-child{border-bottom:0}
+.ana-conta i{width:10px;height:10px;border-radius:3px;flex:none}
+.ana-conta span{flex:1}
+.ana-conta small{color:var(--muted);font-size:12px;margin-left:6px}
+.ana-conta b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.ana-conta .total{font-weight:700}
+.ana-alertas{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;font-size:13.5px}
+.ana-alertas li{padding:10px 12px;border-radius:12px;background:var(--warn-bg);line-height:1.45}
+.ana-alertas li.info{background:var(--sunk)}
+.ana-alertas small{display:block;font-size:12px;color:var(--muted)}
+.ana-coortes td{text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ana-coortes table.lista th{text-align:center;white-space:nowrap}
+.ana-coortes table.lista td:first-child,.ana-coortes table.lista th:first-child{text-align:left}
 
 /* Planos (admin) */
 .planos{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr));gap:14px}

@@ -63,27 +63,29 @@ export const intervaloValido = (i: Intervalo) => !!i.de && !!i.ate && i.de <= i.
 export interface Coluna {
   /** Primeiro dia da coluna. */
   dia: string
-  valores: Record<EtapaIA, number>
+  valores: Partial<Record<string, number>>
   total: number
 }
 
-/** Colunas do gráfico, com os dias sem consumo: por dia até 92 dias; acima disso, por mês. */
-export function colunas(dias: AnalyticsIA['dias'], int: Intervalo): { porMes: boolean; cols: Coluna[] } {
+/** Divisões do período nos gráficos: por dia até 92 dias; acima disso, por mês. */
+export function baldes(int: Intervalo): { porMes: boolean; chaves: string[]; chave: (dia: string) => string } {
   const n = diasNoIntervalo(int)
   const porMes = n > 92
-  const mapa = new Map<string, Coluna>()
   const chave = (d: string) => (porMes ? d.slice(0, 7) + '-01' : d)
-  for (let i = 0; i < n; i++) {
-    const k = chave(somarDias(int.de, i))
-    if (!mapa.has(k)) mapa.set(k, { dia: k, valores: { transcricao: 0, decupagem: 0, insert: 0, motion: 0 }, total: 0 })
-  }
+  return { porMes, chave, chaves: [...new Set(Array.from({ length: n }, (_, i) => chave(somarDias(int.de, i))))] }
+}
+
+/** Colunas do custo de IA por etapa, com os dias sem consumo. */
+export function colunas(dias: AnalyticsIA['dias'], int: Intervalo): { porMes: boolean; cols: Coluna[] } {
+  const b = baldes(int)
+  const mapa = new Map<string, Coluna>(b.chaves.map((dia) => [dia, { dia, valores: {}, total: 0 }]))
   for (const d of dias) {
-    const c = mapa.get(chave(d.dia))
+    const c = mapa.get(b.chave(d.dia))
     if (!c) continue
-    c.valores[d.etapa] += d.custo
+    c.valores[d.etapa] = (c.valores[d.etapa] ?? 0) + d.custo
     c.total += d.custo
   }
-  return { porMes, cols: [...mapa.values()] }
+  return { porMes: b.porMes, cols: [...mapa.values()] }
 }
 
 /** Marcas "redondas" do eixo, de 0 até cobrir o máximo. */
