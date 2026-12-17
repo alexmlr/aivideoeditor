@@ -5,6 +5,8 @@ import { supabase, type Organizacao, type Perfil } from '../../lib/supabase'
 import { Avatar } from '../../components/Avatar'
 import { Icone } from '../../components/Icone'
 import { Modal } from '../../components/Modal'
+import { reais, type Assinatura, type Plano } from '../../lib/planos'
+import { AssinaturaModal } from './AssinaturaModal'
 
 type Filtro = 'todas' | 'corporativo' | 'individual'
 
@@ -72,8 +74,10 @@ function NovaEmpresa({ pessoas, ocupado, erro, aoCriar, aoFechar }: {
   )
 }
 
-function Detalhe({ org, perfis, pessoas, ocupado, erro, aoSalvar, aoTrocar, aoFechar }: {
+function Detalhe({ org, assina, perfis, pessoas, ocupado, erro, aoSalvar, aoTrocar, aoFechar }: {
   org: Organizacao
+  /** Com assinatura, o número de usuários é mudado só no plano. */
+  assina: boolean
   perfis: Map<string, Perfil>
   pessoas: Perfil[]
   ocupado: boolean
@@ -103,7 +107,11 @@ function Detalhe({ org, perfis, pessoas, ocupado, erro, aoSalvar, aoTrocar, aoFe
           <span>Nome da empresa</span>
           <input required maxLength={80} value={nome} onChange={(e) => setNome(e.target.value)} />
         </label>
-        <CampoVagas valor={vagas} min={org.membros.length} aoMudar={setVagas} />
+        {assina && !individual ? (
+          <p className="dica">O número de usuários ({org.vagas}) vem da assinatura. Para mudar, use o botão Plano na lista.</p>
+        ) : (
+          <CampoVagas valor={vagas} min={org.membros.length} aoMudar={setVagas} />
+        )}
         <div className="modal-acoes">
           <button type="button" onClick={aoFechar}>{individual ? 'Cancelar' : 'Fechar'}</button>
           <button className="primary" type="submit" disabled={ocupado}>{individual ? 'Converter' : 'Salvar'}</button>
@@ -162,19 +170,26 @@ export function Organizacoes() {
   const [filtro, setFiltro] = useState<Filtro>('todas')
   const [aberta, setAberta] = useState<string | null>(null)
   const [criando, setCriando] = useState(false)
+  const [planos, setPlanos] = useState<Plano[]>([])
+  const [assinaturas, setAssinaturas] = useState<Map<string, Assinatura>>(new Map())
+  const [planoDe, setPlanoDe] = useState<string | null>(null)
   const [erro, setErro] = useState('')
   const [aviso, setAviso] = useState('')
   const [ocupado, setOcupado] = useState(false)
 
   async function carregar() {
-    const [o, p] = await Promise.all([
+    const [o, p, pl, a] = await Promise.all([
       supabase.from('organizacoes').select('*, membros:organizacao_membros(usuario_id, papel)').order('created_at', { ascending: false }),
       supabase.from('profiles').select('*'),
+      supabase.from('planos').select('*').order('preco_mensal'),
+      supabase.from('assinaturas').select('*, plano:planos(nome)').is('fim', null),
     ])
-    const error = o.error ?? p.error
+    const error = o.error ?? p.error ?? pl.error ?? a.error
     if (error) return setErro(error.message)
     setOrgs(o.data as Organizacao[])
     setPerfis(new Map((p.data as Perfil[]).map((x) => [x.id, x])))
+    setPlanos(pl.data as Plano[])
+    setAssinaturas(new Map((a.data as Assinatura[]).map((x) => [x.organizacao_id, x])))
   }
 
   useEffect(() => {
@@ -190,6 +205,7 @@ export function Organizacoes() {
     else {
       setAviso(ok)
       setAberta(null)
+      setPlanoDe(null)
       await carregar()
     }
     setOcupado(false)
@@ -198,7 +214,9 @@ export function Organizacoes() {
 
   const pessoas = [...perfis.values()].filter((p) => p.ativo).sort(porRotulo)
   const gestorDe = (o: Organizacao) => perfis.get(o.membros.find((m) => m.papel === 'gestor')?.usuario_id ?? '')
+  const nomeDe = (o: Organizacao) => o.nome ?? (gestorDe(o)?.nome || gestorDe(o)?.email || 'Sem gestor')
   const abertaOrg = orgs.find((o) => o.id === aberta)
+  const planoOrg = orgs.find((o) => o.id === planoDe)
   const visiveis = orgs.filter((o) => filtro === 'todas' || o.tipo === filtro)
 
   return (
@@ -223,6 +241,7 @@ export function Organizacoes() {
         <Detalhe
           key={abertaOrg.id}
           org={abertaOrg}
+          assina={assinaturas.has(abertaOrg.id)}
           perfis={perfis}
           pessoas={pessoas}
           ocupado={ocupado}
@@ -235,7 +254,26 @@ export function Organizacoes() {
         />
       )}
 
-      {erro && !criando && !abertaOrg && <div className="msg err" role="alert">{erro}</div>}
+      {planoOrg && (
+        <AssinaturaModal
+          key={planoOrg.id}
+          org={planoOrg}
+          nome={nomeDe(planoOrg)}
+          planos={planos}
+          atual={assinaturas.get(planoOrg.id)}
+          ocupado={ocupado}
+          erro={erro}
+          aoSalvar={(plano, ciclo, usuarios, preco) =>
+            executar('admin_assinatura_salvar',
+              { p_organizacao: planoOrg.id, p_plano: plano.id, p_ciclo: ciclo, p_usuarios: usuarios, p_preco: preco },
+              `${nomeDe(planoOrg)} está no plano ${plano.nome}.`)}
+          aoCancelar={(motivo) =>
+            executar('admin_assinatura_cancelar', { p_organizacao: planoOrg.id, p_motivo: motivo }, `Assinatura de ${nomeDe(planoOrg)} cancelada.`)}
+          aoFechar={() => { setPlanoDe(null); setErro('') }}
+        />
+      )}
+
+      {erro && !criando && !abertaOrg && !planoOrg && <div className="msg err" role="alert">{erro}</div>}
       {aviso && <div className="msg ok" role="status">{aviso}</div>}
 
       <div className="org-barra">
@@ -252,20 +290,30 @@ export function Organizacoes() {
       <div className="org-rolagem">
         <table className="lista">
           <thead>
-            <tr><th>Organização</th><th>Tipo</th><th>Gestor</th><th>Usuários</th><th>Criada em</th><th></th></tr>
+            <tr><th>Organização</th><th>Tipo</th><th>Plano</th><th>Gestor</th><th>Usuários</th><th>Criada em</th><th></th></tr>
           </thead>
           <tbody>
             {visiveis.map((o) => {
               const g = gestorDe(o)
               const individual = o.tipo === 'individual'
+              const a = assinaturas.get(o.id)
               return (
                 <tr key={o.id}>
-                  <td><b>{o.nome ?? (g?.nome || g?.email || 'Sem gestor')}</b></td>
+                  <td><b>{nomeDe(o)}</b></td>
                   <td><span className={'tag' + (individual ? '' : ' admin')}>{individual ? 'Individual' : 'Corporativa'}</span></td>
+                  <td>
+                    {a ? (
+                      <>
+                        {a.plano.nome}
+                        <small className="org-valor">{a.preco ? `${reais(a.preco)} por ${a.ciclo === 'anual' ? 'ano' : 'mês'}` : 'Cortesia'}</small>
+                      </>
+                    ) : <span className="org-sem">Sem plano</span>}
+                  </td>
                   <td>{g?.email ?? '—'}</td>
                   <td>{o.membros.length} de {o.vagas}</td>
                   <td>{new Date(o.created_at).toLocaleDateString('pt-BR')}</td>
-                  <td>
+                  <td className="org-botoes">
+                    <button onClick={() => { setErro(''); setAviso(''); setPlanoDe(o.id) }}>Plano</button>
                     <button onClick={() => { setErro(''); setAviso(''); setAberta(o.id) }}>{individual ? 'Converter' : 'Gerenciar'}</button>
                   </td>
                 </tr>

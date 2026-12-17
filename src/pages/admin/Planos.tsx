@@ -13,6 +13,7 @@ const GRUPOS = [
 ] as const
 
 function mensagem(e: { code?: string; message: string }) {
+  if (e.code === '23503') return 'Este plano já teve assinaturas e não pode ser excluído. Para parar de oferecer, tire de venda.'
   return e.code === '23505' ? 'Já existe um plano desse tipo com esse nome.' : e.message
 }
 
