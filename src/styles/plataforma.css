@@ -214,6 +214,21 @@ button.perigo:hover{border-color:transparent;filter:brightness(1.06)}
 .assin-historico li>span{color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
 .assin-historico b{font-weight:500}
 .assin-historico small{display:block;font-size:12px;color:var(--muted)}
+.cred-resumo{display:flex;flex-direction:column;gap:10px}
+.cred-saldo{display:flex;align-items:baseline;gap:8px}
+.cred-saldo b{font-size:30px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.cred-saldo span{font-size:13px;color:var(--muted)}
+.cred-resumo ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.cred-resumo li{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:12px;background:var(--sunk);font-size:12px;color:var(--muted)}
+.cred-resumo li b{font-size:16px;color:var(--ink);font-variant-numeric:tabular-nums}
+.cred-form .modal-secao{margin-top:18px}
+.cred-extrato{max-height:280px;overflow:auto}
+.cred-extrato li>div{flex:1;min-width:0}
+.cred-qtd{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--ok)}
+.cred-qtd.neg{color:var(--muted)}
+.mu-saldo-linhas b.corta{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:150px}
+.creditos small.nota{display:block;margin-top:4px}
+@media (max-width:520px){.cred-resumo ul{grid-template-columns:1fr}}
 .org-confirma{display:flex;flex-direction:column;gap:8px;font-size:13px}
 
 /* Equipe */
