@@ -5,7 +5,7 @@ import { useAuth } from '../auth/AuthProvider'
 import { Avatar } from '../components/Avatar'
 import { Icone } from '../components/Icone'
 import { Medidor } from '../components/Medidor'
-import { pctRestante, useSaldo } from '../lib/creditos'
+import { dataCurta, pctRestante, useSaldo } from '../lib/creditos'
 import { supabase, type Perfil } from '../lib/supabase'
 import { useEditor } from '../editor/store'
 import { SERVICOS, type StatusChave } from './admin/Chaves'
@@ -36,9 +36,10 @@ function CartaoCreditos() {
         {saldo ? (
           <div>
             <b>{saldo.restante.toLocaleString('pt-BR')}</b> de {saldo.total.toLocaleString('pt-BR')} restantes
+            {saldo.org.renova_em && <small className="nota">Renova em {dataCurta(saldo.org.renova_em)}{saldo.org.tipo === 'corporativo' && saldo.org.nome ? ' · ' + saldo.org.nome : ''}</small>}
           </div>
         ) : (
-          <p className="nota">O saldo de créditos aparece aqui quando os planos forem ativados.</p>
+          <p className="nota">Sem créditos no momento. Eles entram com um plano ativo.</p>
         )}
       </div>
     </section>
