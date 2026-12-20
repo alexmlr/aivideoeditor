@@ -251,7 +251,7 @@
 .uadmin .uadgrid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(300px,1fr);gap:20px;align-items:start}
 .uadmin .uadgrid>.opts{grid-area:auto;min-height:0;overflow:visible}
 .uadmin .exemplo.vteste{margin:0}
-.ulay .ugrid{flex:1;min-height:0;display:grid;gap:14px 20px;grid-template-columns:auto minmax(0,1fr) minmax(330px,420px);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"q e o" "q p o" "l l l"}
+.ulay .ugrid{flex:1;min-height:0;display:grid;gap:14px 20px;grid-template-columns:auto minmax(0,1fr) minmax(330px,420px);grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-areas:"q m o" "q e o" "q p o" "l l l"}
 /* horizontal: o mesmo layout do vertical (partes embaixo do enquadramento, linha do tempo na largura toda); só a coluna do quadro é mais larga */
 .ulay:not(.vertical) .ugrid{grid-template-columns:minmax(0,1.4fr) minmax(300px,1fr) minmax(320px,400px)}
 .ulay .ucard{background:var(--sunk);border:1px solid var(--line);border-radius:14px;padding:12px;min-width:0}
@@ -264,8 +264,11 @@
 /* cabeçalho em faixa do bloco de envio (o mesmo da Linha do Tempo) */
 .ulay .uqhead{flex:none;display:flex;align-items:center;margin:-12px -12px 12px;padding:10px 14px;border-radius:13px 13px 0 0;border-bottom:1px solid var(--line);background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 12%,transparent),color-mix(in srgb,var(--accent) 3%,transparent))}
 .ulay .uqhead .tltit{font-size:16px;font-weight:700;color:var(--ink);letter-spacing:-.005em}
-.ulay .uqhead:has(small){flex-direction:column;align-items:flex-start;gap:2px}
-.ulay .uqhead small{font-size:12.5px;color:var(--muted)}
+/* o que fazer agora: no topo da coluna do meio (o quadro fica com a altura toda) */
+.ulay .umsg{grid-area:m;display:flex;flex-direction:column;gap:2px;padding:10px 18px;background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 12%,transparent),color-mix(in srgb,var(--accent) 3%,transparent)),var(--sunk)}
+.ulay .umsg b{font-size:16px;font-weight:700;letter-spacing:-.005em;color:var(--ink)}
+.ulay .umsg small{font-size:12.5px;color:var(--muted)}
+.ulay .ugrid:not(:has(>.umsg)){grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"q e o" "q p o" "l l l"}
 .ulay .uqenvio .drop{flex:1;min-height:0}
 .ulay .uvazio{display:flex;flex-direction:column;gap:6px}
 .ulay .uvazio .lab{margin:0}
@@ -364,6 +367,19 @@
 /* andamento, Enviar e Ir para os cortes sempre à vista, presos embaixo da coluna */
 .ulay .opts .upact{position:sticky;bottom:-16px;z-index:2;background:var(--sunk);margin:auto -16px -16px;padding:14px 16px 16px;box-shadow:0 -10px 18px -12px rgba(0,0,0,.6)}
 .ulay .opts .upact~*{position:relative;z-index:1}
+/* vídeo vertical: o quadro com o tamanho e o lugar da prévia das etapas seguintes. Para isso o cabeçalho fica numa linha só, a
+   faixa de baixo tem a altura da de lá (cortes.css) e a barra de progresso fica só em cima do Decupar vídeo com IA */
+@media (min-width:1101px){
+  .mainc:has(>.ulay.vertical)>.procbar{display:none}
+  .ulay.vertical .upprinc>.mhead{flex:none;display:flex;align-items:baseline;gap:14px;padding:10px 0 14px}
+  .ulay.vertical .upprinc>.mhead h1{font-size:18px}
+  .ulay.vertical .upprinc>.mhead p{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ulay.vertical .upbarra .prevbarra{margin-top:8px}
+}
+/* tela baixa (notebook): o enquadramento rola e as partes continuam à vista */
+@media (max-height:850px) and (min-width:1101px){
+  .ulay.vertical .ugrid:has(>.umsg){grid-template-rows:auto minmax(0,1fr) 92px auto}
+}
 /* linha do tempo das partes: a mesma faixa de Cortes (classes .edv .vstrip), com o nome de cada parte no bloco */
 .ulay .edv.uptl{grid-area:l;flex:none;display:block;min-height:0;min-width:0}
 .ulay .uptl .vstrip{margin:0}
@@ -374,7 +390,8 @@
   .upv.ulay{display:block;overflow-y:auto}
   .upv.ulay>.upprinc{height:auto;display:block}
   .uadmin .uadgrid{grid-template-columns:minmax(0,1fr)}
-  .ulay .ugrid,.ulay:not(.vertical) .ugrid{grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-template-areas:"q" "l" "e" "p" "o"}
+  .ulay .ugrid,.ulay:not(.vertical) .ugrid{grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-template-areas:"m" "q" "l" "e" "p" "o"}
+  .ulay .ugrid:not(:has(>.umsg)){grid-template-rows:none;grid-template-areas:"q" "l" "e" "p" "o"}
   .ulay .upartes{overflow:visible}
   .ulay .opts{overflow:visible}
 }

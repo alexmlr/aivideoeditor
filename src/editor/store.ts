@@ -1,4 +1,5 @@
 // Estado do editor. Os arquivos (File) e o áudio ficam só na memória do navegador.
+import { ajustesPadrao, type AjustesAudio } from '../core/audio/ajustes'
 import type { PontoComparacao } from '../core/validacao'
 import { create } from 'zustand'
 import type { Decupagem } from '../core/montar'
@@ -103,8 +104,12 @@ export interface EstadoEditor {
   /** Resposta da IA do último envio (null = sem IA). */
   decupagem: Decupagem | null
   items: ItemRoteiro[]
-  /** Clicou em "Ir para Inserção de Mídias" na Decupagem: libera a Inserção de Mídias. */
+  /** Clicou em "Ir para o Tratamento de áudio" na Decupagem: libera as etapas seguintes. */
   cortesOk: boolean
+  /** Passou pelo Tratamento de áudio (etapa opcional: não trava as seguintes). */
+  audioOk: boolean
+  /** Ajustes do Tratamento de áudio. */
+  audio: AjustesAudio
   /** Clicou em "Ir para Motion": libera o Motion. */
   insertsOk: boolean
   /** Clicou em "Ir para a exportação": libera a Exportação. */
@@ -148,6 +153,8 @@ const inicial = () => ({
   decupagem: null,
   items: [] as ItemRoteiro[],
   cortesOk: false,
+  audioOk: false,
+  audio: ajustesPadrao(),
   insertsOk: false,
   motionOk: false,
   motions: [] as Motion[],

@@ -1,10 +1,12 @@
 // MP4 final renderizado no navegador (WebCodecs, pela Mediabunny): o mesmo plano do XML — o vídeo decupado com o
 // enquadramento de cada parte, os inserts por cima (com o dissolve de 12 quadros do XML), os motions e, no áudio, a voz
 // original com os efeitos sonoros dos motions. Nada sai do computador: o arquivo é gravado direto na pasta do projeto.
+import { Tratador } from '../core/audio/agenda'
 import { slideDx, slideFora } from '../core/inserts'
 import { MO_H, MO_W, type Motion } from '../core/motion'
 import type { Corte } from '../xml/gerarXml'
 import { moDesenha, type EstiloId } from '../editor/motionDesenho'
+import type { VozExportar } from '../editor/vozEstado'
 
 const FPS = 30000 / 1001
 const SR = 48000
@@ -13,6 +15,8 @@ const DISSOLVE = 12 // quadros, igual ao brollDissolveQuadros do XML
 export interface CameraMp4 {
   arquivo: Blob
   enq?: { z: number; ox: number; oy: number; c?: [number, number, number, number]; r?: number }
+  /** Onde a parte começa no tempo T. */
+  off?: number
 }
 export interface InsertMp4 {
   inicio: number
@@ -47,6 +51,8 @@ export interface EntradaMp4 {
   inserts: InsertMp4[]
   motions: MotionMp4[]
   estilo: EstiloId
+  /** Tratamento de áudio da voz (null = o som da câmera como está). */
+  voz?: VozExportar | null
   destino: WritableStream
   prog: (p: number) => void
   /** Cancelado pelo usuário. */
@@ -215,15 +221,33 @@ export async function renderizarMp4(e: EntradaMp4): Promise<{ avisos: string[] }
   const sinksAudio = cams.map((x) => (x.a ? new Mb.AudioBufferSink(x.a) : null))
   const BLOCO = 10
   let audioAte = 0
-  const proximoAudio = async () => {
-    const a = audioAte
-    const b = Math.min(dur, a + BLOCO)
-    const n = Math.max(1, Math.round((b - a) * SR))
-    const ctx = new OfflineAudioContext(2, n, SR)
-    for (const co of cortes) {
+  const trat = e.voz ? new Tratador(SR, e.voz.perfis, e.voz.ajustes, e.voz.agenda, e.voz.extras, e.voz.ia) : null
+  /** Voz tratada: até onde a câmera já entrou na cadeia (amostras). A cadeia atrasa o som: entra sempre um pouco adiante. */
+  let vozAte = 0
+  /** Liga a voz dos cortes entre a e b (s) num contexto que começa em a. */
+  const vozDosCortes = async (ctx: OfflineAudioContext, a: number, b: number) => {
+    for (let i = 0; i < cortes.length; i++) {
+      const co = cortes[i]
       if (co.seqFim <= a || co.seqInicio >= b) continue
       const sk = sinksAudio[co.camera ?? 0]
       if (!sk) continue
+      let saida: AudioNode = ctx.destination
+      if (trat) {
+        // emenda: 4 ms de passagem em cada ponta tiram o estalo do corte (menos onde o som continua igual)
+        const segue = (x?: Corte, y?: Corte) => !!x && !!y && (x.camera ?? 0) === (y.camera ?? 0) && Math.abs(x.origemInicio + (x.seqFim - x.seqInicio) - y.origemInicio) < 2e-3
+        const g = ctx.createGain()
+        const P = 0.004
+        if (co.seqInicio >= a && !segue(cortes[i - 1], co)) {
+          g.gain.setValueAtTime(0, co.seqInicio - a)
+          g.gain.linearRampToValueAtTime(1, co.seqInicio - a + P)
+        }
+        if (co.seqFim <= b && !segue(co, cortes[i + 1])) {
+          g.gain.setValueAtTime(1, Math.max(0, co.seqFim - a - P))
+          g.gain.linearRampToValueAtTime(0, co.seqFim - a)
+        }
+        g.connect(ctx.destination)
+        saida = g
+      }
       const s0 = co.origemInicio + (Math.max(a, co.seqInicio) - co.seqInicio)
       const s1 = co.origemInicio + (Math.min(b, co.seqFim) - co.seqInicio)
       for await (const wb of sk.buffers(Math.max(0, s0 - 0.1), s1)) {
@@ -233,10 +257,48 @@ export async function renderizarMp4(e: EntradaMp4): Promise<{ avisos: string[] }
         if (v1 - v0 <= 1e-4) continue
         const src = ctx.createBufferSource()
         src.buffer = wb.buffer
-        src.connect(ctx.destination)
+        src.connect(saida)
         src.start(v0 - a, v0 - ini, v1 - v0)
       }
     }
+  }
+  /** Tempo T de um ponto do vídeo editado (para os ganhos de cada fala). */
+  let ct = 0
+  const tempoT = (t: number) => {
+    if (cortes[ct] && t < cortes[ct].seqInicio) ct = 0
+    while (ct < cortes.length - 1 && t >= cortes[ct].seqFim) ct++
+    const co = cortes[ct]
+    return co ? (e.cameras[co.camera ?? 0]?.off || 0) + co.origemInicio + (t - co.seqInicio) : t
+  }
+  /** A voz tratada das amostras [de, ate) do vídeo editado. */
+  const vozTratada = async (tr: Tratador, de: number, ate: number) => {
+    const at = tr.cadeia.atraso
+    const ini = vozAte
+    const n = ate + at - ini
+    const ctx = new OfflineAudioContext(2, n, SR)
+    await vozDosCortes(ctx, ini / SR, (ini + n) / SR)
+    const ent = await ctx.startRendering()
+    const l = new Float32Array(n)
+    const r = new Float32Array(n)
+    tr.processar(ent.getChannelData(0), ent.getChannelData(1), l, r, (i) => tempoT((ini + i) / SR))
+    vozAte = ate + at
+    const buf = new AudioBuffer({ numberOfChannels: 2, length: ate - de, sampleRate: SR })
+    buf.copyToChannel(l.subarray(n - (ate - de)), 0)
+    buf.copyToChannel(r.subarray(n - (ate - de)), 1)
+    return buf
+  }
+  const proximoAudio = async () => {
+    const a = audioAte
+    const b = Math.min(dur, a + BLOCO)
+    const n = Math.max(1, Math.round((b - a) * SR))
+    const ctx = new OfflineAudioContext(2, n, SR)
+    if (trat) {
+      const de = Math.round(a * SR)
+      const src = ctx.createBufferSource()
+      src.buffer = await vozTratada(trat, de, de + n)
+      src.connect(ctx.destination)
+      src.start(0)
+    } else await vozDosCortes(ctx, a, b)
     for (const si of somIns) {
       if (si.fim <= a || si.ini >= b || si.vol <= 0) continue
       const g = ctx.createGain()

@@ -4,7 +4,7 @@
 // Concluir, Enter, dois cliques ou clicar fora do vídeo valem o ajuste; Cancelar e Esc descartam. Quem abre guarda o resultado.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { BotaoGrade, LinhasGrade, useGrade } from './BotaoGrade'
+import { BotaoGrade, entrarNaGrade, LinhasGrade, sairDaGrade, useGrade } from './BotaoGrade'
 import {
   anguloCurto, enqEstilo, enqIgual, enqLimpa, enqLimpaMidia, enqPadrao, geoMidia, girarEnq, girarPonto, LIMITE_GIRO, posParaZoom, puxarCanto,
   quadroFinal, ZOOM_MAX, ZOOM_MIN, ZOOM_POS_100, zoomMinimo, zoomParaPos, type EnqMidia,
@@ -84,6 +84,12 @@ export function FocoEnquadramento(p: Props) {
     addEventListener('resize', medir)
     return () => removeEventListener('resize', medir)
   }, [alvo, vertical, comTopo])
+
+  // aberto, sempre com a grade de 4 linhas; ao fechar, a grade volta a ser a da prévia
+  useEffect(() => {
+    const antes = entrarNaGrade()
+    return () => sairDaGrade(antes)
+  }, [])
 
   useEffect(() => {
     const d = ref.current

@@ -3,6 +3,7 @@
 //   <vídeo>.xml               a sequência (o vídeo decupado, inserts na V2, motions na V3 e os sons dos motions)
 //   inserts/                  os vídeos do Pixabay e os arquivos enviados que não estavam na pasta
 //   motion/                   um .mov ProRes 4444 com alfa por motion e o WAV do som dele
+//   audio/                    a voz tratada (WAV) de cada parte, quando o Tratamento de áudio está ligado
 //   creditos_youtube.txt      créditos (CC BY) e o que baixar de cada trecho do YouTube
 //   <vídeo>_editado.mp4       o MP4 final (mesmo plano do XML), renderizado no navegador
 // O vídeo original não é copiado: o app procura na pasta um arquivo com o mesmo nome e tamanho.
@@ -16,11 +17,13 @@ import { moSomWav, MO_SOM_VER } from '../editor/motionSom'
 import type { EstiloId } from '../editor/motionDesenho'
 import { quadroFinal } from '../editor/enquadramento'
 import { ehVertical, useEditor } from '../editor/store'
+import { vozParaExportar } from '../editor/vozEstado'
 import { sondar } from '../media/ler'
 import { exportarXml } from '../xml/exportarXml'
 import { moNomeArq, renderizarMov } from './motionMov'
 import { renderizarMp4 } from './mp4'
 import { gravar, juntarCaminho, lerArquivo, procurar } from './pasta'
+import { gravarVozTratada, marcaVoz } from './vozWav'
 
 export interface Progresso {
   txt: string
@@ -38,6 +41,8 @@ export interface ResultadoExportacao {
   nInserts: number
   nMotions: number
   nSons: number
+  /** A voz saiu com o Tratamento de áudio. */
+  vozTratada: boolean
   /** Trechos do YouTube para baixar (entram no XML apontando para inserts/<nome>). */
   youtube: { nome: string; link: string; inicio: number; fim: number }[]
   avisos: string[]
@@ -250,6 +255,25 @@ export async function exportarProjeto(o: OpcoesExportacao): Promise<ResultadoExp
   })
   if (!r.nFalas) throw new Error('Não há falas mantidas para exportar.')
   if (r.pendentes.length) avisos.push(r.pendentes.length + ' vídeo(s) do banco ficaram de fora (não foram baixados)')
+  // ---- a voz tratada: no XML, um WAV por parte no lugar do som da câmera ----
+  if (useEditor.getState().audio.ligado) o.prog({ txt: 'Preparando o áudio…', pct: fimMotions })
+  const voz = await vozParaExportar()
+  if (voz && o.xml) {
+    const marca = await marcaVoz(voz)
+    const usadas = new Set(r.plano.cortes.map((c) => c.camera ?? 0))
+    for (let i = 0; i < fontes.length; i++) {
+      if (!usadas.has(i)) continue
+      const f = fontes[i]
+      const nomeWav = f.name.replace(/\.[^.]+$/, '') + '_voz_' + marca + '.wav'
+      const rot = 'Tratando o áudio' + (fontes.length > 1 ? ' da parte ' + (i + 1) : '') + '…'
+      o.prog({ txt: rot, pct: fimMotions })
+      const w = await gravarVozTratada({
+        pasta, rel: 'audio/' + nomeWav, arquivo: f.file, duracao: f.dur || 0, off: f.off, voz,
+        prog: (p) => o.prog({ txt: rot + ' ' + Math.round(p * 100) + '%', pct: fimMotions }), parar: o.parar,
+      })
+      r.plano.cameras[i].voz = { nome: nomeWav, caminho: abs('audio/' + nomeWav), duracao: w.duracao }
+    }
+  }
   let xml = ''
   const nomeXml = nome + '.xml'
   if (o.xml) {
@@ -294,7 +318,8 @@ export async function exportarProjeto(o: OpcoesExportacao): Promise<ResultadoExp
         W: Q.w,
         H: Q.h,
         cortes: r.plano.cortes,
-        cameras: fontes.map((f) => ({ arquivo: f.file, enq: f.enq })),
+        cameras: fontes.map((f) => ({ arquivo: f.file, enq: f.enq, off: f.off })),
+        voz,
         inserts,
         motions: lista.map((m) => ({ m, inicio: Math.round(src2ed(ranges, edDur, m.srcT) * 1000) / 1000, som: sons.get(m.id) || null })),
         estilo: o.estilo,
@@ -316,6 +341,7 @@ export async function exportarProjeto(o: OpcoesExportacao): Promise<ResultadoExp
     nInserts: r.plano.broll.length,
     nMotions: lista.length,
     nSons: sons.size,
+    vozTratada: !!voz,
     youtube: yts.map((y) => ({ nome: y.nome, link: 'https://www.youtube.com/watch?v=' + hitAtual<HitYoutube>(y.it.v as Insert)!.id, inicio: y.ini, fim: y.fim })),
     avisos,
   }

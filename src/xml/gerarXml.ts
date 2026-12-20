@@ -23,6 +23,8 @@ export interface Camera {
   centroY: number
   /** Giro em graus (horário), em volta do centro do vídeo. */
   rotacao?: number
+  /** Voz tratada (WAV estéreo do tamanho do vídeo): entra nas faixas A1/A2 no lugar do som da câmera. */
+  voz?: Som
 }
 
 export interface Corte {
@@ -178,6 +180,13 @@ export function gerarXml(plano: PlanoXml, referencia: Referencia, uuid: string):
     const novoId = `file-${nArq}`
     arquivos.set(cam, novoId)
     return { id: novoId, novo: true, modelo: modeloFile, info, caminho: cam }
+  }
+  /** Arquivo WAV (48 kHz). */
+  const preencheWav = (clip: Element, s: Som) => {
+    const a = arquivo(s.caminho, { tb: 24, ntsc: 'FALSE', durQ: Math.floor(s.duracao * 24) }, filho(MOD.musica, 'file'))
+    preencheFile(clip, a)
+    const sr = a.novo && caminho(clip, 'file/media/audio/samplecharacteristics/samplerate')
+    if (sr) sr.textContent = '48000'
   }
   const preencheFile = (clip: Element, a: Arq) => {
     const old = filho(clip, 'file')!
@@ -361,12 +370,14 @@ export function gerarXml(plano: PlanoXml, referencia: Referencia, uuid: string):
       else v.appendChild(fl)
     }
     const a1 = MOD.audioCam.cloneNode(true) as Element
-    base(a1, idA1, camC.nome, camDurQC, st, en, inQ, outQ)
-    preencheFile(a1, arquivo(camC.caminho, camInfoC, null))
+    base(a1, idA1, (camC.voz || camC).nome, camDurQC, st, en, inQ, outQ)
+    if (camC.voz) preencheWav(a1, camC.voz)
+    else preencheFile(a1, arquivo(camC.caminho, camInfoC, null))
     caminho(a1, 'sourcetrack/trackindex')!.textContent = '1'
     const a2 = MOD.audioCam.cloneNode(true) as Element
-    base(a2, idA2, camC.nome, camDurQC, st, en, inQ, outQ)
-    preencheFile(a2, arquivo(camC.caminho, camInfoC, null))
+    base(a2, idA2, (camC.voz || camC).nome, camDurQC, st, en, inQ, outQ)
+    if (camC.voz) preencheWav(a2, camC.voz)
+    else preencheFile(a2, arquivo(camC.caminho, camInfoC, null))
     caminho(a2, 'sourcetrack/trackindex')!.textContent = '2'
     for (const n of [a1, a2]) n.setAttribute('premiereChannelType', 'stereo')
     for (const n of [v, a1, a2]) {
