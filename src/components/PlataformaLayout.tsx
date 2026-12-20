@@ -4,6 +4,7 @@ import { useAuth } from '../auth/AuthProvider'
 import { useMinhasEmpresas } from '../lib/empresas'
 import { Icone } from './Icone'
 import { Logo } from './Logo'
+import { MenuConfig } from './MenuConfig'
 import { MenuUsuario } from './MenuUsuario'
 
 const TITULOS: [string, string][] = [
@@ -12,6 +13,7 @@ const TITULOS: [string, string][] = [
   ['/admin/organizacoes', 'Organizações'],
   ['/admin/planos', 'Planos'],
   ['/admin/chaves', 'Chaves das APIs'],
+  ['/admin/geral', 'Geral'],
   ['/equipe', 'Equipe'],
   ['/conta', 'Meu perfil'],
   ['/', 'Início'],
@@ -36,11 +38,7 @@ export function PlataformaLayout() {
           {admin && (
             <>
               <span className="plat-grupo">Administração</span>
-              <NavLink to="/admin/analytics"><Icone n="grafico" />Analytics</NavLink>
-              <NavLink to="/admin/usuarios"><Icone n="equipe" />Usuários</NavLink>
-              <NavLink to="/admin/organizacoes"><Icone n="empresa" />Organizações</NavLink>
-              <NavLink to="/admin/planos"><Icone n="plano" />Planos</NavLink>
-              <NavLink to="/admin/chaves"><Icone n="chave" />Chaves das APIs</NavLink>
+              <MenuConfig />
             </>
           )}
           {!!empresas.empresas?.length && (
