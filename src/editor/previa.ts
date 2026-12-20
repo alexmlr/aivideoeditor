@@ -1,7 +1,8 @@
 // Prévia editada (mesma lógica do criarPV/playerStep do protótipo): um <video> por parte, só o da parte atual aparece.
 // Lê e escreve o tempo T (linha de tempo virtual de todas as partes), pula os cortes, segue entre as partes e para
-// no fim do último trecho. Um 2º <video> "sombra" fica parado no começo do próximo trecho da mesma parte, para o salto
-// sobre um corte não congelar a imagem. Roda em requestAnimationFrame E em setInterval(100): a aba em segundo plano
+// no fim do último trecho. Um 2º <video> "sombra" espera o próximo trecho da mesma parte e começa a tocar, mudo e
+// escondido, um pouco antes do corte: na hora da troca ele já está andando, e o salto não congela a imagem nem o som.
+// Com o ponteiro sobre uma fala, a sombra já vai para o começo dela: o clique só troca os dois. Roda em requestAnimationFrame E num setInterval de reserva: a aba em segundo plano
 // congela o rAF.
 // Os <video> ficam empilhados e sempre desenhados (nunca display:none): o da vez fica por cima (classe pv-on) e só
 // passa para a frente quando já tem o quadro pronto. Esconder com display:none fazia a tela piscar preto a cada troca,
@@ -9,8 +10,8 @@
 import { fonteDe, ordemPartes } from '../core/partes'
 import { ed2src, emRange, src2ed } from '../core/trechos'
 import type { Intervalo } from '../core/tipos'
-import { enqCSS } from './enquadramento'
-import type { FonteVideo } from './store'
+import { enqEstilo, quadroFinal } from './enquadramento'
+import { ehVertical, type FonteVideo } from './store'
 
 export interface Quadro {
   /** Tempo T atual. */
@@ -20,16 +21,44 @@ export interface Quadro {
   trecho: boolean
 }
 
-interface Sombra {
+/** O vídeo escondido que já está pronto (ou a caminho) para entrar no tempo `alvo`. */
+interface Proximo {
   el: HTMLVideoElement
+  /** Parte (índice da fonte) desse vídeo. */
   p: number
-  alvo: number | null
+  /** Tempo T em que ele entra. */
+  alvo: number
+  /** Quanto antes do corte ele começa a tocar escondido (0 = espera parado no próprio alvo). */
+  pre: number
+  rolando: boolean
+  /** Último acerto de velocidade (ms). */
+  acerto: number
+  /** Pedido pelo ponteiro sobre uma fala, e não pela sequência. */
+  mira: boolean
 }
+
+/** Antecedência com que o próximo trecho começa a tocar escondido: cobre a partida do vídeo. */
+const PRE = 0.4
+/** Diferença aceita, na troca, entre onde o próximo trecho está e onde ele deveria começar. */
+const FOLGA = 0.12
+/** Emenda curta demais para valer um salto: menos de 2 quadros. */
+const EMENDA = 0.05
+/** Com o próximo corte mais perto que isto, a sombra é dele, e não da fala sob o ponteiro. */
+const RESERVA = 1.4
+/** Espera depois de uma troca até preparar a seguinte (ms). A busca no 4K segura os quadros da página por um instante:
+ *  fica para depois do destaque e da rolagem da fala nova. */
+const CALMA = 1100
 
 export class Previa {
   private els: HTMLVideoElement[] = []
   private a = 0
-  private sombra: Sombra
+  private sombra: HTMLVideoElement
+  private prox: Proximo | null = null
+  /** Acabou de entrar neste trecho, talvez um instante antes do começo dele: não é para saltar de novo. */
+  private entrando: number | null = null
+  private trocaEm = 0
+  private vivo: HTMLElement
+  private pulso: Animation
   private ranges: Intervalo[] = []
   private edDur = 0
   private primeira = true
@@ -41,6 +70,7 @@ export class Previa {
   private ate: number | null = null
   private raf = 0
   private iv = 0
+  private ultPasso = 0
   private retry = 0
   private vq = new WeakMap<HTMLVideoElement, { q: number; t: number; ts: number }>()
   private fontes: FonteVideo[]
@@ -60,7 +90,16 @@ export class Previa {
     const sb = this.criarVideo()
     sb.dataset.sombra = '1'
     box.appendChild(sb)
-    this.sombra = { el: sb, p: -1, alvo: null }
+    this.sombra = sb
+    // Com só o vídeo mudando na tela, o Chrome suspende os quadros da página por 1/4 de segundo de tempos em tempos: o
+    // vídeo continua, mas a agulha, o destaque da fala, a rolagem e o salto dos cortes ficavam parados. Um ponto
+    // invisível animado enquanto toca mantém a página no ritmo.
+    this.vivo = document.createElement('i')
+    this.vivo.setAttribute('aria-hidden', 'true')
+    this.vivo.style.cssText = 'position:absolute;left:12px;top:12px;width:2px;height:2px;background:#888;opacity:.01;z-index:2;pointer-events:none'
+    box.appendChild(this.vivo)
+    this.pulso = this.vivo.animate([{ opacity: 0.01 }, { opacity: 0.02 }], { duration: 1000, iterations: Infinity, direction: 'alternate' })
+    this.pulso.pause()
     this.a = ordemPartes(fontes)[0] ?? 0
     this.el.classList.add('pv-on')
     this.aplicarEnquadramento(fontes)
@@ -69,7 +108,8 @@ export class Previa {
       this.raf = requestAnimationFrame(passo)
     }
     this.raf = requestAnimationFrame(passo)
-    this.iv = window.setInterval(() => this.passo(), 100)
+    // o navegador às vezes retém os quadros por um instante (busca no 4K) ou de vez (aba em segundo plano): o relógio assume
+    this.iv = window.setInterval(() => performance.now() - this.ultPasso > 30 && this.passo(), 25)
   }
 
   private criarVideo() {
@@ -88,7 +128,10 @@ export class Previa {
   destruir() {
     cancelAnimationFrame(this.raf)
     clearInterval(this.iv)
-    for (const v of [...this.els, this.sombra.el]) {
+    this.prox = null
+    this.pulso.cancel()
+    this.vivo.remove()
+    for (const v of [...this.els, this.sombra]) {
       v.pause()
       v.removeAttribute('src')
       v.load()
@@ -99,13 +142,13 @@ export class Previa {
   /** Enquadramento de cada parte (o mesmo cálculo do XML). */
   aplicarEnquadramento(fontes: FonteVideo[]) {
     this.fontes = fontes
+    const Q = quadroFinal(ehVertical(fontes))
     this.els.forEach((el, i) => {
       const f = fontes[i]
       if (!f) return
-      el.style.objectFit = 'cover'
-      el.style.transform = enqCSS(f.enq)
+      Object.assign(el.style, enqEstilo(f.enq, f.w, f.h, Q.w, Q.h))
     })
-    this.sombra.el.style.cssText = this.el.style.cssText
+    this.sombra.style.cssText = this.el.style.cssText
   }
 
   get el() {
@@ -118,6 +161,15 @@ export class Previa {
   }
 
   set currentTime(T: number) {
+    this.entrando = null
+    this.trocaEm = performance.now()
+    const x = this.prox
+    // a sombra já está (ou já vai) para este tempo: é só trocar
+    if (x && !x.pre && x.el.readyState >= 1 && Math.abs(x.alvo - T) < 1e-3) {
+      this.entrar(x)
+      return
+    }
+    this.soltarProximo()
     const i = fonteDe(this.fontes, T)
     this.trocar(i)
     const f = this.fontes[i]
@@ -143,6 +195,7 @@ export class Previa {
   pause() {
     this.tocando = false
     this.el.pause()
+    if (this.prox?.rolando) this.soltarProximo()
   }
 
   /**
@@ -152,7 +205,7 @@ export class Previa {
   private mostrarAtivo() {
     const el = this.el
     if (el.classList.contains('pv-on')) return
-    const todos = [...this.els, this.sombra.el]
+    const todos = [...this.els, this.sombra]
     const algum = todos.some((v) => v.classList.contains('pv-on'))
     if (algum && (el.readyState < 2 || el.seeking)) return
     for (const v of todos) v.classList.toggle('pv-on', v === el)
@@ -164,6 +217,8 @@ export class Previa {
     const velho = this.a
     this.el.pause()
     this.a = i
+    this.el.muted = false
+    this.el.playbackRate = 1
     if (tocando) this.el.play().catch(() => {})
     this.mostrarAtivo()
     // a parte que saiu só volta ao começo dela depois que a nova já estiver na frente
@@ -179,8 +234,7 @@ export class Previa {
     this.ranges = ranges
     this.edDur = edDur
     this.fontes = fontes
-    this.sombra.p = -1
-    this.sombra.alvo = null
+    this.soltarProximo()
     this.preposicionarPartes()
     if (this.primeira) {
       // a prévia abre parada no começo do 1º trecho mantido
@@ -215,60 +269,124 @@ export class Previa {
     if (this.fontes.length > 1) this.els.forEach((_, i) => this.preposicionarParte(i))
   }
 
-  private sombraPreparar() {
-    const S = this.sombra
-    if (!this.ranges.length) return
-    const a = this.a
-    const f = this.fontes[a]
+  /** Desiste do vídeo escondido que estava preparado. */
+  private soltarProximo() {
+    const x = this.prox
+    this.prox = null
+    if (x && x.el !== this.el && !x.el.paused) x.el.pause()
+  }
+
+  /** Leva um vídeo escondido para `alvo` (ou `pre` segundos antes dele). */
+  private apontar(alvo: number, pre: number, mira: boolean) {
+    const p = fonteDe(this.fontes, alvo)
+    const f = this.fontes[p]
     if (!f || !f.url) return
-    const r = emRange(this.ranges, this.currentTime)
-    if (!r) return
-    const n = this.ranges[this.ranges.indexOf(r) + 1]
-    // próximo trecho em outra parte (essa já fica pronta) ou emendado
-    if (!n || fonteDe(this.fontes, n.s) !== a || n.s - r.e < 0.05) return
-    if (S.p === a && S.alvo === n.s) return
-    const el = S.el
-    // a sombra ainda está na frente (troca esperando o quadro): reposicioná-la agora apareceria na tela
-    if (el.classList.contains('pv-on')) return
+    // outra parte: o próprio vídeo dela, que está escondido; a mesma parte: a sombra
+    const el = p === this.a ? this.sombra : this.els[p]
+    // ainda na frente (troca esperando o quadro): reposicioná-lo agora apareceria na tela
+    if (!el || el.classList.contains('pv-on')) return
+    this.soltarProximo()
     if (el.dataset.src !== f.url) {
       el.src = f.url
       el.dataset.src = f.url
     }
-    S.p = a
-    S.alvo = n.s
-    const loc = Math.max(0, n.s - f.off)
+    el.playbackRate = 1
+    const x: Proximo = { el, p, alvo, pre, rolando: false, acerto: 0, mira }
+    this.prox = x
+    const loc = Math.max(0, alvo - pre - f.off)
     const ir = () => {
-      if (S.el === el && S.alvo === n.s) el.currentTime = loc
+      if (this.prox === x && Math.abs(el.currentTime - loc) > 1e-3) el.currentTime = loc
     }
     if (el.readyState >= 1) ir()
     else el.addEventListener('loadedmetadata', ir, { once: true })
   }
 
-  private sombraPronta(n: Intervalo) {
-    const S = this.sombra
-    return S.p === this.a && Math.abs((S.alvo == null ? -9 : S.alvo) - n.s) < 1e-6 && S.el.readyState >= 2 && !S.el.seeking
+  /** O ponteiro está sobre uma fala que começa em T: deixa o quadro dela pronto para o clique. */
+  mirar(T: number) {
+    if (Math.abs(this.currentTime - T) < 1e-3 || (this.prox && !this.prox.pre && Math.abs(this.prox.alvo - T) < 1e-3)) return
+    if (!this.paused || this.tocando) {
+      const r = emRange(this.ranges, this.currentTime)
+      if (!r || r.e - this.currentTime < RESERVA) return
+    }
+    this.apontar(T, 0, true)
   }
 
-  /** A sombra vira o vídeo da parte e o antigo vira a sombra: sem busca, sem espera. */
-  private sombraTrocar() {
-    const S = this.sombra
-    const a = this.a
-    const velho = this.els[a]
-    const novo = S.el
-    novo.muted = velho.muted
+  /** Tocando: deixa o próximo trecho pronto e, perto do corte, o põe para andar escondido. */
+  private prepararProximo() {
+    const t = this.currentTime
+    const i = this.ranges.findIndex((x) => t >= x.s - 0.03 && t < x.e)
+    const r = this.ranges[i]
+    const n = this.ranges[i + 1]
+    if (!r || !n) return
+    const falta = r.e - t
+    const salto = n.s - r.e
+    if (salto >= 0 && salto < EMENDA) return
+    // "tocar só esta fala": para antes do próximo trecho
+    if (this.ate != null && this.ate <= r.e) return
+    const x = this.prox
+    if (!x || x.alvo !== n.s) {
+      if (x?.mira && falta > RESERVA) return
+      if (falta > RESERVA && performance.now() - this.trocaEm < CALMA) return
+      const f = this.fontes[fonteDe(this.fontes, n.s)]
+      if (!f) return
+      const pre = Math.min(PRE, n.s - f.off, falta - 0.25)
+      this.apontar(n.s, pre < 0.1 ? 0 : pre, false)
+      return
+    }
+    if (!x.pre || x.el.readyState < 2 || x.el.seeking) return
+    if (!x.rolando) {
+      if (falta > x.pre) return
+      x.rolando = true
+      x.el.muted = true
+      x.el.play().catch(() => {})
+      return
+    }
+    // a partida atrasa um pouco: acerta a velocidade (mudo, escondido) para chegar ao começo do trecho junto com o corte
+    const dele = n.s - (this.fontes[x.p].off + x.el.currentTime)
+    const v = falta < 0.06 || Math.abs(dele - falta) < 0.015 ? 1 : Math.max(0.5, Math.min(2, Math.round((dele / falta) * 10) / 10))
+    const agora = performance.now()
+    if (x.el.playbackRate === v || (v !== 1 && agora - x.acerto < 100)) return
+    x.acerto = agora
+    x.el.playbackRate = v
+  }
+
+  /** O vídeo escondido está no começo do trecho n, com quadro na mão. */
+  private prontoPara(n: Intervalo): Proximo | null {
+    const x = this.prox
+    if (!x || Math.abs(x.alvo - n.s) > 1e-6 || x.el.readyState < 2 || x.el.seeking) return null
+    return Math.abs(this.fontes[x.p].off + x.el.currentTime - n.s) <= FOLGA ? x : null
+  }
+
+  /** Salta para o trecho n: pela sombra já andando ou, se ela não deu tempo, com uma busca. */
+  private saltar(n: Intervalo) {
+    const x = this.prontoPara(n)
+    if (x) this.entrar(x)
+    else this.currentTime = n.s
+  }
+
+  /** O vídeo escondido assume: sem busca, sem espera (sem quadro ainda, o anterior fica na frente até ele ter). */
+  private entrar(x: Proximo) {
+    this.prox = null
+    this.entrando = x.alvo
+    this.trocaEm = performance.now()
+    if (x.p !== this.a) {
+      this.trocar(x.p)
+      return
+    }
+    const velho = this.el
+    const novo = x.el
+    const tocando = this.tocando || !velho.paused
     novo.volume = velho.volume
-    novo.playbackRate = velho.playbackRate
+    novo.playbackRate = 1
     novo.style.cssText = velho.style.cssText
-    this.ligar(novo, a)
-    this.els[a] = novo
+    this.ligar(novo, this.a)
+    this.els[this.a] = novo
     velho.pause()
     velho.onended = null
-    S.el = velho
-    S.p = -1
-    S.alvo = null
+    this.sombra = velho
     this.vq.delete(novo)
-    if (this.tocando) novo.play().catch(() => {})
-    // a sombra já está no quadro certo (sombraPronta): vai para a frente na hora
+    novo.muted = false
+    if (tocando) novo.play().catch(() => {})
     this.mostrarAtivo()
   }
 
@@ -282,7 +400,7 @@ export class Previa {
     const T = this.currentTime
     const n = this.ranges.find((r) => r.s > T + 0.05)
     if (n) {
-      this.currentTime = n.s
+      this.saltar(n)
       this.play()
     }
   }
@@ -304,6 +422,7 @@ export class Previa {
   }
 
   private passo() {
+    this.ultPasso = performance.now()
     this.mostrarAtivo()
     const R = this.ranges
     if (this.tocando && this.paused && !this.rowMode) {
@@ -349,14 +468,16 @@ export class Previa {
       } else if (R.length && !emRange(R, t)) {
         // no fim do último trecho a prévia para e fica ali (não volta sozinha para o começo)
         const n = R.find((r) => r.s > t)
-        if (n) {
-          if (this.sombraPronta(n)) this.sombraTrocar()
-          else this.currentTime = n.s
-        } else this.pause()
+        // quase no começo do trecho (emenda curta, ou acabou de entrar nele um instante antes): só segue tocando
+        if (n && n.s - t < (this.entrando === n.s ? FOLGA + 0.03 : EMENDA)) void 0
+        else if (n) this.saltar(n)
+        else this.pause()
       }
     }
-    if (!this.rowMode && (!this.paused || this.tocando)) this.sombraPreparar()
-    this.aoQuadro({ t: this.currentTime, tocando: !this.paused || this.tocando, trecho: !!this.rowMode })
+    const tocando = !this.paused || this.tocando
+    if (!this.rowMode && tocando) this.prepararProximo()
+    if (tocando !== (this.pulso.playState === 'running')) this.pulso[tocando ? 'play' : 'pause']()
+    this.aoQuadro({ t: this.currentTime, tocando, trecho: !!this.rowMode })
   }
 
   // ---------- comandos da tela ----------

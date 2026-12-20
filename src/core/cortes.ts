@@ -34,14 +34,9 @@ export function alternarCorte(items: ItemRoteiro[], i: number): ItemRoteiro[] {
   return trocar(items, i, { ...it, cut: !it.cut })
 }
 
+/** Respiro antes (padIniF) ou depois (padFimF) de uma fala, em quadros (o ajuste fica em respiro.ts). */
 export const RESPIRO_MIN = -15
 export const RESPIRO_MAX = 90
-
-/** Respiro antes (padIniF) ou depois (padFimF), em quadros, de −15 a +90. */
-export function ajustarRespiro(items: ItemRoteiro[], i: number, k: 'padIniF' | 'padFimF', delta: number): ItemRoteiro[] {
-  const it = items[i] as Fala
-  return trocar(items, i, { ...it, [k]: Math.min(RESPIRO_MAX, Math.max(RESPIRO_MIN, (it[k] || 0) + delta)) })
-}
 
 function refazTempos(r: Fala): Fala {
   const ws = r.words!

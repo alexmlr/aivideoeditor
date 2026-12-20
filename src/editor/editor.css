@@ -5,7 +5,7 @@
 
 #root{display:flex;flex-direction:column}
 .wrap{flex:1;min-height:0;display:flex;flex-direction:column;padding-block:16px;padding-left:max(24px,env(safe-area-inset-left,0px));padding-right:max(24px,env(safe-area-inset-right,0px))}
-.shell{flex:1;min-height:0;display:grid;grid-template-columns:clamp(180px,10vw,200px) minmax(0,1fr);gap:16px}
+.shell{flex:1;min-height:0;display:grid;grid-template-columns:220px minmax(0,1fr);gap:16px}
 .side{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 10px;display:flex;flex-direction:column;box-shadow:var(--shadow);overflow-y:auto;min-height:0}
 .side h2{font-size:14px;font-weight:600;margin:0 6px;line-height:1.35}
 .okline{font-size:11px;color:var(--ok);margin:4px 6px 0}
@@ -102,6 +102,8 @@
 .upact{display:flex;flex-direction:column;align-items:stretch;padding-top:14px;border-top:1px solid var(--line);gap:8px}
 .upact .btnp{padding:14px 18px;font-size:16px;font-weight:600;border-radius:12px}
 .upact .btnp:disabled{background:var(--line-strong);border-color:var(--line-strong);color:var(--muted);opacity:1;cursor:default}
+.upact .btnia{display:flex;align-items:center;justify-content:center;gap:9px}
+.upact .btnia svg{width:20px;height:20px;flex:none}
 .upact>button:not(.btnp){padding:9px 14px}
 .upact .procbar.mini{border-bottom:0;padding:0 0 4px}
 .exemplo{border:1px dashed var(--warn);background:var(--warn-bg);color:var(--warn);border-radius:10px;padding:10px 12px;font-size:12px}
@@ -157,25 +159,11 @@
 .upnote{font-size:11.5px;color:var(--muted);margin-top:14px}
 
 /* editor de enquadramento */
-.enq{margin:0 0 14px;background:var(--sunk);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;grid-template-columns:auto minmax(220px,1fr);gap:16px;align-items:start}
-.enq.empilha{grid-template-columns:1fr;gap:14px;margin-bottom:22px}
-.enq.empilha .enqside{display:grid;grid-template-columns:1fr minmax(260px,1fr);gap:4px 24px;align-items:start}
-.enq.empilha .enqside>.enqtop,.enq.empilha .enqside>h3,.enq.empilha .enqside>.tsub{grid-column:1}
-.enq.empilha .enqside>.enqrow,.enq.empilha .enqside>.enqbtns{grid-column:2}
-.enq.empilha .enqside>.enqrow{grid-row:1/3;margin:0;align-self:center}
-.enq.empilha .enqside>.enqbtns{grid-row:3;margin-top:0}
-.enq.empilha .enqside .tsub{margin-bottom:0}
-.enq.empilha .enqside>.enqaplicar{grid-column:2;grid-row:4;margin-top:10px}
-.enq.empilha .enqside>.enqtrocar{grid-column:1;grid-row:4;justify-self:start;align-self:end;margin-top:10px}
-.enq:not(.empilha) .enqside>.enqtrocar{display:block;margin-top:10px}
 .enqaplicar{width:100%;margin-top:18px;padding:12px 16px;font-size:15px;font-weight:600;border-radius:11px}
 .enqaplicar.feito{background:var(--ok);border-color:var(--ok);color:#06140c}
-.enqcol{max-width:100%}
-.enq.empilha .enqcol{justify-self:center}
 .enqstage{position:relative;overflow:hidden;border-radius:8px;background:#000;cursor:grab;touch-action:none;user-select:none}
 .enqstage.arrasta{cursor:grabbing}
 .enqstage video,.enqstage img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform-origin:50% 50%;pointer-events:none}
-.enqstage .grade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(to right,transparent 33.2%,rgba(255,255,255,.35) 33.3%,transparent 33.5%,transparent 66.5%,rgba(255,255,255,.35) 66.6%,transparent 66.8%),linear-gradient(to bottom,transparent 33.2%,rgba(255,255,255,.35) 33.3%,transparent 33.5%,transparent 66.5%,rgba(255,255,255,.35) 66.6%,transparent 66.8%)}
 .enqside .lab{display:block;margin-bottom:4px}
 .enqside h3{margin:0 0 2px;font-size:15px;font-weight:600;overflow-wrap:anywhere}
 .enqside .tsub{margin:2px 0 12px}
@@ -205,11 +193,6 @@
 .tneedle.borda-esq .ttip{transform:translateX(-9px)}
 .tneedle.borda-dir .ttip{transform:translateX(calc(-100% + 9px))}
 .tline.arrastando .tneedle,.tline:hover .tneedle{width:3px;margin-left:-1.5px}
-.enqtl{margin-top:4px;padding-top:50px}
-.enqtl .tl{height:46px;overflow:hidden}
-.enqtl .tneedle{top:36px}
-.enqfr{position:absolute;top:0;bottom:0;background-size:cover;background-position:center;border-right:1px solid var(--panel)}
-.enqtl .tl.carregando{animation:enqpulsa 1.2s ease-in-out infinite}
 @keyframes enqpulsa{50%{opacity:.45}}
 
 /* etapas ainda não migradas */
@@ -249,17 +232,7 @@
 .expwarn{color:var(--warn,#b26a00)}
 .edv .moexp{margin-top:8px;background:var(--panel);color:var(--accent);border:1px solid var(--accent)}
 /* zoom da mídia do insert: trilho branco de 100% a 300%, vermelho abaixo de 100% (até 1%) */
-.enqrow.zoomins input[type=range]{-webkit-appearance:none;appearance:none;height:18px;background:transparent;cursor:pointer}
-.enqrow.zoomins input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:3px;background:linear-gradient(to right,#e5484d 0,#e5484d var(--p100),#fff var(--p100),#fff 100%)}
-.enqrow.zoomins input[type=range]::-moz-range-track{height:5px;border-radius:3px;background:linear-gradient(to right,#e5484d 0,#e5484d var(--p100),#fff var(--p100),#fff 100%)}
-.enqrow.zoomins input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;margin-top:-5.5px;border-radius:50%;background:var(--accent);border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
-.enqrow.zoomins input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;background:var(--accent);border:2px solid #fff}
-.enqrow.zoomins.menor input[type=range]::-webkit-slider-thumb{background:#e5484d}
-.enqrow.zoomins.menor input[type=range]::-moz-range-thumb{background:#e5484d}
-.enqrow.zoomins.menor b{color:#e5484d}
-.zoomaviso{margin:-2px 0 8px;font-size:11.5px;color:#f07a7e}
 /* janela de enquadramento da mídia: xadrez onde não há mídia (transparência), como nos editores */
-.dlgenqins .enqstage{background-color:#cfcfd4;background-image:conic-gradient(#9d9da6 25%,transparent 0 50%,#9d9da6 0 75%,transparent 0);background-size:16px 16px}
 
 /* Custo estimado da IA abaixo dos botões (só para administradores) */
 .custoest{font-size:11.5px;line-height:1.3;color:var(--muted);cursor:help}
@@ -302,6 +275,72 @@
 .ulay .uqarea:fullscreen .enqstage{border-radius:0}
 .ulay .edv.upbarra{flex:none;display:block;min-height:0}
 .ulay .upbarra .prevbarra{margin-top:10px}
+/* enquadramento em foco (todas as etapas): o resto da tela desfocado e, no lugar da prévia, a mídia inteira, sem caixa em volta,
+   com o que passa do quadro esmaecido, alças nos cantos, a régua de girar do lado e a barra embaixo */
+.enqfoco{position:fixed;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;box-sizing:border-box;max-width:none;max-height:none;overflow:hidden;outline:none;user-select:none;background:none;color:var(--ink)}
+.enqfoco[open]{animation:enqveu .18s ease-out}
+.enqfoco::backdrop{background:rgba(9,7,20,.6);-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px);animation:enqveu .18s ease-out}
+@keyframes enqveu{from{opacity:0}}
+.enqarea{position:absolute;inset:0;overflow:hidden}
+.enqarea .enqstage{position:absolute}
+.enqstage img.enqfundo{object-fit:fill}
+.enqtopo{position:absolute;width:max-content;z-index:5;transform:translateX(-50%);display:flex;align-items:center;gap:8px;max-width:calc(100% - 16px);padding:5px}
+/* barras do foco sem linha em volta: o mesmo vidro da régua de girar, que some no fundo em degradê */
+.enqtopo::before,.enqbarra::before{--m:color-mix(in srgb,var(--panel) 88%,transparent);content:"";position:absolute;inset:-20px -54px;z-index:-1;pointer-events:none;background:linear-gradient(to right,var(--m),color-mix(in srgb,color-mix(in srgb,var(--panel) 82%,var(--accent)) 92%,transparent) 50%,var(--m));-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+  mask:linear-gradient(to right,transparent,rgba(0,0,0,.25) 28px,rgba(0,0,0,.75) 62px,#000 100px,#000 calc(100% - 100px),rgba(0,0,0,.75) calc(100% - 62px),rgba(0,0,0,.25) calc(100% - 28px),transparent),linear-gradient(transparent,rgba(0,0,0,.2) 8px,rgba(0,0,0,.8) 20px,#000 28px,#000 calc(100% - 28px),rgba(0,0,0,.8) calc(100% - 20px),rgba(0,0,0,.2) calc(100% - 8px),transparent);mask-composite:intersect}
+.enqtopo .enqchips{flex:0 1 auto;min-width:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;border-radius:99px}
+.enqtopo .enqchips button{flex:none}
+.enqtopo>button{flex:none;font-size:12px;font-weight:600;padding:4px 12px;border-radius:99px}
+.enqstage.expandido{overflow:visible;background:#000;border-radius:0}
+.enqfora{position:absolute;inset:0;z-index:1;pointer-events:none;box-shadow:0 0 0 6000px rgba(9,7,20,.6)}
+.enqquadro{position:absolute;inset:0;z-index:2;pointer-events:none;outline:1.5px solid rgba(255,255,255,.85)}
+.enqmoldura{position:absolute;z-index:3;border:2px solid var(--accent);box-sizing:border-box}
+.enqcanto{position:absolute;z-index:4;width:32px;height:32px;margin:-16px;touch-action:none;cursor:nwse-resize}
+.enqcanto.c-ne,.enqcanto.c-sw{cursor:nesw-resize}
+.enqcanto::after{content:"";position:absolute;inset:9px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.15),0 1px 5px rgba(0,0,0,.5);transition:transform .12s ease}
+.enqcanto:hover::after{transform:scale(1.3)}
+.enqbarra{position:absolute;width:max-content;z-index:5;transform:translateX(-50%);display:flex;align-items:center;gap:8px;max-width:calc(100% - 16px);padding:5px;font-size:12.5px;color:var(--muted);white-space:nowrap}
+.enqbarra b{min-width:38px;text-align:right;color:var(--ink);font-variant-numeric:tabular-nums}
+.enqbarra button{padding:5px 13px;border-radius:99px;font-size:12.5px;font-weight:600}
+.enqbarra button.sair{border-color:transparent;background:none;color:var(--muted)}
+.enqbarra button.sair:hover{background:var(--accent-bg);color:var(--ink)}
+.enqbarra button.ic{display:grid;place-items:center;padding:5px;border:0;background:none;color:var(--muted)}
+.enqbarra button.ic:hover{color:var(--accent)}
+.enqbarra button.ic svg{width:16px;height:16px}
+/* a grade: o ícone liga e desliga, a setinha escolhe o tipo */
+.enqbarra .pbsplit{display:flex;align-items:center;margin:0 4px 0 -4px;border-radius:99px;color:var(--muted)}
+.enqbarra .pbsplit button{display:grid;place-items:center;padding:5px 3px 5px 7px;border:0;background:none;color:inherit}
+.enqbarra .pbsplit .tgradeseta{padding:5px 7px 5px 1px}
+.enqbarra .pbsplit svg{width:16px;height:16px}
+.enqbarra .pbsplit .tgradeseta svg{width:9px}
+.enqbarra .pbsplit.on{background:color-mix(in srgb,var(--accent) 20%,transparent);color:var(--accent-ink,var(--accent))}
+.enqbarra .pbsplit button:hover,.enqbarra .pbsplit button.aberto{color:var(--ink)}
+/* o trilho do zoom também some nas pontas; aceso até a bolinha */
+.enqbarra input[type=range]{width:160px;min-width:60px;-webkit-appearance:none;appearance:none;height:18px;padding:0;border:0;background:transparent;cursor:pointer}
+.enqbarra input[type=range]::-webkit-slider-runnable-track{height:3px;border-radius:3px;background:linear-gradient(to right,transparent,var(--accent) var(--pos),color-mix(in srgb,var(--ink) 36%,transparent) var(--pos),transparent)}
+.enqbarra input[type=range].zlivre::-webkit-slider-runnable-track{background:linear-gradient(to right,transparent,#e5484d var(--p100),color-mix(in srgb,var(--ink) 36%,transparent) var(--p100),transparent)}
+.enqbarra input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;margin-top:-6.5px;border-radius:50%;background:var(--accent);border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.enqbarra input.zlivre.menor::-webkit-slider-thumb{background:#e5484d}
+.enqbarra button.ok{background:var(--accent);border-color:var(--accent);color:#fff}
+/* régua de girar, do lado do quadro: um trecho de disco (o contorno e as posições vêm do componente) */
+.enqlado{position:absolute;z-index:5;pointer-events:none}
+.regiro{position:absolute;inset:0;user-select:none}
+.rgvidro{position:absolute;background:linear-gradient(color-mix(in srgb,var(--panel) 88%,transparent),color-mix(in srgb,color-mix(in srgb,var(--panel) 82%,var(--accent)) 92%,transparent) 50%,color-mix(in srgb,var(--panel) 88%,transparent));-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-size:100% 100%;mask-size:100% 100%}
+.rgtrilho{position:absolute;inset:0;pointer-events:none}
+.rgtrilho path{fill:none;stroke:var(--accent);stroke-width:2;stroke-linecap:round}
+.regiro button{position:absolute;z-index:1;transform:translate(-50%,-50%);display:grid;place-items:center;width:38px;height:38px;padding:0;border:0;border-radius:50%;background:none;font-size:10.5px;letter-spacing:-.03em;font-weight:600;font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap;pointer-events:auto}
+.regiro button:hover{background:var(--accent-bg);color:var(--accent-ink,var(--accent))}
+.regiro .rgval.on{color:var(--ink)}
+.regiro .rg90{align-content:center;gap:0;font-size:9.5px;line-height:1.2}
+.regiro .rg90 svg{width:15px;height:15px}
+.rgroda{position:absolute;inset:0;cursor:ns-resize;touch-action:none;outline:none;pointer-events:auto;-webkit-mask:linear-gradient(transparent 54px,#000 38%,#000 62%,transparent calc(100% - 54px));mask:linear-gradient(transparent 54px,#000 38%,#000 62%,transparent calc(100% - 54px))}
+.rgmarcas{position:absolute;width:0;height:0}
+.rgmarcas i{position:absolute;transform-origin:0 50%;left:0;top:-.6px;height:1.2px;border-radius:2px;background:var(--ink)}
+.rgmarcas i.g5{height:1.6px;top:-.8px}
+.rgmarcas b{position:absolute;right:-14px;top:50%;width:12px;text-align:left;transform:translateY(-50%);font-size:8.5px;font-style:normal;font-weight:600;color:var(--muted);line-height:1}
+.rgroda em{position:absolute;width:18px;top:50%;height:2.5px;margin-top:-1.25px;border-radius:3px;background:var(--accent);box-shadow:0 0 10px color-mix(in srgb,var(--accent) 75%,transparent);transform-origin:0 50%;pointer-events:none}
+.rgroda em.zero{background:var(--ok);box-shadow:0 0 10px color-mix(in srgb,var(--ok) 55%,transparent)}
+.rgroda:focus-visible em{box-shadow:0 0 0 3px var(--accent-bg)}
 /* a grade escolhida no botão, por cima do quadro */
 .enqstage .prevgrade{position:absolute;inset:0;z-index:2;pointer-events:none}
 .enqstage .prevgrade i{position:absolute;background:rgba(255,255,255,.55);box-shadow:0 0 0 .5px rgba(0,0,0,.35)}

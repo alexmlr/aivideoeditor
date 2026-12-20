@@ -16,7 +16,6 @@ import { Cortes } from './editor/Cortes'
 import { Inserts } from './editor/Inserts'
 import { Motion } from './editor/Motion'
 import { Exportacao } from './editor/Exportacao'
-import { Validacao } from './editor/Validacao'
 import './editor/editor.css'
 import { Conta } from './pages/Conta'
 import { Convite } from './pages/Convite'
@@ -111,7 +110,7 @@ export function App() {
           <Route element={<Protegido><EditorLayout /></Protegido>}>
             <Route path="/editor" element={<Upload />} />
             <Route path="/cortes" element={<Cortes />} />
-            <Route path="/validacao" element={<Validacao />} />
+            <Route path="/validacao" element={<Navigate to="/cortes" replace />} />
             <Route path="/inserts" element={<Inserts />} />
             <Route path="/motion" element={<Motion />} />
             <Route path="/exportacao" element={<Exportacao />} />

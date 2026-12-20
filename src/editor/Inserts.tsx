@@ -13,14 +13,14 @@ import { TelaEdicao } from './TelaEdicao'
 
 export function Inserts() {
   const pronto = useEditor((s) => s.pronto)
-  const validacaoOk = useEditor((s) => s.validacaoOk)
+  const cortesOk = useEditor((s) => s.cortesOk)
   const set = useEditor((s) => s.set)
   const nav = useNavigate()
-  // como na Decupagem e no Refinamento: a prévia abre sem a grade (o botão liga de novo, se quiser)
+  // como na Decupagem: a prévia abre sem a grade (o botão liga de novo, se quiser)
   useEffect(() => {
-    if (pronto && validacaoOk) desligarGrade()
-  }, [pronto, validacaoOk])
-  if (!pronto || !validacaoOk) return <Navigate to="/editor" replace />
+    if (pronto && cortesOk) desligarGrade()
+  }, [pronto, cortesOk])
+  if (!pronto || !cortesOk) return <Navigate to="/editor" replace />
 
   return (
     <TelaEdicao

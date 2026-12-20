@@ -56,10 +56,10 @@ export function LinhasGrade({ d }: { d: number }) {
   )
 }
 
-/** Botão da grade com a setinha do tipo (na barra embaixo da prévia). */
+/** Botão da grade com a setinha do tipo (na barra embaixo da prévia e na do enquadramento em foco). */
 export function BotaoGrade() {
   const { on, tipo } = useGradeSt()
-  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null)
+  const [menu, setMenu] = useState<{ x: number; y: number; foco: HTMLElement | null } | null>(null)
   const fechar = useCallback(() => setMenu(null), [])
   return (
     <div className={'pbsplit' + (on ? ' on' : '')}>
@@ -90,25 +90,34 @@ export function BotaoGrade() {
           e.stopPropagation()
           if (menu) return setMenu(null)
           const r = (e.currentTarget.parentElement || e.currentTarget).getBoundingClientRect()
-          setMenu({ x: r.right, y: r.top })
+          // acima da barra inteira, sem encostar nela
+          const barra = e.currentTarget.closest('.enqbarra')?.getBoundingClientRect()
+          setMenu({ x: r.right, y: barra ? barra.top - 4 : r.top, foco: e.currentTarget.closest('dialog') })
         }}
       >
         <svg viewBox="0 0 10 24" aria-hidden="true">
           <path d="M2 13.5l3-3 3 3" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       </button>
-      {menu && <MenuGrade x={menu.x} y={menu.y} tipo={tipo} escolher={(t) => definirGrade(true, t)} fechar={fechar} />}
+      {menu && <MenuGrade x={menu.x} y={menu.y} foco={menu.foco} tipo={tipo} escolher={(t) => definirGrade(true, t)} fechar={fechar} />}
     </div>
   )
 }
 
-/** Menu da setinha: o tipo de grade (linhas iguais), abrindo acima do botão. Escolher um tipo liga a grade. */
-function MenuGrade({ x, y, tipo, escolher, fechar }: { x: number; y: number; tipo: TipoGrade; escolher: (t: TipoGrade) => void; fechar: () => void }) {
+/** Menu da setinha: o tipo de grade (linhas iguais), abrindo acima do botão. Escolher um tipo liga a grade.
+ *  Dentro de um <dialog> (foco), abre nele: fora, ficaria atrás; e o clique fora ou o Esc fecham só o menu. */
+function MenuGrade({ x, y, foco, tipo, escolher, fechar }: { x: number; y: number; foco: HTMLElement | null; tipo: TipoGrade; escolher: (t: TipoGrade) => void; fechar: () => void }) {
   useEffect(() => {
     const fora = (e: PointerEvent) => {
-      if (!(e.target as HTMLElement).closest('.mgrade, .tgradeseta')) fechar()
+      if ((e.target as HTMLElement).closest('.mgrade, .tgradeseta')) return
+      if (foco) e.stopPropagation()
+      fechar()
     }
-    const esc = (e: KeyboardEvent) => e.key === 'Escape' && fechar()
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      if (foco) e.preventDefault()
+      fechar()
+    }
     addEventListener('pointerdown', fora, true)
     addEventListener('keydown', esc)
     addEventListener('scroll', fechar, true)
@@ -118,8 +127,10 @@ function MenuGrade({ x, y, tipo, escolher, fechar }: { x: number; y: number; tip
       removeEventListener('keydown', esc)
       removeEventListener('scroll', fechar, true)
       removeEventListener('resize', fechar)
+      // o item clicado sumiu com o menu: o teclado (Enter, Esc) volta para o foco
+      foco?.focus()
     }
-  }, [fechar])
+  }, [fechar, foco])
   const ops = GRADES.map((g) => ({ g, rot: `${g - 1} linhas`, dica: `${g} × ${g}` }))
   return createPortal(
     <div className="mmenu mgrade" role="menu" style={{ right: innerWidth - x, bottom: innerHeight - y + 6 }}>
@@ -151,6 +162,6 @@ function MenuGrade({ x, y, tipo, escolher, fechar }: { x: number; y: number; tip
       <div className="mmsep" />
       <p className="mgnota">Só na prévia, não vai para o vídeo. Na Inserção de Mídias, com a grade ligada, a mídia gruda nas linhas ao mover (segure Alt para soltar).</p>
     </div>,
-    document.body,
+    foco ?? document.body,
   )
 }

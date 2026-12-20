@@ -184,6 +184,7 @@ export function montarPlano(e: EntradaPlano): ResultadoPlano {
     return {
       nome: f.name, tamanho: f.size || 0, assinatura: f.assin || '', caminho: e.caminhoDe(f.name), duracao: r3(f.dur || 0), largura: cw, altura: ch,
       escala: r3(q.z * cobre * 100), centroX: Math.round(((q.ox * QW) / cw) * 1e6) / 1e6, centroY: Math.round(((q.oy * QH) / ch) * 1e6) / 1e6,
+      ...(q.r ? { rotacao: Math.round(q.r * 100) / 100 } : {}),
     } as Camera
   })
   const broll: (Insert & { tamanho?: number; nota?: string })[] = []

@@ -21,6 +21,8 @@ export interface Camera {
   escala: number
   centroX: number
   centroY: number
+  /** Giro em graus (horário), em volta do centro do vídeo. */
+  rotacao?: number
 }
 
 export interface Corte {
@@ -256,6 +258,11 @@ export function gerarXml(plano: PlanoXml, referencia: Referencia, uuid: string):
     const mc = filho(n, 'masterclipid')
     if (mc) mc.textContent = `masterclip-${nome}`
   }
+  // rotação (graus, horário, em volta do centro da mídia): o Rotation do Movimento
+  const rotacao = (n: Element, graus: number) => {
+    const p = efeitoBasico(n) && filhoOnde(efeitoBasico(n)!, 'parameter', 'parameterid', 'rotation')
+    if (p) caminho(p, 'value')!.textContent = String(Math.round(graus * 100) / 100)
+  }
   const movimento = (n: Element, escala: string, cx: string, cy: string) => {
     const e = filhos(n, 'filter').map((f) => filho(f, 'effect')).find((ef) => ef && texto(filho(ef, 'effectid')) === 'basic')
     if (!e) return
@@ -345,6 +352,7 @@ export function gerarXml(plano: PlanoXml, referencia: Referencia, uuid: string):
       }
     }
     movimento(v, String(camC.escala), String(camC.centroX), String(camC.centroY))
+    if (camC.rotacao) rotacao(v, camC.rotacao)
     if (referencia.lumetri) {
       const fl = ref.importNode(referencia.lumetri, true)
       const fs = filhos(v, 'filter')
@@ -435,11 +443,7 @@ export function gerarXml(plano: PlanoXml, referencia: Referencia, uuid: string):
     const cy = escala == null && b.enq ? String(Math.round(((b.enq.oy * QH) / b.altura) * 1e6) / 1e6) : '0'
     movimento(n, esc, cx, cy)
     if (escala == null && b.enq?.c) recorte(n, b.enq.c)
-    // rotação (graus, horário, em volta do centro da mídia): o Rotation do Movimento
-    if (escala == null && b.enq?.r) {
-      const p = efeitoBasico(n) && filhoOnde(efeitoBasico(n)!, 'parameter', 'parameterid', 'rotation')
-      if (p) caminho(p, 'value')!.textContent = String(Math.round(b.enq.r * 100) / 100)
-    }
+    if (escala == null && b.enq?.r) rotacao(n, b.enq.r)
     if (escala == null && b.op != null && b.op < 0.995) opacidade(n, b.op)
     // slide para a direita: keyframes de Posição no começo (entra pela esquerda) e no fim (sai pela direita). Os quadros
     // dos keyframes são os da mídia (a partir do in do clipe, na taxa do clipe: 24 nas imagens)

@@ -1,11 +1,13 @@
 // Etapa Cortes (igual ao protótipo): prévia editada e linha do tempo à esquerda, roteiro editável à direita.
-// Resumo ao lado do título, "Ordem das partes" (vídeo em várias partes) e "Concluir e ir para sessão Refinamento".
+// Resumo ao lado do título, "Ordem das partes" (vídeo em várias partes), a comparação com o roteiro (opcional) e o botão
+// que leva à Inserção de Mídias.
 import { useEffect, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { aplicarOrdem, resumoCortes } from '../core/cortes'
 import { ordemPartes } from '../core/partes'
 import { useTrechos } from './agora'
 import { desligarGrade } from './BotaoGrade'
+import { BotaoComparar, ResumoComparacao } from './ComparacaoRoteiro'
 import { fmtT } from './enquadramento'
 import { fmtDur } from './formato'
 import { previaAtual } from './previa'
@@ -15,6 +17,7 @@ import { TelaEdicao } from './TelaEdicao'
 export function Cortes() {
   const pronto = useEditor((s) => s.pronto)
   const set = useEditor((s) => s.set)
+  const temComparacao = useEditor((s) => !!s.comparacao)
   const { items, fontes, edDur } = useTrechos()
   const nav = useNavigate()
   // a grade ajuda no enquadramento (Upload); na Decupagem a prévia abre sem ela (o botão liga de novo, se quiser)
@@ -42,21 +45,27 @@ export function Cortes() {
           <span><b>{fmtT(edDur)}</b> final</span>
         </div>
       }
+      // o resumo da comparação entra embaixo da prévia: ela diminui para os botões continuarem à vista
+      ajuste={temComparacao}
       cartao={
         <div className="card cutcard">
           {fontes.length > 1 && <OrdemPartes />}
-          <button
-            type="button"
-            className="export"
-            id="valida"
-            onClick={() => {
-              previaAtual.p?.pause()
-              set({ cortesOk: true })
-              nav('/validacao')
-            }}
-          >
-            Concluir e ir para sessão Refinamento
-          </button>
+          <ResumoComparacao />
+          <div className="cutacoes">
+            <BotaoComparar />
+            <button
+              type="button"
+              className="export"
+              id="valida"
+              onClick={() => {
+                previaAtual.p?.pause()
+                set({ cortesOk: true })
+                nav('/inserts')
+              }}
+            >
+              Ir para Inserção de Mídias
+            </button>
+          </div>
         </div>
       }
     />

@@ -284,7 +284,7 @@ export async function renderizarMp4(e: EntradaMp4): Promise<{ avisos: string[] }
       const cam = co ? leitoresCam[co.camera ?? 0] : null
       if (cam && co) {
         const q = await cam.proximo()
-        if (q) cobrir(W, H, q.displayWidth, q.displayHeight, (x, y, w, h) => q.draw(c, x, y, w, h), cams[co.camera ?? 0].enq)
+        if (q) cobrir(W, H, q.displayWidth, q.displayHeight, (x, y, w, h) => q.draw(c, x, y, w, h), cams[co.camera ?? 0].enq, c)
       }
       for (const x of ins) {
         if (!x || i < x.i0 || i >= x.i1) continue

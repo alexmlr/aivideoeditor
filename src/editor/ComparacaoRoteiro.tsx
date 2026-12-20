@@ -1,108 +1,52 @@
-// Etapa Validação (igual ao protótipo): o texto já cortado, sem edição, comparado com o roteiro planejado. O que
-// faltou gravar, o que ficou diferente e o que foi dito a mais aparecem no roteiro; o que já foi cortado some.
-// O cartão embaixo da prévia tem o estado da comparação (ou a caixa para colar o roteiro e "Comparar com a IA"),
-// o resumo e "Ir para Inserção de Mídias".
+// Comparação da gravação com o roteiro planejado (opcional), na Decupagem: o botão que abre a janela para colar o roteiro
+// e o resumo do que ainda falta resolver. Os apontamentos aparecem nas falas (Roteiro.tsx); o que já foi cortado some.
 import { useEffect, useRef, useState } from 'react'
-import { Navigate, useNavigate } from 'react-router-dom'
 import { avaliarComparacao } from '../core/validacao'
 import { lerRoteiro } from '../lib/roteiro'
-import { useTrechos } from './agora'
-import { desligarGrade } from './BotaoGrade'
 import { CustoEstimado, useEhAdmin } from './CustoEstimado'
 import { comparacaoExemplo, decupar, montarPedido } from './decupagem'
 import { estimarDecupagem, somar } from './estimativaIA'
-import { previaAtual } from './previa'
 import { useEditor } from './store'
-import { TelaEdicao } from './TelaEdicao'
 
-/** Colar ou trocar o roteiro aqui: desligado (o roteiro entra no Upload). O código fica para voltar, se precisar. */
-const TROCAR_ROTEIRO_LIGADO = false
-
-export function Validacao() {
-  const pronto = useEditor((s) => s.pronto)
-  const cortesOk = useEditor((s) => s.cortesOk)
+/** Quantos apontamentos ainda estão pendentes (some enquanto não há comparação). */
+export function ResumoComparacao() {
   const comparacao = useEditor((s) => s.comparacao)
-  const set = useEditor((s) => s.set)
-  const { items } = useTrechos()
-  const nav = useNavigate()
-  const [editando, setEditando] = useState(false)
-  // janela flutuante "Comparar com o roteiro"
-  const [janela, setJanela] = useState(false)
-  // como na Decupagem: a prévia abre sem a grade (o botão liga de novo, se quiser)
-  useEffect(() => {
-    if (pronto && cortesOk) desligarGrade()
-  }, [pronto, cortesOk])
-  if (!pronto || !cortesOk) return <Navigate to="/editor" replace />
-
+  const items = useEditor((s) => s.items)
+  if (!comparacao) return null
   const lista = avaliarComparacao(comparacao, items)
   const pend = lista.filter((x) => x.st === 'pendente')
   const res = lista.length - pend.length
   const n = (t: string) => pend.filter((x) => x.c.tipo === t).length
-  const s = (k: number, um: string, varios: string) => (k > 1 ? varios : um)
-  const mostrarEditor = TROCAR_ROTEIRO_LIGADO && (!comparacao || editando)
-
   return (
-    <TelaEdicao
-      etapa="val"
-      modo="val"
-      titulo="Valide com o roteiro"
-      texto="O texto já cortado comparado com o roteiro: o que faltou gravar, o que ficou diferente e o que foi dito a mais. O que você já cortou não aparece."
-      ajuste={mostrarEditor}
-      cartao={
-        <div className="card cutcard valcard">
-          {mostrarEditor ? (
-            <CaixaRoteiro temComparacao={!!comparacao} aoCancelar={() => setEditando(false)} aoComparar={() => setEditando(false)} />
-          ) : TROCAR_ROTEIRO_LIGADO ? (
-            <div className="valtop">
-              <span className="ok">✓ Comparado com o roteiro</span> ·{' '}
-              {pend.length ? pend.length + ' ' + s(pend.length, 'ponto', 'pontos') + ' para conferir' : 'nada pendente: o que ficou no vídeo bate com o roteiro'}
-              {res ? ' · ' + res + ' já ' + s(res, 'resolvido', 'resolvidos') + ' na decupagem' : ''}{' '}
-              <button type="button" className="lnk" onClick={() => setEditando(true)}>
-                Trocar roteiro
-              </button>
-            </div>
-          ) : null}
-          {comparacao && (
-          <div className="valsum">
-            <div className="lab">Comparação com o roteiro</div>
-            {comparacao ? (
-              <>
-                <div className="csg">
-                  <span><b>{n('faltou')}</b>faltaram</span>
-                  <span><b>{n('diverge')}</b>diferentes</span>
-                  <span><b>{n('a_mais')}</b>a mais</span>
-                </div>
-                <div className="vnote">
-                  {res ? res + ' ' + s(res, 'apontamento', 'apontamentos') + ' já ' + s(res, 'resolvido', 'resolvidos') + ' na decupagem · ' : ''}
-                  Volte aos Cortes para ajustar; a lista se atualiza sozinha.
-                </div>
-              </>
-            ) : null}
-          </div>
-          )}
-          <button type="button" className="vcomp" onClick={() => setJanela(true)}>
-            {comparacao ? 'Comparar de novo com o roteiro' : 'Comparar com o roteiro'}
-          </button>
-          {janela && <JanelaRoteiro temComparacao={!!comparacao} aoFechar={() => setJanela(false)} />}
-          <button
-            type="button"
-            className="export"
-            id="conferir"
-            onClick={() => {
-              previaAtual.p?.pause()
-              set({ validacaoOk: true })
-              nav('/inserts')
-            }}
-          >
-            Ir para Inserção de Mídias
-          </button>
-        </div>
-      }
-    />
+    <div className="valsum">
+      <div className="lab">Comparação com o roteiro</div>
+      <div className="csg">
+        <span><b>{n('faltou')}</b>faltaram</span>
+        <span><b>{n('diverge')}</b>diferentes</span>
+        <span><b>{n('a_mais')}</b>a mais</span>
+      </div>
+      <div className="vnote">
+        {res ? res + (res > 1 ? ' apontamentos já resolvidos' : ' apontamento já resolvido') + ' pelos cortes · ' : ''}
+        Ajuste os cortes: a lista se atualiza sozinha.
+      </div>
+    </div>
   )
 }
 
-/** Janela flutuante do Refinamento: colar ou enviar o roteiro e comparar com a gravação (com a prévia do custo). */
+export function BotaoComparar() {
+  const temComparacao = useEditor((s) => !!s.comparacao)
+  const [janela, setJanela] = useState(false)
+  return (
+    <>
+      <button type="button" className="vcomp" onClick={() => setJanela(true)}>
+        {temComparacao ? 'Comparar de novo com o roteiro' : 'Comparar com o roteiro (opcional)'}
+      </button>
+      {janela && <JanelaRoteiro temComparacao={temComparacao} aoFechar={() => setJanela(false)} />}
+    </>
+  )
+}
+
+/** Janela flutuante: colar ou enviar o roteiro e comparar com a gravação (com a prévia do custo). */
 function JanelaRoteiro({ temComparacao, aoFechar }: { temComparacao: boolean; aoFechar: () => void }) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
@@ -132,7 +76,7 @@ function JanelaRoteiro({ temComparacao, aoFechar }: { temComparacao: boolean; ao
           ✕
         </button>
       </div>
-      <CaixaRoteiro temComparacao={temComparacao} naJanela aoCancelar={fechar} aoComparar={fechar} />
+      <CaixaRoteiro temComparacao={temComparacao} aoComparar={fechar} />
     </dialog>
   )
 }
@@ -142,17 +86,7 @@ function JanelaRoteiro({ temComparacao, aoFechar }: { temComparacao: boolean; ao
  * trechos guardados e só aproveita a "comparacao", sem mexer nos cortes. Com a decupagem de exemplo, a comparação
  * também é a de exemplo (não gasta créditos).
  */
-function CaixaRoteiro({
-  temComparacao,
-  naJanela = false,
-  aoCancelar,
-  aoComparar,
-}: {
-  temComparacao: boolean
-  naJanela?: boolean
-  aoCancelar: () => void
-  aoComparar: () => void
-}) {
+function CaixaRoteiro({ temComparacao, aoComparar }: { temComparacao: boolean; aoComparar: () => void }) {
   const roteiro = useEditor((s) => s.roteiro)
   const set = useEditor((s) => s.set)
   const [msg, setMsg] = useState('')
@@ -255,9 +189,8 @@ function CaixaRoteiro({
           </div>
         </div>
       )}
-      {!naJanela && <b>{temComparacao ? 'Trocar o roteiro' : 'Sem roteiro para comparar'}</b>}
       <div className="vtst">
-        {naJanela && temComparacao ? 'Já existe uma comparação: comparar de novo troca o resultado. ' : ''}
+        {temComparacao ? 'Já existe uma comparação: comparar de novo troca o resultado. ' : ''}
         Cole o roteiro e a IA compara com a gravação: falas puladas, trechos diferentes e o que foi dito a mais.
       </div>
       <textarea
@@ -272,16 +205,11 @@ function CaixaRoteiro({
       />
       <div className="vtact">
         <button type="button" className="btnp" disabled={ocupado} onClick={comparar}>
-          {naJanela ? 'Iniciar comparação com roteiro' : 'Comparar com a IA'}
+          Iniciar comparação com roteiro
         </button>
         <button type="button" disabled={ocupado} onClick={() => arqRef.current?.click()}>
           Enviar arquivo
         </button>
-        {temComparacao && !naJanela && (
-          <button type="button" disabled={ocupado} onClick={aoCancelar}>
-            Cancelar
-          </button>
-        )}
         <span className="vtst">{msg}</span>
       </div>
       <CustoEstimado est={custo} />

@@ -21,6 +21,7 @@ import { comSnap, marcarSnap, pontosSnap, useSnap } from './snap'
 import { bordasTransicao, fracTransicao, hovMidia, Losango, MenuTransicao } from './Transicoes'
 import { IconeEnq, IconeLixeira } from './PoolMidias'
 import { ARRASTE_POOL, idsArrastados, usePool, useSelPool } from './pool'
+import { falaNoTempo } from './falaAgora'
 import { Previa, previaAtual, prontoPrevia, type Quadro } from './previa'
 import { ehVertical, useEditor } from './store'
 import type { ModoRoteiro } from './Roteiro'
@@ -36,7 +37,7 @@ const REGUA_PX = 80
 interface Props {
   /** Vídeo vertical: os controles e a linha do tempo vão para esta faixa na largura toda (embaixo). */
   faixa?: HTMLElement | null
-  /** Etapa: da Validação em diante há legendas; dos Inserts em diante, a faixa dos inserts e os inserts por cima da
+  /** Etapa: dos Inserts em diante, a faixa dos inserts e os inserts por cima da
    *  prévia; no Motion, a faixa dos motions e os motions desenhados por cima de tudo. */
   modo: ModoRoteiro
   expandido: boolean
@@ -49,7 +50,6 @@ const CHAVE_LEGENDAS = 'edv-legendas'
 const LEG_FONTE = 0.046
 
 export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }: Props) {
-  const legendas = modo !== 'cut'
   const comInserts = modo === 'ed' || modo === 'mo'
   const comMotion = modo === 'mo'
   const { items, fontes, fps, ranges, edDur } = useTrechos()
@@ -58,9 +58,11 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
   const nCam = useNumCamadas()
   const tlEnc = comInserts && nCam >= 3 ? 20 : 0
   const prevRef = useRef<HTMLDivElement>(null)
-  // Decupagem e Refinamento: o botão de expandir põe a prévia em tela cheia (Esc sai)
+  // Decupagem e Inserção de Mídias: o botão de expandir põe a prévia em tela cheia (Esc sai)
   const cardRef = useRef<HTMLDivElement>(null)
-  const usaTelaCheia = modo === 'cut' || modo === 'val' || modo === 'ed'
+  const enquadrarRef = useRef(aoEnquadrar)
+  enquadrarRef.current = aoEnquadrar
+  const usaTelaCheia = modo === 'cut' || modo === 'ed'
   const alternarTelaCheia = () => {
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
     else cardRef.current?.requestFullscreen().catch(() => {})
@@ -85,7 +87,7 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
   // grade de composição (BotaoGrade): só uma ajuda visual na prévia; com ela ligada, mover a mídia gruda nas linhas
   const grade = useGrade()
   const legRef = useRef<HTMLDivElement>(null)
-  const legBlocos = useMemo(() => (legendas ? legendaBlocos(items) : []), [legendas, items])
+  const legBlocos = useMemo(() => legendaBlocos(items), [items])
   // inserts que aparecem por cima da prévia (nos Inserts)
   // (uma lista por camada: a 0 embaixo, as de cima na frente)
   const insAtivos = useMemo(() => {
@@ -165,7 +167,7 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
       pintaAgulha(xAg, !c.arrastando && Math.abs(xAg - c.ultAg) > 1e-3)
       c.ultAg = xAg
       // a fala e a palavra sob a agulha ficam destacadas (o roteiro rola para mostrá-las)
-      const fala = c.items.findIndex((i) => i.type === 'row' && i.start != null && t >= i.start && t <= i.end)
+      const fala = falaNoTempo(c.items, c.ranges, t)
       let palavra = -1
       const it = c.items[fala] as Fala | undefined
       if (it && it.words && it.words.length) palavra = it.words.findIndex((w) => t >= w.s - 0.02 && t <= w.e + 0.08)
@@ -197,7 +199,7 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pronto, chaveFontes, aoQuadro])
 
-  // teclado: espaço toca/pausa (Cortes, Validação, Inserção de Mídias e Motion); Delete remove a mídia selecionada
+  // teclado: espaço toca/pausa (Decupagem, Inserção de Mídias e Motion); Delete remove a mídia selecionada
   useEffect(() => {
     const tecla = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return
@@ -460,11 +462,15 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
       selecionarMidia({ uid: alvo.uid, camada: alvo.c })
       abrirMenuMidia(e, alvo.uid, alvo.c)
     }
-    // dois cliques na mídia: abre o enquadramento dela
+    // dois cliques na mídia: abre o enquadramento dela; fora das mídias, o do vídeo principal
     const duplo = (e: MouseEvent) => {
       if (comMotion || e.button !== 0) return
       const alvo = achar(e.clientX, e.clientY, true)
-      if (!alvo) return
+      if (!alvo) {
+        previaAtual.p?.pause()
+        enquadrarRef.current()
+        return
+      }
       e.preventDefault()
       selecionarMidia({ uid: alvo.uid, camada: alvo.c })
       abrirEnqInsert(alvo.uid, alvo.c)
@@ -623,9 +629,9 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
   // Inserção de Mídias e Motion: os cortes já foram validados
   const validado = comInserts || comMotion
   const temVideo = fontes.some((f) => f.thumb || f.ok)
-  // Refinamento: o botão de Legendas vai para o cabeçalho da Linha do Tempo, para o play ficar no mesmo lugar da Decupagem
-  const legNoTopo = modo === 'val'
-  const botaoLegendas = legendas && (
+  // Decupagem: o botão de Legendas fica no cabeçalho da Linha do Tempo
+  const legNoTopo = modo === 'cut'
+  const botaoLegendas = (
           <button
             type="button"
             className="moleg"
@@ -795,13 +801,13 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
   return (
     <div className="card" ref={cardRef}>
       <div
-        className={'prev' + (pronto && (modo === 'cut' || modo === 'val') ? ' clicavel' : '')}
+        className={'prev' + (pronto && modo === 'cut' ? ' clicavel' : '')}
         ref={prevRef}
-        // Decupagem e Validação: clicar no vídeo toca ou pausa
-        onClick={pronto && (modo === 'cut' || modo === 'val') ? () => previaAtual.p?.alternar() : undefined}
+        // Decupagem: clicar no vídeo toca ou pausa
+        onClick={pronto && modo === 'cut' ? () => previaAtual.p?.alternar() : undefined}
       >
         {!pronto && <span className="play" aria-hidden="true" />}
-        {legendas && legOn && <div className="prevleg" aria-live="off" ref={legRef} />}
+        {legOn && <div className="prevleg" aria-live="off" ref={legRef} />}
         {pronto && <LinhasGrade d={grade} />}
       </div>
       {/* barra embaixo da prévia: ferramentas da prévia (novos botões entram aqui; à esquerda ou à direita) */}

@@ -8,9 +8,10 @@ import { montarPedido } from './decupagem'
 import { BarraProcesso, EditorShell } from './EditorShell'
 import { charsPedidoPorDuracao, estimarDecupagem, estimarTranscricao, somar, type Estimativa } from './estimativaIA'
 import { EnquadramentoEditor } from './EnquadramentoEditor'
+import { IconeIA } from './IconeIA'
+import { JanelaEnquadramento } from './JanelaEnquadramento'
 import { LinhaPartes } from './LinhaPartes'
 import { BotaoGrade, ligarGrade, useGrade } from './BotaoGrade'
-import { JanelaEnquadramento } from './JanelaEnquadramento'
 import { pararEnq } from './tocaEnq'
 import { BLOCOS_AUTO_LIGADO, continuarSemIA, enviar, escolherVideos, fmtDur, fmtTamanho, moverParte, resumoProcesso } from './processar'
 import { ehVertical, ETAPAS_PROC, useEditor } from './store'
@@ -138,7 +139,7 @@ const ICO_UPLOAD = (
   </svg>
 )
 
-/** Custo de "Enviar" (e "Tentar de novo"): a transcrição das partes ainda sem texto e a decupagem. */
+/** Custo de "Decupar com IA" (e "Tentar de novo"): a transcrição das partes ainda sem texto e a decupagem. */
 function estimativaEnvio(ed: ReturnType<typeof useEditor.getState>): Estimativa | null {
   if (!ed.fontes.length || ed.fontes.some((f) => !(f.dur && f.dur > 0))) return null
   const semTexto = ed.fontes.filter((f) => !f.tr).reduce((a, f) => a + (f.dur || 0), 0)
@@ -158,9 +159,11 @@ export function Upload() {
   const rotRef = useRef<HTMLInputElement>(null)
   const [sobre, setSobre] = useState(false)
   const [sobreRot, setSobreRot] = useState(0)
-  // barra embaixo do quadro (como a da prévia em Cortes): enquadramento na janela, grade e expandir
+  // barra embaixo do quadro (como a da prévia em Cortes): enquadramento (modo de foco), grade e tela cheia
   const grade = useGrade()
-  const [janelaEnq, setJanelaEnq] = useState(false)
+  const [enqAberto, setEnqAberto] = useState(false)
+  // vídeos novos: começa fechado
+  useEffect(() => setEnqAberto(false), [ed.token])
   // vídeo horizontal: o quadro já vem grande (layout expandido, sem o título). O botão de maximizar põe o quadro
   // em tela cheia; Esc sai.
   const areaRef = useRef<HTMLDivElement>(null)
@@ -297,7 +300,7 @@ export function Upload() {
       {lidos && !ed.enviado && !erro && (
         <div className="upnote">
           {(N > 1 ? 'Vídeos prontos. Confira a ordem das partes. ' : 'Vídeo pronto. ') +
-            'Se tiver o roteiro, cole ou envie o arquivo ao lado. Depois clique em Enviar para Decupagem para extrair o áudio, transcrever e decupar.'}
+            'Se tiver o roteiro, cole ou envie o arquivo ao lado. Depois clique em Decupar com IA para extrair o áudio, transcrever e decupar.'}
         </div>
       )}
     </>
@@ -382,7 +385,7 @@ export function Upload() {
             if (f) carregarRoteiro(f)
           }}
         />
-        <div className="tsub">Com o roteiro, a IA compara com o que foi gravado: falas puladas e trechos diferentes aparecem na etapa Refinamento.</div>
+        <div className="tsub">Com o roteiro, a IA compara com o que foi gravado: falas puladas e trechos diferentes aparecem na Decupagem.</div>
       </div>
       {BLOCOS_AUTO_LIGADO && (
       <div>
@@ -419,11 +422,12 @@ export function Upload() {
       )}
       {N > 0 && (
         <div className="upact">
-          {/* progresso logo acima do Enviar: quem clica vê o andamento ali mesmo */}
+          {/* progresso logo acima do Decupar com IA: quem clica vê o andamento ali mesmo */}
           <BarraProcesso {...r} mini />
           {lidos && (
-            <button className="btnp" type="button" disabled={ed.enviado} onClick={() => enviar()}>
-              {ed.enviado ? 'Enviado' : transcritoAntes ? `Transcrever de novo com o ${MOTORES[ed.motor]}` : 'Enviar para Decupagem'}
+            <button className="btnp btnia" type="button" disabled={ed.enviado} onClick={() => enviar()}>
+              <IconeIA />
+              {ed.enviado ? (rodando ? 'Decupando com IA…' : 'Decupar com IA') : transcritoAntes ? `Transcrever de novo com o ${MOTORES[ed.motor]}` : 'Decupar com IA'}
             </button>
           )}
           {lidos && !ed.enviado && <CustoEstimado est={custo} />}
@@ -515,12 +519,12 @@ export function Upload() {
           <button
             type="button"
             className="tbtn texp tenq"
-            aria-label="Ajustar o enquadramento numa janela maior"
-            title="Ajustar o enquadramento numa janela maior"
+            aria-label="Ajustar o enquadramento (ou dois cliques no vídeo)"
+            title="Ajustar o enquadramento (ou dois cliques no vídeo)"
             disabled={desligada}
             onClick={() => {
               pararEnq()
-              setJanelaEnq(true)
+              setEnqAberto(true)
             }}
           >
             <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -596,12 +600,16 @@ export function Upload() {
               trocar={trocar}
               aoPiscar={(ids) => setPisca((p) => ({ ids, n: p.n + 1 }))}
               grade={grade}
+              aoExpandir={() => {
+                pararEnq()
+                setEnqAberto(true)
+              }}
               pecas={({ quadro, controles }) => (
                 <>
                   <div className="ucard uquadro">
                     <div className="uqhead">
-                      <span className="tltit">Ajuste o enquadramento e clique no botão Enviar para Decupagem</span>
-                      <small>O enquadramento pode ser ajustado em qualquer momento.</small>
+                      <span className="tltit">Ajuste o enquadramento e clique no botão Decupar com IA</span>
+                      <small>Dê dois cliques no vídeo para reenquadrar. Dá para ajustar em qualquer momento.</small>
                     </div>
                     <div className="uqarea" ref={areaRef}>
                       {quadro}
@@ -625,7 +633,14 @@ export function Upload() {
             </div>
             {opcoes}
             <LinhaPartes />
-            {janelaEnq && <JanelaEnquadramento aoFechar={() => setJanelaEnq(false)} />}
+            {enqAberto && sel && (
+              <JanelaEnquadramento
+                alvo={areaRef.current?.querySelector('.enqstage') ?? areaRef.current}
+                video={areaRef.current?.querySelector('video')}
+                id={sel.id}
+                aoFechar={() => setEnqAberto(false)}
+              />
+            )}
           </div>
         ) : (
           <div className="upgrid">
