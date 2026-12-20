@@ -1,4 +1,19 @@
+// Marca do site. Com uma logomarca enviada em Configurações → Geral, a imagem substitui o ícone e o texto
+// (até 203 px de largura, altura proporcional). A versão escura, se houver, aparece no tema escuro.
+import { urlMarca, useSite } from '../lib/site'
+
 export function Logo() {
+  const { titulo, logo, logo_escuro } = useSite()
+  const claro = urlMarca(logo)
+  const escuro = urlMarca(logo_escuro)
+  if (claro) {
+    return (
+      <div className="logo">
+        <img className={'logo-img' + (escuro ? ' so-claro' : '')} src={claro} alt={titulo} />
+        {escuro && <img className="logo-img so-escuro" src={escuro} alt={titulo} />}
+      </div>
+    )
+  }
   return (
     <div className="logo">
       <span className="mk">

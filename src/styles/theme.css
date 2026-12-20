@@ -84,13 +84,18 @@ button:disabled{opacity:.6;cursor:default}
 button.primary{background:var(--grad-btn);border-color:transparent;color:#fff;font-weight:600;box-shadow:var(--sombra-btn)}
 button.primary:hover{border-color:transparent;filter:brightness(1.06)}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-input,select{background:var(--panel);border:1px solid var(--line-strong);border-radius:8px;padding:8px 10px}
+input,select,textarea{background:var(--panel);border:1px solid var(--line-strong);border-radius:8px;padding:8px 10px}
 a{color:var(--accent-ink)}
 
 .lab{font-size:10px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 .logo{display:flex;align-items:center;gap:10px}
 .logo .mk{width:34px;height:34px;border-radius:10px;background:var(--accent);display:flex;align-items:center;justify-content:center;flex:none}
 .logo .mk svg{width:20px;height:20px}
+.logo-img{display:block;max-width:203px;width:auto;height:auto}
+.so-escuro{display:none}
+:root[data-theme="dark"] .so-escuro{display:block}
+:root[data-theme="dark"] .so-claro{display:none}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .so-escuro{display:block}:root:not([data-theme="light"]) .so-claro{display:none}}
 .logo b{display:block;font-size:16px;font-weight:600;color:var(--brand);line-height:1.1}
 .logo small{display:block;font-size:8.5px;letter-spacing:.45em;color:var(--muted);text-transform:uppercase;margin-top:2px}
 

@@ -26,6 +26,8 @@ export interface Perfil {
   trocar_senha?: boolean
   /** Caminho do avatar no bucket público "avatar" (<uid>/<arquivo>), ou null. */
   avatar?: string | null
+  /** Ordem dos itens do menu Configurações escolhida pelo admin; null = alfabética. */
+  ordem_menu?: string[] | null
   created_at: string
 }
 
