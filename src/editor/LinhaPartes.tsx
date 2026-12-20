@@ -1,4 +1,4 @@
-// Linha do tempo da etapa Upload, igual à de Cortes e Validação (tempo, tocar, do começo, zoom, régua e faixa):
+// Linha do tempo da etapa Upload, igual à da Decupagem (tempo, tocar, do começo, zoom, régua e faixa):
 // as partes em sequência, um bloco por parte. Clicar ou arrastar escolhe a parte e o quadro do enquadramento; o play toca
 // o vídeo no quadro e passa de uma parte para a outra.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'

@@ -1,4 +1,4 @@
-// Refinamento: quais falas estão com o ajuste de frames aberto ("Cortar frames antes" e "Cortar frames depois").
+// Cortes finos: quais falas estão com o ajuste de frames aberto ("Cortar frames antes" e "Cortar frames depois").
 // Cada fala abre e fecha pelo próprio botão de editar; o botão do cabeçalho abre ou fecha em todas.
 import { create } from 'zustand'
 
@@ -24,9 +24,7 @@ export function alternarRespiroFala(uid: number, todosUids: number[]) {
   useRespiroEd.setState({ abertos: n })
 }
 
-/** Botão do cabeçalho: abre em todas as falas ou fecha todas. */
+/** Botão do cabeçalho: abre em todas as falas (mesmo com algumas já abertas) ou, com todas abertas, fecha todas. */
 export function alternarRespiroTodos() {
-  const { todos, abertos } = useRespiroEd.getState()
-  const ligar = !(todos || abertos.size > 0)
-  useRespiroEd.setState({ todos: ligar, abertos: new Set() })
+  useRespiroEd.setState((s) => ({ todos: !s.todos, abertos: new Set() }))
 }

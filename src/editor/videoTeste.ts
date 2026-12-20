@@ -5,6 +5,7 @@
 import { montar, type Decupagem } from '../core/montar'
 import type { Trecho } from '../core/tipos'
 import { sondar } from '../media/ler'
+import { enqPadrao } from './enquadramento'
 import { iniciarCopiaLeve, novoIdFonte } from './processar'
 import { comIds, ehVertical, useEditor, type Enquadramento, type FonteVideo } from './store'
 import type { Idioma, Motor, Transcricao } from './transcricao'
@@ -161,7 +162,8 @@ export async function usarVideoTeste(f: FormatoTeste): Promise<void> {
   const ED = useEditor.getState
   ED().limpar()
   const tk = ED().token
-  const fontes: FonteVideo[] = v.partes.map((p) => ({ ...p, id: novoIdFonte() }))
+  // como num envio normal, o vídeo abre em 100% e centralizado, mesmo que tenha sido salvo com outro enquadramento
+  const fontes: FonteVideo[] = v.partes.map((p) => ({ ...p, id: novoIdFonte(), enq: enqPadrao(), enqOk: undefined }))
   ED().set({
     fontes,
     fonteSel: fontes[0].id,

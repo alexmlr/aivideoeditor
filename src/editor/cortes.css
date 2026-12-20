@@ -11,7 +11,7 @@
 @media (max-height:820px) and (min-width:1101px){
   .edv .left .prev{width:min(100%,calc(clamp(110px,calc(100vh - 800px),40vh)*16/9))}
 }
-.edv:is(.modo-cortes,.modo-validacao) .prev.clicavel{cursor:pointer}
+.edv.modo-cortes .prev.clicavel{cursor:pointer}
 .edv .prev{aspect-ratio:16/9;max-width:100%;background:#16142c;border-radius:10px;display:flex;align-items:center;justify-content:center;overflow:hidden;color:var(--faint);position:relative}
 .edv .prev img{width:100%;height:100%;object-fit:contain}
 .edv .prev{container-type:inline-size}
@@ -171,9 +171,12 @@
 .edv .rhead div:has(>.rtit){grid-column:1/-1;padding:12px 18px}
 .edv .rhead .rtit{display:flex;flex-direction:column;gap:3px;letter-spacing:0}
 .edv .rhead .rtit b{font-size:16px;font-weight:700;color:var(--ink);letter-spacing:-.005em}
+.edv .rhead .rtit ul{list-style:none;display:flex;flex-direction:column;gap:3px;margin:3px 0 0;padding:0}
+.edv .rhead .rtit li{position:relative;margin:0;padding:0 0 0 13px;font-size:12px;font-weight:400;line-height:1.45;color:var(--muted)}
+.edv .rhead .rtit li::before{content:"";position:absolute;left:1px;top:.6em;width:5px;height:5px;border-radius:50%;background:var(--accent)}
 .edv .rhead .rtit small{font-size:12px;font-weight:400;color:var(--muted)}
 .edv .mhead p .destaque{color:var(--accent);font-weight:700}
-.edv .rot{flex:1;min-height:0;overflow-y:auto}
+.edv .rot{flex:1;min-height:0;overflow-y:auto;will-change:scroll-position}
 .edv .foot{background:var(--sunk);border-top:1px solid var(--line-strong);padding:11px 16px;font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;font-variant-numeric:tabular-nums}
 .edv .row{display:grid;grid-template-columns:28px var(--vcol) minmax(0,1fr);border-bottom:1px solid var(--line)}
 .edv .gut{position:relative}
@@ -259,7 +262,7 @@
 .edv.modo-cortes .ac{padding-left:20px}
 .edv.modo-cortes .left .prev{width:min(100%,calc(clamp(160px,calc(100vh - 760px),56vh)*16/9))}
 .edv.modo-cortes .main{grid-template-columns:minmax(360px,1fr) minmax(0,1fr)}
-.edv.modo-cortes .ac,.edv.modo-validacao .ac:has(>.edresp){padding-right:46px}
+.edv.modo-cortes .ac{padding-right:46px}
 .edv .minus{position:absolute;left:7px;top:50%;transform:translateY(-50%);color:var(--faint);border-color:var(--line-strong)}
 .edv .minus:hover{color:var(--muted);border-color:var(--muted)}
 .edv .plus{position:absolute;left:7px;top:0;transform:translateY(-50%);z-index:2}
@@ -274,9 +277,6 @@
   .edv .mhead p{display:none}
   .wrap:has(.edv){padding-block:14px}
 }
-/* botão do Concluir: espaço acima quando vem depois da ordem das partes */
-.edv .cutcard #valida{margin-top:12px}
-.edv .cutcard>#valida:first-child{margin-top:0}
 /* botões no canto da prévia: ajustar enquadramento e expandir */
 .edv .tbtn.texp{position:absolute;right:10px;bottom:10px;z-index:4;width:38px;height:38px;padding:0;border-radius:9px;background:rgba(12,10,28,.62);border-color:rgba(255,255,255,.22);color:#fff;opacity:.85;flex:none}
 .edv .tbtn.texp:hover{opacity:1;color:#fff;border-color:var(--accent);background:rgba(12,10,28,.82)}
@@ -285,7 +285,7 @@
 .edv .tbtn.texp .ic-min,.edv.expandido .tbtn.texp .ic-max{display:none}
 .edv.expandido .tbtn.texp .ic-min{display:block}
 .edv.edv .tbtn.texp.tcheia .ic-max{display:block}
-/* tela cheia da prévia (Decupagem e Refinamento): só o vídeo, no maior tamanho que cabe, sobre fundo preto */
+/* tela cheia da prévia (Decupagem e Inserção de Mídias): só o vídeo, no maior tamanho que cabe, sobre fundo preto */
 .edv.edv.edv .left>.card:fullscreen{display:flex;align-items:center;justify-content:center;padding:0;border:0;border-radius:0;background:#000}
 .edv.edv.edv .left>.card:fullscreen>:not(.prev){display:none}
 .edv.edv.edv .left>.card:fullscreen>.prev{width:min(100vw,calc(100vh*16/9))!important;max-width:none;margin:0;border-radius:0}
@@ -293,12 +293,12 @@
 @media (max-width:1100px){.edv .tbtn.texp{display:none}}
 @media (min-width:1101px){
   /* expandido (layout A): vídeo e roteiro lado a lado, prévia grande; sem título, cabeçalho e rodapé do roteiro */
-  /* (na Decupagem e na Validação o título e o cabeçalho do roteiro ficam: o layout é o mesmo nos dois tamanhos) */
-  .edv.expandido:not(.modo-cortes,.modo-validacao)>.mhead,.edv.expandido:not(.modo-cortes,.modo-validacao) .right>.rhead,.edv.expandido .right>.foot{display:none}
+  /* (na Decupagem o título e o cabeçalho do roteiro ficam: o layout é o mesmo nos dois tamanhos) */
+  .edv.expandido:not(.modo-cortes)>.mhead,.edv.expandido:not(.modo-cortes) .right>.rhead,.edv.expandido .right>.foot{display:none}
   .edv.expandido:not(.vertical) .main{grid-template-columns:minmax(0,1.65fr) minmax(360px,1fr);grid-template-rows:minmax(0,1fr);gap:16px;padding-top:14px}
   .edv.expandido:not(.vertical) .left{overflow-y:auto}
-  /* Decupagem e Validação: o roteiro é onde se trabalha; ganha largura e a prévia fica um pouco mais estreita */
-  .edv.expandido:not(.vertical):is(.modo-cortes,.modo-validacao) .main{grid-template-columns:minmax(0,1.2fr) minmax(420px,1fr)}
+  /* Decupagem: o roteiro é onde se trabalha; ganha largura e a prévia fica um pouco mais estreita */
+  .edv.expandido:not(.vertical).modo-cortes .main{grid-template-columns:minmax(0,1.2fr) minmax(420px,1fr)}
   .edv.edv.expandido:not(.vertical) .left .prev{width:min(100%,calc(clamp(240px,calc(100vh - 520px),70vh)*16/9));margin:0 auto}
   /* vídeo vertical: vídeo em pé à esquerda, roteiro à direita, controles e linha do tempo na largura toda embaixo;
      a ordem das partes e o Concluir ficam numa barra embaixo do roteiro */
@@ -325,7 +325,8 @@
   .edv .vside .partes{display:block;margin:0;max-height:none;flex:1;min-width:0}
   .edv .vside .partes .lab{display:block;margin:0}
   .edv .vside .ptiles{grid-template-columns:repeat(5,minmax(0,1fr))}
-  .edv .vside #valida{margin:0 0 0 auto!important;width:auto;flex:none;align-self:center;padding:11px 20px;white-space:nowrap}
+  .edv .vside .cutcard:has(>.cutacoes){flex-wrap:wrap}
+  .edv .vside .partes{flex:1 1 420px}
 }
 /* janela do enquadramento (aberta pela prévia) */
 .dlg{border:1px solid var(--line-strong);border-radius:16px;background:var(--panel);color:var(--ink);padding:18px 20px;width:min(520px,calc(100vw - 32px));box-shadow:var(--shadow)}
@@ -333,22 +334,11 @@
 .dlghead{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
 .dlghead b{font-size:16px}
 .dlgx{width:30px;height:30px;padding:0;border-radius:8px}
-.dlg.dlgenq{width:fit-content;max-width:calc(100vw - 32px);max-height:calc(100vh - 32px)}
-.dlgenq .enq{grid-template-columns:auto 300px;margin:0;border:0;padding:0;background:none}
-.dlgenq .dlghead{gap:12px}
 .enqchips{display:flex;gap:6px;flex-wrap:wrap;flex:1}
 .enqchips button{font-size:12px;padding:4px 10px;border-radius:99px}
 .enqchips button.on{background:var(--accent);border-color:var(--accent);color:#fff}
-/* ---- Validação: o texto já cortado em uma coluna, sem edição ---- */
-.edv.modo-validacao .vc,.edv.modo-validacao .tes,.edv.modo-validacao .row.cut,.edv.modo-validacao .band.vazio,.edv.modo-validacao .tag,.edv.modo-validacao .tx .w.wc,.edv.modo-validacao .prevcap,.edv.modo-validacao .lapis,.edv.modo-validacao .qhint{display:none}
-.edv.modo-validacao .row,.edv.modo-validacao .rhead{grid-template-columns:28px minmax(0,1fr)}
-.edv.modo-validacao .rhead div:nth-child(2){display:none}
-.edv.modo-validacao .ac{padding-left:20px}
-.edv.modo-validacao .ac .tx .w{cursor:pointer}
-.edv.modo-validacao .tx .w{cursor:inherit}
-.edv.modo-validacao .tx .w:hover{background:transparent;color:inherit}
-.edv.modo-validacao .left .prev{width:min(100%,calc(clamp(160px,calc(100vh - 760px),56vh)*16/9))}
-.edv.modo-validacao .main{grid-template-columns:minmax(360px,1fr) minmax(0,1fr)}
+/* ---- falas cortadas ocultas: só o texto que fica no vídeo ---- */
+.edv.sem-cortadas :is(.row.cut,.band.vazio,.tag,.tx .w.wc){display:none}
 /* apontamentos da comparação com o roteiro */
 .edv .tx .w.wdiv{background:var(--warn-bg);color:var(--warn);border-radius:3px;box-shadow:0 0 0 1px var(--warn-bg)}
 .edv .cmpbox{margin-top:8px;border:1px solid color-mix(in srgb,var(--warn) 45%,transparent);background:var(--warn-bg);border-radius:8px;padding:7px 10px;font-size:12.5px;line-height:1.45;color:var(--ink)}
@@ -358,8 +348,7 @@
 .edv .cmpmiss{margin:6px 12px 6px 48px;border:1.5px dashed var(--warn);border-radius:10px;padding:9px 12px;font-size:13px;line-height:1.45;background:color-mix(in srgb,var(--warn-bg) 60%,transparent)}
 .edv .cmpmiss b{display:block;color:var(--warn);font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;margin-bottom:2px}
 .edv .cmpmiss small{display:block;color:var(--muted);font-size:11.5px;margin-top:3px}
-/* cartão da Validação: estado da comparação (ou a caixa do roteiro) ao lado do resumo e do "Ir para Inserção de Mídias" */
-.edv .valcard #conferir{margin-top:12px}
+/* caixa do roteiro (na janela da comparação) */
 .edv .valtop{margin:0 0 14px;border:1px solid var(--line-strong);border-radius:12px;padding:12px 14px;background:var(--panel);font-size:13px}
 .edv .valtop textarea{width:100%;margin-top:8px;font-size:12.5px;min-height:90px;resize:vertical;background:var(--panel);color:var(--ink);border:1px solid var(--line-strong);border-radius:8px;padding:8px 10px;font-family:var(--ui);line-height:1.45}
 .edv .valtop textarea:focus{outline:none;border-color:var(--accent)}
@@ -378,17 +367,7 @@
 .edv .valsum .csg span{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:11px;color:var(--muted);text-align:center}
 .edv .valsum .csg b{display:block;font-size:16px;color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
 .edv .valsum .vnote{font-size:11.5px;color:var(--muted);margin-top:8px;line-height:1.4}
-.edv:not(.vertical) .valcard{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(220px,1fr);column-gap:16px;row-gap:10px;align-items:start}
-.edv:not(.vertical) .valcard .valtop{margin:0;grid-column:1;grid-row:1/3;padding:10px 12px}
-.edv:not(.vertical) .valcard .valtop textarea{min-height:52px;height:52px;margin-top:6px}
-.edv:not(.vertical) .valcard .valtop .vtact{margin-top:6px}
-.edv:not(.vertical) .valcard .valsum{grid-column:2;grid-row:1}
-.edv:not(.vertical) .valcard #conferir{grid-column:2;grid-row:2;align-self:end;margin-top:0}
-/* com a caixa de colar aberta, o cartão estica até o fim da coluna e a caixa cresce junto */
-.edv.modo-validacao:not(.vertical) .left>.valcard:has(>.valtop textarea){flex:1 1 auto;align-items:stretch;grid-template-rows:auto minmax(0,1fr)}
-.edv:not(.vertical) .valcard:has(>.valtop textarea)>.valtop{display:flex;flex-direction:column;min-height:0}
-.edv:not(.vertical) .valcard:has(>.valtop textarea)>.valtop textarea{flex:1 1 auto;height:auto;min-height:52px}
-/* legendas (da Validação em diante): switch acima do Tocar e a legenda no preview */
+/* legendas: switch acima do Tocar e a legenda no preview */
 .edv .left>.card:first-child>.transport>.moleg{grid-column:1/-1;grid-row:1}
 .edv.modo-edicao .left>.card:first-child>.transport #bPlay{grid-row:2/4}
 .edv.modo-edicao .left>.card:first-child>.transport .ttime{grid-row:2}
@@ -400,7 +379,7 @@
 .edv .moleg[aria-checked="true"]{border-color:var(--accent)}
 .edv .moleg[aria-checked="true"] i{background:var(--accent)}
 .edv .moleg[aria-checked="true"] i::after{transform:translateX(13px)}
-/* Refinamento: Legendas no cabeçalho da Linha do Tempo, ao lado do zoom (o play fica no mesmo lugar da Decupagem) */
+/* Decupagem: Legendas no cabeçalho da Linha do Tempo, ao lado do zoom */
 .edv .tlhead>.moleg{width:auto;min-width:0;flex:none;margin:0 0 0 auto;padding:4px 6px 4px 12px;border-radius:99px;font-size:11.5px;gap:10px}
 .edv .tlhead>.moleg+.tzoombar{margin-left:-4px}
 .edv .prevleg{position:absolute;left:50%;bottom:6%;transform:translateX(-50%);z-index:3;max-width:94%;white-space:nowrap;text-align:center;pointer-events:none;line-height:1.3}
@@ -408,22 +387,16 @@
 .edv .prevleg:empty{display:none}
 @media (min-width:1101px){
   .edv .vstrip .transport>.moleg{grid-column:1/-1}
-  /* vertical: o cartão da Validação fica na barra embaixo do roteiro */
-  .edv .vside>.valcard{flex-wrap:wrap}
-  .edv .vside .valtop{flex-basis:100%;margin:0}
-  .edv .vside .valsum{flex:1}
+  /* vertical: o resumo da comparação fica na barra embaixo do roteiro */
+  .edv .vside .valsum{flex:1 1 220px}
   .edv .vside .valsum .lab,.edv .vside .valsum .vnote{display:none}
   .edv .vside .valsum .csg{display:flex;gap:6px;margin:0}
   .edv .vside .valsum .csg span{flex:1;padding:5px 8px}
-  .edv .vside #conferir{margin:0 0 0 auto;width:auto;flex:none;align-self:center;padding:11px 20px;white-space:nowrap}
 }
 /* ---- Inserts: o texto mantido, com a coluna VÍDEO (o insert de cada fala) ---- */
 .edv.modo-edicao .prevcap,.edv.modo-edicao .resp,.edv.modo-edicao .row.cut,.edv.modo-edicao .band.vazio,.edv.modo-edicao .tag,.edv.modo-edicao .tx .w.wc,.edv.modo-edicao .tes,.edv.modo-edicao .lapis,.edv.modo-edicao .qhint{display:none}
-.edv.modo-edicao .ac{cursor:default}
-.edv.modo-edicao .ac:hover{background:transparent}
-.edv.modo-edicao .tx .w{cursor:pointer;border-radius:3px}
-.edv.modo-edicao .tx .w:hover{background:var(--accent-bg);color:inherit}
-.edv .tx .w.wsel,.edv.modo-edicao .tx .w.wsel:hover{background:color-mix(in srgb,var(--accent) 30%,transparent);color:var(--ink);box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 60%,transparent)}
+.edv.modo-edicao .tx .w{cursor:inherit}
+.edv.modo-edicao .tx .w:not(.wnow):hover{background:transparent;color:inherit}
 .edv.modo-edicao .left .prev{width:min(100%,calc(clamp(160px,calc(100vh - 760px),56vh)*16/9))}
 .edv.modo-edicao .main{grid-template-columns:minmax(360px,1fr) minmax(0,1fr)}
 .edv .selbusca{display:flex;flex-direction:column;gap:6px;margin-bottom:8px;padding:8px;border:1px solid var(--accent);border-radius:10px;background:var(--accent-bg)}
@@ -518,17 +491,18 @@ body.iaescolha .edv .inscard #irMotion{opacity:.35;pointer-events:none}
 .iarotico{display:grid;place-items:center;width:28px;height:28px;border-radius:9px;color:#fff;background:linear-gradient(135deg,var(--accent),#c86bd8);flex:none}
 .iarotico svg{width:16px;height:16px}
 .iarottxt{margin:0;color:var(--muted);line-height:1.5}
-.iarotex{position:relative;flex:1 1 0;min-height:150px;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;background:var(--sunk);padding:14px 12px 12px}
+.iarotex{position:relative;flex:0 1 auto;min-height:150px;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;background:var(--sunk);padding:14px 12px 4px}
 .iarottag{position:absolute;top:-9px;left:12px;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent-ink);background:var(--panel);border:1px solid var(--line-strong);border-radius:99px;padding:1px 8px}
-.iarotgrade{flex:1 1 0;min-height:0;display:grid;grid-template-columns:minmax(120px,40%) 1fr;align-content:start;border-radius:8px;overflow:hidden;border:1px solid var(--line);-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 46px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 46px),transparent)}
+.iarotgrade{flex:0 1 auto;min-height:0;display:grid;grid-template-columns:minmax(120px,40%) 1fr;align-content:start;border-radius:8px;overflow:hidden;border:1px solid var(--line);-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 46px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 46px),transparent)}
 .iarotpe{margin-top:auto;display:flex;flex-direction:column;gap:10px;flex:none}
+/* o exemplo ocupa só o que precisa; a área de envio fica com a sobra */
+.iarotpe:has(.iarotsolta){flex:1 0 auto}
 .iarotgrade>div{padding:9px 11px;border-top:1px solid var(--line);background:var(--panel);min-width:0}
 .iarotgrade>.iaroth{border-top:0;background:var(--band);font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .iarotgrade>div:nth-child(odd){border-right:1px solid var(--line)}
 .iarotm{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink)}
 .iarotm code{font:inherit;font-weight:600;color:var(--accent-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .iarotm span{color:var(--muted);font-style:italic}
-.iarotm.iarotsem{color:var(--faint);justify-content:center}
 .iath{flex:none;width:34px;height:22px;border-radius:5px;display:grid;place-items:center;color:#fff}
 .iath svg{width:11px;height:11px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.4))}
 .iath.t3{background:linear-gradient(135deg,#5fd3c6,#2b7fd8)}
@@ -538,10 +512,9 @@ body.iaescolha .edv .inscard #irMotion{opacity:.35;pointer-events:none}
 .iath.t1{background:linear-gradient(135deg,#7aa2f7,#5b3fd0)}
 .iath.t2{background:linear-gradient(135deg,#f6a5c0,#c86bd8)}
 .iarott{font-size:12.5px;line-height:1.45}
-.iarott small{color:var(--faint);font-size:11px}
 .iarotdica{margin:0;font-size:12px;color:var(--muted)}
 .iarotdica b{color:var(--ink);font-weight:600}
-.iarotsolta{display:flex;flex-direction:column;align-items:center;gap:4px;padding:18px 12px;border:1.5px dashed color-mix(in srgb,var(--accent) 55%,var(--line-strong));border-radius:12px;background:color-mix(in srgb,var(--accent) 6%,transparent);color:var(--ink);font:inherit;cursor:pointer;transition:background .15s,border-color .15s}
+.iarotsolta{flex:1 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:136px;padding:18px 12px;border:1.5px dashed color-mix(in srgb,var(--accent) 55%,var(--line-strong));border-radius:12px;background:color-mix(in srgb,var(--accent) 6%,transparent);color:var(--ink);font:inherit;cursor:pointer;transition:background .15s,border-color .15s}
 .iarotsolta:hover:not(:disabled),.iarotsolta.sobre{background:color-mix(in srgb,var(--accent) 14%,transparent);border-color:var(--accent)}
 .iarotsolta:disabled{cursor:default;opacity:.7}
 .iarotsolta svg{width:22px;height:22px;fill:none;stroke:var(--accent-ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -805,7 +778,6 @@ body.iaescolha .edv .inscard #irMotion{opacity:.35;pointer-events:none}
 .edv .inslane .ib:hover .ibenq,.edv .inslane .ib.on .ibenq,.edv .inslane .ib:hover .ibdel,.edv .inslane .ib.on .ibdel{display:grid}
 .edv .inslane .ib .ibenq:hover{background:var(--accent)}
 .edv.modo-motion .inslane .ib .ibenq{top:3px;width:20px;height:20px}
-.dlgenqins .enq{grid-template-columns:auto 300px}
 /* coluna de mídias do roteiro (visão Pool): segue o tempo, como a linha do tempo na vertical */
 .edv.compool .rot{position:relative}
 .edv .colpool{position:absolute;top:0;width:144px;height:0;z-index:2}
@@ -1104,6 +1076,10 @@ body.movendo,body.movendo *{cursor:grabbing!important;user-select:none}
 .edv .resp{font-size:12.5px}
 .edv .resp .rg{gap:6px;padding:3px 6px;border-radius:8px}
 .edv .resp button{width:26px;height:26px;border-radius:6px;font-size:15px;font-weight:600}
+/* sem frames para adicionar ou cortar daquele lado: cinza e sem clique */
+.edv .resp button:disabled,.edv .resp button:disabled:hover{color:var(--muted);border-color:var(--line);background:color-mix(in srgb,var(--muted) 10%,transparent);opacity:.38;cursor:not-allowed}
+.edv .resp .rg.off em,.edv .resp .rg.off b{opacity:.45}
+.edv .resp .rg.off em .lado{color:inherit}
 .edv .resp b,.edv .resp b.on{min-width:26px;font-size:14px}
 /* barra de ferramentas embaixo da prévia (enquadramento, expandir; novos botões entram nos grupos) */
 .edv .prevbarra{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;min-height:34px}
@@ -1113,46 +1089,50 @@ body.movendo,body.movendo *{cursor:grabbing!important;user-select:none}
 .edv .prevbarra .tbtn.texp svg{width:17px;height:17px}
 .edv .left>.card:first-child>.prevbarra{grid-column:1/-1;grid-row:2}
 .edv .left>.card:first-child>.tlhead{grid-column:1/-1;grid-row:3}
-/* Decupagem e Validação (horizontal): o título da linha do tempo é uma faixa de cabeçalho na largura do cartão,
+/* Decupagem (horizontal): o título da linha do tempo é uma faixa de cabeçalho na largura do cartão,
    e a régua fica igual à da faixa de baixo (Inserção de Mídias) */
-.edv:is(.modo-cortes,.modo-validacao):not(.vertical) .left>.card:first-child>.tlhead{margin:14px -16px 12px;padding:10px 16px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 12%,transparent),color-mix(in srgb,var(--accent) 3%,transparent))}
-.edv:is(.modo-cortes,.modo-validacao):not(.vertical) .left>.card:first-child .tline{padding-top:0;margin-top:0}
-.edv:is(.modo-cortes,.modo-validacao):not(.vertical) .left>.card:first-child .truler{height:46px;border:0;border-radius:8px;background:linear-gradient(to bottom,color-mix(in srgb,var(--ink) 3%,transparent),color-mix(in srgb,var(--ink) 8%,transparent));box-shadow:inset 0 -1px 0 var(--line-strong);transition:background .15s}
-.edv:is(.modo-cortes,.modo-validacao):not(.vertical) .left>.card:first-child .tline:is(:hover,.arrastando) .truler{background:linear-gradient(to bottom,color-mix(in srgb,var(--accent) 6%,transparent),color-mix(in srgb,var(--accent) 16%,transparent))}
-.edv:is(.modo-cortes,.modo-validacao):not(.vertical) .left>.card:first-child .truler b{bottom:12px}
-.edv:is(.modo-cortes,.modo-validacao):not(.vertical) .left>.card:first-child :is(.tneedle,.tline .tl+.tneedle){top:14px}
-.edv:is(.modo-cortes,.modo-validacao):not(.vertical) .left>.card:first-child .ttip{top:-11px;left:13px;transform:none!important;font-size:12px;padding:2px 8px}
-.edv:is(.modo-cortes,.modo-validacao):not(.vertical) .left>.card:first-child .tneedle.borda-dir .ttip{left:auto;right:13px}
-.edv:is(.modo-cortes,.modo-validacao):not(.vertical) .left>.card:first-child .tline .tl{height:40px;margin-top:6px}
-/* Decupagem (horizontal): o Concluir no mesmo lugar do botão da Validação (coluna da direita do cartão de baixo) */
-.edv.modo-cortes:not(.vertical) .left>.cutcard{margin-top:auto;display:grid;grid-template-columns:minmax(0,1.75fr) minmax(220px,1fr);column-gap:16px;align-items:end}
-.edv.modo-cortes:not(.vertical) .left>.cutcard>.partes{grid-column:1}
-.edv.modo-cortes:not(.vertical) .left>.cutcard>#valida{grid-column:2;margin:0}
-.edv.modo-cortes:not(.vertical) .left>.cutcard:not(:has(.partes)){background:none;border-color:transparent;padding-top:0}
-/* Refinamento (horizontal): o mesmo cartão de baixo da Decupagem (resumo da comparação à esquerda, se houver; botão à direita) */
-.edv.modo-validacao:not(.vertical) .left>.valcard{margin-top:auto;align-items:end;row-gap:0}
-.edv.modo-validacao:not(.vertical) .left>.valcard>.valsum{grid-column:1;grid-row:1}
-.edv.modo-validacao:not(.vertical) .left>.valcard>#conferir{grid-column:2;grid-row:2;margin:0}
-.edv.modo-validacao:not(.vertical) .left>.valcard>.vcomp{grid-column:1;grid-row:2;justify-self:end;margin:0}
-.edv.modo-validacao:not(.vertical) .left>.valcard:has(.valsum){row-gap:12px}
-.edv .valcard .vcomp{padding:11px 20px;border-radius:10px;font-weight:600;color:var(--accent);border-color:color-mix(in srgb,var(--accent) 55%,transparent);background:var(--accent-bg)}
-.edv .valcard .vcomp:hover{border-color:var(--accent)}
+.edv.modo-cortes:not(.vertical) .left>.card:first-child>.tlhead{margin:14px -16px 12px;padding:10px 16px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 12%,transparent),color-mix(in srgb,var(--accent) 3%,transparent))}
+.edv.modo-cortes:not(.vertical) .left>.card:first-child .tline{padding-top:0;margin-top:0}
+.edv.modo-cortes:not(.vertical) .left>.card:first-child .truler{height:46px;border:0;border-radius:8px;background:linear-gradient(to bottom,color-mix(in srgb,var(--ink) 3%,transparent),color-mix(in srgb,var(--ink) 8%,transparent));box-shadow:inset 0 -1px 0 var(--line-strong);transition:background .15s}
+.edv.modo-cortes:not(.vertical) .left>.card:first-child .tline:is(:hover,.arrastando) .truler{background:linear-gradient(to bottom,color-mix(in srgb,var(--accent) 6%,transparent),color-mix(in srgb,var(--accent) 16%,transparent))}
+.edv.modo-cortes:not(.vertical) .left>.card:first-child .truler b{bottom:12px}
+.edv.modo-cortes:not(.vertical) .left>.card:first-child :is(.tneedle,.tline .tl+.tneedle){top:14px}
+.edv.modo-cortes:not(.vertical) .left>.card:first-child .ttip{top:-11px;left:13px;transform:none!important;font-size:12px;padding:2px 8px}
+.edv.modo-cortes:not(.vertical) .left>.card:first-child .tneedle.borda-dir .ttip{left:auto;right:13px}
+.edv.modo-cortes:not(.vertical) .left>.card:first-child .tline .tl{height:40px;margin-top:6px}
+/* Decupagem: embaixo da prévia, a ordem das partes e o resumo da comparação (se houver) e, à direita, os dois botões */
+.edv .cutacoes{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:10px;margin-left:auto}
+.edv .cutacoes #valida{width:auto;margin:0;padding:11px 24px;white-space:nowrap}
+.edv.modo-cortes:not(.vertical) .left>.cutcard{margin-top:auto;display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 16px}
+.edv.modo-cortes:not(.vertical) .left>.cutcard>:is(.partes,.valsum){flex:1 1 320px;min-width:0}
+.edv.modo-cortes:not(.vertical) .left>.cutcard:not(:has(.partes,.valsum)){background:none;border-color:transparent;padding-top:0}
+.edv .cutacoes .vcomp{padding:11px 20px;border-radius:10px;font-weight:600;color:var(--accent);border-color:color-mix(in srgb,var(--accent) 55%,transparent);background:var(--accent-bg)}
+.edv .cutacoes .vcomp:hover{border-color:var(--accent)}
 /* janela "Comparar com o roteiro" */
 .dlg.dlgrot{width:min(680px,calc(100vw - 32px))}
 .dlgrot .valtop{margin:0;border:0;padding:0;background:none}
-.edv .valcard .dlg.dlgrot .valtop textarea{min-height:240px;height:auto;margin-top:10px}
-.edv .valcard .dlg.dlgrot .valtop .vtact{margin-top:12px}
+.edv .dlg.dlgrot .valtop textarea{min-height:240px;height:auto;margin-top:10px}
+.edv .dlg.dlgrot .valtop .vtact{margin-top:12px}
 .dlgrot .custoest{margin-top:10px}
-.edv.modo-validacao:not(.vertical) .left>.valcard:not(:has(.valsum)){background:none;border-color:transparent;padding-top:0}
-/* Refinamento: lápis de cada fala (abre "Cortar frames antes/depois") e "Editar todas" no cabeçalho */
+/* lápis de cada fala (abre os cortes finos) e, no cabeçalho, ocultar as cortadas e abrir todos os cortes finos */
 .edv .edresp{position:absolute;top:8px;right:10px;width:26px;height:26px;padding:0;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;color:var(--muted);opacity:.55}
 .edv .edresp svg{width:14px;height:14px}
 .edv .row:hover .edresp{opacity:1}
 .edv .edresp:hover{color:var(--accent);border-color:var(--accent)}
 .edv .row.resp-on .edresp{opacity:1;color:#fff;background:var(--accent);border-color:var(--accent)}
-.edv:is(.modo-validacao,.modo-cortes) .row.resp-on .resp{opacity:1}
-.edv .rhead>div:has(>.edtodas){display:flex;align-items:center;gap:12px}
-.edv .rhead:has(.rtit) .edtodas{flex:none;margin-left:auto;align-self:center;padding:7px 14px;border-radius:9px;font-size:12.5px;font-weight:600;color:var(--accent);border-color:color-mix(in srgb,var(--accent) 55%,transparent);background:var(--accent-bg)}
+.edv.modo-cortes .row.resp-on .resp{opacity:1}
+/* cabeçalho: os dois botões na linha do título e as dicas embaixo; com a coluna estreita, os botões vão para uma linha só deles */
+.edv .rhead:has(.rhbts){container-type:inline-size}
+.edv .rhead>div:has(>.rhbts){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px 16px}
+.edv .rhead>div>.rtit:has(+.rhbts){display:contents}
+.edv .rhead .rtit:has(+.rhbts) ul{grid-column:1/-1;grid-row:2;margin:0}
+.edv .rhead .rhbts{display:flex;gap:8px;grid-column:2;grid-row:1}
+@container (max-width:800px){.edv .rhead .rhbts{grid-column:1/-1;grid-row:3;margin-top:2px;flex-wrap:wrap}.edv .rhead:has(.rtit) .rhbts .edtodas{flex:1 1 auto;justify-content:center;padding-inline:10px}}
+.edv .rhead:has(.rtit) .edtodas{flex:none;display:inline-flex;align-items:center;gap:8px;letter-spacing:0;white-space:nowrap;padding:7px 14px;border-radius:9px;font-size:12.5px;font-weight:500;color:var(--accent-ink,var(--accent));border-color:color-mix(in srgb,var(--accent) 55%,transparent);background:var(--accent-bg)}
+.edv .rhead:has(.rtit) .edtodas.edver{color:var(--ink);border-color:var(--line-strong);background:color-mix(in srgb,var(--panel) 70%,transparent)}
+.edv .rhead .edtodas svg{flex:none;width:15px;height:15px}
+.edv .rhead .edtodas b{padding:1px 6px;margin:0 1px;border-radius:5px;font-weight:800;color:#fff;background:var(--accent)}
+.edv .rhead .edtodas.on b{color:var(--accent);background:#fff}
 .edv .rhead:has(.rtit) .edtodas:hover{border-color:var(--accent)}
 .edv .rhead:has(.rtit) .edtodas.on{color:#fff;background:var(--accent);border-color:var(--accent)}
 .edv .left>.card:first-child>.transport{grid-row:4;align-self:center;margin:0}
@@ -1621,7 +1601,16 @@ body.movendomidia .edv .prev .selbarra,body.redimmidia .edv .prev .selbarra,body
 .edv .inslane .ib.saindo,.edv .colpool .cxfala.saindo{opacity:.4}
 .edv .colpool .cxfant{position:absolute;left:0;width:100%;z-index:6;border:2px dashed var(--accent);border-radius:9px;background:color-mix(in srgb,var(--accent) 24%,transparent);display:grid;place-items:center;padding:4px;font-size:11px;line-height:1.25;text-align:center;color:#fff;pointer-events:none;overflow:hidden}
 /* a caixinha "+" do roteiro só recebe mídia arrastada (não abre o explorador) */
-.edv .colpool .cxfala.vazia{cursor:default}
+.edv .colpool .cxfala.vazia{cursor:pointer;container-type:size;transition:opacity .25s ease,border-color .25s ease}
+/* com o mouse em cima, o + dá lugar à frase (só onde ela cabe) */
+.edv .cxfala.vazia>*{grid-area:1/1}
+.edv .cxfala.vazia .mais,.edv .cxfala.vazia .cxdica{transition:opacity .28s ease,transform .28s ease}
+.edv .cxfala.vazia .cxdica{padding:0 8px;font-size:12px;font-weight:600;line-height:1.35;text-align:center;text-wrap:balance;color:var(--ink);opacity:0;transform:scale(.92);pointer-events:none}
+@container (min-width:92px) and (min-height:52px){
+  .edv .cxfala.vazia:not(.quente):hover .mais{opacity:0;transform:scale(1.5)}
+  .edv .cxfala.vazia:not(.quente):hover .cxdica{opacity:1;transform:none}
+}
+@media (prefers-reduced-motion:reduce){.edv .cxfala.vazia .mais,.edv .cxfala.vazia .cxdica{transition:none}}
 
 /* camada nova sugerida ao arrastar uma mídia acima da camada de cima (some se voltar) */
 .edv .inslane .insfx.sugerida{background:color-mix(in srgb,var(--accent) 12%,transparent);outline:1.5px dashed var(--accent);outline-offset:-1.5px;border-radius:6px}
@@ -1647,13 +1636,13 @@ body.movendomidia .edv .prev .selbarra,body.redimmidia .edv .prev .selbarra,body
 .edv .pooldica .mao img{width:1.15em;height:1.15em;vertical-align:-.22em}
 .edv .pooldica.apagada .txt{opacity:.4;filter:grayscale(.6)}
 .edv .pooldica.apagada svg{animation:none;opacity:.15}
-/* faixa de baixo (Upload; Decupagem e Validação no vídeo vertical): "Linha do Tempo" vira uma faixa de cabeçalho
+/* faixa de baixo (Upload; Decupagem no vídeo vertical): "Linha do Tempo" vira uma faixa de cabeçalho
    na largura do cartão, com o zoom à direita; embaixo, o transporte à esquerda e a linha do tempo */
 @media (min-width:1101px){
-  .edv:is(.uptl,.vertical.modo-cortes,.vertical.modo-validacao) .vstrip{grid-template-rows:auto auto;padding-top:0}
-  .edv:is(.uptl,.vertical.modo-cortes,.vertical.modo-validacao) .vstrip>.tlhead{grid-column:1/-1;grid-row:1;margin:0 -14px 12px;padding:10px 14px;border-radius:13px 13px 0 0;border-bottom:1px solid var(--line);background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 12%,transparent),color-mix(in srgb,var(--accent) 3%,transparent))}
-  .edv:is(.uptl,.vertical.modo-cortes,.vertical.modo-validacao) .vstrip>.transport{grid-row:2;align-self:center;margin:0}
-  .edv:is(.uptl,.vertical.modo-cortes,.vertical.modo-validacao) .vstrip>.tscroll{grid-row:2}
+  .edv:is(.uptl,.vertical.modo-cortes) .vstrip{grid-template-rows:auto auto;padding-top:0}
+  .edv:is(.uptl,.vertical.modo-cortes) .vstrip>.tlhead{grid-column:1/-1;grid-row:1;margin:0 -14px 12px;padding:10px 14px;border-radius:13px 13px 0 0;border-bottom:1px solid var(--line);background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 12%,transparent),color-mix(in srgb,var(--accent) 3%,transparent))}
+  .edv:is(.uptl,.vertical.modo-cortes) .vstrip>.transport{grid-row:2;align-self:center;margin:0}
+  .edv:is(.uptl,.vertical.modo-cortes) .vstrip>.tscroll{grid-row:2}
   /* com o cabeçalho, a faixa de baixo ficou mais alta: o vídeo em pé expandido diminui para caber em cima dela */
-  .edv.edv.vertical.expandido:is(.modo-cortes,.modo-validacao) .left .prev{width:calc(clamp(320px,calc(100vh - 436px),85vh)*9/16)}
+  .edv.edv.vertical.expandido.modo-cortes .left .prev{width:calc(clamp(320px,calc(100vh - 436px),85vh)*9/16)}
 }

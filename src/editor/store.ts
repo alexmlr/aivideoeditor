@@ -8,11 +8,12 @@ import type { Idioma, Motor, Transcricao } from './transcricao'
 import { MOTORES } from './transcricao'
 
 /** Enquadramento: z = zoom sobre o "preencher o quadro" (1 = preenche sem faixas); ox/oy = deslocamento do centro
- *  em frações do quadro final. A prévia usa o mesmo cálculo (CSS) e o XML vira Escala/Posição do Movimento. */
+ *  em frações do quadro final; r = giro em graus (horário), em volta do centro do vídeo. A prévia usa o mesmo cálculo (CSS) e o XML vira Escala/Posição/Rotação do Movimento. */
 export interface Enquadramento {
   z: number
   ox: number
   oy: number
+  r?: number
 }
 
 export interface FonteVideo {
@@ -102,10 +103,8 @@ export interface EstadoEditor {
   /** Resposta da IA do último envio (null = sem IA). */
   decupagem: Decupagem | null
   items: ItemRoteiro[]
-  /** Clicou em "Concluir cortes": libera a Validação. */
+  /** Clicou em "Ir para Inserção de Mídias" na Decupagem: libera a Inserção de Mídias. */
   cortesOk: boolean
-  /** Clicou em "Ir para os inserts": libera os Inserts. */
-  validacaoOk: boolean
   /** Clicou em "Ir para Motion": libera o Motion. */
   insertsOk: boolean
   /** Clicou em "Ir para a exportação": libera a Exportação. */
@@ -149,7 +148,6 @@ const inicial = () => ({
   decupagem: null,
   items: [] as ItemRoteiro[],
   cortesOk: false,
-  validacaoOk: false,
   insertsOk: false,
   motionOk: false,
   motions: [] as Motion[],

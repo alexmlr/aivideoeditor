@@ -17,23 +17,16 @@ const ICO = {
       <path d="M5.8 10L12 2.5M10.2 10L4 2.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
     </>
   ),
-  val: (
-    <>
-      <path d="M3 4.5h6M3 8h6M3 11.5h4" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-      <path d="M10 10.5l1.6 1.6 3-3.4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-    </>
-  ),
   doc: <path d="M4 2.5h5.5L12.5 5.5V13.5H4z M6 8h4.5M6 10.5h4.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />,
   ex: <path d="M8 2.5v7.5M4.8 7L8 10.2 11.2 7M2.5 13.5h11" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />,
   mo: <path d="M8 1.8l1.6 4.1 4.2.3-3.2 2.7 1 4.2L8 10.9l-3.6 2.2 1-4.2-3.2-2.7 4.2-.3z" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />,
 }
 
-export type Etapa = 'up' | 'cut' | 'val' | 'ed' | 'mo' | 'ex'
+export type Etapa = 'up' | 'cut' | 'ed' | 'mo' | 'ex'
 
 export function EditorShell({ etapa, children, lateral }: { etapa: Etapa; children: ReactNode; lateral?: ReactNode }) {
   const pronto = useEditor((s) => s.pronto)
   const cortesOk = useEditor((s) => s.cortesOk)
-  const validacaoOk = useEditor((s) => s.validacaoOk)
   const insertsOk = useEditor((s) => s.insertsOk)
   const motionOk = useEditor((s) => s.motionOk)
   const proc = useEditor((s) => s.proc)
@@ -48,13 +41,12 @@ export function EditorShell({ etapa, children, lateral }: { etapa: Etapa; childr
   const passos: { id: Etapa; nome: string; ico: ReactNode; liberado: boolean; feito: boolean; rota: string }[] = [
     { id: 'up', nome: 'Upload do vídeo', ico: ICO.up, liberado: true, feito: pronto, rota: '/editor' },
     { id: 'cut', nome: 'Decupagem', ico: ICO.cut, liberado: pronto, feito: pronto && cortesOk, rota: '/cortes' },
-    { id: 'val', nome: 'Refinamento', ico: ICO.val, liberado: pronto && cortesOk, feito: pronto && cortesOk && validacaoOk, rota: '/validacao' },
-    { id: 'ed', nome: 'Inserção de Mídias', ico: ICO.doc, liberado: pronto && cortesOk && validacaoOk, feito: pronto && cortesOk && validacaoOk && insertsOk, rota: '/inserts' },
-    { id: 'mo', nome: 'Motion', ico: ICO.mo, liberado: pronto && cortesOk && validacaoOk && insertsOk, feito: pronto && cortesOk && validacaoOk && insertsOk && motionOk, rota: '/motion' },
-    { id: 'ex', nome: 'Exportação', ico: ICO.ex, liberado: pronto && cortesOk && validacaoOk && insertsOk && motionOk, feito: false, rota: '/exportacao' },
+    { id: 'ed', nome: 'Inserção de Mídias', ico: ICO.doc, liberado: pronto && cortesOk, feito: pronto && cortesOk && insertsOk, rota: '/inserts' },
+    { id: 'mo', nome: 'Motion', ico: ICO.mo, liberado: pronto && cortesOk && insertsOk, feito: pronto && cortesOk && insertsOk && motionOk, rota: '/motion' },
+    { id: 'ex', nome: 'Exportação', ico: ICO.ex, liberado: pronto && cortesOk && insertsOk && motionOk, feito: false, rota: '/exportacao' },
   ]
-  const concluidas = pronto ? (cortesOk ? (validacaoOk ? (insertsOk ? (motionOk ? 5 : 4) : 3) : 2) : 1) : 0
-  const N = 6
+  const concluidas = pronto ? (cortesOk ? (insertsOk ? (motionOk ? 4 : 3) : 2) : 1) : 0
+  const N = passos.length
   const r = resumoProcesso(proc, nFontes, copiando)
   const mostraBarra = etapa === 'up' ? nFontes > 0 : !!proc && (proc.estados.includes('run') || proc.estados.includes('err') || copiando)
 

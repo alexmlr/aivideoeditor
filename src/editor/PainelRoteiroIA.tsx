@@ -6,17 +6,15 @@ import { createPortal } from 'react-dom'
 import { enviarRoteiroIA, tirarRoteiroIA, useInsIA } from './insercaoIA'
 import { ACCEPT_ROTEIRO } from './roteiroIA'
 
-/** Roteiro de exemplo: nomes de arquivo (imagem e vídeo), descrições e falas sem mídia. */
-const EXEMPLO: { m?: string; desc?: boolean; video?: boolean; cor?: string; t: string }[] = [
+/** Roteiro de exemplo: nomes de arquivo (imagem e vídeo) e descrições. */
+const EXEMPLO: { m: string; desc?: boolean; video?: boolean; cor?: string; t: string }[] = [
   { m: 'fachada.jpg', cor: 't1', t: 'Olá, seja bem-vindo ao nosso curso de produção.' },
   { m: 'drone_fabrica.mp4', video: true, cor: 't3', t: 'Esta é a nossa unidade, vista de cima.' },
   { m: 'foto da linha de montagem', desc: true, cor: 't2', t: 'Aqui você vai aprender a planejar a fábrica do começo ao fim.' },
-  { t: 'Agora, vamos ao primeiro passo.' },
   { m: 'grafico_producao.png', cor: 't4', t: 'No último ano, a produção cresceu 30%.' },
   { m: 'vídeo da equipe em reunião', desc: true, video: true, cor: 't5', t: 'Tudo começa com um bom planejamento em equipe.' },
   { m: 'maquina_cnc.mov', video: true, cor: 't6', t: 'Cada máquina tem uma função na linha.' },
   { m: 'logo_empresa.ai', cor: 't1', t: 'E lembre-se: qualidade vem em primeiro lugar.' },
-  { t: 'Até a próxima aula!' },
 ]
 
 function IconePlay() {
@@ -95,20 +93,11 @@ export function PainelRoteiroIA() {
           <div className="iaroth">Texto</div>
           {EXEMPLO.map((l, i) => (
             <Fragment key={i}>
-              <div className={'iarotm' + (l.m ? '' : ' iarotsem')}>
-                {l.m ? (
-                  <>
-                    <i className={'iath ' + l.cor}>{l.video && <IconePlay />}</i>
-                    {l.desc ? <span>“{l.m}”</span> : <code>{l.m}</code>}
-                  </>
-                ) : (
-                  '—'
-                )}
+              <div className="iarotm">
+                <i className={'iath ' + l.cor}>{l.video && <IconePlay />}</i>
+                {l.desc ? <span>“{l.m}”</span> : <code>{l.m}</code>}
               </div>
-              <div className="iarott">
-                {l.t}
-                {!l.m && <small> (sem mídia: fica no rosto)</small>}
-              </div>
+              <div className="iarott">{l.t}</div>
             </Fragment>
           ))}
         </div>

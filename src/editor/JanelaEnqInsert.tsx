@@ -1,14 +1,15 @@
-// Enquadramento da mídia de um insert (imagem ou vídeo enviado): arrastar = posição, roda/controle = zoom 100–300%.
-// Aberta pelo botão da caixa no roteiro ou do bloco na linha do tempo. "Aplicar" grava em v.enq (prévia, MP4 e XML);
-// fechar no ✕, com Esc ou clicando fora descarta.
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+// Enquadramento da mídia de um insert (imagem ou vídeo enviado), no mesmo modo de foco do vídeo principal; aqui a mídia pode
+// ficar menor que o quadro. Atrás dela aparece o vídeo principal. Concluir grava em v.enq (prévia, MP4 e XML).
+import { useEffect, useState } from 'react'
 import { insDe } from '../core/inserts'
+import { fonteDe } from '../core/partes'
 import type { Fala } from '../core/tipos'
 import { definirEnqInsert, type Insert } from './buscaInserts'
-import { enqEstilo, enqLimpaMidia, enqPadrao, posParaZoom, quadroFinal, ZOOM_MAX, ZOOM_MIN, ZOOM_POS_100, zoomParaPos } from './enquadramento'
+import { enqIgual, enqPadrao, geoMidia, quadroFinal, type EnqMidia } from './enquadramento'
+import { FocoEnquadramento, fotoDoVideo } from './FocoEnquadramento'
 import { useEnqInsert } from './insercaoPool'
 import { previaAtual } from './previa'
-import { ehVertical, useEditor, type Enquadramento } from './store'
+import { ehVertical, useEditor } from './store'
 
 export function JanelaEnqInsert() {
   const uid = useEnqInsert((s) => s.uid)
@@ -19,157 +20,75 @@ export function JanelaEnqInsert() {
   return <Janela key={uid + ':' + camada} uid={uid} camada={camada} v={v as Insert} />
 }
 
-function Janela({ uid, camada, v }: { uid: number; camada: number; v: Insert }) {
-  const fontes = useEditor((s) => s.fontes)
-  const vertical = ehVertical(fontes)
+/** O vídeo principal da prévia, já enquadrado, para ficar atrás da mídia. */
+function fotoDoFundo(vertical: boolean): string {
+  const p = previaAtual.p
+  const fontes = useEditor.getState().fontes
+  const f = p && fontes[fonteDe(fontes, p.currentTime)]
+  if (!p || !f) return ''
   const Q = quadroFinal(vertical)
-  const ref = useRef<HTMLDialogElement>(null)
-  const stRef = useRef<HTMLDivElement>(null)
-  const [e, setE] = useState<Enquadramento>(() => ({ ...(v.enq || enqPadrao()) }))
-  const [tam, setTam] = useState({ w: 480, h: 270 })
-  const limpa = (n: Enquadramento) => enqLimpaMidia(n, v.w, v.h, vertical)
-  const estilo = enqEstilo(e, v.w, v.h, Q.w, Q.h) as React.CSSProperties
+  return fotoDoVideo(
+    p.el,
+    (c, W, H) => {
+      const g = geoMidia(f.enq, f.w, f.h, W, H)
+      c.translate(g.cx, g.cy)
+      c.rotate((g.r * Math.PI) / 180)
+      c.drawImage(p.el, -g.full.width / 2, -g.full.height / 2, g.full.width, g.full.height)
+    },
+    { w: Math.round(Q.w / 1.5), h: Math.round(Q.h / 1.5) },
+  )
+}
 
+function Janela({ uid, camada, v }: { uid: number; camada: number; v: Insert }) {
+  const vertical = ehVertical(useEditor((s) => s.fontes))
+  const [e, setE] = useState<EnqMidia>(() => ({ ...(v.enq || enqPadrao()) }))
+  const [fundo, setFundo] = useState(() => fotoDoFundo(vertical))
+  // abriu antes de o vídeo principal carregar: o fundo entra quando ele tiver um quadro
   useEffect(() => {
-    const d = ref.current
-    if (d && !d.open) d.showModal()
-  }, [])
-
-  useLayoutEffect(() => {
-    const medir = () => {
-      const maxW = Math.min(innerWidth * 0.92, 1400) - 340
-      const maxH = innerHeight * 0.78 - 60
-      const h = Math.min(maxH, (maxW * Q.h) / Q.w)
-      setTam({ w: Math.round((h * Q.w) / Q.h), h: Math.round(h) })
-    }
-    medir()
-    addEventListener('resize', medir)
-    return () => removeEventListener('resize', medir)
-  }, [Q.w, Q.h])
-
-  // roda do mouse = zoom
-  useEffect(() => {
-    const st = stRef.current
-    if (!st) return
-    const roda = (ev: WheelEvent) => {
-      ev.preventDefault()
-      setE((a) => {
-        let z = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, a.z * (ev.deltaY < 0 ? 1.04 : 1 / 1.04)))
-        if (Math.abs(z - 1) < 0.03) z = 1 // ímã no 100%
-        return limpa({ ...a, z })
-      })
-    }
-    st.addEventListener('wheel', roda, { passive: false })
-    return () => st.removeEventListener('wheel', roda)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+    const el = previaAtual.p?.el
+    if (fundo || !el) return
+    const tentar = () => setFundo(fotoDoFundo(vertical))
+    const evs = ['loadeddata', 'seeked', 'canplay']
+    evs.forEach((n) => el.addEventListener(n, tentar))
+    return () => evs.forEach((n) => el.removeEventListener(n, tentar))
+  }, [fundo, vertical])
+  const [{ alvo, foto }] = useState(() => {
+    // o vídeo da mídia, se é ela que está na prévia agora: abre no mesmo quadro
+    const url = v.isVideo && v.url ? v.url.split('#')[0] : ''
+    const el = url ? [...document.querySelectorAll<HTMLVideoElement>('.prev .insov video')].find((x) => x.src.split('#')[0] === url) : null
+    return { alvo: document.querySelector('.prev'), foto: fotoDoVideo(el) }
+  })
 
   const fechar = (aplicar: boolean) => {
-    if (aplicar) {
+    if (aplicar && !enqIgual(v.enq || enqPadrao(), e)) {
       definirEnqInsert(uid, e, camada)
       // repinta a prévia (parada) com o enquadramento novo
       const p = previaAtual.p
       if (p) p.irPara(p.currentTime, true)
     }
-    ref.current?.close()
     useEnqInsert.setState({ uid: null })
   }
 
-  const ini = useRef<{ x: number; y: number; ox: number; oy: number } | null>(null)
-  const [arrasta, setArrasta] = useState(false)
   return (
-    <dialog
-      ref={ref}
-      className="dlg dlgenq dlgenqins"
-      aria-label="Enquadramento da mídia"
-      onCancel={(ev) => {
-        ev.preventDefault()
-        fechar(false)
-      }}
-      onClick={(ev) => {
-        if (ev.target === ref.current) fechar(false)
-      }}
-    >
-      <div className="dlghead">
-        <b>Enquadramento da mídia</b>
-        <button type="button" className="dlgx" aria-label="Fechar" onClick={() => fechar(false)}>
-          ✕
-        </button>
-      </div>
-      <div className="dlgbody">
-        <div className="enq">
-          <div className="enqcol" style={{ width: tam.w }}>
-            <div
-              ref={stRef}
-              className={'enqstage' + (arrasta ? ' arrasta' : '')}
-              style={{ width: tam.w, height: tam.h }}
-              onPointerDown={(ev) => {
-                ini.current = { x: ev.clientX, y: ev.clientY, ox: e.ox, oy: e.oy }
-                ev.currentTarget.setPointerCapture(ev.pointerId)
-                setArrasta(true)
-              }}
-              onPointerMove={(ev) => {
-                const i = ini.current
-                if (!i) return
-                const st = ev.currentTarget
-                setE(limpa({ z: e.z, ox: i.ox + (ev.clientX - i.x) / st.clientWidth, oy: i.oy + (ev.clientY - i.y) / st.clientHeight }))
-              }}
-              onPointerUp={() => {
-                ini.current = null
-                setArrasta(false)
-              }}
-              onPointerCancel={() => {
-                ini.current = null
-                setArrasta(false)
-              }}
-            >
-              {v.isVideo && v.url ? (
-                <video src={v.url + '#t=' + Math.min(1, (v.dur || 2) / 3).toFixed(2)} muted playsInline preload="auto" style={estilo} />
-              ) : (
-                <img alt="" src={v.url || v.thumb || ''} style={estilo} />
-              )}
-              <div className="grade" />
-            </div>
-          </div>
-          <div className="enqside">
-            <div className="enqtop">
-              <span className="lab">Enquadramento</span>
-            </div>
-            <h3>{v.name}</h3>
-            <div className="tsub">
-              Arraste a mídia para posicionar e use o zoom. É como ela vai aparecer na prévia, no MP4 e no XML (quadro{' '}
-              {vertical ? 'vertical 9:16' : 'horizontal 16:9'}).
-            </div>
-            <div className={'enqrow zoomins' + (e.z < 1 ? ' menor' : '')}>
-              Zoom
-              <input
-                type="range"
-                min={0}
-                max={1000}
-                step={1}
-                value={zoomParaPos(e.z)}
-                aria-label="Zoom"
-                aria-valuetext={Math.round(e.z * 100) + '%'}
-                style={{ '--p100': ZOOM_POS_100 + '%' } as React.CSSProperties}
-                onChange={(ev) => setE(limpa({ ...e, z: posParaZoom(+ev.target.value) }))}
-              />
-              <b>{Math.round(e.z * 100)}%</b>
-            </div>
-            {e.z < 1 && <div className="zoomaviso">Abaixo de 100%, a mídia fica menor que o quadro e sobra borda em volta.</div>}
-            <div className="enqbtns">
-              <button type="button" onClick={() => setE(limpa({ ...e, ox: 0, oy: 0 }))}>
-                Centralizar
-              </button>
-              <button type="button" onClick={() => setE(enqPadrao())}>
-                Voltar ao padrão
-              </button>
-            </div>
-            <button type="button" className="btnp enqaplicar" onClick={() => fechar(true)}>
-              Aplicar enquadramento
-            </button>
-          </div>
-        </div>
-      </div>
-    </dialog>
+    <FocoEnquadramento
+      titulo="Enquadramento da mídia"
+      alvo={alvo}
+      chave={uid}
+      enq={e}
+      w={v.w}
+      h={v.h}
+      vertical={vertical}
+      livre
+      fundo={fundo}
+      aoMudar={setE}
+      aoFechar={fechar}
+      midia={(style) =>
+        v.isVideo && v.url && !foto ? (
+          <video src={v.url + '#t=' + Math.min(1, (v.dur || 2) / 3).toFixed(2)} muted playsInline preload="auto" style={style} />
+        ) : (
+          <img alt="" src={foto || v.url || v.thumb || ''} style={style} />
+        )
+      }
+    />
   )
 }

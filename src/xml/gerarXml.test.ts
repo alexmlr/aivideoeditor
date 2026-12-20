@@ -103,6 +103,16 @@ describe('gerarXml com enquadramento da mídia', () => {
     const ef = efeito(clipDe({ enq: { z: 0.6, ox: 0, oy: 0, r: -55 } }), 'basic')!
     expect(Number(texto(filho(param(ef, 'rotation'), 'value')))).toBe(-55)
   })
+  it('giro do vídeo principal: o Rotation do Movimento dos cortes da câmera girada', () => {
+    const base = casos.find((c) => c.plano.broll.length)!.plano
+    const giro = (rotacao?: number) => {
+      const doc = gerarXml({ ...base, cameras: base.cameras.map((c) => ({ ...c, rotacao })) }, { doc: parse(REFERENCIA), lumetri: null }, 'teste')
+      const v1 = filhos(filhos(filho(filho(filho(doc.documentElement, 'sequence')!, 'media')!, 'video')!, 'track')[0], 'clipitem')
+      return new Set(v1.map((n) => Number(texto(filho(param(efeito(n, 'basic')!, 'rotation'), 'value')))))
+    }
+    expect([...giro()]).toEqual([0])
+    expect([...giro(-2.3)]).toEqual([-2.3])
+  })
   it('opacidade: efeito Opacity logo depois do Movimento; 100% não cria o efeito', () => {
     expect(efeito(clipDe({}), 'opacity')).toBeUndefined()
     const n = clipDe({ op: 0.4 })

@@ -1,12 +1,17 @@
-// Tela das etapas de edição (Cortes e Validação, depois Inserts e Motion): prévia e linha do tempo à esquerda,
+// Tela das etapas de edição (Decupagem, Inserção de Mídias e Motion): prévia e linha do tempo à esquerda,
 // roteiro à direita. Vídeo vertical (faixa da linha do tempo embaixo), "Expandir o preview" e enquadramento na janela.
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { fonteDe } from '../core/partes'
 import { rowKeepDur } from '../core/trechos'
 import { useTrechos } from './agora'
 import { BotoesHistorico } from './BotoesHistorico'
+import { alternarCortadas, useCortadas } from './cortadas'
 import { EditorShell, type Etapa } from './EditorShell'
+import { IconeLapis } from './IconeLapis'
+import { IconeOlho } from './IconeOlho'
 import { JanelaEnquadramento } from './JanelaEnquadramento'
 import { PainelPrevia } from './PainelPrevia'
+import { previaAtual } from './previa'
 import { alternarRespiroTodos, useRespiroEd } from './respiroEdicao'
 import { Roteiro, type ModoRoteiro } from './Roteiro'
 import { ehVertical } from './store'
@@ -22,7 +27,7 @@ function tempoTotal(seg: number) {
   return 'Tempo total: ' + (h ? u(h, 'hora', 'horas') + ', ' : '') + u(mi, 'minuto', 'minutos') + ' e ' + u(se, 'segundo', 'segundos')
 }
 
-const CLASSE: Record<ModoRoteiro, string> = { cut: 'modo-cortes', val: 'modo-validacao', ed: 'modo-edicao', mo: 'modo-motion' }
+const CLASSE: Record<ModoRoteiro, string> = { cut: 'modo-cortes', ed: 'modo-edicao', mo: 'modo-motion' }
 
 interface Props {
   etapa: Etapa
@@ -50,11 +55,12 @@ export function TelaEdicao({ etapa, modo, titulo, texto, resumo, cartao, ajuste,
   const comPool = !!centro
   // com o pool, a linha do tempo fica na faixa de baixo também no vídeo horizontal
   const naFaixa = vertical || comPool
-  // Decupagem, Refinamento e Inserção de Mídias: sempre o layout grande (vídeo e roteiro lado a lado); o botão de expandir vira tela cheia
-  const telaCheia = modo === 'cut' || modo === 'val' || modo === 'ed'
+  // Decupagem e Inserção de Mídias: sempre o layout grande (vídeo e roteiro lado a lado); o botão de expandir vira tela cheia
+  const telaCheia = modo === 'cut' || modo === 'ed'
   const [expandidoSt, setExpandido] = useState(() => lerExpandido())
   const expandido = telaCheia || expandidoSt
   const [enq, setEnq] = useState(false)
+  const semCortadas = useCortadas((s) => s.ocultas) && modo === 'cut'
   // vídeo vertical: os controles e a linha do tempo vão para uma faixa na largura toda, embaixo
   const [faixa, setFaixa] = useState<HTMLDivElement | null>(null)
   useAjustaPrev(leftRef, vertical, expandido, [faixa, ajuste, comPool], comPool)
@@ -73,7 +79,7 @@ export function TelaEdicao({ etapa, modo, titulo, texto, resumo, cartao, ajuste,
   )
   return (
     <EditorShell etapa={etapa} lateral={lateral}>
-      <div className={'edv ' + CLASSE[modo] + (vertical ? ' vertical' : '') + (expandido ? ' expandido' : '') + (comPool ? ' compool' : '')}>
+      <div className={'edv ' + CLASSE[modo] + (vertical ? ' vertical' : '') + (expandido ? ' expandido' : '') + (comPool ? ' compool' : '') + (semCortadas ? ' sem-cortadas' : '')}>
         <div className="mhead">
           <div className="mhrow">
             <h1>{titulo}</h1>
@@ -102,17 +108,16 @@ export function TelaEdicao({ etapa, modo, titulo, texto, resumo, cartao, ajuste,
                 <div>
                   <span className="rtit">
                     <b>Edição por texto da transcrição</b>
-                    <small>Clique numa palavra para cortar só ela (ou arraste sobre várias). Para cortar a fala inteira, use a tesoura. O lápis abre os cortes finos.</small>
+                    <ul>
+                      <li>Clique numa palavra para cortar só ela (ou arraste sobre várias).</li>
+                      <li>Para cortar a fala inteira, use a tesoura.</li>
+                      <li>O lápis abre os cortes finos.</li>
+                    </ul>
                   </span>
-                  <BotaoEditarTodas />
-                </div>
-              ) : modo === 'val' ? (
-                <div>
-                  <span className="rtit">
-                    <b>Refinamento das falas</b>
-                    <small>Use o lápis de uma fala para os cortes finos: cortar frames antes ou depois dela.</small>
+                  <span className="rhbts">
+                    <BotaoCortadas />
+                    <BotaoEditarTodas />
                   </span>
-                  <BotaoEditarTodas />
                 </div>
               ) : (
                 <div>ÁUDIO</div>
@@ -128,17 +133,38 @@ export function TelaEdicao({ etapa, modo, titulo, texto, resumo, cartao, ajuste,
           {naFaixa && <div className="card vstrip" ref={setFaixa} />}
         </main>
       </div>
-      {enq && <JanelaEnquadramento aoFechar={() => setEnq(false)} />}
+      {enq && (
+        <JanelaEnquadramento
+          alvo={document.querySelector('.prev')}
+          video={previaAtual.p?.el}
+          id={previaAtual.p ? fontes[fonteDe(fontes, previaAtual.p.currentTime)]?.id : undefined}
+          aoFechar={() => setEnq(false)}
+        />
+      )}
     </EditorShell>
   )
 }
 
-/** Cabeçalho da Decupagem e do Refinamento: abre (ou fecha) os cortes finos (frames antes e depois) em todas as falas. */
+/** Cabeçalho da Decupagem: mostra o roteiro inteiro ou só o que fica no vídeo. */
+function BotaoCortadas() {
+  const on = useCortadas((s) => s.ocultas)
+  return (
+    <button type="button" className="edtodas edver" onClick={alternarCortadas}>
+      <IconeOlho fechado={!on} />
+      <span>{on ? 'Exibir' : 'Ocultar'} falas cortadas</span>
+    </button>
+  )
+}
+
+/** Cabeçalho da Decupagem: abre (ou fecha) os cortes finos (frames antes e depois) em todas as falas. */
 function BotaoEditarTodas() {
-  const on = useRespiroEd((s) => s.todos || s.abertos.size > 0)
+  const on = useRespiroEd((s) => s.todos)
   return (
     <button type="button" className={'edtodas' + (on ? ' on' : '')} aria-pressed={on} onClick={alternarRespiroTodos}>
-      {on ? 'Fechar cortes finos' : 'Editar cortes finos'}
+      <IconeLapis />
+      <span>
+        {on ? 'Fechar' : 'Abrir'} a edição de cortes finos de <b>todos</b> os blocos
+      </span>
     </button>
   )
 }

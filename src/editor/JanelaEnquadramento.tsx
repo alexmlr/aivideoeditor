@@ -1,64 +1,79 @@
-// Enquadramento nas etapas depois do upload: o mesmo editor da etapa 1, numa janela aberta pelo botão da prévia.
-// Vale para todas as etapas (a prévia e o XML usam o mesmo enq). A janela guarda como o enquadramento estava:
-// "Aplicar enquadramento" mantém o que foi mexido; fechar no ✕, com Esc ou clicando fora desfaz.
-import { useEffect, useRef, useState } from 'react'
+// Enquadramento do vídeo principal (em todas as etapas, pelo botão da prévia; no Upload, também com dois cliques no quadro).
+// Vale para todas as etapas: a prévia, o MP4 e o XML usam o mesmo enq. O ajuste só é gravado ao concluir.
+import { useState } from 'react'
 import { ordemPartes } from '../core/partes'
-import { EnquadramentoEditor } from './EnquadramentoEditor'
+import { enqIgual, enqLimpa } from './enquadramento'
+import { FocoEnquadramento, fotoDoVideo } from './FocoEnquadramento'
 import { ehVertical, useEditor, type Enquadramento } from './store'
 
-export function JanelaEnquadramento({ aoFechar }: { aoFechar: () => void }) {
-  const fontes = useEditor((s) => s.fontes)
-  const ref = useRef<HTMLDialogElement>(null)
-  // como estava ao abrir (por id da parte)
-  const antes = useRef(new Map<number, Enquadramento>(useEditor.getState().fontes.map((f) => [f.id, { ...f.enq }])))
-  const [selId, setSelId] = useState(() => fontes[ordemPartes(fontes)[0] ?? 0]?.id)
-  const fonte = fontes.find((f) => f.id === selId) || fontes[0]
+interface Props {
+  /** A prévia (onde o foco aparece) e o vídeo dela, parado no quadro à vista. */
+  alvo: Element | null
+  video: HTMLVideoElement | null | undefined
+  /** A parte que está na prévia. */
+  id?: number
+  aoFechar: () => void
+}
 
-  useEffect(() => {
-    const d = ref.current
-    if (d && !d.open) d.showModal()
-  }, [])
+export function JanelaEnquadramento({ alvo, video, id, aoFechar }: Props) {
+  const fontes = useEditor((s) => s.fontes)
+  const vertical = ehVertical(fontes)
+  const [ini] = useState(() => ({ alvo, id: id ?? fontes[ordemPartes(fontes)[0] ?? 0]?.id, foto: fotoDoVideo(video) }))
+  const [selId, setSelId] = useState(ini.id)
+  const [enqs, setEnqs] = useState<Record<number, Enquadramento>>(() => Object.fromEntries(fontes.map((f) => [f.id, f.enq])))
+  const f = fontes.find((x) => x.id === selId) || fontes[0]
+  if (!f) return null
+  const enq = enqs[f.id] || f.enq
+  const iguais = fontes.every((o) => enqIgual(enqs[o.id] || o.enq, enqLimpa(enq, o.w, o.h, vertical)))
 
   const fechar = (aplicar: boolean) => {
-    if (!aplicar) {
+    if (aplicar) {
       const ed = useEditor.getState()
-      ed.set({ fontes: ed.fontes.map((f) => (antes.current.has(f.id) ? { ...f, enq: { ...antes.current.get(f.id)! } } : f)) })
+      ed.set({
+        fontes: ed.fontes.map((o) => {
+          const n = enqs[o.id]
+          const mudou = !!n && !enqIgual(n, o.enq)
+          return mudou || o.id === f.id ? { ...o, enq: mudou ? n : o.enq, enqOk: { ...(n || o.enq) } } : o
+        }),
+      })
     }
-    ref.current?.close()
     aoFechar()
   }
 
-  if (!fonte) return null
   return (
-    <dialog
-      ref={ref}
-      className="dlg dlgenq"
-      aria-label="Enquadramento"
-      onCancel={(e) => {
-        e.preventDefault()
-        fechar(false)
-      }}
-      onClick={(e) => {
-        if (e.target === ref.current) fechar(false)
-      }}
-    >
-      <div className="dlghead">
-        <b>Enquadramento</b>
-        <div className="enqchips">
-          {fontes.length > 1 &&
-            ordemPartes(fontes).map((i) => (
-              <button key={fontes[i].id} type="button" className={fontes[i].id === fonte.id ? 'on' : ''} onClick={() => setSelId(fontes[i].id)}>
-                Parte {i + 1}
-              </button>
-            ))}
-        </div>
-        <button type="button" className="dlgx" aria-label="Fechar" onClick={() => fechar(false)}>
-          ✕
-        </button>
-      </div>
-      <div className="dlgbody">
-        <EnquadramentoEditor key={fonte.id} fonte={fonte} fontes={fontes} vertical={ehVertical(fontes)} naJanela aoAplicar={() => fechar(true)} />
-      </div>
-    </dialog>
+    <FocoEnquadramento
+      titulo="Enquadramento"
+      alvo={ini.alvo}
+      chave={f.id}
+      enq={enq}
+      w={f.w}
+      h={f.h}
+      vertical={vertical}
+      aoMudar={(n) => setEnqs((a) => ({ ...a, [f.id]: n }))}
+      aoFechar={fechar}
+      midia={(style) =>
+        (f.id === ini.id && ini.foto) || !(f.ok && f.url) ? (
+          <img alt="" src={(f.id === ini.id && ini.foto) || f.thumb || ''} style={style} />
+        ) : (
+          <video src={f.url + '#t=' + (f.enqT ?? (f.dur || 0) / 2).toFixed(2)} poster={f.thumb} muted playsInline preload="auto" style={style} />
+        )
+      }
+      topo={
+        fontes.length > 1 && (
+          <>
+            <div className="enqchips">
+              {ordemPartes(fontes).map((i) => (
+                <button key={fontes[i].id} type="button" className={fontes[i].id === f.id ? 'on' : ''} title={fontes[i].name} onClick={() => setSelId(fontes[i].id)}>
+                  Parte {i + 1}
+                </button>
+              ))}
+            </div>
+            <button type="button" disabled={iguais} onClick={() => setEnqs(Object.fromEntries(fontes.map((o) => [o.id, enqLimpa(enq, o.w, o.h, vertical)])))}>
+              {iguais ? '✓ Igual em todas' : 'Aplicar a todas'}
+            </button>
+          </>
+        )
+      }
+    />
   )
 }

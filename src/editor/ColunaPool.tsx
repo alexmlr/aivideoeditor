@@ -18,6 +18,7 @@ import {
 import { ARRASTE_POOL, idsArrastados, usePool, useSelPool } from './pool'
 import { abrirMenuMidia, BotaoAudio, BotaoMais, temSom } from './MenuMidia'
 import { comSnap, marcarSnap, pontosSnap, useSnap } from './snap'
+import { irParaFala, largarMira, mirarFala } from './irFala'
 import { previaAtual } from './previa'
 import { JUNTA } from './juntas'
 import { bordasTransicao, fracTransicao, hovMidia, Losango } from './Transicoes'
@@ -140,7 +141,7 @@ export function ColunaPool() {
       {colunas.map((col, c) => (
         <div key={c} className="colcam" data-camada={c} style={{ left: xCol(c), width: colW }}>
           {col.mais.map((m) => (
-            <Mais key={'m' + m.uid} top={m.top} h={m.h} t={m.t} camada={c} g={g} />
+            <Mais key={'m' + m.uid} top={m.top} h={m.h} t={m.t} i={g.find((f) => f.uid === m.uid)?.i ?? -1} camada={c} g={g} />
           ))}
           {col.caixas.map((cx) => {
             const it = items[cx.i] as Fala
@@ -260,7 +261,6 @@ export function BarraCamadas({ lugar }: { lugar: 'cima' | 'baixo' }) {
   )
 }
 
-/** Caixinha vazia: só recebe uma mídia arrastada de Minhas mídias, a partir do instante t. */
 /** Ímã do arraste vindo do pool no roteiro: a uns 12 px na altura y. */
 const tolY = (g: Linha[], y: number) => Math.abs(tempoDoY(g, y + 12) - tempoDoY(g, y))
 /** Saiu de uma caixa para fora da coluna: o fantasma do pool some. */
@@ -268,13 +268,17 @@ const saiuDaColuna = (e: React.DragEvent) => {
   if (!(e.relatedTarget as Element | null)?.closest?.('.colpool')) limparPool()
 }
 
-function Mais({ top, h, t, camada, g }: { top: number; h: number; t: number; camada: number; g: Linha[] }) {
+/** Caixinha vazia: recebe uma mídia arrastada de Minhas mídias, a partir do instante t; o clique leva a agulha ao começo da
+ *  fala i (a da linha dela). */
+function Mais({ top, h, t, i, camada, g }: { top: number; h: number; t: number; i: number; camada: number; g: Linha[] }) {
   const [quente, setQuente] = useState(false)
   return (
     <div
       className={'cxfala vazia' + (quente ? ' quente' : '')}
       style={{ top, height: h }}
-      title="Arraste uma mídia de Minhas mídias para cá"
+      onClick={() => irParaFala(i)}
+      onMouseMove={(e) => (e.movementX || e.movementY) && mirarFala(i)}
+      onMouseLeave={largarMira}
       onDragOver={(e) => {
         if (![...e.dataTransfer.types].includes(ARRASTE_POOL)) return
         e.preventDefault()
@@ -302,6 +306,7 @@ function Mais({ top, h, t, camada, g }: { top: number; h: number; t: number; cam
       <span className="mais" aria-hidden="true">
         +
       </span>
+      <span className="cxdica">Arraste ou insira uma mídia para cá</span>
     </div>
   )
 }
