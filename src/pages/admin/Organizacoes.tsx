@@ -7,6 +7,7 @@ import { Icone } from '../../components/Icone'
 import { Modal } from '../../components/Modal'
 import { reais, type Assinatura, type Plano } from '../../lib/planos'
 import { AssinaturaModal } from './AssinaturaModal'
+import { CreditosModal } from './CreditosModal'
 
 type Filtro = 'todas' | 'corporativo' | 'individual'
 
@@ -173,6 +174,7 @@ export function Organizacoes() {
   const [planos, setPlanos] = useState<Plano[]>([])
   const [assinaturas, setAssinaturas] = useState<Map<string, Assinatura>>(new Map())
   const [planoDe, setPlanoDe] = useState<string | null>(null)
+  const [creditosDe, setCreditosDe] = useState<string | null>(null)
   const [erro, setErro] = useState('')
   const [aviso, setAviso] = useState('')
   const [ocupado, setOcupado] = useState(false)
@@ -217,6 +219,7 @@ export function Organizacoes() {
   const nomeDe = (o: Organizacao) => o.nome ?? (gestorDe(o)?.nome || gestorDe(o)?.email || 'Sem gestor')
   const abertaOrg = orgs.find((o) => o.id === aberta)
   const planoOrg = orgs.find((o) => o.id === planoDe)
+  const creditosOrg = orgs.find((o) => o.id === creditosDe)
   const visiveis = orgs.filter((o) => filtro === 'todas' || o.tipo === filtro)
 
   return (
@@ -273,6 +276,10 @@ export function Organizacoes() {
         />
       )}
 
+      {creditosOrg && (
+        <CreditosModal key={creditosOrg.id} org={creditosOrg.id} nome={nomeDe(creditosOrg)} perfis={perfis} aoFechar={() => setCreditosDe(null)} />
+      )}
+
       {erro && !criando && !abertaOrg && !planoOrg && <div className="msg err" role="alert">{erro}</div>}
       {aviso && <div className="msg ok" role="status">{aviso}</div>}
 
@@ -314,6 +321,7 @@ export function Organizacoes() {
                   <td>{new Date(o.created_at).toLocaleDateString('pt-BR')}</td>
                   <td className="org-botoes">
                     <button onClick={() => { setErro(''); setAviso(''); setPlanoDe(o.id) }}>Plano</button>
+                    <button onClick={() => { setErro(''); setAviso(''); setCreditosDe(o.id) }}>Créditos</button>
                     <button onClick={() => { setErro(''); setAviso(''); setAberta(o.id) }}>{individual ? 'Converter' : 'Gerenciar'}</button>
                   </td>
                 </tr>

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
-import { pctRestante, useSaldo } from '../lib/creditos'
+import { dataCurta, pctRestante, useSaldo } from '../lib/creditos'
 import { useTema } from '../lib/tema'
 import { Avatar } from './Avatar'
 import { Medidor } from './Medidor'
@@ -81,11 +81,13 @@ export function MenuUsuario({ tam = 36 }: { tam?: number }) {
           </div>
           {saldo ? (
             <div className="mu-saldo-linhas">
-              <span>Total</span><b>{saldo.total.toLocaleString('pt-BR')}</b>
+              {saldo.org.tipo === 'corporativo' && <><span>Empresa</span><b className="corta">{saldo.org.nome}</b></>}
               <span>Restante</span><b>{saldo.restante.toLocaleString('pt-BR')}</b>
+              <span>Do total de</span><b>{saldo.total.toLocaleString('pt-BR')}</b>
+              {saldo.org.renova_em && <><span>Renova em</span><b>{dataCurta(saldo.org.renova_em)}</b></>}
             </div>
           ) : (
-            <p className="mu-nota">O saldo aparece aqui quando os planos forem ativados.</p>
+            <p className="mu-nota">Sem créditos no momento. Eles entram com um plano ativo.</p>
           )}
 
           <div className="mu-sep" />
