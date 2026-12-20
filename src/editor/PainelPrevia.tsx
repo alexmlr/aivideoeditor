@@ -29,6 +29,9 @@ import { Sobreposicao, sobreposicaoAtual } from './sobreposicao'
 import { aplicarJuntas, type Rabo } from './juntas'
 import { FaixaMotions } from './MotionFaixa'
 import { MotionPrevia } from './motionPrevia'
+import { OndaVoz } from './OndaVoz'
+import { abrirTrecho, useJanelaTrecho } from './JanelaTrecho'
+import { useVoz } from './vozEstado'
 
 const PASSOS_REGUA = [0.1, 0.2, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300]
 /** Distância mínima (px) entre dois números da régua. */
@@ -62,7 +65,9 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
   const cardRef = useRef<HTMLDivElement>(null)
   const enquadrarRef = useRef(aoEnquadrar)
   enquadrarRef.current = aoEnquadrar
-  const usaTelaCheia = modo === 'cut' || modo === 'ed'
+  const usaTelaCheia = modo !== 'mo'
+  // Decupagem e Tratamento de áudio: clicar na prévia toca ou pausa
+  const clicaToca = modo === 'cut' || modo === 'au'
   const alternarTelaCheia = () => {
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
     else cardRef.current?.requestFullscreen().catch(() => {})
@@ -110,6 +115,9 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
   const pronto = prontoPrevia(fontes)
   const copiando = fontes.some((f) => f.proxying)
   // dados mais recentes para o laço da prévia (que não re-renderiza)
+  // Tratamento de áudio: arrastar na onda escolhe um trecho (p0 = onde começou, de 0 a 1)
+  const selAu = useRef<{ p0: number; p1: number; ativo: boolean } | null>(null)
+  const selRef = useRef<HTMLDivElement>(null)
   const at = useRef({ items, ranges, edDur, fps, arrastando: false, posArraste: 0, ultAg: -1, fator: 1, leg: [] as BlocoLegenda[], legTxt: '', ins: insAtivos.camadas, rabos: insAtivos.rabos as Rabo[][] })
   at.current = { ...at.current, items, ranges, edDur, fps, leg: legBlocos, ins: insAtivos.camadas, rabos: insAtivos.rabos }
 
@@ -167,7 +175,7 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
       pintaAgulha(xAg, !c.arrastando && Math.abs(xAg - c.ultAg) > 1e-3)
       c.ultAg = xAg
       // a fala e a palavra sob a agulha ficam destacadas (o roteiro rola para mostrá-las)
-      const fala = falaNoTempo(c.items, c.ranges, t)
+      const fala = falaNoTempo(c.items, c.ranges, t, c.fps)
       let palavra = -1
       const it = c.items[fala] as Fala | undefined
       if (it && it.words && it.words.length) palavra = it.words.findIndex((w) => t >= w.s - 0.02 && t <= w.e + 0.08)
@@ -191,6 +199,8 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
     if (!pronto || !prevRef.current) return
     const p = new Previa(prevRef.current, fontes, aoQuadro)
     previaAtual.p = p
+    // na etapa do áudio o som já passa pelos medidores, mesmo sem tratamento
+    if (modo === 'au') p.tratarSom()
     return () => {
       p.destruir()
       if (previaAtual.p === p) previaAtual.p = null
@@ -627,10 +637,10 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
 
   const Dv = edDur || 1
   // Inserção de Mídias e Motion: os cortes já foram validados
-  const validado = comInserts || comMotion
+  const validado = comInserts || comMotion || modo === 'au'
   const temVideo = fontes.some((f) => f.thumb || f.ok)
   // Decupagem: o botão de Legendas fica no cabeçalho da Linha do Tempo
-  const legNoTopo = modo === 'cut'
+  const legNoTopo = modo === 'cut' || modo === 'au'
   const botaoLegendas = (
           <button
             type="button"
@@ -717,6 +727,14 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
           aria-label="Linha do tempo da prévia editada"
           onPointerDown={(e) => {
             if (!edDur || e.button !== 0) return
+            const alvo = e.target as HTMLElement
+            if (modo === 'au' && alvo.closest('.tl') && !alvo.closest('.ttrecho')) {
+              const tl = tlineRef.current!.querySelector('.tl')!.getBoundingClientRect()
+              const p = Math.min(1, Math.max(0, (e.clientX - tl.left) / tl.width))
+              selAu.current = { p0: p, p1: p, ativo: false }
+              e.currentTarget.setPointerCapture(e.pointerId)
+              return
+            }
             at.current.arrastando = true
             e.currentTarget.setPointerCapture(e.pointerId)
             e.currentTarget.classList.add('arrastando')
@@ -724,6 +742,19 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
           }}
           onPointerMove={(e) => {
             if (at.current.arrastando) ir(e)
+            const sa = selAu.current
+            if (sa) {
+              const tl = tlineRef.current!.querySelector('.tl')!.getBoundingClientRect()
+              sa.p1 = Math.min(1, Math.max(0, (e.clientX - tl.left) / tl.width))
+              if (!sa.ativo && Math.abs(sa.p1 - sa.p0) * tl.width > 5) sa.ativo = true
+              const b = selRef.current
+              if (b && sa.ativo) {
+                b.hidden = false
+                b.style.left = Math.min(sa.p0, sa.p1) * 100 + '%'
+                b.style.width = Math.abs(sa.p1 - sa.p0) * 100 + '%'
+                b.firstElementChild!.textContent = fmtAgulha(Math.abs(sa.p1 - sa.p0) * edDur)
+              }
+            }
             const h = hovRef.current
             const tl = tlineRef.current?.querySelector('.tl')?.getBoundingClientRect()
             if (!h || !tl || !edDur) return
@@ -742,10 +773,26 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
           onPointerUp={(e) => {
             at.current.arrastando = false
             e.currentTarget.classList.remove('arrastando')
+            const sa = selAu.current
+            if (!sa) return
+            selAu.current = null
+            if (selRef.current) selRef.current.hidden = true
+            const a = Math.min(sa.p0, sa.p1) * edDur
+            const b = Math.max(sa.p0, sa.p1) * edDur
+            // arrastou um pedaço: abre o tratamento dele; só clicou: a agulha vai para lá
+            if (sa.ativo && b - a >= 0.2) {
+              const t = edParaT(ranges, a, b)
+              if (t.length) {
+                previaAtual.p?.pause()
+                abrirTrecho(t)
+              }
+            } else ir(e)
           }}
           onPointerCancel={(e) => {
             at.current.arrastando = false
             e.currentTarget.classList.remove('arrastando')
+            selAu.current = null
+            if (selRef.current) selRef.current.hidden = true
           }}
           onKeyDown={teclado}
         >
@@ -759,6 +806,14 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
           </div>
           <div className={'tl' + (validado ? ' validado' : '')}>
             {/* depois da validação: uma faixa contínua, com uma linha fina onde houve corte */}
+            {modo === 'au' && edDur > 0 && <OndaVoz de={0} ate={edDur} barra={3} vao={2} />}
+            {modo === 'au' && edDur > 0 && <FaixaTrechosAudio ranges={ranges} edDur={edDur} />}
+            {modo === 'au' && <CarregandoOnda />}
+            {modo === 'au' && (
+              <div className="tselecao" ref={selRef} hidden>
+                <span />
+              </div>
+            )}
             {validado &&
               marcas.map((m, k) => (
                 <span key={'c' + k} className="tcorte" style={{ left: (m.x / Dv) * 100 + '%' }} title={'Corte: ' + fmtAgulha(m.dur) + (m.txt ? ' · "' + m.txt + '"' : ' · pausa')} />
@@ -789,7 +844,11 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
         </div>
       </div>
       <div className="legend">
-        <p className="tldica">Arraste a agulha ou clique em algum ponto para mover na Linha do Tempo</p>
+        <p className="tldica">
+          {modo === 'au'
+            ? 'Clique para mover a agulha. Arraste sobre a onda para tratar só um trecho'
+            : 'Arraste a agulha ou clique em algum ponto para mover na Linha do Tempo'}
+        </p>
         <div className="legitens">
           <span style={{ ['--c' as string]: 'var(--accent)' }}>Apresentador</span>
           {comInserts && <span style={{ ['--c' as string]: 'var(--ok)' }}>{comMotion ? 'Inserts e motions' : 'Com insert'}</span>}
@@ -801,10 +860,9 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
   return (
     <div className="card" ref={cardRef}>
       <div
-        className={'prev' + (pronto && modo === 'cut' ? ' clicavel' : '')}
+        className={'prev' + (pronto && clicaToca ? ' clicavel' : '')}
         ref={prevRef}
-        // Decupagem: clicar no vídeo toca ou pausa
-        onClick={pronto && modo === 'cut' ? () => previaAtual.p?.alternar() : undefined}
+        onClick={pronto && clicaToca ? () => previaAtual.p?.alternar() : undefined}
       >
         {!pronto && <span className="play" aria-hidden="true" />}
         {legOn && <div className="prevleg" aria-live="off" ref={legRef} />}
@@ -1272,6 +1330,101 @@ function BotoesMidia() {
     >
       <IconeLixeira />
     </button>
+    </>
+  )
+}
+
+/** Um pedaço do vídeo editado [a, b) → os pedaços do tempo T que ele mostra (os trechos mantidos estão em ordem). */
+function edParaT(ranges: Intervalo[], a: number, b: number): [number, number][] {
+  const out: [number, number][] = []
+  for (const r of ranges) {
+    const x = Math.max(a, r.acc)
+    const y = Math.min(b, r.acc + (r.e - r.s))
+    if (y - x > 0.01) out.push([r.s + (x - r.acc), r.s + (y - r.acc)])
+  }
+  return out
+}
+
+/** Tratamento de áudio: enquanto a onda não chega, barras-fantasma com um brilho passando (e o quanto do áudio já foi
+ * lido); refazendo a conta do volume, só o brilho, leve, por cima da onda. */
+function CarregandoOnda() {
+  const fase = useVoz((s) => s.fase)
+  const pct = useVoz((s) => s.pct)
+  const semOnda = useVoz((s) => !s.volume)
+  const calculando = useVoz((s) => s.calculando)
+  const espera = semOnda && fase !== 'erro'
+  if (!espera && !calculando) return null
+  return (
+    <div className={'tcarrega' + (espera ? ' cheio' : '')} aria-hidden="true">
+      {espera && <i className="tcfantasma" />}
+      {espera && fase === 'lendo' && <i className="tcprog" style={{ width: pct * 100 + '%' }} />}
+      <i className="tcvarre" />
+      {espera && (
+        <span>{fase === 'lendo' ? 'Lendo o áudio… ' + Math.round(pct * 100) + '%' : fase === 'pronto' ? 'Desenhando a onda…' : 'Analisando a gravação…'}</span>
+      )}
+    </div>
+  )
+}
+
+/** Tratamento de áudio: os trechos com tratamento próprio aplicado, por cima da onda (clicar abre o tratamento do
+ * trecho). Com a janela do trecho aberta, o trecho dela fica em destaque e o resto da Linha do Tempo, escurecido. */
+function FaixaTrechosAudio({ ranges, edDur }: { ranges: Intervalo[]; edDur: number }) {
+  const atuais = useEditor((s) => s.audio.trechos)
+  const { t: foco, id: aberto, antes } = useJanelaTrecho()
+  // com a janela aberta, o trecho dela é rascunho: as faixas são as de antes, sem a dele
+  const trechos = (foco ? antes : atuais || []).filter((t) => t.id !== aberto)
+  const pos = (s: number, e: number) => [src2ed(ranges, edDur, s), src2ed(ranges, edDur, e)]
+  let sombra = ''
+  let rotulo: { l: number; txt: string } | null = null
+  if (foco && edDur > 0) {
+    const p = foco.map(([s, e]) => pos(s, e).map((x) => (x / edDur) * 100))
+    const escuro = 'rgba(9,7,20,.62)'
+    sombra = 'linear-gradient(90deg,' + p.map(([a, b]) => `${escuro} ${a}%,transparent ${a}%,transparent ${b}%,${escuro} ${b}%`).join(',') + ')'
+    const ini = pos(foco[0][0], foco[0][1])[0]
+    const fim = pos(foco[foco.length - 1][0], foco[foco.length - 1][1])[1]
+    const f = (x: number) => Math.floor(x / 60) + ':' + (x % 60).toFixed(1).padStart(4, '0').replace('.', ',')
+    rotulo = { l: (((ini + fim) / 2) / edDur) * 100, txt: f(ini) + ' → ' + f(fim) }
+  }
+  return (
+    <>
+      {foco && (
+        <>
+          <i className="tsombra" style={{ background: sombra }} />
+          {foco.map(([s, e], k) => {
+            const [a, b] = pos(s, e)
+            return b - a > 0.01 ? <i key={k} className="tfoco" style={{ left: (a / edDur) * 100 + '%', width: ((b - a) / edDur) * 100 + '%' }} /> : null
+          })}
+          {rotulo && (
+            <span className="tfocorot" style={{ left: rotulo.l + '%' }}>
+              {rotulo.txt}
+            </span>
+          )}
+        </>
+      )}
+      {trechos.flatMap((t) =>
+        t.t.map(([s, e], k) => {
+          const [a, b] = pos(s, e)
+          if (b - a <= 0.01) return null
+          const rot = [t.vol <= -60 ? 'sem som' : t.vol ? (t.vol > 0 ? '+' : '−') + Math.abs(t.vol) + ' dB' : '', t.ia ? 'IA' : ''].filter(Boolean).join(' · ')
+          return (
+            <button
+              type="button"
+              key={t.id + ':' + k}
+              className={'ttrecho' + (t.vol <= -60 ? ' mudo' : '')}
+              style={{ left: (a / edDur) * 100 + '%', width: ((b - a) / edDur) * 100 + '%' }}
+              title="Trecho com tratamento aplicado (clique para mudar)"
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={(e) => {
+                e.stopPropagation()
+                previaAtual.p?.pause()
+                abrirTrecho(t.t, t.id)
+              }}
+            >
+              {k === 0 && <span>{rot || 'trecho'}</span>}
+            </button>
+          )
+        }),
+      )}
     </>
   )
 }

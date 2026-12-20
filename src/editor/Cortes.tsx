@@ -1,17 +1,17 @@
 // Etapa Cortes (igual ao protótipo): prévia editada e linha do tempo à esquerda, roteiro editável à direita.
 // Resumo ao lado do título, "Ordem das partes" (vídeo em várias partes), a comparação com o roteiro (opcional) e o botão
-// que leva à Inserção de Mídias.
+// que leva ao Tratamento de áudio.
 import { useEffect, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { aplicarOrdem, resumoCortes } from '../core/cortes'
 import { ordemPartes } from '../core/partes'
 import { useTrechos } from './agora'
 import { desligarGrade } from './BotaoGrade'
-import { BotaoComparar, ResumoComparacao } from './ComparacaoRoteiro'
+import { BotaoComparar, PainelComparacao, ResumoComparacao } from './ComparacaoRoteiro'
 import { fmtT } from './enquadramento'
 import { fmtDur } from './formato'
 import { previaAtual } from './previa'
-import { useEditor } from './store'
+import { ehVertical, useEditor } from './store'
 import { TelaEdicao } from './TelaEdicao'
 
 export function Cortes() {
@@ -27,6 +27,8 @@ export function Cortes() {
   if (!pronto) return <Navigate to="/editor" replace />
 
   const r = resumoCortes(items)
+  // vídeo vertical: sobra espaço no meio, e ficam ali o roteiro para comparar (no horizontal, abre numa janela) e a ordem das partes
+  const vertical = ehVertical(fontes)
   return (
     <TelaEdicao
       etapa="cut"
@@ -47,12 +49,20 @@ export function Cortes() {
       }
       // o resumo da comparação entra embaixo da prévia: ela diminui para os botões continuarem à vista
       ajuste={temComparacao}
+      centro={
+        vertical ? (
+          <div className="meio">
+            <PainelComparacao />
+            {fontes.length > 1 && <OrdemPartes />}
+          </div>
+        ) : undefined
+      }
       cartao={
         <div className="card cutcard">
-          {fontes.length > 1 && <OrdemPartes />}
-          <ResumoComparacao />
+          {!vertical && fontes.length > 1 && <OrdemPartes />}
+          {!vertical && <ResumoComparacao />}
           <div className="cutacoes">
-            <BotaoComparar />
+            {!vertical && <BotaoComparar />}
             <button
               type="button"
               className="export"
@@ -60,10 +70,10 @@ export function Cortes() {
               onClick={() => {
                 previaAtual.p?.pause()
                 set({ cortesOk: true })
-                nav('/inserts')
+                nav('/audio')
               }}
             >
-              Ir para Inserção de Mídias
+              Ir para Tratamento de Áudio
             </button>
           </div>
         </div>

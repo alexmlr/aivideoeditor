@@ -139,7 +139,7 @@ const ICO_UPLOAD = (
   </svg>
 )
 
-/** Custo de "Decupar com IA" (e "Tentar de novo"): a transcrição das partes ainda sem texto e a decupagem. */
+/** Custo de "Decupar vídeo com IA" (e "Tentar de novo"): a transcrição das partes ainda sem texto e a decupagem. */
 function estimativaEnvio(ed: ReturnType<typeof useEditor.getState>): Estimativa | null {
   if (!ed.fontes.length || ed.fontes.some((f) => !(f.dur && f.dur > 0))) return null
   const semTexto = ed.fontes.filter((f) => !f.tr).reduce((a, f) => a + (f.dur || 0), 0)
@@ -300,7 +300,7 @@ export function Upload() {
       {lidos && !ed.enviado && !erro && (
         <div className="upnote">
           {(N > 1 ? 'Vídeos prontos. Confira a ordem das partes. ' : 'Vídeo pronto. ') +
-            'Se tiver o roteiro, cole ou envie o arquivo ao lado. Depois clique em Decupar com IA para extrair o áudio, transcrever e decupar.'}
+            'Se tiver o roteiro, cole ou envie o arquivo ao lado. Depois clique em Decupar vídeo com IA para extrair o áudio, transcrever e decupar.'}
         </div>
       )}
     </>
@@ -422,12 +422,12 @@ export function Upload() {
       )}
       {N > 0 && (
         <div className="upact">
-          {/* progresso logo acima do Decupar com IA: quem clica vê o andamento ali mesmo */}
+          {/* progresso logo acima do Decupar vídeo com IA: quem clica vê o andamento ali mesmo */}
           <BarraProcesso {...r} mini />
           {lidos && (
             <button className="btnp btnia" type="button" disabled={ed.enviado} onClick={() => enviar()}>
               <IconeIA />
-              {ed.enviado ? (rodando ? 'Decupando com IA…' : 'Decupar com IA') : transcritoAntes ? `Transcrever de novo com o ${MOTORES[ed.motor]}` : 'Decupar com IA'}
+              {ed.enviado ? (rodando ? 'Decupando vídeo com IA…' : 'Decupar vídeo com IA') : transcritoAntes ? `Transcrever de novo com o ${MOTORES[ed.motor]}` : 'Decupar vídeo com IA'}
             </button>
           )}
           {lidos && !ed.enviado && <CustoEstimado est={custo} />}
@@ -607,14 +607,14 @@ export function Upload() {
               pecas={({ quadro, controles }) => (
                 <>
                   <div className="ucard uquadro">
-                    <div className="uqhead">
-                      <span className="tltit">Ajuste o enquadramento e clique no botão Decupar com IA</span>
-                      <small>Dê dois cliques no vídeo para reenquadrar. Dá para ajustar em qualquer momento.</small>
-                    </div>
                     <div className="uqarea" ref={areaRef}>
                       {quadro}
                     </div>
                     {barraQuadro(false)}
+                  </div>
+                  <div className="ucard umsg">
+                    <b>Ajuste o enquadramento e clique no botão Decupar vídeo com IA</b>
+                    <small>Dê dois cliques no vídeo para reenquadrar. Dá para ajustar em qualquer momento.</small>
                   </div>
                   <div className="ucard uenq">{controles}</div>
                 </>

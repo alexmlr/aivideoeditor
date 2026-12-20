@@ -1,8 +1,9 @@
 // Desfazer e refazer (botões no topo do editor, Ctrl+Z e Ctrl+Shift+Z), da Decupagem em diante.
-// Guarda o que o usuário edita: as falas (cortes, respiros, quebras, inserts, transições), os motions e o enquadramento
-// do apresentador. Mudanças seguidas em pouco tempo (arrastar, segurar um botão) viram um passo só.
+// Guarda o que o usuário edita: as falas (cortes, respiros, quebras, inserts, transições), os motions, o enquadramento
+// do apresentador, a ordem das partes e os ajustes do áudio. Mudanças seguidas em pouco tempo (arrastar, segurar um botão) viram um passo só.
 import { useEffect } from 'react'
 import { create } from 'zustand'
+import type { AjustesAudio } from '../core/audio/ajustes'
 import type { ItemRoteiro } from '../core/tipos'
 import type { Motion } from '../core/motion'
 import { useEditor, type Enquadramento } from './store'
@@ -11,6 +12,9 @@ interface Foto {
   items: ItemRoteiro[]
   motions: Motion[]
   enqs: Enquadramento[]
+  /** Onde cada parte começa (a ordem das partes): os tempos das falas dependem disso. */
+  offs: number[]
+  audio: AjustesAudio
 }
 
 /** Quantos passos ficam guardados. */
@@ -26,9 +30,9 @@ let restaurando = false
 let token = -1
 let pronto = false
 
-const foto = (s = useEditor.getState()): Foto => ({ items: s.items, motions: s.motions, enqs: s.fontes.map((f) => f.enq) })
-const igual = (a: Foto, b: Foto) =>
-  a.items === b.items && a.motions === b.motions && a.enqs.length === b.enqs.length && a.enqs.every((e, i) => e === b.enqs[i])
+const foto = (s = useEditor.getState()): Foto => ({ items: s.items, motions: s.motions, enqs: s.fontes.map((f) => f.enq), offs: s.fontes.map((f) => f.off), audio: s.audio })
+const mesmos = (a: unknown[], b: unknown[]) => a.length === b.length && a.every((e, i) => e === b[i])
+const igual = (a: Foto, b: Foto) => a.items === b.items && a.motions === b.motions && a.audio === b.audio && mesmos(a.enqs, b.enqs) && mesmos(a.offs, b.offs)
 
 function zerar() {
   atual = foto()
@@ -77,13 +81,26 @@ function aplicar(f: Foto) {
   restaurando = true
   try {
     const s = useEditor.getState()
-    const fontes = s.fontes.map((x, i) => (f.enqs[i] && x.enq !== f.enqs[i] ? { ...x, enq: f.enqs[i] } : x))
-    useEditor.setState({ items: f.items, motions: f.motions, fontes })
+    const fontes = s.fontes.map((x, i) =>
+      f.enqs[i] && (x.enq !== f.enqs[i] || x.off !== f.offs[i]) ? { ...x, enq: f.enqs[i], off: f.offs[i] } : x,
+    )
+    useEditor.setState({ items: f.items, motions: f.motions, audio: f.audio, fontes })
   } finally {
     restaurando = false
   }
   atual = foto()
   ultima = 0
+}
+
+/** Muda o estado sem virar um passo do desfazer (o rascunho de uma janela, a volta ao aplicado ao sair da etapa). */
+export function semPasso(fn: () => void) {
+  restaurando = true
+  try {
+    fn()
+  } finally {
+    restaurando = false
+  }
+  atual = foto()
 }
 
 export function desfazer() {

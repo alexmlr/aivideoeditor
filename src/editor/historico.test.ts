@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { juntarComAbaixo } from '../core/cortes'
+import { aplicarOrdem, juntarComAbaixo } from '../core/cortes'
 import type { Fala, ItemRoteiro } from '../core/tipos'
 import { desfazer, MAX_PASSOS, refazer } from './historico'
 import { useEditor } from './store'
@@ -67,6 +67,23 @@ describe('desfazer e refazer', () => {
     mudar('z')
     refazer()
     expect(txt()).toBe('z')
+  })
+  it('a ordem das partes volta junto com os tempos das falas', () => {
+    const fontes = [{ off: 0, dur: 5, enq: {} }, { off: 6, dur: 3, enq: {} }] as never
+    useEditor.setState({ token: useEditor.getState().token + 1, items: [], pronto: false })
+    useEditor.setState({ fontes, items: [fala(1, 0, ['a'], { parte: 0 }), fala(2, 6, ['b'], { parte: 1 })], pronto: true })
+    const foto = () => JSON.stringify([useEditor.getState().fontes.map((f) => f.off), useEditor.getState().items])
+    const antes = foto()
+    agora += 1000
+    const r = aplicarOrdem(useEditor.getState().fontes, useEditor.getState().items, [1, 0])
+    useEditor.setState({ fontes: r.fontes })
+    useEditor.setState({ items: r.items })
+    const depois = foto()
+    expect(depois).not.toBe(antes)
+    desfazer()
+    expect(foto()).toBe(antes)
+    refazer()
+    expect(foto()).toBe(depois)
   })
   it(`guarda até ${MAX_PASSOS} passos`, () => {
     for (let k = 0; k < MAX_PASSOS + 5; k++) mudar('p' + k)

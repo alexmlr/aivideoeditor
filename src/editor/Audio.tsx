@@ -1,0 +1,68 @@
+// Etapa Tratamento de áudio: o layout da Decupagem, com os controles do som no meio, a onda na linha do tempo e o volume de
+// cada fala no roteiro. O som é analisado e tratado no navegador; só o "Melhorar com IA" manda o áudio (nunca o vídeo).
+// "Original" e "Tratado", no alto do painel, escolhem o que sai no vídeo (e o que se ouve nas outras etapas).
+import { useEffect } from 'react'
+import { Navigate, useNavigate } from 'react-router-dom'
+import { useTrechos } from './agora'
+import { desligarGrade } from './BotaoGrade'
+import { JanelaTrecho } from './JanelaTrecho'
+import { PainelAudio } from './PainelAudio'
+import { previaAtual } from './previa'
+import { useEditor } from './store'
+import { TelaEdicao } from './TelaEdicao'
+import { agendarCalculo, calcularVoz } from './vozEstado'
+
+export function Audio() {
+  const pronto = useEditor((s) => s.pronto && s.cortesOk)
+  const set = useEditor((s) => s.set)
+  const audio = useEditor((s) => s.audio)
+  const { items } = useTrechos()
+  const nav = useNavigate()
+  useEffect(() => {
+    if (!pronto) return
+    desligarGrade()
+    void calcularVoz()
+  }, [pronto])
+  useEffect(() => {
+    if (pronto) agendarCalculo()
+  }, [pronto, items, audio])
+  if (!pronto) return <Navigate to="/editor" replace />
+  return (
+    <TelaEdicao
+      etapa="au"
+      modo="au"
+      titulo="Tratamento de áudio"
+      texto={
+        <>
+          Aperte o <b className="destaque">play</b> e ajuste enquanto ouve: o som muda na hora.
+        </>
+      }
+      centro={
+        <div className="meio">
+          <div className="aumeio">
+            <PainelAudio />
+          </div>
+          <JanelaTrecho />
+        </div>
+      }
+      cartao={
+        <div className="card cutcard">
+          <div className="cutacoes">
+            <button
+              type="button"
+              className="export"
+              id="valida"
+              onClick={() => {
+                previaAtual.p?.pause()
+                set({ audioOk: true })
+                nav('/inserts')
+              }}
+            >
+              Ir para Inserção de Mídias
+            </button>
+          </div>
+        </div>
+      }
+    />
+  )
+}

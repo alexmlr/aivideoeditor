@@ -13,6 +13,7 @@ import { Recuperar } from './pages/Recuperar'
 import { NovaSenha } from './pages/NovaSenha'
 import { Upload } from './editor/Upload'
 import { Cortes } from './editor/Cortes'
+import { Audio } from './editor/Audio'
 import { Inserts } from './editor/Inserts'
 import { Motion } from './editor/Motion'
 import { Exportacao } from './editor/Exportacao'
@@ -110,6 +111,7 @@ export function App() {
           <Route element={<Protegido><EditorLayout /></Protegido>}>
             <Route path="/editor" element={<Upload />} />
             <Route path="/cortes" element={<Cortes />} />
+            <Route path="/audio" element={<Audio />} />
             <Route path="/validacao" element={<Navigate to="/cortes" replace />} />
             <Route path="/inserts" element={<Inserts />} />
             <Route path="/motion" element={<Motion />} />

@@ -94,6 +94,8 @@ export interface Fala {
   parte?: number | null
   /** Quebra manual: começa um trecho novo na exportação mesmo sem tempo removido. */
   quebra?: boolean
+  /** Volume desta fala no Tratamento de áudio (dB; MUDO = sem som). Sem o campo: 0. */
+  vol?: number
   /** Inserts: índices das palavras selecionadas para a busca. */
   sel?: number[]
 }

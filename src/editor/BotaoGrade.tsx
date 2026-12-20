@@ -32,6 +32,15 @@ export const ligarGrade = () => definirGrade(true, GRADE_PADRAO)
 /** Desliga a grade, mantendo o tipo escolhido. */
 export const desligarGrade = () => definirGrade(false, useGradeSt.getState().tipo)
 
+/** Abrindo o enquadramento: a grade de 4 linhas (3 × 3) aparece; devolve como estava fora, para sairDaGrade. */
+export function entrarNaGrade() {
+  const antes = useGradeSt.getState()
+  useGradeSt.setState({ on: true, tipo: GRADE_PADRAO })
+  return antes
+}
+/** Saindo do enquadramento: a grade volta a ser a de fora (desligada, se estava desligada). */
+export const sairDaGrade = (antes: { on: boolean; tipo: TipoGrade }) => definirGrade(antes.on, antes.tipo)
+
 /** As partes da grade à vista (0 = desligada). */
 export const useGrade = () => useGradeSt((s) => (s.on ? s.tipo : 0))
 /** O mesmo, fora do React (ímã ao mover a mídia). */

@@ -17,6 +17,8 @@ import { moFalaDe, ehTpl, type Motion, type Pedido } from '../core/motion'
 import type { Banda, Fala, ItemRoteiro } from '../core/tipos'
 import { trechosAgora, useAgora, useTrechos } from './agora'
 import { IconeLapis } from './IconeLapis'
+import { useJanelaTrecho } from './JanelaTrecho'
+import { alternarAudioFala, FalaAudio, IconeOnda, ResumoAudio, useAudioAbertos } from './FalaAudio'
 import { ColunaPool } from './ColunaPool'
 import { alternarFalaMo, marcarPalavraMo, soltarMarcacao, soltarTemplate, useMotion } from './motionEstado'
 import { EditorMotion, EtiquetaMotion, PainelPedido } from './MotionRoteiro'
@@ -54,8 +56,9 @@ const editar = (fn: (items: ItemRoteiro[]) => ItemRoteiro[]) => {
   ed.setItems(fn(ed.items))
 }
 
-// arrastar sobre as palavras: o modo (cortar ou devolver) vem da 1ª palavra
-const arraste: { fala: number | null; cortar: boolean } = { fala: null, cortar: true }
+// arrastar sobre as palavras: o modo (cortar ou devolver) vem da 1ª palavra. Só conta como arraste se o mouse andou
+// (x, y = onde apertou): o texto que se ajeita depois do corte não corta a palavra que caiu embaixo do mouse.
+const arraste: { fala: number | null; cortar: boolean; x: number; y: number } = { fala: null, cortar: true, x: 0, y: 0 }
 // Motion: arrastar sobre as palavras marca (ou desmarca, conforme a 1ª palavra) o que vira motion
 const marcacao: { uid: number | null; liga: boolean } = { uid: null, liga: true }
 
@@ -65,7 +68,7 @@ function aplicarPalavra(i: number, wi: number, cortar: boolean) {
   if ((useEditor.getState().items[i] as Fala).cut) arraste.fala = null
 }
 
-export type ModoRoteiro = 'cut' | 'ed' | 'mo'
+export type ModoRoteiro = 'cut' | 'au' | 'ed' | 'mo'
 
 /** Motion: os motions de cada fala (pela hora em que entram), a fala marcada e o motion aberto. */
 function useMotionsPorFala(modo: ModoRoteiro, items: ItemRoteiro[]) {
@@ -378,6 +381,17 @@ function Caixa({ c }: { c: PontoComparacao }): ReactNode {
   )
 }
 
+/** As palavras da fala (índices, separados por vírgula) que estão no trecho (tempo T); '-' = a fala está, sem palavras. */
+function palavrasNoTrecho(it: Fala, t: [number, number][]): string {
+  const dentro = (s: number, e: number) => t.some(([a, b]) => (s + e) / 2 >= a && (s + e) / 2 < b)
+  if (it.words?.length) {
+    const ws: number[] = []
+    it.words.forEach((w, i) => !w.cut && dentro(w.s, w.e) && ws.push(i))
+    return ws.join(',')
+  }
+  return it.start != null && t.some(([a, b]) => it.start! < b && it.end > a) ? '-' : ''
+}
+
 const Linha = memo(function Linha({ it, i, modo, parte, nomeParte, quebrando, setQuebra, setFoco, wdiv, caixas, motions, ped, moSel, alvo, setAlvo }: PropsLinha) {
   const corta = modo === 'cut'
   // -2 = não está tocando; -1 = tocando, sem palavra sob a agulha
@@ -388,14 +402,20 @@ const Linha = memo(function Linha({ it, i, modo, parte, nomeParte, quebrando, se
   }
   // clique no espaço vazio da fala: a agulha vai para o começo dela (cortar a fala inteira é pela tesoura)
   // (na Inserção de Mídias, clicar em qualquer ponto da fala, inclusive nas palavras)
-  const vai = corta || modo === 'ed'
+  const vai = corta || modo === 'ed' || modo === 'au'
   const posicionar = () => {
     if (!vai || quebrando) return
     irParaFala(i)
   }
   // cortes finos (frames antes e depois): só com a edição aberta, pelo lápis da fala ou em todas, pelo cabeçalho
   const refina = corta && it.start != null && !it.cut
+  // Tratamento de áudio: o volume da fala só aparece com o bloco aberto (botão da onda)
+  const temAudio = modo === 'au' && !it.cut && !it.silencio && it.uid != null && it.start != null
+  const auAberto = useAudioAbertos((s) => temAudio && s.abertos.has(it.uid!))
   const respAberto = useRespiroEd((s) => refina && (s.todos || (it.uid != null && s.abertos.has(it.uid))))
+  // a janela do trecho aberta: as palavras dentro dele ('' = a fala não está no trecho; '-' = está, sem palavras)
+  const noTrecho = useJanelaTrecho((s) => (modo === 'au' && s.t && !it.cut ? palavrasNoTrecho(it, s.t) : ''))
+  const wtr = noTrecho && noTrecho !== '-' ? new Set(noTrecho.split(',').map(Number)) : null
   const respiro = (e: React.MouseEvent, k: LadoRespiro, d: 1 | -1) => {
     e.stopPropagation()
     if (!corta && !refina) return
@@ -442,7 +462,7 @@ const Linha = memo(function Linha({ it, i, modo, parte, nomeParte, quebrando, se
   }
   return (
     <div
-      className={'row' + (it.cut ? ' cut' : '') + (quebrando ? ' quebrando' : '') + (respAberto ? ' resp-on' : '') + (agora > -2 ? ' playing' : '') + (wmo ? ' mo-sel' : '') + (alvo ? ' mo-alvo' : '')}
+      className={'row' + (it.cut ? ' cut' : '') + (quebrando ? ' quebrando' : '') + (respAberto || auAberto ? ' resp-on' : '') + (agora > -2 ? ' playing' : '') + (wmo ? ' mo-sel' : '') + (alvo ? ' mo-alvo' : '') + (noTrecho ? ' notrecho' : '')}
       data-i={i}
       // (só com o mouse se mexendo: a lista rolando sozinha sob o ponteiro não conta)
       onMouseMove={vai && it.start != null && !it.cut ? (e) => (e.movementX || e.movementY) && mirarFala(i) : undefined}
@@ -581,6 +601,8 @@ const Linha = memo(function Linha({ it, i, modo, parte, nomeParte, quebrando, se
             }
             arraste.cortar = !ws![wi].cut
             arraste.fala = i
+            arraste.x = e.clientX
+            arraste.y = e.clientY
             aplicarPalavra(i, wi, arraste.cortar)
           }}
           onMouseOver={(e) => {
@@ -589,25 +611,38 @@ const Linha = memo(function Linha({ it, i, modo, parte, nomeParte, quebrando, se
               if (w && marcacao.uid === it.uid) marcarPalavraMo(it.uid!, +w.dataset.w!, marcacao.liga)
               return
             }
-            if (arraste.fala !== i) return
+            if (arraste.fala !== i || Math.hypot(e.clientX - arraste.x, e.clientY - arraste.y) < 4) return
             const w = (e.target as HTMLElement).closest<HTMLElement>('.w')
             if (w) aplicarPalavra(i, +w.dataset.w!, arraste.cortar)
           }}
           onClick={(e) => {
-            if (modo !== 'ed' && (e.target as HTMLElement).closest('.w') && !it.cut) e.stopPropagation()
+            if (modo !== 'ed' && modo !== 'au' && (e.target as HTMLElement).closest('.w') && !it.cut) e.stopPropagation()
           }}
         >
           {ws && ws.length
             ? ws.map((w, wi) => (
                 <Fragment key={wi}>
                   {wi > 0 && ' '}
-                  <span className={'w' + (w.cut ? ' wc' : '') + (wmo?.has(wi) ? ' wmo' : '') + (wdiv?.has(wi) ? ' wdiv' : '') + (agora === wi ? ' wnow' : '')} data-w={wi}>
+                  <span className={'w' + (w.cut ? ' wc' : '') + (wmo?.has(wi) ? ' wmo' : '') + (wdiv?.has(wi) ? ' wdiv' : '') + (agora === wi && modo !== 'au' ? ' wnow' : '') + (wtr?.has(wi) ? ' wtr' : '')} data-w={wi}>
                     {w.t}
                   </span>
                 </Fragment>
               ))
             : it.t}
         </span>
+        {temAudio && (auAberto ? <FalaAudio it={it} /> : <ResumoAudio it={it} />)}
+        {temAudio && (
+          <button
+            type="button"
+            className="edresp"
+            title={auAberto ? 'Fechar o volume desta fala' : 'Volume desta fala: aumentar, abaixar ou tirar o som'}
+            aria-label={auAberto ? 'Fechar o volume desta fala' : 'Volume desta fala'}
+            aria-pressed={auAberto}
+            onClick={(e) => (e.stopPropagation(), alternarAudioFala(it.uid!))}
+          >
+            <IconeOnda />
+          </button>
+        )}
         {modo === 'mo' && motions?.map((m) => <EtiquetaMotion key={m.id} m={m} on={m.id === moSel} />)}
         {it.tag && <span className={'tag ' + it.tag[1]}>{it.tag[0]}</span>}
         {temLapis && (

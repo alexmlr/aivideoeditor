@@ -24,4 +24,8 @@ describe('falaNoTempo', () => {
   it('na pausa entre duas falas mantidas, nenhuma', () => {
     expect(falaNoTempo(items, ranges, 7.2)).toBe(-1)
   })
+  it('no respiro logo antes de uma fala mantida, vale ela', () => {
+    expect(falaNoTempo(items, ranges, 7.5 - 3 / 24 - 0.05, 24)).toBe(3)
+    expect(falaNoTempo(items, ranges, 7.3, 24)).toBe(-1)
+  })
 })

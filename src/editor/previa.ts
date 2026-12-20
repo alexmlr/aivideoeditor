@@ -11,7 +11,8 @@ import { fonteDe, ordemPartes } from '../core/partes'
 import { ed2src, emRange, src2ed } from '../core/trechos'
 import type { Intervalo } from '../core/tipos'
 import { enqEstilo, quadroFinal } from './enquadramento'
-import { ehVertical, type FonteVideo } from './store'
+import { ehVertical, useEditor, type FonteVideo } from './store'
+import { SomDaPrevia, vozNoTempo } from './vozViva'
 
 export interface Quadro {
   /** Tempo T atual. */
@@ -73,6 +74,8 @@ export class Previa {
   private ultPasso = 0
   private retry = 0
   private vq = new WeakMap<HTMLVideoElement, { q: number; t: number; ts: number }>()
+  /** O som passa pelo Tratamento de áudio (só depois que ele é usado; antes, o som sai direto do vídeo). */
+  private som: SomDaPrevia | null = null
   private fontes: FonteVideo[]
   private aoQuadro: (q: Quadro) => void
 
@@ -112,6 +115,13 @@ export class Previa {
     this.iv = window.setInterval(() => performance.now() - this.ultPasso > 30 && this.passo(), 25)
   }
 
+  /** Passa o som pelo Tratamento de áudio. */
+  tratarSom() {
+    if (this.som) return
+    this.som = new SomDaPrevia()
+    for (const v of [...this.els, this.sombra]) this.som.ligar(v)
+  }
+
   private criarVideo() {
     const v = document.createElement('video')
     v.className = 'pv'
@@ -131,6 +141,7 @@ export class Previa {
     this.prox = null
     this.pulso.cancel()
     this.vivo.remove()
+    this.som?.soltar()
     for (const v of [...this.els, this.sombra]) {
       v.pause()
       v.removeAttribute('src')
@@ -189,6 +200,7 @@ export class Previa {
 
   play() {
     this.tocando = true
+    this.som?.acordar()
     return this.el.play().catch(() => {})
   }
 
@@ -424,6 +436,7 @@ export class Previa {
   private passo() {
     this.ultPasso = performance.now()
     this.mostrarAtivo()
+    if (!this.som && useEditor.getState().audio.ligado) this.tratarSom()
     const R = this.ranges
     if (this.tocando && this.paused && !this.rowMode) {
       // o arquivo parou sem a pessoa pausar (acabou a parte, ou a próxima ainda não começou): segue a sequência
@@ -453,6 +466,7 @@ export class Previa {
     }
     if (this.el.readyState < 1) return
     const t = this.currentTime
+    if (this.som) vozNoTempo(t, !this.paused)
     if (!this.paused) this.vigiaQuadros(this.el, t)
     else this.vq.delete(this.el)
     if (!this.paused) {
