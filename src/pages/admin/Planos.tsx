@@ -261,7 +261,7 @@ export function Planos() {
       })}
       {!planos && !erro && <p className="nota">Carregando…</p>}
       <p className="nota">
-        Os clientes ainda não veem estes planos: a tela de compra vem depois. Os créditos do plano expiram na virada do mês; os de bônus, não.
+        Os planos à venda aparecem para os clientes na tela Assinatura. Os créditos do plano expiram a cada renovação mensal; os de bônus, não.
       </p>
     </div>
   )

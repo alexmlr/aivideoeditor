@@ -229,6 +229,27 @@ button.perigo:hover{border-color:transparent;filter:brightness(1.06)}
 .mu-saldo-linhas b.corta{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:150px}
 .creditos small.nota{display:block;margin-top:4px}
 @media (max-width:520px){.cred-resumo ul{grid-template-columns:1fr}}
+/* Assinatura (cliente) */
+.assin-pg>section{margin-top:22px}
+.assin-pg .seg.assin-seg{display:inline-flex;margin-top:14px}
+.assin-topo .seg.assin-seg{margin-top:0}
+.seg.assin-seg button{border:0;background:transparent;font-size:13px;padding:7px 14px;border-radius:7px;color:var(--muted);white-space:nowrap;display:inline-flex;align-items:center;gap:6px;min-height:0}
+.seg.assin-seg button.on{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgba(20,18,40,.12)}
+.assin-economia{font-size:11px;font-weight:700;padding:1px 6px;border-radius:99px;background:var(--ok-bg);color:var(--ok)}
+.assin-topo{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.assin-topo .equipe-secao{margin:0}
+.assin-dados{margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(200px,100%),1fr));gap:10px}
+.assin-dados div{padding:12px 14px;border-radius:14px;background:var(--sunk);display:flex;flex-direction:column;gap:4px}
+.assin-dados dt{font-size:12px;color:var(--muted)}
+.assin-dados dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.modal .assin-dados{grid-template-columns:1fr 1fr;margin:6px 0 12px}
+.modal .assin-dados .assin-total{grid-column:1/-1;background:var(--grad-suave)}
+.modal .assin-total dd{font-size:18px}
+.plano.assin-este{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.assin-bonus{font-size:12.5px;font-weight:600;color:var(--ok);background:var(--ok-bg);padding:6px 10px;border-radius:10px}
+.plano>.nota{font-size:12px;margin:0}
+.assin-equipe{margin-top:14px}
+.msg.info{background:var(--accent-bg);color:var(--accent-ink,var(--ink));margin:4px 0 12px}
 .org-confirma{display:flex;flex-direction:column;gap:8px;font-size:13px}
 
 /* Equipe */

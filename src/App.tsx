@@ -19,6 +19,7 @@ import { Motion } from './editor/Motion'
 import { Exportacao } from './editor/Exportacao'
 import './editor/editor.css'
 import { Conta } from './pages/Conta'
+import { Assinatura } from './pages/Assinatura'
 import { Convite } from './pages/Convite'
 import { Equipe } from './pages/Equipe'
 import { Analytics } from './pages/admin/analytics/Analytics'
@@ -99,6 +100,7 @@ export function App() {
           <Route element={<Protegido><PlataformaLayout /></Protegido>}>
             <Route path="/" element={<Inicio />} />
             <Route path="/conta" element={<Conta />} />
+            <Route path="/assinatura" element={<Assinatura />} />
             <Route path="/equipe" element={<Equipe />} />
             <Route path="/admin/analytics/:aba?" element={<Protegido soAdmin><Analytics /></Protegido>} />
             <Route path="/admin/usuarios" element={<Protegido soAdmin><Usuarios /></Protegido>} />

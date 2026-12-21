@@ -16,6 +16,7 @@ const TITULOS: [string, string][] = [
   ['/admin/geral', 'Geral'],
   ['/equipe', 'Equipe'],
   ['/conta', 'Meu perfil'],
+  ['/assinatura', 'Assinatura'],
   ['/', 'Início'],
 ]
 
@@ -49,6 +50,7 @@ export function PlataformaLayout() {
           )}
           <span className="plat-grupo">Conta</span>
           <NavLink to="/conta"><Icone n="perfil" />Meu perfil</NavLink>
+          <NavLink to="/assinatura"><Icone n="plano" />Assinatura</NavLink>
         </nav>
       </aside>
       <div className="plat-corpo">
