@@ -93,6 +93,7 @@ export function MenuUsuario({ tam = 36 }: { tam?: number }) {
           <div className="mu-sep" />
           <Link to="/" role="menuitem" onClick={fechar}><Icone n="inicio" />Início</Link>
           <Link to="/conta" role="menuitem" onClick={fechar}><Icone n="perfil" />Meu perfil</Link>
+          <Link to="/assinatura" role="menuitem" onClick={fechar}><Icone n="plano" />Assinatura</Link>
           {admin && <Link to="/admin/analytics" role="menuitem" onClick={fechar}><Icone n="grafico" />Analytics</Link>}
           {admin && <Link to="/admin/usuarios" role="menuitem" onClick={fechar}><Icone n="equipe" />Usuários</Link>}
           {admin && <Link to="/admin/organizacoes" role="menuitem" onClick={fechar}><Icone n="empresa" />Organizações</Link>}
