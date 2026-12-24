@@ -11,6 +11,7 @@ import { copiarInsert, dividirInsert, enviarArquivo, moverInsert, removerInsert,
 import { duracaoInsert, midiaPorId, type MidiaPool } from './pool'
 import { previaAtual } from './previa'
 import { marcarSnap, pontosSnap, useSnap } from './snap'
+import { iniciosFalas } from './irFala'
 import { useEditor } from './store'
 
 /** O ponto x está em cima da mídia [a, b)? Encostar no fim dela (com a folga do arredondamento) não conta. */
@@ -218,7 +219,7 @@ export function soltarComIma(x: number, m: Pick<MidiaPool, 'video' | 'dur'>, cam
   if (!d0 || tol <= 0) return { x, d: d0 }
   const { items, fontes, fps, ranges, edDur } = trechosAgora()
   const n = numCamadas(items)
-  const pontos = pontosSnap(Array.from({ length: n }, (_, c) => insFaixas(items, fontes, ranges, edDur, fps, c)), -1, -1)
+  const pontos = [...pontosSnap(Array.from({ length: n }, (_, c) => insFaixas(items, fontes, ranges, edDur, fps, c)), -1, -1), ...iniciosFalas()]
   const cands: { x: number; lado: 's' | 'e'; t: number; dist: number }[] = []
   // o fim pela duração inteira da mídia (perto da próxima, ela anda para trás em vez de encolher)
   const fim = d0.a + duracaoInsert(m)
@@ -253,11 +254,16 @@ export function limparPool() {
   if (s && s.uid === -1) marcarSnap(-1, -1, undefined)
 }
 
-/** Em que camada o fantasma aparece (o destino; uma camada nova aparece na de baixo) e o aviso dele. */
+/**
+ * Em que camada o fantasma aparece (o destino) e o aviso dele. Uma camada nova aparece sugerida por cima das outras (a
+ * faixa tracejada na linha do tempo e a coluna no roteiro), com o fantasma dentro dela.
+ */
 export const fantVista = (f: FantPool) => ({
-  camada: f.nova ? f.sob : f.camada,
-  rot: f.camada === f.sob ? null : f.nova ? 'vai para uma camada nova' : 'vai para a Camada ' + (f.camada + 1),
+  camada: f.camada,
+  rot: f.nova ? 'solte para criar a Camada ' + (f.camada + 1) : f.camada === f.sob ? null : 'vai para a Camada ' + (f.camada + 1),
 })
+/** Uma mídia arrastada (de Minhas mídias ou de outra camada) pede uma camada nova por cima das n que existem. */
+export const pedeCamadaNova = (n: number, f: FantPool | null, mov: MovCamada | null) => (!!mov?.nova && mov.camada === n) || (!!f?.nova && f.camada === n)
 
 // ---------- mudar de camada (arrastando na linha do tempo ou no roteiro) ----------
 

@@ -6,6 +6,7 @@ export const SERVICOS = [
   { id: 'anthropic', nome: 'Anthropic ou OpenRouter', uso: 'decupagem com IA' },
   { id: 'pixabay', nome: 'Pixabay', uso: 'vídeos de banco' },
   { id: 'youtube', nome: 'YouTube Data API', uso: 'vídeos Creative Commons' },
+  { id: 'higgsfield', nome: 'Higgsfield (formato ID:SEGREDO)', uso: 'miniaturas com IA' },
 ] as const
 
 export interface StatusChave {

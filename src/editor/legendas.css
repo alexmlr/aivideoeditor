@@ -1,0 +1,120 @@
+/* Legendas animadas: o texto da legenda na prévia (.prevleg) e nas miniaturas dos estilos (.legdemo). As classes vêm de
+   aplicarJeito: est-<estilo>, pos-<posição> e caixa. Cada palavra é .w (dita, agora ou vem); cada linha é .ln. */
+.legtx{--leg-cor:#fff;--leg-ac:#ffd84d;color:var(--leg-cor);font-weight:600;line-height:1.3;text-align:center;white-space:nowrap}
+.legtx.caixa{text-transform:uppercase;letter-spacing:.01em}
+.legtx .ln{padding:.06em .3em;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.legtx .w{display:inline-block}
+/* na prévia: o centro da legenda fica no ponto escolhido (left/top); dá para arrastar */
+.edv .prev .prevleg{bottom:auto;top:86%;transform:translate(-50%,-50%);z-index:5;pointer-events:auto;cursor:grab;touch-action:none;border-radius:6px;outline:1.5px dashed transparent;outline-offset:5px;transition:outline-color .15s}
+.edv .prev .prevleg:hover{outline-color:rgba(255,255,255,.55)}
+.edv .prev .prevleg.movendo{cursor:grabbing;outline-color:var(--accent)}
+.edv .prev .legguia{position:absolute;z-index:5;pointer-events:none;background:var(--accent);box-shadow:0 0 6px var(--accent)}
+.edv .prev .legguia.gx{left:50%;top:0;bottom:0;width:1px}
+.edv .prev .legguia.gy{top:50%;left:0;right:0;height:1px}
+/* clássica: faixa escura */
+.legtx.est-classica{font-weight:500}
+.legtx.est-classica .ln{background:rgba(8,8,8,.75)}
+/* karaokê: a palavra falada acende */
+.legtx.est-karaoke{font-weight:800;text-shadow:0 2px 6px rgba(0,0,0,.75),0 0 2px rgba(0,0,0,.9)}
+.legtx.est-karaoke .w.vem{opacity:.6}
+.legtx.est-karaoke .w.agora{color:var(--leg-ac);animation:legacende .18s ease-out}
+@keyframes legacende{from{opacity:.6;transform:scale(.96)}}
+/* caixa na palavra */
+.legtx.est-destaque{font-weight:800;text-shadow:0 2px 6px rgba(0,0,0,.7)}
+.legtx.est-destaque .w.agora{background:var(--leg-ac);color:#111;text-shadow:none;border-radius:.2em;padding:0 .14em;margin:0 -.14em;animation:legcaixa .16s ease-out}
+@keyframes legcaixa{from{transform:scale(.85);opacity:.4}}
+/* pop: as palavras entram uma a uma */
+.legtx.est-pop{font-weight:900;text-shadow:0 .06em 0 rgba(0,0,0,.85),0 0 .18em rgba(0,0,0,.8)}
+.legtx.est-pop .w.vem{visibility:hidden}
+.legtx.est-pop .w.agora{color:var(--leg-ac);animation:legpop .22s cubic-bezier(.3,1.6,.5,1)}
+@keyframes legpop{from{transform:translateY(.25em) scale(.6);opacity:0}}
+/* palavra a palavra: uma grande por vez */
+.legtx.est-palavra{font-weight:900;text-shadow:0 .05em 0 rgba(0,0,0,.85),0 0 .2em rgba(0,0,0,.75)}
+.legtx.est-palavra .w.agora{animation:legpop .2s cubic-bezier(.3,1.6,.5,1)}
+/* letra a letra: até 2 linhas de 4 palavras; a da vez entra letra por letra (cada uma sobe e cresce) */
+.legtx.est-letra{font-weight:800;-webkit-text-stroke:.06em #000;paint-order:stroke fill;text-shadow:0 .06em 0 #000,0 .1em .22em rgba(0,0,0,.5)}
+.legtx.est-letra{line-height:1.08}
+.legtx.est-letra .w.vem{visibility:hidden}
+.legtx.est-letra .w.agora{color:var(--leg-ac)}
+.legtx.est-letra .lt{display:inline-block;white-space:pre;animation:legletra .32s cubic-bezier(.2,1.5,.4,1) both}
+@keyframes legletra{0%{opacity:0;transform:translateY(.55em) scale(.3) rotate(-12deg);filter:blur(3px)}70%{opacity:1;transform:translateY(-.06em) scale(1.12);filter:none}100%{transform:none}}
+/* máquina de escrever */
+.legtx.est-maquina{font-weight:500}
+.legtx.est-maquina .ln{background:rgba(8,8,8,.75)}
+.legtx.est-maquina .w.vem{visibility:hidden}
+.legtx.est-maquina .w.agora::after{content:'';display:inline-block;width:.08em;height:.9em;margin-left:.06em;vertical-align:-.1em;background:var(--leg-ac);animation:legcursor .7s steps(1) infinite}
+@keyframes legcursor{50%{opacity:0}}
+/* minimalista */
+.legtx.est-minimal{font-weight:500;text-shadow:0 1px 4px rgba(0,0,0,.85)}
+/* neon */
+.legtx.est-neon{font-weight:700;text-shadow:0 0 .08em #fff,0 0 .3em var(--leg-ac),0 0 .7em var(--leg-ac)}
+.legtx.est-neon .w.vem{opacity:.55;text-shadow:0 0 .25em var(--leg-ac)}
+
+/* ---------- abas Legendas animadas e Intro (coluna do meio) ---------- */
+.edv .meioabas .meioon{flex:none;width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 22%,transparent)}
+.edv :is(.legpool,.intpool) .legrol{flex:1;min-height:0;display:grid;align-content:start;gap:12px;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;padding:2px 2px 4px}
+.edv :is(.legpool,.intpool) .legcab{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.edv :is(.legpool,.intpool) .legcab>div{display:grid;gap:1px;min-width:0}
+.edv :is(.legpool,.intpool) .legcab b{font-size:13.5px;color:var(--ink)}
+.edv :is(.legpool,.intpool) .legcab small{font-size:11px;color:var(--muted)}
+.edv :is(.legpool,.intpool) .moiacab{display:grid;gap:1px;margin-top:4px}
+.edv :is(.legpool,.intpool) .moiacab b{font-size:13.5px;color:var(--ink)}
+.edv :is(.legpool,.intpool) .moiacab small{font-size:11px;color:var(--muted);line-height:1.35}
+.edv :is(.legpool,.intpool) .leglista{display:grid;gap:7px}
+.edv .mopool .moiabts{display:flex;gap:5px;flex:none}
+/* interruptor */
+.edv .legsw{flex:none;display:flex;align-items:center;gap:9px;padding:4px 6px 4px 12px;border:1px solid var(--line-strong);border-radius:99px;background:var(--sunk);color:var(--muted);font-size:11.5px;font-weight:600;cursor:pointer}
+.edv .legsw i{position:relative;width:30px;height:17px;border-radius:99px;background:var(--line-strong);transition:background .15s}
+.edv .legsw i::after{content:'';position:absolute;left:2px;top:2px;width:13px;height:13px;border-radius:50%;background:#fff;transition:transform .15s}
+.edv .legsw.on{border-color:color-mix(in srgb,var(--ok) 60%,transparent);color:var(--ink)}
+.edv .legsw.on i{background:var(--ok)}
+.edv .legsw.on i::after{transform:translateX(13px)}
+/* estilos: miniaturas animadas */
+.edv .legest{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:7px;transition:opacity .2s}
+.edv .legest.off{opacity:.55}
+.edv .legestc{display:grid;gap:5px;padding:5px 5px 6px;border:1px solid var(--line-strong);border-radius:11px;background:var(--sunk);color:var(--muted);cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.edv .legestc:hover{border-color:color-mix(in srgb,var(--accent) 60%,transparent)}
+.edv .legestc.on{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent);color:var(--ink)}
+.edv .legestc>b{font-size:11.5px;font-weight:600;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.edv .legdemow{position:relative;display:grid;place-items:center;aspect-ratio:16/8;border-radius:7px;overflow:hidden;background:radial-gradient(120% 90% at 30% 20%,#4a5560,#1d2228 70%)}
+.edv .legdemow .legdemo{font-size:15px;max-width:96%}
+/* ajustes */
+.edv .legaj{display:grid;gap:10px;padding:11px 12px;border:1px solid var(--line-strong);border-radius:12px;background:color-mix(in srgb,var(--panel) 60%,transparent)}
+.edv .legaj .legajcab{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:22px}
+.edv .legaj .legajcab b{font-size:13px;color:var(--ink)}
+.edv .legaj .mtxzera{padding:2px 9px;font-size:11px;border-radius:7px;color:var(--muted)}
+.edv .legaj .leglin{display:grid;grid-template-columns:76px minmax(0,1fr) auto;align-items:center;gap:10px}
+.edv .legaj .leglin>.mtxsw,.edv .legaj .leglin>.mtxseg,.edv .legaj .leglin>.mtxfsel{grid-column:2/4;justify-self:start}
+.edv .legaj .leglin>.mtxseg+.mtxaa{grid-column:3}
+.edv .legaj .leglin:has(>.mtxaa)>.mtxseg{grid-column:2}
+.edv .legaj .leglin>.mtxfsel{justify-self:stretch}
+.edv .legaj .legrot{font-size:11px;color:var(--muted);white-space:nowrap}
+.edv .legaj .legval{font-size:11.5px;color:var(--ink);text-align:right;font-variant-numeric:tabular-nums;font-weight:600;min-width:40px}
+.edv .legaj input[type=range]{width:100%;accent-color:var(--accent)}
+.edv .legaj .mtxaa{margin-left:0}
+.edv .legaj .legpos{align-items:start}
+.edv .legaj .legpos>.legrot{padding-top:4px}
+.edv .legaj .legpos>.mtxpos{grid-column:2;grid-template-rows:repeat(3,17px)}
+.edv .legaj .mtxpos button.on{background:var(--accent)}
+.edv .legaj .legxy{grid-column:3;display:grid;gap:4px;min-width:0;width:100%}
+.edv .legaj .leglin.legpos{grid-template-columns:76px auto minmax(0,1fr)}
+.edv .legaj .legxy label{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center;gap:6px;font-size:10.5px;color:var(--muted)}
+.edv .legaj .legxy small{font-size:10.5px;color:var(--muted)}
+.edv .legdemow .legtx.est-palavra{font-size:22px}
+.edv .legdemow .legtx.est-letra{font-size:15px}
+
+/* o espaço da legenda: a largura em que as linhas são montadas (aparece na prévia enquanto é ajustado) */
+.edv .legaj .legesp .legesp-n{grid-column:2/4;margin-top:-6px;font-size:10.5px;color:var(--muted)}
+.edv .legaj .legesp.off{opacity:.45}
+.edv .legaj .legesp.off input{cursor:not-allowed}
+.edv .prev .legespaco{position:absolute;transform:translate(-50%,-50%);z-index:4;pointer-events:none;border-radius:8px;border:1.5px dashed color-mix(in srgb,var(--accent) 85%,#fff);background:color-mix(in srgb,var(--accent) 12%,transparent);box-shadow:0 0 0 1px rgba(0,0,0,.25);transition:width .12s ease-out,height .12s ease-out;animation:legespin .15s ease-out}
+.edv .prev .legespaco::before,.edv .prev .legespaco::after{content:"";position:absolute;top:50%;width:4px;height:22px;max-height:70%;border-radius:3px;background:color-mix(in srgb,var(--accent) 85%,#fff);transform:translateY(-50%)}
+.edv .prev .legespaco::before{left:-2.5px}
+.edv .prev .legespaco::after{right:-2.5px}
+@keyframes legespin{from{opacity:0}to{opacity:1}}
+
+/* a fonte e a variação dela (Light, Regular, Bold...) lado a lado */
+.edv .legaj .legfonte{grid-template-columns:76px minmax(0,1fr) minmax(128px,34%)}
+.edv .legaj .legfonte>.mtxfsel{grid-column:2;justify-self:stretch}
+.edv .legaj .legfonte>.mtxfsel.mtxpsel{grid-column:3}
+.mtxplista .mtxflcat{position:static;margin-top:4px;border-top:1px solid var(--line)}

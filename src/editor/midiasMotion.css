@@ -1,0 +1,236 @@
+/* ---------- Mídias e Motion Graphics: abas da coluna do meio, templates, editor do motion, roteiro e faixa ---------- */
+
+/* abas: Minhas mídias | Motion graphics */
+.edv .meioabas{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin:-2px -2px 0;border-radius:11px;background:var(--sunk);border:1px solid var(--line)}
+.edv .meioabas button{display:flex;align-items:center;justify-content:center;gap:7px;min-width:0;padding:7px 10px;border:0;border-radius:8px;background:none;color:var(--muted);font:inherit;font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer;transition:background .15s,color .15s,box-shadow .15s}
+.edv .meioabas button:hover{color:var(--ink)}
+.edv .meioabas button.on{background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.18),0 0 0 1px var(--line-strong)}
+.edv .meioabas svg{flex:none;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.edv .meioabas button.on svg{color:var(--accent)}
+.edv .meioabas span{min-width:20px;padding:0 6px;border-radius:99px;background:color-mix(in srgb,var(--ink) 8%,transparent);font-size:11px;font-weight:600;font-variant-numeric:tabular-nums}
+.edv .meioabas button.on span{background:var(--accent-bg);color:var(--accent-ink,var(--accent))}
+.edv .pool:has(>.meioabas){container-type:inline-size}
+/* coluna estreita: as abas ficam só com o nome (sem o ícone) e mais justas */
+@container (max-width:300px){
+  .edv .meioabas svg{display:none}
+  .edv .meioabas button{gap:5px;padding:7px 4px;font-size:12px}
+  .edv .meioabas span{min-width:16px;padding:0 4px;font-size:10.5px}
+}
+
+/* aba Motion graphics */
+.edv .mopool .mocab{flex:none;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.edv .mopool .moestilos{flex:1;min-width:0}
+.edv .mopool .moestilos button{padding:4px 12px;font-size:12px}
+.edv .mopool .mosom{display:inline-flex;align-items:center;gap:5px;padding:4px 12px 4px 9px;font-size:12px}
+.edv .mopool .mosom svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.edv .mopool .mocats{flex:none;flex-direction:row;flex-wrap:wrap;gap:5px;margin:0;padding:0;border:0}
+.edv .mopool .mocats button{display:inline-flex;justify-content:flex-start;gap:5px;padding:4px 10px;border:1px solid var(--line-strong);border-radius:99px;font-size:12px;color:var(--ink)}
+.edv .mopool .mocats button span{font-size:11px;color:var(--muted)}
+.edv .mopool .mocats button.on{border-color:var(--accent);background:var(--accent-bg);color:var(--accent-ink,var(--ink))}
+.edv .mopool .mogrid{flex:1;min-height:0;grid-auto-flow:row;grid-auto-columns:auto;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));align-content:start;gap:8px;overflow-x:hidden;overflow-y:auto;padding:2px}
+.edv .mopool .mogrid{grid-auto-rows:max-content}
+.edv .mopool .moth{cursor:grab;flex:none}
+.edv .mopool .moth canvas{flex:none;height:auto}
+.edv .mopool .moth:active{cursor:grabbing}
+.edv .mopool .moth span{padding:4px 8px}
+.edv .mopool .modica{flex:none;margin:0;font-size:11.5px;color:var(--muted);text-align:center}
+
+/* editor do motion na coluna do meio */
+.edv .moedcol{overflow:auto;scrollbar-width:thin}
+.edv .moedcol .medit{margin-top:0;border-color:color-mix(in srgb,var(--accent) 60%,transparent);border-radius:12px;padding:14px;gap:10px;font-size:12.5px}
+.edv .moedcol .medit .eh{font-size:14px;align-items:baseline}
+.edv .moedcol .medit .acts{justify-content:flex-start}
+.edv .moedcol .medit .acts button:last-child{margin-left:auto;background:var(--grad-btn);border-color:transparent;color:#fff;font-weight:600;padding:5px 16px}
+
+/* roteiro: marcar palavras para virar motion (clique ou arraste) */
+.edv.modo-edicao .tx .w{cursor:text;border-radius:3px}
+/* marcar palavras para motion: um marca-texto. Cada palavra marcada é "pintada" da esquerda para a direita (a faixa
+   cresce), o espaço entre duas marcadas também, e só as pontas do trecho são arredondadas: um traço contínuo */
+.edv.edv.modo-edicao .tx :is(.w:not(.wnow),.wsp){--mk:color-mix(in srgb,#3fe6a6 34%,transparent);background-color:transparent;background-image:linear-gradient(var(--mk),var(--mk));background-repeat:no-repeat;background-position:left 55%;background-size:0% 82%;border-radius:0;transition:background-size .2s cubic-bezier(.3,.7,.3,1)}
+.edv.edv.modo-edicao .tx .w:not(.wnow).wmo,.edv.edv.modo-edicao .tx .wsp.on{background-size:100% 82%;color:var(--ink)}
+.edv.edv.modo-edicao .tx .w:not(.wnow).wmo.mi{border-radius:.32em 0 0 .32em;padding-left:2px;margin-left:-1px}
+.edv.edv.modo-edicao .tx .w:not(.wnow).wmo.mf{border-radius:0 .32em .32em 0;padding-right:2px;margin-right:-1px}
+.edv.edv.modo-edicao .tx .w:not(.wnow).wmo.mi.mf{border-radius:.32em}
+/* passando o mouse numa palavra ainda não marcada: o marca-texto mais claro, como prévia */
+.edv.edv.modo-edicao .row:not(.cut) .tx .w:not(.wnow):not(.wmo):hover{--mk:color-mix(in srgb,#3fe6a6 16%,transparent);background-size:100% 82%;border-radius:.32em}
+.edv.modo-edicao .row.mo-sel{box-shadow:inset 3px 0 0 var(--ok)}
+.edv.modo-edicao .row.mo-alvo{background:color-mix(in srgb,var(--ok) 10%,transparent);box-shadow:inset 3px 0 0 var(--ok)}
+.edv.modo-edicao .mtag{cursor:pointer}
+/* painel da fala marcada: cabe na coluna do texto (quebra em linhas, sem rolagem para o lado) */
+.edv.modo-edicao .mped{min-width:0;max-width:100%;box-sizing:border-box;grid-template-columns:minmax(0,1fr)}
+.edv.modo-edicao .mped .mpc{gap:8px 10px}
+.edv.modo-edicao .mped label{min-width:0;flex-wrap:wrap}
+.edv.modo-edicao .mped label:has(select){flex:1 1 100%}
+.edv.modo-edicao .mped select{flex:1;min-width:0;max-width:100%}
+.edv.modo-edicao .mped .mpx{flex:1 1 100%;order:2}
+.edv.modo-edicao .mped .ver{margin-left:0}
+
+/* linha do tempo: a faixa dos motions fica acima das camadas das mídias */
+.edv.modo-edicao .molane{height:26px;border-radius:7px}
+.edv.modo-edicao .molane .mo{font-size:11px}
+.edv.modo-edicao .molane:empty::after{content:'Motion graphics';position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:11px;color:var(--muted);opacity:.7;pointer-events:none}
+@media (min-width:1101px){
+  .edv.compool.modo-edicao .vstrip .tline .tl{margin-top:calc(160px + var(--tlenc,0px) + var(--tlalt,0px))}
+  .edv.compool.modo-edicao .inslane{top:calc(-122px - var(--tlenc,0px) - var(--tlalt,0px))}
+  .edv.compool.modo-edicao .molane{top:calc(-154px - var(--tlenc,0px) - var(--tlalt,0px))}
+}
+
+/* andamento dos motions criados pela IA (embaixo do botão) */
+.edv .insia .iamobar{display:flex;flex-direction:column;gap:4px;font-size:12px}
+.edv .insia .iamobar .vbarl{display:flex;justify-content:space-between;gap:8px;color:var(--muted)}
+
+/* linha do tempo do roteiro: só os motions (a miniatura do quadro, o nome e a duração) */
+/* a coluna dos motions é estreita (--vcol 124px no compool): as caixinhas ocupam a largura dela */
+.edv .colmo .cxfala{width:100%}
+.edv .colmo .cxmo{display:block;background:#0b0b10;border:1.5px solid color-mix(in srgb,var(--ok) 55%,transparent);box-shadow:0 4px 14px rgba(0,0,0,.3);transition:box-shadow .15s,border-color .15s}
+.edv .colmo .cxmo::after{background:linear-gradient(to bottom,transparent 35%,rgba(5,12,10,.82))}
+/* a miniatura fica no tamanho dela (16:9, em cima); a caixa mais alta (motion longo) só mostra o fundo embaixo */
+.edv .colmo .cxmo canvas{position:absolute;left:0;top:0;width:100%;height:auto;max-height:100%;object-fit:cover;border-radius:7px 7px 0 0;pointer-events:none}
+.edv .colmo .cxmo .cxmorot{position:absolute;left:6px;right:6px;bottom:5px;z-index:2;display:flex;align-items:baseline;justify-content:space-between;gap:4px;color:#fff;font-size:10.5px;pointer-events:none}
+.edv .colmo .cxmo .cxmorot b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.edv .colmo .cxmo .cxmorot b::before{content:'✦ ';color:var(--ok)}
+.edv .colmo .cxmo .cxmorot small{flex:none;font-size:9.5px;opacity:.8;font-variant-numeric:tabular-nums}
+.edv .colmo .cxmo:hover{border-color:var(--ok)}
+.edv .colmo .cxmo.on{border-color:var(--ok);box-shadow:0 0 0 2px var(--ok),0 6px 18px color-mix(in srgb,var(--ok) 35%,transparent)}
+.edv .colmo .cxmo.arrastando{cursor:grabbing;opacity:.92}
+.edv .colmo .cxmo .cxh{border-color:var(--ok)}
+.edv .colmo .cxmo .cxh::after{border-color:var(--ok)}
+.edv .colmo .cxmoped{display:grid;place-items:center;border:1.5px dashed var(--ok);background:color-mix(in srgb,var(--ok) 8%,var(--sunk));color:var(--ok);font-size:11.5px;font-weight:600}
+.edv .colmo .cxmoalvo{position:absolute;left:-4px;right:-4px;z-index:1;border-radius:11px;background:color-mix(in srgb,var(--ok) 14%,transparent);box-shadow:inset 0 0 0 2px var(--ok);pointer-events:none}
+.edv .colmo .cxfala.vazia .mais{color:var(--ok)}
+.edv .colmo .cxfala.vazia:hover{border-color:var(--ok)}
+
+/* painel da fala marcada na coluna do meio (em cima dos templates), no mesmo cartão do editor do motion */
+.edv .mopool .mped.meio{flex:none;margin:0;grid-template-columns:minmax(0,1fr);border-color:color-mix(in srgb,var(--ok) 60%,transparent);border-radius:12px;padding:12px 14px;gap:8px;font-size:12.5px;background:var(--sunk);box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 10%,transparent)}
+.edv .mopool .mped.meio .mpcab{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.edv .mopool .mped.meio .mpcab b{font-size:14px;color:var(--ink)}
+.edv .mopool .mped.meio .mpx2{width:26px;height:26px;padding:0;display:grid;place-items:center;border-radius:8px;font-size:17px;line-height:1;color:var(--muted)}
+.edv .mopool .mped.meio .mpx2:hover{color:var(--ink)}
+.edv .mopool .mped.meio .mpt{font-weight:400}
+.edv .mopool .mped.meio .mpt q{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.edv .mopool .mped.meio .mpc{gap:8px 10px}
+.edv .mopool .mped.meio label{min-width:0}
+.edv .mopool .mped.meio label:has(select){flex:1 1 100%;order:1}
+.edv .mopool .mped.meio select{flex:1;min-width:0;max-width:100%}
+.edv .mopool .mped.meio .mpx{flex:1 1 auto;min-width:0;order:0}
+.edv .mopool .mped.meio .ver{margin-left:0;order:2}
+.edv .mopool .mped.meio .rm{order:2}
+.edv .mopool .mped.meio .ja{margin-left:auto;order:3;padding:5px 14px;background:var(--ok);border-color:var(--ok);color:#0b1a14;font-weight:700}
+
+/* ímã dos motions (começo das falas): linha verde na faixa dos motions, na coluna do roteiro e na fala */
+.edv .molane .mosnapline{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;background:var(--ok);box-shadow:0 0 0 1px rgba(255,255,255,.4),0 0 12px 2px color-mix(in srgb,var(--ok) 80%,transparent);z-index:6;pointer-events:none;animation:snappulse .9s ease-in-out infinite alternate}
+.edv .colmo .cxmosnapline{position:absolute;left:-10px;right:-10px;height:2px;margin-top:-1px;background:var(--ok);box-shadow:0 0 0 1px rgba(255,255,255,.4),0 0 12px 2px color-mix(in srgb,var(--ok) 80%,transparent);z-index:6;pointer-events:none;animation:snappulse .9s ease-in-out infinite alternate}
+.edv .row.imafala.imamo{background:color-mix(in srgb,var(--ok) 9%,transparent)}
+.edv .row.imafala.imamo::before{background:var(--ok);box-shadow:0 0 0 1px rgba(255,255,255,.35),0 0 12px 2px color-mix(in srgb,var(--ok) 75%,transparent)}
+.edv .row.imafala.imamo::after{background:var(--ok);color:#0b1a14}
+
+/* aba Motion graphics → Motion com IA: um cartão por função (roxo = IA, verde = roda aqui, grátis); os templates
+   ficam na sub-seção (o botão no fim abre; "‹ Motion com IA" volta) */
+.edv .mopool .moia{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;overflow:hidden}
+.edv .mopool .moiacab{display:grid;gap:1px}
+.edv .mopool .moiacab b{font-size:13.5px;color:var(--ink)}
+.edv .mopool .moiacab small{font-size:11px;color:var(--muted);line-height:1.35}
+.edv .mopool .moialista{flex:1;min-height:0;display:grid;align-content:start;gap:7px;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;padding:1px 2px 2px}
+.edv .mopool .moiac{display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;padding:10px 11px;border:1px solid var(--line-strong);border-radius:12px;background:var(--sunk);transition:border-color .15s,box-shadow .15s}
+.edv .mopool .moiac:not(.breve):hover{border-color:color-mix(in srgb,var(--accent) 70%,transparent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 12%,transparent)}
+.edv .mopool .moiac.local:not(.breve):hover{border-color:color-mix(in srgb,var(--ok) 70%,transparent);box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 12%,transparent)}
+.edv .mopool .moiaico{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent)}
+.edv .mopool .moiac.local .moiaico{background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}
+.edv .mopool .moiaico svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.edv .mopool .moiatx{min-width:0;display:grid;gap:4px}
+.edv .mopool .moiatit{display:flex;align-items:center;gap:7px;min-width:0}
+.edv .mopool .moiatit b{font-size:12.5px;color:var(--ink);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.edv .mopool .moiaselo{flex:none;font-size:9.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;line-height:16px;padding:0 6px;border-radius:99px;background:color-mix(in srgb,var(--accent) 20%,transparent);color:var(--accent)}
+.edv .mopool .moiaselo.local{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+.edv .mopool .moiatx p{margin:0;font-size:11.5px;line-height:1.4;color:var(--muted)}
+.edv .mopool .moiape{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:2px;min-height:26px}
+.edv .mopool .moiape small{min-width:0;font-size:10.5px;color:var(--muted)}
+.edv .mopool .moiape small .custoest{font-size:10.5px;margin:0}
+.edv .mopool .moiabt{flex:none;padding:4px 12px;font-size:11.5px;font-weight:700;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:#fff}
+.edv .mopool .moiabt:disabled{background:transparent;border-color:var(--line-strong);color:var(--muted);cursor:default;opacity:.85}
+.edv .mopool .moiac.breve .moiabt{font-weight:600}
+.edv .mopool .motplbt{flex:none;display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px;width:100%;margin-top:2px;padding:10px 12px;border:1px dashed var(--line-strong);border-radius:12px;background:transparent;text-align:left;color:var(--ink)}
+.edv .mopool .motplbt:hover{border-color:var(--accent)}
+.edv .mopool .motplbt span{display:grid;gap:1px;min-width:0}
+.edv .mopool .motplbt b{font-size:12.5px}
+.edv .mopool .motplbt small{font-size:11px;color:var(--muted)}
+.edv .mopool .motplbt em{font-style:normal;font-size:11px;color:var(--muted);padding:0 7px;border:1px solid var(--line-strong);border-radius:99px;line-height:18px}
+.edv .mopool .motplbt i{font-style:normal;font-size:18px;color:var(--muted)}
+.edv .mopool .motplcab{flex:none;display:flex;align-items:center;gap:10px}
+.edv .mopool .motplcab button{padding:3px 10px;font-size:12px;border-radius:8px}
+.edv .mopool .motplcab b{font-size:13px;color:var(--ink)}
+
+/* editor do motion → Texto e posição */
+.edv :is(.medit,.legaj) .mtx{display:grid;gap:9px;padding:11px 12px;border:1px solid var(--line-strong);border-radius:12px;background:color-mix(in srgb,var(--panel) 60%,transparent)}
+.edv :is(.medit,.legaj) .mtxcab{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.edv :is(.medit,.legaj) .mtxcab b{font-size:13px;color:var(--ink)}
+.edv :is(.medit,.legaj) .mtxzera{padding:2px 9px;font-size:11px;border-radius:7px;color:var(--muted)}
+.edv :is(.medit,.legaj) .mtxrot{font-size:11px;color:var(--muted);white-space:nowrap}
+/* fonte: lista suspensa (cada nome escrito na própria fonte) */
+.edv :is(.medit,.legaj) .mtxfonte{display:grid;grid-template-columns:76px minmax(0,1fr);align-items:center;gap:8px}
+.edv :is(.medit,.legaj) .mtxfsel{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-width:0;padding:7px 10px 7px 12px;border:1px solid var(--line-strong);border-radius:9px;background:var(--panel);color:var(--ink);font-size:15px;font-weight:600;cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.edv :is(.medit,.legaj) .mtxfsel span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.edv :is(.medit,.legaj) .mtxfsel svg{width:16px;height:16px;flex:none;color:var(--muted);transition:transform .18s}
+.edv :is(.medit,.legaj) .mtxfsel:hover{border-color:color-mix(in srgb,var(--accent) 60%,transparent)}
+.edv :is(.medit,.legaj) .mtxfsel.on{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 20%,transparent)}
+.edv :is(.medit,.legaj) .mtxfsel.on svg{transform:rotate(180deg)}
+.mtxflista{position:fixed;z-index:1002;display:flex;flex-direction:column;padding:6px;overflow:hidden;border-radius:11px;background:var(--panel);border:1px solid var(--line-strong);box-shadow:0 14px 36px rgba(0,0,0,.38);animation:mtxfl .14s ease-out}
+.mtxflista.cima{animation-name:mtxflc}
+@keyframes mtxfl{from{opacity:0;transform:translateY(-4px)}}
+@keyframes mtxflc{from{opacity:0;transform:translateY(4px)}}
+.mtxflista button{display:flex;align-items:baseline;justify-content:space-between;gap:10px;width:100%;padding:7px 10px;border:0;border-radius:7px;background:transparent;color:var(--ink);text-align:left;cursor:pointer}
+.mtxflista button span{font-size:16px;font-weight:600;white-space:nowrap}
+.mtxflista button small{font-size:12px;color:var(--muted);white-space:nowrap}
+.mtxflista button:is(:hover,:focus-visible){background:color-mix(in srgb,var(--accent) 12%,transparent);outline:0}
+.mtxflista button.on{background:var(--accent-bg);box-shadow:inset 3px 0 0 var(--accent)}
+/* texto do motion: campo maior, cresce com o texto */
+.edv .medit textarea.mtexto{min-height:6.2em;max-height:16em;field-sizing:content;line-height:1.45;padding:8px 10px;font-size:14px}
+.edv .medit textarea.mtexto.um{min-height:3.4em;max-height:9em;resize:none}
+.edv .medit label>input[type=text]{padding:8px 10px;font-size:14px}
+/* menu do motion (botão direito) */
+.mmenu.mmmo .mmmotit{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:6px 10px 7px;margin-bottom:3px;border-bottom:1px solid var(--line,#2a2640)}
+.mmenu.mmmo .mmmotit b{font-size:12.5px;color:var(--ok)}
+.mmenu.mmmo .mmmotit small{font-size:11px;color:var(--muted)}
+.mmenu .mmduo{display:grid;grid-template-columns:1fr 1fr;gap:3px}
+.mmenu .mmduo button{justify-content:center;padding:7px 6px;font-size:12px;background:color-mix(in srgb,var(--ink,#fff) 5%,transparent)}
+.edv .colmo .cxmo.menu,.edv .molane .mo.menu{box-shadow:0 0 0 2px color-mix(in srgb,var(--ok) 70%,transparent)}
+.edv :is(.medit,.legaj) .mtxlin{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.edv :is(.medit,.legaj) .mtxseg{display:inline-flex;padding:2px;border:1px solid var(--line-strong);border-radius:9px;background:var(--sunk)}
+.edv :is(.medit,.legaj) .mtxseg button{padding:3px 10px;font-size:11.5px;border:0;border-radius:7px;background:transparent;color:var(--muted)}
+.edv :is(.medit,.legaj) .mtxseg button.on{background:var(--accent);color:#fff}
+.edv :is(.medit,.legaj) .mtxaa{margin-left:auto;padding:3px 10px;font-size:11.5px;font-weight:800;letter-spacing:.06em;border-radius:8px;color:var(--muted)}
+.edv :is(.medit,.legaj) .mtxaa.on{border-color:var(--accent);background:var(--accent-bg);color:var(--ink)}
+.edv :is(.medit,.legaj) .mtxfx{display:grid;grid-template-columns:76px minmax(0,1fr) 46px;align-items:center;gap:10px}
+.edv :is(.medit,.legaj) .mtxfx input[type=range]{width:100%;accent-color:var(--accent)}
+.edv :is(.medit,.legaj) .mtxfx b{font-size:11.5px;color:var(--ink);text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.edv :is(.medit,.legaj) .mtxcor{display:grid;grid-template-columns:76px minmax(0,1fr);align-items:center;gap:8px}
+.edv :is(.medit,.legaj) .mtxsw{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.edv :is(.medit,.legaj) .mtxsw>button{width:20px;height:20px;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:var(--c);box-shadow:0 0 0 0 transparent;transition:box-shadow .12s,transform .12s}
+.edv :is(.medit,.legaj) .mtxsw>button:hover{transform:scale(1.1)}
+.edv :is(.medit,.legaj) .mtxsw>button.on{box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--accent)}
+.edv :is(.medit,.legaj) .mtxsw>button.pad{position:relative;background:linear-gradient(135deg,var(--c) 50%,transparent 50%);border-style:dashed}
+.edv :is(.medit,.legaj) .mtxsw>button.nada{background:repeating-conic-gradient(#8a8a99 0 25%,#d8d8e0 0 50%) 0 0/8px 8px}
+.edv :is(.medit,.legaj) .mtxpick{position:relative;width:20px;height:20px;border-radius:50%;overflow:hidden;background:conic-gradient(#ff5d5d,#ffd84d,#3fe6a6,#4dabff,#a47bff,#ff5d5d);cursor:pointer}
+.edv :is(.medit,.legaj) .mtxpick input{position:absolute;inset:-6px;width:32px;height:32px;opacity:0;cursor:pointer}
+.edv :is(.medit,.legaj) .mtxposlin{display:grid;grid-template-columns:76px auto minmax(0,1fr);align-items:center;gap:10px}
+.edv :is(.medit,.legaj) .mtxposlin small{font-size:10.5px;color:var(--muted);line-height:1.35}
+.edv :is(.medit,.legaj) .mtxpos{display:grid;grid-template-columns:repeat(3,22px);grid-template-rows:repeat(3,14px);gap:3px;padding:4px;border:1px solid var(--line-strong);border-radius:8px;background:var(--sunk)}
+.edv :is(.medit,.legaj) .mtxpos button{padding:0;border:0;border-radius:3px;background:color-mix(in srgb,var(--muted) 22%,transparent);display:grid;place-items:center}
+.edv :is(.medit,.legaj) .mtxpos button:hover{background:var(--accent)}
+/* ⋯ do motion e do trecho marcado (verde, como os motions) */
+.edv .colmo .momais{background:var(--ok);color:#0b2a1e}
+.edv .colmo .momais:hover,.edv .colmo .momais.on{background:color-mix(in srgb,var(--ok) 78%,#fff)}
+.edv .colmo .cxmo.on .momais{display:grid}
+.edv .colmo .cxmoped.on{border-style:solid;background:color-mix(in srgb,var(--ok) 16%,var(--sunk));box-shadow:0 0 0 2px color-mix(in srgb,var(--ok) 45%,transparent)}
+.edv .colmo .cxmoped.menu{box-shadow:0 0 0 2px color-mix(in srgb,var(--ok) 70%,transparent)}
+.edv .molane .mo.ped.on,.edv .molane .mo.ped.menu{border-style:solid;box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 45%,transparent)}
+.mmenu.mmmo .mmmotit.ped{display:grid;gap:2px}
+.mmenu.mmmo .mmmotit.ped small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mtxflista .mtxfbusca{display:flex;align-items:center;gap:7px;flex:none;margin-bottom:5px;padding:0 10px;border:1px solid var(--line-strong);border-radius:8px;background:var(--sunk);color:var(--muted)}
+.mtxflista .mtxfbusca:focus-within{border-color:var(--accent)}
+.mtxflista .mtxfbusca svg{width:15px;height:15px;flex:none}
+.mtxflista .mtxfbusca input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--ink);font:500 13px var(--ui,inherit);padding:8px 0}
+.mtxflista .mtxflrol{display:grid;gap:1px;overflow:auto;min-height:0;scrollbar-width:thin}
+.mtxflista .mtxflcat{position:sticky;top:0;z-index:1;padding:8px 10px 4px;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);background:var(--panel)}
+.mtxflista .mtxflop{content-visibility:auto;contain-intrinsic-size:auto 36px}
+.mtxflista .mtxflnada{padding:14px 10px;font-size:12.5px;color:var(--muted);text-align:center}

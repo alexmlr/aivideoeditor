@@ -5,6 +5,7 @@ import { enqEstilo, enqIgual, enqLimpa, enqPadrao, quadroFinal, zoomMinimo } fro
 import { useEditor, type Enquadramento, type FonteVideo } from './store'
 import { pararEnq, useTocaEnq } from './tocaEnq'
 import { LinhasGrade } from './BotaoGrade'
+import { ligarSomUpload } from './somUpload'
 
 interface Props {
   fonte: FonteVideo
@@ -221,6 +222,8 @@ function VideoParado({ fonte: f, style }: { fonte: FonteVideo; style: React.CSSP
       if (!vivo) return
       const alvo = f.enqT ?? 0
       if (Math.abs(v.currentTime - alvo) > 0.05) v.currentTime = alvo
+      // o som passa pelo medidor de pico da linha do tempo
+      ligarSomUpload(v)
       v.muted = false
       // se o navegador não deixar tocar com som, toca mudo
       v.play()

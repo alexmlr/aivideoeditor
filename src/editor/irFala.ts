@@ -1,8 +1,11 @@
 // Clicar numa fala (na Decupagem e na Inserção de Mídias): leva a agulha ao começo dela.
 import { inicioFala } from '../core/cortes'
+import { src2ed } from '../core/trechos'
 import type { Fala } from '../core/tipos'
+import { create } from 'zustand'
 import { trechosAgora } from './agora'
 import { previaAtual } from './previa'
+import { pontoPerto, useSnap } from './snap'
 
 /** Começo da fala i na versão cortada. */
 function comecoFala(i: number) {
@@ -10,6 +13,67 @@ function comecoFala(i: number) {
   const it = items[i] as Fala | undefined
   return !it || it.start == null ? null : (inicioFala(it, fontes, ranges, fps) ?? it.start)
 }
+
+/**
+ * O começo de cada fala mantida no tempo editado (o mesmo ponto onde o clique na fala leva a agulha): o ímã da agulha
+ * e das mídias na linha do tempo. Guardado enquanto o roteiro e as partes forem os mesmos.
+ */
+let inicios: { items: unknown; fontes: unknown; t: number[]; i: number[] } | null = null
+function calcInicios() {
+  const { items, fontes, fps, ranges, edDur } = trechosAgora()
+  if (inicios && inicios.items === items && inicios.fontes === fontes) return inicios
+  const t: number[] = []
+  const ix: number[] = []
+  items.forEach((it, i) => {
+    if (it.type !== 'row' || it.cut || it.start == null) return
+    const s = inicioFala(it as Fala, fontes, ranges, fps)
+    if (s != null) {
+      t.push(src2ed(ranges, edDur, s))
+      ix.push(i)
+    }
+  })
+  inicios = { items, fontes, t, i: ix }
+  return inicios
+}
+export const iniciosFalas = (): number[] => calcInicios().t
+
+/** A fala que começa exatamente no instante t (tempo editado), ou null. */
+function falaDoInicio(t: number | null): number | null {
+  if (t == null) return null
+  const c = calcInicios()
+  const k = c.t.findIndex((x) => Math.abs(x - t) < 1e-4)
+  return k < 0 ? null : c.i[k]
+}
+
+/**
+ * A fala em cujo começo o ímã grudou, para o roteiro mostrar o mesmo ponto: ag = a agulha; mid = uma mídia (o ímã das
+ * mídias já guarda o instante em useSnap).
+ */
+export const useImaFala = create<{ ag: number | null; mid: number | null; mo: number | null }>(() => ({ ag: null, mid: null, mo: null }))
+export function marcarImaAgulha(t: number | null) {
+  const ag = falaDoInicio(t)
+  if (useImaFala.getState().ag !== ag) useImaFala.setState({ ag })
+}
+/**
+ * Ímã dos motions (faixa da linha do tempo e coluna do roteiro): o instante t (tempo editado) gruda no começo da fala
+ * mais perto, a até tol segundos (com Alt, solto). Marca onde grudou (linha verde nas duas vistas e a fala no roteiro).
+ */
+export const useImaMotion = create<{ t: number | null }>(() => ({ t: null }))
+export function imaMotion(t: number, tol: number, solto = false): number {
+  const p = solto ? null : pontoPerto(t, iniciosFalas(), tol)
+  if (useImaMotion.getState().t !== p) useImaMotion.setState({ t: p })
+  const mo = falaDoInicio(p)
+  if (useImaFala.getState().mo !== mo) useImaFala.setState({ mo })
+  return p ?? t
+}
+export function largarImaMotion() {
+  if (useImaMotion.getState().t != null) useImaMotion.setState({ t: null })
+  if (useImaFala.getState().mo != null) useImaFala.setState({ mo: null })
+}
+useSnap.subscribe((s) => {
+  const mid = falaDoInicio(s ? s.t : null)
+  if (useImaFala.getState().mid !== mid) useImaFala.setState({ mid })
+})
 
 /** Leva a agulha ao começo da fala i (versão cortada), sem começar a tocar. */
 export function irParaFala(i: number) {

@@ -238,8 +238,8 @@ export function agendarCalculo() {
 
 /** Os ajustes como a cadeia usa, com o volume final já calculado. */
 export function ajustesCadeia(a: AjustesAudio = useEditor.getState().audio): AjustesCadeia {
-  const { ruido, eco, ronco, sibilo, nivel, eq, centro } = a
-  return { ruido, eco, ronco, sibilo, nivel, eq, centro, saidaDb: useVoz.getState().volume?.saidaDb ?? 0 }
+  const { ruido, eco, ronco, sibilo, nivel, eq, centro, teto } = a
+  return { ruido, eco, ronco, sibilo, nivel, eq, centro, teto, saidaDb: useVoz.getState().volume?.saidaDb ?? 0 }
 }
 
 /** Tudo o que a exportação precisa para tratar a voz (null = tratamento desligado). Espera a conta terminar. */

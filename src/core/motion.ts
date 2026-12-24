@@ -106,6 +106,22 @@ export interface Xf {
   s: number
 }
 
+/**
+ * Texto do motion ajustado pelo usuário (sem ele, vale o estilo escolhido): fonte, peso, espaço entre letras,
+ * maiúsculas e as cores (texto, destaque e fundo; fundo 'none' = sem fundo).
+ */
+export interface TextoMo {
+  fonte?: string
+  /** Somado ao peso de cada texto do template (mantém a hierarquia): -200, 0, +100, +200. */
+  peso?: number
+  /** Espaço entre letras, em px do quadro 1920×1080. */
+  esp?: number
+  caixa?: boolean
+  cor?: string
+  ac?: string
+  bg?: string
+}
+
 export interface Motion {
   id: string
   tpl: TplId
@@ -116,6 +132,8 @@ export interface Motion {
   dur: number
   /** Posição ajustada no gizmo (sem ela, vale a posição padrão do template). */
   xf?: Xf
+  /** Fonte, peso, letras e cores ajustados no editor. */
+  tx?: TextoMo
   /** false = sem efeito sonoro. */
   som?: false
   /** Textos escritos pela IA. */

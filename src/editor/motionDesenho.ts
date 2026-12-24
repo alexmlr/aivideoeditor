@@ -1,7 +1,7 @@
 // Desenho dos motions (motion.js do protótipo): Canvas 2D em coordenadas 1920×1080, como função do tempo t
 // (determinística). A mesma função desenha a miniatura dos templates, o preview por cima do vídeo e, depois, os quadros
 // do export. Aqui também ficam os estilos (cores), a posição padrão de cada template e a caixa do desenho (gizmo).
-import { MO_H, MO_SAI, MO_TPL, MO_W, moNorm, moUmaPalavra, type Campos, type Motion, type TplId, type Xf } from '../core/motion'
+import { MO_H, MO_SAI, MO_TPL, MO_W, moNorm, moUmaPalavra, type Campos, type Motion, type TextoMo, type TplId, type Xf } from '../core/motion'
 
 type C = CanvasRenderingContext2D
 type Cor = string | CanvasGradient
@@ -25,6 +25,298 @@ export const MO_EST: Record<EstiloId, Paleta> = {
 export const ehEstilo = (k: unknown): k is EstiloId => typeof k === 'string' && Object.prototype.hasOwnProperty.call(MO_EST, k)
 
 const MO_F = '"Poppins","Segoe UI",Arial,sans-serif'
+
+// ---------- fontes dos motions (Google Fonts) e o texto ajustado de cada motion ----------
+/** As categorias da lista de fontes, na ordem em que aparecem. */
+export const MO_FONTE_CATS = [
+  ['sans', 'Modernas'],
+  ['impacto', 'Impacto e condensadas'],
+  ['serif', 'Com serifa'],
+  ['mao', 'Manuscritas'],
+  ['display', 'Decorativas'],
+  ['mono', 'Monoespaçadas'],
+] as const
+export type CatFonte = (typeof MO_FONTE_CATS)[number][0]
+export interface FonteMo {
+  id: string
+  /** Nome na lista. */
+  n: string
+  /** Família no Google Fonts (e no CSS). */
+  fam: string
+  c: CatFonte
+  /** Os pesos que ela tem (100 a 900). */
+  pesos: number[]
+}
+/** O nome de cada peso (variação da fonte). */
+export const NOMES_PESO: Record<number, string> = { 100: 'Thin', 200: 'ExtraLight', 300: 'Light', 400: 'Regular', 500: 'Medium', 600: 'SemiBold', 700: 'Bold', 800: 'ExtraBold', 900: 'Black' }
+/** O peso que a fonte tem mais perto do pedido (no empate, o mais grosso). */
+export function pesoPerto(f: FonteMo, w: number): number {
+  return f.pesos.reduce((a, b) => (Math.abs(b - w) <= Math.abs(a - w) ? b : a))
+}
+// [id, família, categoria, nome na lista (se diferente da família)] — os 9 primeiros ids não mudam (já gravados em motions)
+const LISTA: [string, string, CatFonte, string?][] = [
+  ['poppins', 'Poppins', 'sans'],
+  ['inter', 'Inter', 'sans'],
+  ['montserrat', 'Montserrat', 'sans'],
+  ['jakarta', 'Plus Jakarta Sans', 'sans', 'Jakarta'],
+  ['space', 'Space Grotesk', 'sans'],
+  ['oswald', 'Oswald', 'impacto'],
+  ['bebas', 'Bebas Neue', 'impacto'],
+  ['playfair', 'Playfair Display', 'serif', 'Playfair'],
+  ['caveat', 'Caveat', 'mao'],
+  // modernas
+  ['dmsans', 'DM Sans', 'sans'],
+  ['manrope', 'Manrope', 'sans'],
+  ['outfit', 'Outfit', 'sans'],
+  ['sora', 'Sora', 'sans'],
+  ['urbanist', 'Urbanist', 'sans'],
+  ['lexend', 'Lexend', 'sans'],
+  ['figtree', 'Figtree', 'sans'],
+  ['rubik', 'Rubik', 'sans'],
+  ['nunito', 'Nunito', 'sans'],
+  ['worksans', 'Work Sans', 'sans'],
+  ['raleway', 'Raleway', 'sans'],
+  ['lato', 'Lato', 'sans'],
+  ['opensans', 'Open Sans', 'sans'],
+  ['roboto', 'Roboto', 'sans'],
+  ['archivo', 'Archivo', 'sans'],
+  ['redhat', 'Red Hat Display', 'sans'],
+  ['kanit', 'Kanit', 'sans'],
+  ['barlow', 'Barlow', 'sans'],
+  ['josefin', 'Josefin Sans', 'sans'],
+  ['quicksand', 'Quicksand', 'sans'],
+  ['mulish', 'Mulish', 'sans'],
+  ['syne', 'Syne', 'sans'],
+  ['spartan', 'League Spartan', 'sans'],
+  ['epilogue', 'Epilogue', 'sans'],
+  ['onest', 'Onest', 'sans'],
+  // impacto e condensadas
+  ['anton', 'Anton', 'impacto'],
+  ['archivoblack', 'Archivo Black', 'impacto'],
+  ['barlowcond', 'Barlow Condensed', 'impacto'],
+  ['teko', 'Teko', 'impacto'],
+  ['fjalla', 'Fjalla One', 'impacto'],
+  ['bigshoulders', 'Big Shoulders Display', 'impacto', 'Big Shoulders'],
+  ['staatliches', 'Staatliches', 'impacto'],
+  ['russo', 'Russo One', 'impacto'],
+  ['passion', 'Passion One', 'impacto'],
+  ['titan', 'Titan One', 'impacto'],
+  ['luckiest', 'Luckiest Guy', 'impacto'],
+  ['alfaslab', 'Alfa Slab One', 'impacto'],
+  ['robotocond', 'Roboto Condensed', 'impacto'],
+  ['sairacond', 'Saira Condensed', 'impacto'],
+  // com serifa
+  ['merriweather', 'Merriweather', 'serif'],
+  ['lora', 'Lora', 'serif'],
+  ['dmserif', 'DM Serif Display', 'serif', 'DM Serif'],
+  ['abril', 'Abril Fatface', 'serif'],
+  ['baskerville', 'Libre Baskerville', 'serif', 'Baskerville'],
+  ['cormorant', 'Cormorant Garamond', 'serif', 'Cormorant'],
+  ['bodoni', 'Bodoni Moda', 'serif'],
+  ['fraunces', 'Fraunces', 'serif'],
+  ['cinzel', 'Cinzel', 'serif'],
+  ['prata', 'Prata', 'serif'],
+  ['robotoslab', 'Roboto Slab', 'serif'],
+  ['zillaslab', 'Zilla Slab', 'serif'],
+  ['ebgaramond', 'EB Garamond', 'serif'],
+  ['crimson', 'Crimson Pro', 'serif'],
+  // manuscritas
+  ['pacifico', 'Pacifico', 'mao'],
+  ['dancing', 'Dancing Script', 'mao'],
+  ['greatvibes', 'Great Vibes', 'mao'],
+  ['satisfy', 'Satisfy', 'mao'],
+  ['kaushan', 'Kaushan Script', 'mao'],
+  ['marker', 'Permanent Marker', 'mao'],
+  ['shadows', 'Shadows Into Light', 'mao'],
+  ['sacramento', 'Sacramento', 'mao'],
+  ['amatic', 'Amatic SC', 'mao'],
+  ['indie', 'Indie Flower', 'mao'],
+  ['gochi', 'Gochi Hand', 'mao'],
+  ['patrick', 'Patrick Hand', 'mao'],
+  ['yellowtail', 'Yellowtail', 'mao'],
+  ['rocksalt', 'Rock Salt', 'mao'],
+  ['homemade', 'Homemade Apple', 'mao'],
+  // decorativas
+  ['lobster', 'Lobster', 'display'],
+  ['righteous', 'Righteous', 'display'],
+  ['bungee', 'Bungee', 'display'],
+  ['orbitron', 'Orbitron', 'display'],
+  ['audiowide', 'Audiowide', 'display'],
+  ['chakra', 'Chakra Petch', 'display'],
+  ['monoton', 'Monoton', 'display'],
+  ['pressstart', 'Press Start 2P', 'display', 'Press Start'],
+  ['fredoka', 'Fredoka', 'display'],
+  ['bowlby', 'Bowlby One', 'display'],
+  ['rubikmono', 'Rubik Mono One', 'display'],
+  ['blackops', 'Black Ops One', 'display'],
+  // monoespaçadas
+  ['jetbrains', 'JetBrains Mono', 'mono'],
+  ['spacemono', 'Space Mono', 'mono'],
+  ['plexmono', 'IBM Plex Mono', 'mono', 'Plex Mono'],
+  ['firacode', 'Fira Code', 'mono'],
+  ['robotomono', 'Roboto Mono', 'mono'],
+  ['courier', 'Courier Prime', 'mono'],
+]
+/** Os pesos de cada família no Google Fonts (de 100 a 900; "a-b" = todos de a a b). Sem nome aqui: só o 400. */
+const PESOS_FAM: Record<string, string> = {
+  poppins: '100-900',
+  inter: '100-900',
+  montserrat: '100-900',
+  jakarta: '200-800',
+  space: '300-700',
+  oswald: '200-700',
+  playfair: '400-900',
+  caveat: '400-700',
+  dmsans: '100-900',
+  manrope: '200-800',
+  outfit: '100-900',
+  sora: '100-800',
+  urbanist: '100-900',
+  lexend: '100-900',
+  figtree: '300-900',
+  rubik: '300-900',
+  nunito: '200-900',
+  worksans: '100-900',
+  raleway: '100-900',
+  lato: '100,300,400,700,900',
+  opensans: '300-800',
+  roboto: '100-900',
+  archivo: '100-900',
+  redhat: '300-900',
+  kanit: '100-900',
+  barlow: '100-900',
+  josefin: '100-700',
+  quicksand: '300-700',
+  mulish: '200-900',
+  syne: '400-800',
+  spartan: '100-900',
+  epilogue: '100-900',
+  onest: '100-900',
+  barlowcond: '100-900',
+  teko: '300-700',
+  bigshoulders: '100-900',
+  passion: '400,700,900',
+  robotocond: '100-900',
+  sairacond: '100-900',
+  merriweather: '300-900',
+  lora: '400-700',
+  baskerville: '400-700',
+  cormorant: '300-700',
+  bodoni: '400-900',
+  fraunces: '100-900',
+  cinzel: '400-900',
+  robotoslab: '100-900',
+  zillaslab: '300,400,500,600,700',
+  ebgaramond: '400-800',
+  crimson: '200-900',
+  dancing: '400-700',
+  amatic: '400,700',
+  orbitron: '400-900',
+  chakra: '300,400,500,600,700',
+  fredoka: '300-700',
+  jetbrains: '100-800',
+  spacemono: '400,700',
+  plexmono: '100,200,300,400,500,600,700',
+  firacode: '300-700',
+  robotomono: '100-700',
+  courier: '400,700',
+}
+/** Os pesos que a família tem (para escolher a variação e pedir só esses ao Google). */
+function pesosDe(id: string): number[] {
+  const s = PESOS_FAM[id]
+  if (!s) return [400]
+  const ab = s.split('-')
+  if (ab.length === 2) {
+    const out: number[] = []
+    for (let w = +ab[0]; w <= +ab[1]; w += 100) out.push(w)
+    return out
+  }
+  return s.split(',').map(Number)
+}
+export const MO_FONTES: FonteMo[] = LISTA.map(([id, fam, c, n]) => ({ id, fam, c, n: n || fam, pesos: pesosDe(id) }))
+export const fonteMo = (id: string | undefined) => MO_FONTES.find((f) => f.id === id) || MO_FONTES[0]
+const pedidas = new Set<string>()
+/** A família pronta para o canvas: na primeira vez, pede o arquivo (quando chega, as medidas guardadas são refeitas). */
+function familia(id: string | undefined) {
+  const f = fonteMo(id)
+  if (typeof document !== 'undefined' && document.fonts && !pedidas.has(f.fam)) {
+    pedidas.add(f.fam)
+    void ligarFonte(f).then(() => Promise.all([400, 600, 700].map((p) => document.fonts.load(p + ' 40px "' + f.fam + '"').catch(() => undefined))))
+  }
+  return '"' + f.fam + '",' + MO_F
+}
+// cada família na sua própria folha: uma que falhe não derruba as outras. Pede os pesos que ela tem (PESOS_FAM); se o
+// Google recusar, só 400 e 700, e por fim o peso padrão dela.
+const folhas = new Map<string, Promise<void>>()
+const pesosUrl = (f: FonteMo) => [...(f.pesos.length > 1 ? [':wght@' + f.pesos.join(';')] : []), ':wght@400;700', '']
+/** Liga a folha do Google Fonts de uma família (uma vez só); resolve quando ela chega (ou desiste). */
+export function ligarFonte(f: FonteMo): Promise<void> {
+  if (typeof document === 'undefined') return Promise.resolve()
+  let p = folhas.get(f.id)
+  if (!p) {
+    p = new Promise<void>((ok) => {
+      const urls = pesosUrl(f)
+      const tenta = (i: number) => {
+        const l = document.createElement('link')
+        l.rel = 'stylesheet'
+        l.dataset.moFonte = f.id
+        l.href = 'https://fonts.googleapis.com/css2?family=' + f.fam.replace(/ /g, '+') + urls[i] + '&display=swap'
+        l.onload = () => ok()
+        l.onerror = () => {
+          l.remove()
+          if (i + 1 < urls.length) tenta(i + 1)
+          else ok()
+        }
+        document.head.appendChild(l)
+      }
+      tenta(0)
+    })
+    folhas.set(f.id, p)
+  }
+  return p
+}
+/** Liga as folhas de todas as fontes (a lista de fontes mostra cada nome na própria fonte). */
+export function ligarFontes() {
+  for (const f of MO_FONTES) void ligarFonte(f)
+}
+/** O texto em uso enquanto um motion é desenhado (moFont lê daqui). k entra na chave das medidas guardadas. */
+let TX = { fam: MO_F, dp: 0, esp: 0, k: '' }
+function txDe(t: TextoMo | undefined) {
+  if (!t || (!t.fonte && !t.peso && !t.esp)) return { fam: MO_F, dp: 0, esp: 0, k: '' }
+  return { fam: t.fonte ? familia(t.fonte) : MO_F, dp: t.peso || 0, esp: t.esp || 0, k: (t.fonte || '') + '/' + (t.peso || 0) + '/' + (t.esp || 0) }
+}
+const claro = (cor: string) => {
+  const m = String(cor).match(/^#([0-9a-f]{6})$/i)
+  if (!m) return false
+  const n = parseInt(m[1], 16)
+  return 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) > 160
+}
+/** A paleta do estilo com as cores ajustadas no motion. */
+function paletaCom(P: Paleta, t: TextoMo | undefined): Paleta {
+  if (!t || (!t.cor && !t.ac && !t.bg)) return P
+  const o = { ...P }
+  if (t.cor) o.tx = t.cor
+  if (t.ac) {
+    o.ac = t.ac
+    o.ac2 = t.ac
+    o.num = t.ac
+    o.onAc = claro(t.ac) ? '#15151a' : '#ffffff'
+  }
+  if (t.bg === 'none') {
+    o.bg = 'rgba(0,0,0,0)'
+    o.tela = 'rgba(0,0,0,0)'
+  } else if (t.bg) {
+    o.bg = t.bg
+    o.tela = moAlfa(t.bg, 0.95)
+  }
+  return o
+}
+/** Tudo maiúsculo: os textos do motion (a posição esq/dir não é texto). */
+function maiusculas(f: Campos): Campos {
+  const o: Campos = {}
+  for (const k in f) o[k] = k === 'pos' ? f[k] : String(f[k] ?? '').toLocaleUpperCase('pt-BR')
+  return o
+}
 let medidor: C | null = null
 /** Contexto só para medir texto. */
 export function moMed(): C {
@@ -37,7 +329,8 @@ const moCl = (x: number) => Math.min(1, Math.max(0, x))
 const moEase = (x: number) => 1 - Math.pow(1 - moCl(x), 3)
 const moIn = (t: number, d: number, L: number) => moEase((t - d) / L)
 function moFont(c: C, px: number, peso?: number) {
-  c.font = (peso || 600) + ' ' + px + 'px ' + MO_F
+  c.font = Math.min(900, Math.max(100, (peso || 600) + TX.dp)) + ' ' + px + 'px ' + TX.fam
+  c.letterSpacing = TX.esp ? TX.esp + 'px' : '0px'
 }
 function moWrap(c: C, s: unknown, maxW: number, px: number, peso?: number): string[] {
   moFont(c, px, peso)
@@ -168,7 +461,7 @@ function moMarcador(c: C, x: number, y: number, k: number, P: Paleta, esc?: numb
 // ---------- layouts calculados (guardados por conteúdo) ----------
 const memoM = new Map<string, unknown>()
 function moMemo<T>(nome: string, k: string, fn: () => T): T {
-  const kk = nome + '|' + k
+  const kk = nome + '|' + TX.k + '|' + k
   if (memoM.has(kk)) return memoM.get(kk) as T
   const v = fn()
   if (memoM.size > 300) memoM.clear()
@@ -930,7 +1223,7 @@ const DESENHO: Record<TplId, Desenho> = {
 }
 
 /** O que basta para desenhar (motion, rascunho ou o exemplo do template). */
-export type Desenhavel = Pick<Motion, 'tpl' | 'campos' | 'dur'> & { xf?: Xf }
+export type Desenhavel = Pick<Motion, 'tpl' | 'campos' | 'dur'> & { xf?: Xf; tx?: TextoMo }
 
 export function moEnt(m: Desenhavel) {
   return DESENHO[m.tpl].ent(m.campos || {})
@@ -954,9 +1247,24 @@ if (typeof document !== 'undefined' && document.fonts && document.fonts.addEvent
 /** Carrega os pesos do Poppins usados nos motions. */
 export function carregarFontes() {
   if (!document.fonts || !document.fonts.load) return Promise.resolve()
-  return Promise.all([400, 500, 600, 700].map((p) => document.fonts.load(p + ' 40px Poppins'))).then(
+  return ligarFonte(MO_FONTES[0]).then(() => Promise.all([400, 500, 600, 700].map((p) => document.fonts.load(p + ' 40px Poppins')))).then(
     () => undefined,
     () => undefined,
+  )
+}
+
+/** Antes de exportar: as fontes de todos os motions já carregadas (senão os primeiros quadros saem na fonte reserva). */
+export async function prepararFontesMo(ms: { tx?: TextoMo }[]) {
+  await carregarFontes()
+  if (typeof document === 'undefined' || !document.fonts) return
+  const fams = new Set(ms.map((m) => m.tx?.fonte).filter((f): f is string => !!f))
+  await Promise.all(
+    [...fams].map(async (id) => {
+      familia(id)
+      const f = fonteMo(id)
+      await ligarFonte(f)
+      await Promise.all([400, 500, 600, 700, 800].map((p) => document.fonts.load(p + ' 40px "' + f.fam + '"').catch(() => undefined)))
+    }),
   )
 }
 
@@ -964,9 +1272,12 @@ export function carregarFontes() {
 export function moDesenha(c: C, m: Desenhavel, t: number, est: EstiloId, semPosicao = false) {
   const T = DESENHO[m.tpl]
   if (!T || t < 0 || t > m.dur) return
-  const P = MO_EST[est] || MO_EST.pd
+  const P = paletaCom(MO_EST[est] || MO_EST.pd, m.tx)
   const o = 1 - moEase((t - (m.dur - MO_SAI)) / MO_SAI)
   if (o <= 0) return
+  const campos = m.tx?.caixa ? maiusculas(m.campos || {}) : m.campos || {}
+  const ant = TX
+  TX = txDe(m.tx)
   c.save()
   c.globalAlpha = o
   try {
@@ -975,9 +1286,10 @@ export function moDesenha(c: C, m: Desenhavel, t: number, est: EstiloId, semPosi
       c.translate(x.x || 0, x.y || 0)
       c.scale(x.s || 1, x.s || 1)
     }
-    T.draw(c, t, m.dur, m.campos || {}, P)
+    T.draw(c, t, m.dur, campos, P)
   } finally {
     c.restore()
+    TX = ant
   }
 }
 
@@ -1012,14 +1324,26 @@ const MO_LARG_MAX = 720
 export function moXfAuto(m: Desenhavel, est: EstiloId): Xf | null {
   const a = MO_ANC[m.tpl]
   if (!a) return null
+  return xfAncorado(m, est, a)
+}
+/**
+ * Posição escolhida na grade do editor (h = coluna, v = linha), no tamanho s (sem s, o de agora): encostada nas margens
+ * como a posição padrão. Encerramento (tela cheia) não muda.
+ */
+export function moXfEm(m: Desenhavel, est: EstiloId, h: 'esq' | 'centro' | 'dir', v: 'topo' | 'meio' | 'base', s?: number): Xf | null {
+  if (!MO_ANC[m.tpl]) return null
+  const s0 = s ?? moXfEf(m, est)?.s ?? 1
+  return xfAncorado(m, est, { s: s0, h, v }, true)
+}
+function xfAncorado(m: Desenhavel, est: EstiloId, a: { s: number; h: 'esq' | 'dir' | 'borda' | 'centro'; v: 'topo' | 'meio' | 'base' }, fixo = false): Xf {
   const b = moBBox(m, est).t
   let s = a.s
-  if (a.h === 'esq' || a.h === 'dir') {
+  if (!fixo && (a.h === 'esq' || a.h === 'dir')) {
     const w = (b.x1 - b.x0) * s
     if (w > MO_LARG_MAX) s = Math.round(((s * MO_LARG_MAX) / w) * 1000) / 1000
   }
   let h = a.h
-  if (MO_TPL[m.tpl].pos && m.campos && m.campos.pos === 'dir' && h === 'esq') h = 'dir'
+  if (!fixo && MO_TPL[m.tpl].pos && m.campos && m.campos.pos === 'dir' && h === 'esq') h = 'dir'
   const x = h === 'esq' ? MO_MARGEM.lado - b.x0 * s : h === 'dir' ? MO_W - MO_MARGEM.lado - b.x1 * s : h === 'centro' ? MO_W / 2 - ((b.x0 + b.x1) / 2) * s : MO_W - b.x1 * s
   const y =
     a.v === 'topo'
@@ -1043,7 +1367,7 @@ interface Caixa {
 const bboxCache = new Map<string, Caixa & { t: Caixa }>()
 let bboxCv: HTMLCanvasElement | null = null
 export function moBBox(m: Desenhavel, est: EstiloId): Caixa & { t: Caixa } {
-  const k = JSON.stringify([m.tpl, m.campos, est])
+  const k = JSON.stringify([m.tpl, m.campos, est, m.tx || null])
   const g = bboxCache.get(k)
   if (g) return g
   const W = 960
@@ -1057,7 +1381,7 @@ export function moBBox(m: Desenhavel, est: EstiloId): Caixa & { t: Caixa } {
   c.setTransform(1, 0, 0, 1, 0, 0)
   c.clearRect(0, 0, W, H)
   c.setTransform(0.5, 0, 0, 0.5, 0, 0)
-  moDesenha(c, { tpl: m.tpl, campos: m.campos, dur: m.dur }, moTEstatico(m), est, true)
+  moDesenha(c, { tpl: m.tpl, campos: m.campos, dur: m.dur, tx: m.tx }, moTEstatico(m), est, true)
   const d = c.getImageData(0, 0, W, H).data
   let x0 = W
   let y0 = H

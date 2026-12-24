@@ -6,6 +6,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { create } from 'zustand'
 import { insDe } from '../core/inserts'
 import type { Fala } from '../core/tipos'
+import { BarraViva } from './BarraViva'
 import { trocarArquivoInsert, type Insert } from './buscaInserts'
 import {
   canvasParaArquivo, corteNaProporcao, dimsGiradas, edicaoPadrao, ehPadrao, espelhar, FILTROS, girar90, nomeEditado,
@@ -643,9 +644,7 @@ function Janela({ uid, camada, v }: { uid: number; camada: number; v: Insert }) 
             <div className="edrodape edgerando" role="status">
               <div className="edprog">
                 <span>Gerando o vídeo editado… {Math.round(progresso * 100)}%</span>
-                <i>
-                  <b style={{ width: progresso * 100 + '%' }} />
-                </i>
+                <BarraViva pct={progresso * 100} tipo="local" estado="viva" />
               </div>
               <button type="button" className="edlink" onClick={cancelarGeracao}>
                 Cancelar

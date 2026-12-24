@@ -1,15 +1,14 @@
 // Coluna do meio do Tratamento de áudio: melhorar com 1 clique, o que a gravação tem, estilos prontos, os controles de
 // limpeza e de voz, o equalizador e o volume final. Tudo roda no navegador, sem custo; só o "Melhorar com IA" usa a IA.
-import { useEffect, useRef, useState } from 'react'
 import { ajustesDaAnalise, diagnosticar, type Diagnostico } from '../core/audio/agenda'
-import { comEstilo, ESTILOS_AUDIO, type AlvoVolume, type ControleAudio, type EstiloPronto } from '../core/audio/ajustes'
+import { comEstilo, ESTILOS_AUDIO, TETO_MIN, TETO_PADRAO, type AlvoVolume, type ControleAudio, type EstiloPronto } from '../core/audio/ajustes'
 import { useTrechos } from './agora'
+import { comCarga, useCargaVoz } from './cargaVoz'
 import { BotaoEqualizador } from './EqualizadorVoz'
 import { MelhorarIA } from './MelhorarIA'
 import { useEditor } from './store'
 import { resetarTratamento, semTratamentoGeral, temAjuste, temTratamento, tratamentoGeral } from './tratamento'
 import { calcularVoz, mudarAudio, prepararVoz, useVoz } from './vozEstado'
-import { vozViva } from './vozViva'
 import './audio.css'
 
 const CONTROLES: { grupo: string; itens: { k: ControleAudio; n: string; d: string }[] }[] = [
@@ -60,12 +59,14 @@ async function melhorar() {
 
 export function PainelAudio() {
   const a = useEditor((s) => s.audio)
-  const { fase, pct, erro, analise, volume, original, calculando } = useVoz()
-  const [rodando, setRodando] = useState(false)
+  const { fase, erro, analise, volume, original, calculando } = useVoz()
+  const rodando = useCargaVoz((s) => s.umClique)
+  const carga = useCargaVoz((s) => s.p)
+  const cargaTxt = useCargaVoz((s) => s.txt)
   const ouveTratado = a.ligado && !original
   const pronto = fase === 'pronto' && !!analise
-  // lendo ou analisando o áudio (ou ajustando no 1 clique): o botão ganha a animação de carregamento
-  const carregando = rodando || fase === '' || fase === 'lendo' || fase === 'analisando'
+  // lendo e analisando o áudio até a onda aparecer (ou ajustando no 1 clique): a mesma carga da linha do tempo
+  const carregando = rodando || (fase !== 'erro' && !volume)
   const sug = analise ? ajustesDaAnalise(analise) : null
   const { ranges } = useTrechos()
   const usados = ranges.map((r) => [r.s, r.e] as [number, number])
@@ -79,7 +80,7 @@ export function PainelAudio() {
         <button
           type="button"
           aria-pressed={ouveTratado}
-          className={'trat' + (ouveTratado ? ' on' : '')}
+          className={'trat' + (a.ia ? ' ia' : '') + (ouveTratado ? ' on' : '')}
           disabled={!pronto || rodando}
           title={a.ligado ? 'Ouvir com o tratamento' : 'Trata o áudio e ouve o resultado'}
           onClick={() => {
@@ -97,29 +98,23 @@ export function PainelAudio() {
       <div className="aumelhores">
       <button
         type="button"
-        className={'aumelhorar' + (a.estilo === 'auto' && a.ligado ? ' feito' : '') + (carregando ? ' carregando' : '')}
+        className={'aumelhorar' + (a.estilo === 'auto' && a.ligado ? ' feito' : '') + (carregando ? ' carregando anelvivo pr-local' : '')}
         aria-busy={carregando}
-        disabled={!pronto || rodando}
-        onClick={() => {
-          setRodando(true)
-          void melhorar().finally(() => setRodando(false))
-        }}
+        disabled={!pronto || carregando}
+        onClick={() => void comCarga(melhorar)}
       >
         {VARINHA}
         <span>
           <b>{rodando ? 'Ajustando a sua voz…' : 'Melhorar áudio com 1 clique'}</b>
           <small>
-            {fase === 'lendo'
-              ? 'Lendo o áudio do vídeo… ' + Math.round(pct * 100) + '%'
-              : fase === 'analisando' || fase === ''
-                ? 'Analisando a gravação…'
-                : fase === 'erro'
-                  ? 'Não deu para analisar: ' + erro
-                  : 'Ajusta tudo pelo que a sua gravação precisa'}
+            {carregando && !rodando
+              ? (cargaTxt || 'Lendo o áudio…') + ' ' + Math.round(carga ?? 0) + '%'
+              : fase === 'erro'
+                ? 'Não deu para analisar: ' + erro
+                : 'Ajusta tudo pelo que a sua gravação precisa'}
           </small>
         </span>
-        {carregando && <i className="aubrilho" aria-hidden="true" />}
-        {fase === 'lendo' && <em style={{ width: pct * 100 + '%' }} />}
+        {carregando && <em style={{ width: (carga ?? 0) + '%' }} />}
       </button>
       {fase === 'erro' && (
         <button type="button" onClick={() => void calcularVoz()}>
@@ -218,9 +213,9 @@ export function PainelAudio() {
             </button>
           ))}
         </div>
-        {/* o resetar fica no canto de baixo, à direita, na linha da barra do volume */}
+        <Limitador off={!pronto} />
+        {/* o resetar fica no canto de baixo, à direita */}
         <div className="aurodape">
-          <Nivel />
           <BotaoResetar />
         </div>
       </section>
@@ -278,41 +273,20 @@ function Controle({ k, n, d, v, sug, off }: { k: ControleAudio; n: string; d: st
   )
 }
 
-/** Nível do som que sai agora, com a marca do pico mais alto dos últimos segundos. */
-function Nivel() {
-  const barra = useRef<HTMLElement>(null)
-  const marca = useRef<HTMLElement>(null)
-  useEffect(() => {
-    const d = new Float32Array(2048)
-    let raf = 0
-    let n = 0
-    let pico = 0
-    let em = 0
-    const passo = (t: number) => {
-      raf = requestAnimationFrame(passo)
-      const v = vozViva()
-      let m = 0
-      if (v && v.ctx.state === 'running') {
-        v.depois.getFloatTimeDomainData(d)
-        for (const x of d) m = Math.max(m, x < 0 ? -x : x)
-      }
-      // de −48 dB a 0
-      const p = m > 0 ? Math.max(0, 1 + (20 * Math.log10(m)) / 48) : 0
-      n = Math.max(p, n - 0.02)
-      if (n >= pico || t - em > 1500) {
-        pico = n
-        em = t
-      }
-      if (barra.current) barra.current.style.clipPath = `inset(0 ${(100 - Math.min(1, n) * 100).toFixed(1)}% 0 0 round 99px)`
-      if (marca.current) marca.current.style.left = Math.min(1, pico) * 100 + '%'
-    }
-    raf = requestAnimationFrame(passo)
-    return () => cancelAnimationFrame(raf)
-  }, [])
+/** Limitador de pico: o som inteiro não passa do teto escolhido (o mesmo limitador do fim da cadeia). */
+function Limitador({ off }: { off: boolean }) {
+  const teto = useEditor((s) => s.audio.teto ?? TETO_PADRAO)
+  const p = ((teto - TETO_MIN) / -TETO_MIN) * 100
   return (
-    <div className="aunivel" title="Nível do som enquanto o vídeo toca">
-      <i ref={barra} />
-      <u ref={marca} />
+    <div className="auctl aulim">
+      <label htmlFor="au-teto">
+        Limitador de pico
+        <small>Nenhum pico do vídeo passa deste volume</small>
+      </label>
+      <output htmlFor="au-teto">{(teto > 0 ? '+' : '') + teto.toFixed(1).replace('.', ',').replace('-', '−')} dB</output>
+      <div className="autrilha" style={{ '--p': p + '%' } as React.CSSProperties}>
+        <input id="au-teto" type="range" min={TETO_MIN} max={0} step={0.5} value={teto} disabled={off} onChange={(e) => mudarAudio({ teto: +e.target.value })} />
+      </div>
     </div>
   )
 }

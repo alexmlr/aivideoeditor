@@ -58,7 +58,7 @@ export function Audio() {
                 nav('/inserts')
               }}
             >
-              Ir para Inserção de Mídias
+              Ir para Mídias e Motion Graphics
             </button>
           </div>
         </div>

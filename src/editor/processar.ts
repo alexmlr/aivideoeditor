@@ -16,6 +16,7 @@ import { MOTORES, registrarTranscricao, SemChave, transcrever, transcricaoExempl
 import type { Decupagem } from '../core/montar'
 
 export { fmtDur, fmtTamanho } from './formato'
+import type { TipoProc } from './BarraViva'
 import { fmtTamanho } from './formato'
 
 const ED = () => useEditor.getState()
@@ -265,29 +266,46 @@ export function continuarSemIA() {
   })
 }
 
-/** Texto e situação da barra grande (média das 4 etapas). */
+/** O que cada etapa está fazendo, na linha do tempo do Upload. */
+const FAZENDO = ['Lendo o vídeo…', 'Extraindo o áudio…', 'Transcrevendo…', 'Decupando com IA…']
+
+/** Texto e situação da barra grande. São duas cargas, cada uma de 0 a 100%: ler o vídeo ao escolher (`fase` 'ler') e, ao
+ *  clicar em Decupar vídeo com IA, as outras três etapas (`fase` 'decupar'). `fazendo` = a etapa em andamento (null = nada).
+ *  `tipo`: ler o vídeo, extrair o áudio e a cópia leve rodam no navegador; transcrever e decupar são chamadas de API. */
 export function resumoProcesso(p: EstadoEditorProc, nFontes: number, copiando: boolean) {
-  if (!p) return { txt: 'Lendo os vídeos…', pct: 0, cls: '' }
+  const lendo = nFontes > 1 ? 'Lendo os vídeos…' : FAZENDO[0]
+  if (!p) return { txt: lendo, pct: 0, cls: '', fazendo: nFontes ? lendo : null, fase: 'ler', tipo: 'local' as TipoProc }
   const { estados: st, pct: pc } = p
-  let pct = st.reduce((a, s, i) => a + (s === 'ok' ? 100 : s === 'run' || s === 'err' ? pc[i] || 0 : 0), 0) / st.length
+  const fase = st.slice(1).some(Boolean) ? 'decupar' : 'ler'
+  const de = (i: number) => (st[i] === 'ok' ? 100 : st[i] ? pc[i] || 0 : 0)
+  let pct = fase === 'ler' ? de(0) : (de(1) + de(2) + de(3)) / 3
   let txt: string
   let cls = ''
+  let fazendo: string | null = null
   const iErr = st.indexOf('err')
   const iRun = st.indexOf('run')
   if (iErr >= 0) {
     txt = ETAPAS_PROC[iErr].t + ': erro · veja os detalhes abaixo'
     cls = 'erro'
-  } else if (iRun >= 0) txt = 'Processando…'
-  else if (st.every((s) => s === 'ok')) {
+  } else if (iRun >= 0) {
+    fazendo = iRun ? FAZENDO[iRun] : lendo
+    txt = iRun ? 'Processando…' : lendo
+  } else if (st.every((s) => s === 'ok')) {
     txt = '✓ Pronto: pode ir para a Decupagem'
     cls = 'ok'
     pct = 100
-  } else txt = (nFontes > 1 ? 'Vídeos lidos' : 'Vídeo lido') + ' · confira e clique em Decupar vídeo com IA'
+  } else {
+    txt = '✓ ' + (nFontes > 1 ? 'Vídeos lidos' : 'Vídeo lido') + ' · confira e clique em Decupar vídeo com IA'
+    cls = 'ok'
+  }
   // a cópia leve da prévia também conta como processamento
-  if (copiando && cls === 'ok') {
+  if (copiando && cls === 'ok' && fase === 'decupar') {
     txt = 'Processando…'
     cls = ''
+    fazendo = 'Preparando a prévia…'
   }
-  return { txt, pct, cls }
+  // a decupagem é da IA do começo ao fim (também enquanto o áudio é extraído para ela)
+  const tipo: TipoProc = fase === 'ler' ? 'local' : 'api'
+  return { txt, pct, cls, fazendo, fase, tipo }
 }
 type EstadoEditorProc = ReturnType<typeof useEditor.getState>['proc']

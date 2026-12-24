@@ -15,7 +15,6 @@ import { Upload } from './editor/Upload'
 import { Cortes } from './editor/Cortes'
 import { Audio } from './editor/Audio'
 import { Inserts } from './editor/Inserts'
-import { Motion } from './editor/Motion'
 import { Exportacao } from './editor/Exportacao'
 import './editor/editor.css'
 import { Conta } from './pages/Conta'
@@ -116,7 +115,8 @@ export function App() {
             <Route path="/audio" element={<Audio />} />
             <Route path="/validacao" element={<Navigate to="/cortes" replace />} />
             <Route path="/inserts" element={<Inserts />} />
-            <Route path="/motion" element={<Motion />} />
+            {/* o Motion entrou em Mídias e Motion Graphics */}
+            <Route path="/motion" element={<Navigate to="/inserts" replace />} />
             <Route path="/exportacao" element={<Exportacao />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />

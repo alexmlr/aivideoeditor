@@ -6,7 +6,7 @@ import { rowKeepDur } from '../core/trechos'
 import { useTrechos } from './agora'
 import { BotoesHistorico } from './BotoesHistorico'
 import { alternarCortadas, useCortadas } from './cortadas'
-import { DivisorRoteiro, larguraPadrao, useLargura } from './DivisorRoteiro'
+import { DivisorMeio, DivisorRoteiro, larguraMeioPadrao, larguraPadrao, useLargura, useLarguraMeio } from './DivisorRoteiro'
 import { EditorShell, type Etapa } from './EditorShell'
 import { IconeLapis } from './IconeLapis'
 import { IconeOlho } from './IconeOlho'
@@ -16,7 +16,6 @@ import { previaAtual } from './previa'
 import { alternarRespiroTodos, useRespiroEd } from './respiroEdicao'
 import { Roteiro, type ModoRoteiro } from './Roteiro'
 import { ehVertical } from './store'
-import { BarraCamadas } from './ColunaPool'
 import './cortes.css'
 
 /** "Tempo total: 2 minutos e 5 segundos" (as horas só aparecem a partir de 1 hora). */
@@ -55,8 +54,12 @@ export function TelaEdicao({ etapa, modo, titulo, texto, resumo, cartao, ajuste,
   const leftRef = useRef<HTMLElement>(null)
   const vertical = ehVertical(fontes)
   const comPool = !!centro && modo !== 'cut' && modo !== 'au'
+  // Decupagem do vídeo horizontal: vídeo | roteiro, com a linha do tempo embaixo na largura toda (como Áudio e Inserção)
+  const tlBaixo = modo === 'cut' && !vertical && !centro
   // com a coluna do meio, a linha do tempo fica na faixa de baixo também no vídeo horizontal
-  const naFaixa = vertical || !!centro
+  const naFaixa = vertical || !!centro || tlBaixo
+  // com a linha do tempo na faixa de baixo, os botões ficam numa barra embaixo do roteiro
+  const cartaoNoRoteiro = naFaixa
   // Decupagem e Inserção de Mídias: sempre o layout grande (vídeo e roteiro lado a lado); o botão de expandir vira tela cheia
   const telaCheia = modo !== 'mo'
   const [expandidoSt, setExpandido] = useState(() => lerExpandido())
@@ -82,10 +85,29 @@ export function TelaEdicao({ etapa, modo, titulo, texto, resumo, cartao, ajuste,
     addEventListener('resize', confere)
     return () => removeEventListener('resize', confere)
   }, [larg, temDivisor, modo, vertical, expandido, comPool, centro != null])
+  // a borda entre a prévia e a coluna do meio (Áudio e Inserção, vídeo horizontal): o meio alarga e a prévia cede
+  const temMeio = !vertical && !!centro
+  const lmeio = useLarguraMeio((s) => s.px)
+  const [meioAbaixo, setMeioAbaixo] = useState(false)
+  const comMeio = temMeio && lmeio != null && !meioAbaixo
+  useLayoutEffect(() => {
+    const tela = telaRef.current
+    if (!tela || !temMeio || lmeio == null) {
+      setMeioAbaixo(false)
+      return
+    }
+    // numa janela em que a largura guardada é menor que a de sempre, vale a de sempre
+    const confere = () => {
+      if (!document.body.classList.contains('ajustandorot')) setMeioAbaixo(lmeio < larguraMeioPadrao(tela) - 1)
+    }
+    confere()
+    addEventListener('resize', confere)
+    return () => removeEventListener('resize', confere)
+  }, [lmeio, temMeio, modo, comPool, larg])
   const semCortadas = useCortadas((s) => s.ocultas) && modo === 'cut'
   // vídeo vertical: os controles e a linha do tempo vão para uma faixa na largura toda, embaixo
   const [faixa, setFaixa] = useState<HTMLDivElement | null>(null)
-  useAjustaPrev(leftRef, vertical, expandido, [faixa, ajuste, comPool], !!centro)
+  useAjustaPrev(leftRef, vertical, expandido, [faixa, ajuste, comPool], !!centro || tlBaixo)
 
   const alternarExpandido = () => {
     const on = !expandido
@@ -103,8 +125,8 @@ export function TelaEdicao({ etapa, modo, titulo, texto, resumo, cartao, ajuste,
     <EditorShell etapa={etapa} lateral={lateral}>
       <div
         ref={telaRef}
-        className={'edv ' + CLASSE[modo] + (vertical ? ' vertical' : '') + (expandido ? ' expandido' : '') + (comPool ? ' compool' : centro ? ' comroteiro' : '') + (semCortadas || modo === 'au' ? ' sem-cortadas' : '') + (comLarg ? ' comlarg' : '')}
-        style={comLarg ? ({ '--larg': larg + 'px' } as CSSProperties) : undefined}
+        className={'edv ' + CLASSE[modo] + (vertical ? ' vertical' : '') + (expandido ? ' expandido' : '') + (comPool ? ' compool' : centro ? ' comroteiro' : '') + (semCortadas || modo === 'au' ? ' sem-cortadas' : '') + (comLarg ? ' comlarg' : '') + (tlBaixo ? ' tlbaixo' : '') + (comMeio ? ' commeio' : '')}
+        style={comLarg || comMeio ? ({ ...(comLarg && { '--larg': larg + 'px' }), ...(comMeio && { '--lmeio': lmeio + 'px' }) } as CSSProperties) : undefined}
       >
         <div className="mhead">
           <div className="mhrow">
@@ -123,13 +145,13 @@ export function TelaEdicao({ etapa, modo, titulo, texto, resumo, cartao, ajuste,
               aoExpandir={alternarExpandido}
               aoEnquadrar={() => setEnq(true)}
             />
-            {!naFaixa && cartao}
+            {!cartaoNoRoteiro && cartao}
           </section>
           {centro}
           <section className="right" aria-label="Roteiro">
             <div className="rhead">
               <div />
-              <div>VÍDEO</div>
+              <div>{modo === 'ed' ? 'MOTION' : 'VÍDEO'}</div>
               {modo === 'cut' ? (
                 <div>
                   <span className="rtit">
@@ -159,22 +181,25 @@ export function TelaEdicao({ etapa, modo, titulo, texto, resumo, cartao, ajuste,
                 <div>ÁUDIO</div>
               )}
             </div>
-            {modo === 'ed' && <BarraCamadas lugar="cima" />}
             <Roteiro modo={modo} />
-            {modo === 'ed' && <BarraCamadas lugar="baixo" />}
             <div className="foot">{tempoTotal(keep)}</div>
-            {naFaixa && <div className="vside">{cartao}</div>}
+            {cartaoNoRoteiro && <div className="vside">{cartao}</div>}
             {direita}
           </section>
           {temDivisor && <DivisorRoteiro />}
+          {temMeio && <DivisorMeio />}
           {naFaixa && <div className="card vstrip" ref={setFaixa} />}
         </main>
       </div>
       {enq && (
         <JanelaEnquadramento
-          alvo={document.querySelector('.prev')}
-          video={previaAtual.p?.el}
-          id={previaAtual.p ? fontes[fonteDe(fontes, previaAtual.p.currentTime)]?.id : undefined}
+          alvo={() => document.querySelector('.prev')}
+          video={() => previaAtual.p?.el}
+          parte={() => (previaAtual.p ? fontes[fonteDe(fontes, previaAtual.p.currentTime)]?.id : undefined)}
+          irParaParte={(id) => {
+            const f = fontes.find((x) => x.id === id)
+            if (f) previaAtual.p?.irPara(f.off + (f.enqT ?? (f.dur || 0) / 2), true)
+          }}
           aoFechar={() => setEnq(false)}
         />
       )}
@@ -259,7 +284,8 @@ function useAjustaPrev(leftRef: React.RefObject<HTMLElement | null>, vertical: b
         if (w > p.offsetWidth) p.style.width = w + 'px'
         // quanto a coluna ainda pode crescer com o vídeo cabendo na altura (negativo: já sobra largura dos lados);
         // a borda do roteiro para nesse ponto, sem chegar à barra de rolagem
-        L.dataset.cresce = String(Math.floor((Math.max(0, sobra()) * 16) / 9 - Math.max(0, larg - p.offsetWidth)))
+        const resto = Math.max(0, sobra())
+        L.dataset.cresce = String(Math.floor((resto * 16) / 9 - Math.max(0, larg - p.offsetWidth)))
         return
       }
       // 1) o vídeo ocupa o espaço que sobra (até um mínimo); no vertical ele também cresce

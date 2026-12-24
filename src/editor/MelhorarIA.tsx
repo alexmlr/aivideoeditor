@@ -35,7 +35,7 @@ export function MelhorarIA({ quer, ligada, aoLigar, trecho }: Props) {
     <div className={'auia' + (trecho ? ' notrecho' : '') + (ligada && pronta ? ' on' : '')}>
       <button
         type="button"
-        className="auiabt"
+        className={'auiabt' + (enviando ? ' carregando anelvivo pr-api' : '')}
         disabled={enviando || !quer.length}
         aria-pressed={ligada && pronta}
         onClick={() => (pronta ? aoLigar(!ligada) : mandar())}

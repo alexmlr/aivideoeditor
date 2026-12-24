@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { create } from 'zustand'
 import { avaliarComparacao } from '../core/validacao'
 import { lerRoteiro } from '../lib/roteiro'
+import { BarraViva } from './BarraViva'
 import { CustoEstimado, useEhAdmin } from './CustoEstimado'
 import { comparacaoExemplo, decupar, montarPedido } from './decupagem'
 import { estimarDecupagem, somar } from './estimativaIA'
@@ -162,9 +163,7 @@ function BarraComparando() {
         <span>Comparando o roteiro com a gravação…</span>
         <b>{Math.round(pct)}%</b>
       </div>
-      <div className="vbart">
-        <i style={{ width: pct + '%' }} />
-      </div>
+      <BarraViva pct={pct} tipo="api" estado="viva" />
     </div>
   )
 }

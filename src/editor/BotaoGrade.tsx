@@ -1,5 +1,5 @@
 // Grade de composição das prévias (Cortes e etapas seguintes, e o quadro do Upload): só uma ajuda visual, não vai
-// para o vídeo. O botão liga e desliga; a setinha colada nele escolhe o tipo (3×3, 5×5 ou 7×7). A escolha vale para
+// para o vídeo. O botão liga e desliga; a setinha colada nele escolhe o tipo (3×3, 5×5, 7×7 ou 9×9). A escolha vale para
 // todas as prévias e fica guardada no navegador.
 import { useCallback, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -160,7 +160,7 @@ function MenuGrade({ x, y, foco, tipo, escolher, fechar }: { x: number; y: numbe
               <rect x="3.5" y="3.5" width="17" height="17" rx="2.5" fill="none" stroke="currentColor" strokeWidth="1.6" />
               {linhasGrade(o.g).map((f) => {
                 const p = 3.5 + 17 * f
-                return <path key={f} d={`M${p} 3.5v17M3.5 ${p}h17`} fill="none" stroke="currentColor" strokeWidth={o.g > 5 ? 0.8 : 1.1} />
+                return <path key={f} d={`M${p} 3.5v17M3.5 ${p}h17`} fill="none" stroke="currentColor" strokeWidth={o.g > 7 ? 0.5 : o.g > 5 ? 0.8 : 1.1} />
               })}
             </svg>
           </span>
@@ -169,7 +169,7 @@ function MenuGrade({ x, y, foco, tipo, escolher, fechar }: { x: number; y: numbe
         </button>
       ))}
       <div className="mmsep" />
-      <p className="mgnota">Só na prévia, não vai para o vídeo. Na Inserção de Mídias, com a grade ligada, a mídia gruda nas linhas ao mover (segure Alt para soltar).</p>
+      <p className="mgnota">Só na prévia, não vai para o vídeo. Em Mídias e Motion Graphics, com a grade ligada, a mídia gruda nas linhas ao mover (segure Alt para soltar).</p>
     </div>,
     foco ?? document.body,
   )

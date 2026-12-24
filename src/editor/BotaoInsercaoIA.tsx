@@ -1,77 +1,54 @@
-// Botão "Inserir mídias com IA" (cartão da Inserção de Mídias) e o véu que desfoca a tela enquanto o usuário escolhe as
-// mídias em Minhas mídias (só ela e o botão ficam em evidência). Com mídias escolhidas, o botão vira "Iniciar inserção
-// com IA" (com o custo estimado, só para administradores) e manda tudo para a IA (insercaoIA.ts).
-import { useEffect, useMemo } from 'react'
-import { createPortal } from 'react-dom'
-import { useTrechos } from './agora'
-import { CustoEstimado, useEhAdmin } from './CustoEstimado'
-import { estimarInserirIA, somar } from './estimativaIA'
+// Botão "Inserir mídias com IA" (cartão da Inserção de Mídias): abre o painel das skills no centro da tela, com o resto
+// desfocado (PainelSkillsIA). Embaixo do botão fica o resumo do que a IA fez na última vez.
+import { useEffect } from 'react'
+import { BarraViva } from './BarraViva'
 import { fmtDur } from './formato'
 import { IconeIA } from './IconeIA'
-import { abrirInsIA, falasParaIA, fecharInsIA, iniciarInsIA, LOTE_IA, useInsIA } from './insercaoIA'
-import { PainelRoteiroIA } from './PainelRoteiroIA'
+import { abrirInsIA, fecharInsIA, useInsIA } from './insercaoIA'
+import { useMotion } from './motionEstado'
+import { PainelSkillsIA } from './PainelSkillsIA'
 
 export function BotaoInsIA() {
-  const { ativo, sel, enviando, erro, feito, roteiro, lote } = useInsIA()
-  const admin = useEhAdmin()
-  const { items } = useTrechos()
-  // custo estimado: o roteiro cortado (+ o roteiro planejado, se o usuário enviou) + uma imagem por mídia escolhida
-  const chars = useMemo(() => (ativo ? falasParaIA().reduce((a, f) => a + f.texto.length + 24, 0) : 0), [ativo, items]) + (roteiro?.texto.length || 0)
-  const custo = admin && ativo && sel.length ? somar({ nome: 'Inserção com IA (Claude Opus 5.5, ' + sel.length + ' imagem(ns))', usd: custoEmLotes(chars, sel.length) }) : null
-
-  // Esc sai da escolha; o véu fica no body (cobre a tela toda) enquanto escolhe
-  useEffect(() => {
-    if (!ativo) return
-    document.body.classList.add('iaescolha')
-    const tecla = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !document.querySelector('dialog[open]')) fecharInsIA()
-    }
-    addEventListener('keydown', tecla)
-    return () => {
-      document.body.classList.remove('iaescolha')
-      removeEventListener('keydown', tecla)
-    }
-  }, [ativo])
-  // sair da etapa no meio da escolha
+  const { ativo, enviando, erro, feito, lote } = useInsIA()
+  // motions criados pela IA (skill Motion graphics): o andamento e o resultado ficam aqui embaixo
+  const moBarra = useMotion((s) => s.barra)
+  const moMsg = useMotion((s) => s.msg)
+  const moOcupado = useMotion((s) => s.ocupado)
+  // sair da etapa com o painel aberto
   useEffect(() => () => fecharInsIA(), [])
 
-  const rotulo = enviando ? 'Inserindo com IA…' + (lote ? ' (parte ' + lote.i + ' de ' + lote.n + ')' : '') : !ativo ? 'Inserir mídias com IA' : sel.length ? 'Iniciar inserção com IA' : 'Escolha as mídias em Minhas mídias'
+  const rotulo = enviando ? 'Inserindo com IA…' + (lote ? ' (parte ' + lote.i + ' de ' + lote.n + ')' : '') : 'Inserir mídias com IA'
   return (
-    <div className={'insia' + (ativo ? ' ativo' : '')}>
+    <div className="insia">
       <div className="iabts">
         <button
           type="button"
           className={'iabt' + (enviando ? ' indo' : '')}
-          disabled={enviando || (ativo && !sel.length)}
-          onClick={() => (ativo ? iniciarInsIA() : abrirInsIA())}
-          title={!ativo ? 'Escolha mídias de Minhas mídias e a IA coloca cada uma no melhor momento do roteiro' : undefined}
+          disabled={enviando || moOcupado}
+          onClick={abrirInsIA}
+          title="Abre as skills da IA: suas mídias, bancos de mídia, trilha, legendas e mais"
         >
           {enviando ? <span className="iagira" aria-hidden="true" /> : <IconeIA />}
           {rotulo}
-          {ativo && sel.length > 0 && !enviando && <b className="iaqtd">{sel.length}</b>}
         </button>
-        {ativo && !enviando && (
-          <button type="button" className="iacancela" onClick={fecharInsIA}>
-            Cancelar
-          </button>
-        )}
       </div>
-      {ativo && !enviando && <CustoEstimado est={custo} />}
-      {erro && <div className="iaerro">{erro}</div>}
+      {!ativo && erro && <div className="iaerro">{erro}</div>}
       {!ativo && feito && (
         <div className="iafeito" title={feito.motivos.map((m) => fmtDur(m.ini) + ' · ' + m.nome + ': ' + m.motivo).join('\n')}>
           {feito.n === 1 ? '1 mídia inserida pela IA' : feito.n + ' mídias inseridas pela IA'} · Ctrl+Z desfaz
         </div>
       )}
-      {ativo && createPortal(<div className="iaveu" onClick={fecharInsIA} aria-hidden="true" />, document.body)}
-      {ativo && <PainelRoteiroIA />}
+      {moBarra && (
+        <div className="iamobar" role="status">
+          <div className="vbarl">
+            <span>{moBarra.txt}</span>
+            <b>{Math.round(moBarra.pct * 100)}%</b>
+          </div>
+          <BarraViva pct={moBarra.pct * 100} tipo="api" estado={moBarra.pct >= 1 ? 'ok' : 'viva'} />
+        </div>
+      )}
+      {!ativo && !moBarra && moMsg && <div className="iafeito">{moMsg}</div>}
+      {ativo && <PainelSkillsIA />}
     </div>
   )
-}
-
-/** Cada lote de até LOTE_IA mídias é um pedido, e todos levam o roteiro inteiro. */
-function custoEmLotes(chars: number, n: number) {
-  let usd = 0
-  for (let i = 0; i < n; i += LOTE_IA) usd += estimarInserirIA(chars, Math.min(LOTE_IA, n - i))
-  return usd
 }

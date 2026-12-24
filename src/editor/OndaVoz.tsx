@@ -1,6 +1,6 @@
 // Desenho da onda do som: na linha do tempo da etapa (o vídeo inteiro) e em cada fala do roteiro. Em cinza, sem
-// tratamento (ou com "Original" escolhido); roxo, com o tratamento do vídeo todo; verde, nos trechos com tratamento
-// próprio aplicado.
+// tratamento (ou com "Original" escolhido); verde, com o tratamento feito no computador do usuário; outro verde
+// (--trecho), nos trechos com tratamento próprio; roxo só onde a voz da IA está ligada.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { PASSO_ONDA } from '../core/audio/agenda'
 import { src2ed } from '../core/trechos'
@@ -30,14 +30,15 @@ export function OndaVoz({ de, ate, className = '', barra = 2, vao = 1 }: Props) 
   const original = useVoz((s) => s.original)
   const ligado = useEditor((s) => s.audio.ligado) && !original
   const audio = useEditor((s) => s.audio)
-  // com a janela do trecho aberta, o trecho dela ainda é rascunho: verdes são só os de antes
+  // com a janela do trecho aberta, o trecho dela ainda é rascunho: coloridos são só os de antes
   const janela = useJanelaTrecho((s) => (s.t ? s.antes : null))
   const { ranges, edDur } = useTrechos()
-  const roxo = ligado && tratamentoGeral(audio)
-  const verdes = useMemo(() => {
+  const geral = ligado && tratamentoGeral(audio)
+  const ia = audio.ia
+  const proprios = useMemo(() => {
     if (!ligado || !edDur) return []
-    const out: [number, number][] = []
-    for (const t of janela ?? audio.trechos) for (const [s, e] of t.t) out.push([src2ed(ranges, edDur, s), src2ed(ranges, edDur, e)])
+    const out: { a: number; b: number; ia: boolean }[] = []
+    for (const t of janela ?? audio.trechos) for (const [s, e] of t.t) out.push({ a: src2ed(ranges, edDur, s), b: src2ed(ranges, edDur, e), ia: !!t.ia })
     return out
   }, [ligado, janela, audio.trechos, ranges, edDur])
   const [tema] = useTema()
@@ -73,11 +74,11 @@ export function OndaVoz({ de, ate, className = '', barra = 2, vao = 1 }: Props) 
       for (let i = Math.max(0, a); i < b && i < x.length; i++) if (x[i] > m) m = x[i]
       return m
     }
-    // cada barra: no meio de um trecho aplicado, verde
-    const verde = (k: number) => {
-      if (!verdes.length) return false
+    // cada barra: se cai num trecho com tratamento próprio, qual
+    const proprio = (k: number) => {
+      if (!proprios.length) return undefined
       const t = de + ((ate - de) * (k + 0.5)) / n
-      return verdes.some(([a, b]) => t >= a && t < b)
+      return proprios.find((x) => t >= x.a && t < x.b)
     }
     const pinta = (x: Float32Array, cor: string | CanvasGradient, alfa: number, qual: (k: number) => boolean) => {
       c.fillStyle = cor
@@ -98,11 +99,14 @@ export function OndaVoz({ de, ate, className = '', barra = 2, vao = 1 }: Props) 
       return g
     }
     const v = (n: string) => cs.getPropertyValue(n).trim()
-    const resto = (k: number) => !verde(k)
-    // o cinza some onde o tratamento está aplicado (roxo no vídeo todo, verde nos trechos)
-    if (!roxo) pinta(ligado ? vol.depois : vol.antes, v('--faint'), 0.9, resto)
-    if (roxo) pinta(vol.depois, grad(v('--g1'), v('--g3')), 0.95, resto)
-    if (verdes.length) pinta(vol.depois, v('--ok'), 0.95, verde)
-  }, [vol, ligado, roxo, verdes, de, ate, tema, larg, barra, vao])
+    const resto = (k: number) => !proprio(k)
+    // o cinza some onde o tratamento está aplicado
+    if (!geral) pinta(ligado ? vol.depois : vol.antes, v('--faint'), 0.9, resto)
+    else pinta(vol.depois, ia ? grad(v('--g1'), v('--g3')) : grad(v('--ok'), `color-mix(in srgb,${v('--ok')} 35%,#12d6a3)`), 0.95, resto)
+    if (proprios.length) {
+      pinta(vol.depois, v('--trecho'), 0.95, (k) => proprio(k)?.ia === false)
+      pinta(vol.depois, v('--accent-ink'), 0.95, (k) => !!proprio(k)?.ia)
+    }
+  }, [vol, ligado, geral, ia, proprios, de, ate, tema, larg, barra, vao])
   return <canvas ref={ref} className={'onda ' + className} aria-hidden="true" />
 }

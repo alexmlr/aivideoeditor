@@ -5,6 +5,7 @@ import { MO_CATS, MO_TPL, moFmt, moTplAuto, moUmaPalavra, ehTpl, type Motion, ty
 import { src2ed } from '../core/trechos'
 import type { Fala } from '../core/tipos'
 import { useTrechos } from './agora'
+import { TextoMotion } from './MotionTexto'
 import {
   criarDoRascunho, deslocarMotion, desmarcar, infoPedido, moIr, mudarMotion, mudarPedido, removerMotion, selecionarMotion, trocarTemplate,
   useMotion, verRascunho,
@@ -53,15 +54,25 @@ function CampoNumero({ valor, aoMudar, ...resto }: { valor: number | ''; aoMudar
 }
 
 /** Painel da fala marcada: o que foi selecionado, a duração (exata das palavras ou em segundos) e o template. */
-export function PainelPedido({ it, p }: { it: Fala; p: Pedido }) {
+/** fechar: na coluna do meio, o × que esconde o painel (a fala continua marcada; clicar em "marcado" reabre). */
+export function PainelPedido({ it, p, fechar }: { it: Fala; p: Pedido; fechar?: () => void }) {
   useTrechos() // redesenha quando os trechos mudam (a duração das palavras depende deles)
   const inf = infoPedido(it, p)
   if (!inf) return null
   const uid = it.uid!
   return (
-    <div className="mped" onMouseDown={parar} onClick={parar} onKeyDown={parar}>
+    <div className={'mped' + (fechar ? ' meio' : '')} onMouseDown={parar} onClick={parar} onKeyDown={parar}>
+      {fechar && (
+        <div className="mpcab">
+          <b>Fala marcada</b>
+          <button type="button" className="mpx2" aria-label="Fechar o painel da fala marcada" title="Fechar (a fala continua marcada)" onClick={fechar}>
+            ×
+          </button>
+        </div>
+      )}
       <div className="mpt">
-        ✦ Vai virar motion: <q>{inf.texto.length > 140 ? inf.texto.slice(0, 140) + '…' : inf.texto}</q>
+        {!fechar && '✦ Vai virar motion: '}
+        <q>{inf.texto.length > 140 ? inf.texto.slice(0, 140) + '…' : inf.texto}</q>
       </div>
       <div className="mpc">
         <label>
@@ -145,7 +156,7 @@ export function EditorMotion({ m }: { m: Motion }) {
         <label key={k}>
           {lab}
           {multi ? (
-            <textarea rows={3} value={m.campos[k] || ''} onChange={(e) => campo(k, e.target.value)} />
+            <textarea className="mtexto" rows={4} value={m.campos[k] || ''} onChange={(e) => campo(k, e.target.value)} />
           ) : m.tpl === 'let' && k === 'texto' ? (
             // Lettering: uma palavra só — não deixa digitar espaço e, ao colar várias, fica a palavra-chave
             <input
@@ -159,10 +170,18 @@ export function EditorMotion({ m }: { m: Motion }) {
               }}
             />
           ) : (
-            <input type="text" value={m.campos[k] || ''} onChange={(e) => campo(k, e.target.value)} />
+            // uma linha só (Enter não quebra), mas a caixa cresce quando o texto é longo
+            <textarea
+              className="mtexto um"
+              rows={2}
+              value={m.campos[k] || ''}
+              onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()}
+              onChange={(e) => campo(k, e.target.value.replace(/\s*\n\s*/g, ' '))}
+            />
           )}
         </label>
       ))}
+      <TextoMotion m={m} />
       <div className="two">
         <label>
           Duração (s)

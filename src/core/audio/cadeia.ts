@@ -3,7 +3,7 @@
 //
 // Ordem: ruído e eco (por frequência) → nivelamento das falas → ronco → equalizador → "S" → compressor → volume escolhido
 // na fala e respiros → volume final → limitador.
-import { corteRonco, eqDe, filtro, filtroEq, type AjustesAudio, type Coefs } from './ajustes'
+import { corteRonco, eqDe, filtro, filtroEq, TETO_PADRAO, type AjustesAudio, type Coefs } from './ajustes'
 import { FFT } from './fft'
 
 /** Volume em que a voz chega ao compressor e ao "S": com toda gravação no mesmo ponto, os controles agem igual. */
@@ -18,14 +18,12 @@ export interface PerfilParte {
   entradaDb: number
 }
 
-export type AjustesCadeia = Pick<AjustesAudio, 'ruido' | 'eco' | 'ronco' | 'sibilo' | 'nivel' | 'eq' | 'centro'> & {
+export type AjustesCadeia = Pick<AjustesAudio, 'ruido' | 'eco' | 'ronco' | 'sibilo' | 'nivel' | 'eq' | 'centro' | 'teto'> & {
   /** Ganho do fim da cadeia (dB), calculado para chegar ao volume final escolhido. */
   saidaDb: number
 }
 
 const dB = (x: number) => Math.pow(10, x / 20)
-/** Nada passa deste pico (a sobra é para a compressão do MP4 não estourar). */
-const TETO = dB(-1.5)
 
 /** Um filtro de segunda ordem com a memória dele. */
 class Filtro {
@@ -65,7 +63,10 @@ export class Limitador {
   private rel: number
   saiL = 0
   saiR = 0
-  constructor(sr: number) {
+  /** Nada passa deste pico (linear; o limitador de pico do Tratamento de áudio). */
+  teto: number
+  constructor(sr: number, tetoDb = TETO_PADRAO) {
+    this.teto = dB(tetoDb)
     const L = (this.atraso = Math.round(sr * 0.005))
     this.dl = new Float32Array(L)
     this.dr = new Float32Array(L)
@@ -81,7 +82,7 @@ export class Limitador {
     const F = L + 2
     const { req, fila, i } = this
     const pico = Math.max(Math.abs(l), Math.abs(r))
-    const g = pico > TETO ? TETO / pico : 1
+    const g = pico > this.teto ? this.teto / pico : 1
     this.env = Math.min(g, this.env + (1 - this.env) * this.rel)
     req[i % W] = this.env
     if (this.qtd && fila[this.ini] <= i - W) {
@@ -169,8 +170,8 @@ export class CadeiaVoz {
   private a: AjustesCadeia = { ruido: 0, eco: 0, ronco: 0, sibilo: 0, nivel: 0, eq: eqDe([0, 0, 0, 0]), centro: false, saidaDb: 0 }
 
   /** Só o limitador do fim da cadeia. */
-  static limitador(sr: number) {
-    return new Limitador(sr)
+  static limitador(sr: number, tetoDb?: number) {
+    return new Limitador(sr, tetoDb)
   }
 
   constructor(sr: number) {
@@ -217,6 +218,7 @@ export class CadeiaVoz {
     }
     this.eqOn = a.eq.map((p) => Math.abs(p.g) > 0.04)
     this.saidaAlvo = dB(a.saidaDb)
+    this.lim.teto = dB(a.teto ?? TETO_PADRAO)
   }
 
   definirPerfis(p: PerfilParte[]) {

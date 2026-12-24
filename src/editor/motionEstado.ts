@@ -7,9 +7,12 @@ import {
   moPedidosIA, moTextoPedidos, moTextoRoteiro, moTplAuto, type Campos, type InfoPedido, type Motion, type Pedido, type RespostaMotion,
   type TplId, type Xf,
 } from '../core/motion'
+import { inicioFala } from '../core/cortes'
+import { ed2src, src2ed } from '../core/trechos'
 import type { Fala } from '../core/tipos'
 import { SUPABASE_CHAVE_PUBLICA, SUPABASE_URL, supabase } from '../lib/supabase'
 import { trechosAgora } from './agora'
+import { useSelMidia } from './insercaoPool'
 import { projetoAtual, somarCustoIA } from './consumo'
 import { ehEstilo, moEnt, moTEstatico, type EstiloId } from './motionDesenho'
 import { moSomParar, moSomTocar } from './motionSom'
@@ -129,6 +132,8 @@ export function mudarMotion(id: string, p: Partial<Motion> | ((m: Motion) => Par
 export function selecionarMotion(id: string | null, alternar = false) {
   const sel = alternar && UI().sel === id ? null : id
   useMotion.setState({ sel, prevTpl: null })
+  // uma seleção por vez: o motion selecionado tira a seleção da mídia (e a tecla Delete vale para ele)
+  if (sel && useSelMidia.getState().sel) useSelMidia.setState({ sel: null })
   const m = acharMotion(sel)
   if (m) moIr(m.srcT + moEnt(m) + 0.05)
 }
@@ -137,6 +142,36 @@ export function removerMotion(id: string) {
   if (UI().sel === id) useMotion.setState({ sel: null })
   const g = UI().giz
   if (g && g.tipo === 'mo' && g.id === id) useMotion.setState({ giz: null })
+}
+// e a mídia selecionada tira a seleção do motion
+useSelMidia.subscribe((s, a) => {
+  if (s.sel && s.sel !== a.sel && (UI().sel || UI().pedFoco != null)) useMotion.setState({ sel: null, pedFoco: null })
+})
+/** Copia o motion logo depois do fim dele (ou antes, se não couber até o fim do vídeo) e seleciona a cópia. */
+export function duplicarMotion(id: string) {
+  const m = acharMotion(id)
+  if (!m) return
+  const { ranges, edDur } = trechosAgora()
+  const a = src2ed(ranges, edDur, m.srcT)
+  const b = a + m.dur + m.dur <= edDur ? a + m.dur : Math.max(0, a - m.dur)
+  const n: Motion = { ...m, id: novoId(), srcT: ed2src(ranges, b), chave: null }
+  setMotions((ms) => [...ms, n])
+  selecionarMotion(n.id)
+}
+/** Começo da fala onde o motion está (null se já está nele ou sem fala). */
+export function inicioDaFalaDoMotion(m: Motion) {
+  const { items, fontes, fps, ranges } = trechosAgora()
+  const it = moFalaDe(items, m.srcT)
+  const s = it ? inicioFala(it, fontes, ranges, fps) : null
+  return s == null || Math.abs(s - m.srcT) < 0.02 ? null : s
+}
+/** Leva o começo do motion para o começo da fala onde ele está. */
+export function encaixarNaFala(id: string) {
+  const m = acharMotion(id)
+  const s = m && inicioDaFalaDoMotion(m)
+  if (s == null) return
+  mudarMotion(id, { srcT: s })
+  moIr(s + moEnt(m!) + 0.05)
 }
 /** ±0,5 s no começo do motion. */
 export function deslocarMotion(id: string, d: number) {
@@ -349,6 +384,12 @@ export async function gerarComIA() {
   })
   terminarBarra()
   if (novos[0]) moIr(novos[0].srcT + Math.min(moEnt(novos[0]) + 0.05, novos[0].dur / 2))
+}
+
+/** "Plano de motions do vídeo" (aba Motion com IA): a IA lê o roteiro inteiro, mesmo com falas marcadas. */
+export function gerarPlanoIA() {
+  if (UI().ocupado) return
+  return gerarAuto()
 }
 
 /** Sem nada marcado: a IA lê o roteiro inteiro, escolhe onde entram motions e eles já entram aplicados. */

@@ -1,12 +1,12 @@
-// Etapa Inserção de Mídias: as mídias do usuário em Minhas mídias (com pastas), arrastadas para a linha do tempo ou
-// para a caixa de uma fala. (A visão "Por fala" do protótipo, com a busca no Pixabay/YouTube, saiu da tela.)
-// Os inserts aparecem por cima da prévia e têm faixa própria na linha do tempo. O cartão tem "Inserir mídias com IA" e
-// "Ir para Motion".
+// Etapa Mídias e Motion Graphics: na coluna do meio, Minhas mídias (com pastas) e os templates de motion graphics. As
+// mídias vão para a linha do tempo (entram no ponto onde são soltas) ou para a caixa de uma fala; os motions entram
+// arrastando um template até a fala, marcando palavras no roteiro ou pela IA (painel "Inserir mídias com IA").
+// Mídias e motions aparecem por cima da prévia e têm faixas próprias na linha do tempo.
 import { useEffect } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { desligarGrade } from './BotaoGrade'
 import { BotaoInsIA } from './BotaoInsercaoIA'
-import { PoolMidias } from './PoolMidias'
+import { ColunaMeio } from './ColunaMeio'
 import { previaAtual } from './previa'
 import { useEditor } from './store'
 import { TelaEdicao } from './TelaEdicao'
@@ -26,25 +26,24 @@ export function Inserts() {
     <TelaEdicao
       etapa="ed"
       modo="ed"
-      titulo="Inserção de Mídias"
-      texto="Envie suas imagens e vídeos para Minhas mídias e arraste cada um para a linha do tempo (entra no ponto onde você soltar) ou para a caixa de uma fala (entra junto com ela). Arraste o bloco na linha do tempo para mudar o lugar."
-      centro={<PoolMidias />}
+      titulo="Mídias e Motion Graphics"
+      texto="Arraste suas mídias para a linha do tempo ou para a caixa de uma fala. Para um motion, arraste um template até a fala ou marque as palavras no roteiro; a IA também cria os dois para você."
+      centro={<ColunaMeio />}
       cartao={
         <div className="card cutcard inscard">
           <BotaoInsIA />
           <button
             type="button"
             className="export"
-            id="irMotion"
+            id="irExportar"
             onClick={() => {
               previaAtual.p?.pause()
-              set({ insertsOk: true })
-              nav('/motion')
+              set({ insertsOk: true, motionOk: true })
+              nav('/exportacao')
             }}
           >
-            Ir para Motion
+            Ir para a exportação
           </button>
-          <div className="sub insnota">O XML para o Premiere é exportado na etapa Motion.</div>
         </div>
       }
     />

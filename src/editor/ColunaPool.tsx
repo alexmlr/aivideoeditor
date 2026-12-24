@@ -12,7 +12,7 @@ import { trechosAgora, useTrechos } from './agora'
 import { definirTrecho, hitAtual, verInsert, type Insert } from './buscaInserts'
 import { falasMantidas } from './cobertura'
 import {
-  adicionarCamada, camadaLivre, camadaMaisAlta, CAMADAS_VISIVEIS, fantVista, limparPool, marcarMovCamada, moverParaCamada, passarPool, rolarCamadas, soltarDoPool,
+  adicionarCamada, camadaLivre, camadaMaisAlta, CAMADAS_VISIVEIS, fantVista, limparPool, marcarMovCamada, moverParaCamada, passarPool, pedeCamadaNova, rolarCamadas, soltarDoPool,
   useCamadas, useFantPool, useIniCamadas, useMovCamada, useNumCamadas, type MovCamada,
 } from './insercaoPool'
 import { ARRASTE_POOL, idsArrastados, usePool, useSelPool } from './pool'
@@ -24,7 +24,7 @@ import { JUNTA } from './juntas'
 import { bordasTransicao, fracTransicao, hovMidia, Losango } from './Transicoes'
 
 /** Uma fala mantida: [a, b] em tempo editado e a faixa vertical [top, bot] da linha dela (px no conteúdo do roteiro). */
-type Linha = { i: number; uid: number; a: number; b: number; top: number; bot: number }
+export type Linha = { i: number; uid: number; a: number; b: number; top: number; bot: number }
 
 const PAD = 6 // folga entre a caixa e a borda da linha
 const MIN_H = 40 // insert muito curto ainda aparece
@@ -49,22 +49,11 @@ export function tempoDoY(g: Linha[], y: number): number {
   return g.length ? g[g.length - 1].b : 0
 }
 
-export function ColunaPool() {
+/** Onde fica cada fala mantida na lista do roteiro (e a área das caixas ao lado do texto), medido de novo quando o
+ *  roteiro ou a lista mudam de tamanho. ref = um elemento dentro da lista (.rot). */
+export function useLinhasRoteiro(ref: React.RefObject<HTMLElement | null>) {
   const { items, fontes, fps, ranges, edDur } = useTrechos()
-  // a lista do roteiro é o pai da coluna (o ref dela ainda não está ligado quando este efeito roda)
-  const ref = useRef<HTMLDivElement>(null)
   const [geo, setGeo] = useState<{ linhas: Linha[]; x: number; w: number } | null>(null)
-  // camadas: a área das caixas se divide em colunas (a camada 1 à esquerda)
-  const n = useNumCamadas()
-  const ini = useIniCamadas(n)
-  // mídia arrastada para outra camada: o fantasma dela na coluna de destino
-  const mov = useMovCamada((s) => s.alvo)
-  const snap = useSnap()
-  // mídia de Minhas mídias passando por cima (daqui ou da linha do tempo): o fantasma dela onde vai entrar
-  const fantP = useFantPool((s) => s.f)
-  const fant = fantP ? { ...fantP, ...fantVista(fantP) } : null
-  const nLev = useSelPool((s) => s.levando.length)
-
   // mede onde fica cada fala na lista (de novo quando o roteiro muda ou a lista muda de tamanho)
   useLayoutEffect(() => {
     const rot = ref.current?.closest<HTMLElement>('.rot')
@@ -101,6 +90,25 @@ export function ColunaPool() {
       cancelAnimationFrame(raf)
     }
   }, [items, fontes, fps, ranges, edDur])
+  return geo
+}
+
+export function ColunaPool() {
+  const { items, fontes, fps, ranges, edDur } = useTrechos()
+  // a lista do roteiro é o pai da coluna (o ref dela ainda não está ligado quando este efeito roda)
+  const ref = useRef<HTMLDivElement>(null)
+  const geo = useLinhasRoteiro(ref)
+  // camadas: a área das caixas se divide em colunas (a camada 1 à esquerda)
+  const n = useNumCamadas()
+  const ini = useIniCamadas(n)
+  // mídia arrastada para outra camada: o fantasma dela na coluna de destino
+  const mov = useMovCamada((s) => s.alvo)
+  const snap = useSnap()
+  // mídia de Minhas mídias passando por cima (daqui ou da linha do tempo): o fantasma dela onde vai entrar
+  const fantP = useFantPool((s) => s.f)
+  const fant = fantP ? { ...fantP, ...fantVista(fantP) } : null
+  const nLev = useSelPool((s) => s.levando.length)
+
 
   if (!geo || !geo.linhas.length) return <div className="colpool" ref={ref} />
   const g = geo.linhas
@@ -108,7 +116,7 @@ export function ColunaPool() {
   // uma só camada: a caixa do tamanho de sempre; com mais, as colunas dividem a largura da área (no máximo 3 à vista;
   // as outras ficam ao lado e as barras de rolagem do roteiro, ligadas à linha do tempo, mostram cada uma)
   // mídia arrastada para além da última coluna (aqui ou acima da camada de cima na linha do tempo): coluna sugerida
-  const sugerida = !!mov?.nova && mov.camada === n
+  const sugerida = pedeCamadaNova(n, fantP, mov)
   const nv = sugerida ? n + 1 : n
   const vis = Math.min(nv, CAMADAS_VISIVEIS)
   const colW = nv === 1 ? 144 : Math.max(14, Math.floor((geo.w - GAP * (vis - 1)) / vis))

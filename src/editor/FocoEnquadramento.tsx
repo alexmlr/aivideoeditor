@@ -1,4 +1,5 @@
-// Enquadramento em foco, o mesmo em todas as etapas: o resto da tela fica desfocado e, no lugar da prévia, aparece a mídia
+// Enquadramento em foco, o mesmo em todas as etapas: o resto da tela fica desfocado, menos a linha do tempo (dá para tocar e
+// mover a agulha: o quadro à vista acompanha). No lugar da prévia aparece a mídia
 // inteira, sem caixa em volta: o que passa do quadro continua por cima da tela, esmaecido. Arrastar move, os cantos dão zoom e a régua ao lado gira.
 // Serve para o vídeo principal (sempre cobre o quadro) e para as mídias inseridas (livres: podem ser menores que o quadro).
 // Concluir, Enter, dois cliques ou clicar fora do vídeo valem o ajuste; Cancelar e Esc descartam. Quem abre guarda o resultado.
@@ -14,7 +15,7 @@ import { larguraRegua, ReguaGiro } from './ReguaGiro'
 interface Props {
   titulo: string
   /** A prévia no lugar de onde o foco aparece. */
-  alvo: Element | null
+  alvo: () => Element | null
   /** O que está sendo enquadrado (muda ao trocar de parte). */
   chave: string | number
   enq: EnqMidia
@@ -25,7 +26,7 @@ interface Props {
   livre?: boolean
   midia: (estilo: CSSProperties) => ReactNode
   /** Imagem atrás da mídia, dentro do quadro (o vídeo principal, numa mídia inserida). */
-  fundo?: string
+  fundo?: ReactNode
   /** Faixa de cima (as partes do vídeo). */
   topo?: ReactNode
   aoMudar: (enq: EnqMidia) => void
@@ -35,25 +36,56 @@ interface Props {
 /** Espaço guardado em volta do quadro (px): a régua à direita, as partes em cima e a barra embaixo. */
 const LADO = 112
 const FAIXA = 64
+const FAIXA_BARRA = 80
 /** Medidas da régua e da barra (px), para as alças não ficarem embaixo delas. */
 const ALTURA_REGUA = 380
-const BARRA = { w: 520, h: 44 }
+const BARRA = { w: 660, h: 58 }
+const ALTURA_PARTES = 44
 
-/** O quadro na tela (centro e tamanho) e o tamanho da janela. */
+/** Altura mínima (px) acima da linha do tempo para ela ficar à vista; com menos, o foco cobre a tela toda. */
+const CABE = 380
+
+/** O quadro na tela (centro e tamanho), o espaço dos controles e o recorte da linha do tempo no desfoque. */
 interface Lugar {
   cx: number
   cy: number
   w: number
   h: number
   vw: number
+  /** Até onde os controles vão: o alto da linha do tempo, quando ela está à vista. */
   vh: number
+  recorte: string
 }
 const entre = (min: number, v: number, max: number) => Math.max(min, Math.min(max, v))
+
+/** A caixa da linha do tempo na tela: a faixa de baixo ou, sem ela, o cartão da prévia dos controles para baixo. */
+function caixaLinha(): DOMRect | null {
+  const tl = document.querySelector('.edv .tline')
+  const caixa = tl?.closest('.vstrip,.card')
+  if (!caixa) return null
+  const b = caixa.getBoundingClientRect()
+  if (caixa.matches('.vstrip')) return b.height > 0 ? b : null
+  const topos = [...caixa.querySelectorAll(':scope>.transport,:scope>.tlhead,:scope>.tscroll')].map((x) => x.getBoundingClientRect()).filter((r) => r.height > 0)
+  if (!topos.length) return null
+  const t = Math.min(...topos.map((r) => r.top))
+  return new DOMRect(b.left, t, b.width, b.bottom - t)
+}
+/** A tela inteira menos a caixa (cantos arredondados), para o clip-path. */
+function recorteDa(b: DOMRect): string {
+  const [l, t, r, d] = [b.left, b.top, b.right, b.bottom].map((v) => Math.round(v))
+  const q = 14
+  return (
+    `path(evenodd,"M0 0H${innerWidth}V${innerHeight}H0Z` +
+    `M${l + q} ${t}H${r - q}A${q} ${q} 0 0 1 ${r} ${t + q}V${d - q}A${q} ${q} 0 0 1 ${r - q} ${d}H${l + q}A${q} ${q} 0 0 1 ${l} ${d - q}V${t + q}A${q} ${q} 0 0 1 ${l + q} ${t}Z")`
+  )
+}
 
 export function FocoEnquadramento(p: Props) {
   const ref = useRef<HTMLDialogElement>(null)
   const [lugar, setLugar] = useState<Lugar | null>(null)
-  const { alvo, vertical } = p
+  const { vertical } = p
+  const alvo = useRef(p.alvo)
+  alvo.current = p.alvo
   const comTopo = !!p.topo
   const fechar = useRef(p.aoFechar)
   fechar.current = p.aoFechar
@@ -61,29 +93,50 @@ export function FocoEnquadramento(p: Props) {
   // o quadro fica exatamente onde está na prévia; só muda se ela for pequena ou se faltar espaço para a régua e a barra
   useLayoutEffect(() => {
     const medir = () => {
-      const r = alvo?.getBoundingClientRect()
+      const r = alvo.current()?.getBoundingClientRect()
       const b = r && r.width > 40 ? r : new DOMRect(innerWidth * 0.2, innerHeight * 0.15, innerWidth * 0.6, innerHeight * 0.7)
       const Q = quadroFinal(vertical)
       const cima = comTopo ? FAIXA : 16
+      const tl = document.fullscreenElement ? null : caixaLinha()
+      const comLinha = !!tl && tl.top >= CABE && tl.top < innerHeight - 40
+      const alto = comLinha ? tl.top : innerHeight
       const h = Math.min(
         Math.max(b.height, vertical ? 676 : 300),
-        innerHeight - cima - FAIXA,
+        alto - cima - FAIXA_BARRA,
         ((innerWidth - 16 - LADO) * Q.h) / Q.w,
       )
       const w = (h * Q.w) / Q.h
-      setLugar({
+      const novo: Lugar = {
         w,
         h,
         cx: entre(16 + w / 2, b.left + b.width / 2, innerWidth - LADO - w / 2),
-        cy: entre(cima + h / 2, b.top + b.height / 2, innerHeight - FAIXA - h / 2),
+        cy: entre(cima + h / 2, b.top + b.height / 2, alto - FAIXA_BARRA - h / 2),
         vw: innerWidth,
-        vh: innerHeight,
-      })
+        vh: alto,
+        recorte: comLinha ? recorteDa(tl) : '',
+      }
+      setLugar((a) => (a && JSON.stringify(a) === JSON.stringify(novo) ? a : novo))
     }
     medir()
+    const linha = document.querySelector('.edv .tline')?.closest('.vstrip,.card')
+    const ro = new ResizeObserver(medir)
+    if (linha) ro.observe(linha)
     addEventListener('resize', medir)
-    return () => removeEventListener('resize', medir)
-  }, [alvo, vertical, comTopo])
+    addEventListener('scroll', medir, true)
+    return () => {
+      ro.disconnect()
+      removeEventListener('resize', medir)
+      removeEventListener('scroll', medir, true)
+    }
+  }, [vertical, comTopo])
+
+  // com a linha do tempo à vista, clicar nela só move a agulha (não abre mídia nem trecho)
+  const comLinha = !!lugar?.recorte
+  useEffect(() => {
+    if (!comLinha) return
+    document.body.classList.add('enq-aberto')
+    return () => document.body.classList.remove('enq-aberto')
+  }, [comLinha])
 
   // aberto, sempre com a grade de 4 linhas; ao fechar, a grade volta a ser a da prévia
   useEffect(() => {
@@ -94,21 +147,45 @@ export function FocoEnquadramento(p: Props) {
   useEffect(() => {
     const d = ref.current
     if (!d) return
-    if (!d.open) d.showModal()
+    // sem modal, para a linha do tempo continuar funcionando; na tela cheia da prévia, só o modal aparece por cima
+    if (!d.open) {
+      if (document.fullscreenElement) d.showModal()
+      else d.show()
+    }
     d.focus()
     const tecla = (ev: KeyboardEvent) => {
-      // num botão, o Enter é dele
-      if (ev.key !== 'Enter' || (ev.target as HTMLElement).closest?.('button')) return
-      ev.preventDefault()
-      fechar.current(true)
+      if (ev.defaultPrevented || document.querySelector('.mmenu,.trpainel')) return
+      const t = ev.target as HTMLElement
+      if (ev.key === 'Escape') {
+        ev.preventDefault()
+        fechar.current(false)
+      } else if (t.closest?.('button')) return // num botão, o Enter e o espaço são dele
+      else if (ev.key === 'Enter') {
+        ev.preventDefault()
+        fechar.current(true)
+      } else if (ev.key === ' ') {
+        ev.preventDefault()
+        if (!ev.repeat && document.body.classList.contains('enq-aberto')) document.querySelector<HTMLElement>('.edv .transport .tplay')?.click()
+      }
     }
-    d.addEventListener('keydown', tecla)
-    return () => d.removeEventListener('keydown', tecla)
+    // o teclado fica no foco e na linha do tempo: o que está desfocado não recebe
+    const entrou = (ev: FocusEvent) => {
+      const t = ev.target as HTMLElement
+      if (d.contains(t) || t.closest?.('.mmenu,.trpainel')) return
+      if (document.body.classList.contains('enq-aberto') && t.closest?.('.edv .vstrip,.edv .transport,.edv .tlhead,.edv .tscroll')) return
+      d.focus()
+    }
+    addEventListener('keydown', tecla)
+    document.addEventListener('focusin', entrou)
+    return () => {
+      removeEventListener('keydown', tecla)
+      document.removeEventListener('focusin', entrou)
+    }
   }, [])
 
   // clique no vazio (a parte desfocada): só se começou ali, para um arraste que escapou não fechar
   const baixou = useRef(false)
-  const vazio = (t: EventTarget) => t === ref.current || (t as HTMLElement).classList?.contains('enqarea')
+  const vazio = (t: EventTarget) => ['enqarea', 'enqveu'].some((c) => (t as HTMLElement).classList?.contains(c))
   return createPortal(
     <dialog
       ref={ref}
@@ -127,6 +204,7 @@ export function FocoEnquadramento(p: Props) {
         baixou.current = false
       }}
     >
+      <div className="enqveu" style={{ clipPath: lugar?.recorte || undefined }} />
       {lugar && <Palco key={p.chave} {...p} lugar={lugar} />}
     </dialog>,
     document.body,
@@ -195,7 +273,7 @@ function Palco({ enq: e, w, h, vertical, livre, midia, fundo, topo, aoMudar, aoF
       H,
       regua: { left: Math.min(vw - rw - 10, x0 + c.r + 14), top: entre(10, cy - rh / 2, vh - 10 - rh), width: rw, height: rh },
       barra: Math.min(vh - BARRA.h - 10, y0 + c.b + 14),
-      partes: Math.max(10, y0 + c.t - BARRA.h - 10),
+      partes: Math.max(10, y0 + c.t - ALTURA_PARTES - 10),
     }
   }, [lugar, inicio, w, h])
   const x0 = Math.round(lugar.cx - W / 2)
@@ -208,7 +286,7 @@ function Palco({ enq: e, w, h, vertical, livre, midia, fundo, topo, aoMudar, aoF
     let y = entre(14, y0 + py, lugar.vh - 14)
     if (Math.abs(x - meio) < BARRA.w / 2 + 12) {
       if (y > barra - 12 && y < barra + BARRA.h + 12) y = barra - 12
-      else if (topo && y > partes - 12 && y < partes + BARRA.h + 12) y = partes + BARRA.h + 12
+      else if (topo && y > partes - 12 && y < partes + ALTURA_PARTES + 12) y = partes + ALTURA_PARTES + 12
     }
     if (x > regua.left - 12 && x < regua.left + regua.width + 12 && y > regua.top - 12 && y < regua.top + regua.height + 12) x = regua.left - 12
     return [x - x0, y - y0]
@@ -283,7 +361,7 @@ function Palco({ enq: e, w, h, vertical, livre, midia, fundo, topo, aoMudar, aoF
   const concluir = () => aoFechar(true)
   return (
     <>
-      <div className="enqarea" ref={areaRef}>
+      <div className="enqarea" ref={areaRef} style={{ clipPath: lugar.recorte || undefined }}>
         <div
           className={'enqstage expandido' + (arrasta ? ' arrasta' : '')}
           style={{ left: x0, top: y0, width: W, height: H }}
@@ -291,7 +369,7 @@ function Palco({ enq: e, w, h, vertical, livre, midia, fundo, topo, aoMudar, aoF
           {...arraste}
           onDoubleClick={concluir}
         >
-          {fundo && <img alt="" className="enqfundo" src={fundo} />}
+          {fundo}
           {midia(estilo)}
           <div className="enqfora" style={{ clipPath: contorno }} aria-hidden="true" />
           <div className="enqquadro" aria-hidden="true" />
@@ -385,25 +463,4 @@ function Palco({ enq: e, w, h, vertical, livre, midia, fundo, topo, aoMudar, aoF
       </div>
     </>
   )
-}
-
-/** O quadro que um <video> mostra agora, como imagem (a tela abre sem esperar outro vídeo carregar); '' = não deu. */
-export function fotoDoVideo(
-  v: HTMLVideoElement | null | undefined,
-  desenhar?: (c: CanvasRenderingContext2D, W: number, H: number) => void,
-  tam?: { w: number; h: number },
-): string {
-  if (!v || v.readyState < 2 || !v.videoWidth) return ''
-  try {
-    const c = document.createElement('canvas')
-    const s = Math.min(1, 1920 / Math.max(v.videoWidth, v.videoHeight))
-    c.width = tam?.w ?? Math.round(v.videoWidth * s)
-    c.height = tam?.h ?? Math.round(v.videoHeight * s)
-    const cx = c.getContext('2d')!
-    if (desenhar) desenhar(cx, c.width, c.height)
-    else cx.drawImage(v, 0, 0, c.width, c.height)
-    return c.toDataURL('image/jpeg', 0.9)
-  } catch {
-    return ''
-  }
 }

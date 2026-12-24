@@ -27,11 +27,19 @@ Tem modo claro e escuro: o usuário escolhe no menu da conta, e sem escolha o ap
   - 16 a 24 px em cartões;
   - 99 px (pílula) em botões e chips.
 - **Fontes:** Plus Jakarta Sans (`var(--ui)`) e Geist Mono (`var(--mono)`) para números e tempos.
+- **Processamento:** a cor da animação diz quem trabalha.
+  - Verde (`.pr-local`): o que roda no computador do usuário (ler o vídeo, analisar a voz, converter, exportar).
+  - Roxo (`.pr-api`): chamadas de API (decupar, comparar, melhorar com IA). A carga inteira é roxa, do começo ao fim: também as partes locais dela (extrair o áudio) e a barra já concluída.
+  - No Tratamento de Áudio, a onda e os botões seguem a mesma regra: verde (`--ok`) no tratamento local, outro verde (`--trecho`) quando vale só num trecho e roxo só com o "Melhorar com IA".
+  - Use `BarraViva` nas barras, `FaixaCarregando` na linha do tempo e `.anelvivo` em botões e cartões. As cores são `--pa` e `--pb`.
 - **Editor:** recebe as cores e os efeitos, mas não muda de layout, tamanho de janela nem de botão.
 
 ## Estrutura das telas
 - **Plataforma** (`/`, `/conta`, `/admin/*`): menu lateral em vidro, topo com o menu da conta e conteúdo em cartões.
 - **Editor** (`/editor`, `/cortes`, `/validacao`, `/inserts`, `/motion`, `/exportacao`): a barra do topo com a mesma altura de antes e o menu da conta à direita.
+  - O layout é pensado para Full HD (1920×1080): toda tela nova é conferida primeiro nesse tamanho.
+  - O editor usa a largura toda até 2560 px. Numa tela mais larga (4K sem ampliação, ultrawide) ele para de crescer e
+    fica no centro, com bordas dos lados (`.shell` com `max-width:2560px`).
 - **Início:**
   - para o usuário, o painel dele;
   - para o administrador, o painel de admin (números de usuários, chaves das APIs e ações rápidas).
