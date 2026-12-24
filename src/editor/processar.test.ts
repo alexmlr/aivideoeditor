@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { resumoProcesso } from './processar'
+import { andamentoCopia, resumoProcesso } from './processar'
+import type { FonteVideo } from './store'
 import type { EstadoEtapa } from './store'
 
 const p = (estados: EstadoEtapa[], pct: number[]) => ({ estados, pct, msgs: [] })
@@ -25,5 +26,16 @@ describe('resumoProcesso', () => {
   it('a cópia leve só conta depois da decupagem', () => {
     expect(resumoProcesso(p(['ok', '', '', ''], [100, 0, 0, 0]), 1, true).fazendo).toBe(null)
     expect(resumoProcesso(p(['ok', 'ok', 'ok', 'ok'], [100, 100, 100, 100]), 1, true).fazendo).toBe('Preparando a prévia…')
+  })
+  it('a cópia leve mostra o próprio andamento, em verde', () => {
+    const r = resumoProcesso(p(['ok', 'ok', 'ok', 'ok'], [100, 100, 100, 100]), 1, 42)
+    expect(r).toMatchObject({ pct: 42, tipo: 'local', fazendo: 'Preparando a prévia…' })
+    expect(resumoProcesso(p(['ok', 'ok', 'ok', 'ok'], [100, 100, 100, 100]), 1, 0).fazendo).toBe('Preparando a prévia…')
+    expect(resumoProcesso(p(['ok', 'ok', 'ok', 'ok'], [100, 100, 100, 100]), 1, false).fazendo).toBe(null)
+  })
+  it('andamentoCopia faz a média das cópias em curso', () => {
+    const f = (x: Partial<FonteVideo>) => x as FonteVideo
+    expect(andamentoCopia([f({ proxying: true, pxpct: 0.2 }), f({ proxying: true, pxpct: 0.6 }), f({ pxpct: 1 })])).toBeCloseTo(40)
+    expect(andamentoCopia([f({})])).toBe(false)
   })
 })

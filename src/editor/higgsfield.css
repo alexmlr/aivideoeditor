@@ -11,3 +11,8 @@
 .hfmenu>button:disabled{opacity:.45;cursor:not-allowed}
 .hfmenu>button i{margin-left:auto;font-style:normal;font-size:11px;color:var(--muted);white-space:nowrap}
 .hfmenu>button i+svg{margin-left:0}
+/* o botão em duas linhas: o nome inteiro em cima, o selo e o preço embaixo (não corta o nome na coluna estreita) */
+.hfmotorbt .hfmtx{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.hfmotorbt .hfmnome{max-width:100%}
+.hfmotorbt .hfmmeta{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px}
+.hfmotorbt .hfmmeta small{margin-left:0}

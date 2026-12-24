@@ -4,7 +4,9 @@ import { useNavigate } from 'react-router-dom'
 import { BarraViva } from './BarraViva'
 import { useEhAdmin } from './CustoEstimado'
 import { formatarBRL } from './estimativaIA'
-import { resumoProcesso } from './processar'
+import { useGeracaoIA } from './geracaoIA'
+import { useMotion } from './motionEstado'
+import { andamentoCopia, resumoProcesso } from './processar'
 import { useAtalhosHistorico } from './historico'
 import { useEditor } from './store'
 
@@ -33,8 +35,12 @@ export function EditorShell({ etapa, children, lateral }: { etapa: Etapa; childr
   const insertsOk = useEditor((s) => s.insertsOk)
   const proc = useEditor((s) => s.proc)
   const nFontes = useEditor((s) => s.fontes.length)
-  const copiando = useEditor((s) => s.fontes.some((f) => f.proxying))
+  const copiando = useEditor((s) => andamentoCopia(s.fontes))
   const custoIA = useEditor((s) => s.custoIA)
+  const geBarra = useGeracaoIA((s) => s.barra)
+  const planejando = useGeracaoIA((s) => s.planejando)
+  const planPct = useGeracaoIA((s) => s.planPct)
+  const moBarra = useMotion((s) => s.barra)
   const admin = useEhAdmin()
   const nav = useNavigate()
   // Ctrl+Z e Ctrl+Shift+Z: da Decupagem em diante (os botões ficam no título de cada etapa)
@@ -52,7 +58,9 @@ export function EditorShell({ etapa, children, lateral }: { etapa: Etapa; childr
   const concluidas = passos.filter((p) => p.feito).length
   const N = passos.length
   const r = resumoProcesso(proc, nFontes, copiando)
-  const mostraBarra = etapa === 'up' ? nFontes > 0 : !!proc && (proc.estados.includes('run') || proc.estados.includes('err') || copiando)
+  const mostraBarra = etapa === 'up' ? nFontes > 0 : !!proc && (proc.estados.includes('run') || proc.estados.includes('err') || copiando !== false)
+  // a IA trabalhando em Mídias e Motion (planejando, gerando mídias ou motions): a barra de cima anda junto, em roxo
+  const iaBarra = etapa !== 'ed' || mostraBarra ? null : geBarra ?? (planejando ? { txt: 'A IA está lendo as falas e planejando as mídias…', pct: planPct } : moBarra)
 
   return (
     <div className="wrap">
@@ -113,6 +121,7 @@ export function EditorShell({ etapa, children, lateral }: { etapa: Etapa; childr
             </span>
           </div>
           {mostraBarra && <BarraProcesso {...r} />}
+          {iaBarra && <BarraProcesso txt={iaBarra.txt} pct={Math.min(100, iaBarra.pct * 100)} cls="" fazendo={iaBarra.txt} fase="ia" tipo="api" />}
           {children}
         </section>
       </div>

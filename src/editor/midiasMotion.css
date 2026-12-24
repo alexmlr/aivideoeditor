@@ -242,3 +242,9 @@
 .edv .pooliabt:hover:not(:disabled){filter:brightness(1.08);transform:translateY(-1px)}
 .edv .pooliabt:disabled{opacity:.5;cursor:default}
 .edv .pooliabt svg{width:15px;height:15px;flex:none}
+/* Mídias com IA no meio: arquivos do computador sendo arrastados para cá (vão para Minhas mídias) */
+.edv .pool.iaembpool{position:relative}
+.edv .iaembpool .iasoltar{position:absolute;inset:8px;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border-radius:14px;border:2px dashed color-mix(in srgb,var(--accent) 70%,transparent);background:color-mix(in srgb,var(--panel,#15132a) 82%,transparent);backdrop-filter:blur(3px);color:var(--ink);pointer-events:none;text-align:center}
+.edv .iaembpool .iasoltar svg{width:34px;height:34px;color:var(--accent)}
+.edv .iaembpool .iasoltar b{font-size:15px}
+.edv .iaembpool .iasoltar span{font-size:12px;color:var(--muted)}

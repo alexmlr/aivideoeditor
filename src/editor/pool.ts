@@ -21,6 +21,20 @@ export interface MidiaPool {
   arquivo: File
   /** Formato original quando a mídia foi convertida no envio (ex.: "PSD", "AVI"). */
   de?: string
+  /** Gerada pela IA: o pedido que a criou (para regenerar outra igual, ou com o texto mudado). */
+  ia?: GeradaIA
+}
+
+/** O pedido que gerou uma mídia com IA (Higgsfield). */
+export interface GeradaIA {
+  /** a cena que foi para o gerador (em inglês, ou o texto do usuário) */
+  cena: string
+  /** a mesma cena em português, a que o usuário vê e edita */
+  cena_pt: string
+  tipo: 'imagem' | 'video'
+  motor: string
+  estilo: string
+  duracao: number
 }
 
 export interface PastaPool {
@@ -149,7 +163,7 @@ export async function carregarPool() {
 const novoId = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2))
 
 /** Envia arquivos do computador para o pool (na pasta indicada; sem ela, na pasta aberta). */
-export async function enviarParaPool(files: File[], destino?: string | null): Promise<MidiaPool[]> {
+export async function enviarParaPool(files: File[], destino?: string | null, ia?: GeradaIA): Promise<MidiaPool[]> {
   const lista = files.filter(ehMidiaAceita)
   const erros = files.filter((f) => !ehMidiaAceita(f)).map((f) => '"' + f.name + '": ' + motivoRecusa(f))
   const novas: MidiaPool[] = []
@@ -162,7 +176,7 @@ export async function enviarParaPool(files: File[], destino?: string | null): Pr
       usePool.setState({ convertendo: { nome: orig.name, p: null } })
       const { arquivo: f, de } = await converterMidia(orig, (p) => usePool.setState({ convertendo: { nome: orig.name, p } }))
       const video = !f.type.startsWith('image/')
-      let m: MidiaPool = { id: novoId(), nome: f.name, tamanho: f.size, video, thumb: null, pasta, criado: Date.now(), arquivo: f, ...(de ? { de } : {}) }
+      let m: MidiaPool = { id: novoId(), nome: f.name, tamanho: f.size, video, thumb: null, pasta, criado: Date.now(), arquivo: f, ...(de ? { de } : {}), ...(ia ? { ia } : {}) }
       if (video) {
         const r = await sondar(f)
         URL.revokeObjectURL(r.url)

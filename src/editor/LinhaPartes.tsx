@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { fmtAgulha, fmtT } from './enquadramento'
 import { FaixaCarregando } from './FaixaCarregando'
 import { MedidorAudio } from './MedidorAudio'
-import { resumoProcesso } from './processar'
+import { andamentoCopia, resumoProcesso } from './processar'
 import { acaoRoda, acumuladorRoda, PASSO_ZOOM_TECLA, teclaZoom } from './rodaLinha'
 import { useEditor } from './store'
 import { inicioPartes, parteNoTempo, pararEnq, useTocaEnq } from './tocaEnq'
@@ -23,7 +23,7 @@ export function LinhaPartes() {
   const toca = useTocaEnq()
   // enquanto o vídeo é processado, a faixa mostra a etapa em andamento
   const proc = useEditor((s) => s.proc)
-  const { fazendo, pct, tipo } = resumoProcesso(proc, fontes.length, fontes.some((f) => f.proxying))
+  const { fazendo, pct, tipo } = resumoProcesso(proc, fontes.length, andamentoCopia(fontes))
   const durs = useMemo(() => fontes.map((f) => f.dur || 0), [fontes])
   const { ini, total: D } = useMemo(() => inicioPartes(durs), [durs])
   const sel = Math.max(0, fontes.findIndex((f) => f.id === fonteSel))

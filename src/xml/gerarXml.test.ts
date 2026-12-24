@@ -169,6 +169,19 @@ describe('gerarXml com enquadramento da mídia', () => {
     // mídia 16:9 preenchendo o quadro: fica toda fora andando 1 quadro inteiro (Center −1 e +1)
     expect(ks).toEqual([[inQ, -1], [inQ + 12, 0], [inQ + tot - 12, 0], [inQ + tot, 1]])
   })
+  it('zoom lento: keyframes de Escala do começo ao fim da mídia (+12%); sem efeito, nenhum keyframe', () => {
+    const esc = (n: Element) => filhos(param(efeito(n, 'basic')!, 'scale'), 'keyframe').map((k) => [Number(texto(filho(k, 'when'))), Number(texto(filho(k, 'value')))])
+    expect(esc(clipDe({}))).toEqual([])
+    const n = clipDe({ efeito: 'zoomIn' })
+    const s0 = Number(texto(filho(param(efeito(n, 'basic')!, 'scale'), 'value')))
+    const ks = esc(n)
+    expect(ks).toHaveLength(2)
+    expect(ks[0]).toEqual([Number(texto(filho(n, 'in'))), s0])
+    expect(ks[1][1]).toBeCloseTo(s0 * 1.12, 1)
+    const out = esc(clipDe({ efeito: 'zoomOut' }))
+    expect(out[0][1]).toBeCloseTo(s0 * 1.12, 1)
+    expect(out[1][1]).toBeCloseTo(s0, 1)
+  })
 })
 describe('gerarXml com transições por insert', () => {
   const D = { tipo: 'dissolve' as const, quadros: 12 }

@@ -1,19 +1,15 @@
-// Geração com o Higgsfield (miniatura da Finalização e "Gerar com IA" de Minhas mídias), com o motor escolhido pelo
-// usuário. Imagem e vídeo podem levar minutos, então o pedido é feito em duas partes (POST JSON, conta ativa):
+// Geração de imagem e vídeo com o Higgsfield (miniatura da Finalização e "Gerar com IA" de Mídias e Motion Graphics),
+// com o motor escolhido pelo usuário. Só o Higgsfield: o planejamento das cenas (Claude) é da função "planejar-midias".
+// Imagem e vídeo podem levar minutos, então o pedido é feito em duas partes (POST JSON, conta ativa):
 //   {acao:'enviar', tarefa:'miniatura'|'imagem'|'video', motor, formato:'16:9'|'9:16', ...}
 //       miniatura: {titulo, estilo, extra, imagem?: 'data:image/jpeg;base64,...'} (o quadro escolhido, opcional)
 //       imagem/video: {cena, estilo, duracao? (vídeo, em segundos)}
 //     → {ficha, usd}: a ficha é assinada aqui (quem pediu, o pedido no Higgsfield e o custo) e volta no 'ver'.
 //   {acao:'ver', ficha} → {status:'queued'|'in_progress'} enquanto gera; pronto: os bytes da imagem ou do vídeo
 //     (x-custo para administradores), já com o consumo registrado e o pedido apagado do Higgsfield.
-//   {acao:'cenas', falas:[{uid,texto}], n, tipo, estilo, video} → a IA (Claude) escolhe n falas e escreve a cena de
-//     cada uma: {cenas:[{uid, cena, cena_pt}]} (modo automático de "Gerar com IA").
 // O custo vem do próprio Higgsfield (POST /estimate/{endpoint}); sem ele, da tabela abaixo. O vídeo bruto nunca sobe:
 // só o quadro que o usuário escolheu, apagado de lá assim que a imagem volta. Chave no Vault: chave_servidor('higgsfield').
-import Anthropic from 'npm:@anthropic-ai/sdk'
 import { createClient } from 'npm:@supabase/supabase-js@2'
-import { registrarConsumo, semGasto, somarAnthropic, somarOpenRouter, type Gasto } from '../_shared/consumo.ts'
-import { custoAnthropic, custoOpenRouter, type Uso } from '../_shared/custo.ts'
 
 const ORIGENS = ['https://aivideoeditor-two.vercel.app', 'http://localhost:5173']
 const URL_SB = Deno.env.get('SUPABASE_URL')!
@@ -251,6 +247,8 @@ interface Ficha {
   p: string | null
   pn: string | null
   e: number
+  /** o texto enviado ao motor (só para o log, se ele falhar ou recusar) */
+  q?: string
 }
 const b64url = (b: Uint8Array) => btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 const deB64url = (s: string) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))
@@ -342,18 +340,11 @@ Deno.serve(async (req) => {
     return String(data).trim()
   }
 
-  const gasto = semGasto()
   try {
     if (corpo.acao === 'enviar') return resposta(req, 200, await enviar(corpo, usuario.user.id, await chaveDe('higgsfield', 'Higgsfield')))
     if (corpo.acao === 'ver') return await ver(req, corpo, usuario.user.id, admin, servico, await chaveDe('higgsfield', 'Higgsfield'))
-    if (corpo.acao === 'cenas') {
-      const r = await cenas(await chaveDe('anthropic', 'Anthropic'), corpo, gasto)
-      await registrarConsumo(servico, usuario.user.id, corpo, 'insert', gasto, true)
-      return resposta(req, 200, admin ? { ...r, custo: gasto.usd } : r)
-    }
     return resposta(req, 400, { erro: 'Ação desconhecida.' })
   } catch (e) {
-    if (gasto.usd > 0) await registrarConsumo(servico, usuario.user.id, corpo, 'insert', gasto, false)
     if (e instanceof Falha) return resposta(req, e.status, { erro: e.message, codigo: e.codigo })
     console.error('higgsfield', e)
     return resposta(req, 502, { erro: String((e as Error)?.message || e).slice(0, 300) })
@@ -433,6 +424,7 @@ async function enviar(c: Record<string, unknown>, usuario: string, chave: string
     p: UUID.test(projeto) ? projeto : null,
     pn: texto(c.projeto_nome, 200) || null,
     e: Date.now() + FICHA_MS,
+    q: prompt.slice(0, 600),
   })
   return { ficha, usd: Math.round(usd * 10000) / 10000, duracao: dur || undefined }
 }
@@ -458,8 +450,16 @@ async function ver(req: Request, c: Record<string, unknown>, usuario: string, ad
   }
   const st: { status: string; images?: { url: string }[]; video?: { url: string }; error?: string } = await s.json()
   if (st.status === 'queued' || st.status === 'in_progress') return resposta(req, 200, { status: st.status })
-  if (st.status === 'nsfw') throw new Falha(422, 'A IA recusou gerar isto (conteúdo sensível). Mude a descrição.')
-  if (st.status !== 'completed') throw new Falha(502, 'A IA não conseguiu gerar. Tente de novo ou troque o motor.')
+  if (st.status !== 'completed') {
+    // o motivo que o Higgsfield deu vai para o log e para a mensagem; o pedido sai de lá (não é cobrado)
+    console.error('higgsfield', 'falhou', f.m, st.status, JSON.stringify(st).slice(0, 600), 'pedido:', f.q ?? '')
+    await apagar()
+    const m = st.error ?? (st as { detail?: unknown }).detail ?? (st as { message?: unknown }).message
+    const motivo = texto(typeof m === 'string' ? m : m ? JSON.stringify(m) : '', 200)
+    if (st.status === 'nsfw') throw new Falha(422, 'O filtro de segurança do ' + (MOTORES[f.m]?.nome ?? 'Higgsfield') + ' barrou o resultado (conteúdo sensível).', 'recusou')
+    if (st.status === 'canceled') throw new Falha(502, 'O Higgsfield cancelou a geração.', 'falhou')
+    throw new Falha(502, 'O ' + (MOTORES[f.m]?.nome ?? 'Higgsfield') + ' não conseguiu gerar' + (motivo ? ' (' + motivo + ')' : '') + '.', 'falhou')
+  }
   const url = f.t === 'video' ? st.video?.url : st.images?.[0]?.url
   if (!url) throw new Falha(502, 'O Higgsfield terminou, mas não devolveu o arquivo.')
 
@@ -481,95 +481,4 @@ async function ver(req: Request, c: Record<string, unknown>, usuario: string, ad
   const h: Record<string, string> = { ...cors(req), 'Content-Type': arq.headers.get('content-type') ?? (f.t === 'video' ? 'video/mp4' : 'image/png') }
   if (admin) h['x-custo'] = String(f.usd)
   return new Response(bytes, { status: 200, headers: h })
-}
-
-// ---------- cenas (modo automático) ----------
-
-const CENAS_SCHEMA = {
-  type: 'object',
-  additionalProperties: false,
-  required: ['cenas'],
-  properties: {
-    cenas: {
-      type: 'array',
-      items: {
-        type: 'object',
-        additionalProperties: false,
-        required: ['uid', 'cena', 'cena_pt'],
-        properties: { uid: { type: 'integer' }, cena: { type: 'string' }, cena_pt: { type: 'string' } },
-      },
-    },
-  },
-}
-const CENAS_SYS = `Você ajuda um editor de vídeos a ilustrar a fala de um apresentador com imagens ou vídeos curtos gerados por IA (B-roll), que entram por cima do vídeo enquanto ele fala.
-Recebe as falas do vídeo editado (cada uma com um uid) que ainda não têm mídia, quantas mídias criar, o tipo (imagem ou vídeo curto) e o estilo.
-- Escolha exatamente as N falas que mais ganham com uma imagem: ideias concretas, exemplos, lugares, objetos, números, comparações. Evite saudações, chamadas para se inscrever e falas vagas. Espalhe as escolhas pelo vídeo todo.
-- "cena": a descrição da cena em inglês, para um gerador de imagem/vídeo: concreta e visual (o que aparece, o ambiente, a luz, o enquadramento), 1 a 3 frases, sem texto escrito na imagem, sem pessoas famosas, sem marcas.
-- "cena_pt": a mesma cena numa frase curta em português, para o editor ver.
-- Use só uids da lista. Mantenha a ordem do vídeo.`
-
-async function cenas(chave: string, c: Record<string, unknown>, gasto: Gasto) {
-  const falas = (Array.isArray(c.falas) ? c.falas : [])
-    .slice(0, 400)
-    .map((x) => ({ uid: Number((x as { uid?: unknown }).uid), texto: texto((x as { texto?: unknown }).texto, 600) }))
-    .filter((x) => Number.isInteger(x.uid) && x.texto)
-  if (!falas.length) throw new Falha(400, 'Não há falas sem mídia para ilustrar.')
-  const n = Math.max(1, Math.min(12, Math.round(Number(c.n) || 3), falas.length))
-  const user =
-    'Vídeo: ' + texto(c.video, 200) + '\nCriar: ' + n + ' ' + (c.tipo === 'video' ? 'vídeos curtos' : 'imagens') + '\nEstilo: ' + texto(c.estilo, 40) +
-    '\n\nFalas sem mídia:\n' + falas.map((f) => f.uid + ': ' + f.texto).join('\n')
-  let txt: string
-  if (/^sk-or-/.test(chave)) {
-    const r = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', authorization: 'Bearer ' + chave, 'X-Title': 'Assistente Edicao' },
-      body: JSON.stringify({
-        model: 'anthropic/claude-opus-5.5',
-        max_tokens: 4000,
-        usage: { include: true },
-        reasoning_effort: 'low',
-        messages: [{ role: 'system', content: CENAS_SYS + '\n\nResponda só com o JSON pedido.' }, { role: 'user', content: user }],
-        response_format: { type: 'json_schema', json_schema: { name: 'resposta', strict: true, schema: CENAS_SCHEMA } },
-      }),
-    })
-    if (!r.ok) throw new Falha(502, 'O OpenRouter respondeu ' + r.status + '.')
-    const j = await r.json()
-    somarOpenRouter(gasto, 'anthropic/claude-opus-5.5', j.usage, custoOpenRouter(j.usage))
-    txt = j.choices?.[0]?.message?.content ?? ''
-  } else {
-    const cliente = new Anthropic({ apiKey: chave })
-    try {
-      const m = (await cliente.beta.messages.create({
-        model: 'claude-opus-5-5',
-        max_tokens: 4000,
-        system: CENAS_SYS,
-        messages: [{ role: 'user', content: user }],
-        output_config: { effort: 'low', format: { type: 'json_schema', schema: CENAS_SCHEMA } },
-        betas: ['server-side-fallback-2026-07-01'],
-        fallbacks: 'default',
-      } as never)) as unknown as { stop_reason: string; model?: string; usage?: Uso; content: { type: string; text?: string }[] }
-      somarAnthropic(gasto, m, custoAnthropic(m))
-      if (m.stop_reason === 'refusal') throw new Falha(502, 'A IA recusou o pedido.')
-      txt = m.content.filter((b) => b.type === 'text').map((b) => b.text).join('')
-    } catch (e) {
-      if (e instanceof Falha) throw e
-      if (e instanceof Anthropic.AuthenticationError) throw new Falha(502, 'A Anthropic recusou a chave configurada.')
-      if (e instanceof Anthropic.APIError) throw new Falha(502, 'A Anthropic respondeu ' + (e.status ?? '') + '.')
-      throw e
-    }
-  }
-  let j: { cenas?: { uid: number; cena: string; cena_pt: string }[] }
-  try {
-    j = JSON.parse(txt)
-  } catch {
-    throw new Falha(502, 'A IA respondeu num formato inesperado.')
-  }
-  const validos = new Set(falas.map((f) => f.uid))
-  const vistos = new Set<number>()
-  const out = (j.cenas ?? [])
-    .filter((x) => validos.has(x.uid) && !vistos.has(x.uid) && vistos.add(x.uid) && x.cena)
-    .slice(0, n)
-    .map((x) => ({ uid: x.uid, cena: String(x.cena).slice(0, 1500), cena_pt: String(x.cena_pt ?? '').slice(0, 300) }))
-  if (!out.length) throw new Falha(502, 'A IA não escolheu nenhuma fala. Tente de novo.')
-  return { cenas: out }
 }

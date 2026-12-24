@@ -82,9 +82,16 @@ export function SeletorMotorHF({
         aria-expanded={!!lugar}
         onClick={() => (lugar ? setLugar(null) : abrir())}
       >
-        <span className="hfmnome">{atual?.nome ?? 'Escolha o motor'}</span>
-        {atual?.selo && <em>{atual.selo}</em>}
-        {admin && atual && <small>{preco(atual.usd)}</small>}
+        {/* o nome inteiro em cima; o selo e o preço embaixo (cabe mesmo com a coluna estreita) */}
+        <span className="hfmtx">
+          <span className="hfmnome">{atual?.nome ?? 'Escolha o motor'}</span>
+          {(atual?.selo || (admin && atual)) && (
+            <span className="hfmmeta">
+              {atual?.selo && <em>{atual.selo}</em>}
+              {admin && atual && <small>{preco(atual.usd)}</small>}
+            </span>
+          )}
+        </span>
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M6 9.5l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
         </svg>

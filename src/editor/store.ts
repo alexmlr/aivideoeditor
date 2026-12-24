@@ -43,6 +43,8 @@ export interface FonteVideo {
   quadros?: { t: number; src: string }[]
   proxy?: boolean
   proxying?: boolean
+  /** Andamento (0–1) da cópia leve. */
+  pxpct?: number
   pxmsg?: string
 }
 

@@ -8,6 +8,7 @@ import { desligarGrade } from './BotaoGrade'
 import { BotaoInsIA } from './BotaoInsercaoIA'
 import { ColunaMeio } from './ColunaMeio'
 import { previaAtual } from './previa'
+import { JanelaRegenerar } from './RegenerarIA'
 import { useEditor } from './store'
 import { TelaEdicao } from './TelaEdicao'
 
@@ -32,6 +33,7 @@ export function Inserts() {
       cartao={
         <div className="card cutcard inscard">
           <BotaoInsIA />
+          <JanelaRegenerar />
           <button
             type="button"
             className="export"

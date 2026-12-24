@@ -13,7 +13,7 @@ const BARRA: [string, string, string][] = [
   ['mais', 'Mais opções', "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"6\" cy=\"12\" r=\"1.9\" fill=\"currentColor\"/><circle cx=\"12\" cy=\"12\" r=\"1.9\" fill=\"currentColor\"/><circle cx=\"18\" cy=\"12\" r=\"1.9\" fill=\"currentColor\"/></svg>"],
 ]
 const ICONE_GIRAR = "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M19 12a7 7 0 0 1-12.2 4.7M5 12a7 7 0 0 1 12.2-4.7\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\"/><path d=\"M17.6 3.6v3.8h-3.8M6.4 20.4v-3.8h3.8\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>"
-import { alfaTransicao, deslocTransicao } from './Transicoes'
+import { alfaTransicao, deslocTransicao, zoomAgora } from './Transicoes'
 
 interface YTPlayer {
   mute(): void
@@ -341,7 +341,9 @@ export class Sobreposicao {
     const enq0 = (v && this.enqTemp) || v?.enq
     // slide para a direita: o centro anda durante a transição
     const dx = v && achou ? deslocTransicao(v, t, achou.rg, paraEd, (this.box.clientWidth || 16) / (this.box.clientHeight || 9)) : 0
-    const enq = dx ? { ...(enq0 || { z: 1, ox: 0, oy: 0 }), ox: (enq0?.ox || 0) + dx } : enq0
+    // zoom lento (efeito): não enquanto o enquadramento está sendo arrastado
+    const zf = v && achou && !this.enqTemp ? zoomAgora(v, t, achou.rg, paraEd) : 1
+    const enq = dx || zf !== 1 ? { ...(enq0 || { z: 1, ox: 0, oy: 0 }), ox: (enq0?.ox || 0) + dx, z: (enq0?.z ?? 1) * zf } : enq0
     this.enqPintado = enq || null
     const chave = v && enq ? [chaveEnq(enq), v.w, v.h, this.box.clientWidth, this.box.clientHeight].join(',') : ''
     if (atual.dataset.enq !== chave) {

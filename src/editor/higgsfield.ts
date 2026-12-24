@@ -1,5 +1,5 @@
-// Geração com o Higgsfield pela Edge Function "higgsfield" (a chave fica no servidor): miniatura da Finalização e
-// "Gerar com IA" de Minhas mídias. O pedido vai em duas partes: 'enviar' devolve uma ficha assinada e 'ver' é chamado
+// Geração de imagem e vídeo com o Higgsfield pela Edge Function "higgsfield" (a chave fica no servidor): miniatura da
+// Finalização e "Gerar com IA" de Mídias e Motion Graphics. O planejamento das cenas é do Claude (planejarMidias.ts). O pedido vai em duas partes: 'enviar' devolve uma ficha assinada e 'ver' é chamado
 // até o arquivo ficar pronto (vídeo leva minutos). Os motores e preços espelham os da função (conferidos em 24/12/2026).
 import { SUPABASE_CHAVE_PUBLICA, SUPABASE_URL, supabase } from '../lib/supabase'
 import { projetoAtual, somarCustoIA } from './consumo'
@@ -73,6 +73,23 @@ export function duracaoDoMotor(m: MotorHF, d: number): number {
 /** US$ de uma geração (vídeo: pela duração que o motor aceita). */
 export const usdMotor = (m: MotorHF, dur = 0) => m.usd * (m.tipo === 'video' ? duracaoDoMotor(m, dur) : 1)
 
+/** Erro do Higgsfield com o código da função ('falhou': o motor não conseguiu gerar, vale tentar de novo). */
+/**
+ * Erro do Higgsfield. Recusou (filtro de conteúdo) ou falhou na geração: o pedido não é cobrado, e a mensagem diz isso
+ * (motivo é o texto sem esse aviso).
+ */
+export class ErroHF extends Error {
+  readonly semCobranca: boolean
+  constructor(
+    public motivo: string,
+    public codigo?: string,
+  ) {
+    const sem = codigo === 'recusou' || codigo === 'falhou'
+    super(sem ? motivo + ' Não houve cobrança por esta mídia.' : motivo)
+    this.semCobranca = sem
+  }
+}
+
 async function chamar(corpo: Record<string, unknown>): Promise<Response> {
   const { data: sessao } = await supabase.auth.getSession()
   const token = sessao.session?.access_token
@@ -87,7 +104,7 @@ async function chamar(corpo: Record<string, unknown>): Promise<Response> {
     const j: { erro?: string; codigo?: string } = await r.json().catch(() => ({}))
     const msg = j.erro || 'A IA respondeu ' + r.status + '.'
     if (j.codigo === 'sem_chave') throw new SemChave(msg)
-    throw new Error(msg)
+    throw new ErroHF(msg, j.codigo)
   }
   return r
 }
@@ -143,12 +160,4 @@ export async function gerarHF(p: PedidoHF, andamento?: (s: 'fila' | 'gerando') =
     return await v.blob()
   }
   throw new Error('A geração demorou demais. Tente de novo daqui a pouco.')
-}
-
-/** Modo automático: a IA escolhe as falas e escreve a cena de cada uma (Claude). */
-export async function cenasHF(p: { falas: { uid: number; texto: string }[]; n: number; tipo: TipoMotor; estilo: string; video: string }) {
-  const r = await chamar({ acao: 'cenas', ...p })
-  const j: { cenas: { uid: number; cena: string; cena_pt: string }[]; custo?: number } = await r.json()
-  somarCustoIA(j.custo)
-  return j.cenas
 }

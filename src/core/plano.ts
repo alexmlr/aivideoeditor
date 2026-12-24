@@ -209,6 +209,7 @@ export function montarPlano(e: EntradaPlano): ResultadoPlano {
       }
       if (vc.enq) ins.enq = vc.enq as Insert['enq']
       if (typeof vc.op === 'number') ins.op = vc.op
+      if (vc.ef) ins.efeito = vc.ef as Insert['efeito']
       if (vc.aud && vc.isVideo) {
         ins.audio = true
         if (typeof vc.vol === 'number') ins.volume = vc.vol
@@ -247,6 +248,7 @@ export function montarPlano(e: EntradaPlano): ResultadoPlano {
       }
       if (v.enq) b.enq = v.enq as Insert['enq']
       if (typeof v.op === 'number') b.op = v.op
+      if (v.ef) b.efeito = v.ef as Insert['efeito']
       if (v.aud && v.isVideo) {
         b.audio = true
         if (typeof v.vol === 'number') b.volume = v.vol

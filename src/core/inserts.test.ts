@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import gab from './__gabaritos__/inserts.json'
 import {
   arrastarInsert, buscarPixabay, insFaixas, insRange, limitesInsert, selRange, selTexto, termoBusca, textoMantido,
-  ytDurSeg, ytFmt, ytLerTempo, type HitPixabay,
+  ytDurSeg, ytFmt, ytLerTempo, zoomEfeito, type HitPixabay,
 } from './inserts'
 import { calcRanges, ed2src } from './trechos'
 import type { Fala, Fonte, ItemRoteiro } from './tipos'
@@ -63,4 +63,15 @@ describe('YouTube', () => {
   it('duração ISO', () => gab.yt.dur.forEach(({ s, r }) => expect(ytDurSeg(s)).toBe(r)))
   it('formato m:ss', () => gab.yt.fmt.forEach(({ s, r }) => expect(ytFmt(s)).toBe(r)))
   it('ler m:ss', () => gab.yt.ler.forEach(({ s, r }) => expect(ytLerTempo(s)).toBe(r)))
+})
+
+describe('zoomEfeito', () => {
+  it('zoom in vai de 1 a 1,12; zoom out de 1,12 a 1; sem efeito fica 1', () => {
+    expect(zoomEfeito('zoomIn', 0)).toBe(1)
+    expect(zoomEfeito('zoomIn', 1)).toBeCloseTo(1.12)
+    expect(zoomEfeito('zoomOut', 0)).toBeCloseTo(1.12)
+    expect(zoomEfeito('zoomOut', 1)).toBe(1)
+    expect(zoomEfeito(undefined, 0.5)).toBe(1)
+    expect(zoomEfeito('zoomIn', 2)).toBeCloseTo(1.12)
+  })
 })

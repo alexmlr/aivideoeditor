@@ -1,12 +1,10 @@
 // Funções de IA: tarefas prontas que a IA faz do começo ao fim. Cada etapa abre o painel só com as dela
-// (abrirPainelIA): Minhas mídias (inserir as suas, gerar com o Higgsfield, banco de mídias), Motion graphics (números
-// e zoom de ênfase), Tratamento de Áudio (trilha e efeitos) e Finalização (para publicar). Ligadas: Minhas mídias,
-// Motion graphics e Gerar com IA; as outras têm as opções guardadas e o "em breve" (as chamadas pagas ficam nas Edge
+// (abrirPainelIA): Gerar com IA (Higgsfield), Motion graphics (números e zoom de ênfase), Tratamento de
+// Áudio (trilha e efeitos) e Finalização (para publicar). Ligadas: Motion graphics e Gerar com IA; as outras têm as opções guardadas e o "em breve" (as chamadas pagas ficam nas Edge
 // Functions, nunca no navegador).
 import { create } from 'zustand'
-import { abrirInsIA, fecharInsIA } from './insercaoIA'
 
-export type IdSkill = 'minhas' | 'motion' | 'banco' | 'gerar' | 'trilha' | 'sfx' | 'zoom' | 'legendas' | 'numeros' | 'reels' | 'titulos' | 'traducao'
+export type IdSkill = 'motion' | 'gerar' | 'trilha' | 'sfx' | 'zoom' | 'legendas' | 'numeros' | 'reels' | 'titulos' | 'traducao'
 
 export type Opcao =
   | { tipo: 'chips'; id: string; rotulo: string; itens: string[]; padrao: string | string[]; varios?: boolean; dica?: string }
@@ -37,45 +35,14 @@ export const GRUPOS = ['Mídias e motion', 'Som', 'Ritmo e texto', 'Para publica
 
 export const SKILLS: Skill[] = [
   {
-    id: 'minhas',
-    nome: 'Minhas mídias',
-    curta: 'Suas mídias no momento certo',
-    desc: 'Escolha as mídias que você enviou e a IA coloca cada uma no melhor momento das falas.',
-    grupo: 'Mídias e motion',
-    tipo: 'ia',
-    custo: 'baixo',
-    passos: ['Você escolhe as mídias', 'A IA vê cada uma e lê as falas', 'Cada mídia entra no momento certo'],
-    pronta: true,
-    opcoes: [],
-  },
-  {
-    id: 'banco',
-    nome: 'Banco de mídias',
-    curta: 'Busca no Magnific e no Pixabay',
-    desc: 'Para cada trecho, a IA decide o que mostrar, busca imagens e vídeos nos bancos e encaixa nas camadas.',
-    grupo: 'Mídias e motion',
-    tipo: 'ia',
-    custo: 'médio',
-    passos: ['A IA lê as falas e pensa no que mostrar', 'Busca as melhores mídias nos bancos', 'Encaixa na linha do tempo'],
-    opcoes: [
-      { tipo: 'chips', id: 'fonte', rotulo: 'Bancos', itens: ['Magnific', 'Pixabay'], padrao: ['Magnific', 'Pixabay'], varios: true },
-      { tipo: 'chips', id: 'midia', rotulo: 'Tipo de mídia', itens: ['Vídeos', 'Imagens', 'Os dois'], padrao: 'Os dois' },
-      { tipo: 'chips', id: 'estilo', rotulo: 'Estilo', itens: ['Realista', 'Cinematográfico', 'Ilustração', 'Minimalista', '3D'], padrao: 'Realista' },
-      { tipo: 'faixa', id: 'qtd', rotulo: 'Quantidade', min: 1, max: 8, padrao: 3, un: 'por minuto', dica: 'Quantas mídias entram a cada minuto de vídeo' },
-      { tipo: 'faixa', id: 'dur', rotulo: 'Tempo de cada mídia', min: 2, max: 8, padrao: 4, un: 's' },
-      { tipo: 'chips', id: 'onde', rotulo: 'Onde', itens: ['O vídeo todo', 'Só onde não tem mídia'], padrao: 'Só onde não tem mídia' },
-      { tipo: 'liga', id: 'rostos', rotulo: 'Evitar rostos e marcas', padrao: true, dica: 'Menos risco de direito de imagem' },
-    ],
-  },
-  {
     id: 'gerar',
     nome: 'Gerar com IA',
     curta: 'Cria a imagem do trecho',
-    desc: 'O Higgsfield cria a imagem ou um vídeo curto: você descreve a cena, ou a IA escolhe as falas sem mídia e escreve a cena de cada uma.',
+    desc: 'A IA acha as falas sem mídia que pedem uma imagem ou um vídeo curto e escreve a cena de cada uma; você revisa e o Higgsfield gera.',
     grupo: 'Mídias e motion',
     tipo: 'ia',
     custo: 'médio',
-    passos: ['Você descreve, ou a IA escreve a cena', 'O Higgsfield gera com o motor escolhido', 'Entra em Minhas mídias (ou já na linha do tempo)'],
+    passos: ['A IA planeja as cenas', 'Você revisa na linha do tempo', 'O Higgsfield gera e já insere'],
     pronta: true,
     opcoes: [
       { tipo: 'chips', id: 'tipo', rotulo: 'Gerar', itens: ['Imagem', 'Vídeo curto'], padrao: 'Imagem' },
@@ -239,18 +206,17 @@ type Valor = string | string[] | number | boolean
 
 /** O painel aberto (as skills de uma etapa), a skill escolhida e as opções que o usuário mexeu (ficam enquanto o app está aberto). */
 export const useSkills = create<{
-  aberto: { ids: IdSkill[]; titulo: string; sub: string } | null
+  /** embutido: o painel abre dentro da coluna do meio (Mídias com IA), não como janela por cima da tela */
+  aberto: { ids: IdSkill[]; titulo: string; sub: string; embutido?: boolean } | null
   atual: IdSkill
   valores: Partial<Record<IdSkill, Record<string, Valor>>>
-}>(() => ({ aberto: null, atual: 'minhas', valores: {} }))
+}>(() => ({ aberto: null, atual: 'gerar', valores: {} }))
 
-/** Abre o painel com as skills da etapa (a primeira escolhida, ou `atual`). Com "Minhas mídias", entra na escolha das mídias. */
-export function abrirPainelIA(ids: IdSkill[], titulo: string, sub: string, atual: IdSkill = ids[0]) {
-  if (ids.includes('minhas')) abrirInsIA()
-  useSkills.setState({ aberto: { ids, titulo, sub }, atual })
+/** Abre o painel com as skills da etapa (a primeira escolhida, ou `atual`). */
+export function abrirPainelIA(ids: IdSkill[], titulo: string, sub: string, atual: IdSkill = ids[0], embutido = false) {
+  useSkills.setState({ aberto: { ids, titulo, sub, embutido }, atual })
 }
 export function fecharPainelIA() {
-  fecharInsIA()
   useSkills.setState({ aberto: null })
 }
 
