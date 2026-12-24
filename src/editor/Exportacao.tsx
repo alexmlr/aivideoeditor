@@ -7,10 +7,13 @@ import { exportarProjeto, type Progresso, type ResultadoExportacao } from '../ex
 import { caminhoDaPasta, conferirCaminho, escolherPasta, limparCaminho, pastaSalva, permitir, salvarCaminho, temPastas, type CaminhoAchado } from '../exportar/pasta'
 import { useTrechos } from './agora'
 import { BarraViva } from './BarraViva'
+import { PainelIA } from './BotaoInsercaoIA'
 import { BotoesHistorico } from './BotoesHistorico'
 import { EditorShell } from './EditorShell'
 import { fmtDur } from './formato'
 import { MiniaturaIA } from './MiniaturaIA'
+import { IconeSkill } from './PainelSkillsIA'
+import { abrirPainelIA, skillPorId, type IdSkill } from './skillsIA'
 import { useMotion } from './motionEstado'
 import { useEditor } from './store'
 
@@ -130,8 +133,8 @@ export function Exportacao() {
     <EditorShell etapa="ex">
       <div className="upv expv">
         <div className="mhead">
-          <h1>Exporte o vídeo</h1>
-          <p>Tudo é gerado no seu computador e gravado na pasta do projeto. O vídeo bruto não é enviado para nenhum servidor.</p>
+          <h1>Finalize o vídeo</h1>
+          <p>Crie a miniatura e exporte. Tudo é gerado no seu computador e gravado na pasta do projeto: o vídeo bruto não é enviado para nenhum servidor.</p>
           <BotoesHistorico />
         </div>
         {!suporta && (
@@ -139,9 +142,11 @@ export function Exportacao() {
             Este navegador não grava arquivos numa pasta. Use o Google Chrome ou o Microsoft Edge no computador para exportar.
           </div>
         )}
+        <MiniaturaIA pasta={pasta} />
+
         <div className="expgrid">
           <section className="card expcard" aria-label="Pasta do projeto">
-            <div className="lab">1. Pasta do projeto</div>
+            <div className="lab">2. Pasta do projeto</div>
             <div className="exppasta">
               <span className={'expnome' + (pasta ? '' : ' vazio')}>{pasta ? '📁 ' + pasta.name : 'Nenhuma pasta escolhida'}</span>
               <button type="button" onClick={trocarPasta} disabled={!suporta || ocupado}>
@@ -184,7 +189,7 @@ export function Exportacao() {
           </section>
 
           <section className="card expcard" aria-label="O que exportar">
-            <div className="lab">2. O que exportar</div>
+            <div className="lab">3. O que exportar</div>
             <label className="expopt">
               <input type="checkbox" checked={saidas.xml} disabled={ocupado} onChange={(e) => mudarSaida('xml', e.target.checked)} />
               <span>
@@ -210,38 +215,67 @@ export function Exportacao() {
                 creditos_youtube.txt diz o que baixar. No MP4 não entra{nYt > 1 ? 'm' : ''}.
               </div>
             )}
-          </section>
-        </div>
-
-        <div className="expacao">
-          {prog && (
-            <div className={'procbar mini' + (erro ? ' erro' : prog.pct >= 1 ? ' ok' : '')} role="status">
-              <div className="pbtxt">
-                <span>{erro ? 'Parou: ' + erro : prog.txt}</span>
-                <b>{Math.round(prog.pct * 100)}%</b>
+            <div className="expacao">
+              {prog && (
+                <div className={'procbar mini' + (erro ? ' erro' : prog.pct >= 1 ? ' ok' : '')} role="status">
+                  <div className="pbtxt">
+                    <span>{erro ? 'Parou: ' + erro : prog.txt}</span>
+                    <b>{Math.round(prog.pct * 100)}%</b>
+                  </div>
+                  <BarraViva pct={prog.pct * 100} tipo="local" estado={erro ? 'erro' : prog.pct >= 1 ? 'ok' : ocupado ? 'viva' : ''} />
+                </div>
+              )}
+              {!prog && erro && <div className="expaviso" role="alert">{erro}</div>}
+              <div className="expbts">
+                <button type="button" className="btnp" id="exportar" disabled={!pode} onClick={exportar}>
+                  {ocupado ? 'Exportando…' : 'Exportar'}
+                </button>
+                {ocupado && saidas.mp4 && (
+                  <button type="button" onClick={() => (parar.current = true)}>
+                    Cancelar
+                  </button>
+                )}
+                {!pasta && suporta && <span className="tsub">Escolha a pasta do projeto para exportar.</span>}
               </div>
-              <BarraViva pct={prog.pct * 100} tipo="local" estado={erro ? 'erro' : prog.pct >= 1 ? 'ok' : ocupado ? 'viva' : ''} />
             </div>
-          )}
-          {!prog && erro && <div className="expaviso" role="alert">{erro}</div>}
-          <div className="expbts">
-            <button type="button" className="btnp" id="exportar" disabled={!pode} onClick={exportar}>
-              {ocupado ? 'Exportando…' : 'Exportar'}
-            </button>
-            {ocupado && saidas.mp4 && (
-              <button type="button" onClick={() => (parar.current = true)}>
-                Cancelar
-              </button>
-            )}
-            {!pasta && suporta && <span className="tsub">Escolha a pasta do projeto para exportar.</span>}
-          </div>
+          </section>
         </div>
 
         {res && <Resultado r={res} pasta={pasta!.name} />}
 
-        <MiniaturaIA pasta={pasta} />
+        <ParaPublicar />
+        <PainelIA />
       </div>
     </EditorShell>
+  )
+}
+
+/** 4. Para publicar: as funções de IA do depois (em breve); cada uma abre o painel com as opções. */
+const PUBLICAR: IdSkill[] = ['reels', 'titulos', 'traducao']
+function ParaPublicar() {
+  return (
+    <section className="card expcard exppub" aria-label="Para publicar">
+      <div className="lab">
+        4. Para publicar <span className="miniop">(em breve)</span>
+      </div>
+      <div className="exppubl">
+        {PUBLICAR.map((id) => {
+          const s = skillPorId(id)
+          return (
+            <button key={id} type="button" className="exppubi" onClick={() => abrirPainelIA(PUBLICAR, 'Para publicar', 'A IA prepara o vídeo para as redes', id)}>
+              <span className="exppubico">
+                <IconeSkill id={id} />
+              </span>
+              <span>
+                <b>{s.nome}</b>
+                <small>{s.desc}</small>
+              </span>
+              <em>em breve</em>
+            </button>
+          )
+        })}
+      </div>
+    </section>
   )
 }
 

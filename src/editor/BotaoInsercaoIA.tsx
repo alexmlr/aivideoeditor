@@ -1,37 +1,40 @@
-// Botão "Inserir mídias com IA" (cartão da Inserção de Mídias): abre o painel das skills no centro da tela, com o resto
-// desfocado (PainelSkillsIA). Embaixo do botão fica o resumo do que a IA fez na última vez.
+// O andamento das funções de IA da etapa Mídias e Motion Graphics (no cartão, acima de "Ir para a finalização"): a
+// inserção das suas mídias, os motions e as mídias geradas pelo Higgsfield. As funções em si ficam em cada aba (o
+// painel abre pelo botão de IA de Minhas mídias e de Motion graphics); o antigo botão "Inserir mídias com IA" saiu.
 import { useEffect } from 'react'
 import { BarraViva } from './BarraViva'
 import { fmtDur } from './formato'
-import { IconeIA } from './IconeIA'
-import { abrirInsIA, fecharInsIA, useInsIA } from './insercaoIA'
+import { useGeracaoIA } from './geracaoIA'
+import { useInsIA } from './insercaoIA'
 import { useMotion } from './motionEstado'
 import { PainelSkillsIA } from './PainelSkillsIA'
+import { fecharPainelIA, useSkills } from './skillsIA'
+
+/** O painel das funções de IA da etapa (abre por abrirPainelIA); some ao sair da etapa. */
+export function PainelIA() {
+  const aberto = useSkills((s) => !!s.aberto)
+  useEffect(() => () => fecharPainelIA(), [])
+  return aberto ? <PainelSkillsIA /> : null
+}
 
 export function BotaoInsIA() {
   const { ativo, enviando, erro, feito, lote } = useInsIA()
   // motions criados pela IA (skill Motion graphics): o andamento e o resultado ficam aqui embaixo
   const moBarra = useMotion((s) => s.barra)
   const moMsg = useMotion((s) => s.msg)
-  const moOcupado = useMotion((s) => s.ocupado)
-  // sair da etapa com o painel aberto
-  useEffect(() => () => fecharInsIA(), [])
+  // mídias geradas (Gerar com IA)
+  const ge = useGeracaoIA()
 
-  const rotulo = enviando ? 'Inserindo com IA…' + (lote ? ' (parte ' + lote.i + ' de ' + lote.n + ')' : '') : 'Inserir mídias com IA'
   return (
     <div className="insia">
-      <div className="iabts">
-        <button
-          type="button"
-          className={'iabt' + (enviando ? ' indo' : '')}
-          disabled={enviando || moOcupado}
-          onClick={abrirInsIA}
-          title="Abre as skills da IA: suas mídias, bancos de mídia, trilha, legendas e mais"
-        >
-          {enviando ? <span className="iagira" aria-hidden="true" /> : <IconeIA />}
-          {rotulo}
-        </button>
-      </div>
+      {enviando && (
+        <div className="iamobar" role="status">
+          <div className="vbarl">
+            <span>Inserindo suas mídias com IA…{lote ? ' (parte ' + lote.i + ' de ' + lote.n + ')' : ''}</span>
+          </div>
+          <BarraViva pct={60} tipo="api" estado="viva" />
+        </div>
+      )}
       {!ativo && erro && <div className="iaerro">{erro}</div>}
       {!ativo && feito && (
         <div className="iafeito" title={feito.motivos.map((m) => fmtDur(m.ini) + ' · ' + m.nome + ': ' + m.motivo).join('\n')}>
@@ -47,8 +50,19 @@ export function BotaoInsIA() {
           <BarraViva pct={moBarra.pct * 100} tipo="api" estado={moBarra.pct >= 1 ? 'ok' : 'viva'} />
         </div>
       )}
-      {!ativo && !moBarra && moMsg && <div className="iafeito">{moMsg}</div>}
-      {ativo && <PainelSkillsIA />}
+      {!moBarra && moMsg && <div className="iafeito">{moMsg}</div>}
+      {ge.barra && (
+        <div className="iamobar" role="status">
+          <div className="vbarl">
+            <span>{ge.barra.txt}</span>
+            <b>{Math.round(ge.barra.pct * 100)}%</b>
+          </div>
+          <BarraViva pct={ge.barra.pct * 100} tipo="api" estado="viva" />
+        </div>
+      )}
+      {!ge.barra && ge.erro && <div className="iaerro">{ge.erro}</div>}
+      {!ge.barra && ge.msg && <div className="iafeito">{ge.msg}</div>}
+      <PainelIA />
     </div>
   )
 }

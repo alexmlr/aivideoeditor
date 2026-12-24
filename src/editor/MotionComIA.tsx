@@ -82,6 +82,19 @@ const CARTOES: Cartao[] = [
     ),
   },
   {
+    id: 'zoom',
+    nome: 'Zoom de ênfase',
+    desc: 'A câmera se aproxima nas frases mais fortes, como nos Reels, para dar ritmo à fala.',
+    tipo: 'ia',
+    api: 'Claude',
+    ico: svg(
+      <>
+        <circle cx="10.5" cy="10.5" r="6" />
+        <path d="M15 15l5 5M8 10.5h5M10.5 8v5" />
+      </>,
+    ),
+  },
+  {
     id: 'sons',
     nome: 'Sons sob medida',
     desc: 'Cria um efeito sonoro para cada motion (whoosh, clique, pop) a partir do que ele mostra na tela.',
@@ -170,10 +183,14 @@ export function MotionComIA({ tpl }: { tpl: ReactNode }) {
                 </div>
                 <p>{c.desc}</p>
                 <div className="moiape">
-                  <small>{breve ? (c.api ? 'Usa ' + c.api + ' · em breve' : 'Roda no navegador · em breve') : (a.dica ?? (admin ? a.custo : 'Usa ' + c.api))}</small>
-                  <button type="button" className="moiabt" disabled={!a.ok} onClick={a.fazer}>
-                    {a.rotulo}
-                  </button>
+                  <small>{breve ? (c.api ? 'Usa ' + c.api + ' · em breve' : 'Roda no navegador · em breve') : (a.dica ?? 'Usa ' + c.api)}</small>
+                  {/* o custo fica sempre embaixo do botão */}
+                  <div className="moiaacao">
+                    <button type="button" className="moiabt" disabled={!a.ok} onClick={a.fazer}>
+                      {a.rotulo}
+                    </button>
+                    {!breve && admin && a.custo}
+                  </div>
                 </div>
               </div>
             </div>

@@ -21,6 +21,7 @@
     "@ffmpeg/core": "^0.12.10",
     "@ffmpeg/ffmpeg": "^0.12.15",
     "@ffmpeg/util": "^0.12.2",
+    "@mediapipe/tasks-vision": "^1.5.0",
     "@supabase/supabase-js": "^2.120.0",
     "ag-psd": "^34.2.8",
     "heic2any": "^0.0.4",

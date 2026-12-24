@@ -47,7 +47,7 @@ export function EditorShell({ etapa, children, lateral }: { etapa: Etapa; childr
     { id: 'au', nome: 'Tratamento de Áudio', ico: ICO.au, liberado: pronto && cortesOk, feito: pronto && cortesOk && audioOk, rota: '/audio' },
     // (o Motion entrou nesta etapa)
     { id: 'ed', nome: 'Mídias e Motion Graphics', ico: ICO.doc, liberado: pronto && cortesOk, feito: pronto && cortesOk && insertsOk, rota: '/inserts' },
-    { id: 'ex', nome: 'Exportação', ico: ICO.ex, liberado: pronto && cortesOk && insertsOk, feito: false, rota: '/exportacao' },
+    { id: 'ex', nome: 'Finalização', ico: ICO.ex, liberado: pronto && cortesOk && insertsOk, feito: false, rota: '/exportacao' },
   ]
   const concluidas = passos.filter((p) => p.feito).length
   const N = passos.length

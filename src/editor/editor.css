@@ -296,7 +296,7 @@
 
 /* Exportação */
 .expv{display:flex;flex-direction:column;gap:16px}
-.expgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+.expgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:stretch}
 @media (max-width:900px){.expgrid{grid-template-columns:1fr}}
 .expv .card{background:var(--sunk);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px}
 .expv .lab{font-size:12px;font-weight:600;letter-spacing:.02em}
@@ -314,6 +314,7 @@
 .expres span{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:11px;color:var(--muted);text-align:center}
 .expres b{display:block;font-size:16px;color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
 .expacao{display:flex;flex-direction:column;gap:10px}
+.expcard .expacao{margin-top:auto;padding-top:6px}
 .expbts{display:flex;align-items:center;gap:12px}
 .expbts .btnp{min-width:180px;padding:11px 22px}
 .expaviso{border:1px solid var(--cut);color:var(--cut);background:color-mix(in srgb,var(--cut) 8%,transparent);border-radius:10px;padding:10px 12px;font-size:13px}
@@ -326,10 +327,15 @@
 /* janela de enquadramento da mídia: xadrez onde não há mídia (transparência), como nos editores */
 
 /* Custo estimado da IA abaixo dos botões (só para administradores) */
-.custoest{font-size:11.5px;line-height:1.3;color:var(--muted);cursor:help}
-.custoest b{font-weight:600;color:var(--ink)}
-.upact .custoest,.modir .custoest{text-align:center;margin-top:-4px}
-.valtop .custoest{margin-top:6px}
+/* custo da IA: linha discreta logo abaixo do botão que gasta, centralizada nele (ponto roxo = API) */
+.custoest{display:flex;align-items:center;justify-content:center;gap:6px;font-size:11px;line-height:1.35;letter-spacing:.01em;color:var(--muted);cursor:help}
+.custoest::before{content:'';flex:none;width:5px;height:5px;border-radius:50%;background:var(--accent);box-shadow:0 0 6px color-mix(in srgb,var(--accent) 65%,transparent)}
+.custoest b{font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+/* o botão e o custo juntos */
+.comcusto{display:inline-flex;flex-direction:column;align-items:center;gap:7px}
+.upact .custoest,.modir .custoest{margin:-1px 0 6px}
+.valtop .custoest{margin-top:8px;justify-content:flex-start}
+.selbusca .custoest{margin-top:8px;justify-content:flex-start}
 
 /* Upload com o vídeo na tela: layout como o de Cortes. Quadro | enquadramento e partes | opções, e a linha do tempo
    das partes na largura toda embaixo (vertical e horizontal). */
@@ -487,3 +493,15 @@ body.enq-aberto .edv .tline .tl *{pointer-events:none}
   .ulay .upartes{overflow:visible}
   .ulay .opts{overflow:visible}
 }
+/* Finalização → 4. Para publicar: as funções de IA do depois (em breve), lado a lado */
+.exppubl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media (max-width:1100px){.exppubl{grid-template-columns:1fr}}
+.exppubi{display:flex;align-items:flex-start;gap:12px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);text-align:left;cursor:pointer;transition:border-color .15s,background .15s}
+.exppubi:hover{border-color:color-mix(in srgb,var(--accent) 55%,var(--line))}
+.exppubi>span:nth-child(2){display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+.exppubi b{font-size:13.5px;font-weight:600}
+.exppubi small{font-size:12px;color:var(--muted);line-height:1.4}
+.exppubi em{flex:none;padding:1px 8px;border:1px solid var(--line-strong);border-radius:99px;font-size:10.5px;font-style:normal;color:var(--muted)}
+.exppubico{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--accent-bg);color:var(--accent)}
+.exppubico svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.expv .lab .miniop{font-weight:500;color:var(--muted)}
