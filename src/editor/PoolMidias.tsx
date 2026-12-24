@@ -1,33 +1,40 @@
 // Pool de mídias (Inserção de Mídias): Minhas mídias como um explorador de arquivos, em grade ou lista, e a dica de como
 // inserir. Na grade, clicar numa pasta entra nela (o caminho no topo volta). Na lista, as pastas abrem ali mesmo, em árvore
 // com recuo (como os bins do Premiere); a pasta clicada fica selecionada e recebe o que for enviado ou criado. As mídias ficam só neste computador (ver pool.ts).
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
+import { create } from 'zustand'
+import { baixarArquivo, IconeBaixar } from './baixar'
 import { fmtDur } from './formato'
 import {
   apagarMidia, apagarPasta, ARRASTE_POOL, ARRASTE_VARIAS, caminhoPasta, carregarPool, criarPasta, enviarParaPool, idsArrastados, moverParaPasta,
   renomearPasta, usePool, useSelPool, type MidiaPool, type PastaPool,
 } from './pool'
-import { inserirNaAgulha, limparPool, selecionarMidia, useSelMidia } from './insercaoPool'
+import { inserirNaAgulha, inserirVariasNaAgulha, limparPool, selecionarMidia, useSelMidia } from './insercaoPool'
+import { abrirRegenerar } from './geracaoIA'
+import { topoAcima } from './Transicoes'
 import { previaAtual } from './previa'
 import { CAMADAS_MAX, insDe } from '../core/inserts'
 import { removerInsert } from './buscaInserts'
 import { useEditor } from './store'
-import { definirSelIA, selecionarTodasIA, useInsIA } from './insercaoIA'
 import { IconeIA } from './IconeIA'
 import { abrirPainelIA } from './skillsIA'
 // a mão aberta do cursor "grab" do Chromium (ui/resources/cursors/hand_grab.cur, licença BSD), convertida para PNG
 import maoArrastar from './img/mao-arrastar.png'
 import { ACCEPT_MIDIAS } from '../media/converter'
 import { soltarNoPool } from './pastasPool'
+import { MiniaturaMidia, SeloTipo } from './MiniaturaMidia'
+import { BarraPool } from './BarraPool'
+import { BotaoRegenerarIA, RegenerandoNaMidia } from './RegenerarIA'
 
 /** abas = as abas da coluna do meio (Minhas mídias | Motion graphics), em cima de tudo. */
 export function PoolMidias({ abas }: { abas?: ReactNode } = {}) {
   const { carregado, midias, pastas, aberta, busca, enviando, convertendo, erro } = usePool()
-  // escolhendo mídias para a inserção com IA: clicar numa mídia marca ou desmarca
-  const ia = useInsIA((s) => s.ativo)
-  const nSelIA = useInsIA((s) => s.sel.length)
   const arqRef = useRef<HTMLInputElement>(null)
   const [novaPasta, setNovaPasta] = useState(false)
+  // a busca fica recolhida numa lupa; abre ao clicar (e fica aberta enquanto tiver texto)
+  const [buscaAberta, setBuscaAberta] = useState(false)
+  const buscaRef = useRef<HTMLInputElement>(null)
   // caixa de seleção (arrastando no fundo da grade), em coordenadas da grade com a rolagem
   const gradeRef = useRef<HTMLDivElement>(null)
   const [marq, setMarq] = useState<Caixa | null>(null)
@@ -138,7 +145,14 @@ export function PoolMidias({ abas }: { abas?: ReactNode } = {}) {
 
   return (
     <section
-      className={'pool' + (soltandoArq ? ' soltando' : '') + (ia ? ' escolhendoia' : '')}
+      className={'pool' + (soltandoArq ? ' soltando' : '')}
+      onContextMenu={(e) => {
+        // botão direito numa mídia: o menu dela (com várias selecionadas, vale para todas)
+        const el = (e.target as HTMLElement).closest<HTMLElement>('.pmid[data-midia]')
+        if (!el) return
+        e.preventDefault()
+        abrirMenuPool(el.dataset.midia!, e.clientX, e.clientY)
+      }}
       aria-label="Minhas mídias"
       tabIndex={-1}
       onKeyDown={teclaPool}
@@ -213,14 +227,6 @@ export function PoolMidias({ abas }: { abas?: ReactNode } = {}) {
             <IconeNovaPasta />
             Nova pasta
           </button>
-          <input
-            className="poolbusca"
-            type="search"
-            placeholder="Buscar…"
-            aria-label="Buscar em Minhas mídias"
-            value={busca}
-            onChange={(e) => usePool.setState({ busca: e.target.value })}
-          />
           {modo === 'grade' && (
             <div className="pooltam" role="group" aria-label="Tamanho dos ícones">
               <button type="button" aria-label="Ícones menores" title="Ícones menores" disabled={tam === TAMANHOS[0]} onClick={() => mudarTam(-1)}>
@@ -231,34 +237,65 @@ export function PoolMidias({ abas }: { abas?: ReactNode } = {}) {
               </button>
             </div>
           )}
+          <div className={'poollupa' + (buscaAberta || busca ? ' aberta' : '')}>
+            <button
+              type="button"
+              className="poollupabt"
+              aria-label="Buscar em Minhas mídias"
+              title="Buscar"
+              aria-expanded={buscaAberta || !!busca}
+              tabIndex={buscaAberta || busca ? -1 : 0}
+              onClick={() => (setBuscaAberta(true), requestAnimationFrame(() => buscaRef.current?.focus()))}
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" strokeWidth="2" />
+                <path d="M16 16l4.5 4.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+              </svg>
+            </button>
+            <input
+              ref={buscaRef}
+              className="poolbusca"
+              type="search"
+              placeholder="Buscar…"
+              aria-label="Buscar em Minhas mídias"
+              tabIndex={buscaAberta || busca ? 0 : -1}
+              value={busca}
+              onChange={(e) => usePool.setState({ busca: e.target.value })}
+              onBlur={(e) => !e.currentTarget.value && setBuscaAberta(false)}
+              onKeyDown={(e) => {
+                if (e.key !== 'Escape') return
+                e.preventDefault()
+                e.stopPropagation()
+                usePool.setState({ busca: '' })
+                setBuscaAberta(false)
+                e.currentTarget.blur()
+              }}
+            />
+          </div>
           <button
             type="button"
             className="pooliabt"
-            disabled={ia}
-            title="Inserir as suas mídias com IA, gerar imagens e vídeos com o Higgsfield e buscar em bancos de mídias"
-            onClick={() => abrirPainelIA(['minhas', 'gerar', 'banco'], 'Mídias com IA', 'A IA insere as suas mídias ou cria novas para o seu vídeo')}
+            title="Gerar imagens e vídeos com a IA para as falas do vídeo (eles entram na pasta Geradas com IA)"
+            onClick={() => abrirPainelIA(['gerar'], 'Gerar com IA', 'Imagens e vídeos criados pela IA; entram na pasta Geradas com IA', 'gerar', true)}
           >
             <IconeIA />
-            Mídias com IA
+            Gerar mídias com IA
           </button>
         </div>
       </div>
-      {ia && (
-        <div className="poolia" role="status">
-          <span>
-            <b>Escolha as mídias</b> que a IA vai inserir: clique em cada uma.
-          </span>
-          {lista.length > 0 && (
-            <button type="button" onClick={() => selecionarTodasIA(lista.map((m) => m.id))}>
-              Escolher todas daqui
-            </button>
-          )}
-          <button type="button" disabled={!nSelIA} onClick={() => useInsIA.setState({ sel: [], erro: null })}>
-            Limpar
-          </button>
+      {erro && <div className="poolerro">{erro}</div>}
+      {/* a instrução fica de marca d'água no fundo do bloco, atrás das mídias */}
+      <div className="poolcorpo">
+      {!vazio && (
+        <div className="poolmarca" aria-hidden="true">
+          Clique no botão <b className="tag">+ Inserir</b> na mídia ou{' '}
+          <span className="mao">
+            <img src={maoArrastar} alt="" width={18} height={18} draggable={false} />
+            arraste
+          </span>{' '}
+          para a Linha do Tempo
         </div>
       )}
-      {erro && <div className="poolerro">{erro}</div>}
       <div
         ref={gradeRef}
         className={'poolgrade' + (modo === 'lista' ? ' lista' : '') + (dentro ? ' dentro' : '') + (tam <= 76 ? ' pequenos' : '')}
@@ -307,17 +344,10 @@ export function PoolMidias({ abas }: { abas?: ReactNode } = {}) {
           </button>
         )}
       </div>
-      {/* sem nenhuma mídia em Minhas mídias, a dica fica apagadinha; com mídia, na cor toda */}
-      <div className={'pooldica' + (midias.length ? '' : ' apagada')} aria-hidden="true">
-        <span className="txt">
-          Clique no botão <b className="tag">+ Inserir</b> na mídia ou{' '}
-          <span className="mao">
-            <img src={maoArrastar} alt="" width={18} height={18} draggable={false} />
-            arraste
-          </span>{' '}
-          para a Linha do Tempo
-        </span>
       </div>
+      {/* as selecionadas vão para a linha do tempo: onde a agulha está, ou com a IA escolhendo o momento */}
+      <BarraPool />
+      <MenuPool />
     </section>
   )
 }
@@ -354,51 +384,7 @@ function lerModo(): ModoPool {
 
 /** Uma mídia do pool: cartão na grade, ou linha na lista (miniatura pequena, nome, tipo/duração e o + Inserir sempre à mão). */
 function CartaoMidia({ m, lista }: { m: MidiaPool; lista: boolean }) {
-  // inserção com IA: a mídia vira um item de escolher (sem arrastar, sem + Inserir e sem tirar)
-  const ia = useInsIA((s) => s.ativo)
-  const ordemIA = useInsIA((s) => s.sel.indexOf(m.id))
-  if (ia)
-    return (
-      <button
-        type="button"
-        className={'pmid pmia' + (lista ? ' linha' : '') + (ordemIA >= 0 ? ' iasel' : '')}
-        aria-pressed={ordemIA >= 0}
-        title={(ordemIA >= 0 ? 'Tirar da inserção com IA: ' : 'Escolher para a inserção com IA: ') + m.nome}
-        data-midia={m.id}
-        onClick={(e) => clicarMidia(m.id, e)}
-      >
-        <div className="th">
-          {m.thumb ? <img alt="" src={m.thumb} draggable={false} /> : <span className="semth">{m.video ? 'vídeo' : 'imagem'}</span>}
-          <i className="iacheck" aria-hidden="true">
-            {ordemIA >= 0 ? (
-              <svg viewBox="0 0 16 16">
-                <path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            ) : null}
-          </i>
-          {!lista && <em>{m.video ? fmtDur(m.dur || 0) : m.de || 'IMG'}</em>}
-        </div>
-        {lista ? (
-          <div className="pminfo">
-            <div className="nm">{m.nome}</div>
-            <div className="pmmeta">{m.video ? 'Vídeo · ' + fmtDur(m.dur || 0) : 'Imagem'}</div>
-          </div>
-        ) : (
-          <div className="nm">{m.nome}</div>
-        )}
-      </button>
-    )
-  return <CartaoMidiaNormal m={m} lista={lista} />
-}
-
-function CartaoMidiaNormal({ m, lista }: { m: MidiaPool; lista: boolean }) {
   const sel = useSelPool((s) => s.ids.includes(m.id))
-  const tirar = (e: React.MouseEvent) => {
-    e.stopPropagation()
-    // × numa das selecionadas: tira todas elas
-    const ids = useSelPool.getState().ids
-    apagarVarias(sel && ids.length > 1 ? ids : [m.id], m.nome)
-  }
   const inserir = (e: React.MouseEvent) => {
     e.stopPropagation()
     inserirNaAgulha(m.id)
@@ -426,39 +412,35 @@ function CartaoMidiaNormal({ m, lista }: { m: MidiaPool; lista: boolean }) {
       limparPool()
     },
   }
-  const miniatura = m.thumb ? <img alt="" src={m.thumb} draggable={false} /> : <span className="semth">{m.video ? 'vídeo' : 'imagem'}</span>
+  const miniatura = m.thumb ? <MiniaturaMidia src={m.thumb} w={m.w} h={m.h} /> : <span className="semth">{m.video ? 'vídeo' : 'imagem'}</span>
   if (lista)
     return (
       <div className={'pmid linha' + (sel ? ' sel' : '')} data-midia={m.id} onClick={(e) => clicarMidia(m.id, e)} {...arraste}>
-        <div className="th">{miniatura}</div>
+        <div className="th">
+          {miniatura}
+          <RegenerandoNaMidia id={m.id} />
+        </div>
         <div className="pminfo">
           <div className="nm">{m.nome}</div>
           <div className="pmmeta">
             {(m.video ? 'Vídeo · ' + fmtDur(m.dur || 0) : 'Imagem') + (m.de ? ' · convertida de ' + m.de : '')}
           </div>
         </div>
+        <BotaoRegenerarIA m={m} className="pmregen" />
         <button type="button" className="pmins" aria-label={'Inserir ' + m.nome + ' onde a agulha está'} title="Inserir onde a agulha está" onClick={inserir}>
           + Inserir
         </button>
-        <button type="button" className="pmrem" aria-label={'Tirar ' + m.nome + ' de Minhas mídias'} title="Tirar de Minhas mídias" onClick={tirar}>
-          <IconeLixeira />
-        </button>
+        <BotaoMaisPool id={m.id} nome={m.nome} />
       </div>
     )
   return (
     <div className={'pmid' + (sel ? ' sel' : '')} data-midia={m.id} onClick={(e) => clicarMidia(m.id, e)} {...arraste}>
       <div className="th">
         {miniatura}
-        <em title={m.de ? 'Convertida de ' + m.de : undefined}>{m.video ? fmtDur(m.dur || 0) : m.de || 'IMG'}</em>
-        <button
-          type="button"
-          className="pmrem"
-          aria-label={'Tirar ' + m.nome + ' de Minhas mídias'}
-          title="Tirar de Minhas mídias"
-          onClick={tirar}
-        >
-          <IconeLixeira />
-        </button>
+        <RegenerandoNaMidia id={m.id} />
+        <SeloTipo video={m.video} dur={m.dur} de={m.de} curto />
+        <BotaoRegenerarIA m={m} className="pmregen" />
+        <BotaoMaisPool id={m.id} nome={m.nome} />
         <button
           type="button"
           className="pmins"
@@ -475,21 +457,19 @@ function CartaoMidiaNormal({ m, lista }: { m: MidiaPool; lista: boolean }) {
 }
 
 // ---------- seleção de várias mídias (como no Windows) ----------
-// Fora da inserção com IA vale a seleção de Minhas mídias (useSelPool); na escolha da IA, a mesma mecânica escolhe as
-// mídias que vão para a IA (lá, o clique simples marca e desmarca).
+// A seleção de Minhas mídias (useSelPool) serve para tudo: arrastar, mover, apagar e, na barra de baixo, inserir (com ou
+// sem IA).
 
 type Caixa = { x: number; y: number; w: number; h: number }
-const naIA = () => useInsIA.getState().ativo
-const selAgora = () => (naIA() ? useInsIA.getState().sel : useSelPool.getState().ids)
+const selAgora = () => useSelPool.getState().ids
 function definirSel(ids: string[], ancora?: string | null) {
-  if (naIA()) definirSelIA(ids)
-  else useSelPool.setState({ ids: [...new Set(ids)] })
+  useSelPool.setState({ ids: [...new Set(ids)] })
   if (ancora !== undefined) useSelPool.setState({ ancora })
 }
 /** As mídias na ordem em que aparecem na tela (para o Shift + clique e o Ctrl+A). */
 const ordemNaTela = () => [...document.querySelectorAll<HTMLElement>('.pool .poolgrade [data-midia]')].map((el) => el.dataset.midia!)
 
-/** Clique numa mídia: só ela; Ctrl alterna; Shift vai da última clicada até ela. Na escolha da IA, o clique alterna. */
+/** Clique numa mídia: só ela; Ctrl alterna; Shift vai da última clicada até ela. */
 function clicarMidia(id: string, e: React.MouseEvent) {
   const atual = selAgora()
   const ancora = useSelPool.getState().ancora
@@ -503,7 +483,7 @@ function clicarMidia(id: string, e: React.MouseEvent) {
       return definirSel(ctrl ? [...atual, ...faixa] : faixa)
     }
   }
-  if (ctrl || naIA()) return definirSel(atual.includes(id) ? atual.filter((x) => x !== id) : [...atual, id], id)
+  if (ctrl) return definirSel(atual.includes(id) ? atual.filter((x) => x !== id) : [...atual, id], id)
   definirSel([id], id)
 }
 
@@ -514,11 +494,11 @@ function teclaPool(e: React.KeyboardEvent) {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a') {
     e.preventDefault()
     definirSel(ordemNaTela())
-  } else if (e.key === 'Escape' && !naIA() && useSelPool.getState().ids.length) {
+  } else if (e.key === 'Escape' && useSelPool.getState().ids.length) {
     e.preventDefault()
     e.stopPropagation()
     useSelPool.setState({ ids: [] })
-  } else if ((e.key === 'Delete' || e.key === 'Backspace') && !naIA() && useSelPool.getState().ids.length) {
+  } else if ((e.key === 'Delete' || e.key === 'Backspace') && useSelPool.getState().ids.length) {
     e.preventDefault()
     e.stopPropagation()
     apagarVarias(useSelPool.getState().ids)
@@ -794,7 +774,7 @@ const IconeNovaPasta = () => (
 )
 
 /** Pasta amarela no estilo do Windows 11 (aba de trás mais escura, frente clara em degradê). */
-const IconePastaCheia = () => (
+export const IconePastaCheia = () => (
   <svg className="pastaam" viewBox="0 0 48 40" aria-hidden="true">
     <defs>
       <linearGradient id="pastaTras" x1="0" y1="0" x2="0" y2="1">
@@ -840,42 +820,6 @@ function ItemPasta({
     e.stopPropagation()
     void apagarPastaToda(p)
   }
-  // inserção com IA: a pasta escolhe (ou tira) de uma vez todas as mídias dela, com as das subpastas
-  const ia = useInsIA((st) => st.ativo)
-  const selIA = useInsIA((st) => st.sel)
-  usePool((st) => st.midias)
-  const idsIA = ia ? midiasDaPasta(p.id) : []
-  const nIA = idsIA.filter((id) => selIA.includes(id)).length
-  const estadoIA = !idsIA.length ? '' : nIA === idsIA.length ? 'tudo' : nIA ? 'parte' : 'nada'
-  const escolherPasta = (e: React.MouseEvent) => {
-    e.stopPropagation()
-    const ids = new Set(idsIA)
-    definirSelIA(estadoIA === 'tudo' ? selIA.filter((id) => !ids.has(id)) : [...selIA, ...idsIA])
-  }
-  const checkIA = estadoIA && (
-    <button
-      type="button"
-      className={'ppia ' + estadoIA}
-      aria-pressed={estadoIA === 'tudo' ? true : estadoIA === 'parte' ? 'mixed' : false}
-      aria-label={(estadoIA === 'tudo' ? 'Tirar da inserção com IA as mídias da pasta ' : 'Escolher para a inserção com IA todas as mídias da pasta ') + p.nome}
-      title={
-        estadoIA === 'tudo'
-          ? 'Tirar as ' + idsIA.length + ' mídias desta pasta da inserção com IA'
-          : 'Escolher as ' + idsIA.length + ' mídias desta pasta' + (estadoIA === 'parte' ? ' (' + nIA + ' já escolhidas)' : '')
-      }
-      onClick={escolherPasta}
-    >
-      {estadoIA === 'tudo' ? (
-        <svg viewBox="0 0 16 16" aria-hidden="true">
-          <path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      ) : estadoIA === 'parte' ? (
-        <svg viewBox="0 0 16 16" aria-hidden="true">
-          <path d="M4 8h8" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
-        </svg>
-      ) : null}
-    </button>
-  )
   const renomear = (e: React.MouseEvent) => {
     e.stopPropagation()
     setEditando(true)
@@ -899,7 +843,7 @@ function ItemPasta({
   )
   return (
     <div
-      className={'pmid ppasta' + (lista ? ' linha' : '') + (arvore ? ' arv' : '') + (sel ? ' sel' : '') + (alvo ? ' alvo' : '') + (estadoIA === 'tudo' ? ' iasel' : estadoIA === 'parte' ? ' iaparte' : '')}
+      className={'pmid ppasta' + (lista ? ' linha' : '') + (arvore ? ' arv' : '') + (sel ? ' sel' : '') + (alvo ? ' alvo' : '')}
       role="button"
       tabIndex={0}
       aria-expanded={arvore ? !!aberta : undefined}
@@ -921,17 +865,16 @@ function ItemPasta({
           </svg>
         )}
         <IconePastaCheia />
-        {!lista && checkIA}
-        {!lista && <em>{estadoIA ? nIA + '/' + idsIA.length : n.midias + n.pastas}</em>}
-        {!lista && !ia && <span className="ppacoes">{acoes}</span>}
+        {!lista && <em>{n.midias + n.pastas}</em>}
+        {!lista && <span className="ppacoes">{acoes}</span>}
       </div>
       {lista ? (
         <>
           <div className="pminfo">
             {nome}
-            <div className="pmmeta">{resumo + (estadoIA ? ' · ' + nIA + ' de ' + idsIA.length + ' escolhidas' : '')}</div>
+            <div className="pmmeta">{resumo}</div>
           </div>
-          {ia ? <span className="ppacoes ppiaacao">{checkIA}</span> : <span className="ppacoes">{acoes}</span>}
+          <span className="ppacoes">{acoes}</span>
         </>
       ) : (
         nome
@@ -1028,3 +971,117 @@ export const IconeEnq = () => (
     <path d="M7 3v14h14M3 7h14v14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 )
+
+// ---------- menu da mídia (⋯ e botão direito): inserir, regenerar, baixar e tirar ----------
+
+const useMenuPool = create<{ id: string; x: number; y: number } | null>(() => null)
+const fecharMenuPool = () => useMenuPool.setState(null, true)
+
+/** Abre o menu da mídia no ponto (x, y). Mídia fora da seleção: ela passa a ser a única selecionada. */
+function abrirMenuPool(id: string, x: number, y: number) {
+  if (!useSelPool.getState().ids.includes(id)) useSelPool.setState({ ids: [id], ancora: id })
+  useMenuPool.setState({ id, x, y }, true)
+}
+
+/** Os ⋯ no canto da mídia: abrem o menu embaixo dele; clicar de novo fecha. */
+function BotaoMaisPool({ id, nome }: { id: string; nome: string }) {
+  const aberto = useMenuPool((s) => !!s && s.id === id)
+  return (
+    <button
+      type="button"
+      className={'pmmais' + (aberto ? ' on' : '')}
+      aria-label={'Opções de ' + nome}
+      aria-haspopup="menu"
+      aria-expanded={aberto}
+      title="Opções da mídia"
+      draggable={false}
+      onPointerDown={(e) => e.stopPropagation()}
+      onClick={(e) => {
+        e.stopPropagation()
+        if (aberto) return fecharMenuPool()
+        const r = e.currentTarget.getBoundingClientRect()
+        abrirMenuPool(id, r.left, r.bottom + 4)
+      }}
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="6" cy="12" r="1.9" fill="currentColor" />
+        <circle cx="12" cy="12" r="1.9" fill="currentColor" />
+        <circle cx="18" cy="12" r="1.9" fill="currentColor" />
+      </svg>
+    </button>
+  )
+}
+
+function MenuPool() {
+  const m = useMenuPool()
+  const midia = usePool((s) => (m ? s.midias.find((x) => x.id === m.id) : undefined))
+  const selIds = useSelPool((s) => s.ids)
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!m) return
+    const fora = (e: PointerEvent) => {
+      if (!(e.target as HTMLElement).closest('.mmenu, .pmmais')) fecharMenuPool()
+    }
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && fecharMenuPool()
+    addEventListener('pointerdown', fora, true)
+    addEventListener('keydown', esc)
+    addEventListener('scroll', fecharMenuPool, true)
+    addEventListener('resize', fecharMenuPool)
+    return () => {
+      removeEventListener('pointerdown', fora, true)
+      removeEventListener('keydown', esc)
+      removeEventListener('scroll', fecharMenuPool, true)
+      removeEventListener('resize', fecharMenuPool)
+    }
+  }, [m])
+  // abre acima do ponteiro; só desce se não couber em cima
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (el && m) el.style.top = topoAcima(m.y, el.offsetHeight) + 'px'
+  })
+  if (!m || !midia) return null
+  // com várias selecionadas (e esta entre elas), inserir e tirar valem para todas
+  const varias = selIds.length > 1 && selIds.includes(midia.id) ? selIds : null
+  const W = 268
+  const acao = (f: () => void) => () => {
+    fecharMenuPool()
+    f()
+  }
+  return createPortal(
+    <div ref={ref} className="mmenu pmmenu" role="menu" style={{ left: Math.min(m.x, innerWidth - W - 8), top: m.y, width: W }} onContextMenu={(e) => e.preventDefault()}>
+      <button type="button" role="menuitem" onClick={acao(() => void (varias ? inserirVariasNaAgulha(varias) : inserirNaAgulha(midia.id)))}>
+        <span className="mmic">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+          </svg>
+        </span>
+        {varias ? 'Inserir as ' + varias.length + ' na Linha do Tempo' : 'Inserir na Linha do Tempo'}
+      </button>
+      {!varias && midia.ia && (
+        <button type="button" role="menuitem" className="mmregen" onClick={acao(() => abrirRegenerar(midia.id))}>
+          <span className="mmic">
+            <IconeIA />
+          </span>
+          Regenerar com IA
+        </button>
+      )}
+      {!varias && (
+        <button type="button" role="menuitem" onClick={acao(() => baixarArquivo(midia.arquivo, midia.nome))}>
+          <span className="mmic">
+            <IconeBaixar />
+          </span>
+          Baixar mídia
+        </button>
+      )}
+      <div className="mmsep" />
+      <button type="button" role="menuitem" className="mmdel" onClick={acao(() => void apagarVarias(varias ?? [midia.id], midia.nome))}>
+        <span className="mmic">
+          <IconeLixeira />
+        </span>
+        {varias ? 'Tirar as ' + varias.length + ' de Minhas mídias' : 'Tirar de Minhas mídias'}
+        <kbd className="mmkbd">Delete</kbd>
+      </button>
+    </div>,
+    document.body,
+  )
+}

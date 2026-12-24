@@ -1,7 +1,7 @@
 // Coluna do meio de "Mídias e Motion Graphics": duas abas, Minhas mídias e Motion graphics (os templates animados, com
 // categorias, estilos e sons). Com um motion selecionado (na prévia, na faixa ou na etiqueta da fala), a coluna mostra
 // o editor dele; "Concluir" volta para a aba.
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { create } from 'zustand'
 import { MO_CATS, MO_IDS, MO_TPL } from '../core/motion'
 import { MO_EST, carregarFontes, moDesenha, moFundo, type EstiloId } from './motionDesenho'
@@ -12,7 +12,10 @@ import { AbaLegendas } from './LegendasAnimadas'
 import { useLegendas } from './legendas'
 import { EditorMotion, PainelPedido } from './MotionRoteiro'
 import { usePool } from './pool'
+import { PainelSkillsIA } from './PainelSkillsIA'
 import { PoolMidias } from './PoolMidias'
+import { soltarNoPool } from './pastasPool'
+import { fecharPainelIA, useSkills } from './skillsIA'
 import { useEditor } from './store'
 import './midiasMotion.css'
 
@@ -27,6 +30,8 @@ export function ColunaMeio() {
   // a fala marcada por último (no roteiro, na coluna dos motions ou soltando um template): o painel dela fica aqui,
   // em cima dos templates
   const pedFoco = useMotion((s) => s.pedFoco)
+  // Mídias com IA: o painel abre aqui dentro, no lugar de Minhas mídias
+  const iaEmbutido = useSkills((s) => !!s.aberto?.embutido)
   const ped = useEditor((s) => (pedFoco != null ? s.moPeds.find((p) => p.uid === pedFoco) : undefined))
   const fala = useEditor((s) => (ped ? s.items.find((x) => x.uid === ped.uid) : undefined))
   useEffect(() => {
@@ -44,11 +49,49 @@ export function ColunaMeio() {
         <EditorMotion m={m} />
       </section>
     )
-  const painel =
-    ped && fala && fala.type === 'row' ? <PainelPedido it={fala} p={ped} fechar={() => useMotion.setState({ pedFoco: null })} /> : null
+  const painel = ped && fala && fala.type === 'row' ? <PainelPedido it={fala} p={ped} fechar={() => useMotion.setState({ pedFoco: null })} /> : null
   if (aba === 'legendas') return <AbaLegendas abas={abas} />
   if (aba === 'intro') return <AbaIntro abas={abas} />
+  if (aba === 'midias' && iaEmbutido) return <IaEmbutido abas={abas} />
   return aba === 'motion' ? <AbaMotion abas={abas} painel={painel} ped={ped?.uid ?? null} tplPed={ped?.tpl ?? null} /> : <PoolMidias abas={abas} />
+}
+
+/** Mídias com IA aberto no meio: arquivos do computador soltos aqui vão para Minhas mídias (como no próprio pool). */
+function IaEmbutido({ abas }: { abas: ReactNode }) {
+  const [soltando, setSoltando] = useState(false)
+  const temArquivos = (e: React.DragEvent) => [...e.dataTransfer.types].includes('Files')
+  return (
+    <section
+      className={'pool iaembpool' + (soltando ? ' soltando' : '')}
+      aria-label="Mídias com IA"
+      onDragOver={(e) => {
+        if (!temArquivos(e)) return
+        e.preventDefault()
+        setSoltando(true)
+      }}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node)) setSoltando(false)
+      }}
+      onDrop={(e) => {
+        if (!temArquivos(e)) return
+        e.preventDefault()
+        setSoltando(false)
+        void soltarNoPool(e.dataTransfer, null)
+      }}
+    >
+      {abas}
+      <PainelSkillsIA embutido />
+      {soltando && (
+        <div className="iasoltar" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <path d="M12 16V4M7 9l5-5 5 5M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          <b>Solte para enviar para Minhas mídias</b>
+          <span>Imagens, vídeos e pastas</span>
+        </div>
+      )}
+    </section>
+  )
 }
 
 function Abas({ editando }: { editando: boolean }) {
@@ -57,6 +100,8 @@ function Abas({ editando }: { editando: boolean }) {
   const nMotions = useEditor((s) => s.motions.length)
   const legOn = useLegendas((s) => s.on)
   const ir = (a: AbaMeio) => {
+    // trocar de aba fecha o Mídias com IA (o plano da IA continua guardado)
+    if (a !== 'midias' && useSkills.getState().aberto?.embutido) fecharPainelIA()
     useAbaMeio.setState({ aba: a })
     useMotion.setState({ sel: null })
   }
@@ -242,9 +287,7 @@ function AbaMotion({ abas, painel, ped, tplPed }: { abas: ReactNode; painel: Rea
               </button>
             ))}
           </div>
-          <p className="modica">
-            {ped != null ? 'Clique num template para usar na fala marcada · ou arraste até outra fala' : 'Clique para ver na prévia · arraste até uma fala do roteiro para criar o motion ali'}
-          </p>
+          <p className="modica">{ped != null ? 'Clique num template para usar na fala marcada · ou arraste até outra fala' : 'Clique para ver na prévia · arraste até uma fala do roteiro para criar o motion ali'}</p>
         </>
       )}
     </section>

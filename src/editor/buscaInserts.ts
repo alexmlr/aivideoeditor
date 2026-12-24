@@ -1,6 +1,6 @@
 // Inserts: buscas (pela função "inserts" do Supabase, que guarda as chaves) e as ações da célula VÍDEO do roteiro.
 // O insert fica em it.v; as buscas assíncronas só gravam o resultado se o insert ainda for o mesmo (v.bid).
-import { campoCamada, insRange, selRange, selTexto, termoBusca, textoMantido, buscarPixabay, type HitPixabay, type HitYoutube, type Transicao } from '../core/inserts'
+import { campoCamada, insRange, selRange, selTexto, termoBusca, textoMantido, buscarPixabay, TRANSICAO_PADRAO, type Efeito, type HitPixabay, type HitYoutube, type Transicao } from '../core/inserts'
 import type { Fala, InsertFala } from '../core/tipos'
 import { SUPABASE_CHAVE_PUBLICA, SUPABASE_URL, supabase } from '../lib/supabase'
 import { sondar, temAudio } from '../media/ler'
@@ -57,6 +57,8 @@ export interface Insert extends InsertFala {
   tr?: { e?: Transicao; d?: Transicao }
   /** Opacidade (0 a 1). Sem ela: 100%. */
   op?: number
+  /** Efeito durante a mídia (zoom lento). Sem ele: parada. */
+  ef?: Efeito
   /** Áudio da mídia de vídeo ligado (sem o campo: mudo). Ao entrar, um vídeo com som já vem ligado. */
   aud?: boolean
   /** O vídeo não tem faixa de áudio (sem botão nem opções de áudio). */
@@ -286,6 +288,35 @@ export function proximoVideo(uid: number) {
 
 // ---------- enviado do computador ----------
 
+/**
+ * Troca só o arquivo da mídia (Regenerar com IA): o trecho, as transições, o efeito e o enquadramento continuam.
+ */
+export function trocarMidiaGerada(uid: number, camada: number, f: File, pronta: MidiaPronta) {
+  const video = !!pronta.video
+  const url = URL.createObjectURL(f)
+  const bid = proxBid++
+  const ok = mudarV(
+    uid,
+    (v) => {
+      if (v.kind !== 'up') return v
+      // a edição (Editar mídia) era da mídia antiga: a nova entra limpa
+      const resto = { ...v }
+      delete resto.orig
+      delete resto.origNome
+      delete resto.origThumb
+      delete resto.edicao
+      return {
+        ...resto, name: f.name, size: f.size, isVideo: video, url, file: f, bid, pool: pronta.pool, thumb: video ? pronta.thumb || null : url, w: pronta.w, h: pronta.h,
+        ...(video ? { dur: pronta.dur, t: fmtDur(Math.min(Math.max(1, (pronta.dur || 10) * 0.1), pronta.dur || 1)) } : {}),
+      }
+    },
+    undefined,
+    camada,
+  )
+  if (ok && video) void audioPadrao(uid, f, bid, camada)
+  return ok
+}
+
 /** Mídia já lida (pool): dados para não ler o arquivo de novo. */
 export interface MidiaPronta {
   pool?: string
@@ -460,6 +491,25 @@ export function definirAudioInsert(uid: number, mud: { aud?: boolean; vol?: numb
       if (mud.vol < 0.995) nv.vol = Math.max(0, Math.round(mud.vol * 100) / 100)
       else delete nv.vol
     }
+    return nv
+  }, undefined, camada)
+}
+
+/**
+ * Como a mídia posta pela IA entra: dissolução padrão na entrada e na saída e, nas imagens, o zoom in lento
+ * (tudo pode ser trocado depois no botão direito).
+ */
+export function estiloDaIA(uid: number, camada = 0) {
+  const dis: Transicao = { tipo: 'dissolve', quadros: TRANSICAO_PADRAO }
+  mudarV(uid, (v) => (v.kind !== 'up' ? null : { ...v, tr: { e: dis, d: dis }, ...(v.isVideo ? {} : { ef: 'zoomIn' as const }) }), undefined, camada)
+}
+
+/** Efeito da mídia do insert (null = sem efeito). */
+export function definirEfeitoInsert(uid: number, ef: Efeito | null, camada = 0) {
+  mudarV(uid, (v) => {
+    const nv = { ...v }
+    if (ef) nv.ef = ef
+    else delete nv.ef
     return nv
   }, undefined, camada)
 }

@@ -1,6 +1,7 @@
 // O andamento das funções de IA da etapa Mídias e Motion Graphics (no cartão, acima de "Ir para a finalização"): a
 // inserção das suas mídias, os motions e as mídias geradas pelo Higgsfield. As funções em si ficam em cada aba (o
-// painel abre pelo botão de IA de Minhas mídias e de Motion graphics); o antigo botão "Inserir mídias com IA" saiu.
+// painel abre pelo "Gerar com IA" de Minhas mídias e pelo de Motion graphics; a inserção das suas mídias, pela barra de
+// baixo de Minhas mídias).
 import { useEffect } from 'react'
 import { BarraViva } from './BarraViva'
 import { fmtDur } from './formato'
@@ -12,13 +13,14 @@ import { fecharPainelIA, useSkills } from './skillsIA'
 
 /** O painel das funções de IA da etapa (abre por abrirPainelIA); some ao sair da etapa. */
 export function PainelIA() {
-  const aberto = useSkills((s) => !!s.aberto)
+  // o embutido (Mídias com IA) aparece na coluna do meio (ColunaMeio), não aqui
+  const aberto = useSkills((s) => !!s.aberto && !s.aberto.embutido)
   useEffect(() => () => fecharPainelIA(), [])
   return aberto ? <PainelSkillsIA /> : null
 }
 
 export function BotaoInsIA() {
-  const { ativo, enviando, erro, feito, lote } = useInsIA()
+  const { enviando, erro, feito, lote } = useInsIA()
   // motions criados pela IA (skill Motion graphics): o andamento e o resultado ficam aqui embaixo
   const moBarra = useMotion((s) => s.barra)
   const moMsg = useMotion((s) => s.msg)
@@ -35,8 +37,8 @@ export function BotaoInsIA() {
           <BarraViva pct={60} tipo="api" estado="viva" />
         </div>
       )}
-      {!ativo && erro && <div className="iaerro">{erro}</div>}
-      {!ativo && feito && (
+      {erro && <div className="iaerro">{erro}</div>}
+      {feito && (
         <div className="iafeito" title={feito.motivos.map((m) => fmtDur(m.ini) + ' · ' + m.nome + ': ' + m.motivo).join('\n')}>
           {feito.n === 1 ? '1 mídia inserida pela IA' : feito.n + ' mídias inseridas pela IA'} · Ctrl+Z desfaz
         </div>

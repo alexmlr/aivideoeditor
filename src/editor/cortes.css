@@ -523,37 +523,7 @@
 .edv .pool .poolmarq{position:absolute;z-index:5;pointer-events:none;border:1px solid var(--accent);background:color-mix(in srgb,var(--accent) 18%,transparent);border-radius:2px}
 .edv .pmid.sel{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent),0 0 14px color-mix(in srgb,var(--accent) 45%,transparent)}
 .edv .pmid.sel .nm{color:var(--ink)}
-.edv .pool .poolia{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:9px;background:color-mix(in srgb,var(--accent) 16%,transparent);border:1px solid color-mix(in srgb,var(--accent) 45%,transparent);font-size:12.5px;color:var(--ink)}
-.edv .pool .poolia span{flex:1;min-width:160px}
-.edv .pool .poolia button{padding:4px 10px;border-radius:7px;border:1px solid var(--line-strong);background:var(--panel);color:var(--ink);font-size:12px;cursor:pointer}
-.edv .pool .poolia button:hover:not(:disabled){border-color:var(--accent)}
-.edv .pool .poolia button:disabled{opacity:.45;cursor:default}
-.edv .pool.escolhendoia .pooldica{display:none}
-.edv .pmid.pmia{font:inherit;color:inherit;text-align:left;padding:0;cursor:pointer;width:100%;transition:box-shadow .12s,opacity .12s,transform .12s}
-.edv .pmid.pmia.linha{padding:5px 8px 5px 5px}
-.edv .pmid.pmia:hover{border-color:var(--accent)}
-.edv .pmid.pmia:hover .th img{filter:none}
-.edv .pmid.pmia.iasel{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent),0 0 18px color-mix(in srgb,var(--accent) 55%,transparent)}
-.edv .pool.escolhendoia:has(.pmia.iasel) .pmid.pmia:not(.iasel){opacity:.55}
-.edv .pool.escolhendoia:has(.pmia.iasel) .pmid.pmia:not(.iasel):hover{opacity:1}
-.edv .pmid.pmia .iacheck{position:absolute;left:6px;top:6px;width:20px;height:20px;border-radius:50%;border:2px solid #fff;background:rgba(0,0,0,.45);display:grid;place-items:center;color:#fff;box-shadow:0 1px 4px rgba(0,0,0,.5)}
-.edv .pmid.pmia.iasel .iacheck{background:var(--accent)}
-.edv .pmid.pmia .iacheck svg{width:13px;height:13px}
-.edv .pmid.pmia.linha .th{position:relative}
-.edv .pmid.pmia.linha .iacheck{left:3px;top:3px;width:16px;height:16px}
-.edv .pmid.pmia.linha .iacheck svg{width:10px;height:10px}
-/* inserção com IA: a pasta escolhe todas as mídias dela de uma vez */
-.edv .pmid.ppasta .ppia{position:absolute;left:6px;top:6px;z-index:2;width:22px;height:22px;margin:0;padding:0;border-radius:50%;border:2px solid #fff;background:rgba(0,0,0,.45);display:grid;place-items:center;color:#fff;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.5);transition:transform .12s,background .12s}
-.edv .pmid.ppasta .ppia:hover{transform:scale(1.1);background:color-mix(in srgb,var(--accent) 60%,rgba(0,0,0,.45))}
-.edv .pmid.ppasta .ppia.tudo,.edv .pmid.ppasta .ppia.parte{background:var(--accent)}
-.edv .pmid.ppasta .ppia svg{width:13px;height:13px}
 .edv .pmid.ppasta.linha .th{position:relative}
-.edv .pmid.ppasta.linha .ppacoes.ppiaacao{visibility:visible;justify-content:flex-end;padding-right:4px}
-.edv .pmid.ppasta.linha .ppia{position:static;width:20px;height:20px;border-color:var(--line-strong);background:transparent}
-.edv .pmid.ppasta.linha .ppia.tudo,.edv .pmid.ppasta.linha .ppia.parte{border-color:#fff;background:var(--accent)}
-.edv .pmid.ppasta.linha .ppia svg{width:11px;height:11px}
-.edv .pmid.ppasta.iasel{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent),0 0 18px color-mix(in srgb,var(--accent) 55%,transparent)}
-.edv .pmid.ppasta.iaparte{border-color:color-mix(in srgb,var(--accent) 70%,transparent)}
 @media (min-width:1101px){.edv .vside>.inscard .insia{flex-direction:row;align-items:center;flex-wrap:wrap;column-gap:12px}}
 /* ---- Motion: o texto mantido numa coluna; marcar palavras, etiquetas ✦, editor do motion, faixa e templates ---- */
 .edv.modo-motion .vc,.edv.modo-motion .tes,.edv.modo-motion .resp,.edv.modo-motion .row.cut,.edv.modo-motion .band.vazio,.edv.modo-motion .tag,.edv.modo-motion .tx .w.wc,.edv.modo-motion .prevcap,.edv.modo-motion .lapis,.edv.modo-motion .qhint{display:none}
@@ -685,6 +655,10 @@
 .edv .pmid:hover .pmrem{display:grid;place-items:center}
 .edv .pmid .pmrem svg{width:14px;height:14px;display:block;margin:0}
 .edv .pmid .th .pmrem:hover{background:#e5484d}
+.edv .pmid .pmbaixa{position:absolute;right:31px;top:5px;z-index:2;width:22px;height:22px;padding:0;margin:0;border-radius:7px;border:0;background:rgba(0,0,0,.72);color:#fff;line-height:0;display:none;cursor:pointer;transition:background .15s}
+.edv .pmid:hover .pmbaixa{display:grid;place-items:center}
+.edv .pmid .pmbaixa svg{width:14px;height:14px;display:block;margin:0}
+.edv .pmid .th .pmbaixa:hover{background:var(--accent)}
 .edv .pmid .nm{padding:5px 8px;font-size:11px;text-transform:none;letter-spacing:0;font-weight:400;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .edv .pmid.carregando{cursor:default}
 .edv .poolvazio{grid-column:1/-1;border:1.5px dashed var(--line-strong);border-radius:10px;background:none;padding:22px 16px;color:var(--muted);font-size:12.5px;display:flex;flex-direction:column;gap:6px;align-items:center;text-align:center;cursor:pointer;font-family:var(--ui)}
@@ -898,6 +872,7 @@ body.movendo,body.movendo *{cursor:grabbing!important;user-select:none}
 /* no hover: Inserir embaixo à esquerda, lixeira em cima à direita; a duração sai para não disputar espaço */
 .edv .pmid:not(.linha):hover .th em{opacity:0}
 .edv .poolgrade.pequenos:not(.lista) .pmid .pmrem{width:20px;height:20px;right:4px;top:4px;border-radius:6px}
+.edv .poolgrade.pequenos:not(.lista) .pmid .pmbaixa{width:20px;height:20px;right:27px;top:4px;border-radius:6px}
 .edv .poolgrade.pequenos:not(.lista) .pmid .pmrem svg{width:12px;height:12px}
 .edv .poolgrade.pequenos:not(.lista) .pmid .pmins{left:4px;bottom:4px}
 .edv .pmid:hover .th img{filter:brightness(.65)}
@@ -1340,6 +1315,9 @@ body.movendomidia .edv .prev .selbarra,body.redimmidia .edv .prev .selbarra,body
 .edv .pmid.linha .pmrem{position:static;display:grid;place-items:center;margin:0;padding:0;width:24px;height:24px;background:none;color:var(--muted);visibility:hidden}
 .edv .pmid.linha:hover .pmrem{visibility:visible}
 .edv .pmid.linha .pmrem:hover{background:#e5484d;color:#fff}
+.edv .pmid.linha .pmbaixa{position:static;display:grid;place-items:center;margin:0;padding:0;width:24px;height:24px;background:none;color:var(--muted);visibility:hidden}
+.edv .pmid.linha:hover .pmbaixa{visibility:visible}
+.edv .pmid.linha .pmbaixa:hover{background:var(--accent);color:#fff}
 /* dica do pool: sem as setas, a caixa ocupa a largura toda; "arraste" com o ícone da mão */
 .edv .pooldica .txt{flex:1}
 .edv .pooldica .mao{white-space:nowrap}
@@ -1790,3 +1768,72 @@ body.ajustandorot,body.ajustandorot *{cursor:col-resize!important;user-select:no
   /* a alça de altura fica na borda de cima da linha do tempo (o título), não no alto do cartão */
   .edv.modo-motion:not(.vertical) .left>.card:first-child>.tlalca{grid-row:3;grid-column:1/-1;top:-11px}
 }
+/* menu da mídia: Efeitos (zoom lento) — o escolhido fica marcado; clicar de novo tira */
+.mmenu.mmsub.mmefs{width:240px}
+.mmenu.mmsub .mmef{flex-direction:row;align-items:center;gap:10px}
+.mmenu .mmef small{font-size:11px;opacity:.6;white-space:nowrap}
+.mmenu .mmef.on{background:color-mix(in srgb,var(--accent) 16%,transparent)}
+.mmenu .mmcheck{margin-left:auto;color:var(--accent);font-weight:700}
+.mmenu .mmefon{margin-left:auto;font-size:10.5px;font-weight:600;padding:1px 7px;border-radius:6px;background:color-mix(in srgb,var(--accent) 22%,transparent);color:var(--ink,#fff)}
+.mmenu .mmefon+.mmseta{margin-left:6px}
+/* miniatura vertical em Minhas mídias (e no Mídias com IA): em pé no meio, sobre uma cópia desfocada */
+.edv .pmid .th img.thfundo,.iamthumb img.thfundo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(9px) brightness(.45) saturate(1.2);transform:scale(1.25)}
+.edv .pmid .th img.thvert,.iamthumb img.thvert{position:absolute;top:0;bottom:0;left:50%;right:auto;width:auto;height:100%;max-width:100%;object-fit:contain;transform:translateX(-50%);box-shadow:0 0 0 1px rgba(255,255,255,.14),0 4px 14px rgba(0,0,0,.45)}
+.mmenu .mmef .mmtrtx{display:flex;flex-direction:column;gap:1px;min-width:0;white-space:nowrap;text-align:left}
+
+/* Minhas mídias: só os ⋯ no canto (menu com inserir, regenerar, baixar e tirar) e o + Inserir no meio da mídia */
+.edv .pmid .pmmais{position:absolute;right:5px;top:5px;z-index:3;display:grid;place-items:center;width:26px;height:20px;padding:0;margin:0;border:0;border-radius:7px;background:rgba(0,0,0,.72);color:#fff;cursor:pointer;opacity:0;transition:opacity .15s,background .15s;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+.edv .pmid .pmmais svg{width:16px;height:16px}
+.edv .pmid:hover .pmmais,.edv .pmid .pmmais.on,.edv .pmid .pmmais:focus-visible{opacity:1}
+.edv .pmid .pmmais:hover,.edv .pmid .pmmais.on{background:var(--accent)}
+.edv .poolgrade .pmid:not(.linha) .th .pmins,.edv .poolgrade.pequenos:not(.lista) .pmid .th .pmins{left:50%;top:50%;bottom:auto;transform:translate(-50%,-50%)}
+.edv .poolgrade .pmid:not(.linha) .th .pmins:hover{transform:translate(-50%,-50%) scale(1.06);transform-origin:center}
+.edv .poolgrade.pequenos:not(.lista) .pmid .pmmais{right:4px;top:4px;width:22px;height:18px}
+.edv .pmid.linha .pmmais{position:static;opacity:.55;flex:none;background:transparent;color:var(--ink);box-shadow:none}
+.edv .pmid.linha:hover .pmmais,.edv .pmid.linha .pmmais.on{opacity:1}
+.edv .pmid.linha .pmmais:hover,.edv .pmid.linha .pmmais.on{background:var(--accent);color:#fff}
+
+/* linha do tempo: várias mídias selecionadas (caixa de seleção ou Ctrl + clique) */
+.edv .inslane .iscaixa{position:absolute;z-index:8;pointer-events:none;border:1px solid var(--accent);border-radius:4px;background:color-mix(in srgb,var(--accent) 16%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 30%,transparent) inset}
+.edv .inslane .ib.msel{box-shadow:0 0 0 2px var(--accent),0 0 14px -2px color-mix(in srgb,var(--accent) 70%,transparent)}
+.edv .inslane .ib.msel::after,.edv .inslane .ib.msel.comth::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(160deg,color-mix(in srgb,var(--accent) 70%,transparent),color-mix(in srgb,var(--accent) 35%,transparent))}
+.edv .poolgrade.pequenos:not(.lista) .pmid .selotipo{left:4px;bottom:4px;height:17px;padding:0 6px 0 4px;font-size:9px;gap:3px}
+.edv .poolgrade.pequenos:not(.lista) .pmid .selotipo svg{width:11px;height:11px}
+.edv .poolgrade.pequenos:not(.lista) .pmid .selotipo.img.curto{width:19px;padding:0}
+
+/* Minhas mídias: a instrução de marca d'água no fundo do bloco e a barra das selecionadas no rodapé */
+.edv .poolcorpo{flex:1;min-height:0;position:relative;display:flex;flex-direction:column;container-type:inline-size}
+.edv .poolcorpo>.poolgrade{flex:1;position:relative;z-index:1}
+.edv .poolmarca{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:0;width:min(86%,460px);pointer-events:none;text-align:center;text-wrap:balance;font-size:clamp(14px,4.2cqi,24px);font-weight:700;line-height:1.4;color:var(--ink);opacity:.13;-webkit-user-select:none;user-select:none}
+.edv .poolmarca .tag{display:inline-block;padding:0 .4em;border-radius:.35em;background:var(--ink);color:var(--panel);font-size:.9em}
+.edv .poolmarca .mao{white-space:nowrap}
+.edv .poolmarca .mao img{display:inline-block;width:1.1em;height:1.1em;margin-right:.2em;vertical-align:-.2em;filter:grayscale(1) brightness(2)}
+.edv .poolbarra{flex:none;display:flex;align-items:flex-start;justify-content:space-between;gap:8px 14px;flex-wrap:wrap;padding-top:9px;border-top:1px solid var(--line)}
+.edv .poolbarra .pbinfo{flex:1 1 100%;min-width:0;display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px}
+.edv .poolbarra .pbinfo>b{font-size:13px}
+.edv .poolbarra .pbinfo>small{font-size:11px;color:var(--muted);line-height:1.35}
+.edv .poolbarra .pbinfo .iaerro{color:var(--cut)}
+.edv .poolbarra .pbrot{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:4px 10px;border-radius:99px;border:1px dashed var(--line-strong);background:none;color:var(--muted);font:inherit;font-size:11.5px;cursor:pointer}
+.edv .poolbarra button.pbrot:hover:not(:disabled){border-color:var(--accent);color:var(--ink)}
+.edv .poolbarra .pbrot svg{width:14px;height:14px;flex:none}
+.edv .poolbarra .pbrot.tem{border-style:solid;border-color:color-mix(in srgb,var(--accent) 55%,transparent);background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--ink);cursor:default}
+.edv .poolbarra .pbrot.tem>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.edv .poolbarra .pbrot.tem button{border:0;background:none;color:var(--muted);font-size:15px;line-height:1;padding:0 2px;cursor:pointer}
+.edv .poolbarra .pbrot.tem button:hover{color:var(--ink)}
+.edv .poolbarra .pbbotoes{flex:none;display:flex;align-items:flex-start;gap:10px;margin-left:auto}
+.edv .poolbarra .iaexec{white-space:nowrap;padding:9px 16px;font-size:13px}
+.edv .poolbarra .pbinfo .iaerro{flex-basis:100%}
+.edv .poolbarra .pbbotoes{margin:0 auto}
+/* busca de Minhas mídias: uma lupa que abre a caixinha de texto */
+.edv .poolhead .poolacoes{justify-content:flex-start}
+.edv .poolhead .poolacoes .pooliabt{margin-left:auto}
+.edv .poollupa{position:relative;flex:0 0 32px;height:32px;min-width:32px;transition:flex-basis .28s cubic-bezier(.2,.8,.2,1)}
+.edv .poollupa.aberta{flex:0 1 220px;min-width:110px}
+.edv .poollupabt{position:absolute;left:0;top:0;z-index:1;width:32px;height:32px;display:grid;place-items:center;margin:0;padding:0;border:1px solid var(--line-strong);border-radius:9px;background:var(--sunk);color:var(--muted);cursor:pointer;transition:color .15s,border-color .15s,background .15s}
+.edv .poollupabt:hover{color:var(--ink);border-color:var(--accent)}
+.edv .poollupabt svg{width:15px;height:15px;display:block}
+.edv .poollupa.aberta .poollupabt{border-color:transparent;background:none;color:var(--accent);pointer-events:none}
+.edv .poolhead .poollupa .poolbusca{position:absolute;inset:0;width:100%;max-width:none;min-width:0;height:32px;box-sizing:border-box;margin:0;padding:0 10px 0 31px;border-radius:9px;opacity:0;pointer-events:none;transition:opacity .18s}
+.edv .poolhead .poollupa.aberta .poolbusca{opacity:1;pointer-events:auto}
+.edv .poolhead .poollupa .poolbusca:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent)}
+@media (prefers-reduced-motion:reduce){.edv .poollupa,.edv .poolhead .poollupa .poolbusca{transition:none}}

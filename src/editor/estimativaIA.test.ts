@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  PRECOS, charsPedidoPorDuracao, detalhe, estimarDecupagem, estimarMotion, estimarTermoInsert, estimarTranscricao, formatarBRL, somar,
+  PRECOS, charsPedidoPorDuracao, detalhe, estimarDecupagem, estimarMotion, estimarPlanoCenas, estimarTermoInsert, estimarTranscricao, formatarBRL, somar,
 } from './estimativaIA'
 
 describe('estimativa de custo da IA', () => {
@@ -32,6 +32,13 @@ describe('estimativa de custo da IA', () => {
     expect(estimarTermoInsert(300)).toBeLessThan(0.05)
     expect(estimarMotion(2000, 'pedidos', 2)).toBeGreaterThan(0)
     expect(estimarMotion(0, 'auto')).toBe(0)
+  })
+
+  it('o plano das cenas cresce com a transcrição e com o número de cenas', () => {
+    expect(estimarPlanoCenas(0, 4)).toBe(0)
+    expect(estimarPlanoCenas(8000, 4)).toBeGreaterThan(estimarPlanoCenas(2000, 4))
+    expect(estimarPlanoCenas(2000, 10)).toBeGreaterThan(estimarPlanoCenas(2000, 2))
+    expect(estimarPlanoCenas(8000, 6)).toBeLessThan(0.3)
   })
 
   it('soma ignora partes sem custo e formata em reais', () => {

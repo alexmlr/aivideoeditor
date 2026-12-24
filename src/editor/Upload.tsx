@@ -14,7 +14,7 @@ import { LinhaPartes } from './LinhaPartes'
 import { MotorTranscricao } from './MotorTranscricao'
 import { BotaoGrade, ligarGrade, useGrade } from './BotaoGrade'
 import { pararEnq } from './tocaEnq'
-import { BLOCOS_AUTO_LIGADO, continuarSemIA, enviar, escolherVideos, fmtDur, fmtTamanho, moverParte, resumoProcesso } from './processar'
+import { andamentoCopia, BLOCOS_AUTO_LIGADO, continuarSemIA, enviar, escolherVideos, fmtDur, fmtTamanho, moverParte, resumoProcesso } from './processar'
 import { ehVertical, ETAPAS_PROC, useEditor } from './store'
 import { IDIOMAS, MOTORES, type Idioma } from './transcricao'
 import {
@@ -193,7 +193,7 @@ export function Upload() {
   const erro = ed.proc?.estados.includes('err')
   const rodando = ed.proc?.estados.includes('run')
   const podeMover = N > 1 && !ed.enviado && !ed.pronto
-  const copiando = ed.fontes.some((f) => f.proxying)
+  const copiando = andamentoCopia(ed.fontes)
   const r = resumoProcesso(ed.proc, N, copiando)
   const total = ed.fontes.reduce((a, f) => a + (f.dur || 0), 0)
   const transcritoAntes = ed.motorInfo.startsWith('A transcrição atual')
@@ -405,9 +405,9 @@ export function Upload() {
     </section>
   )
   // layout como o da Decupagem (quadro | enquadramento e partes | opções; a linha do tempo das partes embaixo).
-  // Sem vídeo, o mesmo layout: a área de envio no lugar do quadro, e os outros blocos vazios.
+  // Sem vídeo, o mesmo layout: a área de envio no lugar do quadro, e os outros blocos vazios. Lendo o vídeo, também
+  // (o quadro espera a miniatura, e a linha do tempo já mostra a leitura andando).
   const semVideo = N === 0
-  const comLayout = semVideo || editorVisivel
   const zonaEnvio = (
     <div
       className={'drop' + (sobre ? ' over' : '')}
@@ -479,7 +479,7 @@ export function Upload() {
 
   return (
     <EditorShell etapa="up">
-      <div className={'upv' + (comLayout ? ' ulay' + (vertical ? ' vertical' : ' expandido') : '')}>
+      <div className={'upv ulay' + (vertical ? ' vertical' : ' expandido')}>
         <div className="upprinc">
         <div className="mhead">
           <h1>Envie o vídeo bruto</h1>
@@ -496,23 +496,29 @@ export function Upload() {
             ev.target.value = ''
           }}
         />
-        {comLayout ? (
+        {(
           // só o quadro e os controles mudam com a parte escolhida; as partes, as opções e a linha do tempo ficam
           // (o play da linha do tempo continua de uma parte para a outra)
           <div className="ugrid">
-            {semVideo ? (
+            {semVideo || !editorVisivel ? (
               <>
                 <div className="ucard uquadro">
                   <div className="uqhead">
-                    <span className="tltit">Vamos começar, criador! Faça o upload do vídeo (ou as partes) aqui:</span>
+                    <span className="tltit">{semVideo ? 'Vamos começar, criador! Faça o upload do vídeo (ou as partes) aqui:' : N > 1 ? 'Lendo os vídeos…' : 'Lendo o vídeo…'}</span>
                   </div>
-                  <div className="uqarea uqenvio">{zonaEnvio}</div>
+                  {semVideo ? (
+                    <div className="uqarea uqenvio">{zonaEnvio}</div>
+                  ) : (
+                    <div className="uqarea">
+                      <span className="tsub">A prévia aparece assim que a leitura terminar.</span>
+                    </div>
+                  )}
                   {barraQuadro(true)}
                 </div>
                 <div className="ucard uenq uvazio">
                   <span className="lab">Enquadramento</span>
-                  <b>Nenhum vídeo ainda</b>
-                  <span className="tsub">Depois de escolher o vídeo, ajuste aqui a posição e o zoom do quadro.</span>
+                  <b>{semVideo ? 'Nenhum vídeo ainda' : N > 1 ? 'Lendo os vídeos…' : 'Lendo o vídeo…'}</b>
+                  <span className="tsub">{semVideo ? 'Depois de escolher o vídeo, ajuste aqui a posição e o zoom do quadro.' : 'Em seguida, ajuste aqui a posição e o zoom do quadro.'}</span>
                 </div>
               </>
             ) : (
@@ -569,17 +575,6 @@ export function Upload() {
                 aoFechar={() => setEnqAberto(false)}
               />
             )}
-          </div>
-        ) : (
-          <div className="upgrid">
-            <div>
-              {!N ? (
-                zonaEnvio
-              ) : (
-                <div>{listaPartes}</div>
-              )}
-            </div>
-            {opcoes}
           </div>
         )}
         </div>

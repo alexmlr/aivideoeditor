@@ -4,9 +4,8 @@
 // tudo. Fica só neste navegador (o vídeo nunca vai para o servidor) e há um vídeo de teste por formato (horizontal e vertical).
 import { montar, type Decupagem } from '../core/montar'
 import type { Trecho } from '../core/tipos'
-import { sondar } from '../media/ler'
 import { enqPadrao } from './enquadramento'
-import { iniciarCopiaLeve, novoIdFonte } from './processar'
+import { iniciarCopiaLeve, lerComAndamento, novoIdFonte } from './processar'
 import { comIds, ehVertical, useEditor, type Enquadramento, type FonteVideo } from './store'
 import type { Idioma, Motor, Transcricao } from './transcricao'
 
@@ -174,11 +173,8 @@ export async function usarVideoTeste(f: FormatoTeste): Promise<void> {
     roteiroInfo: v.roteiroInfo,
   })
   // o arquivo é aberto de novo no navegador (endereço, miniatura, se toca direto); a duração e o tamanho são os salvos
-  for (const f of fontes) {
-    const r = await sondar(f.file)
-    if (tk !== ED().token) return
-    ED().atualizarFonte(f.id, { url: r.url, ok: r.ok, thumb: r.thumb })
-  }
+  // (com o andamento na barra e na linha do tempo, como num envio normal)
+  if (!(await lerComAndamento(fontes, tk, (f, r) => ED().atualizarFonte(f.id, { url: r.url, ok: r.ok, thumb: r.thumb })))) return
   for (const f of ED().fontes) if (!f.ok) iniciarCopiaLeve(f, tk)
   const m = montar(v.segs, v.decupagem, { blocosAuto: ED().blocosAuto, fontes: ED().fontes })
   const msgs = [...v.msgs]

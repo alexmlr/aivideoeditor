@@ -40,6 +40,11 @@ let proxId = 1
 /** Id novo para uma parte (FonteVideo). */
 export const novoIdFonte = () => proxId++
 
+/** Tempo mínimo de leitura de cada parte (ms), para o andamento ser visto. */
+const LER_MIN = 450
+/** A leitura toda dura pelo menos isto (com um vídeo só, ler é quase instantâneo e a animação nem aparecia). */
+const LER_TOTAL_MIN = 2200
+
 /** Escolheu (ou soltou) os vídeos: só lê cada arquivo. O processamento começa no Enviar. */
 export async function escolherVideos(lista: FileList | File[] | null) {
   const files = ordenarPorNome([...(lista || [])].filter((f) => /^video\//.test(f.type) || EXTENSOES_VIDEO.test(f.name)))
@@ -48,23 +53,56 @@ export async function escolherVideos(lista: FileList | File[] | null) {
   const tk = ED().token
   const fontes: FonteVideo[] = files.map((file) => ({ id: novoIdFonte(), file, name: file.name, size: file.size, off: 0, enq: { z: 1, ox: 0, oy: 0 } }))
   ED().set({ fontes, fonteSel: fontes[0].id })
-  const st: EstadoEtapa[] = ['run', '', '', '']
-  const pc = [10, 0, 0, 0]
-  const ms: string[] = []
-  proc(st, pc, ms)
-  for (let i = 0; i < fontes.length; i++) {
-    const r = await sondar(fontes[i].file)
-    if (tk !== ED().token) return
-    ED().atualizarFonte(fontes[i].id, r)
-    pc[0] = ((i + 1) / fontes.length) * 100
-    proc(st, pc, ms)
-  }
+  const lido = await lerComAndamento(fontes, tk, (f, r) => ED().atualizarFonte(f.id, r))
+  if (!lido) return
+  const { st, pc, ms } = lido
   const fs = ED().fontes
   ED().set({ fontes: recalcOffsets(fs, fs.map((_, i) => i)) })
   st[0] = 'ok'
   pc[0] = 100
   ms[0] = fs.length > 1 ? fs.length + ' vídeos' : 'pronto'
   proc(st, pc, ms)
+}
+
+/**
+ * Lê cada parte (sondar) mostrando o andamento na barra e na linha do tempo. Usado ao escolher os vídeos e ao abrir
+ * o vídeo de teste. Devolve o estado da barra, ou null se o projeto foi trocado no meio.
+ */
+export async function lerComAndamento(fontes: FonteVideo[], tk: number, aplicar: (f: FonteVideo, r: Awaited<ReturnType<typeof sondar>>) => void) {
+  const st: EstadoEtapa[] = ['run', '', '', '']
+  const pc = [2, 0, 0, 0]
+  const ms: string[] = []
+  proc(st, pc, ms)
+  // o andamento corre sem parar: dentro de cada parte sobe pelo tempo (até 95% dela) e completa quando ela termina;
+  // cada parte fica pelo menos LER_MIN ms, para a animação aparecer mesmo quando ler é instantâneo
+  const n = fontes.length
+  const minParte = Math.max(LER_MIN, LER_TOTAL_MIN / n)
+  // a curva de cada parte chega perto do fim dela no tempo mínimo (sem ficar parada no meio)
+  const tau = minParte / 2.65
+  let feitas = 0
+  let t0 = performance.now()
+  const tique = window.setInterval(() => {
+    if (tk !== ED().token) return
+    const f = 1 - Math.exp(-(performance.now() - t0) / tau)
+    pc[0] = Math.max(pc[0], ((feitas + 0.95 * f) / n) * 100)
+    proc(st, pc, ms)
+  }, 60)
+  try {
+    for (let i = 0; i < n; i++) {
+      t0 = performance.now()
+      const r = await sondar(fontes[i].file)
+      const falta = minParte - (performance.now() - t0)
+      if (falta > 0) await new Promise((ok) => setTimeout(ok, falta))
+      if (tk !== ED().token) return null
+      aplicar(fontes[i], r)
+      feitas = i + 1
+      pc[0] = (feitas / n) * 100
+      proc(st, pc, ms)
+    }
+  } finally {
+    window.clearInterval(tique)
+  }
+  return { st, pc, ms }
 }
 
 /** Troca a ordem das partes antes do Enviar. */
@@ -80,8 +118,8 @@ export function iniciarCopiaLeve(f: FonteVideo, tk: number) {
   const px = (pxmsg: string, extra: Partial<FonteVideo> = {}) => {
     if (tk === ED().token) ED().atualizarFonte(f.id, { pxmsg, ...extra })
   }
-  px('Preparando uma cópia leve para a prévia: 0%', { proxying: true })
-  copiaLeve(f.file, (p) => px('Preparando uma cópia leve para a prévia: ' + Math.round(p * 100) + '%'))
+  px('Preparando uma cópia leve para a prévia: 0%', { proxying: true, pxpct: 0 })
+  copiaLeve(f.file, (p) => px('Preparando uma cópia leve para a prévia: ' + Math.round(p * 100) + '%', { pxpct: p }))
     .then(async (arq) => {
       if (tk !== ED().token) return
       const r = await sondar(arq)
@@ -272,7 +310,14 @@ const FAZENDO = ['Lendo o vídeo…', 'Extraindo o áudio…', 'Transcrevendo…
 /** Texto e situação da barra grande. São duas cargas, cada uma de 0 a 100%: ler o vídeo ao escolher (`fase` 'ler') e, ao
  *  clicar em Decupar vídeo com IA, as outras três etapas (`fase` 'decupar'). `fazendo` = a etapa em andamento (null = nada).
  *  `tipo`: ler o vídeo, extrair o áudio e a cópia leve rodam no navegador; transcrever e decupar são chamadas de API. */
-export function resumoProcesso(p: EstadoEditorProc, nFontes: number, copiando: boolean) {
+/** Andamento (0–100) das cópias leves em curso, ou false se nenhuma está sendo feita. */
+export function andamentoCopia(fontes: FonteVideo[]): number | false {
+  const cs = fontes.filter((f) => f.proxying)
+  return cs.length ? (cs.reduce((a, f) => a + (f.pxpct || 0), 0) / cs.length) * 100 : false
+}
+
+/** copiando: false, true ou o andamento (0–100) da cópia leve, que dá o número da barra. */
+export function resumoProcesso(p: EstadoEditorProc, nFontes: number, copiando: boolean | number) {
   const lendo = nFontes > 1 ? 'Lendo os vídeos…' : FAZENDO[0]
   if (!p) return { txt: lendo, pct: 0, cls: '', fazendo: nFontes ? lendo : null, fase: 'ler', tipo: 'local' as TipoProc }
   const { estados: st, pct: pc } = p
@@ -299,13 +344,16 @@ export function resumoProcesso(p: EstadoEditorProc, nFontes: number, copiando: b
     cls = 'ok'
   }
   // a cópia leve da prévia também conta como processamento
-  if (copiando && cls === 'ok' && fase === 'decupar') {
+  // (é feita no navegador: verde)
+  const copia = copiando !== false && cls === 'ok' && fase === 'decupar'
+  if (copia) {
     txt = 'Processando…'
     cls = ''
     fazendo = 'Preparando a prévia…'
+    pct = typeof copiando === 'number' ? Math.min(99, copiando) : 100
   }
   // a decupagem é da IA do começo ao fim (também enquanto o áudio é extraído para ela)
-  const tipo: TipoProc = fase === 'ler' ? 'local' : 'api'
+  const tipo: TipoProc = fase === 'ler' || copia ? 'local' : 'api'
   return { txt, pct, cls, fazendo, fase, tipo }
 }
 type EstadoEditorProc = ReturnType<typeof useEditor.getState>['proc']

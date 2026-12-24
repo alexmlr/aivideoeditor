@@ -6,7 +6,7 @@
 import { caminho, definir, descendentes, filho, filhoOnde, filhos, remover, texto } from './dom'
 import { nomeArquivo, urlArquivo } from './caminhos'
 import { roundEven, roundEvenCasas, subDecimal, textoDouble, ticks } from './numeros'
-import { slideFora, type Transicao } from '../core/inserts'
+import { slideFora, zoomEfeito, type Efeito, type Transicao } from '../core/inserts'
 
 export const FPS = 30000 / 1001
 const TPF = 8475667200n // ticks por quadro em 29,97
@@ -51,6 +51,8 @@ export interface Insert {
   enq?: { z: number; ox: number; oy: number; c?: [number, number, number, number]; r?: number }
   /** Opacidade da mídia (0 a 1). Sem ela: 100%. */
   op?: number
+  /** Zoom lento do começo ao fim da mídia (keyframes de Escala). */
+  efeito?: Efeito
   /** Vídeo com o áudio ligado (sem o campo: só a imagem, como no protótipo) e o volume (0 a 1). */
   audio?: boolean
   volume?: number
@@ -324,6 +326,18 @@ export function gerarXml(plano: PlanoXml, referencia: Referencia, uuid: string):
       p.appendChild(k)
     }
   }
+  // keyframes da Escala do Movimento: [quadro da mídia, escala em %]
+  const keyframesEscala = (n: Element, lista: [number, number][]) => {
+    const e = efeitoBasico(n)
+    const p = e && filhoOnde(e, 'parameter', 'parameterid', 'scale')
+    if (!p) return
+    for (const [q, s] of lista) {
+      const k = elem('keyframe')
+      k.appendChild(elem('when', String(q)))
+      k.appendChild(elem('value', textoDouble(roundEvenCasas(s, 2))))
+      p.appendChild(k)
+    }
+  }
   const nivel = (n: Element, v: number) => {
     const ef = filhos(n, 'filter').map((f) => filho(f, 'effect')).find((x) => x && texto(filho(x, 'effectid')) === 'audiolevels')!
     const p = filhoOnde(ef, 'parameter', 'parameterid', 'level')!
@@ -473,6 +487,17 @@ export function gerarXml(plano: PlanoXml, referencia: Referencia, uuid: string):
       if (kE) ks.push([q(0), hx(slideFora('e', 0.5 + e0.ox, lw, e0.c))], [q(kE), hx(0)])
       if (kS) ks.push([q(tot - kS), hx(0)], [q(tot), hx(slideFora('d', 0.5 + e0.ox, lw, e0.c))])
       keyframesCentro(n, ks, cy)
+    }
+    // zoom lento: a Escala vai de um valor ao outro do começo ao fim da mídia (sem a sobra colada na seguinte)
+    if (escala == null && b.efeito) {
+      const inQ = Number(texto(filho(n, 'in')))
+      const taxa = ehImagem ? 24 / FPS : 1
+      const totQ = Math.max(1, Math.min(en - st, Math.round((b.fim - b.inicio) * FPS)))
+      const s0 = Number(esc)
+      keyframesEscala(n, [
+        [inQ, s0 * zoomEfeito(b.efeito, 0)],
+        [inQ + Math.round(totQ * taxa), s0 * zoomEfeito(b.efeito, 1)],
+      ])
     }
     // Cross Dissolve só nas pontas que pediram transição (a ponta com transição fica com start/end -1)
     // (duração escolhida em cada ponta, sem passar da metade do clipe; sem o campo, dq nas duas)

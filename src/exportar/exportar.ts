@@ -300,6 +300,8 @@ export async function exportarProjeto(o: OpcoesExportacao): Promise<ResultadoExp
         imagem: ehImagem(b.nome),
         enq: b.enq,
         op: b.op,
+        efeito: b.efeito,
+        fimEfeito: b.fim,
         audio: b.audio,
         volume: b.volume,
         desde: b.desde,

@@ -10,8 +10,8 @@ import { SUPABASE_CHAVE_PUBLICA, SUPABASE_URL, supabase } from '../lib/supabase'
 import { trechosAgora } from './agora'
 import { falasMantidas } from './cobertura'
 import { projetoAtual, somarCustoIA } from './consumo'
-import { soltarNoTempo } from './insercaoPool'
-import { duracaoInsert, midiaPorId, useSelPool, type MidiaPool } from './pool'
+import { soltarDaIA } from './insercaoPool'
+import { duracaoInsert, midiaPorId, type MidiaPool } from './pool'
 import { lerRoteiroIA, type RoteiroIA } from './roteiroIA'
 
 /** Mídias por pedido (a função recusa mais que isso): escolhendo mais, vão em vários pedidos seguidos. */
@@ -26,9 +26,7 @@ export interface ColocacaoIA {
 }
 
 export const useInsIA = create<{
-  /** Escolhendo as mídias (tela desfocada, Minhas mídias em evidência). */
-  ativo: boolean
-  /** Ids das mídias escolhidas, na ordem em que foram clicadas. */
+  /** Ids das mídias escolhidas (as selecionadas em Minhas mídias, pela barra de baixo). */
   sel: string[]
   enviando: boolean
   erro: string | null
@@ -40,7 +38,7 @@ export const useInsIA = create<{
   erroRoteiro: string | null
   /** Lote sendo enviado, quando são mais mídias que cabem num pedido. */
   lote: { i: number; n: number } | null
-}>(() => ({ ativo: false, sel: [], enviando: false, erro: null, feito: null, roteiro: null, lendoRoteiro: false, erroRoteiro: null, lote: null }))
+}>(() => ({ sel: [], enviando: false, erro: null, feito: null, roteiro: null, lendoRoteiro: false, erroRoteiro: null, lote: null }))
 
 /** Lê o roteiro do usuário (DOCX, PDF, XLSX, CSV ou TXT) no navegador. */
 export async function enviarRoteiroIA(f: File) {
@@ -58,30 +56,10 @@ export function tirarRoteiroIA() {
   if (!useInsIA.getState().enviando) useInsIA.setState({ roteiro: null, erroRoteiro: null })
 }
 
-/** Entra na escolha: o que já estava selecionado em Minhas mídias já vem escolhido. */
-export function abrirInsIA() {
-  const sel = useSelPool.getState().ids.filter((id) => midiaPorId(id))
-  useInsIA.setState({ ativo: true, sel, erro: null, feito: null })
-}
-/** Troca a escolha inteira (caixa de seleção, Shift + clique, Ctrl+A). */
+/** Troca a escolha inteira (a seleção de Minhas mídias, antes de mandar para a IA). */
 export function definirSelIA(ids: string[]) {
   if (useInsIA.getState().enviando) return
   useInsIA.setState({ sel: [...new Set(ids)], erro: null })
-}
-export function fecharInsIA() {
-  if (useInsIA.getState().enviando) return
-  useInsIA.setState({ ativo: false, sel: [], erro: null })
-}
-export function alternarSelIA(id: string) {
-  const { sel, enviando } = useInsIA.getState()
-  if (enviando) return
-  if (sel.includes(id)) useInsIA.setState({ sel: sel.filter((x) => x !== id), erro: null })
-  else useInsIA.setState({ sel: [...sel, id], erro: null })
-}
-export function selecionarTodasIA(ids: string[]) {
-  const { sel } = useInsIA.getState()
-  const novas = ids.filter((id) => !sel.includes(id))
-  useInsIA.setState({ sel: [...sel, ...novas], erro: null })
 }
 
 /** O roteiro como vai para a IA: as falas mantidas, com o tempo no vídeo editado e só o texto que ficou. */
@@ -185,7 +163,7 @@ export async function iniciarInsIA() {
     for (const m of respondidas)
       if (!cols.some((c) => c.id === m.id)) cols.push({ id: m.id, ini: lugarLivre(duracaoInsert(m), cols), motivo: 'A IA não escolheu um momento; entrou num trecho livre.' })
     cols.sort((a, b) => a.ini - b.ini)
-    for (const c of cols) await soltarNoTempo(c.ini, c.id, 0)
+    for (const c of cols) await soltarDaIA(c.ini, c.id, 0)
   } catch (e) {
     erro ??= (e as Error)?.message || String(e)
   }
@@ -197,7 +175,7 @@ export async function iniciarInsIA() {
       feito,
       erro: cols.length ? (cols.length === 1 ? '1 mídia entrou' : cols.length + ' mídias entraram') + '; as outras continuam escolhidas. ' + erro : erro,
     })
-  } else useInsIA.setState({ ativo: false, sel: [], feito })
+  } else useInsIA.setState({ sel: [], feito })
   useInsIA.setState({ enviando: false, lote: null })
 }
 

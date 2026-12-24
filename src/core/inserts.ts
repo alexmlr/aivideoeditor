@@ -194,6 +194,17 @@ export const TRANSICAO_DURACOES = [6, 12, 24]
 export const TRANSICAO_PADRAO = 6
 export const quadrosEmS = (q: number) => (q * 1001) / 30000
 
+/** Efeito da mídia durante todo o tempo dela: zoom lento para dentro (zoomIn) ou para fora (zoomOut). */
+export type Efeito = 'zoomIn' | 'zoomOut'
+/** Quanto o zoom lento cresce do começo ao fim da mídia (12%), em linha reta: igual na prévia, no MP4 e no XML. */
+export const ZOOM_EFEITO = 0.12
+/** Multiplica o zoom do enquadramento; p = quanto da mídia já passou (0 a 1). */
+export function zoomEfeito(ef: Efeito | undefined, p: number): number {
+  if (!ef) return 1
+  const q = Math.max(0, Math.min(1, p))
+  return 1 + ZOOM_EFEITO * (ef === 'zoomIn' ? q : 1 - q)
+}
+
 /**
  * Novo começo e fim (tempo editado) do insert [a0, b0] arrastado de t0 até t: 'm' move inteiro, 'e' puxa o começo,
  * 'd' puxa o fim (no mínimo 0,5 s), sempre entre lo e hi.

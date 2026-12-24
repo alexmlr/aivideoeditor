@@ -2,7 +2,7 @@
 // enquadramento de cada parte, os inserts por cima (com o dissolve de 12 quadros do XML), os motions e, no áudio, a voz
 // original com os efeitos sonoros dos motions. Nada sai do computador: o arquivo é gravado direto na pasta do projeto.
 import { Tratador } from '../core/audio/agenda'
-import { slideDx, slideFora } from '../core/inserts'
+import { slideDx, slideFora, zoomEfeito, type Efeito } from '../core/inserts'
 import { MO_H, MO_W, type Motion } from '../core/motion'
 import type { Corte } from '../xml/gerarXml'
 import { moDesenha, prepararFontesMo, type EstiloId } from '../editor/motionDesenho'
@@ -30,6 +30,9 @@ export interface InsertMp4 {
   transicoes?: { entrada: { tipo?: string; quadros: number } | null; saida: { tipo?: string; quadros: number } | null }
   /** Opacidade (0 a 1). Sem ela: 100%. */
   op?: number
+  /** Zoom lento do começo (inicio) ao fim da mídia (fimEfeito: sem a sobra colada na seguinte). */
+  efeito?: Efeito
+  fimEfeito?: number
   /** Vídeo com o áudio ligado e o volume (0 a 1). */
   audio?: boolean
   volume?: number
@@ -181,7 +184,7 @@ export async function renderizarMp4(e: EntradaMp4): Promise<{ avisos: string[] }
       try {
         if (x.imagem) {
           const bmp = await createImageBitmap(x.arquivo)
-          return { i0, i1, bmp, leitor: null as Leitor | null, w: bmp.width, h: bmp.height, enq: x.enq, tr: x.transicoes, camada: x.camada || 0, op: x.op ?? 1 }
+          return { i0, i1, bmp, leitor: null as Leitor | null, w: bmp.width, h: bmp.height, enq: x.enq, tr: x.transicoes, camada: x.camada || 0, op: x.op ?? 1, ef: x.efeito, iEf: Math.ceil((x.fimEfeito ?? x.fim) * FPS - 1e-6) }
         }
         const inp = abrir(x.arquivo)
         const v = await inp.getPrimaryVideoTrack()
@@ -194,7 +197,7 @@ export async function renderizarMp4(e: EntradaMp4): Promise<{ avisos: string[] }
         }
         const tempos: number[] = []
         for (let i = i0; i < i1; i++) tempos.push(Math.max(0, Math.min(mi + tq(i) - x.inicio, d - 0.05)))
-        return { i0, i1, bmp: null, leitor: new Leitor(new Mb.VideoSampleSink(v), tempos), w: v.displayWidth, h: v.displayHeight, enq: x.enq, tr: x.transicoes, camada: x.camada || 0, op: x.op ?? 1 }
+        return { i0, i1, bmp: null, leitor: new Leitor(new Mb.VideoSampleSink(v), tempos), w: v.displayWidth, h: v.displayHeight, enq: x.enq, tr: x.transicoes, camada: x.camada || 0, op: x.op ?? 1, ef: x.efeito, iEf: Math.ceil((x.fimEfeito ?? x.fim) * FPS - 1e-6) }
       } catch (err) {
         avisos.push('um insert ficou de fora do MP4 (' + ((err as Error).message || err) + ')')
         return null
@@ -366,6 +369,11 @@ export async function renderizarMp4(e: EntradaMp4): Promise<{ avisos: string[] }
           const lw = e0.z * Math.max(1, x.w / x.h / (W / H))
           const dx = slideDx(sE ? (i - x.i0) / sE : null, sS ? (x.i1 - 1 - i) / sS : null, slideFora('e', 0.5 + e0.ox, lw, e0.c), slideFora('d', 0.5 + e0.ox, lw, e0.c))
           enqX = { ...e0, ox: e0.ox + dx }
+        }
+        // zoom lento: o zoom do enquadramento cresce (ou diminui) do começo ao fim da mídia
+        if (x.ef) {
+          const e1 = enqX || { z: 1, ox: 0, oy: 0 }
+          enqX = { ...e1, z: e1.z * zoomEfeito(x.ef, x.iEf > x.i0 + 1 ? (i - x.i0) / (x.iEf - 1 - x.i0) : 0) }
         }
         // sem fundo: onde a mídia não cobre (PNG transparente, zoom abaixo de 100%) aparece o que está embaixo, como no XML
         if (x.bmp) cobrir(W, H, x.w, x.h, (px, py, w, h) => c.drawImage(x.bmp!, px, py, w, h), enqX, c)

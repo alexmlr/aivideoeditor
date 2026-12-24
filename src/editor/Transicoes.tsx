@@ -4,7 +4,7 @@
 import { useEffect, useLayoutEffect, useRef, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { create } from 'zustand'
-import { insDe, insRange, quadrosEmS, slideDx, slideFora, TRANSICAO_DURACOES, TRANSICAO_PADRAO, type HitYoutube, type TipoTransicao, type Transicao } from '../core/inserts'
+import { insDe, insRange, quadrosEmS, slideDx, slideFora, zoomEfeito, TRANSICAO_DURACOES, TRANSICAO_PADRAO, type HitYoutube, type TipoTransicao, type Transicao } from '../core/inserts'
 import { src2ed } from '../core/trechos'
 import type { Fala, ItemRoteiro } from '../core/tipos'
 import { trechosAgora } from './agora'
@@ -56,6 +56,14 @@ export function alfaTransicao(v: Insert, t: number, rg: [number, number], paraEd
   if (tr.e && tr.e.tipo !== 'slide') a = Math.min(a, (e - paraEd(rg[0])) / quadrosEmS(tr.e.quadros))
   if (tr.d && tr.d.tipo !== 'slide') a = Math.min(a, (paraEd(rg[1]) - e) / quadrosEmS(tr.d.quadros))
   return Math.max(0, Math.min(1, a))
+}
+
+/** Zoom lento da mídia agora (multiplica o zoom do enquadramento): o quanto da mídia já passou, no tempo editado. */
+export function zoomAgora(v: Insert, t: number, rg: [number, number], paraEd: (x: number) => number = (x) => x): number {
+  if (!v.ef) return 1
+  const a = paraEd(rg[0])
+  const b = paraEd(rg[1])
+  return zoomEfeito(v.ef, b > a ? (paraEd(t) - a) / (b - a) : 0)
 }
 
 /** Slide para a direita: quanto o centro da mídia anda agora (em frações da largura do quadro); qa = largura/altura do quadro. */

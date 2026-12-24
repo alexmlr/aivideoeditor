@@ -19,7 +19,7 @@ const CPT = 3.5
 /** Tokens que a API acrescenta com o formato JSON (structured outputs). */
 const EXTRA_FORMATO = 300
 /** Instruções fixas de cada função (caracteres, medidos em supabase/functions). */
-const FIXO = { decupar: 5950, inserts: 1300, motionPedidos: 2700, motionAuto: 3300, inserirIA: 1900 }
+const FIXO = { decupar: 5950, inserts: 1300, motionPedidos: 2700, motionAuto: 3300, inserirIA: 1900, cenas: 2700 }
 /** Tokens de uma imagem enviada à IA (lado maior de 768 px: no máximo ~790). */
 const TOK_IMAGEM = 800
 /** Texto do pedido da decupagem por minuto de fala (~150 palavras + tempo e falante de cada trecho). */
@@ -57,6 +57,15 @@ export function charsPedidoPorDuracao(segundos: number, charsRoteiro = 0): numbe
 /** "Buscar vídeo": a IA transforma a seleção num termo em inglês. Esforço baixo, resposta curta. */
 export function estimarTermoInsert(charsFala: number): number {
   return claude(tok(FIXO.inserts + Math.min(charsFala, 4000) + 400) + EXTRA_FORMATO, 400)
+}
+
+/**
+ * "Planejar com IA" (Gerar com IA): a transcrição inteira, o que o criador escreveu e as falas sem mídia (caracteres).
+ * Esforço médio; a saída é o tema e uma cena (inglês + português) por mídia, mais o raciocínio.
+ */
+export function estimarPlanoCenas(charsTexto: number, nCenas: number): number {
+  if (charsTexto <= 0) return 0
+  return claude(tok(FIXO.cenas + Math.min(charsTexto, 26000)) + EXTRA_FORMATO, Math.min(8000, 500 + 150 * nCenas))
 }
 
 /** "Gerar motions com a IA": com falas marcadas (pedidos) ou lendo o roteiro inteiro (auto). */

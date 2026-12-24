@@ -2,6 +2,8 @@
 // que foi removido e agulha). Igual ao protótipo; a agulha e o tempo são pintados direto no DOM a cada quadro.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { GerandoNaFaixa, PlanoNaFaixa } from './PlanoNaLinha'
+import { useGeracaoIA } from './geracaoIA'
 import { AlcaLinha, useAlturaLinha } from './AlcasLinha'
 import { MedidorAudio } from './MedidorAudio'
 import { TituloLinha } from './TituloLinha'
@@ -17,7 +19,7 @@ import { anguloComIma, enqLimpaMidia, enqPadrao, fmtAgulha, fmtT, geoMidia, gira
 import { imaGrade } from './grade'
 import { BotaoGrade, gradeAtual, LinhasGrade, useGrade } from './BotaoGrade'
 import { definirEnqInsert, definirTrecho, insertAtual, insRotulo, removerInsert, type Insert } from './buscaInserts'
-import { abrirEnqInsert, duplicarClipe, selecionarMidia, useSelMidia, adicionarCamada, camadaLivre, camadaMaisAlta, CAMADAS_VISIVEIS, fantVista, limparPool, marcarMovCamada, passarPool, pedeCamadaNova, moverParaCamada, removerCamada, rolarCamadas, soltarDoPool, useCamadas, useFantPool, useMovCamada, useNumCamadas, type MovCamada } from './insercaoPool'
+import { abrirEnqInsert, duplicarClipe, selecionarMidia, useSelMidia, adicionarCamada, camadaLivre, camadaMaisAlta, CAMADAS_VISIVEIS, fantVista, limparPool, marcarMovCamada, passarPool, pedeCamadaNova, moverParaCamada, removerCamada, rolarCamadas, soltarDoPool, useCamadas, useFantPool, useMovCamada, useNumCamadas, type MovCamada, alternarSelVarias, definirSelVarias, naSelVarias, removerSelVarias, useSelVarias, type RefMidia } from './insercaoPool'
 import { JanelaEditarMidia } from './JanelaEditarMidia'
 import { JanelaEnqInsert } from './JanelaEnqInsert'
 import { abrirMenuMidia, BotaoAudio, BotaoMais, MenuMidia, temSom } from './MenuMidia'
@@ -284,6 +286,12 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
         // trecho marcado em foco (painel "Fala marcada" aberto): desmarca
         e.preventDefault()
         desmarcar(useMotion.getState().pedFoco!)
+      } else if ((e.key === 'Delete' || e.key === 'Backspace') && comInserts && !soMotion && useSelVarias.getState().sel.length > 1) {
+        // várias mídias selecionadas na linha do tempo: tira todas
+        e.preventDefault()
+        removerSelVarias()
+      } else if (e.key === 'Escape' && comInserts && useSelVarias.getState().sel.length) {
+        definirSelVarias([])
       } else if ((e.key === 'Delete' || e.key === 'Backspace') && comInserts && !soMotion && useSelMidia.getState().sel) {
         e.preventDefault()
         removerSelecionada()
@@ -1104,6 +1112,11 @@ function FaixaInserts({ items, fontes, fps, ranges, edDur }: { items: ItemRoteir
   const sel = useSelMidia((s) => s.sel)
   const setSel = selecionarMidia
   const [arr, setArr] = useState<{ i: number; camada: number; s: number; e: number } | null>(null)
+  // várias selecionadas (caixa de seleção ou Ctrl + clique); arrastando o grupo: quanto ele andou
+  const varias = useSelVarias((s) => s.sel)
+  const [arrG, setArrG] = useState<number | null>(null)
+  // a caixa de seleção sendo desenhada (em px dentro da faixa, com a rolagem)
+  const [caixa, setCaixa] = useState<{ x: number; y: number; w: number; h: number } | null>(null)
   // ímã pegou: o ponto onde grudou (linha na faixa toda e a borda da outra mídia acesa)
   // (vale também quando o arraste é na coluna do roteiro)
   const snapT = snap ? snap.t : null
@@ -1112,6 +1125,9 @@ function FaixaInserts({ items, fontes, fps, ranges, edDur }: { items: ItemRoteir
   // (em cima de outra mídia ela vai para a camada de cima: rot diz para qual)
   // (o mesmo fantasma aparece na coluna do roteiro; o ímã gruda o começo ou o fim dela na borda de outra mídia)
   const fantP = useFantPool((s) => s.f)
+  const planejando = useGeracaoIA((s) => s.planejando)
+  const planPct = useGeracaoIA((s) => s.planPct)
+  const gerandoBarra = useGeracaoIA((s) => (s.gerando?.length ? s.barra : null))
   const fant = fantP ? { ...fantP, ...fantVista(fantP) } : null
   // arrastando uma seleção de Minhas mídias: o fantasma é o da primeira e diz quantas entram
   const nLev = useSelPool((s) => s.levando.length)
@@ -1166,9 +1182,113 @@ function FaixaInserts({ items, fontes, fps, ranges, edDur }: { items: ItemRoteir
   }
   const ultIr = useRef(0)
   const doPool = (e: React.DragEvent) => [...e.dataTransfer.types].includes(ARRASTE_POOL)
+  /** Arrastando uma das várias selecionadas: todas andam juntas (sem passar por cima das outras mídias). */
+  const moverGrupo = (e: React.PointerEvent, grupo: RefMidia[], uid: number, camada: number) => {
+    const r = lnRef.current!.getBoundingClientRect()
+    const edT = (x: number) => ((x - r.left) / r.width) * edDur
+    const t0 = edT(e.clientX)
+    const x0 = e.clientX
+    const membros = grupo.flatMap((g) => {
+      const f = (faixasC[g.camada] || []).find((x) => items[x.i].uid === g.uid)
+      return f ? [{ ...g, a: f.a, b: f.b }] : []
+    })
+    // quanto o grupo pode andar: o espaço livre de cada uma (as outras do grupo não contam, andam junto)
+    let dmin = 0
+    let dmax = 0
+    if (membros.length) {
+      dmin = -Infinity
+      dmax = Infinity
+      for (const m of membros) {
+        const outras = (faixasC[m.camada] || []).filter((x) => !naSelVarias(grupo, { uid: items[x.i].uid!, camada: m.camada }))
+        const [lo, hi] = limitesInsert(outras, -1, m.a, m.b, edDur)
+        dmin = Math.max(dmin, lo - m.a)
+        dmax = Math.min(dmax, hi - m.b)
+      }
+      dmin = Math.min(0, dmin)
+      dmax = Math.max(0, dmax)
+    }
+    let d = 0
+    let mexeu = false
+    let quadro = 0
+    const grava = () => {
+      quadro = 0
+      for (const m of membros) definirTrecho(m.uid, ed2src(ranges, m.a + d), ed2src(ranges, m.b + d), m.camada)
+    }
+    const mv = (ev: PointerEvent) => {
+      if (!mexeu && Math.abs(ev.clientX - x0) < 3) return
+      mexeu = true
+      d = Math.max(dmin, Math.min(dmax, edT(ev.clientX) - t0))
+      setArrG(d)
+      if (!quadro) quadro = requestAnimationFrame(grava)
+    }
+    const up = () => {
+      removeEventListener('pointermove', mv)
+      removeEventListener('pointerup', up)
+      removeEventListener('pointercancel', up)
+      if (quadro) cancelAnimationFrame(quadro)
+      setArrG(null)
+      if (mexeu) return grava()
+      // clique sem arrastar numa delas: fica só ela selecionada
+      definirSelVarias([])
+      setSel({ uid, camada })
+      ir(t0)
+    }
+    addEventListener('pointermove', mv)
+    addEventListener('pointerup', up)
+    addEventListener('pointercancel', up)
+  }
+  /** Caixa de seleção: arrastando no fundo da faixa, seleciona as mídias que ela toca (Ctrl/Shift somam). Clique sem arrastar: só move a agulha. */
+  const caixaNaFaixa = (e: React.PointerEvent) => {
+    e.stopPropagation()
+    e.preventDefault()
+    const ln = lnRef.current!
+    const x0 = e.clientX
+    const y0 = e.clientY
+    const sozinha = useSelMidia.getState().sel
+    const base = e.ctrlKey || e.metaKey || e.shiftKey ? (useSelVarias.getState().sel.length ? useSelVarias.getState().sel : sozinha ? [sozinha] : []) : []
+    let ativo = false
+    const mv = (ev: PointerEvent) => {
+      if (!ativo && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 5) return
+      ativo = true
+      const R = ln.getBoundingClientRect()
+      const x1 = Math.min(x0, ev.clientX)
+      const x2 = Math.max(x0, ev.clientX)
+      const y1 = Math.min(y0, ev.clientY)
+      const y2 = Math.max(y0, ev.clientY)
+      setCaixa({ x: x1 - R.left, y: y1 - R.top + ln.scrollTop, w: x2 - x1, h: y2 - y1 })
+      const dentro = [...ln.querySelectorAll<HTMLElement>('.ib[data-uid]')]
+        .filter((b) => {
+          const q = b.getBoundingClientRect()
+          return q.right > x1 && q.left < x2 && q.bottom > y1 && q.top < y2
+        })
+        .map((b) => ({ uid: Number(b.dataset.uid), camada: Number(b.dataset.camada) }))
+      const sel = [...base, ...dentro.filter((x) => !naSelVarias(base, x))]
+      definirSelVarias(sel)
+      selecionarMidia(sel.length ? sel[sel.length - 1] : null)
+    }
+    const up = (ev: PointerEvent) => {
+      removeEventListener('pointermove', mv)
+      removeEventListener('pointerup', up)
+      removeEventListener('pointercancel', up)
+      setCaixa(null)
+      if (ativo) return
+      definirSelVarias([])
+      ir(xDe(ev.clientX))
+    }
+    addEventListener('pointermove', mv)
+    addEventListener('pointerup', up)
+    addEventListener('pointercancel', up)
+  }
   const comecar = (e: React.PointerEvent, f: FaixaInsert, lado: 'm' | 'e' | 'd', camada: number) => {
     e.stopPropagation()
     e.preventDefault()
+    if (lado === 'm') {
+      const u = items[f.i].uid!
+      // Ctrl + clique: põe ou tira da seleção de várias
+      if (e.ctrlKey || e.metaKey) return alternarSelVarias({ uid: u, camada })
+      const grupo = useSelVarias.getState().sel
+      if (grupo.length > 1 && naSelVarias(grupo, { uid: u, camada })) return moverGrupo(e, grupo, u, camada)
+    }
     const r = lnRef.current!.getBoundingClientRect()
     const edT = (x: number) => Math.max(0, Math.min(edDur, ((x - r.left) / r.width) * edDur))
     const t0 = edT(e.clientX)
@@ -1265,7 +1385,9 @@ function FaixaInserts({ items, fontes, fps, ranges, edDur }: { items: ItemRoteir
       onPointerDown={(e) => {
         // clique na barra de rolagem das camadas: não move a agulha
         const el = e.currentTarget
-        if (e.clientX > el.getBoundingClientRect().left + el.clientWidth) e.stopPropagation()
+        if (e.clientX > el.getBoundingClientRect().left + el.clientWidth) return e.stopPropagation()
+        // no fundo da faixa (fora das mídias): caixa de seleção
+        if (e.button === 0 && !document.body.classList.contains('enq-aberto') && !(e.target as HTMLElement).closest('.ib, .iplano, button, .trlos')) caixaNaFaixa(e)
       }}
       aria-label="Inserts na linha do tempo"
       onDragOver={(e) => {
@@ -1302,6 +1424,7 @@ function FaixaInserts({ items, fontes, fps, ranges, edDur }: { items: ItemRoteir
       }}
     >
       {snapT != null && <i className="isnapline" style={{ left: (snapT / edDur) * 100 + '%' }} />}
+      {caixa && <div className="iscaixa" style={{ left: caixa.x, top: caixa.y, width: caixa.w, height: caixa.h }} />}
       {Array.from({ length: nv }, (_, k) => {
         const camada = nv - 1 - k
         return (
@@ -1317,6 +1440,12 @@ function FaixaInserts({ items, fontes, fps, ranges, edDur }: { items: ItemRoteir
                 <span>{mov.nova ? 'solte para criar a Camada ' + (camada + 1) : mov.ok ? 'mover para a Camada ' + (camada + 1) : 'não cabe: já tem mídia aqui'}</span>
               </div>
             )}
+            {/* o plano da IA (Gerar com IA): onde cada mídia planejada vai entrar; enquanto a IA planeja, a faixa roxa */}
+            {/* gerando: a faixa roxa enche por trás das mídias que estão sendo geradas (cada uma enche a sua por cima) */}
+            {camada === 0 && gerandoBarra && <FaixaCarregando txt={gerandoBarra.txt} pct={gerandoBarra.pct * 100} tipo="api" />}
+            {camada === 0 && <PlanoNaFaixa edDur={edDur} />}
+            {camada === 0 && <GerandoNaFaixa edDur={edDur} />}
+            {camada === 0 && planejando && <FaixaCarregando txt="A IA está lendo as falas e planejando as mídias…" pct={planPct * 100} tipo="api" />}
             {/* losangos de transição nas bordas (o da junção de duas mídias coladas é um só) */}
             {!arr && camada < n && bordasTransicao(faixasC[camada] || [], items, camada).map((bd) => (
               <Losango key={bd.uid + bd.lado} b={bd} camada={camada} style={{ left: (bd.t / edDur) * 100 + '%' }} />
@@ -1326,8 +1455,10 @@ function FaixaInserts({ items, fontes, fps, ranges, edDur }: { items: ItemRoteir
               const v = insDe(it, camada) as Insert
               const on = !!sel && it.uid === sel.uid && sel.camada === camada
               const meu = !!arr && arr.i === f.i && arr.camada === camada
-              const a = meu ? arr!.s : f.a
-              const b = meu ? arr!.e : f.b
+              const doGrupo = varias.length > 1 && naSelVarias(varias, { uid: it.uid!, camada })
+              const dg = doGrupo && arrG != null ? arrG : 0
+              const a = meu ? arr!.s : f.a + dg
+              const b = meu ? arr!.e : f.b + dg
               const rot = insRotulo(v)
               const perto = (t: number) => Math.abs(t - (snapT ?? -1)) < JUNTA
               // a outra mídia em que a arrastada grudou (qualquer camada): a borda dela acende também
@@ -1335,14 +1466,17 @@ function FaixaInserts({ items, fontes, fps, ranges, edDur }: { items: ItemRoteir
               return (
                 <div
                   key={it.uid}
-                  className={'ib ' + v.kind + (v.kind === 'up' && v.thumb ? ' comth' : '') + (temSom(v) && v.aud ? ' audon' : '') + (snap && snap.uid === it.uid && snap.camada === camada ? ' snap-' + snap.lado : '') + (on ? ' on alcas' : '') + (meu ? ' arrastando' : '') + (mov && mov.uid === it.uid && mov.de === camada ? ' saindo' : '') + alvoSnap}
+                  className={'ib ' + v.kind + (v.kind === 'up' && v.thumb ? ' comth' : '') + (temSom(v) && v.aud ? ' audon' : '') + (snap && snap.uid === it.uid && snap.camada === camada ? ' snap-' + snap.lado : '') + (on && !doGrupo ? ' on alcas' : '') + (doGrupo ? ' msel' : '') + (meu || (doGrupo && arrG != null) ? ' arrastando' : '') + (mov && mov.uid === it.uid && mov.de === camada ? ' saindo' : '') + alvoSnap}
                   style={{ left: (a / edDur) * 100 + '%', width: ((b - a) / edDur) * 100 + '%', ...(v.kind === 'up' && v.thumb ? { ['--th' as string]: 'url("' + v.thumb + '")' } : {}) }}
                   title={rot + ' · ' + fmtT(a) + ' → ' + fmtT(b) + (on ? ' · arraste para mover; puxe as alças para mudar começo e fim' : ' · arraste para mover; clique para ver as alças')}
+                  data-uid={it.uid}
+                  data-camada={camada}
                   onPointerDown={(e) => (e.button === 2 ? e.stopPropagation() : comecar(e, f, 'm', camada))}
                   onPointerEnter={() => hovMidia(camada, it.uid!)}
                   onPointerLeave={() => hovMidia(camada, null)}
                   onContextMenu={(e) => {
-                    setSel({ uid: it.uid!, camada })
+                    // numa das várias selecionadas, a seleção continua (o Remover do menu vale para todas)
+                    if (!doGrupo) setSel({ uid: it.uid!, camada })
                     abrirMenuMidia(e, it.uid!, camada)
                   }}
                 >

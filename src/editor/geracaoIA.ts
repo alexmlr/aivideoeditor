@@ -1,18 +1,21 @@
 // "Gerar com IA" (aba Minhas mídias): imagens e vídeos curtos criados pelo Higgsfield, com o motor escolhido.
 //  - Manual: o usuário descreve a cena (ou puxa a fala onde está a agulha); a mídia entra em Minhas mídias, na pasta
 //    "Geradas com IA", para arrastar.
-//  - Automático: a IA (Claude) escolhe as falas sem mídia e escreve a cena de cada uma; cada mídia gerada entra em
-//    Minhas mídias e já vai para a linha do tempo, no começo da fala.
+//  - Automático, em duas fases: a IA (Claude) escolhe até n falas sem mídia que valem uma imagem e escreve a cena de
+//    cada uma (o plano); o usuário revisa, edita ou desmarca; só então as cenas vão para o gerador, e cada mídia entra
+//    em Minhas mídias e já vai para a linha do tempo, no começo da fala.
 // Só sobem textos (a cena, as falas); o vídeo do usuário nunca sai daqui.
 import { create } from 'zustand'
-import { insFaixas, textoMantido } from '../core/inserts'
+import { CAMADAS_MAX, insDe, insFaixas, textoMantido } from '../core/inserts'
 import { src2ed } from '../core/trechos'
 import type { Fala } from '../core/tipos'
 import { trechosAgora } from './agora'
 import { falasMantidas } from './cobertura'
-import { cenasHF, duracaoDoMotor, gerarHF, motorHF } from './higgsfield'
-import { soltarNoTempo } from './insercaoPool'
-import { criarPasta, enviarParaPool, usePool } from './pool'
+import { duracaoDoMotor, ErroHF, gerarHF, motorHF } from './higgsfield'
+import { soltarDaIA } from './insercaoPool'
+import { planejarCenas } from './planejarMidias'
+import { trocarMidiaGerada } from './buscaInserts'
+import { criarPasta, enviarParaPool, midiaPorId, usePool, type GeradaIA } from './pool'
 import { ehVertical, useEditor } from './store'
 
 export const PASTA_IA = 'Geradas com IA'
@@ -21,10 +24,20 @@ const JUNTAS = 3
 
 export const useGeracaoIA = create<{
   ocupado: boolean
+  /** a IA está escolhendo os trechos e escrevendo as cenas (fase 1 do automático) */
+  planejando: boolean
+  /** andamento estimado do plano (0 a 1): a IA responde de uma vez, então é pelo tempo esperado */
+  planPct: number
+  /** o plano da IA, para o usuário revisar antes de gerar */
+  plano: ItemPlano[] | null
+  /** o que a IA entendeu do vídeo ao planejar (mostrado no topo do plano) */
+  tema: string
+  /** as mídias do plano sendo geradas: cada uma aparece na linha do tempo, com o andamento, até a mídia entrar */
+  gerando: ItemGerando[] | null
   barra: { txt: string; pct: number } | null
   msg: string | null
   erro: string | null
-}>(() => ({ ocupado: false, barra: null, msg: null, erro: null }))
+}>(() => ({ ocupado: false, planejando: false, planPct: 0, plano: null, tema: '', gerando: null, barra: null, msg: null, erro: null }))
 
 export interface OpcoesGeracao {
   tipo: 'imagem' | 'video'
@@ -56,19 +69,13 @@ const nomeArquivo = (cena: string, blob: Blob, video: boolean) => {
   return 'ia-' + (slug || 'midia') + '-' + Date.now().toString(36) + ++num + ext
 }
 
-async function guardarNoPool(blob: Blob, cena: string, video: boolean): Promise<string | null> {
+/** A mídia gerada vai para Minhas mídias › Geradas com IA, com o pedido que a criou (para o Regenerar). */
+async function guardarNoPool(blob: Blob, ia: GeradaIA): Promise<string | null> {
+  const video = ia.tipo === 'video'
   const tipo = video ? 'video/mp4' : blob.type || 'image/png'
-  const f = new File([blob], nomeArquivo(cena, blob, video), { type: tipo })
-  const [m] = await enviarParaPool([f], await pastaIA())
+  const f = new File([blob], nomeArquivo(ia.cena_pt || ia.cena, blob, video), { type: tipo })
+  const [m] = await enviarParaPool([f], await pastaIA(), ia)
   return m?.id ?? null
-}
-
-/** A fala onde está a agulha (T = tempo no vídeo original; o texto que ficou), para começar a descrição. */
-export function falaNaAgulha(T: number): string {
-  const { items, fontes, fps } = trechosAgora()
-  const falas = falasMantidas(items, fontes, fps)
-  const f = falas.find((x) => T >= x.a - 0.05 && T <= x.b + 0.05) ?? falas.find((x) => x.a >= T)
-  return f ? textoMantido(items[f.i] as Fala).trim() : ''
 }
 
 /** As falas que não têm mídia na Camada 1 (o começo de cada uma no vídeo editado). */
@@ -89,68 +96,179 @@ export function falasSemMidia(): { uid: number; texto: string; ini: number }[] {
   return out
 }
 
+/** A abertura é do apresentador (a cara dele): o plano da IA nunca põe mídia na primeira fala nem nos primeiros segundos. */
+export const ABERTURA_S = 5
+
+/** As falas sem mídia onde o plano da IA pode pôr uma: tudo menos a abertura. */
+export function falasParaPlano(): { uid: number; texto: string; ini: number }[] {
+  const { items, fontes, fps } = trechosAgora()
+  const primeira = falasMantidas(items, fontes, fps)[0]?.uid
+  return falasSemMidia().filter((f) => f.uid !== primeira && f.ini >= ABERTURA_S)
+}
+
+/** A transcrição inteira do vídeo editado (só o que ficou), para a IA entender o contexto. */
+export function roteiroMantido(): string {
+  const { items, fontes, fps } = trechosAgora()
+  return falasMantidas(items, fontes, fps)
+    .map((f) => textoMantido(items[f.i] as Fala).trim())
+    .filter(Boolean)
+    .join('\n')
+}
+
 const comeca = (txt: string) => useGeracaoIA.setState({ ocupado: true, erro: null, msg: null, barra: { txt, pct: 0.04 } })
 const nomeTipo = (o: OpcoesGeracao, n = 1) => (o.tipo === 'video' ? (n === 1 ? 'vídeo' : 'vídeos') : n === 1 ? 'imagem' : 'imagens')
 
-/** Uma mídia a partir da cena escrita pelo usuário. */
-export async function gerarUma(o: OpcoesGeracao & { cena: string }) {
-  if (useGeracaoIA.getState().ocupado) return
-  const m = motorHF(o.motor)
-  comeca('Gerando ' + (o.tipo === 'video' ? 'o vídeo' : 'a imagem') + ' com o ' + (m?.nome ?? 'Higgsfield') + '…')
-  try {
-    const blob = await gerarHF({ tarefa: o.tipo, motor: o.motor, cena: o.cena, estilo: o.estilo, formato: formatoDoVideo(), duracao: o.duracao }, (s) =>
-      useGeracaoIA.setState({ barra: { txt: (s === 'fila' ? 'Na fila do ' : 'Gerando com o ') + (m?.nome ?? 'Higgsfield') + '…', pct: s === 'fila' ? 0.15 : 0.55 } }),
-    )
-    useGeracaoIA.setState({ barra: { txt: 'Guardando em Minhas mídias…', pct: 0.95 } })
-    await guardarNoPool(blob, o.cena, o.tipo === 'video')
-    useGeracaoIA.setState({ msg: (o.tipo === 'video' ? 'Vídeo gerado' : 'Imagem gerada') + ': está em Minhas mídias › ' + PASTA_IA + '.' })
-  } catch (e) {
-    useGeracaoIA.setState({ erro: (e as Error).message })
-  } finally {
-    useGeracaoIA.setState({ ocupado: false, barra: null })
-  }
+/** Uma mídia do plano sendo gerada (o fantasma dela fica na linha do tempo enquanto isso). */
+export interface ItemGerando {
+  uid: number
+  ini: number
+  cena_pt: string
+  estado: 'fila' | 'gerando'
+  /** andamento estimado (0 a 1): o Higgsfield não diz quanto falta, então vai pelo tempo esperado */
+  pct: number
+  t0: number
 }
 
-/** Modo automático: n mídias nas falas sem mídia, já na linha do tempo. */
-export async function preencherComIA(o: OpcoesGeracao & { n: number }) {
-  if (useGeracaoIA.getState().ocupado) return
-  const livres = falasSemMidia()
+/** Um trecho do plano: a fala, a cena que a IA escreveu e se entra na geração. */
+export interface ItemPlano {
+  uid: number
+  /** começo da fala no vídeo editado */
+  ini: number
+  fala: string
+  /** a cena para o gerador (em inglês) */
+  cena: string
+  /** a mesma cena em português, a que o usuário vê e pode editar */
+  cena_pt: string
+  usar: boolean
+  /** o usuário mudou a cena: vai o texto dele */
+  editada: boolean
+}
+
+/** Modo automático, fase 1: o Claude (função planejar-midias, direto na Anthropic) escolhe até n falas sem mídia e escreve a cena de cada uma. Nada é gerado. */
+/** sobre = o que o criador escreveu sobre o vídeo (público, tom, o que mostrar ou evitar): orienta a escolha e as cenas. */
+export async function planejarComIA(o: { n: number; tipo: 'imagem' | 'video'; estilo: string; sobre?: string }) {
+  if (useGeracaoIA.getState().ocupado || useGeracaoIA.getState().planejando) return
+  const livres = falasParaPlano()
   if (!livres.length) {
-    useGeracaoIA.setState({ erro: 'Todas as falas já têm mídia.', msg: null })
+    useGeracaoIA.setState({ erro: 'Não há falas sem mídia depois da abertura.', msg: null })
     return
   }
-  comeca('A IA está escolhendo os trechos e escrevendo as cenas…')
+  useGeracaoIA.setState({ planejando: true, planPct: 0.02, erro: null, msg: null })
+  // o andamento: a resposta vem de uma vez, então sobe pelo tempo esperado (mais falas e mais cenas, mais tempo) e para
+  // em 95% até chegar; chegou, completa e só então o plano aparece
+  const t0 = performance.now()
+  const esperado = 14 + o.n * 2 + livres.length * 0.15
+  const tique = window.setInterval(() => {
+    const t = (performance.now() - t0) / 1000
+    useGeracaoIA.setState({ planPct: Math.max(0.02, 0.95 * (1 - Math.exp((-2.2 * t) / esperado))) })
+  }, 200)
   try {
-    const cenas = await cenasHF({
+    const { tema, cenas } = await planejarCenas({
       falas: livres.map((f) => ({ uid: f.uid, texto: f.texto })),
+      roteiro: roteiroMantido(),
       n: o.n,
       tipo: o.tipo,
       estilo: o.estilo,
-      video: useEditor.getState().fontes[0]?.name ?? '',
+      sobre: (o.sobre ?? '').trim(),
     })
-    const iniDe = new Map(livres.map((f) => [f.uid, f.ini]))
-    const total = cenas.length
-    let prontas = 0
-    let falhas = 0
-    let ultimoErro = ''
-    const atualiza = () =>
-      useGeracaoIA.setState({
-        barra: { txt: 'Gerando ' + nomeTipo(o, total) + ' com a IA: ' + prontas + ' de ' + total + ' prontas…', pct: 0.1 + (0.88 * (prontas + falhas)) / total },
-      })
+    window.clearInterval(tique)
+    useGeracaoIA.setState({ planPct: 1 })
+    await new Promise((ok) => setTimeout(ok, 450))
+    const porUid = new Map(livres.map((f) => [f.uid, f]))
+    const itens: ItemPlano[] = cenas
+      .filter((c) => porUid.has(c.uid))
+      .map((c) => ({ uid: c.uid, ini: porUid.get(c.uid)!.ini, fala: porUid.get(c.uid)!.texto, cena: c.cena, cena_pt: c.cena_pt || c.cena, usar: true, editada: false }))
+      .sort((x, y) => x.ini - y.ini)
+    useGeracaoIA.setState({ plano: itens.length ? itens : null, tema, erro: itens.length ? null : 'A IA não achou trechos que precisem de mídia.' })
+  } catch (e) {
+    useGeracaoIA.setState({ erro: (e as Error).message })
+  } finally {
+    window.clearInterval(tique)
+    useGeracaoIA.setState({ planejando: false, planPct: 0 })
+  }
+}
+
+export const mudarItemPlano = (uid: number, p: Partial<Pick<ItemPlano, 'usar' | 'cena_pt'>>) =>
+  useGeracaoIA.setState((s) => ({
+    plano: s.plano?.map((it) => (it.uid === uid ? { ...it, ...p, editada: it.editada || p.cena_pt != null } : it)) ?? null,
+  }))
+export const descartarPlano = () => useGeracaoIA.setState({ plano: null, erro: null })
+
+/** Uma geração; se o motor falhar (o Higgsfield não cobra), tenta mais uma vez. */
+/** Pedido extra quando o filtro de segurança barra o resultado: sem rosto nem corpo em destaque. */
+const SUAVIZAR =
+  ' No close-ups of faces or bodies: show people only from behind, from far away or out of focus, or just their hands; keep the focus on the screen, the object or the setting.'
+
+/** Falhou: tenta de novo igual. Recusou (filtro de conteúdo): tenta uma vez com a cena suavizada (a recusa não é cobrada). */
+async function gerarComNovaTentativa(p: Parameters<typeof gerarHF>[0]): Promise<Blob> {
+  try {
+    return await gerarHF(p)
+  } catch (e) {
+    if (!(e instanceof ErroHF) || (e.codigo !== 'falhou' && e.codigo !== 'recusou')) throw e
+    if (e.codigo === 'falhou') return await gerarHF(p)
+    try {
+      return await gerarHF({ ...p, cena: (p.cena || '').slice(0, 1490 - SUAVIZAR.length).replace(/[\s.]*$/, '.') + SUAVIZAR })
+    } catch (e2) {
+      if (e2 instanceof ErroHF && e2.codigo === 'recusou') throw new ErroHF(e2.motivo.replace(/\.$/, '') + ', mesmo com a cena suavizada. Tente outra descrição.', 'recusou')
+      throw e2
+    }
+  }
+}
+
+/** Modo automático, fase 2: gera as cenas marcadas do plano e põe cada mídia na linha do tempo, no começo da fala. */
+export async function gerarPlano(o: OpcoesGeracao) {
+  const plano = useGeracaoIA.getState().plano
+  if (useGeracaoIA.getState().ocupado || !plano) return
+  const cenas = plano.filter((it) => it.usar && (it.editada ? it.cena_pt.trim() : it.cena))
+  if (!cenas.length) return
+  // o começo de cada fala agora (a linha do tempo pode ter mudado desde o plano)
+  const iniAgora = new Map(falasSemMidia().map((f) => [f.uid, f.ini]))
+  comeca('Gerando ' + nomeTipo(o, cenas.length) + ' com a IA…')
+  const total = cenas.length
+  useGeracaoIA.setState({
+    plano: null,
+    gerando: cenas.map((c) => ({ uid: c.uid, ini: iniAgora.get(c.uid) ?? c.ini, cena_pt: c.cena_pt || c.cena, estado: 'fila', pct: 0, t0: 0 })),
+  })
+  let prontas = 0
+  let falhas = 0
+  let semCobranca = 0
+  let ultimoErro = ''
+  // o tempo esperado de uma geração (segundos): imagem ~15 s; vídeo cresce com a duração
+  const esperado = o.tipo === 'video' ? 45 + duracaoEfetiva(o) * 8 : 15
+  const andamento = (t0: number) => 0.95 * (1 - Math.exp((-2 * (performance.now() - t0)) / 1000 / esperado))
+  const mudaItem = (uid: number, p: Partial<ItemGerando> | null) =>
+    useGeracaoIA.setState((s) => ({ gerando: s.gerando ? (p ? s.gerando.map((g) => (g.uid === uid ? { ...g, ...p } : g)) : s.gerando.filter((g) => g.uid !== uid)) : null }))
+  // a barra e os fantasmas andam sem parar: as prontas contam inteiras, as que estão gerando pelo tempo
+  const atualiza = () => {
+    const ger = (useGeracaoIA.getState().gerando ?? []).map((g) => (g.estado === 'gerando' ? { ...g, pct: andamento(g.t0) } : g))
+    const feito = prontas + falhas + ger.reduce((a, g) => a + g.pct, 0)
+    useGeracaoIA.setState({
+      gerando: ger,
+      barra: { txt: 'Gerando ' + nomeTipo(o, total) + ' com a IA: ' + prontas + ' de ' + total + ' prontas…', pct: 0.03 + (0.95 * feito) / total },
+    })
+  }
+  const tique = window.setInterval(atualiza, 250)
+  try {
     atualiza()
     // até JUNTAS ao mesmo tempo; cada uma entra na linha do tempo assim que fica pronta
     const fila = [...cenas]
     const trabalhar = async () => {
       for (let c = fila.shift(); c; c = fila.shift()) {
+        mudaItem(c.uid, { estado: 'gerando', t0: performance.now(), pct: 0 })
         try {
-          const blob = await gerarHF({ tarefa: o.tipo, motor: o.motor, cena: c.cena, estilo: o.estilo, formato: formatoDoVideo(), duracao: o.duracao })
-          const id = await guardarNoPool(blob, c.cena_pt || c.cena, o.tipo === 'video')
-          const ini = iniDe.get(c.uid)
-          if (id && ini != null) await soltarNoTempo(ini, id, 0)
+          const cena = c.editada ? c.cena_pt.trim() : c.cena
+          const blob = await gerarComNovaTentativa({ tarefa: o.tipo, motor: o.motor, cena, estilo: o.estilo, formato: formatoDoVideo(), duracao: o.duracao })
+          mudaItem(c.uid, { pct: 1 })
+          const id = await guardarNoPool(blob, { cena, cena_pt: c.cena_pt || c.cena, tipo: o.tipo, motor: o.motor, estilo: o.estilo, duracao: o.duracao })
+          // a mídia entra no lugar do fantasma
+          mudaItem(c.uid, null)
+          if (id) await soltarDaIA(iniAgora.get(c.uid) ?? c.ini, id, 0)
           prontas++
         } catch (e) {
+          mudaItem(c.uid, null)
           falhas++
-          ultimoErro = (e as Error).message
+          if (e instanceof ErroHF && e.semCobranca) semCobranca++
+          ultimoErro = e instanceof ErroHF ? e.motivo : (e as Error).message
         }
         atualiza()
       }
@@ -158,15 +276,86 @@ export async function preencherComIA(o: OpcoesGeracao & { n: number }) {
     await Promise.all(Array.from({ length: Math.min(JUNTAS, total) }, trabalhar))
     useGeracaoIA.setState({
       msg: prontas
-        ? prontas + ' ' + nomeTipo(o, prontas) + ' ' + (o.tipo === 'video' ? (prontas === 1 ? 'gerado e inserido' : 'gerados e inseridos') : prontas === 1 ? 'gerada e inserida' : 'geradas e inseridas') + ' pela IA · Ctrl+Z desfaz'
+        ? prontas +
+          ' ' +
+          nomeTipo(o, prontas) +
+          ' ' +
+          (o.tipo === 'video' ? (prontas === 1 ? 'gerado e inserido' : 'gerados e inseridos') : prontas === 1 ? 'gerada e inserida' : 'geradas e inseridas') +
+          ' pela IA · Ctrl+Z desfaz'
         : null,
-      erro: falhas ? falhas + ' não ' + (falhas === 1 ? 'saiu' : 'saíram') + ': ' + ultimoErro : null,
+      erro: falhas ? falhas + ' não ' + (falhas === 1 ? 'saiu' : 'saíram') + ': ' + ultimoErro + avisoSemCobranca(falhas, semCobranca) : null,
     })
-  } catch (e) {
-    useGeracaoIA.setState({ erro: (e as Error).message })
   } finally {
-    useGeracaoIA.setState({ ocupado: false, barra: null })
+    window.clearInterval(tique)
+    useGeracaoIA.setState({ ocupado: false, barra: null, gerando: null })
   }
+}
+
+// ---------- Regenerar com IA ----------
+
+/** Mídias sendo regeneradas (id da mídia antiga → andamento 0 a 1) e o resultado da última. */
+export const useRegenerar = create<{ indo: Record<string, number>; erro: { id: string; txt: string } | null; aberta: string | null }>(() => ({
+  indo: {},
+  erro: null,
+  aberta: null,
+}))
+export const abrirRegenerar = (id: string) => useRegenerar.setState({ aberta: id, erro: null })
+export const fecharRegenerar = () => useRegenerar.setState({ aberta: null })
+
+/** Os inserts que usam a mídia do pool (a fala dona e a camada). */
+function usosDaMidia(id: string): { uid: number; camada: number }[] {
+  const out: { uid: number; camada: number }[] = []
+  for (const it of useEditor.getState().items) {
+    if (it.type !== 'row' || it.uid == null) continue
+    for (let c = 0; c < CAMADAS_MAX; c++) {
+      const v = insDe(it, c)
+      if (v && v.kind === 'up' && v.pool === id) out.push({ uid: it.uid, camada: c })
+    }
+  }
+  return out
+}
+
+/**
+ * Gera outra mídia com o mesmo pedido (ou com o texto mudado pelo usuário). A nova entra em Geradas com IA e toma o lugar
+ * da antiga na linha do tempo, com o mesmo trecho, transições e efeito; a antiga continua em Minhas mídias.
+ */
+export async function regenerarMidia(id: string, textoPt: string) {
+  const m = midiaPorId(id)
+  const ia = m?.ia
+  if (!m || !ia || useRegenerar.getState().indo[id] != null) return
+  const txt = textoPt.trim()
+  // sem mudar o texto: vai a cena original (em inglês, a que o gerador entende melhor)
+  const cena = !txt || txt === ia.cena_pt ? ia.cena : txt
+  const muda = (p: number | null) =>
+    useRegenerar.setState((s) => {
+      const indo = { ...s.indo }
+      if (p == null) delete indo[id]
+      else indo[id] = p
+      return { indo }
+    })
+  const esperado = ia.tipo === 'video' ? 45 + duracaoEfetiva(ia) * 8 : 15
+  const t0 = performance.now()
+  muda(0.02)
+  const tique = window.setInterval(() => muda(Math.max(0.02, 0.95 * (1 - Math.exp((-2 * (performance.now() - t0)) / 1000 / esperado)))), 250)
+  useRegenerar.setState({ erro: null })
+  try {
+    const blob = await gerarComNovaTentativa({ tarefa: ia.tipo, motor: ia.motor, cena, estilo: ia.estilo, formato: formatoDoVideo(), duracao: ia.duracao })
+    const novo = await guardarNoPool(blob, { ...ia, cena, cena_pt: txt || ia.cena_pt })
+    const n = novo ? midiaPorId(novo) : null
+    if (n) for (const u of usosDaMidia(id)) trocarMidiaGerada(u.uid, u.camada, n.arquivo, { pool: n.id, video: n.video, thumb: n.thumb, dur: n.dur, w: n.w, h: n.h })
+  } catch (e) {
+    useRegenerar.setState({ erro: { id, txt: e instanceof ErroHF ? e.message : (e as Error).message } })
+  } finally {
+    window.clearInterval(tique)
+    muda(null)
+  }
+}
+
+/** As mídias que a IA recusou ou não conseguiu gerar não são cobradas: a mensagem sempre diz isso. */
+function avisoSemCobranca(falhas: number, sem: number): string {
+  if (!sem) return ''
+  if (sem === falhas) return falhas === 1 ? ' Não houve cobrança por essa mídia.' : ' Não houve cobrança por essas mídias.'
+  return sem === 1 ? ' Não houve cobrança pela que a IA recusou.' : ' Não houve cobrança pelas ' + sem + ' que a IA recusou.'
 }
 
 /** A duração que vai ser usada (a do motor mais perto da escolhida). */

@@ -3,11 +3,12 @@
 // na linha do tempo ele vai para a fala sob o ponto; se ela já tiver insert naquela camada, para a fala livre mais perto.
 // Soltar em cima de uma mídia não troca a mídia: a nova vai para a camada de cima livre ali (ou para uma camada nova).
 import { create } from 'zustand'
+import { cortesEditados, IMAGEM_MIN, longeDosCortes } from '../core/cortesIA'
 import { CAMADAS_MAX, insDe, insFaixas, insRange, limitesInsert, INSERT_MIN } from '../core/inserts'
 import { ed2src, keptGroups, src2ed } from '../core/trechos'
 import type { Fala, ItemRoteiro } from '../core/tipos'
 import { trechosAgora } from './agora'
-import { copiarInsert, dividirInsert, enviarArquivo, moverInsert, removerInsert, verInsert } from './buscaInserts'
+import { copiarInsert, dividirInsert, enviarArquivo, estiloDaIA, moverInsert, removerInsert, verInsert } from './buscaInserts'
 import { duracaoInsert, midiaPorId, type MidiaPool } from './pool'
 import { previaAtual } from './previa'
 import { marcarSnap, pontosSnap, useSnap } from './snap'
@@ -165,16 +166,70 @@ export function destinoSoltura(x: number, m: Pick<MidiaPool, 'video' | 'dur'>, c
 
 const numCamadas = (items: ItemRoteiro[]) => Math.min(CAMADAS_MAX, Math.max(useCamadas.getState().n, camadaMaisAlta(items) + 1, 1))
 
-/** Solta na linha do tempo, no ponto x (tempo editado) da camada (em cima de outra mídia: na camada de cima). */
-export async function soltarNoTempo(x: number, midiaId: string, camada = 0) {
+/** Solta na linha do tempo, no ponto x (tempo editado) da camada (em cima de outra mídia: na camada de cima). Devolve onde ela entrou. */
+export async function soltarNoTempo(x: number, midiaId: string, camada = 0): Promise<{ uid: number; camada: number } | null> {
   const m = midiaPorId(midiaId)
-  if (!m) return
+  if (!m) return null
   const d = destinoSoltura(x, m, camada)
-  if (!d) return
+  if (!d) return null
   if (d.nova) adicionarCamada()
   const { ranges } = trechosAgora()
   await enviarArquivo(d.uid, m.arquivo, { ini: ed2src(ranges, d.a), fim: ed2src(ranges, d.b) }, pronta(m), d.camada)
   previaAtual.p?.irPara(ed2src(ranges, d.a + 0.02), true)
+  return { uid: d.uid, camada: d.camada }
+}
+
+/** A fala que está tocando no ponto x (tempo editado): o trecho dela no vídeo editado. */
+function falaEm(x: number): { a: number; b: number } | null {
+  const { items, fontes, fps, ranges, edDur } = trechosAgora()
+  let achou: { a: number; b: number } | null = null
+  for (const it of items) {
+    if (it.type !== 'row' || it.cut || it.start == null) continue
+    const g = keptGroups(it as Fala, fontes, fps)
+    if (!g.length) continue
+    const a = src2ed(ranges, edDur, g[0].s)
+    const b = src2ed(ranges, edDur, g[g.length - 1].e)
+    // a fala que começa ali ganha da anterior, que pode terminar no mesmo ponto
+    if (x >= a - 0.05 && x < b && (!achou || a > achou.a)) achou = { a, b }
+  }
+  return achou
+}
+
+/**
+ * Onde entra uma mídia posta pela IA a partir do ponto x (o começo da fala escolhida):
+ * - a imagem cobre a fala inteira (não tem duração própria); o vídeo fica com a duração dele;
+ * - nem a entrada nem a saída ficam coladas num corte do vídeo (ver longeDosCortes).
+ */
+export function ondeDaIA(x: number, m: Pick<MidiaPool, 'video' | 'dur'>, camada = 0): { camada: number; a: number; b: number; uid: number; nova: boolean } | null {
+  const { items, fontes, fps, ranges, edDur } = trechosAgora()
+  const cortes = cortesEditados(ranges, fontes.map((f) => f.off))
+  const fala = falaEm(x)
+  // a entrada primeiro (ela decide a fala dona e a camada)
+  const a0 = longeDosCortes(x, x + duracaoInsert(m), { hi: edDur, cortes, desloca: true }).a
+  const d = destinoSoltura(a0, m, camada)
+  if (!d) return null
+  const it = items.findIndex((f) => f.uid === d.uid)
+  const outras = d.nova ? [] : insFaixas(items, fontes, ranges, edDur, fps, d.camada).filter((f) => f.i !== it)
+  const hi = limitesInsert(outras, -1, d.a, d.a, edDur)[1]
+  const video = !!m.video
+  const max = video && m.dur && m.dur > 0 ? m.dur : Infinity
+  const b0 = video ? d.a + duracaoInsert(m) : Math.max(fala && fala.b > d.a ? fala.b : d.a + duracaoInsert(m), d.a + IMAGEM_MIN)
+  const p = longeDosCortes(d.a, b0, { hi, cortes, max, desloca: video })
+  if (p.b - p.a < 0.1) return null
+  return { ...d, a: p.a, b: p.b }
+}
+
+/** Mídia posta pela IA (planejamento ou Minhas mídias com IA): entra com a dissolução e, se for imagem, o zoom in lento. */
+export async function soltarDaIA(x: number, midiaId: string, camada = 0): Promise<{ uid: number; camada: number } | null> {
+  const m = midiaPorId(midiaId)
+  if (!m) return null
+  const d = ondeDaIA(x, m, camada)
+  if (!d) return null
+  if (d.nova) adicionarCamada()
+  const { ranges } = trechosAgora()
+  await enviarArquivo(d.uid, m.arquivo, { ini: ed2src(ranges, d.a), fim: ed2src(ranges, d.b) }, pronta(m), d.camada)
+  estiloDaIA(d.uid, d.camada)
+  return { uid: d.uid, camada: d.camada }
 }
 
 /** Várias mídias soltas no ponto x: entram coladas uma depois da outra, na ordem (cada uma como se fosse solta ali). */
@@ -188,6 +243,15 @@ export async function soltarVarias(x: number, ids: string[], camada = 0) {
     await soltarNoTempo(t, id, camada)
     t = d.b
   }
+}
+
+/** "Inserir na Linha do Tempo" (sem IA): as mídias escolhidas entram onde a agulha está, coladas uma depois da outra. */
+export async function inserirVariasNaAgulha(ids: string[]) {
+  if (ids.length === 1) return void (await inserirNaAgulha(ids[0]))
+  const { ranges, edDur } = trechosAgora()
+  const t = previaAtual.p?.currentTime ?? 0
+  const x = Math.min(Math.max(0, src2ed(ranges, edDur, t)), Math.max(0, edDur - INSERT_MIN))
+  await soltarVarias(x, ids, 0)
 }
 
 /** Solta o que veio do pool: uma mídia ou a seleção inteira. */
@@ -431,9 +495,46 @@ function escolherFala(x: number, camada: number): { uid: number } | null {
 /** Mídia selecionada na prévia (moldura e botão de enquadramento embaixo da prévia). */
 export const useSelMidia = create<{ sel: { uid: number; camada: number } | null }>(() => ({ sel: null }))
 export const selecionarMidia = (sel: { uid: number; camada: number } | null) => {
+  // selecionar uma mídia fora da seleção de várias desfaz a de várias
+  const varias = useSelVarias.getState().sel
+  if (varias.length && (!sel || !naSelVarias(varias, sel))) useSelVarias.setState({ sel: [] })
   const a = useSelMidia.getState().sel
   if (a === sel || (a && sel && a.uid === sel.uid && a.camada === sel.camada)) return
   useSelMidia.setState({ sel })
+}
+
+/** Uma mídia da linha do tempo: a fala dona e a camada. */
+export type RefMidia = { uid: number; camada: number }
+const mesmaMidia = (a: RefMidia, b: RefMidia) => a.uid === b.uid && a.camada === b.camada
+/**
+ * Várias mídias selecionadas na linha do tempo (caixa de seleção ou Ctrl + clique). Arrastar uma delas move todas;
+ * Delete tira todas. A seleção de uma só (alças, moldura na prévia) continua em useSelMidia.
+ */
+export const useSelVarias = create<{ sel: RefMidia[] }>(() => ({ sel: [] }))
+export const naSelVarias = (sel: RefMidia[], r: RefMidia) => sel.some((x) => mesmaMidia(x, r))
+export function definirSelVarias(sel: RefMidia[]) {
+  const a = useSelVarias.getState().sel
+  if (a.length === sel.length && a.every((x, k) => mesmaMidia(x, sel[k]))) return
+  useSelVarias.setState({ sel })
+}
+/** Ctrl + clique: põe ou tira a mídia da seleção (a que estava selecionada sozinha entra junto). */
+export function alternarSelVarias(r: RefMidia) {
+  let sel = useSelVarias.getState().sel
+  const uma = useSelMidia.getState().sel
+  if (!sel.length && uma && !mesmaMidia(uma, r)) sel = [uma]
+  const tem = naSelVarias(sel, r)
+  const nova = tem ? sel.filter((x) => !mesmaMidia(x, r)) : [...sel, r]
+  definirSelVarias(nova)
+  selecionarMidia(tem ? (nova[nova.length - 1] ?? null) : r)
+}
+/** Tira da linha do tempo todas as mídias selecionadas (Delete). */
+export function removerSelVarias() {
+  const sel = useSelVarias.getState().sel
+  definirSelVarias([])
+  selecionarMidia(null)
+  for (const r of sel) removerInsert(r.uid, r.camada)
+  const p = previaAtual.p
+  if (p && p.paused) p.irPara(p.currentTime, true)
 }
 
 export const useEnqInsert = create<{ uid: number | null; camada: number }>(() => ({ uid: null, camada: 0 }))
