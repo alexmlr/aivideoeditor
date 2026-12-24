@@ -1,0 +1,55 @@
+/* Exportação → Miniatura do vídeo (MiniaturaIA.tsx): ajustes à esquerda, as geradas à direita. Roxo = usa a IA. */
+.minicard{margin-top:16px;position:relative}
+.minicab{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.minicab .miniop{font-weight:500;color:var(--muted)}
+.minitag{font-size:10.5px;font-weight:600;letter-spacing:.04em;padding:3px 9px;border-radius:999px;color:#fff;background:linear-gradient(90deg,var(--accent),#d946ef)}
+.minigrid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:20px;margin-top:12px;align-items:start}
+@media (max-width:1100px){.minigrid{grid-template-columns:1fr}}
+
+.minicfg{display:grid;gap:12px}
+.minilin{display:grid;grid-template-columns:72px minmax(0,1fr);gap:10px;align-items:center}
+.minilin.miniq{align-items:start}
+.minirot{font-size:12px;color:var(--muted)}
+.minicard .mtxseg{display:inline-flex;justify-self:start;padding:2px;border:1px solid var(--line-strong);border-radius:9px;background:var(--sunk)}
+.minicard .mtxseg button{padding:5px 12px;font-size:12px;border:0;border-radius:7px;background:transparent;color:var(--muted);cursor:pointer}
+.minicard .mtxseg button.on{background:var(--accent);color:#fff}
+.miniest{display:flex;flex-wrap:wrap;gap:6px}
+.miniest button{padding:5px 12px;font-size:12px;border:1px solid var(--line-strong);border-radius:999px;background:var(--panel);color:var(--ink);cursor:pointer;transition:border-color .15s,background .15s}
+.miniest button:hover{border-color:color-mix(in srgb,var(--accent) 60%,transparent)}
+.miniest button.on{border-color:var(--accent);background:var(--accent-bg);box-shadow:inset 0 0 0 1px var(--accent)}
+.minitx{width:100%;padding:8px 10px;border:1px solid var(--line-strong);border-radius:9px;background:var(--panel);color:var(--ink);font:inherit;font-size:13px;resize:vertical}
+.minitx:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 20%,transparent)}
+
+.miniqcorpo{display:grid;gap:8px;min-width:0}
+.minisw{display:flex;align-items:center;gap:8px;font-size:12.5px;cursor:pointer}
+.miniqimg{position:relative;width:100%;max-width:360px;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:var(--sunk);border:1px solid var(--line);display:grid;place-items:center}
+.miniqimg.em-pe{max-width:150px;aspect-ratio:9/16}
+.miniqimg img{width:100%;height:100%;object-fit:cover;display:block}
+.miniqimg span{font-size:12px;color:var(--muted)}
+.miniqt{display:flex;align-items:center;gap:10px;max-width:360px}
+.miniqt input{flex:1;accent-color:var(--accent)}
+.miniqt b{font-size:12px;font-variant-numeric:tabular-nums;min-width:44px;text-align:right}
+.miniqcorpo small{font-size:11.5px;color:var(--muted);line-height:1.4}
+
+.miniacao{display:grid;gap:8px;justify-items:start;padding-left:82px}
+.minibt{display:flex;align-items:center;gap:9px;padding:11px 20px;font-weight:600;background:linear-gradient(90deg,var(--accent),#b04ef0);border-color:transparent}
+.minibt svg{width:18px;height:18px;flex:none}
+.minibt .iagira{width:16px;height:16px;border-radius:50%;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;animation:iagira .8s linear infinite}
+.miniacao .bviva{width:100%;max-width:360px}
+
+.minires{min-height:220px;border:1px dashed var(--line-strong);border-radius:12px;padding:12px;background:color-mix(in srgb,var(--sunk) 60%,transparent)}
+.minivazio{height:100%;min-height:196px;display:grid;place-items:center;align-content:center;gap:8px;text-align:center;color:var(--muted);font-size:12.5px;padding:0 20px}
+.minivazio svg{width:26px;height:26px;color:color-mix(in srgb,var(--accent) 70%,#d946ef)}
+.minilista{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.miniitem{display:grid;gap:6px;align-content:start}
+.miniver{display:block;padding:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--sunk);cursor:zoom-in;aspect-ratio:16/9;transition:border-color .15s,box-shadow .15s}
+.miniitem.em-pe .miniver{aspect-ratio:9/16;max-height:320px}
+.miniitem.on .miniver{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 35%,transparent)}
+.miniver img{width:100%;height:100%;object-fit:cover;display:block}
+.minibts{display:flex;gap:6px}
+.minibts button{flex:1;padding:5px 8px;font-size:12px;border-radius:8px}
+
+.minigrande{position:fixed;inset:0;z-index:1200;display:grid;place-items:center;align-content:center;gap:10px;background:rgba(6,4,14,.78);backdrop-filter:blur(6px);cursor:zoom-out;animation:minifade .15s ease-out}
+.minigrande img{max-width:min(92vw,1400px);max-height:84vh;border-radius:12px;box-shadow:0 24px 60px rgba(0,0,0,.5)}
+.minigrande span{font-size:12px;color:rgba(255,255,255,.7)}
+@keyframes minifade{from{opacity:0}}

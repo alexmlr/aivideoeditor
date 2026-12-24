@@ -14,6 +14,8 @@ interface Viva {
   bus: GainNode
   antes: AnalyserNode
   depois: AnalyserNode
+  /** O som que sai, separado em esquerdo e direito (o medidor de pico da linha do tempo). */
+  canais: [AnalyserNode, AnalyserNode]
   no: AudioWorkletNode | null
 }
 let viva: Viva | null = null
@@ -27,8 +29,18 @@ function criar(): Viva {
     a.smoothingTimeConstant = 0.8
     return a
   }
-  const v: Viva = { ctx, bus, antes: medidor(), depois: medidor(), no: null }
+  const canal = () => {
+    const a = ctx.createAnalyser()
+    a.fftSize = 1024
+    a.smoothingTimeConstant = 0
+    return a
+  }
+  const v: Viva = { ctx, bus, antes: medidor(), depois: medidor(), canais: [canal(), canal()], no: null }
   bus.connect(v.antes)
+  const lados = ctx.createChannelSplitter(2)
+  v.depois.connect(lados)
+  lados.connect(v.canais[0], 0)
+  lados.connect(v.canais[1], 1)
   // até a cadeia carregar (e se ela falhar), o som passa direto
   bus.connect(v.depois)
   v.depois.connect(ctx.destination)

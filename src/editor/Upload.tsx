@@ -2,20 +2,21 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
-import { lerRoteiro } from '../lib/roteiro'
 import { CustoEstimado } from './CustoEstimado'
 import { montarPedido } from './decupagem'
+import { BotaoRoteiro } from './BotaoRoteiro'
 import { BarraProcesso, EditorShell } from './EditorShell'
 import { charsPedidoPorDuracao, estimarDecupagem, estimarTranscricao, somar, type Estimativa } from './estimativaIA'
 import { EnquadramentoEditor } from './EnquadramentoEditor'
 import { IconeIA } from './IconeIA'
 import { JanelaEnquadramento } from './JanelaEnquadramento'
 import { LinhaPartes } from './LinhaPartes'
+import { MotorTranscricao } from './MotorTranscricao'
 import { BotaoGrade, ligarGrade, useGrade } from './BotaoGrade'
 import { pararEnq } from './tocaEnq'
 import { BLOCOS_AUTO_LIGADO, continuarSemIA, enviar, escolherVideos, fmtDur, fmtTamanho, moverParte, resumoProcesso } from './processar'
 import { ehVertical, ETAPAS_PROC, useEditor } from './store'
-import { IDIOMAS, MOTORES, type Idioma, type Motor } from './transcricao'
+import { IDIOMAS, MOTORES, type Idioma } from './transcricao'
 import {
   apagarVideoTeste,
   FORMATOS_TESTE,
@@ -139,10 +140,11 @@ const ICO_UPLOAD = (
   </svg>
 )
 
-/** Custo de "Decupar vídeo com IA" (e "Tentar de novo"): a transcrição das partes ainda sem texto e a decupagem. */
-function estimativaEnvio(ed: ReturnType<typeof useEditor.getState>): Estimativa | null {
+/** Custo de "Decupar vídeo com IA" (e "Tentar de novo"): a transcrição das partes ainda sem texto e a decupagem.
+ *  `tudo` = o vídeo inteiro, transcrição incluída (o custo médio de decupar este vídeo, mostrado também depois de feito). */
+function estimativaEnvio(ed: ReturnType<typeof useEditor.getState>, tudo = false): Estimativa | null {
   if (!ed.fontes.length || ed.fontes.some((f) => !(f.dur && f.dur > 0))) return null
-  const semTexto = ed.fontes.filter((f) => !f.tr).reduce((a, f) => a + (f.dur || 0), 0)
+  const semTexto = ed.fontes.filter((f) => tudo || !f.tr).reduce((a, f) => a + (f.dur || 0), 0)
   const total = ed.fontes.reduce((a, f) => a + (f.dur || 0), 0)
   const chars =
     !semTexto && ed.segs?.length
@@ -156,9 +158,7 @@ export function Upload() {
   const { perfil } = useAuth()
   const nav = useNavigate()
   const inputRef = useRef<HTMLInputElement>(null)
-  const rotRef = useRef<HTMLInputElement>(null)
   const [sobre, setSobre] = useState(false)
-  const [sobreRot, setSobreRot] = useState(0)
   // barra embaixo do quadro (como a da prévia em Cortes): enquadramento (modo de foco), grade e tela cheia
   const grade = useGrade()
   const [enqAberto, setEnqAberto] = useState(false)
@@ -198,15 +198,8 @@ export function Upload() {
   const total = ed.fontes.reduce((a, f) => a + (f.dur || 0), 0)
   const transcritoAntes = ed.motorInfo.startsWith('A transcrição atual')
   const custo = perfil?.role === 'admin' && !rodando ? estimativaEnvio(ed) : null
-
-  const carregarRoteiro = async (f: File) => {
-    try {
-      const t = await lerRoteiro(f)
-      ed.set({ roteiro: t, roteiroInfo: `${f.name} · ${t.length} caracteres` })
-    } catch (e) {
-      ed.set({ roteiroInfo: 'Não deu para ler: ' + ((e as Error)?.message || e) })
-    }
-  }
+  // embaixo do Decupar vídeo com IA, sempre: quanto custa em média decupar este vídeo
+  const custoMedio = perfil?.role === 'admin' ? estimativaEnvio(ed, ed.enviado) : null
 
   const trocar = (
     <button type="button" className="enqtrocar" onClick={() => inputRef.current?.click()}>
@@ -282,7 +275,7 @@ export function Upload() {
             const st = ed.proc!.estados[i]
             const dir = st === 'ok' ? ed.proc!.msgs[i] || 'pronto' : st === 'run' ? Math.round(ed.proc!.pct[i]) + '%' : st === 'err' ? 'erro' : ''
             return (
-              <li key={i} className={st}>
+              <li key={i} className={st + (i ? ' api' : '')}>
                 <span className="pd">{st === 'ok' ? '✓' : st === 'err' ? '!' : i + 1}</span>
                 <span>
                   {s.t} <small>· {i === 2 ? `${s.d} · ${ed.idioma}` : s.d}</small>
@@ -300,7 +293,7 @@ export function Upload() {
       {lidos && !ed.enviado && !erro && (
         <div className="upnote">
           {(N > 1 ? 'Vídeos prontos. Confira a ordem das partes. ' : 'Vídeo pronto. ') +
-            'Se tiver o roteiro, cole ou envie o arquivo ao lado. Depois clique em Decupar vídeo com IA para extrair o áudio, transcrever e decupar.'}
+            'Se tiver o roteiro, adicione no botão Roteiro ao lado. Depois clique em Decupar vídeo com IA para extrair o áudio, transcrever e decupar.'}
         </div>
       )}
     </>
@@ -318,7 +311,7 @@ export function Upload() {
             </option>
           ))}
         </select>
-        <div className="tsub">Define o motor de transcrição mais adequado.</div>
+        <div className="tsub">O idioma falado no vídeo, para a transcrição.</div>
       </div>
       <div>
         <span className="lab">Pessoas falando</span>
@@ -335,58 +328,7 @@ export function Upload() {
         </div>
         <div className="tsub">Ajuda a separar as vozes na transcrição.</div>
       </div>
-      <div
-        className={'rotin' + (sobreRot > 0 ? ' over' : '')}
-        onDragEnter={(ev) => {
-          ev.preventDefault()
-          setSobreRot((n) => n + 1)
-        }}
-        onDragOver={(ev) => {
-          ev.preventDefault()
-          ev.stopPropagation()
-        }}
-        onDragLeave={() => setSobreRot((n) => Math.max(0, n - 1))}
-        onDrop={(ev) => {
-          ev.preventDefault()
-          ev.stopPropagation()
-          setSobreRot(0)
-          const f = ev.dataTransfer?.files[0]
-          if (f) carregarRoteiro(f)
-        }}
-      >
-        <label className="lab" htmlFor="roteiro">
-          Roteiro (opcional)
-        </label>
-        <textarea
-          id="roteiro"
-          rows={5}
-          spellCheck={false}
-          placeholder="Cole aqui o texto do roteiro ou arraste o arquivo para cá"
-          value={ed.roteiro}
-          onChange={(ev) => {
-            const n = ev.target.value.trim().length
-            ed.set({ roteiro: ev.target.value, roteiroInfo: n ? n + ' caracteres' : '' })
-          }}
-        />
-        <div className="rotact">
-          <button type="button" onClick={() => rotRef.current?.click()}>
-            Enviar arquivo
-          </button>
-          <span className="tsub">{ed.roteiroInfo || '.txt, .md ou .docx'}</span>
-        </div>
-        <input
-          ref={rotRef}
-          type="file"
-          accept=".txt,.md,.docx,.srt,.vtt,text/plain"
-          hidden
-          onChange={(ev) => {
-            const f = ev.target.files?.[0]
-            ev.target.value = ''
-            if (f) carregarRoteiro(f)
-          }}
-        />
-        <div className="tsub">Com o roteiro, a IA compara com o que foi gravado: falas puladas e trechos diferentes aparecem na Decupagem.</div>
-      </div>
+      <BotaoRoteiro />
       {BLOCOS_AUTO_LIGADO && (
       <div>
         <span className="lab">Blocos</span>
@@ -424,13 +366,14 @@ export function Upload() {
         <div className="upact">
           {/* progresso logo acima do Decupar vídeo com IA: quem clica vê o andamento ali mesmo */}
           <BarraProcesso {...r} mini />
+          {lidos && <MotorTranscricao desabilitado={!!rodando} />}
           {lidos && (
             <button className="btnp btnia" type="button" disabled={ed.enviado} onClick={() => enviar()}>
               <IconeIA />
               {ed.enviado ? (rodando ? 'Decupando vídeo com IA…' : 'Decupar vídeo com IA') : transcritoAntes ? `Transcrever de novo com o ${MOTORES[ed.motor]}` : 'Decupar vídeo com IA'}
             </button>
           )}
-          {lidos && !ed.enviado && <CustoEstimado est={custo} />}
+          {lidos && <CustoEstimado est={custoMedio} rotulo="Custo médio da IA" />}
           <button className="btnp" type="button" disabled={!ed.pronto} onClick={() => nav('/cortes')}>
             Ir para a sessão Decupagem
           </button>
@@ -449,7 +392,7 @@ export function Upload() {
       )}
     </aside>
   )
-  // embaixo do layout, só para administradores (a página rola até ele): vídeos de teste e motor da transcrição
+  // embaixo do layout, só para administradores (a página rola até ele): vídeos de teste
   const blocoAdmin = perfil?.role === 'admin' && (
     <section className="uadmin" aria-label="Ferramentas de administrador">
       <div className="uadtit">
@@ -458,25 +401,6 @@ export function Upload() {
       </div>
       <div className="uadgrid">
         <VideoTeste />
-        <div className="opts">
-          <div>
-            <span className="lab">Motor da transcrição</span>
-            <div className="seg full" role="group" aria-label="Motor da transcrição">
-              {(
-                [
-                  ['scribe_v3', 'Scribe v3 · novo'],
-                  ['scribe_v2', 'Scribe v2 · padrão'],
-                  ['scribe_v1', 'Scribe v1'],
-                ] as [Motor, string][]
-              ).map(([v, t]) => (
-                <button key={v} type="button" className={ed.motor === v ? 'on' : ''} aria-pressed={ed.motor === v} onClick={() => ed.setMotor(v)}>
-                  {t}
-                </button>
-              ))}
-            </div>
-            <div className="tsub">{ed.motorInfo}</div>
-          </div>
-        </div>
       </div>
     </section>
   )
@@ -635,9 +559,13 @@ export function Upload() {
             <LinhaPartes />
             {enqAberto && sel && (
               <JanelaEnquadramento
-                alvo={areaRef.current?.querySelector('.enqstage') ?? areaRef.current}
-                video={areaRef.current?.querySelector('video')}
-                id={sel.id}
+                alvo={() => areaRef.current?.querySelector('.enqstage') ?? areaRef.current}
+                video={() => areaRef.current?.querySelector('video')}
+                parte={() => useEditor.getState().fonteSel ?? undefined}
+                irParaParte={(id) => {
+                  pararEnq()
+                  ed.set({ fonteSel: id })
+                }}
                 aoFechar={() => setEnqAberto(false)}
               />
             )}

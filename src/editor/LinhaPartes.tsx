@@ -3,6 +3,10 @@
 // o vídeo no quadro e passa de uma parte para a outra.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { fmtAgulha, fmtT } from './enquadramento'
+import { FaixaCarregando } from './FaixaCarregando'
+import { MedidorAudio } from './MedidorAudio'
+import { resumoProcesso } from './processar'
+import { acaoRoda, acumuladorRoda, PASSO_ZOOM_TECLA, teclaZoom } from './rodaLinha'
 import { useEditor } from './store'
 import { inicioPartes, parteNoTempo, pararEnq, useTocaEnq } from './tocaEnq'
 import { TituloLinha } from './TituloLinha'
@@ -17,6 +21,9 @@ export function LinhaPartes() {
   const atualizarFonte = useEditor((s) => s.atualizarFonte)
   const set = useEditor((s) => s.set)
   const toca = useTocaEnq()
+  // enquanto o vídeo é processado, a faixa mostra a etapa em andamento
+  const proc = useEditor((s) => s.proc)
+  const { fazendo, pct, tipo } = resumoProcesso(proc, fontes.length, fontes.some((f) => f.proxying))
   const durs = useMemo(() => fontes.map((f) => f.dur || 0), [fontes])
   const { ini, total: D } = useMemo(() => inicioPartes(durs), [durs])
   const sel = Math.max(0, fontes.findIndex((f) => f.id === fonteSel))
@@ -61,22 +68,42 @@ export function LinhaPartes() {
     scrollRef.current!.scrollLeft = a.frac * lineRef.current!.offsetWidth - a.ancora
   }, [zoom])
   const ancoraAgulha = () => (D ? (t / D) * (lineRef.current?.offsetWidth || 0) - (scrollRef.current?.scrollLeft || 0) : 0)
+  // os valores de agora para a roda e as teclas (os ouvintes ficam ligados uma vez só)
+  const agora = useRef({ t, D, irPara: (_x: number) => {}, zoomTecla: (_s: number) => {} })
   useEffect(() => {
     const sc = scrollRef.current!
+    const soma = acumuladorRoda()
     const roda = (e: WheelEvent) => {
-      // roda do mouse = zoom (no ponto do mouse); Shift + roda ou o gesto de lado no touchpad rolam a linha do tempo
-      if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY) || !e.deltaY) return
+      // roda = anda com a agulha; Ctrl + roda (ou a pinça) = zoom no ponto do mouse; Shift + roda rola a linha
+      const { t: t0, D: d0, irPara: ir } = agora.current
+      const a = acaoRoda(e, d0 * (sc.clientWidth / (lineRef.current!.offsetWidth || 1)))
+      if (!a) return
       e.preventDefault()
-      const r = sc.getBoundingClientRect()
-      setZoom((z) => {
-        const antes = lineRef.current!.offsetWidth || 1
-        const ancora = e.clientX - r.left
-        ancoraZoom.current = { frac: (sc.scrollLeft + ancora) / antes, ancora }
-        return Math.min(100, Math.max(0, z + (e.deltaY < 0 ? 8 : -8)))
-      })
+      if (a.tipo === 'zoom') {
+        const r = sc.getBoundingClientRect()
+        setZoom((z) => {
+          const antes = lineRef.current!.offsetWidth || 1
+          const ancora = e.clientX - r.left
+          ancoraZoom.current = { frac: (sc.scrollLeft + ancora) / antes, ancora }
+          return Math.min(100, Math.max(0, z + a.d))
+        })
+        return
+      }
+      if (d0) ir(soma(t0, a.d, d0 - 0.01))
+    }
+    // teclas − e =: zoom out e zoom in (a agulha fica no lugar)
+    const tecla = (e: KeyboardEvent) => {
+      const s = teclaZoom(e)
+      if (!s || !sc.offsetParent) return
+      e.preventDefault()
+      agora.current.zoomTecla(s)
     }
     sc.addEventListener('wheel', roda, { passive: false })
-    return () => sc.removeEventListener('wheel', roda)
+    addEventListener('keydown', tecla)
+    return () => {
+      sc.removeEventListener('wheel', roda)
+      removeEventListener('keydown', tecla)
+    }
   }, [])
 
   /** Leva a agulha ao tempo x da sequência: escolhe a parte e o quadro dela. */
@@ -87,6 +114,7 @@ export function LinhaPartes() {
     atualizarFonte(f.id, { enqT: local })
     if (f.id !== fonteSel) set({ fonteSel: f.id })
   }
+  agora.current = { t, D, irPara, zoomTecla: (s) => aplicaZoom(zoom + s * PASSO_ZOOM_TECLA, ancoraAgulha()) }
   const porX = (e: React.PointerEvent) => {
     const tl = lineRef.current!.querySelector('.tl')!.getBoundingClientRect()
     irPara(Math.min(1, Math.max(0, (e.clientX - tl.left) / tl.width)) * D)
@@ -160,13 +188,13 @@ export function LinhaPartes() {
         </div>
         <div className="tlhead">
         <TituloLinha />
-        <div className="tzoombar">
+        <div className="tzoombar" title="Zoom da linha do tempo: teclas − e =, ou Ctrl + roda do mouse. A roda sozinha anda com a agulha.">
           <label htmlFor="uptzoom">Zoom</label>
-          <button type="button" aria-label="Diminuir zoom" onClick={() => aplicaZoom(zoom - 10, ancoraAgulha())}>
+          <button type="button" aria-label="Diminuir zoom" aria-keyshortcuts="-" onClick={() => aplicaZoom(zoom - 10, ancoraAgulha())}>
             −
           </button>
           <input id="uptzoom" type="range" min="0" max="100" step="1" value={zoom} aria-label="Zoom da linha do tempo" onChange={(e) => aplicaZoom(+e.target.value, ancoraAgulha())} />
-          <button type="button" aria-label="Aumentar zoom" onClick={() => aplicaZoom(zoom + 10, ancoraAgulha())}>
+          <button type="button" aria-label="Aumentar zoom" aria-keyshortcuts="=" onClick={() => aplicaZoom(zoom + 10, ancoraAgulha())}>
             +
           </button>
           <b>{(fator < 10 ? fator.toFixed(1) : Math.round(fator)) + 'x'}</b>
@@ -224,7 +252,7 @@ export function LinhaPartes() {
                 </span>
               ))}
             </div>
-            <div className="tl">
+            <div className={'tl' + (fazendo ? ' carregando' : '')}>
               {D > 0 &&
                 fontes.map((f, k) => (
                   <div
@@ -236,6 +264,7 @@ export function LinhaPartes() {
                     <span>{N > 1 ? 'Parte ' + (k + 1) : f.name}</span>
                   </div>
                 ))}
+              {fazendo && <FaixaCarregando txt={fazendo} pct={pct < 100 ? pct : null} tipo={tipo} />}
             </div>
             <div className="thover" ref={hovRef} hidden>
               <span className="thovtip" />
@@ -246,6 +275,8 @@ export function LinhaPartes() {
             </div>
           </div>
         </div>
+        {/* o medidor de pico do som do quadro */}
+        <MedidorAudio origem="upload" />
       </div>
     </div>
   )

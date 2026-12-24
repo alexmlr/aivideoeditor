@@ -5,7 +5,9 @@
 
 #root{display:flex;flex-direction:column}
 .wrap{flex:1;min-height:0;display:flex;flex-direction:column;padding-block:16px;padding-left:max(24px,env(safe-area-inset-left,0px));padding-right:max(24px,env(safe-area-inset-right,0px))}
-.shell{flex:1;min-height:0;display:grid;grid-template-columns:220px minmax(0,1fr);gap:16px}
+/* o layout é pensado para Full HD e usa a largura toda até 2560 px; numa tela mais larga (4K sem ampliação, ultrawide) ele
+   para de crescer e fica no centro, com as bordas dos lados */
+.shell{flex:1;min-height:0;display:grid;grid-template-columns:220px minmax(0,1fr);gap:16px;width:100%;max-width:2560px;margin-inline:auto}
 .side{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 10px;display:flex;flex-direction:column;box-shadow:var(--shadow);overflow-y:auto;min-height:0}
 .side h2{font-size:14px;font-weight:600;margin:0 6px;line-height:1.35}
 .okline{font-size:11px;color:var(--ok);margin:4px 6px 0}
@@ -52,11 +54,62 @@
 .procbar{padding:10px 24px 14px;border-bottom:1px solid var(--line)}
 .pbtxt{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:13px;margin-bottom:7px;color:var(--ink)}
 .pbtxt b{font-variant-numeric:tabular-nums;font-size:12.5px}
-.pbbar{height:10px;border-radius:99px;background:var(--line);overflow:hidden}
-.pbbar i{display:block;height:100%;width:0;background:var(--accent);border-radius:99px;transition:width .35s}
-.procbar.ok .pbbar i{background:var(--ok)}.procbar.ok .pbtxt{color:var(--ok)}
-.procbar.erro .pbbar i{background:var(--cut)}.procbar.erro .pbtxt span{color:var(--cut)}
+.procbar.ok .pbtxt{color:var(--ok)}
+.procbar.api.ok .pbtxt{color:var(--accent-ink,var(--accent))}
+.procbar.erro .pbtxt span{color:var(--cut)}
 .procbar.mini{padding:0 0 14px}
+/* ---------- processando ----------
+   A cor diz quem trabalha: .pr-local (verde) = no computador do usuário; .pr-api (roxo) = chamada de API.
+   Tudo o que anima processamento usa só --pa e --pb. */
+@property --pa{syntax:'<color>';inherits:true;initial-value:transparent}
+@property --pb{syntax:'<color>';inherits:true;initial-value:transparent}
+@property --auang{syntax:'<angle>';inherits:false;initial-value:0deg}
+.pr-local{--pa:color-mix(in srgb,var(--ok) 40%,#0d9f70);--pb:#4ff0b4}
+.pr-api{--pa:var(--accent);--pb:#d946ef}
+/* (a altura é limitada: numa faixa alta, a luz borrada viraria uma mancha andando de um lado para o outro)
+   a luz dá a volta na borda: em cima vai para a direita, embaixo volta para a esquerda */
+@keyframes bvborda{from{background-position:-70% 0,170% 100%}to{background-position:170% 0,-70% 100%}}
+@keyframes bvonda{to{background-position:260px 0,0 0}}
+@keyframes bvponta{0%,100%{opacity:.75;transform:translate(50%,-50%) scale(.85)}50%{opacity:1;transform:translate(50%,-50%) scale(1.15)}}
+.bviva{position:relative;height:12px;border-radius:99px;transition:--pa .7s,--pb .7s;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--pa) 16%,transparent),color-mix(in srgb,var(--pb) 8%,transparent));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 20%,transparent)}
+.bviva>i{position:absolute;left:3px;top:3px;bottom:3px;width:calc((100% - 6px)*var(--p)/100);border-radius:99px;transition:width .7s cubic-bezier(.3,0,.2,1);
+  background:linear-gradient(90deg,color-mix(in srgb,var(--pa) 12%,transparent),var(--pa) 45%,var(--pb))}
+.bviva.viva>i{min-width:12px;background:linear-gradient(90deg,transparent,color-mix(in srgb,#fff 42%,transparent),transparent) 0 0/260px 100%,linear-gradient(90deg,transparent,var(--pa) 45%,var(--pb));animation:bvonda 1.9s linear infinite}
+.bviva.viva>i::after{content:"";position:absolute;right:3px;top:50%;width:26px;height:26px;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle,#fff 0 9%,var(--pb) 20%,color-mix(in srgb,var(--pb) 35%,transparent) 38%,transparent 68%);animation:bvponta 1.6s ease-in-out infinite}
+:is(.bviva.viva,.bviva.ok,.tcborda)::before,:is(.bviva.viva,.bviva.ok,.tcborda)::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(90deg,transparent,var(--pa) 35%,var(--pb) 65%,transparent) 0 0/42% min(50%,7px) no-repeat,linear-gradient(90deg,transparent,var(--pb) 35%,var(--pa) 65%,transparent) 0 100%/42% min(50%,7px) no-repeat;animation:bvborda 2.8s linear infinite}
+:is(.bviva.viva,.bviva.ok,.tcborda)::before{padding:1.5px;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+:is(.bviva.viva,.bviva.ok,.tcborda)::after{inset:-1px;z-index:-1;filter:blur(7px);opacity:.55}
+.bviva,.tcborda{isolation:isolate}
+/* terminou: a luz dá a última volta e a barra fica em degradê, com um brilho leve */
+.bviva.ok{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 30%,transparent),0 0 14px -3px color-mix(in srgb,var(--pb) 45%,transparent)}
+.bviva.ok::before,.bviva.ok::after{animation:bvborda 1.5s cubic-bezier(.35,0,.25,1) 1 both}
+.bviva.erro{--pa:var(--cut);--pb:var(--cut)}
+.tcborda{position:absolute;inset:0;z-index:1;border-radius:8px;pointer-events:none}
+.tcborda::after{opacity:.28!important}
+/* anel em degradê girando em volta de um cartão ou botão */
+@keyframes augiraborda{to{--auang:360deg}}
+.anelvivo::before{content:"";position:absolute;inset:0;z-index:2;border-radius:inherit;padding:1.5px;pointer-events:none;
+  background:conic-gradient(from var(--auang),transparent 0deg,transparent 40deg,color-mix(in srgb,var(--pa) 60%,transparent) 110deg,var(--pb) 170deg,color-mix(in srgb,var(--pb) 40%,transparent) 220deg,transparent 290deg);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);animation:augiraborda 2.8s linear infinite}
+/* ---------- Linha do Tempo carregando (Upload processando e Tratamento de áudio) ---------- */
+@keyframes tcrespira{0%,100%{opacity:.35}50%{opacity:.6}}
+.tcarrega{position:absolute;inset:0;z-index:1;overflow:hidden;border-radius:8px;pointer-events:none;
+  -webkit-mask:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent);mask:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent)}
+.tcarrega>i{position:absolute;top:0;bottom:0;left:0}
+.tcfantasma{right:0;background:repeating-linear-gradient(90deg,color-mix(in srgb,var(--pa) 55%,var(--faint)) 0 3px,transparent 3px 5px);
+  -webkit-mask:linear-gradient(transparent 18%,#000 42%,#000 58%,transparent 82%);mask:linear-gradient(transparent 18%,#000 42%,#000 58%,transparent 82%);animation:tcrespira 2.2s ease-in-out infinite}
+.tcprog{background:linear-gradient(90deg,transparent,color-mix(in srgb,#fff 42%,transparent),transparent) 0 0/260px 100%,linear-gradient(90deg,transparent,var(--pa) 40%,var(--pb));animation:bvonda 1.9s linear infinite;transition:width .35s ease-out;
+  -webkit-mask:repeating-linear-gradient(90deg,#000 0 3px,transparent 3px 5px),linear-gradient(transparent 12%,#000 40%,#000 60%,transparent 88%);-webkit-mask-composite:source-in;
+  mask:repeating-linear-gradient(90deg,#000 0 3px,transparent 3px 5px),linear-gradient(transparent 12%,#000 40%,#000 60%,transparent 88%);mask-composite:intersect}
+.tcarrega>span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:3px 12px;border-radius:99px;background:color-mix(in srgb,var(--panel) 80%,transparent);color:var(--muted);font-size:11.5px;font-weight:600;white-space:nowrap;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);font-variant-numeric:tabular-nums}
+/* no Upload, os blocos das partes se apagam enquanto o vídeo é processado */
+.uptl .tl .tseg{transition:opacity .4s}
+.uptl .tl.carregando .tseg{opacity:.04}
+.tcarrega,.tcborda{transition:--pa .7s,--pb .7s}
+@media (prefers-reduced-motion:reduce){.tcprog,.tcfantasma,.bviva>i,.bviva>i::after,.bviva::before,.bviva::after,.tcborda::before,.tcborda::after,.anelvivo::before{animation-duration:8s!important}}
 
 .seg{display:flex;padding:3px;border:1px solid var(--line);border-radius:10px;background:var(--sunk)}
 .seg button{border:0;background:transparent;font-size:12px;padding:5px 12px;border-radius:7px;color:var(--muted);white-space:nowrap}
@@ -87,6 +140,20 @@
 .rotin textarea{width:100%;font-size:12.5px;min-height:90px;resize:vertical;background:var(--panel);color:var(--ink);border:1px solid var(--line-strong);border-radius:8px;padding:8px 10px;font-family:var(--ui);line-height:1.45}
 .rotin textarea:focus{outline:none;border-color:var(--accent)}
 .rotact{display:flex;align-items:center;gap:8px;margin-top:6px}
+/* roteiro (opcional) no Upload: um botão que abre a janela flutuante (BotaoRoteiro) */
+.rotbt{display:flex;align-items:center;gap:12px;width:100%;padding:9px 12px;border-radius:12px;border:1.5px dashed var(--line-strong);background:var(--sunk);color:var(--ink);text-align:left;transition:border-color .15s,background .15s}
+.rotbt:hover,.rotbt.over{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--sunk))}
+.rotbt.tem{border-style:solid;border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+.rotbt>svg{flex:none;width:34px;height:34px;padding:7px;border-radius:10px;color:var(--accent-ink,var(--accent));background:var(--accent-bg);fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.rotbt>span{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.rotbt b{font-size:13.5px}
+.rotbt small{font-size:12px;line-height:1.35;color:var(--muted);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+.rotbt.tem small{color:var(--accent-ink,var(--accent));font-weight:600}
+.rotbt em{flex:none;padding:4px 12px;border-radius:99px;font-style:normal;font-size:12px;font-weight:600;color:var(--accent-ink,var(--accent));background:var(--accent-bg)}
+.trfoco.rotfoco::backdrop{background:color-mix(in srgb,#05040a 45%,transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.rotjan{width:min(680px,100%)}
+.rotjan .trtopo>div span{font-variant-numeric:normal;line-height:1.4}
+.rotjan .rotin textarea{min-height:min(300px,40vh);font-size:13px;line-height:1.5}
 .rotact button{font-size:12px;padding:5px 10px}
 .rotact .tsub{margin:0}
 .sw{display:flex;align-items:center;gap:8px;padding:4px 8px 4px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);cursor:pointer;position:relative}
@@ -106,6 +173,28 @@
 .upact .btnia svg{width:20px;height:20px;flex:none}
 .upact>button:not(.btnp){padding:9px 14px}
 .upact .procbar.mini{border-bottom:0;padding:0 0 4px}
+/* motor de transcrição: a caixa em cima do Decupar e o menu que abre para cima, na mesma largura */
+.motorsel{display:flex;flex-direction:column;margin:2px 0 4px}
+.motorbt{display:flex;align-items:center;gap:8px;width:100%;padding:11px 14px;border-radius:12px;font-size:14px;font-weight:600;text-align:left}
+.motorbt svg{width:17px;height:17px;margin-left:auto;color:var(--muted);transition:transform .2s}
+.motorbt.aberto{border-color:var(--accent)}
+.motorbt.aberto svg{transform:rotate(180deg)}
+.motorbt em,.motormenu em{padding:1px 8px;border-radius:99px;background:var(--accent-bg);color:var(--accent-ink,var(--accent));font-size:10.5px;font-style:normal;font-weight:600}
+.motormenu{padding:6px;border-radius:14px;box-sizing:border-box;animation:motorsobe .16s ease-out}
+@keyframes motorsobe{from{opacity:0;transform:translateY(6px)}}
+.motormenu>button{padding:10px 12px;border-radius:10px}
+.motormenu>button+button{margin-top:2px}
+.motormenu>button span{display:flex;flex-direction:column;gap:2px;min-width:0}
+.motormenu>button b{font-size:13.5px;font-weight:600}
+.motormenu>button em{margin-left:4px}
+.motormenu>button small{font-size:11.5px;color:var(--muted)}
+.motormenu>button svg{width:17px;height:17px;margin-left:auto;flex:none;color:var(--accent)}
+.motorconf{padding:8px 10px 6px}
+.motorconf p{margin:6px 0 12px;font-size:12.5px;line-height:1.45;color:var(--muted)}
+.motorconf>div{display:flex;gap:8px}
+.motorconf button{justify-content:center;padding:9px 10px;font-weight:600;text-align:center;border:1px solid var(--line-strong)}
+.motorconf button.sim{background:var(--accent);border-color:var(--accent);color:#fff}
+.motorconf button.sim:hover{background:color-mix(in srgb,var(--accent) 88%,#fff)}
 .exemplo{border:1px dashed var(--warn);background:var(--warn-bg);color:var(--warn);border-radius:10px;padding:10px 12px;font-size:12px}
 .exemplo button{margin-top:8px;border-color:var(--warn);color:var(--warn);background:var(--panel);font-weight:600}
 /* vídeo de teste (só administradores) */
@@ -155,6 +244,8 @@
 .proc .bar{grid-column:2/4;height:4px;border-radius:99px;background:var(--line);overflow:hidden}
 .proc .bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .25s}
 .proc li.ok .bar i{background:var(--ok)}
+.proc li.api.ok .pd{border-color:var(--accent);color:var(--accent)}
+.proc li.api.ok .bar i{background:var(--accent)}
 .proc li.err .bar i{background:var(--cut)}
 .upnote{font-size:11.5px;color:var(--muted);margin-top:14px}
 
@@ -163,7 +254,7 @@
 .enqaplicar.feito{background:var(--ok);border-color:var(--ok);color:#06140c}
 .enqstage{position:relative;overflow:hidden;border-radius:8px;background:#000;cursor:grab;touch-action:none;user-select:none}
 .enqstage.arrasta{cursor:grabbing}
-.enqstage video,.enqstage img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform-origin:50% 50%;pointer-events:none}
+.enqstage video,.enqstage img,.enqstage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform-origin:50% 50%;pointer-events:none}
 .enqside .lab{display:block;margin-bottom:4px}
 .enqside h3{margin:0 0 2px;font-size:15px;font-weight:600;overflow-wrap:anywhere}
 .enqside .tsub{margin:2px 0 12px}
@@ -248,8 +339,7 @@
 .uadmin{margin-top:20px;padding-top:18px;border-top:1px dashed var(--line-strong)}
 .uadmin .uadtit{display:flex;align-items:baseline;gap:10px;margin-bottom:12px}
 .uadmin .uadtit b{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-.uadmin .uadgrid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(300px,1fr);gap:20px;align-items:start}
-.uadmin .uadgrid>.opts{grid-area:auto;min-height:0;overflow:visible}
+.uadmin .uadgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-items:start}
 .uadmin .exemplo.vteste{margin:0}
 .ulay .ugrid{flex:1;min-height:0;display:grid;gap:14px 20px;grid-template-columns:auto minmax(0,1fr) minmax(330px,420px);grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-areas:"q m o" "q e o" "q p o" "l l l"}
 /* horizontal: o mesmo layout do vertical (partes embaixo do enquadramento, linha do tempo na largura toda); só a coluna do quadro é mais larga */
@@ -278,15 +368,18 @@
 .ulay .uqarea:fullscreen .enqstage{border-radius:0}
 .ulay .edv.upbarra{flex:none;display:block;min-height:0}
 .ulay .upbarra .prevbarra{margin-top:10px}
-/* enquadramento em foco (todas as etapas): o resto da tela desfocado e, no lugar da prévia, a mídia inteira, sem caixa em volta,
+/* enquadramento em foco (todas as etapas): o resto da tela desfocado (menos a linha do tempo, recortada do véu) e, no lugar da prévia, a mídia inteira, sem caixa em volta,
    com o que passa do quadro esmaecido, alças nos cantos, a régua de girar do lado e a barra embaixo */
-.enqfoco{position:fixed;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;box-sizing:border-box;max-width:none;max-height:none;overflow:hidden;outline:none;user-select:none;background:none;color:var(--ink)}
-.enqfoco[open]{animation:enqveu .18s ease-out}
-.enqfoco::backdrop{background:rgba(9,7,20,.6);-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px);animation:enqveu .18s ease-out}
+.enqfoco{position:fixed;inset:0;z-index:900;pointer-events:none;width:100%;height:100%;margin:0;padding:0;border:0;box-sizing:border-box;max-width:none;max-height:none;overflow:hidden;outline:none;user-select:none;background:none;color:var(--ink)}
+/* o recorte e o desfoque ficam no próprio véu: num pai, o desfoque deixaria de ver a página */
+.enqfoco::backdrop{background:none}
+.enqveu{position:absolute;inset:0;pointer-events:auto;background:rgba(9,7,20,.6);-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px);animation:enqveu .18s ease-out}
+body.enq-aberto .edv .tline .tl *{pointer-events:none}
 @keyframes enqveu{from{opacity:0}}
-.enqarea{position:absolute;inset:0;overflow:hidden}
+.enqarea{position:absolute;inset:0;overflow:hidden;pointer-events:auto;animation:enqveu .18s ease-out}
 .enqarea .enqstage{position:absolute}
-.enqstage img.enqfundo{object-fit:fill}
+.enqstage canvas.enqfundo{object-fit:fill}
+.enqtopo,.enqbarra,.enqfoco .mmenu{pointer-events:auto}
 .enqtopo{position:absolute;width:max-content;z-index:5;transform:translateX(-50%);display:flex;align-items:center;gap:8px;max-width:calc(100% - 16px);padding:5px}
 /* barras do foco sem linha em volta: o mesmo vidro da régua de girar, que some no fundo em degradê */
 .enqtopo::before,.enqbarra::before{--m:color-mix(in srgb,var(--panel) 88%,transparent);content:"";position:absolute;inset:-20px -54px;z-index:-1;pointer-events:none;background:linear-gradient(to right,var(--m),color-mix(in srgb,color-mix(in srgb,var(--panel) 82%,var(--accent)) 92%,transparent) 50%,var(--m));-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
@@ -302,27 +395,27 @@
 .enqcanto.c-ne,.enqcanto.c-sw{cursor:nesw-resize}
 .enqcanto::after{content:"";position:absolute;inset:9px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.15),0 1px 5px rgba(0,0,0,.5);transition:transform .12s ease}
 .enqcanto:hover::after{transform:scale(1.3)}
-.enqbarra{position:absolute;width:max-content;z-index:5;transform:translateX(-50%);display:flex;align-items:center;gap:8px;max-width:calc(100% - 16px);padding:5px;font-size:12.5px;color:var(--muted);white-space:nowrap}
-.enqbarra b{min-width:38px;text-align:right;color:var(--ink);font-variant-numeric:tabular-nums}
-.enqbarra button{padding:5px 13px;border-radius:99px;font-size:12.5px;font-weight:600}
+.enqbarra{position:absolute;width:max-content;z-index:5;transform:translateX(-50%);display:flex;align-items:center;gap:12px;max-width:calc(100% - 16px);padding:8px;font-size:15px;color:var(--muted);white-space:nowrap}
+.enqbarra b{min-width:48px;text-align:right;color:var(--ink);font-variant-numeric:tabular-nums}
+.enqbarra button{min-height:42px;padding:8px 20px;border-radius:99px;font-size:15px;font-weight:600}
 .enqbarra button.sair{border-color:transparent;background:none;color:var(--muted)}
 .enqbarra button.sair:hover{background:var(--accent-bg);color:var(--ink)}
-.enqbarra button.ic{display:grid;place-items:center;padding:5px;border:0;background:none;color:var(--muted)}
-.enqbarra button.ic:hover{color:var(--accent)}
-.enqbarra button.ic svg{width:16px;height:16px}
+.enqbarra button.ic{display:grid;place-items:center;width:42px;padding:0;border:0;background:none;color:var(--muted)}
+.enqbarra button.ic:hover{color:var(--ink);background:var(--accent-bg)}
+.enqbarra button.ic svg{width:22px;height:22px}
 /* a grade: o ícone liga e desliga, a setinha escolhe o tipo */
 .enqbarra .pbsplit{display:flex;align-items:center;margin:0 4px 0 -4px;border-radius:99px;color:var(--muted)}
-.enqbarra .pbsplit button{display:grid;place-items:center;padding:5px 3px 5px 7px;border:0;background:none;color:inherit}
-.enqbarra .pbsplit .tgradeseta{padding:5px 7px 5px 1px}
-.enqbarra .pbsplit svg{width:16px;height:16px}
-.enqbarra .pbsplit .tgradeseta svg{width:9px}
+.enqbarra .pbsplit button{display:grid;place-items:center;padding:0 5px 0 13px;border:0;background:none;color:inherit}
+.enqbarra .pbsplit .tgradeseta{padding:0 13px 0 5px}
+.enqbarra .pbsplit svg{width:22px;height:22px}
+.enqbarra .pbsplit .tgradeseta svg{width:12px}
 .enqbarra .pbsplit.on{background:color-mix(in srgb,var(--accent) 20%,transparent);color:var(--accent-ink,var(--accent))}
 .enqbarra .pbsplit button:hover,.enqbarra .pbsplit button.aberto{color:var(--ink)}
 /* o trilho do zoom também some nas pontas; aceso até a bolinha */
-.enqbarra input[type=range]{width:160px;min-width:60px;-webkit-appearance:none;appearance:none;height:18px;padding:0;border:0;background:transparent;cursor:pointer}
-.enqbarra input[type=range]::-webkit-slider-runnable-track{height:3px;border-radius:3px;background:linear-gradient(to right,transparent,var(--accent) var(--pos),color-mix(in srgb,var(--ink) 36%,transparent) var(--pos),transparent)}
+.enqbarra input[type=range]{width:200px;min-width:60px;-webkit-appearance:none;appearance:none;height:26px;padding:0;border:0;background:transparent;cursor:pointer}
+.enqbarra input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:linear-gradient(to right,transparent,var(--accent) var(--pos),color-mix(in srgb,var(--ink) 36%,transparent) var(--pos),transparent)}
 .enqbarra input[type=range].zlivre::-webkit-slider-runnable-track{background:linear-gradient(to right,transparent,#e5484d var(--p100),color-mix(in srgb,var(--ink) 36%,transparent) var(--p100),transparent)}
-.enqbarra input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;margin-top:-6.5px;border-radius:50%;background:var(--accent);border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.enqbarra input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-9px;border-radius:50%;background:var(--accent);border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
 .enqbarra input.zlivre.menor::-webkit-slider-thumb{background:#e5484d}
 .enqbarra button.ok{background:var(--accent);border-color:var(--accent);color:#fff}
 /* régua de girar, do lado do quadro: um trecho de disco (o contorno e as posições vêm do componente) */
@@ -389,7 +482,6 @@
 @media (max-width:1100px){
   .upv.ulay{display:block;overflow-y:auto}
   .upv.ulay>.upprinc{height:auto;display:block}
-  .uadmin .uadgrid{grid-template-columns:minmax(0,1fr)}
   .ulay .ugrid,.ulay:not(.vertical) .ugrid{grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-template-areas:"m" "q" "l" "e" "p" "o"}
   .ulay .ugrid:not(:has(>.umsg)){grid-template-rows:none;grid-template-areas:"q" "l" "e" "p" "o"}
   .ulay .upartes{overflow:visible}

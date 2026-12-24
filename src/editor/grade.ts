@@ -1,8 +1,8 @@
 /**
  * Grade de composição da prévia: só uma ajuda visual (não vai para o vídeo). Cada grade divide o quadro em d partes
- * iguais na largura e na altura: 3 (2 linhas de cada lado), 5 (o dobro: 4 linhas) e 7 (o triplo: 6 linhas).
+ * iguais na largura e na altura: 3 (2 linhas de cada lado), 5 (o dobro: 4 linhas), 7 (o triplo: 6 linhas) e 9 (8 linhas).
  */
-export const GRADES = [3, 5, 7] as const
+export const GRADES = [3, 5, 7, 9] as const
 export type TipoGrade = (typeof GRADES)[number]
 /** A grade de quem ainda não escolheu e a de cada vídeo novo: 3 × 3 (2 linhas de cada lado). */
 export const GRADE_PADRAO: TipoGrade = 3
@@ -13,7 +13,7 @@ const tipoValido = (t: string | null): TipoGrade | null => {
 }
 
 /**
- * O que estava salvo no navegador: se a grade está ligada ('1'/'0') e o tipo escolhido (3, 5 ou 7; padrão 3).
+ * O que estava salvo no navegador: se a grade está ligada ('1'/'0') e o tipo escolhido (3, 5, 7 ou 9; padrão 3).
  * Uma versão anterior guardava o tipo no lugar do ligado: vale como ligada com aquele tipo.
  */
 export function lerGrade(ligada: string | null, tipo: string | null): { on: boolean; tipo: TipoGrade } {

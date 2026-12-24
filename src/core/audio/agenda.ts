@@ -254,7 +254,7 @@ export function calcularVolume(p: PedidoVolume): ResultadoVolume {
   let sai: Float32Array = z
   let depoisLufs = antesLufs
   for (let v = 0; v < 3; v++) {
-    sai = limitar(z, sr, saidaDb)
+    sai = limitar(z, sr, saidaDb, p.ajustes.teto)
     depoisLufs = lufs(energiaK(sai, sr))
     const falta = alvo - depoisLufs
     if (!isFinite(falta) || Math.abs(falta) < 0.15 || v === 2) break
@@ -264,8 +264,8 @@ export function calcularVolume(p: PedidoVolume): ResultadoVolume {
 }
 
 /** Só o volume final e o limitador da cadeia. */
-function limitar(x: Float32Array, sr: number, g: number): Float32Array {
-  const lim = CadeiaVoz.limitador(sr)
+function limitar(x: Float32Array, sr: number, g: number, tetoDb?: number): Float32Array {
+  const lim = CadeiaVoz.limitador(sr, tetoDb)
   const k = Math.pow(10, g / 20)
   const out = new Float32Array(x.length)
   for (let i = 0; i < x.length + lim.atraso; i++) {

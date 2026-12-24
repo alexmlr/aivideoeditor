@@ -92,6 +92,8 @@
 .edv .tneedle.borda-esq .ttip{transform:translateX(-6px)}
 .edv .tneedle.borda-dir .ttip{transform:translateX(calc(-100% + 6px))}
 .edv .tline.arrastando .tneedle,.edv .tline:hover .tneedle{width:1.5px;margin-left:-.75px}
+/* agulha grudada no começo de uma fala (ímã leve ao arrastar): a mesma cor da linha do ímã das mídias */
+.edv .tline .tneedle.ima::before{background:#2f8cff;transform:scaleX(2);box-shadow:0 0 10px 1px rgba(47,140,255,.75)}
 .edv .tneedle.borda-esq .ttip{transform:translateX(-9px)}
 .edv .tneedle.borda-dir .ttip{transform:translateX(calc(-100% + 9px))}
 .edv .resp{display:flex;align-items:center;gap:14px;margin-top:6px;font-size:11px;color:var(--muted);opacity:.7;flex-wrap:wrap}
@@ -127,17 +129,17 @@
 .edv .tx .w.wnow{background:var(--accent);color:#fff;border-radius:3px}
 .edv .tx .w.wnow.wc{background:var(--cortado-marca);color:var(--ink)}
 /* os 2 plays da fala: [▶ tempo] toca só a fala · [▶▶] toca dela até o fim */
-.edv .tplays{display:inline-flex;align-items:stretch;margin-right:8px;border:1px solid var(--line);border-radius:7px;background:var(--panel);overflow:hidden;vertical-align:1px;line-height:1.5}
+.edv .tplays{display:inline-flex;align-items:stretch;border:1px solid var(--line);border-radius:7px;background:var(--panel);overflow:hidden;vertical-align:1px;line-height:1.5}
 .edv .tplays button{border:0;border-radius:0;background:transparent;color:var(--muted);font-size:11px;padding:0 7px;font-variant-numeric:tabular-nums;display:inline-flex;align-items:center}
 .edv .tplays .tate{padding:0 6px;border-left:1px solid var(--line)}
 .edv .tplays .tate svg{width:11px;height:11px}
 .edv .tplays button:hover{color:var(--accent);background:var(--accent-bg)}
 /* plays das falas maiores (mais fáceis de clicar) */
 .edv .tplays{border-radius:9px;vertical-align:middle}
-.edv .tplays button{min-height:28px;font-size:12.5px;padding:0 10px 0 9px;gap:6px;color:var(--ink)}
-.edv .tplays .tcode .tri{font-size:12px;line-height:1;color:var(--accent-ink)}
-.edv .tplays .tate{padding:0 9px}
-.edv .tplays .tate svg{width:14px;height:14px}
+.edv .tplays button{min-height:34px;font-size:13.5px;font-weight:500;padding:0 12px 0 11px;gap:7px;color:var(--ink)}
+.edv .tplays .tcode .tri{font-size:14px;line-height:1;color:var(--accent-ink)}
+.edv .tplays .tate{padding:0 11px}
+.edv .tplays .tate svg{width:17px;height:17px}
 .edv .tplays:hover{border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
 .edv{flex:1;min-height:0;display:flex;flex-direction:column}
 .edv .partes{margin-bottom:10px;max-height:40vh;overflow-y:auto}
@@ -181,7 +183,30 @@
 .edv .row{display:grid;grid-template-columns:28px var(--vcol) minmax(0,1fr);border-bottom:1px solid var(--line)}
 .edv .gut{position:relative}
 .edv .vc{padding:10px 12px;border-right:1px solid var(--line-strong);border-left:1px solid var(--line);min-width:0}
-.edv .ac{padding:10px 16px;cursor:pointer;font-size:14px;line-height:1.7;position:relative}
+/* a fala em colunas, com uma linha entre elas: (tesoura |) plays | texto | botão da fala; embaixo, na largura toda, o que ela abre */
+.edv .ac{display:grid;grid-template-columns:minmax(0,1fr);container:fala/inline-size;cursor:pointer;font-size:14px;line-height:1.7;position:relative;min-width:0}
+.edv .acg{--pcol:150px;--bcol:54px;min-width:0;display:grid;grid-template-columns:var(--pcol) minmax(0,1fr)}
+.edv .acg.combt{grid-template-columns:var(--pcol) minmax(0,1fr) var(--bcol)}
+.edv .acplays{display:flex;align-items:center;justify-content:center;padding:9px 0;border-right:1px solid var(--line)}
+.edv .actx{align-self:center;min-width:0;padding:11px 18px}
+.edv .acbt{display:grid;place-items:center;border-left:1px solid var(--line)}
+.edv .acbaixo{grid-column:1/-1;min-width:0;padding:4px 16px 12px;border-top:1px solid var(--line)}
+/* coluna estreita: os dois plays um em cima do outro, para sobrar espaço para o texto */
+@container fala (max-width:460px){
+  .edv .acg{--pcol:88px;--bcol:44px}
+  .edv .actx{padding:10px 12px}
+  .edv .acbaixo{padding:4px 10px 10px}
+  .edv .acplays .tplays{flex-direction:column}
+  .edv .acplays .tplays button{justify-content:center;min-height:30px}
+  .edv .acplays .tplays .tate{border-left:0;border-top:1px solid var(--line)}
+}
+/* estreita demais (Inserção de Mídias em tela pequena): os plays numa linha própria, em cima do texto */
+@container fala (max-width:270px){
+  .edv .acg:not(.combt){grid-template-columns:minmax(0,1fr)}
+  .edv .acg:not(.combt)>.acplays{justify-content:flex-start;padding:8px 12px;border-right:0;border-bottom:1px solid var(--line)}
+  .edv .acg:not(.combt)>.acplays .tplays{flex-direction:row}
+  .edv .acg:not(.combt)>.acplays .tplays .tate{border-top:0;border-left:1px solid var(--line)}
+}
 .edv .lapis{position:absolute;top:8px;right:10px;width:26px;height:26px;padding:0;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;color:var(--muted);opacity:.55}
 .edv .lapis svg{width:14px;height:14px}
 .edv .row:hover .lapis{opacity:1}
@@ -220,8 +245,8 @@
 .edv .bt input{width:58px;font-size:12px;padding:2px 6px}
 .edv .bt .over{color:var(--warn);font-weight:600}
 .edv .mini{width:13px;height:13px;padding:0;border-radius:50%;font-size:10px;line-height:1;display:flex;align-items:center;justify-content:center;background:var(--panel)}
-.edv .gut .tes{position:absolute;left:3px;top:50%;transform:translateY(-50%);width:22px;height:22px;padding:0;border-radius:6px;display:flex;align-items:center;justify-content:center;background:transparent;border:1px solid transparent;color:var(--faint)}
-.edv .gut .tes svg{width:14px;height:14px}
+.edv .gut .tes{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:32px;height:32px;padding:0;border-radius:9px;display:flex;align-items:center;justify-content:center;background:transparent;border:1px solid transparent;color:var(--muted)}
+.edv .gut .tes svg{width:18px;height:18px}
 .edv .row:hover .tes{border-color:var(--line-strong);color:var(--muted)}
 .edv .gut .tes:hover{border-color:var(--cortado-ac);color:var(--ink);background:var(--cortado-bg)}
 .edv .row.cut .tes{color:var(--panel);border-color:var(--cortado-ac);background:var(--cortado-ac)}
@@ -257,12 +282,12 @@
 }
 .edv.modo-cortes .prevcap{display:none}
 .edv.modo-cortes .vc{display:none}
-.edv.modo-cortes .row,.edv.modo-cortes .rhead{grid-template-columns:28px minmax(0,1fr)}
+.edv.modo-cortes .row,.edv.modo-cortes .band,.edv.modo-cortes .rhead{grid-template-columns:50px minmax(0,1fr)}
+@media (max-width:1700px){.edv.modo-cortes .row,.edv.modo-cortes .band,.edv.modo-cortes .rhead{grid-template-columns:42px minmax(0,1fr)}}
+.edv.modo-cortes .row>.gut{border-right:1px solid var(--line)}
 .edv.modo-cortes .rhead div:nth-child(2){display:none}
-.edv.modo-cortes .ac{padding-left:20px}
 .edv.modo-cortes .left .prev{width:min(100%,calc(clamp(160px,calc(100vh - 760px),56vh)*16/9))}
 .edv.modo-cortes .main{grid-template-columns:minmax(360px,1fr) minmax(0,1fr)}
-.edv.modo-cortes .ac{padding-right:46px}
 .edv .minus{position:absolute;left:7px;top:50%;transform:translateY(-50%);color:var(--faint);border-color:var(--line-strong)}
 .edv .minus:hover{color:var(--muted);border-color:var(--muted)}
 .edv .plus{position:absolute;left:7px;top:0;transform:translateY(-50%);z-index:2}
@@ -356,8 +381,6 @@
 .edv .vbar{margin:-2px 0 12px}
 .edv .vbarl{display:flex;justify-content:space-between;font-size:12.5px;font-weight:600;margin-bottom:6px}
 .edv .vbarl b{font-variant-numeric:tabular-nums}
-.edv .vbart{height:8px;border-radius:99px;background:var(--line);overflow:hidden}
-.edv .vbart i{display:block;height:100%;width:0;border-radius:99px;background:var(--accent);transition:width .35s ease}
 .edv .valsum .lab{display:block}
 .edv .valsum .csg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
 .edv .valsum .csg span{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:11px;color:var(--muted);text-align:center}
@@ -379,7 +402,7 @@
 .edv .tlhead>.moleg{width:auto;min-width:0;flex:none;margin:0 0 0 auto;padding:4px 6px 4px 12px;border-radius:99px;font-size:11.5px;gap:10px}
 .edv .tlhead>.moleg+.tzoombar{margin-left:-4px}
 .edv .prevleg{position:absolute;left:50%;bottom:6%;transform:translateX(-50%);z-index:3;max-width:94%;white-space:nowrap;text-align:center;pointer-events:none;line-height:1.3}
-.edv .prevleg span{background:rgba(8,8,8,.75);color:#fff;font-family:"Roboto","Segoe UI",Arial,sans-serif;font-weight:500;padding:.08em .35em;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+/* o estilo de cada legenda fica em legendas.css (.legtx) */
 .edv .prevleg:empty{display:none}
 @media (min-width:1101px){
   .edv .vstrip .transport>.moleg{grid-column:1/-1}
@@ -443,13 +466,13 @@
 .edv .tline .tl .tseg.ins:nth-child(even){background:color-mix(in srgb,var(--ok) 62%,#ffffff)}
 /* cartão dos Inserts */
 .edv .inscard .csg{grid-template-columns:repeat(3,minmax(0,1fr))}
-.edv .inscard #irMotion{margin-top:12px}
+.edv .inscard #irExportar{margin-top:12px}
 .edv .inscard .insnota{display:block;margin-top:8px;font-size:12px;color:var(--muted)}
 @media (min-width:1101px){
   .edv .vside>.inscard .lab,.edv .vside>.inscard .insnota{display:none}
   .edv .vside>.inscard .csg{display:flex;gap:6px;margin:0;flex:1}
   .edv .vside>.inscard .csg span{flex:1;padding:5px 8px}
-  .edv .vside #irMotion{margin:0 0 0 auto;width:auto;flex:none;align-self:center;padding:11px 20px;white-space:nowrap}
+  .edv .vside #irExportar{margin:0 0 0 auto;width:auto;flex:none;align-self:center;padding:11px 20px;white-space:nowrap}
 }
 /* inserir mídias com IA: o botão do cartão, o véu que desfoca a tela e a escolha em Minhas mídias */
 .edv .insia{display:flex;flex-direction:column;gap:6px;min-width:0;flex:1}
@@ -467,44 +490,15 @@
 .edv .insia .custoest{margin:0}
 .edv .insia .iaerro{font-size:12px;color:#ff7a7f}
 .edv .insia .iafeito{font-size:12px;color:var(--muted);cursor:help}
-.iaveu{position:fixed;inset:0;z-index:80;background:rgba(9,7,20,.5);-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);animation:iaveu .18s ease-out}
-@keyframes iaveu{from{opacity:0}}
-body.iaescolha .edv .pool,body.iaescolha .edv .inscard{position:relative;z-index:81}
-body.iaescolha .edv .pool{box-shadow:0 0 0 2px var(--accent),0 12px 48px color-mix(in srgb,var(--accent) 35%,transparent)}
-body.iaescolha .edv .inscard{background:var(--panel)!important;border-radius:12px!important;padding:10px 14px!important;box-shadow:0 0 0 1px var(--line-strong),0 10px 36px rgba(0,0,0,.45)}
-body.iaescolha .edv .inscard #irMotion{opacity:.35;pointer-events:none}
 /* Inserção com IA: painel do roteiro de apoio, por cima do roteiro desfocado */
-.iarot{position:fixed;z-index:81;box-sizing:border-box;overflow:auto;display:flex;flex-direction:column;gap:12px;padding:20px 22px;border-radius:14px;background:var(--panel);border:1px solid var(--line-strong);box-shadow:0 18px 50px rgba(0,0,0,.45);color:var(--ink);font-size:13px;animation:iarot .22s ease-out;scrollbar-width:thin}
-@keyframes iarot{from{opacity:0;transform:translateY(8px)}}
+/* o exemplo ocupa só o que precisa; a área de envio fica com a sobra */
+/* roteiro na Comparação com o roteiro (Decupagem) */
 .iarotcab{display:flex;align-items:center;gap:10px}
 .iarotcab b{font-size:15.5px;font-weight:700}
 .iarotcab em{margin-left:auto;font-style:normal;font-size:11px;font-weight:600;color:var(--muted);border:1px solid var(--line-strong);border-radius:99px;padding:2px 9px}
 .iarotico{display:grid;place-items:center;width:28px;height:28px;border-radius:9px;color:#fff;background:linear-gradient(135deg,var(--accent),#c86bd8);flex:none}
 .iarotico svg{width:16px;height:16px}
 .iarottxt{margin:0;color:var(--muted);line-height:1.5}
-.iarotex{position:relative;flex:0 1 auto;min-height:150px;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;background:var(--sunk);padding:14px 12px 4px}
-.iarottag{position:absolute;top:-9px;left:12px;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent-ink);background:var(--panel);border:1px solid var(--line-strong);border-radius:99px;padding:1px 8px}
-.iarotgrade{flex:0 1 auto;min-height:0;display:grid;grid-template-columns:minmax(120px,40%) 1fr;align-content:start;border-radius:8px;overflow:hidden;border:1px solid var(--line);-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 46px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 46px),transparent)}
-.iarotpe{margin-top:auto;display:flex;flex-direction:column;gap:10px;flex:none}
-/* o exemplo ocupa só o que precisa; a área de envio fica com a sobra */
-.iarotpe:has(.iarotsolta){flex:1 0 auto}
-.iarotgrade>div{padding:9px 11px;border-top:1px solid var(--line);background:var(--panel);min-width:0}
-.iarotgrade>.iaroth{border-top:0;background:var(--band);font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-.iarotgrade>div:nth-child(odd){border-right:1px solid var(--line)}
-.iarotm{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink)}
-.iarotm code{font:inherit;font-weight:600;color:var(--accent-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.iarotm span{color:var(--muted);font-style:italic}
-.iath{flex:none;width:34px;height:22px;border-radius:5px;display:grid;place-items:center;color:#fff}
-.iath svg{width:11px;height:11px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.4))}
-.iath.t3{background:linear-gradient(135deg,#5fd3c6,#2b7fd8)}
-.iath.t4{background:linear-gradient(135deg,#f7c873,#e0793a)}
-.iath.t5{background:linear-gradient(135deg,#9d8cf2,#e07ab8)}
-.iath.t6{background:linear-gradient(135deg,#8ab4c8,#3d5a80)}
-.iath.t1{background:linear-gradient(135deg,#7aa2f7,#5b3fd0)}
-.iath.t2{background:linear-gradient(135deg,#f6a5c0,#c86bd8)}
-.iarott{font-size:12.5px;line-height:1.45}
-.iarotdica{margin:0;font-size:12px;color:var(--muted)}
-.iarotdica b{color:var(--ink);font-weight:600}
 .iarotsolta{flex:1 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:136px;padding:18px 12px;border:1.5px dashed color-mix(in srgb,var(--accent) 55%,var(--line-strong));border-radius:12px;background:color-mix(in srgb,var(--accent) 6%,transparent);color:var(--ink);font:inherit;cursor:pointer;transition:background .15s,border-color .15s}
 .iarotsolta:hover:not(:disabled),.iarotsolta.sobre{background:color-mix(in srgb,var(--accent) 14%,transparent);border-color:var(--accent)}
 .iarotsolta:disabled{cursor:default;opacity:.7}
@@ -523,7 +517,6 @@ body.iaescolha .edv .inscard #irMotion{opacity:.35;pointer-events:none}
 .iarotarq .iarottira svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
 .iarotarq .iarottira:hover:not(:disabled){border-color:#e5484d;color:#e5484d}
 .iaroterro{font-size:12px;color:var(--cut);background:var(--cut-bg);border-radius:8px;padding:7px 10px}
-@media (prefers-reduced-motion:reduce){.iarot{animation:none}}
 /* seleção de várias mídias em Minhas mídias (caixa de seleção, Ctrl/Shift + clique) */
 .edv .pool:focus{outline:none}
 .edv .pool .poolgrade{position:relative;-webkit-user-select:none;user-select:none}
@@ -566,7 +559,6 @@ body.iaescolha .edv .inscard #irMotion{opacity:.35;pointer-events:none}
 .edv.modo-motion .vc,.edv.modo-motion .tes,.edv.modo-motion .resp,.edv.modo-motion .row.cut,.edv.modo-motion .band.vazio,.edv.modo-motion .tag,.edv.modo-motion .tx .w.wc,.edv.modo-motion .prevcap,.edv.modo-motion .lapis,.edv.modo-motion .qhint{display:none}
 .edv.modo-motion .row,.edv.modo-motion .rhead{grid-template-columns:28px minmax(0,1fr)}
 .edv.modo-motion .rhead div:nth-child(2){display:none}
-.edv.modo-motion .ac{padding-left:20px;cursor:pointer}
 .edv.modo-motion .ac:hover{background:color-mix(in srgb,var(--ok) 5%,transparent)}
 .edv.modo-motion .tx,.edv.modo-motion .tx .w{cursor:text}
 .edv.modo-motion .tx .w:hover{background:color-mix(in srgb,var(--ok) 22%,transparent);color:var(--ink);border-radius:3px}
@@ -661,8 +653,6 @@ body.iaescolha .edv .inscard #irMotion{opacity:.35;pointer-events:none}
 .edv .modir .sub{font-size:11.5px;line-height:1.4;color:var(--muted)}
 .edv .modir .sub:empty{display:none}
 .edv .mobar .vbarl{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:4px}
-.edv .mobar .vbart{height:6px;border-radius:99px;background:var(--line);overflow:hidden}
-.edv .mobar .vbart i{display:block;height:100%;background:var(--ok);transition:width .3s}
 /* categorias dos templates, na lateral embaixo de "Motion" */
 .mocats{display:flex;flex-direction:column;gap:2px;margin:4px 0 0 19px;padding-left:8px;border-left:1px solid var(--line-strong);min-width:0}
 .mocats button{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;font-size:12.5px;padding:5px 7px;border:0;border-radius:8px;background:none;color:var(--muted);cursor:pointer;white-space:normal;line-height:1.25;min-width:0}
@@ -696,7 +686,7 @@ body.iaescolha .edv .inscard #irMotion{opacity:.35;pointer-events:none}
 .edv .pmid .pmrem svg{width:14px;height:14px;display:block;margin:0}
 .edv .pmid .th .pmrem:hover{background:#e5484d}
 .edv .pmid .nm{padding:5px 8px;font-size:11px;text-transform:none;letter-spacing:0;font-weight:400;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.edv .pmid.carregando{cursor:default;opacity:.7}
+.edv .pmid.carregando{cursor:default}
 .edv .poolvazio{grid-column:1/-1;border:1.5px dashed var(--line-strong);border-radius:10px;background:none;padding:22px 16px;color:var(--muted);font-size:12.5px;display:flex;flex-direction:column;gap:6px;align-items:center;text-align:center;cursor:pointer;font-family:var(--ui)}
 .edv .poolvazio b{color:var(--accent);font-size:14px}
 .edv .pooldica{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 14px;border:1.5px dashed var(--accent);background:color-mix(in srgb,var(--accent) 8%,transparent);border-radius:12px;padding:12px 18px 8px;color:var(--ink);flex:none}
@@ -708,7 +698,7 @@ body.iaescolha .edv .inscard #irMotion{opacity:.35;pointer-events:none}
 @keyframes poolbaixo{0%,100%{transform:translateY(-2px)}50%{transform:translateY(4px)}}
 @media (prefers-reduced-motion:reduce){.edv .pooldica .dir,.edv .pooldica .baixo{animation:none}}
 /* caixa da fala (visão Pool) */
-.edv.compool{--vcol:172px}
+.edv.compool{--vcol:124px}
 .edv .cxfala{position:relative;width:144px;height:84px;flex:none;border-radius:9px;border:1.5px dashed var(--line-strong);background:var(--sunk);display:grid;place-items:center;overflow:hidden;cursor:pointer}
 .edv .cxfala .mais{color:var(--accent);font-size:28px;line-height:1}
 .edv .cxfala:hover,.edv .cxfala.quente{border-color:var(--accent)}
@@ -1090,8 +1080,8 @@ body.movendo,body.movendo *{cursor:grabbing!important;user-select:none}
 .edv.modo-cortes:not(.vertical) .left>.card:first-child :is(.tneedle,.tline .tl+.tneedle){top:14px}
 .edv.modo-cortes:not(.vertical) .left>.card:first-child .ttip{top:-11px;left:13px;transform:none!important;font-size:12px;padding:2px 8px}
 .edv.modo-cortes:not(.vertical) .left>.card:first-child .tneedle.borda-dir .ttip{left:auto;right:13px}
-.edv.modo-cortes:not(.vertical) .left>.card:first-child .tline .tl{height:40px;margin-top:6px}
-/* Decupagem: embaixo da prévia, a ordem das partes e o resumo da comparação (se houver) e, à direita, os dois botões */
+
+/* Decupagem: numa barra embaixo do roteiro, a ordem das partes e o resumo da comparação (se houver) e os dois botões */
 .edv .cutacoes{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:10px;margin-left:auto}
 .edv .cutacoes #valida{width:auto;margin:0;padding:11px 24px;white-space:nowrap}
 .edv.modo-cortes:not(.vertical) .left>.cutcard{margin-top:auto;display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 16px}
@@ -1106,8 +1096,8 @@ body.movendo,body.movendo *{cursor:grabbing!important;user-select:none}
 .edv .dlg.dlgrot .valtop .vtact{margin-top:12px}
 .dlgrot .custoest{margin-top:10px}
 /* lápis de cada fala (abre os cortes finos) e, no cabeçalho, ocultar as cortadas e abrir todos os cortes finos */
-.edv .edresp{position:absolute;top:8px;right:10px;width:26px;height:26px;padding:0;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;color:var(--muted);opacity:.55}
-.edv .edresp svg{width:14px;height:14px}
+.edv .edresp{width:32px;height:32px;padding:0;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;color:var(--muted);opacity:.75}
+.edv .edresp svg{width:18px;height:18px}
 .edv .row:hover .edresp{opacity:1}
 .edv .edresp:hover{color:var(--accent);border-color:var(--accent)}
 .edv .row.resp-on .edresp{opacity:1;color:#fff;background:var(--accent);border-color:var(--accent)}
@@ -1252,6 +1242,10 @@ body.redim-ns *{cursor:ns-resize!important}
 /* ímã: linha na faixa toda no ponto onde grudou e a borda da outra mídia acesa */
 .edv .inslane .isnapline{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#2f8cff;box-shadow:0 0 0 1px rgba(255,255,255,.55),0 0 12px 2px rgba(47,140,255,.85);z-index:6;pointer-events:none;animation:snappulse .9s ease-in-out infinite alternate}
 @keyframes snappulse{from{opacity:.75}to{opacity:1}}
+/* roteiro: o ímã da linha do tempo (agulha ou mídia) grudou no começo desta fala: a mesma linha azul, no topo dela */
+.edv .row.imafala{position:relative;background:color-mix(in srgb,#2f8cff 9%,transparent)}
+.edv .row.imafala::before{content:"";position:absolute;left:0;right:0;top:-1px;height:2px;background:#2f8cff;box-shadow:0 0 0 1px rgba(255,255,255,.35),0 0 12px 2px rgba(47,140,255,.8);z-index:4;pointer-events:none;animation:snappulse .9s ease-in-out infinite alternate}
+.edv .row.imafala::after{content:"Início da fala";position:absolute;right:10px;top:-9px;z-index:5;white-space:nowrap;font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;line-height:16px;padding:0 8px;border-radius:99px;background:#2f8cff;color:#fff;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.3)}
 .edv .inslane .ib.snapalvo-s{border-left:4px solid #2f8cff;box-shadow:-4px 0 14px 0 rgba(47,140,255,.85)}
 .edv .inslane .ib.snapalvo-e{border-right:4px solid #2f8cff;box-shadow:4px 0 14px 0 rgba(47,140,255,.85)}
 /* bordas da mídia: a borda é a alça de mudar o tamanho (barrinha branca e cursor ↔ com o mouse em cima); a transição
@@ -1579,8 +1573,6 @@ body.movendomidia .edv .prev .selbarra,body.redimmidia .edv .prev .selbarra,body
 .dlged .edtempotxt{flex:none;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;min-width:74px;text-align:right}
 .dlged .edgerando{gap:14px}
 .dlged .edprog{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:var(--ink)}
-.dlged .edprog i{display:block;height:6px;border-radius:99px;background:var(--sunk);overflow:hidden}
-.dlged .edprog b{display:block;height:100%;border-radius:99px;background:var(--accent);transition:width .2s}
 .dlged.ocupado .edpainel,.dlged.ocupado .edabas,.dlged.ocupado .edbarra,.dlged.ocupado .edtempo,.dlged.ocupado .edcorte{pointer-events:none;opacity:.55}
 .dlged .edbarra .edsom{width:34px;padding:0;justify-content:center;flex:none}
 .dlged .edbarra .edsom svg{width:17px;height:17px}
@@ -1629,13 +1621,13 @@ body.movendomidia .edv .prev .selbarra,body.redimmidia .edv .prev .selbarra,body
 .edv .pooldica .mao img{width:1.15em;height:1.15em;vertical-align:-.22em}
 .edv .pooldica.apagada .txt{opacity:.4;filter:grayscale(.6)}
 .edv .pooldica.apagada svg{animation:none;opacity:.15}
-/* faixa de baixo (Upload; Decupagem no vídeo vertical): "Linha do Tempo" vira uma faixa de cabeçalho
+/* faixa de baixo (Upload; Decupagem; Tratamento de Áudio): "Linha do Tempo" vira uma faixa de cabeçalho
    na largura do cartão, com o zoom à direita; embaixo, o transporte à esquerda e a linha do tempo */
 @media (min-width:1101px){
-  .edv:is(.uptl,.vertical.modo-cortes,.modo-audio) .vstrip{grid-template-rows:auto auto;padding-top:0}
-  .edv:is(.uptl,.vertical.modo-cortes,.modo-audio) .vstrip>.tlhead{grid-column:1/-1;grid-row:1;margin:0 -14px 12px;padding:10px 14px;border-radius:13px 13px 0 0;border-bottom:1px solid var(--line);background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 12%,transparent),color-mix(in srgb,var(--accent) 3%,transparent))}
-  .edv:is(.uptl,.vertical.modo-cortes,.modo-audio) .vstrip>.transport{grid-row:2;align-self:center;margin:0}
-  .edv:is(.uptl,.vertical.modo-cortes,.modo-audio) .vstrip>.tscroll{grid-row:2}
+  .edv:is(.uptl,.vertical.modo-cortes,.modo-audio,.tlbaixo) .vstrip{grid-template-rows:auto auto;padding-top:0}
+  .edv:is(.uptl,.vertical.modo-cortes,.modo-audio,.tlbaixo) .vstrip>.tlhead{grid-column:1/-1;grid-row:1;margin:0 -14px 12px;padding:10px 14px;border-radius:13px 13px 0 0;border-bottom:1px solid var(--line);background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 12%,transparent),color-mix(in srgb,var(--accent) 3%,transparent))}
+  .edv:is(.uptl,.vertical.modo-cortes,.modo-audio,.tlbaixo) .vstrip>.transport{grid-row:2;align-self:center;margin:0}
+  .edv:is(.uptl,.vertical.modo-cortes,.modo-audio,.tlbaixo) .vstrip>.tscroll{grid-row:2}
   /* Decupagem do vídeo vertical: prévia | roteiro para comparar e ordem das partes | falas. As colunas são as da Inserção de
      Mídias; as falas ficam com a largura do texto de lá (sem a coluna das caixinhas, --semcx) e o meio fica com a sobra */
   .edv.comroteiro.vertical{--semcx:clamp(0px,calc(50vw - 750px),172px)}
@@ -1692,9 +1684,9 @@ body.ajustandorot,body.ajustandorot *{cursor:col-resize!important;user-select:no
   .edv .divrot{display:grid;place-items:center;grid-column:3;grid-row:1;justify-self:start;width:20px;margin-left:-20px;cursor:col-resize;touch-action:none;outline:none;z-index:2}
   .edv.comroteiro.vertical .divrot{margin-left:calc(var(--semcx) - 20px)}
   .edv .divrot::before{content:'';width:4px;height:44px;border-radius:4px;background:var(--line-strong);transition:height .2s ease,background .2s ease}
-  .edv .divrot:is(:hover,:focus-visible)::before,body.ajustandorot .edv .divrot::before{height:96px;background:var(--accent)}
+  .edv .divrot:is(:hover,:focus-visible)::before,.edv .divrot.arr::before{height:96px;background:var(--accent)}
   /* na largura de sempre (ímã): a alça fica verde e mais longa */
-  body.ajustandorot .edv.ima .divrot::before{height:140px;background:var(--ok);box-shadow:0 0 12px color-mix(in srgb,var(--ok) 60%,transparent)}
+  .edv .divrot.arr.ima::before{height:140px;background:var(--ok);box-shadow:0 0 12px color-mix(in srgb,var(--ok) 60%,transparent)}
   .edv.comlarg.comroteiro.vertical{--semcx:0px}
   .edv.edv.comlarg.comroteiro.vertical .main{grid-template-columns:auto minmax(clamp(260px,14vw,340px),1fr) minmax(0,var(--larg))}
   .edv.edv.comlarg.compool.vertical .main{grid-template-columns:auto minmax(clamp(260px,14vw,340px),1fr) minmax(0,calc(var(--larg) + var(--vcol)))}
@@ -1706,5 +1698,95 @@ body.ajustandorot,body.ajustandorot *{cursor:col-resize!important;user-select:no
   .edv.edv.edv.comlarg:not(.compool):not(.comroteiro):not(.vertical) .main{grid-template-columns:minmax(clamp(300px,22vw,420px),1fr) minmax(0,var(--larg))}
   .edv.edv.comlarg.compool:not(.vertical) .main{grid-template-columns:minmax(clamp(300px,22vw,420px),1.5fr) minmax(clamp(260px,14vw,340px),.58fr) minmax(0,calc(var(--larg) + var(--vcol)))}
 }
+/* Decupagem do vídeo horizontal: vídeo | roteiro em cima e a linha do tempo embaixo na largura toda, como no Tratamento de
+   Áudio e na Inserção de Mídias. A prévia é a maior 16:9 que cabe na célula (menos a barra de botões). */
+@media (min-width:1101px){
+  .edv.edv.edv.edv.tlbaixo .main{grid-template-columns:minmax(0,1.2fr) minmax(420px,1fr);grid-template-rows:minmax(0,1fr) auto}
+  .edv.edv.edv.edv.edv.edv.comlarg.tlbaixo .main{grid-template-columns:minmax(clamp(300px,22vw,420px),1fr) minmax(0,var(--larg));grid-template-rows:minmax(0,1fr) auto}
+  .edv.edv.tlbaixo .left{grid-column:1;grid-row:1;min-height:0;overflow:hidden}
+  .edv.edv.tlbaixo .left>.card:first-child{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;container-type:size}
+  .edv.edv.edv.edv.tlbaixo .left .prev{width:min(100cqw,calc((100cqh - 42px)*16/9));max-width:none;flex:none;margin:0}
+  .edv.edv.tlbaixo .left>.card:first-child>.prevbarra{align-self:stretch;flex:none}
+  .edv.edv.tlbaixo .right{grid-column:2;grid-row:1;min-height:0}
+  .edv.edv.tlbaixo .vstrip{grid-row:2}
+  .edv.edv.tlbaixo .vstrip .tline .tl{height:clamp(52px,calc(100vh - 880px),120px)}
+  /* Upload (vídeo horizontal): a linha do tempo com a mesma altura das outras etapas */
+  .ulay:not(.vertical) .edv.uptl .vstrip .tline .tl{height:clamp(52px,calc(100vh - 880px),120px)}
+  /* os dois botões sempre lado a lado (o texto quebra antes de um ir para baixo do outro) */
+  .edv.edv.tlbaixo .vside .cutacoes{flex-wrap:nowrap;justify-content:flex-end}
+  .edv.edv.tlbaixo .vside .cutacoes>:is(button,#valida){flex:0 1 auto;min-width:0;white-space:normal;line-height:1.25}
+}
+/* tela baixa: as dicas do cabeçalho do roteiro saem para as falas terem espaço */
+@media (max-height:900px) and (min-width:1101px){.edv.tlbaixo .rhead .rtit ul{display:none}}
+/* borda entre a prévia e a coluna do meio (Tratamento de Áudio e Inserção de Mídias, vídeo horizontal): com a largura
+   escolhida, o meio fica com ela, a prévia cede e o roteiro fica com a largura de sempre (a mesma conta das colunas em fr) */
+@media (min-width:1101px){
+  .edv .divrot.divmeio{grid-column:2}
+  .edv.edv.edv.edv.edv.commeio.modo-audio:not(.vertical) .main{grid-template-columns:minmax(clamp(300px,22vw,420px),1fr) minmax(0,var(--lmeio)) max(360px,calc((100% - 32px)*.3))}
+  .edv.edv.edv.edv.edv.commeio.comlarg.modo-audio:not(.vertical) .main{grid-template-columns:minmax(clamp(300px,22vw,420px),1fr) minmax(0,var(--lmeio)) minmax(0,var(--larg))}
+  .edv.edv.edv.edv.edv.commeio.compool:not(.vertical) .main{grid-template-columns:minmax(clamp(300px,22vw,420px),1fr) minmax(0,var(--lmeio)) max(360px,calc((100% - 32px)*.3247))}
+  .edv.edv.edv.edv.edv.commeio.comlarg.compool:not(.vertical) .main{grid-template-columns:minmax(clamp(300px,22vw,420px),1fr) minmax(0,var(--lmeio)) minmax(0,calc(var(--larg) + var(--vcol)))}
+}
 /* roteiro bem estreito: os botões do cabeçalho vão para baixo do título, na largura toda */
 @container (max-width:460px){.edv .rhead .rhbts{grid-column:1/-1;grid-row:3;margin-top:4px}.edv .rhead>div>.rtit:has(+.rhbts)>b{grid-column:1/-1}}
+/* medidor de pico (MedidorAudio), em todas as etapas: no canto direito da linha do tempo, ao lado da faixa.
+   As barras vão do verde (som bom) ao vermelho (perto de estourar): −18 dB, −6 dB e 0 dB marcam as trocas de cor */
+.edv .mdpico{display:none}
+@media (min-width:1101px){
+  .edv .vstrip:has(>.mdpico){grid-template-columns:150px minmax(0,1fr) auto}
+  .edv .vstrip>.mdpico{grid-column:3;grid-row:2}
+  .edv .mdpico{display:flex;flex-direction:column;gap:5px;align-self:stretch;width:var(--mdl,125px);contain:size;position:relative;isolation:isolate;padding:7px 10px 5px;border:1px solid transparent;border-radius:14px;
+    background:linear-gradient(color-mix(in srgb,var(--sunk) 92%,var(--accent)),var(--sunk)) padding-box,linear-gradient(to bottom,transparent,color-mix(in srgb,var(--accent) 60%,transparent) 22%,color-mix(in srgb,#d946ef 50%,transparent) 70%,transparent) border-box}
+  /* brilho suave atrás, que some nas bordas (a mesma ideia das janelas em foco) */
+  .edv .mdpico::before{content:'';position:absolute;inset:-10px -8px;z-index:-1;pointer-events:none;border-radius:22px;background:radial-gradient(60% 50% at 50% 60%,color-mix(in srgb,var(--accent) 16%,transparent),transparent 75%)}
+  .edv .mdpico.estourou{background:linear-gradient(color-mix(in srgb,var(--sunk) 88%,var(--cut)),var(--sunk)) padding-box,linear-gradient(to bottom,transparent,color-mix(in srgb,var(--cut) 75%,transparent) 25%,color-mix(in srgb,var(--cut) 40%,transparent) 70%,transparent) border-box}
+  .edv .mdtopo{display:flex;flex-direction:column;align-items:center;gap:3px;padding:0;border:0;background:none;color:var(--ink);cursor:pointer}
+  .edv .mdtopo b{font-size:11px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.01em;line-height:1.1;transition:color .2s}
+  .edv .mdtopo b.alto{color:#ffb340}
+  .edv .mdpico.estourou .mdtopo b{color:var(--cut)}
+  .edv .mdleds{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 30px;gap:5px;align-self:stretch}
+  .edv .mdleds i{height:4px;border-radius:99px;background:color-mix(in srgb,var(--ink) 12%,transparent);transition:background .2s,box-shadow .2s}
+  .edv .mdleds i.on{background:#ff4d6d;box-shadow:0 0 8px #ff4d6d}
+  .edv .mdcorpo{flex:1;min-height:0;position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 30px;gap:5px;margin-block:4px 6px}
+  .edv .mdcanal{position:relative;border-radius:5px;background:linear-gradient(to top,color-mix(in srgb,var(--ink) 5%,transparent),color-mix(in srgb,var(--ink) 9%,transparent));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 6%,transparent)}
+  .edv .mdcanal em{position:absolute;inset:0;border-radius:5px;clip-path:inset(100% 0 0 0 round 4px);will-change:clip-path;
+    background:linear-gradient(to top,#0fb98a 0%,#3fe6a6 22.5%,#7cf0a0 37.5%,#d9f15a 50%,#ffb340 75%,#ff7a45 87.5%,#ff4d6d 100%)}
+  .edv .mdcanal u{position:absolute;left:-2px;right:-2px;bottom:0;height:2px;border-radius:2px;background:#7cf0c0;box-shadow:0 0 6px #7cf0c0;opacity:0;transform:translateY(50%);transition:opacity .25s}
+  .edv .mdcanal u.alto{background:#ffb340;box-shadow:0 0 6px #ffb340}
+  .edv .mdescala{position:relative;list-style:none;margin:0;padding:0}
+  /* o teto do limitador de pico: uma linha tracejada nas duas barras */
+  .edv .mdteto{position:absolute;left:-3px;width:calc(100% - 29px);height:0;border-top:1.5px dashed color-mix(in srgb,#ffb340 85%,transparent);transform:translateY(50%);pointer-events:none;z-index:1}
+  .edv .mdescala li{position:absolute;left:0;display:flex;align-items:center;gap:3px;transform:translateY(50%);font-size:9.5px;line-height:1;color:var(--muted);font-variant-numeric:tabular-nums}
+  .edv .mdescala li::before{content:'';width:4px;height:1px;background:color-mix(in srgb,var(--ink) 25%,transparent)}
+  .edv .mdpe{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 30px;gap:5px;font-size:9.5px;font-weight:600;line-height:1;color:var(--muted);text-align:center}
+  .edv .mdpe span:last-child{text-align:left;padding-left:7px;font-weight:400}
+  /* a borda esquerda do medidor: arrastar para a esquerda alarga (até o dobro); perto da largura de sempre ela gruda */
+  .edv .mdalca{position:absolute;left:-9px;top:10px;bottom:10px;width:14px;z-index:2;cursor:col-resize;touch-action:none;outline:none}
+  .edv .mdalca::after{content:'';position:absolute;left:5px;top:50%;width:4px;height:34px;border-radius:99px;transform:translateY(-50%);background:color-mix(in srgb,var(--ink) 22%,transparent);opacity:0;transition:opacity .15s,background .15s,height .15s}
+  .edv .mdpico:hover .mdalca::after,.edv .mdalca:focus-visible::after{opacity:1}
+  .edv .mdalca:is(:hover,.arr)::after{opacity:1;height:56px;background:var(--accent)}
+  .edv .mdalca.arr.ima::after{background:#3fe6a6;box-shadow:0 0 10px #3fe6a6}
+  /* a borda de cima da linha do tempo (Inserção de Mídias e Motion): arrastar para cima aumenta a altura; o que cresce é a
+     faixa das mídias (e as camadas dela) */
+  .edv .card:has(>.tlalca){position:relative}
+  .edv .tlalca{position:absolute;left:0;right:0;top:-12px;height:14px;z-index:3;cursor:row-resize;touch-action:none;outline:none}
+  .edv .tlalca::after{content:'';position:absolute;left:50%;top:5px;width:44px;height:4px;border-radius:99px;transform:translateX(-50%);background:color-mix(in srgb,var(--ink) 22%,transparent);opacity:0;transition:opacity .15s,background .15s,width .15s}
+  .edv .card:hover>.tlalca::after,.edv .tlalca:focus-visible::after{opacity:1}
+  .edv .tlalca:is(:hover,.arr)::after{opacity:1;width:72px;background:var(--accent)}
+  .edv .tlalca.arr.ima::after{background:#3fe6a6;box-shadow:0 0 10px #3fe6a6}
+  .edv.compool .vstrip .tline .tl{margin-top:calc(128px + var(--tlenc,0px) + var(--tlalt,0px))}
+  .edv.compool .inslane{top:calc(-122px - var(--tlenc,0px) - var(--tlalt,0px));height:calc(112px + var(--tlenc,0px) + var(--tlalt,0px))}
+  /* Motion: a faixa dos motions e a das mídias dividem o que cresce */
+  .edv.modo-motion .tline .tl{margin-top:calc(100px + var(--tlalt,0px))}
+  .edv.modo-motion .molane{top:calc(-96px - var(--tlalt,0px));height:calc(48px + var(--tlalt,0px) / 2)}
+  .edv.modo-motion .inslane{top:calc(-42px - var(--tlalt,0px) / 2);height:calc(32px + var(--tlalt,0px) / 2)}
+  body.ajustandoalt,body.ajustandoalt *{cursor:row-resize!important;user-select:none!important}
+}
+@media (max-width:1100px){.edv .tlalca{display:none}}
+/* Motion (vídeo horizontal): a linha do tempo fica no cartão da prévia; o medidor entra numa 3ª coluna, ao lado da faixa */
+@media (min-width:1101px){
+  .edv.modo-motion:not(.vertical) .left>.card:first-child:has(>.mdpico){grid-template-columns:auto minmax(0,1fr) auto}
+  .edv.modo-motion:not(.vertical) .left>.card:first-child>.mdpico{grid-column:3;grid-row:4}
+  /* a alça de altura fica na borda de cima da linha do tempo (o título), não no alto do cartão */
+  .edv.modo-motion:not(.vertical) .left>.card:first-child>.tlalca{grid-row:3;grid-column:1/-1;top:-11px}
+}

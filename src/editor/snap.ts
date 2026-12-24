@@ -23,6 +23,13 @@ export function pontosSnap(camadas: { i: number; a: number; b: number }[][], cam
   return p
 }
 
+/** O ponto mais perto de t, se estiver a até tol (o ímã da agulha); senão null. */
+export function pontoPerto(t: number, pontos: number[], tol: number): number | null {
+  let m: number | null = null
+  for (const p of pontos) if (Math.abs(p - t) <= tol && (m == null || Math.abs(p - t) < Math.abs(m - t))) m = p
+  return m
+}
+
 /** Aplica o ímã ao trecho [s, e] arrastado (dentro de lo e hi); tol = distância (em segundos) em que ele pega. */
 export function comSnap(lado: 'm' | 'e' | 'd', r: { s: number; e: number }, pontos: number[], tol: number, lo: number, hi: number): { s: number; e: number; lado?: Lado } {
   const perto = (x: number): number | null => {

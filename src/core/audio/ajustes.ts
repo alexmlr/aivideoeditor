@@ -45,7 +45,14 @@ export interface AjustesAudio extends Record<ControleAudio, number> {
   trechos: TrechoAudio[]
   /** A voz separada pela IA no vídeo todo (o áudio da IA fica guardado à parte, em src/editor/vozIA.ts). */
   ia: boolean
+  /** Limitador de pico: nenhum som passa deste volume (dBFS). Sem valor, vale TETO_PADRAO. */
+  teto?: number
 }
+
+/** Teto do limitador de pico (dBFS): a sobra é para a compressão do MP4 não estourar. */
+export const TETO_PADRAO = -1.5
+/** Até onde o limitador de pico desce (dBFS). */
+export const TETO_MIN = -20
 
 /** As quatro faixas do equalizador: nome, tipo do filtro e até onde cada ponto anda (Hz). */
 export const FAIXAS_EQ = [

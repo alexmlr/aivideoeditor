@@ -1,6 +1,7 @@
 // Pasta do projeto no computador (File System Access API, Chrome e Edge). O app grava ali o XML, os motions, os sons
-// e os inserts. O navegador não diz o caminho da pasta no disco: o usuário cola o caminho uma vez (fica lembrado), e
-// com ele o XML aponta para os arquivos. A pasta escolhida também fica lembrada (IndexedDB) entre as sessões.
+// e os inserts. O navegador não diz o caminho da pasta no disco: o usuário cola o caminho uma vez, e com ele
+// o XML aponta para os arquivos. As pastas com caminho conhecido ficam lembradas: escolhendo de novo uma delas, uma subpasta
+// ou uma vizinha, o caminho já vem preenchido. A pasta escolhida também fica lembrada (IndexedDB) entre as sessões.
 
 type Pasta = FileSystemDirectoryHandle
 interface PastaComPermissao extends Pasta {
@@ -21,23 +22,27 @@ function banco(): Promise<IDBDatabase> {
   })
 }
 async function guardar(h: Pasta | null) {
+  await gravarChave('projeto', h)
+}
+async function gravarChave(chave: string, v: unknown) {
   const db = await banco()
   await new Promise<void>((ok, erro) => {
     const tx = db.transaction('pastas', 'readwrite')
-    if (h) tx.objectStore('pastas').put(h, 'projeto')
-    else tx.objectStore('pastas').delete('projeto')
+    if (v) tx.objectStore('pastas').put(v, chave)
+    else tx.objectStore('pastas').delete(chave)
     tx.oncomplete = () => ok()
     tx.onerror = () => erro(tx.error)
   })
   db.close()
 }
 /** A pasta escolhida da última vez (sem pedir permissão ainda). */
-export async function pastaSalva(): Promise<Pasta | null> {
+export const pastaSalva = () => lerChave<Pasta>('projeto')
+async function lerChave<T>(chave: string): Promise<T | null> {
   try {
     const db = await banco()
-    const h = await new Promise<Pasta | null>((ok) => {
-      const r = db.transaction('pastas').objectStore('pastas').get('projeto')
-      r.onsuccess = () => ok((r.result as Pasta) || null)
+    const h = await new Promise<T | null>((ok) => {
+      const r = db.transaction('pastas').objectStore('pastas').get(chave)
+      r.onsuccess = () => ok((r.result as T) || null)
       r.onerror = () => ok(null)
     })
     db.close()
@@ -69,19 +74,67 @@ export async function permitir(h: Pasta, pedir: boolean): Promise<boolean> {
 }
 
 // ---------- caminho da pasta no disco (colado pelo usuário) ----------
-const chaveCaminho = (h: Pasta) => 'edv-caminho:' + h.name
-export function caminhoSalvo(h: Pasta): string {
-  try {
-    return localStorage.getItem(chaveCaminho(h)) || ''
-  } catch {
-    return ''
-  }
+/** Uma pasta de que já se sabe o caminho. */
+export interface PastaConhecida {
+  h: Pasta
+  c: string
 }
-export function salvarCaminho(h: Pasta, c: string) {
+/** 'certo' = é ele mesmo; 'sugerido' = deduzido de outra pasta, o usuário confere; '' = não dá para saber. */
+export interface CaminhoAchado {
+  c: string
+  como: 'certo' | 'sugerido' | ''
+}
+const MAX_CONHECIDAS = 30
+const PREFIXO = 'edv-caminho:'
+
+const subir = (c: string, n: number) => {
+  const sep = c.includes('\\') && !c.includes('/') ? '\\' : '/'
+  const p = c.split(/[\\/]/)
+  return p.length > n ? p.slice(0, -n).join(sep) : ''
+}
+/**
+ * O caminho da pasta h a partir das pastas conhecidas (a mais recente primeiro): a mesma pasta, uma dentro da outra (o
+ * navegador diz quais subpastas há entre as duas) ou, sem isso, ao lado da última usada. `antigos`: caminhos sem a pasta.
+ */
+export async function deduzirCaminho(h: Pasta, conhecidas: PastaConhecida[], antigos: string[] = []): Promise<CaminhoAchado> {
+  for (const k of conhecidas) if (await k.h.isSameEntry(h)) return { c: k.c, como: 'certo' }
+  for (const k of conhecidas) {
+    const dentro = await k.h.resolve(h)
+    if (dentro?.length) return { c: juntarCaminho(k.c, dentro.join('/')), como: 'certo' }
+    const fora = await h.resolve(k.h)
+    const c = fora?.length ? subir(k.c, fora.length) : ''
+    if (c && !conferirCaminho(c, h.name)) return { c, como: 'certo' }
+  }
+  const mesmoNome = antigos.find((c) => !conferirCaminho(c, h.name))
+  if (mesmoNome) return { c: mesmoNome, como: 'sugerido' }
+  const pai = subir(conhecidas[0]?.c || antigos[0] || '', 1)
+  return pai ? { c: juntarCaminho(pai, h.name), como: 'sugerido' } : { c: '', como: '' }
+}
+/** O caminho da pasta escolhida, pelo que já foi usado neste navegador. */
+export async function caminhoDaPasta(h: Pasta): Promise<CaminhoAchado> {
+  const antigos: string[] = []
   try {
-    localStorage.setItem(chaveCaminho(h), c)
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i)
+      if (k?.startsWith(PREFIXO)) antigos.push(localStorage.getItem(k) || '')
+    }
   } catch {
     /* sem localStorage */
+  }
+  try {
+    return await deduzirCaminho(h, (await lerChave<PastaConhecida[]>('conhecidas')) ?? [], antigos.filter(Boolean))
+  } catch {
+    return { c: '', como: '' }
+  }
+}
+/** Guarda o caminho (já conferido) da pasta. */
+export async function salvarCaminho(h: Pasta, c: string) {
+  try {
+    const outras: PastaConhecida[] = []
+    for (const k of (await lerChave<PastaConhecida[]>('conhecidas')) ?? []) if (!(await k.h.isSameEntry(h))) outras.push(k)
+    await gravarChave('conhecidas', [{ h, c }, ...outras].slice(0, MAX_CONHECIDAS))
+  } catch {
+    /* sem armazenamento: só não lembra */
   }
 }
 /** Limpa o caminho colado: tira aspas, barras repetidas (menos o \\ do começo de um caminho de rede) e a barra do fim. */

@@ -3,12 +3,13 @@
 // O nome do arquivo leva um hash do conteúdo (template, textos, duração, estilo e posição): o mesmo motion não é
 // renderizado de novo se o arquivo já estiver na pasta do projeto.
 import { MO_FPS, MO_H, MO_TPL, MO_W, type Motion } from '../core/motion'
-import { carregarFontes, moDesenha, moEstatico, moXfEf, type EstiloId } from '../editor/motionDesenho'
+import { moDesenha, moEstatico, moXfEf, prepararFontesMo, type EstiloId } from '../editor/motionDesenho'
 import { carregarFfmpeg } from './ffmpeg'
 
 export function moChave(m: Motion, est: EstiloId): string {
   const x = moXfEf(m, est)
-  return JSON.stringify(([m.tpl, m.campos, m.dur, est] as unknown[]).concat(x ? [x] : []))
+  // o texto ajustado (fonte, cores...) entra só quando existe: os motions sem ele mantêm o mesmo nome de arquivo
+  return JSON.stringify(([m.tpl, m.campos, m.dur, est] as unknown[]).concat(x ? [x] : []).concat(m.tx ? [m.tx] : []))
 }
 export function moHash(s: string): string {
   let h = 2166136261
@@ -48,7 +49,7 @@ export function renderizarMov(m: Motion, est: EstiloId, prog: (p: number) => voi
 }
 
 async function render(m: Motion, est: EstiloId, prog: (p: number) => void): Promise<Uint8Array> {
-  await carregarFontes()
+  await prepararFontesMo([m])
   const ff = await carregarFfmpeg()
   const cv = document.createElement('canvas')
   cv.width = MO_W

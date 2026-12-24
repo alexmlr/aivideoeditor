@@ -13,10 +13,11 @@ describe('grade da prévia', () => {
     expect(lerGrade('5', null)).toEqual({ on: true, tipo: 5 })
   })
 
-  it('linhas iguais: 2, 4 e 6 de cada lado', () => {
+  it('linhas iguais: 2, 4, 6 e 8 de cada lado', () => {
     expect(linhasGrade(3)).toEqual([1 / 3, 2 / 3])
     expect(linhasGrade(5)).toHaveLength(4)
     expect(linhasGrade(7)).toHaveLength(6)
+    expect(linhasGrade(9)).toHaveLength(8)
     expect(linhasGrade(5)[1]).toBeCloseTo(0.4)
   })
 

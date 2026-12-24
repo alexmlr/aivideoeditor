@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { comSnap, pontosSnap } from './snap'
+import { comSnap, pontoPerto, pontosSnap } from './snap'
 
 describe('ímã ao arrastar mídias', () => {
   const camadas = [
@@ -20,5 +20,16 @@ describe('ímã ao arrastar mídias', () => {
     const p = [0, 6, 8]
     expect(comSnap('e', { s: 6.1, e: 9 }, p, 0.2, 0, 100)).toEqual({ s: 6, e: 9, lado: 's' })
     expect(comSnap('d', { s: 5, e: 7.9 }, p, 0.2, 0, 100)).toEqual({ s: 5, e: 8, lado: 'e' })
+  })
+})
+
+describe('pontoPerto (ímã da agulha)', () => {
+  it('gruda no ponto mais perto dentro da tolerância', () => {
+    expect(pontoPerto(5.1, [0, 5, 5.3, 9], 0.2)).toBe(5)
+    expect(pontoPerto(5.2, [0, 5, 5.3, 9], 0.2)).toBe(5.3)
+  })
+  it('longe de todos, fica solta', () => {
+    expect(pontoPerto(7, [0, 5, 9], 0.2)).toBeNull()
+    expect(pontoPerto(7, [], 0.2)).toBeNull()
   })
 })

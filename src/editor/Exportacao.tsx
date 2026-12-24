@@ -4,11 +4,13 @@ import { useEffect, useRef, useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import { rowKeepDur } from '../core/trechos'
 import { exportarProjeto, type Progresso, type ResultadoExportacao } from '../exportar/exportar'
-import { caminhoSalvo, conferirCaminho, escolherPasta, limparCaminho, pastaSalva, permitir, salvarCaminho, temPastas } from '../exportar/pasta'
+import { caminhoDaPasta, conferirCaminho, escolherPasta, limparCaminho, pastaSalva, permitir, salvarCaminho, temPastas, type CaminhoAchado } from '../exportar/pasta'
 import { useTrechos } from './agora'
+import { BarraViva } from './BarraViva'
 import { BotoesHistorico } from './BotoesHistorico'
 import { EditorShell } from './EditorShell'
 import { fmtDur } from './formato'
+import { MiniaturaIA } from './MiniaturaIA'
 import { useMotion } from './motionEstado'
 import { useEditor } from './store'
 
@@ -25,13 +27,25 @@ function lerSaidas(): { xml: boolean; mp4: boolean } {
 
 const fmtMin = (s: number) => Math.floor(s / 60) + ':' + String(Math.round(s % 60)).padStart(2, '0')
 
+/** Baixa o XML pelo navegador (além da cópia gravada na pasta do projeto). */
+function baixar(xml: string, nome: string) {
+  const url = URL.createObjectURL(new Blob([xml], { type: 'application/xml' }))
+  const a = document.createElement('a')
+  a.href = url
+  a.download = nome
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(url), 60000)
+}
+
 export function Exportacao() {
   const pronto = useEditor((s) => s.pronto)
-  const motionOk = useEditor((s) => s.motionOk)
+  const insertsOk = useEditor((s) => s.insertsOk)
   const motions = useEditor((s) => s.motions)
   const { items, fontes, fps, edDur } = useTrechos()
   const [pasta, setPasta] = useState<FileSystemDirectoryHandle | null>(null)
   const [caminho, setCaminho] = useState('')
+  // de onde veio o caminho: preenchido pelo app (certo ou só sugerido) ou digitado
+  const [como, setComo] = useState<CaminhoAchado['como']>('')
   const [saidas, setSaidas] = useState(lerSaidas)
   const [prog, setProg] = useState<Progresso | null>(null)
   const [erro, setErro] = useState('')
@@ -41,11 +55,13 @@ export function Exportacao() {
 
   useEffect(() => {
     let vivo = true
-    pastaSalva().then((h) => {
-      if (vivo && h) {
-        setPasta(h)
-        setCaminho(caminhoSalvo(h))
-      }
+    pastaSalva().then(async (h) => {
+      if (!h) return
+      const a = await caminhoDaPasta(h)
+      if (!vivo) return
+      setPasta(h)
+      setCaminho(a.c)
+      setComo(a.como)
     })
     return () => {
       vivo = false
@@ -59,7 +75,7 @@ export function Exportacao() {
     return () => removeEventListener('beforeunload', f)
   }, [prog])
 
-  if (!pronto || !motionOk) return <Navigate to="/editor" replace />
+  if (!pronto || !insertsOk) return <Navigate to="/editor" replace />
 
   const falas = items.filter((i) => i.type === 'row' && !i.cut && i.v && i.v.kind !== 'ap' && rowKeepDur(i, fontes, fps) > 0)
   const nIns = falas.length
@@ -82,8 +98,10 @@ export function Exportacao() {
     try {
       const h = await escolherPasta()
       if (!h) return
+      const a = await caminhoDaPasta(h)
       setPasta(h)
-      setCaminho(caminhoSalvo(h))
+      setCaminho(a.c)
+      setComo(a.como)
       setRes(null)
     } catch (e) {
       setErro('Não deu para abrir a pasta: ' + ((e as Error).message || e))
@@ -97,11 +115,12 @@ export function Exportacao() {
     try {
       if (!(await permitir(pasta, true))) throw new Error('O navegador não deu permissão para gravar na pasta.')
       const c = limparCaminho(caminho)
-      if (saidas.xml) salvarCaminho(pasta, c)
+      if (saidas.xml) await salvarCaminho(pasta, c)
       const mo = useMotion.getState()
       setProg({ txt: 'Começando…', pct: 0 })
       const r = await exportarProjeto({ pasta, caminho: c, estilo: mo.estilo, somOn: mo.somOn, xml: saidas.xml, mp4: saidas.mp4, prog: setProg, parar: () => parar.current })
       setRes(r)
+      if (r.xml && r.nomeXml) baixar(r.xml, r.nomeXml)
     } catch (e) {
       setErro(String((e as Error).message || e))
     }
@@ -141,13 +160,24 @@ export function Exportacao() {
                   value={caminho}
                   placeholder={'Ex.: C:\\Users\\voce\\Videos\\' + pasta.name}
                   spellCheck={false}
-                  onChange={(e) => setCaminho(e.target.value)}
+                  onChange={(e) => {
+                    setCaminho(e.target.value)
+                    setComo('')
+                    const c = limparCaminho(e.target.value)
+                    if (!conferirCaminho(c, pasta.name)) void salvarCaminho(pasta, c)
+                  }}
                   disabled={ocupado}
                 />
-                <span className={'tsub' + (probCaminho && caminho ? ' experr' : '')}>
+                <span className={'tsub' + (probCaminho && caminho ? ' experr' : como === 'sugerido' ? ' expwarn' : '')}>
                   {probCaminho && caminho
                     ? probCaminho
-                    : 'O navegador não informa onde a pasta fica. No Explorer, abra a pasta, clique na barra de endereço, copie e cole aqui (só uma vez).'}
+                    : como === 'certo'
+                      ? '✓ Preenchido automaticamente.'
+                      : como === 'sugerido'
+                        ? 'Sugerido pela última pasta usada: confira se é este mesmo antes de exportar.'
+                        : caminho
+                          ? '✓ Guardado: esta pasta e as que estão dentro dela já vêm preenchidas da próxima vez.'
+                          : 'O navegador não informa onde a pasta fica. No Explorer, abra a pasta, clique na barra de endereço, copie e cole aqui (só na primeira vez).'}
                 </span>
               </label>
             )}
@@ -190,9 +220,7 @@ export function Exportacao() {
                 <span>{erro ? 'Parou: ' + erro : prog.txt}</span>
                 <b>{Math.round(prog.pct * 100)}%</b>
               </div>
-              <div className="pbbar">
-                <i style={{ width: prog.pct * 100 + '%' }} />
-              </div>
+              <BarraViva pct={prog.pct * 100} tipo="local" estado={erro ? 'erro' : prog.pct >= 1 ? 'ok' : ocupado ? 'viva' : ''} />
             </div>
           )}
           {!prog && erro && <div className="expaviso" role="alert">{erro}</div>}
@@ -210,6 +238,8 @@ export function Exportacao() {
         </div>
 
         {res && <Resultado r={res} pasta={pasta!.name} />}
+
+        <MiniaturaIA pasta={pasta} />
       </div>
     </EditorShell>
   )
@@ -229,10 +259,10 @@ function Resultado({ r, pasta }: { r: ResultadoExportacao; pasta: string }) {
       <ul>
         {r.nomeXml && (
           <li>
-            ✓ <b>{r.nomeXml}</b> — {r.nCortes} cortes, {r.nInserts} inserts, {r.nMotions} motions{r.nSons ? ', ' + r.nSons + ' efeitos sonoros' : ''}.{' '}
+            ✓ <b>{r.nomeXml}</b> — {r.nCortes} cortes, {r.nInserts} inserts, {r.nMotions} motions{r.nSons ? ', ' + r.nSons + ' efeitos sonoros' : ''}. Também foi para os Downloads.{' '}
             {url && (
               <a className="lnk" href={url} download={r.nomeXml}>
-                ⬇ Baixar o XML
+                ⬇ Baixar de novo
               </a>
             )}
           </li>

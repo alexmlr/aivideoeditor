@@ -1,6 +1,7 @@
 // Casca do editor: menu lateral das etapas, barra de progresso em segmentos e barra grande do processamento.
 import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { BarraViva } from './BarraViva'
 import { useEhAdmin } from './CustoEstimado'
 import { formatarBRL } from './estimativaIA'
 import { resumoProcesso } from './processar'
@@ -30,7 +31,6 @@ export function EditorShell({ etapa, children, lateral }: { etapa: Etapa; childr
   const cortesOk = useEditor((s) => s.cortesOk)
   const audioOk = useEditor((s) => s.audioOk)
   const insertsOk = useEditor((s) => s.insertsOk)
-  const motionOk = useEditor((s) => s.motionOk)
   const proc = useEditor((s) => s.proc)
   const nFontes = useEditor((s) => s.fontes.length)
   const copiando = useEditor((s) => s.fontes.some((f) => f.proxying))
@@ -45,9 +45,9 @@ export function EditorShell({ etapa, children, lateral }: { etapa: Etapa; childr
     { id: 'cut', nome: 'Decupagem', ico: ICO.cut, liberado: pronto, feito: pronto && cortesOk, rota: '/cortes' },
     // (opcional: a Inserção de Mídias não espera por ela)
     { id: 'au', nome: 'Tratamento de Áudio', ico: ICO.au, liberado: pronto && cortesOk, feito: pronto && cortesOk && audioOk, rota: '/audio' },
-    { id: 'ed', nome: 'Inserção de Mídias', ico: ICO.doc, liberado: pronto && cortesOk, feito: pronto && cortesOk && insertsOk, rota: '/inserts' },
-    { id: 'mo', nome: 'Motion', ico: ICO.mo, liberado: pronto && cortesOk && insertsOk, feito: pronto && cortesOk && insertsOk && motionOk, rota: '/motion' },
-    { id: 'ex', nome: 'Exportação', ico: ICO.ex, liberado: pronto && cortesOk && insertsOk && motionOk, feito: false, rota: '/exportacao' },
+    // (o Motion entrou nesta etapa)
+    { id: 'ed', nome: 'Mídias e Motion Graphics', ico: ICO.doc, liberado: pronto && cortesOk, feito: pronto && cortesOk && insertsOk, rota: '/inserts' },
+    { id: 'ex', nome: 'Exportação', ico: ICO.ex, liberado: pronto && cortesOk && insertsOk, feito: false, rota: '/exportacao' },
   ]
   const concluidas = passos.filter((p) => p.feito).length
   const N = passos.length
@@ -120,16 +120,14 @@ export function EditorShell({ etapa, children, lateral }: { etapa: Etapa; childr
   )
 }
 
-export function BarraProcesso({ txt, pct, cls, mini }: { txt: string; pct: number; cls: string; mini?: boolean }) {
+export function BarraProcesso({ txt, pct, cls, fazendo, fase, tipo, mini }: ReturnType<typeof resumoProcesso> & { mini?: boolean }) {
   return (
-    <div className={'procbar ' + cls + (mini ? ' mini' : '')} role="status">
+    <div className={'procbar ' + tipo + ' ' + cls + (mini ? ' mini' : '')} role="status">
       <div className="pbtxt">
         <span>{txt}</span>
         <b>{Math.round(pct)}%</b>
       </div>
-      <div className="pbbar">
-        <i style={{ width: pct + '%' }} />
-      </div>
+      <BarraViva pct={pct} tipo={tipo} estado={fazendo ? 'viva' : cls === 'ok' || cls === 'erro' ? cls : ''} fase={fase} />
     </div>
   )
 }

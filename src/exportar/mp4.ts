@@ -5,7 +5,7 @@ import { Tratador } from '../core/audio/agenda'
 import { slideDx, slideFora } from '../core/inserts'
 import { MO_H, MO_W, type Motion } from '../core/motion'
 import type { Corte } from '../xml/gerarXml'
-import { moDesenha, type EstiloId } from '../editor/motionDesenho'
+import { moDesenha, prepararFontesMo, type EstiloId } from '../editor/motionDesenho'
 import type { VozExportar } from '../editor/vozEstado'
 
 const FPS = 30000 / 1001
@@ -130,6 +130,7 @@ function cobrir(
 export async function renderizarMp4(e: EntradaMp4): Promise<{ avisos: string[] }> {
   const Mb = await import('mediabunny')
   const avisos: string[] = []
+  await prepararFontesMo(e.motions.map((x) => x.m))
   const { W, H, cortes } = e
   const dur = cortes.length ? cortes[cortes.length - 1].seqFim : 0
   const N = Math.max(1, Math.round(dur * FPS))

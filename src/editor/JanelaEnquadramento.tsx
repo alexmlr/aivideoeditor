@@ -1,25 +1,40 @@
 // Enquadramento do vídeo principal (em todas as etapas, pelo botão da prévia; no Upload, também com dois cliques no quadro).
 // Vale para todas as etapas: a prévia, o MP4 e o XML usam o mesmo enq. O ajuste só é gravado ao concluir.
-import { useState } from 'react'
+// O quadro acompanha a linha do tempo: passando para outra parte, o ajuste passa a ser o dela.
+import { useEffect, useRef, useState } from 'react'
 import { ordemPartes } from '../core/partes'
 import { enqIgual, enqLimpa } from './enquadramento'
-import { FocoEnquadramento, fotoDoVideo } from './FocoEnquadramento'
+import { FocoEnquadramento } from './FocoEnquadramento'
+import { QuadroVivo } from './QuadroVivo'
 import { ehVertical, useEditor, type Enquadramento } from './store'
 
 interface Props {
-  /** A prévia (onde o foco aparece) e o vídeo dela, parado no quadro à vista. */
-  alvo: Element | null
-  video: HTMLVideoElement | null | undefined
-  /** A parte que está na prévia. */
-  id?: number
+  /** A prévia (onde o foco aparece) e o vídeo que ela mostra agora. */
+  alvo: () => Element | null
+  video: () => HTMLVideoElement | null | undefined
+  /** A parte sob a agulha agora (id). */
+  parte: () => number | undefined
+  /** Leva a agulha até uma parte. */
+  irParaParte: (id: number) => void
   aoFechar: () => void
 }
 
-export function JanelaEnquadramento({ alvo, video, id, aoFechar }: Props) {
+export function JanelaEnquadramento({ alvo, video, parte, irParaParte, aoFechar }: Props) {
   const fontes = useEditor((s) => s.fontes)
   const vertical = ehVertical(fontes)
-  const [ini] = useState(() => ({ alvo, id: id ?? fontes[ordemPartes(fontes)[0] ?? 0]?.id, foto: fotoDoVideo(video) }))
-  const [selId, setSelId] = useState(ini.id)
+  const [selId, setSelId] = useState(() => parte() ?? fontes[ordemPartes(fontes)[0] ?? 0]?.id)
+  const parteRef = useRef(parte)
+  parteRef.current = parte
+  useEffect(() => {
+    let laco = 0
+    const ver = () => {
+      const id = parteRef.current()
+      if (id != null) setSelId(id)
+      laco = requestAnimationFrame(ver)
+    }
+    ver()
+    return () => cancelAnimationFrame(laco)
+  }, [])
   const [enqs, setEnqs] = useState<Record<number, Enquadramento>>(() => Object.fromEntries(fontes.map((f) => [f.id, f.enq])))
   const f = fontes.find((x) => x.id === selId) || fontes[0]
   if (!f) return null
@@ -43,7 +58,7 @@ export function JanelaEnquadramento({ alvo, video, id, aoFechar }: Props) {
   return (
     <FocoEnquadramento
       titulo="Enquadramento"
-      alvo={ini.alvo}
+      alvo={alvo}
       chave={f.id}
       enq={enq}
       w={f.w}
@@ -51,19 +66,23 @@ export function JanelaEnquadramento({ alvo, video, id, aoFechar }: Props) {
       vertical={vertical}
       aoMudar={(n) => setEnqs((a) => ({ ...a, [f.id]: n }))}
       aoFechar={fechar}
-      midia={(style) =>
-        (f.id === ini.id && ini.foto) || !(f.ok && f.url) ? (
-          <img alt="" src={(f.id === ini.id && ini.foto) || f.thumb || ''} style={style} />
-        ) : (
-          <video src={f.url + '#t=' + (f.enqT ?? (f.dur || 0) / 2).toFixed(2)} poster={f.thumb} muted playsInline preload="auto" style={style} />
-        )
-      }
+      midia={(style) => (
+        <QuadroVivo
+          // só o vídeo desta parte: ao trocar, o da anterior ainda pode estar na tela
+          pegar={() => {
+            const v = video()
+            return v && f.url && (v.dataset.src || v.src) === f.url ? v : null
+          }}
+          style={style}
+          reserva={f.thumb ? <img alt="" src={f.thumb} style={style} /> : null}
+        />
+      )}
       topo={
         fontes.length > 1 && (
           <>
             <div className="enqchips">
               {ordemPartes(fontes).map((i) => (
-                <button key={fontes[i].id} type="button" className={fontes[i].id === f.id ? 'on' : ''} title={fontes[i].name} onClick={() => setSelId(fontes[i].id)}>
+                <button key={fontes[i].id} type="button" className={fontes[i].id === f.id ? 'on' : ''} title={fontes[i].name} onClick={() => irParaParte(fontes[i].id)}>
                   Parte {i + 1}
                 </button>
               ))}

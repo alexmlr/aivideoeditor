@@ -18,7 +18,8 @@ import maoArrastar from './img/mao-arrastar.png'
 import { ACCEPT_MIDIAS } from '../media/converter'
 import { soltarNoPool } from './pastasPool'
 
-export function PoolMidias() {
+/** abas = as abas da coluna do meio (Minhas mídias | Motion graphics), em cima de tudo. */
+export function PoolMidias({ abas }: { abas?: ReactNode } = {}) {
   const { carregado, midias, pastas, aberta, busca, enviando, convertendo, erro } = usePool()
   // escolhendo mídias para a inserção com IA: clicar numa mídia marca ou desmarca
   const ia = useInsIA((s) => s.ativo)
@@ -154,6 +155,7 @@ export function PoolMidias() {
         if (!soltosNaPasta.has(e.nativeEvent)) void soltarNoPool(e.dataTransfer, atual)
       }}
     >
+      {abas}
       <div className="pooltopo">
         <nav className="pooltrilha" aria-label="Minhas mídias: pasta aberta">
           {dentro && <BotaoVoltar pasta={pai ? pai.id : null} nome={nomePai} aoVoltar={voltar} />}
@@ -268,7 +270,7 @@ export function PoolMidias() {
         )}
         {enviando > 0 && (
           <div className={'pmid carregando' + (modo === 'lista' ? ' linha' : '')} aria-live="polite">
-            <div className="th">
+            <div className="th anelvivo pr-local">
               {convertendo ? 'Convertendo…' : 'Lendo…'}
               {convertendo?.p != null && <b className="pmprog">{Math.round(convertendo.p * 100)}%</b>}
             </div>
@@ -301,7 +303,7 @@ export function PoolMidias() {
             <img src={maoArrastar} alt="" width={18} height={18} draggable={false} />
             arraste
           </span>{' '}
-          para a Linha do Tempo ou para o Roteiro
+          para a Linha do Tempo
         </span>
       </div>
     </section>

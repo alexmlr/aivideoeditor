@@ -7,11 +7,11 @@ export function useEhAdmin(): boolean {
   return useAuth().perfil?.role === 'admin'
 }
 
-export function CustoEstimado({ est }: { est: Estimativa | null | undefined }) {
+export function CustoEstimado({ est, rotulo = 'Custo estimado da IA' }: { est: Estimativa | null | undefined; rotulo?: string }) {
   if (!est || !(est.usd > 0)) return null
   return (
     <div className="custoest" title={detalhe(est)}>
-      Custo estimado da IA: <b>~{formatarBRL(est.usd)}</b>
+      {rotulo}: <b>~{formatarBRL(est.usd)}</b>
     </div>
   )
 }
