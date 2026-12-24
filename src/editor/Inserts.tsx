@@ -42,7 +42,7 @@ export function Inserts() {
               nav('/exportacao')
             }}
           >
-            Ir para a exportação
+            Ir para a finalização
           </button>
         </div>
       }

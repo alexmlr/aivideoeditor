@@ -1,7 +1,10 @@
-// Skills do painel "Inserir mídias com IA": tarefas prontas que a IA faz do começo ao fim (buscar mídias num banco,
-// trilha sonora, zoom de ênfase...). Por enquanto só "Minhas mídias" está ligada (insercaoIA.ts); as outras têm as
-// opções e o botão, e serão ligadas às APIs depois (as chamadas pagas ficam nas Edge Functions, nunca no navegador).
+// Funções de IA: tarefas prontas que a IA faz do começo ao fim. Cada etapa abre o painel só com as dela
+// (abrirPainelIA): Minhas mídias (inserir as suas, gerar com o Higgsfield, banco de mídias), Motion graphics (números
+// e zoom de ênfase), Tratamento de Áudio (trilha e efeitos) e Finalização (para publicar). Ligadas: Minhas mídias,
+// Motion graphics e Gerar com IA; as outras têm as opções guardadas e o "em breve" (as chamadas pagas ficam nas Edge
+// Functions, nunca no navegador).
 import { create } from 'zustand'
+import { abrirInsIA, fecharInsIA } from './insercaoIA'
 
 export type IdSkill = 'minhas' | 'motion' | 'banco' | 'gerar' | 'trilha' | 'sfx' | 'zoom' | 'legendas' | 'numeros' | 'reels' | 'titulos' | 'traducao'
 
@@ -68,11 +71,12 @@ export const SKILLS: Skill[] = [
     id: 'gerar',
     nome: 'Gerar com IA',
     curta: 'Cria a imagem do trecho',
-    desc: 'Quando nenhum banco tem algo bom, a IA cria a imagem ou um vídeo curto do que está sendo falado.',
+    desc: 'O Higgsfield cria a imagem ou um vídeo curto: você descreve a cena, ou a IA escolhe as falas sem mídia e escreve a cena de cada uma.',
     grupo: 'Mídias e motion',
     tipo: 'ia',
-    custo: 'alto',
-    passos: ['A IA escreve a cena de cada trecho', 'Gera a imagem ou o vídeo', 'Encaixa na linha do tempo'],
+    custo: 'médio',
+    passos: ['Você descreve, ou a IA escreve a cena', 'O Higgsfield gera com o motor escolhido', 'Entra em Minhas mídias (ou já na linha do tempo)'],
+    pronta: true,
     opcoes: [
       { tipo: 'chips', id: 'tipo', rotulo: 'Gerar', itens: ['Imagem', 'Vídeo curto'], padrao: 'Imagem' },
       { tipo: 'chips', id: 'estilo', rotulo: 'Estilo', itens: ['Foto realista', 'Ilustração', '3D', 'Minimalista', 'Aquarela'], padrao: 'Foto realista' },
@@ -233,8 +237,22 @@ export const skillPorId = (id: IdSkill) => SKILLS.find((s) => s.id === id)!
 
 type Valor = string | string[] | number | boolean
 
-/** Skill aberta no painel e as opções que o usuário mexeu (ficam enquanto o app está aberto). */
-export const useSkills = create<{ atual: IdSkill; valores: Partial<Record<IdSkill, Record<string, Valor>>> }>(() => ({ atual: 'minhas', valores: {} }))
+/** O painel aberto (as skills de uma etapa), a skill escolhida e as opções que o usuário mexeu (ficam enquanto o app está aberto). */
+export const useSkills = create<{
+  aberto: { ids: IdSkill[]; titulo: string; sub: string } | null
+  atual: IdSkill
+  valores: Partial<Record<IdSkill, Record<string, Valor>>>
+}>(() => ({ aberto: null, atual: 'minhas', valores: {} }))
+
+/** Abre o painel com as skills da etapa (a primeira escolhida, ou `atual`). Com "Minhas mídias", entra na escolha das mídias. */
+export function abrirPainelIA(ids: IdSkill[], titulo: string, sub: string, atual: IdSkill = ids[0]) {
+  if (ids.includes('minhas')) abrirInsIA()
+  useSkills.setState({ aberto: { ids, titulo, sub }, atual })
+}
+export function fecharPainelIA() {
+  fecharInsIA()
+  useSkills.setState({ aberto: null })
+}
 
 export function valorOpcao(s: Skill, o: Opcao): Valor {
   const v = useSkills.getState().valores[s.id]?.[o.id]

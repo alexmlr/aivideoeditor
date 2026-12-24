@@ -1,16 +1,12 @@
-// Miniatura do vídeo (Exportação): pega um quadro do vídeo editado aqui no navegador e pede a capa à Edge Function
-// "miniatura" (Muse Image 2.0, do Higgsfield). Só o quadro escolhido sobe, e só se o usuário quiser usá-lo; o vídeo,
+// Miniatura do vídeo (Finalização): pega um quadro do vídeo editado aqui no navegador e pede a capa à Edge Function
+// "higgsfield", com o motor escolhido. Só o quadro escolhido sobe, e só se o usuário quiser usá-lo; o vídeo,
 // nunca.
 import { create } from 'zustand'
 import type { Intervalo } from '../core/tipos'
 import { ed2src } from '../core/trechos'
 import { fonteDe } from '../core/partes'
-import { SUPABASE_CHAVE_PUBLICA, SUPABASE_URL, supabase } from '../lib/supabase'
-import { projetoAtual, somarCustoIA } from './consumo'
+import { gerarHF } from './higgsfield'
 import type { FonteVideo } from './store'
-
-/** US$ por miniatura (Muse Image 2.0, 1k ou 2k). */
-export const USD_MINIATURA = 0.01
 
 export type FormatoMini = '16:9' | '9:16'
 export const ESTILOS_MINI = [
@@ -28,6 +24,8 @@ export interface Miniatura {
   blob: Blob
   formato: FormatoMini
   titulo: string
+  /** ia = gerada pela IA (Higgsfield); local = montada aqui no navegador (grátis). */
+  origem: 'ia' | 'local'
 }
 
 /** As miniaturas geradas nesta sessão (ficam na memória até fechar a aba). */
@@ -42,8 +40,8 @@ export function quadroNoTempo(fontes: FonteVideo[], ranges: Intervalo[], x: numb
   return { k, t: Math.max(0, Math.min((f?.dur || 0) - 0.05, T - (f?.off || 0))) }
 }
 
-/** Um quadro do arquivo, em JPEG (lado maior de até 1280 px). */
-export async function capturarQuadro(url: string, t: number): Promise<Blob> {
+/** Um quadro do arquivo, em JPEG (lado maior de até `maxLado` px). */
+export async function capturarQuadro(url: string, t: number, maxLado = 1280): Promise<Blob> {
   const v = document.createElement('video')
   v.muted = true
   v.preload = 'auto'
@@ -57,7 +55,7 @@ export async function capturarQuadro(url: string, t: number): Promise<Blob> {
       v.onseeked = () => ok()
       v.currentTime = t
     })
-    const esc = Math.min(1, 1280 / Math.max(v.videoWidth, v.videoHeight))
+    const esc = Math.min(1, maxLado / Math.max(v.videoWidth, v.videoHeight))
     const c = document.createElement('canvas')
     c.width = Math.round(v.videoWidth * esc)
     c.height = Math.round(v.videoHeight * esc)
@@ -69,39 +67,15 @@ export async function capturarQuadro(url: string, t: number): Promise<Blob> {
   }
 }
 
-const paraDataUrl = (b: Blob) =>
-  new Promise<string>((ok, erro) => {
-    const r = new FileReader()
-    r.onload = () => ok(String(r.result))
-    r.onerror = () => erro(r.error)
-    r.readAsDataURL(b)
-  })
+/** Pede uma miniatura à IA com o motor escolhido (gasta crédito do Higgsfield) e guarda na lista. */
+export async function gerarMiniatura(p: { titulo: string; estilo: EstiloMini; extra: string; formato: FormatoMini; quadro: Blob | null; motor: string }): Promise<Miniatura> {
+  const blob = await gerarHF({ tarefa: 'miniatura', motor: p.motor, titulo: p.titulo, estilo: p.estilo, extra: p.extra, formato: p.formato, quadro: p.quadro })
+  return guardar(blob, p.formato, p.titulo, 'ia')
+}
 
-/** Pede uma miniatura à IA (gasta crédito do Higgsfield) e guarda na lista. */
-export async function gerarMiniatura(p: { titulo: string; estilo: EstiloMini; extra: string; formato: FormatoMini; quadro: Blob | null }): Promise<Miniatura> {
-  const { data: sessao } = await supabase.auth.getSession()
-  const token = sessao.session?.access_token
-  if (!token) throw new Error('Entre na sua conta de novo.')
-  const r = await fetch(SUPABASE_URL + '/functions/v1/miniatura', {
-    method: 'POST',
-    headers: { authorization: 'Bearer ' + token, apikey: SUPABASE_CHAVE_PUBLICA, 'content-type': 'application/json' },
-    body: JSON.stringify({
-      titulo: p.titulo,
-      estilo: p.estilo,
-      extra: p.extra,
-      formato: p.formato,
-      imagem: p.quadro ? await paraDataUrl(p.quadro) : undefined,
-      ...projetoAtual(),
-    }),
-  }).catch(() => null)
-  if (!r) throw new Error('Sem conexão com o servidor.')
-  if (!r.ok) {
-    const corpo: { erro?: string } = await r.json().catch(() => ({}))
-    throw new Error(corpo.erro || 'A IA respondeu ' + r.status + '.')
-  }
-  somarCustoIA(Number(r.headers.get('x-custo')))
-  const blob = await r.blob()
-  const m: Miniatura = { id: prox++, url: URL.createObjectURL(blob), blob, formato: p.formato, titulo: p.titulo }
+/** Põe uma miniatura pronta na lista. */
+export function guardar(blob: Blob, formato: FormatoMini, titulo: string, origem: Miniatura['origem']): Miniatura {
+  const m: Miniatura = { id: prox++, url: URL.createObjectURL(blob), blob, formato, titulo: titulo.replace(/\*/g, ''), origem }
   useMiniaturas.setState((s) => ({ lista: [m, ...s.lista] }))
   return m
 }

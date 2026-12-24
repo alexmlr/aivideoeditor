@@ -1,21 +1,25 @@
-// Painel "Inserir mídias com IA": janela grande no centro, com o resto da tela desfocado. À esquerda, as skills (tarefas
-// prontas que a IA faz); à direita, as opções da skill escolhida; embaixo, o custo e o botão de executar.
-// "Minhas mídias" já funciona (insercaoIA.ts): as mídias são escolhidas aqui mesmo. As outras skills têm as opções e o
-// botão, e serão ligadas às APIs depois.
+// Painel das funções de IA de uma etapa (abrirPainelIA): janela grande no centro, com o resto da tela desfocado. À
+// esquerda, as skills daquela etapa; à direita, as opções da escolhida; embaixo, o custo e o botão de executar.
+// Ligadas: "Minhas mídias" (insercaoIA.ts, as mídias são escolhidas aqui mesmo), "Motion graphics" e "Gerar com IA"
+// (geracaoIA.ts, Higgsfield com o motor escolhido). As outras têm as opções e o "em breve".
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { moFalasIA, moPedidosIA, moTextoPedidos, moTextoRoteiro } from '../core/motion'
 import { useTrechos } from './agora'
 import { CustoEstimado, useEhAdmin } from './CustoEstimado'
-import { estimarInserirIA, estimarMotion, somar, type Estimativa } from './estimativaIA'
+import { estimarInserirIA, estimarMotion, estimarTermoInsert, somar, type Estimativa } from './estimativaIA'
+import { duracaoEfetiva, falaNaAgulha, falasSemMidia, formatoDoVideo, gerarUma, preencherComIA, useGeracaoIA } from './geracaoIA'
+import { guardarMotor, motorGuardado, motorHF, usdMotor } from './higgsfield'
+import { previaAtual } from './previa'
+import { SeletorMotorHF } from './SeletorMotorHF'
 import { fmtDur } from './formato'
 import { IconeIA } from './IconeIA'
-import { alternarSelIA, definirSelIA, enviarRoteiroIA, falasParaIA, fecharInsIA, iniciarInsIA, LOTE_IA, tirarRoteiroIA, useInsIA } from './insercaoIA'
+import { alternarSelIA, definirSelIA, enviarRoteiroIA, falasParaIA, iniciarInsIA, LOTE_IA, tirarRoteiroIA, useInsIA } from './insercaoIA'
 import { MO_EST, type EstiloId } from './motionDesenho'
 import { alternarSom, definirEstilo, gerarComIA, useMotion } from './motionEstado'
 import { usePool, type MidiaPool, type PastaPool } from './pool'
 import { useEditor } from './store'
 import { ACCEPT_ROTEIRO } from './roteiroIA'
-import { GRUPOS, mudarOpcao, SKILLS, skillPorId, useSkills, valorOpcao, type IdSkill, type Opcao, type Skill } from './skillsIA'
+import { fecharPainelIA, GRUPOS, mudarOpcao, SKILLS, skillPorId, useSkills, valorOpcao, type IdSkill, type Opcao, type Skill } from './skillsIA'
 import './skillsIA.css'
 
 /** Texto do botão de executar de cada skill. */
@@ -37,7 +41,10 @@ const ACAO: Record<IdSkill, string> = {
 export function PainelSkillsIA() {
   const { sel, enviando, erro, roteiro, lote } = useInsIA()
   const atual = useSkills((s) => s.atual)
+  const aberto = useSkills((s) => s.aberto)
   useSkills((s) => s.valores)
+  const ids = aberto?.ids ?? SKILLS.map((s) => s.id)
+  const gerarOcupado = useGeracaoIA((s) => s.ocupado)
   const skill = skillPorId(atual)
   const admin = useEhAdmin()
   const { items } = useTrechos()
@@ -54,17 +61,30 @@ export function PainelSkillsIA() {
   const chars = useMemo(() => falasParaIA().reduce((a, f) => a + f.texto.length + 24, 0), [items]) + (roteiro?.texto.length || 0)
   const custoMinhas = admin && atual === 'minhas' && sel.length ? somar({ nome: 'Inserção com IA (Claude Opus 5.5, ' + sel.length + ' imagem(ns))', usd: custoEmLotes(chars, sel.length) }) : null
   const mo = useMotionIA(admin && atual === 'motion')
-  const custo = atual === 'motion' ? mo.custo : custoMinhas
+  const ge = useOpGerar(admin && atual === 'gerar')
+  const custo = atual === 'motion' ? mo.custo : atual === 'gerar' ? ge.custo : custoMinhas
 
   const executar = () => {
     if (skill.id === 'motion') {
       // os motions são criados com o painel fechado: o andamento aparece embaixo do botão
-      fecharInsIA()
+      fecharPainelIA()
       void gerarComIA()
-    } else if (skill.pronta) void iniciarInsIA()
+    } else if (skill.id === 'gerar') {
+      // a geração roda com o painel fechado: o andamento aparece no cartão da etapa
+      fecharPainelIA()
+      const o = { tipo: ge.tipo, motor: ge.motor, estilo: ge.estilo, duracao: ge.duracao }
+      void (ge.modo === 'auto' ? preencherComIA({ ...o, n: ge.n }) : gerarUma({ ...o, cena: ge.cena.trim() }))
+    } else if (skill.id === 'minhas') void iniciarInsIA().then(() => !useInsIA.getState().ativo && fecharPainelIA())
     else setAviso(skill.id)
   }
-  const podeExecutar = skill.id === 'motion' ? mo.temFalas && !mo.ocupado && !enviando : skill.pronta ? sel.length > 0 && !enviando : true
+  const podeExecutar =
+    skill.id === 'motion'
+      ? mo.temFalas && !mo.ocupado && !enviando
+      : skill.id === 'gerar'
+        ? !gerarOcupado && (ge.modo === 'auto' ? ge.nLivres > 0 : !!ge.cena.trim())
+        : skill.pronta
+          ? sel.length > 0 && !enviando
+          : true
   const rotuloExec = enviando
     ? 'Inserindo com IA…' + (lote ? ' (parte ' + lote.i + ' de ' + lote.n + ')' : '')
     : skill.id === 'minhas'
@@ -73,18 +93,26 @@ export function PainelSkillsIA() {
         : 'Escolha as mídias'
       : skill.id === 'motion' && mo.n
         ? 'Gerar ' + (mo.n === 1 ? '1 motion' : mo.n + ' motions')
-        : ACAO[skill.id]
+        : skill.id === 'gerar'
+          ? gerarOcupado
+            ? 'Gerando outra mídia…'
+            : ge.modo === 'auto'
+              ? 'Gerar ' + ge.n + ' ' + (ge.tipo === 'video' ? (ge.n === 1 ? 'vídeo' : 'vídeos') : ge.n === 1 ? 'imagem' : 'imagens')
+              : ge.tipo === 'video'
+                ? 'Gerar o vídeo'
+                : 'Gerar a imagem'
+          : ACAO[skill.id]
 
   return (
     <dialog
       ref={ref}
       className="trfoco iafoco"
-      aria-label="Inserir mídias com IA"
+      aria-label={aberto?.titulo ?? 'Funções de IA'}
       onCancel={(e) => {
         e.preventDefault()
-        fecharInsIA()
+        fecharPainelIA()
       }}
-      onClick={(e) => e.target === e.currentTarget && fecharInsIA()}
+      onClick={(e) => e.target === e.currentTarget && fecharPainelIA()}
     >
       <div className="trjan iajan" tabIndex={-1}>
         <header className="trtopo">
@@ -92,20 +120,20 @@ export function PainelSkillsIA() {
             <IconeIA />
           </span>
           <div>
-            <b>Inserir mídias com IA</b>
-            <span>Escolha o que a IA vai fazer no seu vídeo</span>
+            <b>{aberto?.titulo ?? 'Funções de IA'}</b>
+            <span>{aberto?.sub ?? 'Escolha o que a IA vai fazer no seu vídeo'}</span>
           </div>
-          <button type="button" className="trx" aria-label="Fechar" onClick={fecharInsIA} disabled={enviando}>
+          <button type="button" className="trx" aria-label="Fechar" onClick={fecharPainelIA} disabled={enviando}>
             ×
           </button>
         </header>
 
         <div className="iacorpo">
           <nav className="ialista" aria-label="Skills">
-            {GRUPOS.map((g) => (
+            {GRUPOS.filter((g) => SKILLS.some((s) => s.grupo === g && ids.includes(s.id))).map((g) => (
               <div key={g} className="iagrupo">
                 <h3>{g}</h3>
-                {SKILLS.filter((s) => s.grupo === g).map((s) => (
+                {SKILLS.filter((s) => s.grupo === g && ids.includes(s.id)).map((s) => (
                   <button
                     key={s.id}
                     type="button"
@@ -146,7 +174,7 @@ export function PainelSkillsIA() {
                 </li>
               ))}
             </ol>
-            {skill.id === 'minhas' ? <EscolhaMinhas /> : skill.id === 'motion' ? <OpcoesMotion n={mo.n} /> : <Opcoes skill={skill} />}
+            {skill.id === 'minhas' ? <EscolhaMinhas /> : skill.id === 'motion' ? <OpcoesMotion n={mo.n} /> : skill.id === 'gerar' ? <OpcoesGerar ge={ge} /> : <Opcoes skill={skill} />}
           </section>
         </div>
 
@@ -156,19 +184,21 @@ export function PainelSkillsIA() {
               <span className="iaaviso">Esta skill ainda não está ligada. As opções já ficam guardadas para quando ligarmos a API.</span>
             ) : erro && skill.id === 'minhas' ? (
               <span className="iaerro">{erro}</span>
-            ) : skill.pronta ? (
-              <CustoEstimado est={custo} />
-            ) : (
+            ) : skill.pronta ? null : (
               <span className="iadica">{skill.tipo === 'ia' ? 'O custo estimado aparece aqui quando a skill estiver ligada.' : 'Roda no seu computador, sem custo.'}</span>
             )}
           </div>
-          <button type="button" className="iacancela" onClick={fecharInsIA} disabled={enviando}>
+          <button type="button" className="iacancela" onClick={fecharPainelIA} disabled={enviando}>
             Cancelar
           </button>
-          <button type="button" className={'iaexec ' + skill.tipo + (enviando ? ' indo' : '')} disabled={!podeExecutar} onClick={executar}>
-            {enviando ? <span className="iagira" aria-hidden="true" /> : skill.tipo === 'ia' ? <IconeIA /> : <IconeSkill id={skill.id} />}
-            {rotuloExec}
-          </button>
+          {/* o custo fica sempre embaixo do botão */}
+          <div className="iaexecw">
+            <button type="button" className={'iaexec ' + skill.tipo + (enviando ? ' indo' : '')} disabled={!podeExecutar} onClick={executar}>
+              {enviando ? <span className="iagira" aria-hidden="true" /> : skill.tipo === 'ia' ? <IconeIA /> : <IconeSkill id={skill.id} />}
+              {rotuloExec}
+            </button>
+            {skill.pronta && aviso !== skill.id && <CustoEstimado est={custo} rotulo="Custo estimado" />}
+          </div>
         </footer>
       </div>
     </dialog>
@@ -237,6 +267,174 @@ function OpcoesMotion({ n }: { n: number }) {
           <i />
         </button>
       </div>
+    </div>
+  )
+}
+
+// ---------- Gerar com IA (Higgsfield) ----------
+
+const ESTILOS_GERAR = [
+  { id: 'realista', nome: 'Foto realista' },
+  { id: 'cinematografico', nome: 'Cinematográfico' },
+  { id: 'ilustracao', nome: 'Ilustração' },
+  { id: '3d', nome: '3D' },
+  { id: 'minimalista', nome: 'Minimalista' },
+  { id: 'aquarela', nome: 'Aquarela' },
+]
+const DURS = [3, 4, 5, 6, 8, 10]
+
+type OpGerar = ReturnType<typeof useOpGerar>
+/** As escolhas de "Gerar com IA" (guardadas como as opções das outras skills) e o custo estimado. */
+function useOpGerar(comCusto: boolean) {
+  const valores = useSkills((s) => s.valores.gerar)
+  const v = <T,>(k: string, p: T): T => (valores?.[k] as T | undefined) ?? p
+  const muda = (k: string, x: string | number | boolean) => mudarOpcao('gerar', k, x)
+  const modo = v<'eu' | 'auto'>('modo', 'eu')
+  const tipo = v<'imagem' | 'video'>('tipoHF', 'imagem')
+  const motor = v<string>('motor-' + tipo, motorGuardado(tipo))
+  const estilo = v('estiloHF', 'realista')
+  const duracao = v('dur', 5)
+  const n = v('n', 4)
+  const cena = v('cena', '')
+  const nLivres = useMemo(() => (modo === 'auto' ? falasSemMidia().length : 0), [modo]) // eslint-disable-line react-hooks/exhaustive-deps
+  const m = motorHF(motor)
+  let custo: Estimativa | null = null
+  if (comCusto && m) {
+    const um = usdMotor(m, duracao)
+    const q = modo === 'auto' ? Math.min(n, nLivres || n) : 1
+    const partes = [{ nome: q + ' × ' + m.nome + (tipo === 'video' ? ' (' + duracaoEfetiva({ motor, duracao }) + ' s)' : ''), usd: um * q }]
+    if (modo === 'auto') partes.push({ nome: 'Cenas escritas pela IA (Claude)', usd: estimarTermoInsert(falasSemMidia().reduce((a, f) => a + f.texto.length + 10, 0)) })
+    custo = somar(...partes)
+  }
+  return {
+    modo,
+    tipo,
+    motor,
+    estilo,
+    duracao,
+    n,
+    cena,
+    nLivres,
+    custo,
+    muda,
+    escolherMotor: (id: string) => {
+      muda('motor-' + tipo, id)
+      guardarMotor(tipo, id)
+    },
+  }
+}
+
+function OpcoesGerar({ ge }: { ge: OpGerar }) {
+  const m = motorHF(ge.motor)
+  const durOk = duracaoEfetiva({ motor: ge.motor, duracao: ge.duracao })
+  const chips = (rot: string, itens: { id: string | number; nome: string }[], atual: string | number, k: string) => (
+    <div className="iachips" role="group" aria-label={rot}>
+      {itens.map((it) => (
+        <button key={it.id} type="button" className={atual === it.id ? 'on' : ''} aria-pressed={atual === it.id} onClick={() => ge.muda(k, it.id)}>
+          {it.nome}
+        </button>
+      ))}
+    </div>
+  )
+  return (
+    <div className="iaopcoes iagerar">
+      <div className="iaop iagmodo">
+        <div className="iaoprot">
+          <b>Como</b>
+        </div>
+        <div className="iagmodos" role="radiogroup" aria-label="Como gerar">
+          <button type="button" role="radio" aria-checked={ge.modo === 'eu'} className={ge.modo === 'eu' ? 'on' : ''} onClick={() => ge.muda('modo', 'eu')}>
+            <b>Eu descrevo a cena</b>
+            <small>A mídia entra em Minhas mídias › Geradas com IA, para você arrastar.</small>
+          </button>
+          <button type="button" role="radio" aria-checked={ge.modo === 'auto'} className={ge.modo === 'auto' ? 'on' : ''} onClick={() => ge.muda('modo', 'auto')}>
+            <b>Preencher os trechos vazios</b>
+            <small>A IA escolhe as falas sem mídia, escreve a cena e já coloca na linha do tempo.</small>
+          </button>
+        </div>
+      </div>
+      <div className="iaop">
+        <div className="iaoprot">
+          <b>Gerar</b>
+          <small>No formato do vídeo ({formatoDoVideo()})</small>
+        </div>
+        {chips(
+          'Gerar',
+          [
+            { id: 'imagem', nome: 'Imagem' },
+            { id: 'video', nome: 'Vídeo curto' },
+          ],
+          ge.tipo,
+          'tipoHF',
+        )}
+      </div>
+      <div className="iaop">
+        <SeletorMotorHF tipo={ge.tipo} valor={ge.motor} escolher={ge.escolherMotor} rotulo={ge.tipo === 'video' ? 'Motor de vídeo' : 'Motor de imagem'} />
+      </div>
+      {ge.modo === 'eu' ? (
+        <div className="iaop iagcena">
+          <div className="iaoprot iagcenarot">
+            <b>A cena</b>
+            <button
+              type="button"
+              className="iagfala"
+              title="Usa o texto da fala onde está a agulha"
+              onClick={() => {
+                const t = falaNaAgulha(previaAtual.p?.currentTime ?? 0)
+                if (t) ge.muda('cena', t)
+              }}
+            >
+              Usar a fala da agulha
+            </button>
+          </div>
+          <textarea
+            rows={3}
+            maxLength={1500}
+            value={ge.cena}
+            placeholder="Ex.: uma equipe planejando metas num quadro branco, escritório moderno com luz natural"
+            onChange={(e) => ge.muda('cena', e.target.value)}
+          />
+        </div>
+      ) : (
+        <div className="iaop">
+          <div className="iaoprot">
+            <b>Quantas</b>
+            <small>{ge.nLivres ? ge.nLivres + (ge.nLivres === 1 ? ' fala sem mídia' : ' falas sem mídia') : 'Todas as falas já têm mídia'}</small>
+          </div>
+          <div className="iafaixa">
+            <input
+              type="range"
+              min={1}
+              max={12}
+              value={ge.n}
+              aria-label="Quantas mídias"
+              style={{ ['--p' as string]: ((ge.n - 1) / 11) * 100 + '%' }}
+              onChange={(e) => ge.muda('n', Number(e.target.value))}
+            />
+            <b>{ge.n}</b>
+          </div>
+        </div>
+      )}
+      <div className="iaop">
+        <div className="iaoprot">
+          <b>Estilo</b>
+        </div>
+        {chips('Estilo', ESTILOS_GERAR, ge.estilo, 'estiloHF')}
+      </div>
+      {ge.tipo === 'video' && (
+        <div className="iaop">
+          <div className="iaoprot">
+            <b>Duração</b>
+            <small>{m && durOk !== ge.duracao ? 'O ' + m.nome + ' faz ' + durOk + ' s' : 'Cada vídeo'}</small>
+          </div>
+          {chips(
+            'Duração',
+            DURS.map((d) => ({ id: d, nome: d + ' s' })),
+            ge.duracao,
+            'dur',
+          )}
+        </div>
+      )}
     </div>
   )
 }
@@ -573,7 +771,7 @@ const ICONES: Record<IdSkill, ReactNode> = {
   ),
 }
 
-function IconeSkill({ id }: { id: IdSkill }) {
+export function IconeSkill({ id }: { id: IdSkill }) {
   return (
     <svg className="iaskico" viewBox="0 0 24 24" aria-hidden="true">
       {ICONES[id]}

@@ -4,8 +4,11 @@ import { ajustesDaAnalise, diagnosticar, type Diagnostico } from '../core/audio/
 import { comEstilo, ESTILOS_AUDIO, TETO_MIN, TETO_PADRAO, type AlvoVolume, type ControleAudio, type EstiloPronto } from '../core/audio/ajustes'
 import { useTrechos } from './agora'
 import { comCarga, useCargaVoz } from './cargaVoz'
+import { PainelIA } from './BotaoInsercaoIA'
 import { BotaoEqualizador } from './EqualizadorVoz'
+import { IconeIA } from './IconeIA'
 import { MelhorarIA } from './MelhorarIA'
+import { abrirPainelIA } from './skillsIA'
 import { useEditor } from './store'
 import { resetarTratamento, semTratamentoGeral, temAjuste, temTratamento, tratamentoGeral } from './tratamento'
 import { calcularVoz, mudarAudio, prepararVoz, useVoz } from './vozEstado'
@@ -214,10 +217,20 @@ export function PainelAudio() {
           ))}
         </div>
         <Limitador off={!pronto} />
-        {/* o resetar fica no canto de baixo, à direita */}
+        {/* o resetar fica no canto de baixo, à direita; a trilha e os efeitos com IA, à esquerda */}
         <div className="aurodape">
+          <button
+            type="button"
+            className="ausomia"
+            title="Trilha sonora e efeitos sonoros escolhidos pela IA"
+            onClick={() => abrirPainelIA(['trilha', 'sfx'], 'Som com IA', 'Trilha sonora e efeitos sonoros escolhidos pela IA')}
+          >
+            <IconeIA />
+            Trilha e efeitos com IA
+          </button>
           <BotaoResetar />
         </div>
+        <PainelIA />
       </section>
     </div>
   )

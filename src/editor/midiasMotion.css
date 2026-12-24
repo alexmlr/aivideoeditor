@@ -143,9 +143,12 @@
 .edv .mopool .moiaselo{flex:none;font-size:9.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;line-height:16px;padding:0 6px;border-radius:99px;background:color-mix(in srgb,var(--accent) 20%,transparent);color:var(--accent)}
 .edv .mopool .moiaselo.local{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
 .edv .mopool .moiatx p{margin:0;font-size:11.5px;line-height:1.4;color:var(--muted)}
-.edv .mopool .moiape{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:2px;min-height:26px}
-.edv .mopool .moiape small{min-width:0;font-size:10.5px;color:var(--muted)}
+.edv .mopool .moiape{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-top:4px;min-height:26px}
+.edv .mopool .moiape small{min-width:0;font-size:10.5px;line-height:25px;color:var(--muted)}
 .edv .mopool .moiape small .custoest{font-size:10.5px;margin:0}
+.edv .mopool .moiaacao{display:flex;flex-direction:column;align-items:center;gap:6px;flex:none}
+.edv .mopool .moiaacao .custoest{margin:0;font-size:10.5px;gap:5px;white-space:nowrap}
+.edv .mopool .moiaacao .custoest::before{width:4px;height:4px}
 .edv .mopool .moiabt{flex:none;padding:4px 12px;font-size:11.5px;font-weight:700;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:#fff}
 .edv .mopool .moiabt:disabled{background:transparent;border-color:var(--line-strong);color:var(--muted);cursor:default;opacity:.85}
 .edv .mopool .moiac.breve .moiabt{font-weight:600}
@@ -234,3 +237,8 @@
 .mtxflista .mtxflcat{position:sticky;top:0;z-index:1;padding:8px 10px 4px;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);background:var(--panel)}
 .mtxflista .mtxflop{content-visibility:auto;contain-intrinsic-size:auto 36px}
 .mtxflista .mtxflnada{padding:14px 10px;font-size:12.5px;color:var(--muted);text-align:center}
+/* Minhas mídias: o botão das funções de IA da aba (abre o painel com Minhas mídias, Gerar com IA e Banco de mídias) */
+.edv .pooliabt{display:inline-flex;align-items:center;gap:6px;flex:none;padding:6px 12px;border-radius:9px;border:0;background:linear-gradient(135deg,var(--accent),#d946ef);color:#fff;font:inherit;font-size:12.5px;font-weight:700;white-space:nowrap;cursor:pointer;box-shadow:0 4px 14px color-mix(in srgb,var(--accent) 35%,transparent);transition:filter .15s,transform .15s}
+.edv .pooliabt:hover:not(:disabled){filter:brightness(1.08);transform:translateY(-1px)}
+.edv .pooliabt:disabled{opacity:.5;cursor:default}
+.edv .pooliabt svg{width:15px;height:15px;flex:none}

@@ -13,6 +13,8 @@ import { CAMADAS_MAX, insDe } from '../core/inserts'
 import { removerInsert } from './buscaInserts'
 import { useEditor } from './store'
 import { definirSelIA, selecionarTodasIA, useInsIA } from './insercaoIA'
+import { IconeIA } from './IconeIA'
+import { abrirPainelIA } from './skillsIA'
 // a mão aberta do cursor "grab" do Chromium (ui/resources/cursors/hand_grab.cur, licença BSD), convertida para PNG
 import maoArrastar from './img/mao-arrastar.png'
 import { ACCEPT_MIDIAS } from '../media/converter'
@@ -229,6 +231,16 @@ export function PoolMidias({ abas }: { abas?: ReactNode } = {}) {
               </button>
             </div>
           )}
+          <button
+            type="button"
+            className="pooliabt"
+            disabled={ia}
+            title="Inserir as suas mídias com IA, gerar imagens e vídeos com o Higgsfield e buscar em bancos de mídias"
+            onClick={() => abrirPainelIA(['minhas', 'gerar', 'banco'], 'Mídias com IA', 'A IA insere as suas mídias ou cria novas para o seu vídeo')}
+          >
+            <IconeIA />
+            Mídias com IA
+          </button>
         </div>
       </div>
       {ia && (

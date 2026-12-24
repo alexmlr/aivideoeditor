@@ -316,3 +316,7 @@ body.trecho-aberto .edv .right .row.notrecho .ac{background:none;box-shadow:none
 :is(.aueqjan,.rotjan) .trok{border-color:var(--accent);background:var(--grad-btn)}
 /* painel largo (vídeo vertical): os seis estilos numa linha só */
 @container (min-width:760px){.auestilos{grid-template-columns:repeat(6,minmax(0,1fr))}}
+/* trilha e efeitos com IA (abre o painel das funções de IA do som), no rodapé, à esquerda do resetar */
+.aurodape .ausomia{display:inline-flex;align-items:center;gap:6px;margin:-4px auto -4px 0;padding:3px 12px;border-radius:99px;font-size:12px;font-weight:600;line-height:1.2;color:var(--roxo-ink,var(--accent));border:1px solid color-mix(in srgb,var(--roxo,var(--accent)) 45%,transparent);background:color-mix(in srgb,var(--roxo,var(--accent)) 10%,transparent)}
+.aurodape .ausomia:hover{background:color-mix(in srgb,var(--roxo,var(--accent)) 20%,transparent)}
+.aurodape .ausomia svg{width:13px;height:13px;flex:none}

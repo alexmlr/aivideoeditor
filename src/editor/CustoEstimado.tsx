@@ -11,7 +11,9 @@ export function CustoEstimado({ est, rotulo = 'Custo estimado da IA' }: { est: E
   if (!est || !(est.usd > 0)) return null
   return (
     <div className="custoest" title={detalhe(est)}>
-      {rotulo}: <b>~{formatarBRL(est.usd)}</b>
+      <span>
+        {rotulo}: <b>~{formatarBRL(est.usd)}</b>
+      </span>
     </div>
   )
 }
