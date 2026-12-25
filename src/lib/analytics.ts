@@ -6,6 +6,8 @@ export const ETAPAS_IA = [
   { id: 'decupagem', nome: 'Decupagem', cor: 'var(--g2)' },
   { id: 'insert', nome: 'Inserts', cor: 'var(--g3)' },
   { id: 'motion', nome: 'Motion', cor: 'var(--g4)' },
+  { id: 'audio', nome: 'Áudio', cor: 'var(--g5)' },
+  { id: 'miniatura', nome: 'Miniatura', cor: 'var(--g6)' },
 ] as const
 export type EtapaIA = (typeof ETAPAS_IA)[number]['id']
 

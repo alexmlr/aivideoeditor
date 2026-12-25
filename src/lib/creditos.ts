@@ -1,6 +1,7 @@
 // Créditos: carteira de cada organização (tabelas creditos_lotes e creditos_movimentos). O banco lança as
 // renovações e expirações pendentes sempre que o saldo é lido (função creditos_saldo).
-// O uso no editor ainda não desconta: depende de definir o que vale 1 crédito.
+// O uso de IA desconta na hora em que o consumo é gravado (consumo_ia), pelo custo real: ver cobranca_ia.sql.
+// O saldo tem duas casas decimais; a tela mostra arredondado (numero) e o extrato, com as casas (numeroExato).
 import { useEffect } from 'react'
 import { create } from 'zustand'
 import { useAuth } from '../auth/AuthProvider'
@@ -11,6 +12,8 @@ export interface SaldoOrg {
   id: string
   tipo: 'individual' | 'corporativo'
   nome: string | null
+  /** É a organização que paga o uso de IA de quem perguntou. */
+  cobra?: boolean
   /** O que dá para usar agora. */
   restante: number
   /** O que entrou e ainda vale: a base do medidor. */
@@ -48,9 +51,9 @@ export async function lerSaldos(organizacao?: string): Promise<SaldoOrg[]> {
   return data as SaldoOrg[]
 }
 
-/** A organização que o medidor mostra: a empresa, se a pessoa estiver em uma; senão, a conta individual. */
+/** A organização que o medidor mostra: a que paga o uso de IA; sem ela, a empresa; senão, a conta individual. */
 export function principal(saldos: SaldoOrg[]): SaldoOrg | null {
-  return saldos.find((s) => s.tipo === 'corporativo') ?? saldos.find((s) => s.tipo === 'individual') ?? null
+  return saldos.find((s) => s.cobra) ?? saldos.find((s) => s.tipo === 'corporativo') ?? saldos.find((s) => s.tipo === 'individual') ?? null
 }
 
 const useSaldos = create<{ de: string | null; saldos: SaldoOrg[] | null; lidoEm: number }>(() => ({ de: null, saldos: null, lidoEm: 0 }))
@@ -94,5 +97,8 @@ export function pctRestante(s: Saldo | null): number | null {
   return Math.max(0, Math.min(100, Math.round((s.restante / s.total) * 100)))
 }
 
-export const numero = (n: number) => n.toLocaleString('pt-BR')
+/** Créditos arredondados, para o saldo e os totais. */
+export const numero = (n: number) => Number(n).toLocaleString('pt-BR', { maximumFractionDigits: 0 })
+/** Créditos com até duas casas, para o extrato (um uso pequeno pode valer 1,72). */
+export const numeroExato = (n: number) => Number(n).toLocaleString('pt-BR', { maximumFractionDigits: 2 })
 export const dataCurta = (d: string) => new Date(d).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' })

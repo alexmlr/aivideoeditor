@@ -229,6 +229,12 @@ button.perigo:hover{border-color:transparent;filter:brightness(1.06)}
 .mu-saldo-linhas b.corta{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:150px}
 .creditos small.nota{display:block;margin-top:4px}
 @media (max-width:520px){.cred-resumo ul{grid-template-columns:1fr}}
+/* Cobrança do uso de IA (admin, tela Planos) */
+.cob-ia{margin-top:26px}
+.cob-form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:12px;align-items:end;margin:12px 0 8px}
+.cob-form button{min-height:40px}
+.cob-ia .nota b{font-weight:600;color:var(--ink)}
+@media (max-width:720px){.cob-form{grid-template-columns:1fr}}
 /* Assinatura (cliente) */
 .assin-pg>section{margin-top:22px}
 .assin-pg .seg.assin-seg{display:inline-flex;margin-top:14px}
