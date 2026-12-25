@@ -5,6 +5,7 @@ import { Icone } from '../../components/Icone'
 import { Modal } from '../../components/Modal'
 import { descontoAnual, paraCampo, paraCentavos, reais, type Plano } from '../../lib/planos'
 import { supabase } from '../../lib/supabase'
+import { CobrancaIA, margemPlano, type ConfigCobranca } from './CobrancaIA'
 
 const num = (v: number) => v.toLocaleString('pt-BR')
 const GRUPOS = [
@@ -17,7 +18,7 @@ function mensagem(e: { code?: string; message: string }) {
   return e.code === '23505' ? 'Já existe um plano desse tipo com esse nome.' : e.message
 }
 
-function CartaoPlano({ p, aoEditar }: { p: Plano; aoEditar: () => void }) {
+function CartaoPlano({ p, cfg, aoEditar }: { p: Plano; cfg: ConfigCobranca | null; aoEditar: () => void }) {
   const desconto = descontoAnual(p)
   return (
     <li className={'plano' + (p.a_venda ? '' : ' rascunho')}>
@@ -40,6 +41,9 @@ function CartaoPlano({ p, aoEditar }: { p: Plano; aoEditar: () => void }) {
           </>
         )}
         <div><dt>Preço por crédito</dt><dd>{reais(p.preco_mensal / p.creditos)}</dd></div>
+        {cfg && p.preco_mensal > 0 && (
+          <div><dt>Margem sobre o custo da IA</dt><dd>{margemPlano(p, cfg).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}×</dd></div>
+        )}
       </dl>
       <button onClick={aoEditar} aria-label={`Editar o plano ${p.nome}`}>Editar</button>
     </li>
@@ -183,6 +187,7 @@ export function Planos() {
   const [aberto, setAberto] = useState<Plano | 'novo' | null>(null)
   const [erro, setErro] = useState('')
   const [aviso, setAviso] = useState('')
+  const [cfg, setCfg] = useState<ConfigCobranca | null>(null)
   const [ocupado, setOcupado] = useState(false)
 
   async function carregar() {
@@ -252,7 +257,7 @@ export function Planos() {
           <section key={g.tipo}>
             <h2 className="equipe-secao">{g.titulo}</h2>
             {lista.length ? (
-              <ul className="planos">{lista.map((p) => <CartaoPlano key={p.id} p={p} aoEditar={() => abrir(p)} />)}</ul>
+              <ul className="planos">{lista.map((p) => <CartaoPlano key={p.id} p={p} cfg={cfg} aoEditar={() => abrir(p)} />)}</ul>
             ) : (
               <div className="vazio"><p>{g.vazio}</p></div>
             )}
@@ -260,6 +265,7 @@ export function Planos() {
         )
       })}
       {!planos && !erro && <p className="nota">Carregando…</p>}
+      <CobrancaIA aoCarregar={setCfg} />
       <p className="nota">
         Os planos à venda aparecem para os clientes na tela Assinatura. Os créditos do plano expiram a cada renovação mensal; os de bônus, não.
       </p>

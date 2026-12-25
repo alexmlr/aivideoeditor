@@ -1,7 +1,7 @@
 // Créditos de uma organização (admin): saldo por origem, lançar (dar ou tirar, sempre com motivo) e o extrato.
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Modal } from '../../components/Modal'
-import { dataCurta, lerSaldos, numero, ORIGENS, recarregarSaldo, type Movimento, type SaldoOrg } from '../../lib/creditos'
+import { dataCurta, lerSaldos, numero, numeroExato, ORIGENS, recarregarSaldo, type Movimento, type SaldoOrg } from '../../lib/creditos'
 import { supabase, type Perfil } from '../../lib/supabase'
 
 const TIPOS: Record<Movimento['tipo'], string> = { entrada: 'Entrada', uso: 'Uso', expiracao: 'Expirou', ajuste: 'Retirada' }
@@ -129,7 +129,7 @@ export function CreditosModal({ org, nome, perfis, aoFechar }: {
                 <b>{m.descricao || TIPOS[m.tipo]}</b>
                 <small>{TIPOS[m.tipo]}{m.origem && ` · ${ORIGENS[m.origem]}`}{m.autor_id && ` · por ${autor(m.autor_id)}`}</small>
               </div>
-              <b className={'cred-qtd' + (m.quantidade < 0 ? ' neg' : '')}>{m.quantidade > 0 ? '+' : '−'}{numero(Math.abs(m.quantidade))}</b>
+              <b className={'cred-qtd' + (m.quantidade < 0 ? ' neg' : '')}>{m.quantidade > 0 ? '+' : '−'}{numeroExato(Math.abs(m.quantidade))}</b>
             </li>
           ))}
         </ul>
