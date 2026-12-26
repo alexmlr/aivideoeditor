@@ -1,14 +1,17 @@
 // Os WAVs (48 kHz, 16 bits) que o XML usa:
 //   a voz tratada de uma parte, do tamanho do arquivo original: entra no lugar do som da câmera, com os mesmos cortes. Assim dá
 //   para esticar ou encurtar um corte no Premiere sem perder o tratamento;
-//   a trilha (do tamanho do vídeo editado) e cada efeito sonoro, já com o volume deles.
+//   a trilha (do ponto em que ela entra até o fim), cada efeito sonoro e o som da abertura e do encerramento, já com o volume deles e
+//   com a troca de um pelo outro.
 import { Tratador } from '../core/audio/agenda'
-import { misturar, type EfeitoNoVideo, type Mistura } from '../core/audio/sons'
+import { duraNoVideo, misturar, type EfeitoNoVideo, type Mistura } from '../core/audio/sons'
 import type { VozExportar } from '../editor/vozEstado'
 import { lerArquivo } from './pasta'
+import { ARQ_LADO } from './vinhetas'
 
 const SR = 48000
 const BLOCO = 10 * SR
+const FPS = 30000 / 1001
 
 /** Muda quando os ajustes mudam: com os mesmos, o WAV que já está na pasta serve. */
 export async function marcaVoz(voz: VozExportar): Promise<string> {
@@ -16,8 +19,8 @@ export async function marcaVoz(voz: VozExportar): Promise<string> {
   const txt = JSON.stringify([2, voz.ligada, voz.ajustes, voz.agenda.map((g) => [g.s, g.parte, g.pre, g.vol, g.k].map((v) => Math.round(v * 1000))), voz.perfis.map((p) => [p.entradaDb, p.psd[10], p.psd[60], p.zumb]), voz.extras, ia])
   return marcaDe(txt)
 }
-async function marcaDe(txt: string): Promise<string> {
-  const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(txt)))
+async function marcaDe(...partes: BlobPart[]): Promise<string> {
+  const h = new Uint8Array(await crypto.subtle.digest('SHA-256', await new Blob(partes).arrayBuffer()))
   return Array.from(h.slice(0, 4)).map((b) => b.toString(16).padStart(2, '0')).join('')
 }
 
@@ -130,22 +133,35 @@ export async function gravarVozTratada(o: PedidoWav): Promise<{ duracao: number 
 
 /** O volume da trilha ao longo do vídeo, para saber se o WAV que já está na pasta serve. */
 const curva = (m: Mistura) => Array.from({ length: Math.ceil(m.dur * 20) }, (_, i) => Math.round(m.trilha!.ganho(i / 20) * 1e4))
-/** A trilha inteira, repetida até o fim do vídeo e com o volume já aplicado. */
-export async function gravarTrilha(d: Omit<Destino, 'rel'>, mix: Mistura): Promise<{ nome: string; duracao: number }> {
-  const nome = 'trilha_' + (await marcaDe(JSON.stringify([mix.trilha!.som, mix.dur, curva(mix)]))) + '.wav'
+/** A trilha inteira, de onde ela entra (`inicio`) até onde acaba, repetida se precisar e com o volume já aplicado. */
+export async function gravarTrilha(d: Omit<Destino, 'rel'>, mix: Mistura): Promise<{ nome: string; duracao: number; inicio: number }> {
+  const { som, desde, ate } = mix.trilha!
+  const nome = 'trilha_' + (await marcaDe(JSON.stringify([som, mix.dur, curva(mix)]))) + '.wav'
   const so = { ...mix, efeitos: [] }
-  const total = Math.max(1, Math.round(mix.dur * SR))
+  // (parte do começo de um quadro: no programa de edição, ela fica exatamente no lugar)
+  const inicio = Math.floor(desde * FPS + 1e-6) / FPS
+  const i0 = Math.round(inicio * SR)
+  const total = Math.max(1, Math.round(ate * SR) - i0)
   const { duracao } = await gravarWav({ ...d, rel: 'audio/' + nome }, total, async (ja) => {
     const n = Math.min(BLOCO, total - ja)
     const l = new Float32Array(n)
     const r = new Float32Array(n)
-    misturar(so, SR, ja, l, r)
+    misturar(so, SR, i0 + ja, l, r)
     return [l, r]
   })
-  return { nome, duracao }
+  return { nome, duracao, inicio }
 }
-/** Um efeito sonoro com o volume já aplicado (o mesmo som, no mesmo volume, é um arquivo só). */
+/** Um efeito sonoro com o volume já aplicado (o mesmo som, no mesmo volume, é um arquivo só). O som de uma vinheta sai com a entrada e
+ *  a saída dele já feitas, e quem diz se o arquivo da pasta serve é o próprio som. */
 export async function gravarEfeito(d: Omit<Destino, 'rel'>, e: EfeitoNoVideo, apelido: string): Promise<{ nome: string; duracao: number }> {
+  if (e.vinheta) {
+    const l = new Float32Array(Math.max(1, Math.round(duraNoVideo(e, SR) * SR)))
+    const r = new Float32Array(l.length)
+    misturar({ dur: 0, trilha: null, efeitos: [e] }, SR, Math.round(e.t * SR), l, r)
+    const nome = 'som_' + ARQ_LADO[e.vinheta] + '_' + (await marcaDe(l, r)) + '.wav'
+    const { duracao } = await gravarWav({ ...d, rel: 'audio/' + nome }, l.length, async () => [l, r])
+    return { nome, duracao }
+  }
   const nome = 'efeito_' + apelido + '_' + (await marcaDe(e.som + '|' + e.g.toFixed(4))) + '.wav'
   const { duracao } = await gravarWav({ ...d, rel: 'audio/' + nome }, e.l.length, async () => [e.l.map((v) => v * e.g), e.r.map((v) => v * e.g)])
   return { nome, duracao }

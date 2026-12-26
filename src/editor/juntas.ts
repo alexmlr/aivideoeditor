@@ -4,11 +4,12 @@
 import { quadrosEmS, type Transicao } from '../core/inserts'
 import type { Insert } from './buscaInserts'
 
+/** Uma mídia na prévia: rg = o trecho dela no vídeo editado (s). */
 export type Ativo = { v: Insert; rg: [number, number]; uid: number }
 /** O pedaço a mais da mídia que sai: ativo em [de, rg[1]) (antes de "ate" ela fica invisível, só carregando). */
 export type Rabo = Ativo & { de: number; ate: number }
 
-/** Distância máxima (no vídeo editado, em segundos) para duas mídias contarem como coladas. */
+/** Distância máxima (s) para duas mídias contarem como coladas. */
 export const JUNTA = 0.02
 /** Quanto antes da junção o pedaço a mais começa a carregar (invisível), para não piscar. */
 const PRE = 1.2
@@ -24,25 +25,20 @@ const semLado = (v: Insert, lado: 'e' | 'd'): Insert => {
 const comLado = (v: Insert, lado: 'e' | 'd', t: Transicao): Insert => ({ ...v, tr: { ...(v.tr || {}), [lado]: t } })
 
 /**
- * Junções das listas da prévia (uma por camada, tempo T): devolve as listas com as transições da junção acertadas e,
- * por camada, os pedaços a mais das mídias que saem (desenhados logo abaixo da camada delas).
+ * Junções das listas da prévia (uma por camada): devolve as listas com as transições da junção acertadas e, por camada, os
+ * pedaços a mais das mídias que saem (desenhados logo abaixo da camada delas).
  */
-export function aplicarJuntas(
-  camadas: Ativo[][],
-  paraEd: (t: number) => number,
-  paraT: (x: number) => number,
-): { camadas: Ativo[][]; rabos: Rabo[][] } {
+export function aplicarJuntas(camadas: Ativo[][]): { camadas: Ativo[][]; rabos: Rabo[][] } {
   const out = camadas.map((l) => l.slice())
   const rabos: Rabo[][] = camadas.map(() => [])
   camadas.forEach((lista, cb) =>
     lista.forEach((B, ib) => {
-      const ini = paraEd(B.rg[0])
       // a que termina aqui (a de cima, se houver mais de uma)
       let ca = -1
       let ia = -1
       for (let c = camadas.length - 1; c >= 0 && ca < 0; c--)
         camadas[c].forEach((A, i) => {
-          if (ca < 0 && !(c === cb && i === ib) && Math.abs(paraEd(A.rg[1]) - ini) < JUNTA) {
+          if (ca < 0 && !(c === cb && i === ib) && Math.abs(A.rg[1] - B.rg[0]) < JUNTA) {
             ca = c
             ia = i
           }
@@ -57,8 +53,6 @@ export function aplicarJuntas(
       if (ext < 0.03) return
       const q = Math.max(1, Math.round((ext * 30000) / 1001))
       const trJ: Transicao = { ...tr, quadros: Math.min(tr.quadros, q) }
-      const fimEd = paraEd(A.rg[1])
-      const fim = paraT(fimEd + ext)
       // a de cima faz a transição; a de baixo fica inteira (mesma camada: a que entra fica por cima)
       const entraPorCima = cb >= ca
       out[ca][ia] = { ...out[ca][ia], v: semLado(out[ca][ia].v, 'd') }
@@ -66,7 +60,7 @@ export function aplicarJuntas(
       const vr: Insert = { ...A.v, aud: false }
       delete vr.tr
       if (!entraPorCima) vr.tr = { d: trJ }
-      rabos[ca].push({ v: vr, rg: [A.rg[0], fim], uid: A.uid, de: paraT(Math.max(paraEd(A.rg[0]), fimEd - PRE)), ate: A.rg[1] })
+      rabos[ca].push({ v: vr, rg: [A.rg[0], A.rg[1] + ext], uid: A.uid, de: Math.max(A.rg[0], A.rg[1] - PRE), ate: A.rg[1] })
     }),
   )
   return { camadas: out, rabos }

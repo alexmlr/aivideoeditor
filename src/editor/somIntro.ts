@@ -1,0 +1,114 @@
+// De onde vem um som novo para a abertura (ou o encerramento): um arquivo da pessoa, lido aqui mesmo, ou a ElevenLabs, que cria um a
+// partir de um clima e de um texto (Edge Function "gerar-som", a mesma dos efeitos sonoros). Os dois ficam na lista da parte Som.
+import { create } from 'zustand'
+import { prepararSom } from '../core/audio/sons'
+import type { LadoVinheta } from '../core/vinheta'
+import { somarCustoIA } from './consumo'
+import { andamento, chamarIA } from './funcaoIA'
+import { ehMusica } from './sonsIA'
+import { barrasDe, guardarMeuSom, useMeusSons } from './vinhetaSom'
+import { escolherSom, noVideo, verVinheta, vinhetaAtual } from './vinhetas'
+
+const SR = 48000
+
+/** Os climas do som criado com IA: o nome e o pedido (o modelo entende melhor em inglês). */
+export const CLIMAS_INTRO = {
+  epica: { n: 'Épica', pede: 'epic cinematic trailer hit, brass and deep drums' },
+  tecnologia: { n: 'Tecnologia', pede: 'sleek futuristic tech logo, digital shimmer and sub bass' },
+  alegre: { n: 'Alegre', pede: 'happy upbeat ukulele with claps' },
+  elegante: { n: 'Elegante', pede: 'elegant soft piano with airy strings' },
+  urbana: { n: 'Urbana', pede: 'modern hip hop beat with punchy 808 bass' },
+  suspense: { n: 'Suspense', pede: 'dark tension riser that ends in a deep boom' },
+  retro: { n: 'Retrô', pede: 'retro synthwave arpeggio with 80s drums' },
+  games: { n: 'Games', pede: '8-bit video game victory jingle' },
+}
+export type ClimaIntro = keyof typeof CLIMAS_INTRO
+/** (com o clima e o resto do pedido, ainda cabe no limite da função) */
+export const MAX_QUER = 120
+
+interface Estado {
+  clima: ClimaIntro
+  /** O que a pessoa escreveu (se quiser). */
+  quer: string
+  /** A IA está criando, e o andamento estimado (0 a 1). */
+  criando: boolean
+  pct: number
+  erro: string
+  /** Lendo o arquivo da pessoa, e o que deu errado com ele. */
+  lendo: boolean
+  erroArq: string
+}
+export const useSomIntro = create<Estado>(() => ({ clima: 'epica', quer: '', criando: false, pct: 0, erro: '', lendo: false, erroArq: '' }))
+
+const novoId = () => 'meu:' + crypto.randomUUID().slice(0, 8)
+/** Escolhe o som e já o toca com a imagem. */
+export function usarSom(lado: LadoVinheta, som: { id: string; nome: string } | null) {
+  escolherSom(lado, som)
+  if (noVideo(lado)) verVinheta(lado)
+}
+
+const MAX_S = 60
+const MAX_MB = 100
+/** Um som do computador da pessoa (nada sobe e não custa). */
+export async function usarMeuSom(lado: LadoVinheta, arq: File) {
+  if (useSomIntro.getState().lendo) return
+  const origem = arq.name + '|' + arq.size
+  const ja = useMeusSons.getState().lista.find((s) => s.origem === origem)
+  if (ja) return usarSom(lado, ja)
+  useSomIntro.setState({ lendo: true, erroArq: '' })
+  try {
+    if (!ehMusica(arq)) throw new Error('Escolha um arquivo de som: MP3, WAV, M4A, OGG ou FLAC.')
+    if (arq.size > MAX_MB * 1024 * 1024) throw new Error('O som passa de ' + MAX_MB + ' MB. Escolha um arquivo menor.')
+    const b = await new OfflineAudioContext(2, 1, SR).decodeAudioData(await arq.arrayBuffer()).catch(() => {
+      throw new Error('O navegador não conseguiu ler este som. Tente em MP3 ou WAV.')
+    })
+    const canal = (k: number) => b.getChannelData(Math.min(k, b.numberOfChannels - 1)).subarray(0, MAX_S * SR)
+    const som = prepararSom(canal(0), canal(1), SR, 'efeito')
+    const nome = arq.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim().slice(0, 40) || 'Meu som'
+    const s = { id: novoId(), nome, origem, som, barras: barrasDe(som) }
+    guardarMeuSom(s)
+    usarSom(lado, s)
+  } catch (e) {
+    useSomIntro.setState({ erroArq: (e as Error).message || String(e) })
+  } finally {
+    useSomIntro.setState({ lendo: false })
+  }
+}
+
+/** Quanto de som pedir (s): o tamanho da vinheta, dentro do que a função aceita. */
+export const segundosDoSom = (dur: number) => Math.max(1, Math.min(20, Math.round(dur * 10) / 10))
+/** O pedido que vai para a IA. */
+export function pedidoDoSom(lado: LadoVinheta, clima: ClimaIntro, quer: string): string {
+  const mais = quer.replace(/\s+/g, ' ').trim().slice(0, MAX_QUER)
+  return 'Musical logo sting for a video ' + (lado === 'abre' ? 'intro' : 'outro') + ': ' + CLIMAS_INTRO[clima].pede + '. ' + (mais ? mais + '. ' : '') + 'Starts right away, one clear final hit, short tail, no voice.'
+}
+/** Cria um som com IA do tamanho da vinheta e já o usa nela (falso = não deu: o motivo fica em `erro`). */
+export async function criarSomIntro(lado: LadoVinheta): Promise<boolean> {
+  const { clima, quer, criando } = useSomIntro.getState()
+  if (criando) return false
+  const segundos = segundosDoSom(vinhetaAtual(lado).dur)
+  useSomIntro.setState({ criando: true, pct: 0.03, erro: '' })
+  const parar = andamento(6, (pct) => useSomIntro.setState({ pct }))
+  try {
+    const pedido = pedidoDoSom(lado, clima, quer)
+    const r = await chamarIA('gerar-som', { tipo: 'efeito', texto: pedido, segundos })
+    somarCustoIA(Number(r.headers.get('x-custo')))
+    const b = await new OfflineAudioContext(2, 1, SR).decodeAudioData(await r.arrayBuffer())
+    const som = prepararSom(b.getChannelData(0), b.getChannelData(b.numberOfChannels > 1 ? 1 : 0), SR, 'efeito')
+    parar()
+    useSomIntro.setState({ pct: 1 })
+    await new Promise((ok) => setTimeout(ok, 350))
+    const { n } = CLIMAS_INTRO[clima]
+    const iguais = useMeusSons.getState().lista.filter((s) => s.pedido && s.nome.startsWith(n)).length
+    const s = { id: novoId(), nome: n + (iguais ? ' ' + (iguais + 1) : ''), pedido, som, barras: barrasDe(som) }
+    guardarMeuSom(s)
+    usarSom(lado, s)
+    return true
+  } catch (e) {
+    useSomIntro.setState({ erro: (e as Error).message || String(e) })
+    return false
+  } finally {
+    parar()
+    useSomIntro.setState({ criando: false, pct: 0 })
+  }
+}

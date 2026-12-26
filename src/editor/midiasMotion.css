@@ -19,7 +19,7 @@
 
 /* linha do tempo do roteiro: só os motions (a miniatura do quadro, o nome e a duração) */
 /* a coluna dos motions é estreita (--vcol 124px no compool): as caixinhas ocupam a largura dela */
-.edv .colmo .cxfala{width:100%}
+.edv .colpool.colmo .cxfala{width:100%}
 .edv .colmo .cxmo{display:block;background:#0b0b10;border:1.5px solid color-mix(in srgb,var(--ok) 55%,transparent);box-shadow:0 4px 14px rgba(0,0,0,.3);transition:box-shadow .15s,border-color .15s}
 .edv .colmo .cxmo::after{background:linear-gradient(to bottom,transparent 35%,rgba(6,8,18,.82))}
 /* a miniatura fica no tamanho dela (16:9, em cima); a caixa mais alta (motion longo) só mostra o fundo embaixo */

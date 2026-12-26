@@ -1,4 +1,6 @@
 // Tocar só uma passagem do vídeo na prévia (a palavra corrigida, um efeito no lugar dele) e saber quando ela para.
+import { src2ed } from '../core/trechos'
+import { trechosAgora } from './agora'
 import { previaAtual } from './previa'
 
 /** O vídeo está tocando. */
@@ -23,16 +25,20 @@ export function tocarPassagem(ini: number, fim: number, volta: number, parou: ()
   parouAnterior?.()
   parouAnterior = parou
   p.tocarAte(ini, fim)
+  // com a abertura ou o encerramento no vídeo, o T salta entre as zonas: a conta é no tempo do vídeo editado
+  const { ranges, edDur } = trechosAgora()
+  const em = ranges.some((r) => r.vazio) ? (t: number) => src2ed(ranges, edDur, t) : (t: number) => t
+  const [a, b] = [em(ini), em(fim)]
   const desde = performance.now()
   vigia = setInterval(() => {
     if (performance.now() - desde < 400) return
-    const t = p.currentTime
+    const t = em(p.currentTime)
     const viva = previaAtual.p === p
-    if (viva && (!p.paused || p.tocando) && t < fim + 0.4 && t > ini - 0.6) return
+    if (viva && (!p.paused || p.tocando) && t < b + 0.4 && t > a - 0.6) return
     clearInterval(vigia)
     parouAnterior = null
     parou()
-    if (viva && p.paused && !p.tocando && Math.abs(t - fim) < 0.25) p.irPara(volta)
+    if (viva && p.paused && !p.tocando && Math.abs(t - b) < 0.25) p.irPara(volta)
   }, 90)
   return true
 }

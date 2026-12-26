@@ -1,7 +1,7 @@
 // Finalização: 1. a miniatura; 2. a pasta do projeto; 3. o que exportar (o XML para o Premiere e o DaVinci, com os motions em .mov
 // e os sons, e o MP4 renderizado no navegador); 4. as funções para publicar. O vídeo bruto não sai do computador.
 import { useEffect, useState } from 'react'
-import { Navigate } from 'react-router-dom'
+import { Navigate, useNavigate } from 'react-router-dom'
 import { rowKeepDur } from '../core/trechos'
 import { caminhoDaPasta, conferirCaminho, escolherPasta, limparCaminho, pastaSalva, temPastas, type CaminhoAchado } from '../exportar/pasta'
 import { useTrechos } from './agora'
@@ -17,13 +17,15 @@ import { ParaPublicar } from './ParaPublicar'
 import { PastaProjeto } from './PastaProjeto'
 import { ResultadoExportacao } from './ResultadoExportacao'
 import { useEditor } from './store'
+import { abrirIntro } from './VinhetaNaLinha'
+import { mostrarVinheta, textoDeExemplo } from './vinhetas'
 import './finalizacao.css'
 
 const IC_EXPORTAR = 'M12 15V4.5M7.7 8.7L12 4.4l4.3 4.3M4.5 14v3.5A2.5 2.5 0 0 0 7 20h10a2.5 2.5 0 0 0 2.5-2.5V14'
 const IC_AVISO = 'M12 7v6M12 16.8v.2'
 
 const SAIDAS = [
-  { id: 'xml', nome: 'XML para o Premiere e o DaVinci', desc: 'A sequência editada, para continuar no editor: cortes, mídias, motions com transparência, trilha e efeitos.' },
+  { id: 'xml', nome: 'XML para o Premiere e o DaVinci', desc: 'A sequência editada, para continuar no editor: cortes, abertura, mídias, motions com transparência, trilha e efeitos.' },
   { id: 'mp4', nome: 'MP4 final', desc: 'O vídeo pronto para publicar (H.264). Pode levar alguns minutos.' },
 ] as const
 type Saidas = Record<(typeof SAIDAS)[number]['id'], boolean>
@@ -37,6 +39,32 @@ function lerSaidas(): Saidas {
     /* padrão */
   }
   return { xml: true, mp4: true }
+}
+
+/** A abertura (ou o encerramento) ficou com um texto de exemplo: um clique leva até ele. */
+function AvisoExemplo() {
+  const vinhetas = useEditor((s) => s.vinhetas)
+  const ir = useNavigate()
+  return vinhetas.filter(textoDeExemplo).map((v) => (
+    <p key={v.lado} className="expnota atencao">
+      <Traco d={IC_AVISO} />
+      <span>
+        {v.lado === 'abre' ? 'A abertura' : 'O encerramento'} ainda está com o texto de exemplo <b>{textoDeExemplo(v)}</b>.{' '}
+        <button
+          type="button"
+          className="vzlink"
+          onClick={() => {
+            ir('/inserts')
+            abrirIntro(v.lado, 'visual')
+            // (a prévia da etapa nasce logo depois)
+            setTimeout(() => mostrarVinheta(v.lado), 400)
+          }}
+        >
+          Trocar o texto
+        </button>
+      </span>
+    </p>
+  ))
 }
 
 export function Exportacao() {
@@ -165,6 +193,7 @@ export function Exportacao() {
               </button>
             ))}
           </div>
+          <AvisoExemplo />
           {nYt > 0 && (
             <p className="expnota">
               <Traco d={IC_AVISO} />

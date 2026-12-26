@@ -7,6 +7,7 @@ import { cortesEditados, IMAGEM_MIN, longeDosCortes } from '../core/cortesIA'
 import { CAMADAS_MAX, insDe, insFaixas, insRange, limitesInsert, INSERT_MIN } from '../core/inserts'
 import { ed2src, keptGroups, src2ed } from '../core/trechos'
 import type { Fala, ItemRoteiro } from '../core/tipos'
+import { foraDaVinheta, tomados } from '../core/vinheta'
 import { trechosAgora } from './agora'
 import { copiarInsert, dividirInsert, enviarArquivo, estiloDaIA, moverInsert, removerInsert, verInsert } from './buscaInserts'
 import { duracaoInsert, midiaPorId, type MidiaPool } from './pool'
@@ -93,17 +94,19 @@ export async function trocarMidia(uid: number, midiaId: string, camada = 0) {
 }
 
 /** Onde a mídia entraria se fosse solta no ponto x (tempo editado) da camada: [a, b] em tempo editado, ou null. */
-export function previaSoltura(x: number, m: Pick<MidiaPool, 'video' | 'dur'>, camada = 0): { a: number; b: number; uid: number } | null {
+export function previaSoltura(x0: number, m: Pick<MidiaPool, 'video' | 'dur'>, camada = 0): { a: number; b: number; uid: number } | null {
+  const { items, fontes, fps, ranges, edDur } = trechosAgora()
+  // em cima da abertura ou do encerramento: vai para o ponto da fala mais perto
+  const x = foraDaVinheta(ranges, x0)
   const alvo = escolherFala(x, camada)
   if (!alvo) return null
-  const { items, fontes, fps, ranges, edDur } = trechosAgora()
   const faixas = insFaixas(items, fontes, ranges, edDur, fps, camada)
   const i = items.findIndex((it) => it.uid === alvo.uid)
   // em cima de um insert: troca a mídia dele, no mesmo trecho
   const sob = faixas.find((f) => sobre(x, f))
   if (sob && sob.i === i) return { a: sob.a, b: sob.b, uid: alvo.uid }
   const outras = faixas.filter((f) => f.i !== i)
-  const [lo, hi] = limitesInsert(outras, -1, x, x, edDur)
+  const [lo, hi] = limitesInsert([...outras, ...tomados(ranges)], -1, x, x, edDur)
   let a = Math.max(lo, Math.min(x, edDur - INSERT_MIN))
   let b = Math.min(hi, a + duracaoInsert(m))
   if (b - a < INSERT_MIN) {
@@ -122,7 +125,7 @@ export function previaSoltura(x: number, m: Pick<MidiaPool, 'video' | 'dur'>, ca
 export function inserirNaAgulha(midiaId: string) {
   const { items, fontes, fps, ranges, edDur } = trechosAgora()
   const t = previaAtual.p?.currentTime ?? 0
-  const x = Math.min(Math.max(0, src2ed(ranges, edDur, t)), Math.max(0, edDur - INSERT_MIN))
+  const x = foraDaVinheta(ranges, Math.min(Math.max(0, src2ed(ranges, edDur, t)), Math.max(0, edDur - INSERT_MIN)))
   const n = Math.min(CAMADAS_MAX, Math.max(useCamadas.getState().n, camadaMaisAlta(items) + 1, 1))
   let camada = -1
   for (let c = 0; c < n; c++) {
@@ -144,8 +147,9 @@ export function inserirNaAgulha(midiaId: string) {
  * Para onde vai a mídia solta no ponto x da camada: a própria camada, se o ponto está livre; se já tem mídia ali, a
  * primeira camada de cima livre naquele ponto; sem nenhuma, uma camada nova (nova = ainda não existe).
  */
-export function destinoSoltura(x: number, m: Pick<MidiaPool, 'video' | 'dur'>, camada = 0): { camada: number; a: number; b: number; uid: number; nova: boolean } | null {
+export function destinoSoltura(x0: number, m: Pick<MidiaPool, 'video' | 'dur'>, camada = 0): { camada: number; a: number; b: number; uid: number; nova: boolean } | null {
   const { items, fontes, fps, ranges, edDur } = trechosAgora()
+  const x = foraDaVinheta(ranges, x0)
   const ocupado = (c: number) => insFaixas(items, fontes, ranges, edDur, fps, c).some((f) => sobre(x, f))
   if (!ocupado(camada)) {
     const p = previaSoltura(x, m, camada)
@@ -200,8 +204,9 @@ function falaEm(x: number): { a: number; b: number } | null {
  * - a imagem cobre a fala inteira (não tem duração própria); o vídeo fica com a duração dele;
  * - nem a entrada nem a saída ficam coladas num corte do vídeo (ver longeDosCortes).
  */
-export function ondeDaIA(x: number, m: Pick<MidiaPool, 'video' | 'dur'>, camada = 0): { camada: number; a: number; b: number; uid: number; nova: boolean } | null {
+export function ondeDaIA(x0: number, m: Pick<MidiaPool, 'video' | 'dur'>, camada = 0): { camada: number; a: number; b: number; uid: number; nova: boolean } | null {
   const { items, fontes, fps, ranges, edDur } = trechosAgora()
+  const x = foraDaVinheta(ranges, x0)
   const cortes = cortesEditados(ranges, fontes.map((f) => f.off))
   const fala = falaEm(x)
   // a entrada primeiro (ela decide a fala dona e a camada)
@@ -210,7 +215,7 @@ export function ondeDaIA(x: number, m: Pick<MidiaPool, 'video' | 'dur'>, camada 
   if (!d) return null
   const it = items.findIndex((f) => f.uid === d.uid)
   const outras = d.nova ? [] : insFaixas(items, fontes, ranges, edDur, fps, d.camada).filter((f) => f.i !== it)
-  const hi = limitesInsert(outras, -1, d.a, d.a, edDur)[1]
+  const hi = limitesInsert([...outras, ...tomados(ranges)], -1, d.a, d.a, edDur)[1]
   const video = !!m.video
   const max = video && m.dur && m.dur > 0 ? m.dur : Infinity
   const b0 = video ? d.a + duracaoInsert(m) : Math.max(fala && fala.b > d.a ? fala.b : d.a + duracaoInsert(m), d.a + IMAGEM_MIN)
@@ -250,7 +255,7 @@ export async function inserirVariasNaAgulha(ids: string[]) {
   if (ids.length === 1) return void (await inserirNaAgulha(ids[0]))
   const { ranges, edDur } = trechosAgora()
   const t = previaAtual.p?.currentTime ?? 0
-  const x = Math.min(Math.max(0, src2ed(ranges, edDur, t)), Math.max(0, edDur - INSERT_MIN))
+  const x = foraDaVinheta(ranges, Math.min(Math.max(0, src2ed(ranges, edDur, t)), Math.max(0, edDur - INSERT_MIN)))
   await soltarVarias(x, ids, 0)
 }
 
@@ -349,7 +354,7 @@ export function camadaLivre(faixas: { a: number; b: number }[], a: number, b: nu
 export function moverParaCamada(uid: number, de: number, para: number, a: number, b: number): boolean {
   if (de === para) return false
   const { items, fontes, fps, ranges, edDur } = trechosAgora()
-  if (!camadaLivre(insFaixas(items, fontes, ranges, edDur, fps, para), a, b)) return false
+  if (!camadaLivre([...insFaixas(items, fontes, ranges, edDur, fps, para), ...tomados(ranges)], a, b)) return false
   const u = falaLivre(para, a)
   if (u == null) return false
   if (!moverInsert(uid, de, { uid: u, camada: para }, ed2src(ranges, a), ed2src(ranges, b))) return false

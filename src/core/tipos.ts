@@ -128,4 +128,9 @@ export interface Intervalo {
   e: number
   he: boolean
   acc: number
+  /** Não é da gravação: é a abertura ou o encerramento (core/vinheta.ts), com um T só dele. */
+  vazio?: 'abre' | 'fecha'
+  /** Vinheta: quanto dela (s) passa junto com o trecho de antes e com o de depois. */
+  pre?: number
+  pos?: number
 }

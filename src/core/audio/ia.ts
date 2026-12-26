@@ -157,6 +157,17 @@ function separada(v: VozIA, l: Float32Array, r: Float32Array, de: number, ate: n
   }
 }
 
+/** Quanto do som gravado continua no tempo t: 1 onde a IA não põe nada, 0 onde ela toma o lugar dele. */
+export function sobraGravado(v: VozIA, regravadas: Remendo[], t: number, c: CursorIA): number {
+  const { sr, forca = 1 } = v
+  let b = 1
+  const wf = v.pedacos.length ? peso(v.faixas, t, c.f) : 0
+  const p = wf > 0 ? v.pedacos[pedacoEm(v.pedacos, sr, t, c.p)] : undefined
+  if (p) b -= forca * wf * Math.max(0, Math.min(1, (t - p.s) / TRANSICAO, (p.s + p.x.length / sr - t) / TRANSICAO))
+  for (const m of regravadas) b *= 1 - Math.max(0, Math.min(1, (t - m.s) / m.entra, (m.s + m.x.length / sr - t) / m.sai))
+  return b
+}
+
 /** Quantas amostras viram uma na cópia menor. */
 export const PASSO = 8
 /** A cópia menor de um som: `k` amostras a partir de `a`, uma a cada 8, para comparar depressa. */

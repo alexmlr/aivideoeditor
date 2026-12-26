@@ -80,10 +80,10 @@ button.getempo:hover{background:color-mix(in srgb,var(--pa) 42%,transparent);col
 /* gerando: o fantasma enche de roxo com o andamento, com o brilho correndo por dentro */
 .edv .inslane .iplano.gerando{isolation:isolate;cursor:default;border-style:solid;border-color:color-mix(in srgb,var(--pb) 55%,var(--accent));background:color-mix(in srgb,var(--accent) 16%,var(--panel));animation:iplano 1.6s ease-in-out infinite}
 .edv .inslane .iplano.gerando.fila{border-style:dashed;background:color-mix(in srgb,var(--accent) 10%,transparent)}
-.edv .inslane .iplano .ipfill{position:absolute;left:0;top:0;bottom:0;z-index:-1;background:linear-gradient(100deg,var(--pa),var(--pb) 50%,var(--pa)) 0 0/200% 100%;animation:iaexecflui 1.8s linear infinite;transition:width .3s ease-out;box-shadow:4px 0 12px -3px var(--pb);opacity:.85}
+.edv .tline .ipfill{position:absolute;left:0;top:0;bottom:0;z-index:-1;background:linear-gradient(100deg,var(--pa),var(--pb) 50%,var(--pa)) 0 0/200% 100%;animation:iaexecflui 1.8s linear infinite;transition:width .3s ease-out;box-shadow:4px 0 12px -3px var(--pb);opacity:.85}
 .edv .inslane .iplano.gerando span{font-variant-numeric:tabular-nums;text-shadow:0 1px 2px rgba(0,0,0,.45)}
 @keyframes iaexecflui{to{background-position:-200% 0}}
-@media (prefers-reduced-motion:reduce){.edv .inslane .iplano,.edv .inslane .iplano .ipfill{animation:none}}
+@media (prefers-reduced-motion:reduce){.edv .inslane .iplano,.edv .tline .ipfill{animation:none}}
 
 /* o plano da mídia, por cima do fantasma */
 .planopop{position:fixed;z-index:1000;box-sizing:border-box;display:grid;gap:10px;padding:14px;border-radius:20px;background:radial-gradient(75% 130px at 6% 0%,color-mix(in srgb,var(--pa) 26%,transparent),transparent 100%),radial-gradient(65% 130px at 100% 0%,color-mix(in srgb,var(--pb) 15%,transparent),transparent 100%),var(--panel);box-shadow:0 0 0 1px var(--line-strong),0 24px 50px -14px rgba(0,0,0,.6);color:var(--ink);font-size:12.5px;animation:planopop .16s ease-out}

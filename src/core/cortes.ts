@@ -2,7 +2,7 @@
 // Mesma lógica do protótipo (setWord, quebrarFala, juntarFalas, aplicarOrdem, removidoEntre, inicioFala),
 // mas sem alterar a lista recebida: cada função devolve uma lista nova.
 import { fimTotal, gapsEntre, recalcOffsets } from './partes'
-import { keptGroups } from './trechos'
+import { gravados, keptGroups, src2ed } from './trechos'
 import type { Banda, Fala, Fonte, Intervalo, ItemRoteiro, PalavraFala } from './tipos'
 
 /** Texto de uma lista de palavras, sem espaço antes da pontuação. */
@@ -138,10 +138,11 @@ export interface Marca {
 export function marcasRemovidas(items: ItemRoteiro[], fontes: Fonte[], ranges: Intervalo[], edDur: number, durVideo = 0): Marca[] {
   const fimV = fimTotal(fontes, durVideo)
   const mk: { x: number; a: number; b: number }[] = []
-  if (ranges.length && ranges[0].s > 0.3) mk.push({ x: 0, a: 0, b: ranges[0].s })
-  for (let i = 1; i < ranges.length; i++) mk.push({ x: ranges[i].acc, a: ranges[i - 1].e, b: ranges[i].s })
-  const ult = ranges[ranges.length - 1]
-  if (ult && fimV && fimV - ult.e > 0.3) mk.push({ x: edDur, a: ult.e, b: fimV })
+  const rg = gravados(ranges)
+  if (rg.length && rg[0].s > 0.3) mk.push({ x: rg[0].acc, a: 0, b: rg[0].s })
+  for (let i = 1; i < rg.length; i++) mk.push({ x: rg[i].acc, a: rg[i - 1].e, b: rg[i].s })
+  const ult = rg[rg.length - 1]
+  if (ult && fimV && fimV - ult.e > 0.3) mk.push({ x: src2ed(ranges, edDur, ult.e), a: ult.e, b: fimV })
   const out: Marca[] = []
   for (const m of mk) {
     const dur = Math.max(0, m.b - m.a - gapsEntre(fontes, m.a, m.b))
@@ -156,10 +157,11 @@ export function inicioFala(it: Fala, fontes: Fonte[], ranges: Intervalo[], fps?:
   const g = keptGroups(it, fontes, fps)
   if (!g.length) return null
   const s = g[0].s
-  const n = ranges.findIndex((r) => s >= r.s - 0.2 && s <= r.e)
-  const prox = ranges[n + 1]
+  const rg = gravados(ranges)
+  const n = rg.findIndex((r) => s >= r.s - 0.2 && s <= r.e)
+  const prox = rg[n + 1]
   // com frames cortados do começo dela, rente à fala de cima: o trecho dela é o seguinte
-  const r = n >= 0 && prox && prox.s > ranges[n].e && g[0].e > prox.s ? prox : ranges[n]
+  const r = n >= 0 && prox && prox.s > rg[n].e && g[0].e > prox.s ? prox : rg[n]
   return r ? Math.max(r.s, s - 0.05) : s
 }
 

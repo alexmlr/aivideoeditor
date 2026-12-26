@@ -4,6 +4,7 @@
 // Os tempos dos motions (srcT) estão no tempo T do original; a duração (dur) é no vídeo editado.
 import { textoMantido } from './inserts'
 import { ed2src, src2ed } from './trechos'
+import { foraDaVinheta } from './vinheta'
 import type { Banda, Fala, Intervalo, ItemRoteiro } from './tipos'
 
 export const MO_W = 1920
@@ -630,6 +631,6 @@ export function moAplicarAuto(
 export function moArrastaDur(lado: 'e' | 'd', s0: number, dur0: number, t: number, ranges: Intervalo[]): { srcT: number | null; s: number; dur: number } {
   if (lado === 'd') return { srcT: null, s: s0, dur: Math.round(Math.min(30, Math.max(0.5, t - s0)) * 100) / 100 }
   const fim0 = s0 + dur0
-  const s = Math.min(fim0 - 0.5, Math.max(Math.max(0, fim0 - 30), t))
+  const s = Math.min(fim0 - 0.5, foraDaVinheta(ranges, Math.min(fim0 - 0.5, Math.max(Math.max(0, fim0 - 30), t))))
   return { srcT: ed2src(ranges, s), s, dur: Math.round((fim0 - s) * 100) / 100 }
 }

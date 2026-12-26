@@ -1,6 +1,7 @@
 // "Trilha e efeitos", no "Melhorar com IA" do Tratamento de áudio: a música de fundo e os efeitos sonoros que a IA cria a
 // partir de um clima ou de um texto (sonsIA.ts). Cada um tem duas vistas: criar e, com algo criado, ajustar o que está no
-// vídeo. Os sons também aparecem na faixa roxa da linha do tempo (FaixaSons.tsx).
+// vídeo. Os sons também aparecem na faixa roxa da linha do tempo (FaixaSons.tsx); em Mídias, a janela dela (JanelaSom.tsx) usa
+// as mesmas peças.
 import { useEffect, useRef, useState } from 'react'
 import { ondeEntra, VOL_SOM, type SomExtra } from '../core/audio/sons'
 import { useTrechos } from './agora'
@@ -66,7 +67,7 @@ function Criar({ tipo, segundos, off, aoClicar, children }: { tipo: SomExtra['ti
   )
 }
 
-function CriarTrilha() {
+export function CriarTrilha() {
   const { clima, quer, criando } = useSonsIA()
   const { edDur } = useTrechos()
   return (
@@ -170,7 +171,7 @@ function CriarEfeito() {
 /** Um som criado: o desenho dele, o nome e, no efeito, onde ele entra. */
 function CartaoSom({ c, nome, onde, on, toca, aoClicar }: { c?: Criado; nome: string; onde?: string; on: boolean; toca: boolean; aoClicar: () => void }) {
   return (
-    <button type="button" className={toca ? 'toca' : ''} aria-pressed={on} title={nome} onClick={aoClicar}>
+    <button type="button" className={(toca ? 'toca' : '') + (c?.meu ? ' meu' : '')} aria-pressed={on} title={nome} onClick={aoClicar}>
       <svg viewBox="0 0 88 34" preserveAspectRatio="none" aria-hidden="true">
         <path d={c?.barras.map((h, k) => barra(2 + k * 4, Math.max(0.05, h) * 15, 17)).join('')} />
       </svg>
@@ -200,7 +201,7 @@ const FORCA = {
   trilha: [[-25, 'Bem discreta'], [-20, 'Discreta'], [-15, 'Equilibrada'], [-10, 'Presente'], [0, 'Forte']],
   efeito: [[-16, 'Bem discreto'], [-10, 'Discreto'], [-3, 'Equilibrado'], [2, 'Presente'], [9, 'Forte']],
 } as const
-function VolumeSom({ tipo, s }: { tipo: SomExtra['tipo']; s: SomExtra | undefined }) {
+export function VolumeSom({ tipo, s }: { tipo: SomExtra['tipo']; s: SomExtra | undefined }) {
   const { min, max, padrao } = VOL_SOM[tipo]
   const v = s?.vol ?? padrao
   return (
@@ -214,7 +215,7 @@ function VolumeSom({ tipo, s }: { tipo: SomExtra['tipo']; s: SomExtra | undefine
   )
 }
 
-function Trilhas() {
+export function Trilhas() {
   const lista = useCriados((s) => s.lista)
   const t = useEditor((s) => trilhaDe(s.sons))
   const ouvindo = useSonsIA((s) => s.ouvindo === 'trilha')

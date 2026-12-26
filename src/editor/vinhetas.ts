@@ -1,0 +1,328 @@
+// A abertura e o encerramento do vídeo (aba Abertura): pôr no vídeo, mudar, tirar e escolher na linha do tempo.
+// Fora do vídeo, o que a pessoa arruma na aba fica num rascunho; tirando a vinheta, ela volta para lá do jeito que estava.
+import { useMemo } from 'react'
+import { create } from 'zustand'
+import { quadrosEmS } from '../core/inserts'
+import { ed2src, ehVinheta } from '../core/trechos'
+import { trocaDe, VOL_SOM } from '../core/audio/sons'
+import { ladoDe, PASSA_PADRAO, trechoVinheta, ZONA, type LadoVinheta, type MidiaVinheta, type ModeloVinheta, type SomVinheta, type TrilhaVinheta, type Vinheta } from '../core/vinheta'
+import { trechosAgora } from './agora'
+import { tocarPassagem } from './passagem'
+import { criarPasta, enviarParaPool, midiaPorId, usePool, type MidiaPool } from './pool'
+import { previaAtual } from './previa'
+import { useEditor } from './store'
+import { instanteBom, modeloDe, temDesenho } from './vinhetaDesenho'
+import { somDaVinheta, sonsDasVinhetas } from './vinhetaSom'
+
+export const NOME_LADO: Record<LadoVinheta, string> = { abre: 'Abertura', fecha: 'Encerramento' }
+
+const CANAL = '@seucanal'
+/** O texto com que cada modelo começa. A pessoa troca pelo dela; sem trocar, mudar de modelo muda o texto também. */
+const TEXTOS: Record<string, [string, string]> = {
+  contagem: ['Vai começar', ''],
+  inscreva: ['Inscreva-se no canal', 'e ative o sininho'],
+  proximo: ['Assista também', ''],
+  obrigado: ['Obrigado por assistir!', CANAL],
+  marcafim: ['Até a próxima', CANAL],
+}
+const EXEMPLO = 'Título do vídeo'
+/** O texto de exemplo do modelo: o título do vídeo, quando a decupagem já sugeriu um. */
+export function textosDe(id: string): [string, string] {
+  return TEXTOS[id] ?? [useEditor.getState().titulo.trim() || EXEMPLO, '']
+}
+/** O texto de exemplo que ainda aparece nela ('' = nenhum): a Finalização avisa. */
+export const textoDeExemplo = (v: Vinheta) =>
+  (temDesenho(v) && [v.modelo.titulo, v.modelo.sub].map((x) => x.trim()).find((x) => x === EXEMPLO || x === CANAL)) || ''
+const eraExemplo = (m: ModeloVinheta) => {
+  const [t, s] = textosDe(m.id)
+  return [t, EXEMPLO, ''].includes(m.titulo.trim()) && [s, ''].includes(m.sub.trim())
+}
+
+// ---------- duração ----------
+/** Quantos segundos ela pode ter: um modelo, de 2 a 15; uma imagem, até 30; um vídeo, o tanto que ele tem (até 60). */
+export function limitesDur(v: Pick<Vinheta, 'midia'>): [number, number] {
+  const m = v.midia
+  if (!m) return [2, 15]
+  if (!m.video) return [1, 30]
+  // (em quadros inteiros: assim o último nunca falta na exportação)
+  const resta = Math.max(0.5, quadrosEmS(Math.floor(((m.dur ?? 10) - (m.mi ?? 0)) / quadrosEmS(1) + 0.01)))
+  return [Math.min(1, resta), Math.min(60, resta)]
+}
+const cabeDur = (v: Vinheta, s: number) => {
+  const [a, b] = limitesDur(v)
+  // (o fim de um vídeo é o quadro dele: não arredonda)
+  return Math.max(a, Math.min(b, Math.min(b, Math.round(s * 10) / 10)))
+}
+
+// ---------- o rascunho e a do vídeo ----------
+/** O som que acompanha o visual: o do modelo ou, num vídeo da pessoa, o do próprio vídeo. */
+const SOM_AUTO: SomVinheta = { id: 'auto', nome: 'Do modelo', vol: VOL_SOM.vinheta.padrao }
+const SOM_VIDEO: SomVinheta = { ...SOM_AUTO, id: 'video', nome: 'Do vídeo' }
+/** Quanto dura a troca com a trilha, até a pessoa mudar, e o máximo (s). */
+export const TROCA_S = 1.2
+export const TROCA_MAX = 4
+const nova = (lado: LadoVinheta): Vinheta => {
+  const id = lado === 'abre' ? 'cinetica' : 'inscreva'
+  const [c1, c2] = modeloDe(id).cores
+  return {
+    lado,
+    dur: lado === 'abre' ? 4 : 6,
+    passa: { ...PASSA_PADRAO },
+    modelo: { id, titulo: '', sub: '', c1, c2 },
+    som: { ...SOM_AUTO },
+    trilha: { modo: 'cruza', s: TROCA_S },
+  }
+}
+/** `escrito`: a pessoa já mexeu nos textos (vazio também vale). Sem ele, aparecem os do exemplo. */
+type Rascunho = Vinheta & { escrito?: boolean }
+export const useRascunho = create<Record<LadoVinheta, Rascunho>>(() => ({ abre: nova('abre'), fecha: nova('fecha') }))
+const comTexto = ({ escrito, ...v }: Rascunho): Vinheta => {
+  if (escrito) return v
+  const [titulo, sub] = textosDe(v.modelo.id)
+  return { ...v, modelo: { ...v.modelo, titulo, sub } }
+}
+
+/** A vinheta que está no vídeo (null = não tem). */
+export const noVideo = (lado: LadoVinheta) => useEditor.getState().vinhetas.find((v) => v.lado === lado) ?? null
+export const vinhetaAtual = (lado: LadoVinheta): Vinheta => noVideo(lado) ?? comTexto(useRascunho.getState()[lado])
+/** A vinheta da aba (a do vídeo ou o rascunho) e se ela já está no vídeo. */
+export function useVinheta(lado: LadoVinheta): { v: Vinheta; dentro: boolean } {
+  const v = useEditor((s) => s.vinhetas.find((x) => x.lado === lado))
+  const r = useRascunho((s) => s[lado])
+  const titulo = useEditor((s) => s.titulo)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const rasc = useMemo(() => comTexto(r), [r, titulo])
+  return { v: v ?? rasc, dentro: !!v }
+}
+
+/** Muda a vinheta, no vídeo ou no rascunho. A duração se ajusta ao que ela passou a ser. */
+export function mudarVinheta(lado: LadoVinheta, p: Partial<Vinheta>) {
+  const antes = vinhetaAtual(lado)
+  const v = { ...antes, ...p }
+  // (o vídeo da pessoa saiu: o som dele também)
+  if (v.som?.id === 'video' && !v.midia?.video) v.som = { ...SOM_AUTO, vol: v.som.vol }
+  const n = { ...v, dur: cabeDur(v, v.dur) }
+  if (!noVideo(lado)) {
+    const [a, b] = [antes.modelo, v.modelo]
+    const escrito = useRascunho.getState()[lado].escrito || (a.id === b.id && (a.titulo !== b.titulo || a.sub !== b.sub))
+    return useRascunho.setState({ [lado]: { ...n, escrito } })
+  }
+  useEditor.setState((s) => ({ vinhetas: s.vinhetas.map((x) => (x.lado === lado ? n : x)) }))
+}
+export const mudarModelo = (lado: LadoVinheta, p: Partial<ModeloVinheta>) => mudarVinheta(lado, { modelo: { ...vinhetaAtual(lado).modelo, ...p } })
+
+/** As cores são as do próprio modelo (a pessoa não escolheu outras). */
+export const coresDoModelo = (m: ModeloVinheta) => {
+  const [a, b] = modeloDe(m.id).cores
+  return m.c1 === a && m.c2 === b
+}
+/** O mesmo pedido em outro modelo: as cores que a pessoa escolheu ficam; as do modelo antigo dão lugar às do novo (e o texto de
+ *  exemplo também). */
+export function emOutroModelo(m: ModeloVinheta, id: string): ModeloVinheta {
+  const [c1, c2] = coresDoModelo(m) ? modeloDe(id).cores : [m.c1, m.c2]
+  const [titulo, sub] = eraExemplo(m) ? textosDe(id) : [m.titulo, m.sub]
+  return { ...m, id, titulo, sub, c1, c2 }
+}
+export const trocarModelo = (lado: LadoVinheta, id: string) => mudarVinheta(lado, { midia: undefined, modelo: emOutroModelo(vinhetaAtual(lado).modelo, id) })
+/** Usa um vídeo ou uma imagem da pessoa no lugar do modelo. O vídeo entra inteiro (até 60 s) e com o som dele. */
+export function usarMidia(lado: LadoVinheta, m: MidiaVinheta) {
+  mudarVinheta(lado, { midia: m, ...(m.video ? { dur: Math.min(60, m.dur ?? 5), som: { ...SOM_VIDEO, vol: vinhetaAtual(lado).som?.vol ?? SOM_VIDEO.vol } } : {}) })
+}
+/** Usa uma vinheta já escrita (uma ideia da IA): o modelo, os textos e as cores de uma vez. O logo e o fundo da pessoa ficam. */
+export function usarPronta(lado: LadoVinheta, m: Partial<ModeloVinheta>) {
+  mudarVinheta(lado, { midia: undefined, modelo: { ...vinhetaAtual(lado).modelo, ...m } })
+  if (!noVideo(lado)) useRascunho.setState((s) => ({ [lado]: { ...s[lado], escrito: true } }))
+}
+/** Troca o som dela (null = sem som: a trilha do vídeo toca por baixo dela inteira). */
+export function escolherSom(lado: LadoVinheta, som: Pick<SomVinheta, 'id' | 'nome'> | null) {
+  const { som: antes, trilha } = vinhetaAtual(lado)
+  const modo = !som ? 'junto' : antes ? trilha.modo : 'cruza'
+  mudarVinheta(lado, { som: som ? { id: som.id, nome: som.nome, vol: antes?.vol ?? VOL_SOM.vinheta.padrao } : undefined, trilha: { ...trilha, modo } })
+}
+export const mudarSomDela = (lado: LadoVinheta, vol: number) => {
+  const { som } = vinhetaAtual(lado)
+  if (som) mudarVinheta(lado, { som: { ...som, vol } })
+}
+export const mudarTroca = (lado: LadoVinheta, p: Partial<TrilhaVinheta>) => mudarVinheta(lado, { trilha: { ...vinhetaAtual(lado).trilha, ...p } })
+const enderecos = new Map<string, string>()
+/** Uma mídia de Minhas mídias, para usar na vinheta: inteira ou como logo ou fundo de um modelo. */
+export function daPool(id: string): MidiaVinheta | null {
+  const m: MidiaPool | null = midiaPorId(id)
+  if (!m) return null
+  let url = enderecos.get(id)
+  if (!url) enderecos.set(id, (url = URL.createObjectURL(m.arquivo)))
+  return { nome: m.nome, arquivo: m.arquivo, url, w: m.w ?? 0, h: m.h ?? 0, pool: id, ...(m.video ? { video: true, dur: m.dur ?? 5, mi: 0, thumb: m.thumb ?? undefined } : {}) }
+}
+
+// ---------- o arquivo da pessoa ----------
+/** As aberturas da pessoa ficam nesta pasta de Minhas mídias: no próximo vídeo, já estão lá. */
+export const PASTA_INTROS = 'Intros'
+export const pastaIntros = () => usePool.getState().pastas.find((x) => !x.pai && x.nome === PASTA_INTROS)?.id ?? null
+/** Põe os arquivos em Minhas mídias › Intros (o formato é convertido, se precisar). */
+export async function guardarNasIntros(files: File[]): Promise<MidiaPool[]> {
+  return enviarParaPool(files, pastaIntros() ?? (await criarPasta(PASTA_INTROS, null))?.id ?? null)
+}
+
+// ---------- pôr e tirar ----------
+const ORDEM: LadoVinheta[] = ['abre', 'fecha']
+/**
+ * Põe no vídeo: a fala anda para depois da abertura (ou o encerramento entra depois da última). Em seguida ela toca, para a pessoa já
+ * ver como ficou (`tocar` = falso: só entra).
+ */
+export function inserirVinheta(lado: LadoVinheta, tocar = true) {
+  const v = vinhetaAtual(lado)
+  useEditor.setState((s) => ({ vinhetas: ORDEM.flatMap((l) => (l === lado ? [v] : s.vinhetas.filter((x) => x.lado === l))) }))
+  if (!tocar) return
+  useIntro.setState({ parte: 'visual' })
+  selecionarVinheta(lado)
+  verVinheta(lado)
+}
+export function removerVinheta(lado: LadoVinheta) {
+  const v = noVideo(lado)
+  if (!v) return
+  useRascunho.setState({ [lado]: { ...v, escrito: true } })
+  useEditor.setState((s) => ({ vinhetas: s.vinhetas.filter((x) => x.lado !== lado) }))
+  if (useSelVinheta.getState().lado === lado) selecionarVinheta(null)
+}
+
+/** Usa uma mídia de Minhas mídias como a abertura (ou o encerramento); ainda fora do vídeo, já a põe nele. */
+export function usarNaVinheta(lado: LadoVinheta, id: string) {
+  const m = daPool(id)
+  if (!m) return
+  usarMidia(lado, m)
+  if (noVideo(lado)) verVinheta(lado)
+  else inserirVinheta(lado)
+  useIntro.setState({ fonte: null })
+}
+
+/** A cena que a IA acabou de criar vira a vinheta, com o título por cima. Ela não tem som: fica o que a vinheta já tinha. */
+export function usarCriada(lado: LadoVinheta, id: string, tocar: boolean) {
+  const m = daPool(id)
+  if (!m) return
+  const { som } = vinhetaAtual(lado)
+  mudarVinheta(lado, { midia: { ...m, titulo: true }, ...(m.video && { dur: Math.min(60, m.dur ?? 5) }), som: som?.id === 'video' ? { ...SOM_AUTO, vol: som.vol } : som })
+  useIntro.setState({ fonte: null })
+  if (!noVideo(lado)) inserirVinheta(lado, tocar)
+  else if (tocar) verVinheta(lado)
+}
+/** A imagem que a IA acabou de criar vai para trás do modelo. */
+export function fundoDaIA(lado: LadoVinheta, id: string, mostrar: boolean) {
+  const foto = daPool(id)
+  if (!foto) return
+  mudarModelo(lado, { foto })
+  if (mostrar) mostrarVinheta(lado)
+}
+/** Uma mídia da IA foi refeita: a nova toma o lugar da antiga também aqui, com os mesmos ajustes. */
+export function trocarNasVinhetas(antiga: string, nova: string) {
+  const n = daPool(nova)
+  if (!n) return
+  for (const lado of ORDEM) {
+    const { midia, modelo, dur } = vinhetaAtual(lado)
+    if (midia?.pool === antiga) mudarVinheta(lado, { midia: { ...n, titulo: midia.titulo, zoom: midia.zoom }, dur: n.video ? Math.min(dur, n.dur ?? dur) : dur })
+    if (modelo.foto?.pool === antiga) mudarModelo(lado, { foto: n })
+  }
+}
+
+const usa = (m: MidiaVinheta | undefined, ids: string[]) => !!m?.pool && ids.includes(m.pool)
+/** A abertura e o encerramento do vídeo que usam alguma destas mídias (inteira, no logo ou no fundo). */
+export const vinhetasCom = (ids: string[]) => useEditor.getState().vinhetas.filter((v) => usa(v.midia, ids) || usa(v.modelo.logo, ids) || usa(v.modelo.foto, ids)).map((v) => v.lado)
+/** As mídias saíram de Minhas mídias: a vinheta feita de uma delas sai do vídeo; se era só o logo ou o fundo, sai a imagem. */
+export function soltarDasVinhetas(ids: string[]) {
+  for (const lado of ORDEM) {
+    if (usa(vinhetaAtual(lado).midia, ids)) {
+      removerVinheta(lado)
+      useRascunho.setState((s) => ({ [lado]: { ...s[lado], midia: undefined } }))
+    }
+    const { logo, foto } = vinhetaAtual(lado).modelo
+    if (usa(logo, ids)) mudarModelo(lado, { logo: undefined })
+    if (usa(foto, ids)) mudarModelo(lado, { foto: undefined })
+  }
+}
+
+/** O som dela acabou de ser pedido: até quanto a imagem espera, para os dois começarem juntos (ms). */
+const ESPERA_SOM = 1200
+/** Toca a vinheta: no começo do vídeo, do começo dela; depois de uma fala, de um pouco antes. */
+export function verVinheta(lado: LadoVinheta) {
+  const { p } = previaAtual
+  if (!p) return
+  const { ranges, edDur, fontes } = trechosAgora()
+  p.setRanges(ranges, edDur, fontes)
+  const r = trechoVinheta(ranges, lado)
+  const T = !r || r.acc < 1e-3 ? ZONA[lado] : ed2src(ranges, Math.max(0, r.acc - 1.5))
+  const v = noVideo(lado)
+  if (!v?.som) return p.tocarDe(T)
+  p.tratarSom()
+  if (somDaVinheta(v) !== 'faz') return p.tocarDe(T)
+  p.irPara(T, true)
+  const { idas } = p
+  void Promise.race([sonsDasVinhetas([v]), new Promise((ok) => setTimeout(ok, ESPERA_SOM))]).then(() => {
+    // (a pessoa já foi para outro ponto, ou já mandou tocar)
+    if (previaAtual.p === p && p.idas === idas && !p.tocando) p.tocarDe(T)
+  })
+}
+
+/** Os instantes (s do vídeo editado) em que a passagem para a fala começa e acaba. */
+function passagemDela(lado: LadoVinheta): [number, number] | null {
+  const { ranges } = trechosAgora()
+  const r = trechoVinheta(ranges, lado)
+  if (!r) return null
+  const fim = r.acc + (r.e - r.s)
+  return lado === 'abre' ? [fim - (r.pos ?? 0), fim] : [r.acc, r.acc + (r.pre ?? 0)]
+}
+/** Quanto do vídeo aparece antes e depois da passagem (s). */
+const EM_VOLTA = 1.3
+/** Toca só a passagem entre ela e a fala; a agulha fica no meio dela. */
+export function verPassagem(lado: LadoVinheta, parou: () => void = () => undefined): boolean {
+  const { p } = previaAtual
+  const q = passagemDela(lado)
+  if (!p || !q) return false
+  const { ranges, edDur, fontes } = trechosAgora()
+  p.setRanges(ranges, edDur, fontes)
+  return tocarPassagem(ed2src(ranges, Math.max(0, q[0] - EM_VOLTA)), ed2src(ranges, Math.min(edDur - 0.05, q[1] + EM_VOLTA)), ed2src(ranges, (q[0] + q[1]) / 2), parou)
+}
+/** Toca a troca entre o som dela e a trilha; a agulha fica no meio dela. */
+export function ouvirTroca(lado: LadoVinheta, parou: () => void = () => undefined): boolean {
+  const { p } = previaAtual
+  const { ranges, edDur, fontes } = trechosAgora()
+  const r = trechoVinheta(ranges, lado)
+  const v = noVideo(lado)
+  if (!p || !r || !v) return false
+  const [a, b] = trocaDe(r, v.trilha.s)
+  const T = (x: number) => ed2src(ranges, Math.max(0, Math.min(edDur - 0.05, x)))
+  p.setRanges(ranges, edDur, fontes)
+  p.tratarSom()
+  return tocarPassagem(T(a - 1.8), T(b + 2.4), T((a + b) / 2), parou)
+}
+/** Mudou alguma coisa nela: com o vídeo parado, a agulha vai para um instante em que tudo já entrou na tela. */
+export function mostrarVinheta(lado: LadoVinheta) {
+  const { p } = previaAtual
+  const v = noVideo(lado)
+  if (!p || !v) return
+  const T = p.currentTime
+  const nela = ehVinheta(T) && ladoDe(T) === lado
+  if (nela && !p.paused) return
+  const s = v.midia ? Math.min(v.dur - 0.1, 0.5) : instanteBom(v.modelo.id, v.dur)
+  if (!nela || (!v.midia && Math.abs(T - ZONA[lado] - s) > 0.01)) irNaVinheta(lado, s)
+}
+
+/** Leva a agulha ao segundo s da vinheta, parada (logo depois de mudar a duração, a prévia ainda não sabe dos trechos novos). */
+export function irNaVinheta(lado: LadoVinheta, s: number) {
+  const { p } = previaAtual
+  if (!p) return
+  const { ranges, edDur, fontes } = trechosAgora()
+  p.setRanges(ranges, edDur, fontes)
+  p.irPara(ZONA[lado] + Math.max(0, s), true)
+}
+
+// ---------- a escolhida na linha do tempo ----------
+export const useSelVinheta = create<{ lado: LadoVinheta | null }>(() => ({ lado: null }))
+export function selecionarVinheta(lado: LadoVinheta | null) {
+  if (useSelVinheta.getState().lado !== lado) useSelVinheta.setState({ lado })
+}
+
+// ---------- a aba ----------
+export type ParteIntro = 'visual' | 'passagem' | 'som'
+export type FonteIntro = 'modelo' | 'arquivo' | 'ia'
+/** O que a aba Abertura mostra: a abertura ou o encerramento, a parte dela e de onde vem a imagem (null = o que ela já é). */
+export const useIntro = create<{ lado: LadoVinheta; parte: ParteIntro; fonte: FonteIntro | null }>(() => ({ lado: 'abre', parte: 'visual', fonte: null }))
+export const irParaLado = (lado: LadoVinheta) => useIntro.getState().lado !== lado && useIntro.setState({ lado, fonte: null })

@@ -18,12 +18,12 @@
 /* o layout é pensado para Full HD e usa a largura toda até 2560 px; numa tela mais larga (4K sem ampliação, ultrawide) ele
    para de crescer e fica no centro, com as bordas dos lados */
 .shell{flex:1;min-height:0;display:grid;grid-template-columns:220px minmax(0,1fr);gap:16px;width:100%;max-width:2560px;margin-inline:auto}
-/* a lateral: a logo com a luz dela por trás, o estado do vídeo e as etapas */
+/* a lateral: a logo (lisa, como na página inicial), o estado do vídeo e as etapas */
 .side{border:1px solid var(--line);border-radius:20px;padding:12px 10px 16px;display:flex;flex-direction:column;box-shadow:var(--shadow);overflow-y:auto;scrollbar-width:none;min-height:0;
-  background:radial-gradient(130% 200px at 50% -20px,color-mix(in srgb,#1096fc 22%,transparent),transparent 74%),radial-gradient(130% 340px at 50% 108%,color-mix(in srgb,var(--accent) 15%,transparent),transparent 76%),var(--panel)}
+  background:radial-gradient(130% 340px at 50% 108%,color-mix(in srgb,var(--accent) 15%,transparent),transparent 76%),var(--panel)}
 .side h2{margin:18px 10px 8px;font-size:11px;font-weight:700;letter-spacing:.08em;line-height:1.35;text-transform:uppercase;color:var(--muted)}
 .sidelogo .logo{justify-content:center;padding:4px 0 12px}
-.sidelogo .logo-img{width:100%;max-width:203px;filter:drop-shadow(0 8px 20px color-mix(in srgb,#1074fd 45%,transparent))}
+.sidelogo .logo-img{width:100%;max-width:203px}
 /* (o topo do editor não repete a logo) */
 .top:has(+*>.shell)>.logo{display:none}
 .okline{display:flex;align-items:center;justify-content:center;gap:7px;min-height:30px;padding:0 12px;border-radius:99px;font-size:12px;font-weight:600;color:var(--ink);background:color-mix(in srgb,var(--ok) 13%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ok) 26%,transparent)}

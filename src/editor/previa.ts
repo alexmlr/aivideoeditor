@@ -1,19 +1,23 @@
 // Prévia editada (mesma lógica do criarPV/playerStep do protótipo): um <video> por parte, só o da parte atual aparece.
 // Lê e escreve o tempo T (linha de tempo virtual de todas as partes), pula os cortes, segue entre as partes e para
-// no fim do último trecho. Um 2º <video> "sombra" espera o próximo trecho da mesma parte e começa a tocar, mudo e
+// no fim do último trecho. Um 2º <video> "sombra" espera o próximo trecho da mesma parte e começa a tocar, sem som e
 // escondido, um pouco antes do corte: na hora da troca ele já está andando, e o salto não congela a imagem nem o som.
 // Com o ponteiro sobre uma fala, a sombra já vai para o começo dela: o clique só troca os dois. Roda em requestAnimationFrame E num setInterval de reserva: a aba em segundo plano
 // congela o rAF.
 // Os <video> ficam empilhados e sempre desenhados (nunca display:none): o da vez fica por cima (classe pv-on) e só
 // passa para a frente quando já tem o quadro pronto. Esconder com display:none fazia a tela piscar preto a cada troca,
 // porque o vídeo que reaparece leva um ou dois quadros para ser pintado de novo.
+// A abertura e o encerramento não existem na gravação: enquanto a agulha está neles, quem anda é um relógio (vaz), os vídeos
+// esperam parados, e a tela desenha a vinheta por cima (VinhetaPrevia). O trecho seguinte já parte escondido, como num corte.
 import { fonteDe, ordemPartes } from '../core/partes'
-import { ed2src, emRange, src2ed } from '../core/trechos'
+import { ed2src, ehVinheta, emRange, gravados, src2ed } from '../core/trechos'
 import type { Intervalo } from '../core/tipos'
+import { ladoDe, trechoVinheta } from '../core/vinheta'
 import { enqEstilo, quadroFinal } from './enquadramento'
 import { chaveRemendos } from './remendos'
 import { ehVertical, useEditor, type FonteVideo } from './store'
 import { calarSons, sonsNoTempo } from './sonsPrevia'
+import { porVeloc, useVeloc, velocAgora } from './velocidade'
 import { SomDaPrevia, vozNoTempo } from './vozViva'
 
 export interface Quadro {
@@ -48,6 +52,9 @@ const FOLGA = 0.12
 const EMENDA = 0.05
 /** Com o próximo corte mais perto que isto, a sombra é dele, e não da fala sob o ponteiro. */
 const RESERVA = 1.4
+/** O volume da sombra andando escondida: ninguém ouve. (Muda de verdade, o Chrome adianta o vídeo 45 ms quando o som volta, e cada
+ *  corte comia um pedaço do começo da fala.) */
+const QUASE_MUDO = 1e-4
 /** Espera depois de uma troca até preparar a seguinte (ms). A busca no 4K segura os quadros da página por um instante:
  *  fica para depois do destaque e da rolagem da fala nova. */
 const CALMA = 1100
@@ -69,6 +76,12 @@ export class Previa {
   tocando = false
   /** Quantas vezes a agulha foi levada a algum ponto (clique, arraste ou teclado). */
   idas = 0
+  /** A agulha está numa vinheta: estava em `t` (T) no instante `c` (ms). Sem `anda`, está parada. Ela acaba em `fim`. */
+  private vaz: { t: number; c: number; anda: boolean; fim: number } | null = null
+  /** Mandada para uma vinheta que os trechos daqui ainda não têm (acabou de entrar no vídeo): vai assim que eles chegarem. */
+  private espera: number | null = null
+  /** O trecho em que a agulha estava no passo anterior (-1 = acabou de ser levada a outro ponto). */
+  private trecho = -1
   /** Ouvindo um trecho do original até `end` (sem pular cortes). */
   private rowMode: { end: number } | null = null
   /** Tocando só uma fala (versão cortada): pausa ao chegar neste tempo. */
@@ -82,6 +95,9 @@ export class Previa {
   private som: SomDaPrevia | null = null
   private fontes: FonteVideo[]
   private aoQuadro: (q: Quadro) => void
+  /** A velocidade em que a prévia toca (1 = 100%). As antecedências abaixo são em segundos de quem assiste: valem vezes ela. */
+  private v = velocAgora()
+  private semVeloc: () => void
 
   constructor(box: HTMLElement, fontes: FonteVideo[], aoQuadro: (q: Quadro) => void) {
     this.fontes = fontes
@@ -117,6 +133,11 @@ export class Previa {
     this.raf = requestAnimationFrame(passo)
     // o navegador às vezes retém os quadros por um instante (busca no 4K) ou de vez (aba em segundo plano): o relógio assume
     this.iv = window.setInterval(() => performance.now() - this.ultPasso > 30 && this.passo(), 25)
+    this.semVeloc = useVeloc.subscribe(() => {
+      if (this.vaz) this.vaz = { ...this.vaz, t: this.currentTime, c: performance.now() }
+      this.v = velocAgora()
+      for (const v of [...this.els, this.sombra]) porVeloc(v, this.v)
+    })
   }
 
   /** Passa o som pelo Tratamento de áudio. */
@@ -131,6 +152,7 @@ export class Previa {
     v.className = 'pv'
     v.playsInline = true
     v.preload = 'auto'
+    porVeloc(v, this.v)
     return v
   }
 
@@ -142,6 +164,7 @@ export class Previa {
   destruir() {
     cancelAnimationFrame(this.raf)
     clearInterval(this.iv)
+    this.semVeloc()
     this.prox = null
     this.pulso.cancel()
     this.vivo.remove()
@@ -172,13 +195,31 @@ export class Previa {
   }
 
   get currentTime(): number {
+    if (this.vaz) return Math.min(this.vaz.fim, this.vaz.t + (this.vaz.anda ? ((performance.now() - this.vaz.c) / 1000) * this.v : 0))
     const f = this.fontes[this.a]
     return (f ? f.off : 0) + this.el.currentTime
   }
 
   set currentTime(T: number) {
     this.entrando = null
+    this.trecho = -1
+    this.espera = null
     this.trocaEm = performance.now()
+    const noVazio = this.vaz
+    if (ehVinheta(T)) {
+      const r = trechoVinheta(this.ranges, ladoDe(T))
+      if (!r) {
+        this.espera = T
+        return
+      }
+      const fim = r.e - (r.pos ?? 0)
+      this.soltarProximo()
+      // (depois de uma fala, o começo dela ainda é da gravação: as duas aparecem juntas)
+      this.vaz = { t: Math.max(r.s + (r.pre ?? 0), Math.min(fim, T)), c: performance.now(), anda: noVazio ? noVazio.anda : this.tocando || !this.el.paused, fim }
+      this.el.pause()
+      return
+    }
+    this.vaz = null
     const x = this.prox
     // a sombra já está (ou já vai) para este tempo: é só trocar
     if (x && !x.pre && x.el.readyState >= 1 && Math.abs(x.alvo - T) < 1e-3) {
@@ -193,24 +234,28 @@ export class Previa {
     const loc = Math.max(0, Math.min(T - f.off, (f.dur || 1e9) - 0.02))
     if (el.readyState >= 1) el.currentTime = loc
     else el.addEventListener('loadedmetadata', () => (el.currentTime = loc), { once: true })
+    if (noVazio?.anda) el.play().catch(() => {})
   }
 
   get paused() {
-    return this.el.paused
+    return this.vaz ? !this.vaz.anda : this.el.paused
   }
 
   get pronto() {
     return this.el.readyState >= 1
   }
 
-  play() {
+  play(): Promise<void> {
     this.tocando = true
     this.som?.acordar()
-    return this.el.play().catch(() => {})
+    if (!this.vaz) return this.el.play().catch(() => {})
+    if (!this.vaz.anda) this.vaz = { ...this.vaz, c: performance.now(), anda: true }
+    return Promise.resolve()
   }
 
   pause() {
     this.tocando = false
+    if (this.vaz) this.vaz = { ...this.vaz, t: this.currentTime, anda: false }
     this.el.pause()
     if (this.prox?.rolando) this.soltarProximo()
   }
@@ -234,8 +279,8 @@ export class Previa {
     const velho = this.a
     this.el.pause()
     this.a = i
-    this.el.muted = false
-    this.el.playbackRate = 1
+    this.el.volume = 1
+    porVeloc(this.el, this.v)
     if (tocando) this.el.play().catch(() => {})
     this.mostrarAtivo()
     // a parte que saiu só volta ao começo dela depois que a nova já estiver na frente
@@ -251,8 +296,17 @@ export class Previa {
     this.ranges = ranges
     this.edDur = edDur
     this.fontes = fontes
+    this.trecho = -1
     this.soltarProximo()
     this.preposicionarPartes()
+    if (this.vaz && !this.primeira) {
+      // a vinheta ficou mais curta (a agulha recua com ela) ou saiu do vídeo (a agulha vai para a fala mais perto)
+      const t = this.currentTime
+      const reais = gravados(ranges)
+      if (trechoVinheta(ranges, ladoDe(t))) this.currentTime = t
+      else if (reais.length) this.currentTime = ladoDe(t) === 'abre' ? reais[0].s : reais[reais.length - 1].e - 0.05
+    }
+    if (this.espera != null) this.currentTime = this.espera
     if (this.primeira) {
       // a prévia abre parada no começo do 1º trecho mantido
       this.primeira = false
@@ -274,7 +328,7 @@ export class Previa {
     const f = this.fontes[i]
     // ainda na frente (a parte nova não tem quadro): mexer nele agora apareceria na tela
     if (!el || !f || !el.paused || el.classList.contains('pv-on')) return
-    const r = this.ranges.find((x) => fonteDe(this.fontes, x.s) === i)
+    const r = this.ranges.find((x) => !x.vazio && fonteDe(this.fontes, x.s) === i)
     if (!r) return
     const loc = Math.max(0, r.s - f.off)
     if (el.readyState >= 1) {
@@ -307,7 +361,7 @@ export class Previa {
       el.src = f.url
       el.dataset.src = f.url
     }
-    el.playbackRate = 1
+    porVeloc(el, this.v)
     const x: Proximo = { el, p, alvo, pre, rolando: false, acerto: 0, mira }
     this.prox = x
     const loc = Math.max(0, alvo - pre - f.off)
@@ -320,12 +374,29 @@ export class Previa {
 
   /** O ponteiro está sobre uma fala que começa em T: deixa o quadro dela pronto para o clique. */
   mirar(T: number) {
-    if (Math.abs(this.currentTime - T) < 1e-3 || (this.prox && !this.prox.pre && Math.abs(this.prox.alvo - T) < 1e-3)) return
+    if (ehVinheta(T) || Math.abs(this.currentTime - T) < 1e-3 || (this.prox && !this.prox.pre && Math.abs(this.prox.alvo - T) < 1e-3)) return
     if (!this.paused || this.tocando) {
       const r = emRange(this.ranges, this.currentTime)
-      if (!r || r.e - this.currentTime < RESERVA) return
+      if (!r || r.e - this.currentTime < RESERVA * this.v) return
     }
     this.apontar(T, 0, true)
+  }
+
+  /** O trecho que toca depois do ponto T: o seguinte da lista, que pode ser a abertura ou o encerramento. */
+  private seguinte(t: number, folga = 0): Intervalo | undefined {
+    const R = this.ranges
+    if (ehVinheta(t)) return R[R.findIndex((r) => r.vazio === ladoDe(t)) + 1]
+    let k = -1
+    R.forEach((r, i) => {
+      if (!r.vazio && r.s <= t + folga) k = i
+    })
+    return R[k + 1]
+  }
+
+  /** Já passou do ponto `fim`? Com uma vinheta no meio, quem compara é o tempo do vídeo editado. */
+  private chegou(t: number, fim: number): boolean {
+    if (!ehVinheta(t) && !ehVinheta(fim)) return t >= fim
+    return src2ed(this.ranges, this.edDur, t) >= src2ed(this.ranges, this.edDur, fim) - 1e-6
   }
 
   /** Tocando: deixa o próximo trecho pronto e, perto do corte, o põe para andar escondido. */
@@ -334,56 +405,66 @@ export class Previa {
     const i = this.ranges.findIndex((x) => t >= x.s - 0.03 && t < x.e)
     const r = this.ranges[i]
     const n = this.ranges[i + 1]
-    if (!r || !n) return
-    const falta = r.e - t
+    // (a vinheta não precisa de preparo: é só desenhar)
+    if (!r || !n || n.vazio) return
+    const falta = r.e - (r.pos ?? 0) - t
     const salto = n.s - r.e
     if (salto >= 0 && salto < EMENDA) return
     // "tocar só esta fala": para antes do próximo trecho
-    if (this.ate != null && this.ate <= r.e) return
+    if (this.ate != null && this.chegou(r.e - (r.pos ?? 0), this.ate)) return
     const x = this.prox
+    const ritmo = this.v
     if (!x || x.alvo !== n.s) {
-      if (x?.mira && falta > RESERVA) return
-      if (falta > RESERVA && performance.now() - this.trocaEm < CALMA) return
+      if (x?.mira && falta > RESERVA * ritmo) return
+      if (falta > RESERVA * ritmo && performance.now() - this.trocaEm < CALMA) return
       const f = this.fontes[fonteDe(this.fontes, n.s)]
       if (!f) return
-      const pre = Math.min(PRE, n.s - f.off, falta - 0.25)
-      this.apontar(n.s, pre < 0.1 ? 0 : pre, false)
+      const pre = Math.min(PRE * ritmo, n.s - f.off, falta - 0.25 * ritmo)
+      this.apontar(n.s, pre < 0.1 * ritmo ? 0 : pre, false)
       return
     }
     if (!x.pre || x.el.readyState < 2 || x.el.seeking) return
     if (!x.rolando) {
       if (falta > x.pre) return
       x.rolando = true
-      x.el.muted = true
+      x.el.volume = QUASE_MUDO
       x.el.play().catch(() => {})
       return
     }
-    // a partida atrasa um pouco: acerta a velocidade (mudo, escondido) para chegar ao começo do trecho junto com o corte
+    // a partida atrasa um pouco: acerta a velocidade (escondido) para chegar ao começo do trecho junto com o corte
     const dele = n.s - (this.fontes[x.p].off + x.el.currentTime)
-    const v = falta < 0.06 || Math.abs(dele - falta) < 0.015 ? 1 : Math.max(0.5, Math.min(2, Math.round((dele / falta) * 10) / 10))
+    const certo = falta < 0.06 * ritmo || Math.abs(dele - falta) < 0.015 * ritmo
+    const v = certo ? ritmo : ritmo * Math.max(0.5, Math.min(2, Math.round((dele / falta) * 10) / 10))
     const agora = performance.now()
-    if (x.el.playbackRate === v || (v !== 1 && agora - x.acerto < 100)) return
+    if (x.el.playbackRate === v || (!certo && agora - x.acerto < 100)) return
     x.acerto = agora
-    x.el.playbackRate = v
+    porVeloc(x.el, v)
+  }
+
+  /** Diferença aceita na troca, em tempo do vídeo. */
+  private get folga() {
+    return FOLGA * Math.max(1, this.v)
   }
 
   /** O vídeo escondido está no começo do trecho n, com quadro na mão. */
   private prontoPara(n: Intervalo): Proximo | null {
     const x = this.prox
     if (!x || Math.abs(x.alvo - n.s) > 1e-6 || x.el.readyState < 2 || x.el.seeking) return null
-    return Math.abs(this.fontes[x.p].off + x.el.currentTime - n.s) <= FOLGA ? x : null
+    return Math.abs(this.fontes[x.p].off + x.el.currentTime - n.s) <= this.folga ? x : null
   }
 
   /** Salta para o trecho n: pela sombra já andando ou, se ela não deu tempo, com uma busca. */
   private saltar(n: Intervalo) {
     const x = this.prontoPara(n)
     if (x) this.entrar(x)
-    else this.currentTime = n.s
+    else this.currentTime = n.s + (n.pre ?? 0)
   }
 
   /** O vídeo escondido assume: sem busca, sem espera (sem quadro ainda, o anterior fica na frente até ele ter). */
   private entrar(x: Proximo) {
     this.prox = null
+    this.vaz = null
+    this.trecho = -1
     this.entrando = x.alvo
     this.trocaEm = performance.now()
     if (x.p !== this.a) {
@@ -393,8 +474,8 @@ export class Previa {
     const velho = this.el
     const novo = x.el
     const tocando = this.tocando || !velho.paused
-    novo.volume = velho.volume
-    novo.playbackRate = 1
+    novo.volume = 1
+    porVeloc(novo, this.v)
     novo.style.cssText = velho.style.cssText
     this.ligar(novo, this.a)
     this.els[this.a] = novo
@@ -402,20 +483,18 @@ export class Previa {
     velho.onended = null
     this.sombra = velho
     this.vq.delete(novo)
-    novo.muted = false
     if (tocando) novo.play().catch(() => {})
     this.mostrarAtivo()
   }
 
   /** Fim de um arquivo tocando: segue para o próximo trecho mantido (que pode estar em outra parte). */
   private fimDaParte(i: number) {
-    if (this.a !== i) return
+    if (this.a !== i || this.vaz) return
     if (this.rowMode) {
       this.rowMode = null
       return
     }
-    const T = this.currentTime
-    const n = this.ranges.find((r) => r.s > T + 0.05)
+    const n = this.seguinte(this.currentTime, 0.05)
     if (n) {
       this.saltar(n)
       this.play()
@@ -441,8 +520,8 @@ export class Previa {
   private passo() {
     this.ultPasso = performance.now()
     this.mostrarAtivo()
-    const { audio, sons } = useEditor.getState()
-    if (!this.som && (audio.ligado || sons.length || chaveRemendos())) this.tratarSom()
+    const { audio, sons, vinhetas } = useEditor.getState()
+    if (!this.som && (audio.ligado || sons.length || vinhetas.some((v) => v.som) || chaveRemendos())) this.tratarSom()
     const R = this.ranges
     if (this.tocando && this.paused && !this.rowMode) {
       // o arquivo parou sem a pessoa pausar (acabou a parte, ou a próxima ainda não começou): segue a sequência
@@ -454,29 +533,33 @@ export class Previa {
         const acabou = this.el.ended || T >= f.off + (f.dur || 0) - 0.05
         const dentro = !acabou && !!emRange(R, T)
         let alvo: number | null = null
-        if (this.ate != null && T >= this.ate - 0.05) {
+        if (this.ate != null && !ehVinheta(this.ate) && T >= this.ate - 0.05) {
           this.ate = null
           this.tocando = false
           return
         }
         if (!dentro) {
-          const n = R.find((r) => r.s > T + 0.05)
-          if (n) alvo = n.s
+          const n = this.seguinte(T, 0.05)
+          if (n) alvo = n.s + (n.pre ?? 0)
         }
         if (alvo != null) {
           this.currentTime = alvo
-          this.el.play().catch(() => {})
+          this.play()
         } else if (dentro) this.el.play().catch(() => {})
         else this.tocando = false
       }
     }
-    if (this.el.readyState < 1) return
+    if (!this.vaz && this.el.readyState < 1) return
     const t = this.currentTime
-    if (this.som) vozNoTempo(t, !this.paused)
-    if (!this.paused) this.vigiaQuadros(this.el, t)
+    if (this.som) vozNoTempo(t, !this.paused && !this.vaz)
+    if (!this.paused && !this.vaz) this.vigiaQuadros(this.el, t)
     else this.vq.delete(this.el)
     if (!this.paused) {
-      if (this.ate != null && t >= this.ate) {
+      // a abertura que divide um trecho ao meio: a gravação segue sem corte, e quem percebe a hora dela é a troca de trecho
+      const k = R.findIndex((r) => !r.vazio && t >= r.s - 0.03 && t < r.e)
+      const noMeio = this.trecho >= 0 && k === this.trecho + 2 && R[k - 1].vazio ? R[k - 1] : null
+      if (k >= 0) this.trecho = k
+      if (this.ate != null && this.chegou(t, this.ate)) {
         this.ate = null
         this.pause()
       } else if (this.rowMode) {
@@ -485,11 +568,12 @@ export class Previa {
           this.tocando = false
           this.rowMode = null
         }
-      } else if (R.length && !emRange(R, t)) {
+      } else if (noMeio) this.saltar(noMeio)
+      else if (R.length && !emRange(R, t)) {
         // no fim do último trecho a prévia para e fica ali (não volta sozinha para o começo)
-        const n = R.find((r) => r.s > t)
+        const n = this.seguinte(t)
         // quase no começo do trecho (emenda curta, ou acabou de entrar nele um instante antes): só segue tocando
-        if (n && n.s - t < (this.entrando === n.s ? FOLGA + 0.03 : EMENDA)) void 0
+        if (n && !n.vazio && !this.vaz && n.s - t < (this.entrando === n.s ? this.folga + 0.03 : EMENDA)) void 0
         else if (n) this.saltar(n)
         else this.pause()
       }
@@ -531,7 +615,7 @@ export class Previa {
   tocarDe(t: number) {
     this.rowMode = null
     this.ate = null
-    this.currentTime = Math.max(0, t)
+    this.currentTime = ehVinheta(t) ? t : Math.max(0, t)
     this.play()
   }
 

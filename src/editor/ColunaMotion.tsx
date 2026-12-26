@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ehTpl, MO_TPL, moArrastaDur, moFmt, moPedDur, moPedInfo, type Motion } from '../core/motion'
 import { ed2src, src2ed } from '../core/trechos'
+import { foraDaVinheta } from '../core/vinheta'
 import type { Fala } from '../core/tipos'
 import { trechosAgora, useTrechos } from './agora'
 import { useAbaMeio } from './ColunaMeio'
@@ -213,7 +214,7 @@ function CaixaMotion({ c, g, on }: { c: Caixa; g: Linha[]; on: boolean }) {
         moIr(lado === 'd' ? (x.srcT ?? m.srcT) + Math.max(0, x.dur - 0.05) : (x.srcT ?? m.srcT) + 0.02)
       } else {
         // o começo acompanha o ponteiro (na escala da fala onde ele está)
-        const t = Math.max(0, Math.min(edDur - 0.1, imaMotion(tempoDoY(g, yDoTempo(g, a0) + dy), tol, ev.altKey)))
+        const t = foraDaVinheta(ranges, Math.max(0, Math.min(edDur - 0.1, imaMotion(tempoDoY(g, yDoTempo(g, a0) + dy), tol, ev.altKey))))
         const srcT = ed2src(ranges, t)
         mudarMotion(m.id, { srcT })
         moIr(srcT + 0.02)

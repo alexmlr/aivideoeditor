@@ -7,9 +7,6 @@ import type { Fala, Fonte, ItemRoteiro } from './tipos'
 
 export type LadoRespiro = 'padIniF' | 'padFimF'
 
-/** Quadros por toque. */
-export const PASSO_RESPIRO = 3
-
 const noVideo = (f: Fala) => !f.cut && (!f.words?.length || f.words.some((w) => !w.cut))
 
 /** Todas as falas, na ordem do tempo (guardadas enquanto o roteiro for o mesmo). */
@@ -48,8 +45,8 @@ function medidor(items: ItemRoteiro[], i: number, k: LadoRespiro, fontes: Fonte[
 }
 
 /**
- * O ajuste depois de um toque no + (sentido 1) ou no − (sentido −1), ou null quando o toque não mudaria o vídeo. Passos que não
- * mudariam nada são pulados, para todo toque ter efeito, e o toque que passaria pelo 0 para nele.
+ * O ajuste depois de um toque no + (sentido 1) ou no − (sentido −1), de 1 frame, ou null quando o toque não mudaria o vídeo.
+ * Passos que não mudariam nada são pulados, para todo toque ter efeito, e o toque que passaria pelo 0 para nele.
  */
 export function proximoRespiro(items: ItemRoteiro[], i: number, k: LadoRespiro, sentido: 1 | -1, fontes: Fonte[], fps: number = FPS_PADRAO): number | null {
   const it = items[i]
@@ -65,19 +62,13 @@ export function proximoRespiro(items: ItemRoteiro[], i: number, k: LadoRespiro, 
   }
   // no máximo do + ainda não entra nada: nem precisa olhar os passos
   if (sentido > 0 && (atual >= RESPIRO_MAX || !muda(RESPIRO_MAX))) return null
-  for (let p = atual + PASSO_RESPIRO * sentido; ; p += PASSO_RESPIRO * sentido) {
-    let pad = Math.min(RESPIRO_MAX, Math.max(RESPIRO_MIN, p))
+  for (let pad = atual + sentido; pad >= RESPIRO_MIN && pad <= RESPIRO_MAX; pad += sentido) {
     if (atual * pad < 0 && muda(0)) return 0
-    if (muda(pad)) {
-      const igual = (x: number) => Math.abs((medir(x) ?? 0) - (medir(pad) ?? 0))
-      // devolveu tudo o que tinha sido cortado: volta para o 0, e não para um −3 que dá no mesmo
-      if (sentido > 0 && pad < 0 && igual(0) <= minimo) return 0
-      // só sobravam 1 ou 2 frames: o número diz o que entrou mesmo
-      while (sentido > 0 && pad - 1 > atual && igual(pad - 1) < 1e-6) pad--
-      return pad
-    }
-    if (pad !== p || pad === RESPIRO_MAX || pad === RESPIRO_MIN) return null
+    if (!muda(pad)) continue
+    // devolveu tudo o que tinha sido cortado: volta para o 0, e não para um −1 que dá no mesmo
+    return sentido > 0 && pad < 0 && Math.abs((medir(0) ?? 0) - (medir(pad) ?? 0)) <= minimo ? 0 : pad
   }
+  return null
 }
 
 /** Um clique: `vezes` toques seguidos (Shift = 5), parando quando não há mais frames. */
@@ -133,8 +124,8 @@ export interface ClipeFala {
   fimMax: number
   /** Os toques possíveis (toquesRespiro). */
   toques: number
-  /** O que é dito em volta e não faz parte dela: aparece ao esticar as pontas. */
-  volta: [number, number][]
+  /** O que é dito em volta e não faz parte dela (começo, fim e texto): aparece ao esticar as pontas. */
+  volta: [number, number, string][]
 }
 /** Quanto do vídeo em volta da fala interessa (s). */
 const EM_VOLTA = 1.2
@@ -160,10 +151,10 @@ export function clipeDaFala(items: ItemRoteiro[], i: number, fontes: Fonte[], fp
       }
       return p[lado]
     }
-    const volta: [number, number][] = []
+    const volta: ClipeFala['volta'] = []
     for (const o of items) {
       if (o === it || o.type !== 'row' || o.start == null || o.silencio || o.end < ini - EM_VOLTA || o.start > fim + EM_VOLTA) continue
-      for (const w of o.words?.length ? o.words : [{ s: o.start, e: o.end }]) if (w.e > ini - EM_VOLTA && w.s < fim + EM_VOLTA) volta.push([w.s, w.e])
+      for (const w of o.words?.length ? o.words : [{ s: o.start, e: o.end, t: o.t ?? '' }]) if (w.e > ini - EM_VOLTA && w.s < fim + EM_VOLTA) volta.push([w.s, w.e, w.t])
     }
     clipe = {
       ini,

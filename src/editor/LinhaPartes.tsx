@@ -2,7 +2,7 @@
 // as partes em sequência, um bloco por parte. Clicar ou arrastar escolhe a parte e o quadro do enquadramento; o play toca
 // o vídeo no quadro e passa de uma parte para a outra.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { TituloLinha, Tocador, ZoomLinha } from './ControlesLinha'
+import { TituloLinha, Tocador, VelocLinha, ZoomLinha } from './ControlesLinha'
 import { fmtAgulha, fmtT } from './enquadramento'
 import { FaixaCarregando } from './FaixaCarregando'
 import { MedidorAudio } from './MedidorAudio'
@@ -163,6 +163,7 @@ export function LinhaPartes() {
         />
         <div className="tlhead">
           <TituloLinha />
+          <VelocLinha />
           <ZoomLinha id="uptzoom" zoom={zoom} fator={fator} aoMudar={(v) => aplicaZoom(v, ancoraAgulha())} />
         </div>
         <div className="tscroll" ref={scrollRef}>

@@ -7,6 +7,7 @@ import { pararEnq, useTocaEnq } from './tocaEnq'
 import { LinhasGrade } from './BotaoGrade'
 import { ControlesEnq } from './ControlesEnq'
 import { ligarSomUpload } from './somUpload'
+import { porVeloc, useVeloc } from './velocidade'
 
 interface Props {
   fonte: FonteVideo
@@ -209,6 +210,7 @@ function VideoParado({ fonte: f, style }: { fonte: FonteVideo; style: React.CSSP
       // o som passa pelo medidor de pico da linha do tempo
       ligarSomUpload(v)
       v.muted = false
+      porVeloc(v)
       // se o navegador não deixar tocar com som, toca mudo
       v.play()
         .catch(() => {
@@ -228,11 +230,13 @@ function VideoParado({ fonte: f, style }: { fonte: FonteVideo; style: React.CSSP
       ed.set({ fonteSel: prox.id })
     }
     v.addEventListener('ended', fim)
+    const semVeloc = useVeloc.subscribe(() => porVeloc(v))
     if (v.readyState >= 1) comecar()
     else v.addEventListener('loadedmetadata', comecar, { once: true })
     return () => {
       vivo = false
       cancelAnimationFrame(laco)
+      semVeloc()
       v.removeEventListener('ended', fim)
       v.removeEventListener('loadedmetadata', comecar)
       if (!v.paused) {
