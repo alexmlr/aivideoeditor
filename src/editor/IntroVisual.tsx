@@ -6,7 +6,7 @@ import { Traco } from './ControleVoz'
 import { Fila } from './FilaCartoes'
 import { IconeIA } from './IconeIA'
 import { DoArquivo, Duracao, IC_FOTO, IC_LOGO, Imagem, Paleta, segundos, Textos } from './IntroCampos'
-import { IntroIA } from './IntroIA'
+import { IntroIA, ModosIA } from './IntroIA'
 import { ehDaIA, useIntroIA } from './iaIntro'
 import { JanelaImagem } from './JanelaImagem'
 import { MiniaturaMidia, SeloTipo } from './MiniaturaMidia'
@@ -37,17 +37,20 @@ export function IntroVisual({ lado, v, dentro }: { lado: LadoVinheta; v: Vinheta
   const refaz = dentro && daIA && outra && fonte === 'ia'
   return (
     <>
-      {dentro && (fonte !== 'ia' || criada) && <Duracao lado={lado} v={v} />}
-      {!refaz && (
-        <div className="mecats intfontes" role="radiogroup" aria-label="De onde vem a imagem">
-          {FONTES.map(([id, n]) => (
-            <button key={id} type="button" role="radio" aria-checked={fonte === id} className={id === 'ia' ? 'pr-api' : undefined} onClick={() => useIntro.setState({ fonte: id })}>
-              {id === 'ia' && <IconeIA />}
-              {n}
-            </button>
-          ))}
-        </div>
-      )}
+      <div className="intlinha">
+        {dentro && (fonte !== 'ia' || criada) && <Duracao lado={lado} v={v} />}
+        {!refaz && (
+          <div className="mecats intfontes" role="radiogroup" aria-label="De onde vem a imagem">
+            {FONTES.map(([id, n]) => (
+              <button key={id} type="button" role="radio" aria-checked={fonte === id} className={id === 'ia' ? 'pr-api' : undefined} onClick={() => useIntro.setState({ fonte: id })}>
+                {id === 'ia' && <IconeIA />}
+                {n}
+              </button>
+            ))}
+          </div>
+        )}
+        {fonte === 'ia' && !criada && <ModosIA voltar={refaz} />}
+      </div>
       {fonte === 'ia' ? (
         <IntroIA lado={lado} v={v} dentro={dentro} />
       ) : (

@@ -1112,6 +1112,9 @@ function FaixaInserts({ items, fontes, fps, ranges, edDur }: { items: ItemRoteir
     const fs = faixasC.flat()
     return [Math.min(edDur, ...fs.map((f) => f.a)) / edDur, 1 - Math.max(0, ...fs.map((f) => f.b)) / edDur]
   }, [faixasC, edDur])
+  // com uma abertura no começo, o nome da faixa vazia vem depois dela
+  const abre = ranges.find((r) => r.vazio === 'abre')
+  const fimAbre = abre && (abre.acc / edDur) * largLn < 70 ? (abre.acc + abre.e - abre.s) / edDur : 0
   // a seleção é a mesma da prévia (moldura, botões embaixo dela e tecla Delete)
   const sel = useSelMidia((s) => s.sel)
   const setSel = selecionarMidia
@@ -1383,6 +1386,7 @@ function FaixaInserts({ items, fontes, fps, ranges, edDur }: { items: ItemRoteir
   return (
     <div
       className={'inslane' + (fant ? ' alvo' : '') + (nv > 1 ? ' camadas c' + nv : '') + (nv > vis ? ' rola' : '')}
+      style={{ '--abre': fimAbre * 100 + '%' } as React.CSSProperties}
       ref={lnRef}
       onScroll={(e) => {
         if (!rola) return

@@ -58,29 +58,31 @@ function NoVideo({ lado, v }: { lado: LadoVinheta; v: Vinheta }) {
   const nome = NOME_LADO[lado]
   return (
     <>
-      <div className="intja">
-        <button type="button" className="intver" title={'Ver ' + (lado === 'abre' ? 'a abertura' : 'o encerramento')} aria-label={'Ver ' + nome.toLowerCase()} onClick={() => verVinheta(lado)}>
-          {v.midia ? <img src={v.midia.thumb || v.midia.url} alt="" /> : <MiniVinheta modelo={v.modelo} dur={v.dur} />}
-          <IconeTocar tocando={false} />
-        </button>
-        <div>
-          <b>{nome} no vídeo</b>
-          {lado === 'abre' ? <OndeEntra v={v} p={p} /> : <small>Entra aos {segundos(p.entra)}</small>}
+      <div className="intalto">
+        <div className="intja">
+          <button type="button" className="intver" title={'Ver ' + (lado === 'abre' ? 'a abertura' : 'o encerramento')} aria-label={'Ver ' + nome.toLowerCase()} onClick={() => verVinheta(lado)}>
+            {v.midia ? <img src={v.midia.thumb || v.midia.url} alt="" /> : <MiniVinheta modelo={v.modelo} dur={v.dur} />}
+            <IconeTocar tocando={false} />
+          </button>
+          <div>
+            <b>{nome} no vídeo</b>
+            {lado === 'abre' ? <OndeEntra v={v} p={p} /> : <small>Entra aos {segundos(p.entra)}</small>}
+          </div>
+          <button type="button" className="mebt tira" title={'Tirar do vídeo (Delete)'} aria-label={'Tirar ' + nome.toLowerCase() + ' do vídeo'} onClick={() => removerVinheta(lado)}>
+            <IconeLixeira />
+          </button>
         </div>
-        <button type="button" className="mebt tira" title={'Tirar do vídeo (Delete)'} aria-label={'Tirar ' + nome.toLowerCase() + ' do vídeo'} onClick={() => removerVinheta(lado)}>
-          <IconeLixeira />
-        </button>
+        <Escolha
+          rotulo="O que ajustar"
+          atual={parte}
+          escolher={(x) => useIntro.setState({ parte: x })}
+          opcoes={[
+            { id: 'visual', n: 'Visual', d: IC_VISUAL },
+            { id: 'passagem', n: 'Passagem', d: IC_PASSAGEM },
+            { id: 'som', n: 'Som', d: IC_SOM },
+          ]}
+        />
       </div>
-      <Escolha
-        rotulo="O que ajustar"
-        atual={parte}
-        escolher={(x) => useIntro.setState({ parte: x })}
-        opcoes={[
-          { id: 'visual', n: 'Visual', d: IC_VISUAL },
-          { id: 'passagem', n: 'Passagem', d: IC_PASSAGEM },
-          { id: 'som', n: 'Som', d: IC_SOM },
-        ]}
-      />
       {parte === 'passagem' ? <IntroPassagem lado={lado} v={v} /> : parte === 'som' ? <IntroSom lado={lado} v={v} /> : <IntroVisual lado={lado} v={v} dentro />}
     </>
   )
@@ -103,7 +105,7 @@ function OndeEntra({ v, p }: { v: Vinheta; p: Previsao }) {
   const n = falas.findIndex((f) => f.uid === v.depois) + 1
   return (
     <label className="intonde" title="Onde a abertura entra">
-      <span>{n ? 'Depois da ' + n + 'ª fala, aos ' + segundos(p.entra) : 'No começo; a fala entra aos ' + segundos(p.fala)}</span>
+      <span>{n ? 'Depois da ' + n + 'ª fala · aos ' + segundos(p.entra) : 'No começo · fala aos ' + segundos(p.fala)}</span>
       <Traco d="M7 10l5 5 5-5" />
       <select
         aria-label="Onde a abertura entra"

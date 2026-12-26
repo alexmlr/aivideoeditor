@@ -32,6 +32,21 @@ const MODOS = [
   { id: 'imagem' as ModoIA, n: 'Imagem', ia: true, d: IC_IMAGEM, dica: 'Uma imagem criada com IA, que se aproxima devagar' },
 ]
 
+/** O que pedir: ideias prontas, um vídeo ou uma imagem. `voltar` = veio de "Criar outra": dá para voltar aos ajustes da que está no vídeo. */
+export function ModosIA({ voltar }: { voltar: boolean }) {
+  const modo = useIntroIA((s) => s.modo)
+  return (
+    <div className="intmodo pr-api">
+      {voltar && (
+        <button type="button" className="mebt" title="Voltar para os ajustes desta" aria-label="Voltar" onClick={() => useIntroIA.setState({ outra: false })}>
+          <Traco d="M14.5 6l-6 6 6 6" />
+        </button>
+      )}
+      <Escolha rotulo="Como a IA ajuda" atual={modo} escolher={(m) => useIntroIA.setState({ modo: m, erro: '' })} opcoes={MODOS} />
+    </div>
+  )
+}
+
 export function IntroIA({ lado, v, dentro }: { lado: LadoVinheta; v: Vinheta; dentro: boolean }) {
   const { modo, outra } = useIntroIA()
   // (a pessoa está aqui: a cena que ficar pronta já toca)
@@ -40,21 +55,8 @@ export function IntroIA({ lado, v, dentro }: { lado: LadoVinheta; v: Vinheta; de
     return () => olhar(null)
   }, [lado])
   // já é uma cena da IA: o que ajustar nela, e o caminho para criar outra
-  const criada = dentro && ehDaIA(v)
-  if (criada && !outra) return <Criada lado={lado} v={v} />
-  return (
-    <>
-      <div className="intmodo pr-api">
-        {criada && (
-          <button type="button" className="mebt" title="Voltar para os ajustes desta" aria-label="Voltar" onClick={() => useIntroIA.setState({ outra: false })}>
-            <Traco d="M14.5 6l-6 6 6 6" />
-          </button>
-        )}
-        <Escolha rotulo="Como a IA ajuda" atual={modo} escolher={(m) => useIntroIA.setState({ modo: m, erro: '' })} opcoes={MODOS} />
-      </div>
-      {modo === 'ideias' ? <Ideias lado={lado} v={v} dentro={dentro} /> : <FormCena key={modo} lado={lado} tipo={modo} />}
-    </>
-  )
+  if (dentro && ehDaIA(v) && !outra) return <Criada lado={lado} v={v} />
+  return modo === 'ideias' ? <Ideias lado={lado} v={v} dentro={dentro} /> : <FormCena key={modo} lado={lado} tipo={modo} />
 }
 
 function Criada({ lado, v }: { lado: LadoVinheta; v: Vinheta }) {

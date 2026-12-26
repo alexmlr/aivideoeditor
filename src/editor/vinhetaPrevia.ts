@@ -114,6 +114,8 @@ class Tela {
         el.muted = true
         el.playsInline = true
         el.preload = 'auto'
+        // (até o primeiro quadro chegar, a miniatura no lugar do preto; no começo, ela seria um quadro de mais para a frente)
+        if (m.thumb && x > 0.2) el.poster = m.thumb
       } else el.alt = ''
       el.draggable = false
       el.src = m.url

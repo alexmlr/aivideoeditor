@@ -123,6 +123,8 @@ describe('pedir ideias', () => {
     expect(V.noVideo('abre')!.modelo).toMatchObject({ id: 'digita', titulo: ideia.titulo })
     expect(useSomIntro.getState().clima).toBe('elegante')
     expect(useIntroIA.getState().cena).toBe(ideia.cena_pt)
+    // (vindo de "Criar outra", o painel não pula para os modelos)
+    expect(V.useIntro.getState().fonte).toBe('ia')
   })
 })
 
@@ -200,6 +202,13 @@ describe('o som criado com IA', () => {
         expect(p).toContain(quer + '.')
         expect(p).not.toContain('sobra')
       }
+  })
+  it('pede música que não para, e nunca um final ou um golpe só (os sons reais sumiam na metade)', () => {
+    for (const clima of Object.keys(CLIMAS_INTRO) as (keyof typeof CLIMAS_INTRO)[]) {
+      const p = pedidoDoSom('abre', clima, '')
+      expect(p).toMatch(/^Seamless music loop .* BPM\. .*nonstop/)
+      expect(p).not.toMatch(/\b(sting|logo|hit|theme|jingle|ends?|ending|final|fade)\b/i)
+    }
   })
   it('os segundos ficam dentro do que a função aceita', () => {
     expect([0.4, 4.26, 60].map(segundosDoSom)).toEqual([1, 4.3, 20])

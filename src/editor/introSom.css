@@ -71,6 +71,10 @@
 .intclimas>[aria-checked=true] .vztraco{color:var(--pb)}
 .intclimas>button:disabled{opacity:.55;cursor:default}
 
+/* com os sons da pessoa: mais colunas, e as mesmas duas linhas */
+@container pool (min-width:440px){.intsons:has(>:nth-child(11)){grid-template-columns:repeat(6,minmax(0,1fr))}}
+@container pool (min-width:560px){.intsons:has(>:nth-child(13)){grid-template-columns:repeat(7,minmax(0,1fr))}}
+@container pool (min-width:530px) and (max-height:680px){.intigual~.intsemtr>small{display:none}}
 @container pool (max-width:350px){.intsons{grid-template-columns:repeat(4,minmax(0,1fr))}.intsemtr>.somde{grid-template-columns:1fr}}
 @container pool (max-width:290px){.intsons{grid-template-columns:repeat(3,minmax(0,1fr))}.introl>.somde.mais{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){.intsons>.faz svg{animation:none}}

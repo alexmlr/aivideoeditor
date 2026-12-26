@@ -4,6 +4,7 @@ import { create } from 'zustand'
 import type { Intervalo } from '../core/tipos'
 import { ed2src } from '../core/trechos'
 import { fonteDe } from '../core/partes'
+import { quadroEm } from '../media/ler'
 import { gerarMidia } from './gerarIA'
 import type { FonteVideo } from './store'
 
@@ -77,10 +78,7 @@ export async function capturarQuadro(url: string, t: number, maxLado = 1280): Pr
       v.onloadeddata = () => ok()
       v.onerror = () => erro(new Error('Não deu para abrir o vídeo.'))
     })
-    await new Promise<void>((ok) => {
-      v.onseeked = () => ok()
-      v.currentTime = t
-    })
+    await quadroEm(v, t)
     const esc = Math.min(1, maxLado / Math.max(v.videoWidth, v.videoHeight))
     const c = document.createElement('canvas')
     c.width = Math.round(v.videoWidth * esc)
