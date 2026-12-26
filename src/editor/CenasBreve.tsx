@@ -1,7 +1,7 @@
-// As cenas das funções de IA que ainda vão chegar (Legendas animadas, Intro e Para publicar): à esquerda, o que elas recebem; à direita,
-// o que devolvem. A moldura e as cores são as de CenaIA (painelVoz.css); os dois lados vão de 14 a 134 e de 226 a 346.
+// As cenas das funções de IA que ainda vão chegar (Legendas animadas e Para publicar): à esquerda, o que elas recebem; à direita, o
+// que devolvem. A moldura e as cores são as de CenaIA (painelVoz.css); os dois lados vão de 14 a 134 e de 226 a 346.
 import type { ReactNode } from 'react'
-import { barra, circulo, estrela, fala } from './desenhosVoz'
+import { barra, circulo, fala } from './desenhosVoz'
 
 const cx = (x: number, y: number, w: number, h: number, r: number, cls = 'f') => <rect className={cls} x={x} y={y} width={w} height={h} rx={r} />
 /** Palavras de uma legenda, lado a lado. As acesas (cor de destaque) são maiores. */
@@ -17,7 +17,6 @@ const palavras = (x: number, y: number, larg: number[], acesas: number[] = [], c
 /** Uma pessoa no quadro: a cabeça no centro x, com os ombros até a base. */
 const pessoa = (x: number, base: number) => <path className="n" d={circulo(x, base - 38, 9) + `M${x - 21} ${base}c2-15 10-22 21-22s19 7 21 22`} />
 const SETA = <path className="fluxo" d="M202 52h14" />
-const certo = (x: number, y: number) => <path className="ia2" d={`M${x - 4} ${y}l3 3.2 5.5-6`} />
 const batida = fala([[0, 5, 1], [6, 11, 0.62], [12, 19, 0.8]])
 
 const pilula = (x: number, y: number, w: number, t: string, on?: boolean) => (
@@ -101,83 +100,6 @@ export const CENAS_LEGENDA: Record<string, ReactNode> = {
       {cx(226, 8, 120, 88, 14)}
       {pessoa(286, 74)}
       {palavras(247, 82, [30, 22, 14], [0, 1, 2])}
-    </>
-  ),
-}
-
-const LOGO = 'M0-19L19 0 0 19-19 0z'
-
-export const CENAS_INTRO: Record<string, ReactNode> = {
-  // o que foi falado → títulos para escolher
-  titulo: (
-    <>
-      {cx(14, 12, 120, 80, 14)}
-      <path className="v" d="M32 32h78M32 46h56M32 60h84M32 74h40" />
-      {SETA}
-      {cx(226, 6, 120, 28, 10, 'cheio')}
-      {palavras(258, 20, [40, 30], [], 'pal clara')}
-      {certo(242, 20)}
-      {cx(226, 40, 120, 26, 10)}
-      {palavras(258, 53, [26, 48])}
-      {cx(226, 72, 120, 26, 10)}
-      {palavras(258, 85, [50, 18])}
-      <path className="n" d={circulo(242, 53, 4.5) + circulo(242, 85, 4.5)} />
-    </>
-  ),
-  // as frases mais fortes, no meio do vídeo → antes da vinheta
-  gancho: (
-    <>
-      {[14, 45, 107].map((x) => <g key={x}>{cx(x, 38, 27, 28, 7)}</g>)}
-      {cx(76, 38, 27, 28, 7, 'cheio')}
-      <path className="p" d="M89.5 14v14M84 23l5.5 5.5 5.5-5.5" />
-      {SETA}
-      {cx(226, 32, 32, 40, 9, 'cheio')}
-      <path className="ia2" d="M244 40l-7 12h9l-6 11" />
-      {cx(263, 38, 24, 28, 7)}
-      <path className="v" d="M271.5 46.5v11l8-5.5z" />
-      {cx(292, 38, 24, 28, 7)}
-      {cx(321, 38, 25, 28, 7)}
-    </>
-  ),
-  // o assunto do vídeo → a tela final com a chamada
-  chamada: (
-    <>
-      {cx(14, 12, 120, 80, 14)}
-      <path className="v" d="M32 32h84M32 46h62M32 60h78M32 74h46" />
-      {SETA}
-      {cx(226, 8, 120, 88, 14)}
-      {palavras(250, 30, [38, 28])}
-      {cx(246, 46, 80, 28, 9, 'cheio')}
-      <text className="on" x={286} y={64.5} style={{ fontSize: 12 }}>
-        Inscrever-se
-      </text>
-      <path className="bola" d="M316 66l5.5 20 4.5-7.5 8-2.5z" />
-    </>
-  ),
-  // a vinheta → a música do tamanho dela, com a batida no título
-  trilha: (
-    <>
-      {cx(14, 12, 120, 80, 14)}
-      {palavras(38, 46, [42, 24])}
-      {palavras(52, 64, [44], [], 'pal fraca')}
-      {SETA}
-      <path className="p" d={Array.from({ length: 19 }, (_, i) => (batida(i) ? barra(226 + i * 6.6, batida(i) * 26, 62) : '')).join('')} />
-      <path className="n tracejada" d="M239 6v94" />
-      <path className="v" d="M262 24V8l16-3v16" />
-      <path className="v cheia" d={circulo(258, 24, 4) + circulo(274, 21, 4)} />
-    </>
-  ),
-  // o logo parado → o logo entrando com movimento
-  logo: (
-    <>
-      {cx(14, 12, 120, 80, 14)}
-      <path className="f" transform="translate(74 52)" d={LOGO} />
-      {SETA}
-      {cx(226, 12, 120, 80, 14)}
-      <path className="n" opacity=".45" transform="translate(262 52) scale(.62)" d={LOGO} />
-      <path className="n" opacity=".8" transform="translate(276 52) scale(.8)" d={LOGO} />
-      <path className="cheio semtraco" transform="translate(298 52)" d={LOGO} />
-      <path className="cheio semtraco" d={estrela(326, 28, 6) + estrela(332, 76, 4) + estrela(272, 24, 4)} />
     </>
   ),
 }

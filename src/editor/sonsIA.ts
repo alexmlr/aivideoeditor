@@ -1,6 +1,6 @@
 // "Trilha e efeitos" (Melhorar com IA, no Tratamento de áudio): a ElevenLabs cria a música de fundo e os efeitos sonoros a partir
 // de um texto (Edge Function "gerar-som"). Do vídeo não sobe nada. O som criado entra no vídeo (sonsVideo.ts) e já toca; mudar o
-// volume, o lugar ou repetir um som já criado não custa.
+// volume, o lugar ou repetir um som já criado não custa. A trilha também pode ser uma música do computador do usuário.
 import { create } from 'zustand'
 import { ondeEntra, prender, prepararSom, VOL_SOM, type SomExtra, type SomPronto } from '../core/audio/sons'
 import { ed2src, src2ed } from '../core/trechos'
@@ -45,11 +45,13 @@ interface Estado {
   criando: SomExtra['tipo'] | ''
   pct: number
   erro: string
+  /** Lendo a música que o usuário escolheu no computador. */
+  lendo: boolean
   /** O som escolhido na linha do tempo e o que está tocando numa passagem (ids em `sons`). */
   sel: string
   ouvindo: string
 }
-const vazio: Estado = { aba: 'trilha', outro: false, clima: 'calma', quer: '', descreve: '', efeito: 'passagem', seg: 3, criando: '', pct: 0, erro: '', sel: '', ouvindo: '' }
+const vazio: Estado = { aba: 'trilha', outro: false, clima: 'calma', quer: '', descreve: '', efeito: 'passagem', seg: 3, criando: '', pct: 0, erro: '', lendo: false, sel: '', ouvindo: '' }
 export const useSonsIA = create<Estado>(() => vazio)
 /** O volume e a subida da trilha, para quando ela volta depois do "Sem trilha". */
 let jeito: Pick<SomExtra, 'vol' | 'sobe'> = { vol: VOL_SOM.trilha.padrao }
@@ -112,6 +114,44 @@ export async function criarTrilha() {
   const naTela = marcarPrevia()
   const c = await criar('trilha', CLIMAS[clima] + (iguais ? ' ' + (iguais + 1) : ''), { clima, texto: quer.trim(), segundos: segundosDaTrilha(trechosAgora().edDur) })
   if (c) usarTrilha(c.id, naTela())
+}
+/** Quanto de uma música do usuário fica na memória (s), no mínimo: com o vídeo mais longo, ele inteiro e uma folga. */
+const MUSICA_MIN = 90
+const MUSICA_FOLGA = 60
+const MUSICA_MB = 200
+/** Os arquivos de música que o navegador lê. */
+export const TIPOS_MUSICA = 'audio/*,.mp3,.wav,.m4a,.aac,.ogg,.opus,.flac'
+export const ehMusica = (a: File) => a.type.startsWith('audio/') || /\.(mp3|wav|m4a|aac|ogg|opus|flac)$/i.test(a.name)
+/** Põe no vídeo uma música do computador do usuário: ela é lida aqui mesmo (nada sobe e não custa). */
+export async function usarMinhaMusica(arq: File) {
+  if (useSonsIA.getState().lendo) return
+  const { token } = useEditor.getState()
+  const pedido = arq.name + '|' + arq.size
+  const naTela = marcarPrevia()
+  const ja = useCriados.getState().lista.find((c) => c.meu && c.pedido === pedido)
+  if (ja) return usarTrilha(ja.id, naTela())
+  useSonsIA.setState({ lendo: true, erro: '' })
+  try {
+    if (!ehMusica(arq)) throw new Error('Escolha um arquivo de música: MP3, WAV, M4A, OGG ou FLAC.')
+    if (arq.size > MUSICA_MB * 1024 * 1024) throw new Error('A música passa de ' + MUSICA_MB + ' MB. Escolha um arquivo menor.')
+    const dados = await arq.arrayBuffer()
+    const b = await new OfflineAudioContext(2, 1, SR_SONS).decodeAudioData(dados).catch(() => {
+      throw new Error('O navegador não conseguiu ler esta música. Tente em MP3 ou WAV.')
+    })
+    const n = Math.min(b.length, Math.round(Math.max(MUSICA_MIN, trechosAgora().edDur + MUSICA_FOLGA) * SR_SONS))
+    const canal = (k: number) => b.getChannelData(Math.min(k, b.numberOfChannels - 1)).subarray(0, n)
+    const som = prepararSom(canal(0), canal(1), SR_SONS, 'trilha')
+    if (token !== useEditor.getState().token) return
+    const nome = arq.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim().slice(0, 60) || 'Minha música'
+    const c: Criado = { id: novoId(), tipo: 'trilha', nome, pedido, meu: true, som, barras: desenhar(som) }
+    useCriados.setState((s) => ({ lista: [...s.lista, c] }))
+    useSonsIA.setState({ outro: false })
+    usarTrilha(c.id, naTela())
+  } catch (e) {
+    if (token === useEditor.getState().token) useSonsIA.setState({ erro: (e as Error).message || String(e) })
+  } finally {
+    useSonsIA.setState({ lendo: false })
+  }
 }
 /** O efeito que o botão vai pedir (null = nada escolhido nem descrito) e, se ele já foi criado neste vídeo, o som dele. */
 export function pedidoDeEfeito({ efeito, descreve, seg }: Pick<Estado, 'efeito' | 'descreve' | 'seg'>, criados: Criado[]) {

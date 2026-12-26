@@ -25,7 +25,7 @@ export function ResultadoExportacao({ r, pasta }: { r: Resultado; pasta: string 
     ref.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
   }, [r])
 
-  const dentro = [n(r.nCortes, 'corte', 'cortes'), r.nInserts && n(r.nInserts, 'mídia', 'mídias'), r.nMotions && n(r.nMotions, 'motion', 'motions'), r.nSons && n(r.nSons, 'efeito sonoro', 'efeitos sonoros'), r.trilha && 'a trilha']
+  const dentro = [n(r.nCortes, 'corte', 'cortes'), r.vinhetas.includes('abre') && 'a abertura', r.vinhetas.includes('fecha') && 'o encerramento', r.nInserts && n(r.nInserts, 'mídia', 'mídias'), r.nMotions && n(r.nMotions, 'motion', 'motions'), r.nSons && n(r.nSons, 'efeito sonoro', 'efeitos sonoros'), r.trilha && 'a trilha']
   return (
     <section className="bloco expfim pr-local" aria-label="Resultado da exportação" ref={ref}>
       <header className="blcab">

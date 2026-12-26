@@ -1,58 +1,220 @@
-/* Aba Intro: abertura e encerramento. --vc = a cor da vinheta. As miniaturas (.vdemo) são só CSS, em loop. */
+/* Aba Abertura da coluna do meio: a abertura e o encerramento. As peças (escolha, régua, campos, grade) são as de abasMeio.css; o
+   botão grande, o de painelVoz.css; as janelas, as de menu.css e transicoes.css. Tudo se arruma pela largura e pela altura da coluna
+   (o container "pool"). */
+.intpool{--vzgrad:var(--grad-local)}
+.edv .pool.intpool{container-type:size}
+/* abaixo das abas, tudo rola junto: a barra fica na folga da direita, e nada muda de largura quando ela aparece. (Em tela baixa quem
+   rola é a coluna inteira: pool.css) */
+.inttudo{flex:1 1 0;min-height:0;display:flex;flex-direction:column;gap:11px;margin:0 -11px -7px -6px;padding:0 0 0 6px;overflow:hidden auto;scrollbar-width:thin;scrollbar-gutter:stable;scrollbar-color:var(--line-strong) transparent;overscroll-behavior:contain}
+.inttudo>*{flex:none}
+.inttudo>.introl{flex:1 0 auto;margin:0;padding:2px 0 7px;overflow:visible}
+.intcorpo{flex:none;display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:11px}
 
-/* ---------- miniaturas ---------- */
-.vdemo{--vc:#6d5ff0;position:relative;display:grid;place-items:center;align-content:center;gap:.25em;aspect-ratio:16/9;border-radius:7px;overflow:hidden;background:radial-gradient(130% 100% at 20% 10%,color-mix(in srgb,var(--vc) 35%,#14121d),#0c0b12 70%);color:#fff;font-size:9px;font-family:"Poppins","Segoe UI",sans-serif;text-align:center;padding:0 8%}
-.intpool .vdemo{--vc:inherit}
-.intpool{--vc:#6d5ff0}
-.vdemo.grande{font-size:clamp(15px,6.2cqi,22px);border-radius:14px}
-.megrade .vdemo{border-radius:0}
-.vdemo .vtit{font-weight:800;font-size:1.35em;line-height:1.1;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.vdemo .vsub{font-size:.7em;opacity:.8;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-.vdemo .vlogo{width:2.6em;height:2.6em;border-radius:.6em;object-fit:contain}
-.vdemo .vlogo.vazio{background:var(--vc);box-shadow:0 0 1.2em color-mix(in srgb,var(--vc) 70%,transparent);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
-/* título revelado: sobe por trás de uma máscara */
-.v-revela .vtit,.v-revela .vsub{animation:vrevela 3.2s cubic-bezier(.2,.8,.2,1) infinite}
-.v-revela .vsub{animation-delay:.15s}
-@keyframes vrevela{0%{clip-path:inset(100% 0 0 0);transform:translateY(.6em)}22%,80%{clip-path:inset(0 0 0 0);transform:none}100%{clip-path:inset(0 0 100% 0);transform:translateY(-.4em)}}
-/* logo central */
-.v-logo .vlogo{animation:vlogo 3.2s ease-out infinite}
-.v-logo .vtit,.v-logo .vsub{animation:vfade 3.2s ease-out infinite}
-@keyframes vlogo{0%{transform:scale(.2) rotate(-25deg);opacity:0}25%{transform:scale(1.1) rotate(0);opacity:1}35%,85%{transform:scale(1)}100%{transform:scale(1);opacity:0}}
-@keyframes vfade{0%,25%{opacity:0;transform:translateY(.3em)}40%,85%{opacity:1;transform:none}100%{opacity:0}}
-/* glitch */
-.v-glitch .vtit{animation:vglitch 2.4s steps(1) infinite;text-shadow:.06em 0 #ff2b6e,-.06em 0 #2bd9ff}
-@keyframes vglitch{0%,100%{transform:none;clip-path:none}8%{transform:translateX(-.08em);clip-path:inset(20% 0 40% 0)}12%{transform:translateX(.1em);clip-path:inset(60% 0 5% 0)}16%{transform:none;clip-path:none}52%{transform:skewX(-8deg)}56%{transform:none}}
-/* faixa lateral */
-.v-faixa{justify-items:start;text-align:left;padding-left:14%}
-.v-faixa .vbarra{position:absolute;left:8%;top:30%;bottom:30%;width:.35em;border-radius:.2em;background:var(--vc);transform-origin:top;animation:vbarra 3.2s ease-out infinite}
-.v-faixa .vtit,.v-faixa .vsub{animation:vdesliza 3.2s ease-out infinite}
-@keyframes vbarra{0%{transform:scaleY(0)}20%,85%{transform:scaleY(1)}100%{transform:scaleY(0)}}
-@keyframes vdesliza{0%,12%{opacity:0;transform:translateX(-.8em)}32%,85%{opacity:1;transform:none}100%{opacity:0}}
-/* contagem */
-.v-contagem .vnum{position:relative;width:2.4em;height:2.4em;border-radius:50%;border:.14em solid var(--vc);display:grid;place-items:center}
-.v-contagem .vnum i{position:absolute;font-style:normal;font-weight:800;font-size:1.4em;opacity:0;animation:vnum 3s infinite}
-.v-contagem .vnum i:nth-child(2){animation-delay:.75s}
-.v-contagem .vnum i:nth-child(3){animation-delay:1.5s}
-.v-contagem .vtit{display:none}
-@keyframes vnum{0%{opacity:0;transform:scale(1.6)}6%,22%{opacity:1;transform:scale(1)}28%,100%{opacity:0}}
-/* minimalista */
-.v-minimal .vtit{font-weight:500;letter-spacing:.06em;animation:vfade 3.2s ease-out infinite}
-.v-minimal .vlinha{width:2.5em;height:.08em;background:var(--vc);animation:vlinha 3.2s ease-out infinite}
-@keyframes vlinha{0%,20%{transform:scaleX(0)}45%,85%{transform:scaleX(1)}100%{transform:scaleX(0)}}
-/* inscreva-se */
-.v-inscreva .vbotao{order:2;padding:.35em .9em;border-radius:.4em;background:#e5304a;font-weight:700;font-size:.85em;animation:vbotao 2.6s ease-in-out infinite}
-@keyframes vbotao{0%,40%{transform:scale(1)}48%{transform:scale(.9)}56%{transform:scale(1.06);background:#6b6b78}64%,100%{transform:scale(1);background:#6b6b78}}
-/* próximo vídeo */
-.v-proximo .vcards{order:2;display:flex;gap:.5em}
-.v-proximo .vcards i{width:3.6em;height:2.1em;border-radius:.3em;background:color-mix(in srgb,var(--vc) 45%,#2a2838);border:.08em solid rgba(255,255,255,.25);animation:vcard 3s ease-out infinite}
-.v-proximo .vcards i:last-child{animation-delay:.2s}
-@keyframes vcard{0%{opacity:0;transform:translateY(.6em)}20%,85%{opacity:1;transform:none}100%{opacity:0}}
-/* obrigado + redes */
-.v-obrigado .vredes{order:2;display:flex;gap:.45em}
-.v-obrigado .vredes i{width:1.2em;height:1.2em;border-radius:50%;background:var(--vc);animation:vcard 3s ease-out infinite}
-.v-obrigado .vredes i:nth-child(2){animation-delay:.12s}
-.v-obrigado .vredes i:nth-child(3){animation-delay:.24s}
-/* logo de saída */
-.v-logofim .vlogo{animation:vlogofim 3s ease-in infinite}
-.v-logofim .vtit{font-size:.9em;animation:vfade 3s ease-out infinite}
-@keyframes vlogofim{0%,60%{transform:scale(1);opacity:1}100%{transform:scale(.3);opacity:0}}
+/* ---------- fora do vídeo: a amostra e o botão que põe ---------- */
+.intfrente{min-width:0;display:grid;gap:9px;align-content:start}
+/* (em tela baixa ela encolhe: o botão que põe no vídeo fica sempre à vista) */
+.intpalco{position:relative;justify-self:center;width:min(100%,max(144px,(100cqh - 243px)*16/9));overflow:hidden;aspect-ratio:16/9;border-radius:16px;background:#0b0a14;box-shadow:0 16px 34px -20px rgba(0,0,0,.8)}
+.intpalco::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);pointer-events:none}
+.intpalco>*{display:block;width:100%;height:100%;object-fit:cover}
+.introl.pe .intpalco{width:auto;aspect-ratio:9/16;height:clamp(150px,46cqh - 90px,400px)}
+.intpoe{min-height:58px}
+.intpoe>.vztraco{width:24px;height:24px;padding:3px;border-radius:50%;background:rgba(255,255,255,.2);stroke-width:2.6}
+.intpool .intpoe b{font-size:14px}
+/* com pouca altura, os dois lado a lado: os modelos, os textos e os segundos ficam à vista sem rolar */
+@container pool (max-height:744px) and (min-width:380px){
+  .introl:not(.pe) .intfrente{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+  .introl:not(.pe) .intpoe{flex-direction:column;justify-content:center;gap:7px;padding:8px;text-align:center}
+  .introl:not(.pe) .intpoe>span{flex:none}
+  .introl:not(.pe) .intpoe>.vztraco{width:34px;height:34px;padding:7px}
+  .intpool .introl:not(.pe) .intpoe :is(b,small){overflow:visible;white-space:normal;text-wrap:balance}
+  .intpool .introl:not(.pe) .intpoe b{font-size:13.5px}
+}
+/* em notebook, a amostra ao lado do botão: os modelos já aparecem embaixo */
+@container pool (max-height:360px){
+  .introl:not(.pe) .intfrente{grid-template-columns:minmax(0,.8fr) minmax(0,1fr)}
+  .introl:not(.pe) .intpalco{width:100%;border-radius:13px}
+  .introl:not(.pe) .intpoe{min-height:0;justify-content:center;padding:5px 9px;text-align:center}
+  .introl:not(.pe) .intpoe :is(small,.vztraco){display:none}
+  .intpool .introl:not(.pe) .intpoe b{font-size:13px;white-space:normal;text-wrap:balance}
+  .introl.pe .intfrente{grid-template-columns:auto minmax(0,1fr);align-items:center;gap:13px}
+  .introl.pe .intpalco{height:124px;border-radius:12px}
+}
+
+/* ---------- já no vídeo: a miniatura (clicar toca), onde a fala começa e tirar ---------- */
+.intja{flex:none;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px 11px;padding:10px;border-radius:18px;background:linear-gradient(160deg,color-mix(in srgb,var(--pa) 17%,transparent),color-mix(in srgb,var(--pb) 5%,transparent) 70%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 32%,transparent);animation:vzentra .3s ease-out}
+.intver{position:relative;overflow:hidden;width:92px;aspect-ratio:16/9;padding:0;border:0;border-radius:11px;background:#0b0a14;color:#fff}
+.intver>:is(canvas,img){display:block;width:100%;height:100%;object-fit:cover}
+.intver .itocar{position:absolute;inset:0;width:28px;height:28px;margin:auto;padding:4px;border-radius:50%;background:rgba(8,6,18,.62);fill:currentColor;transition:transform .2s var(--mola),background .18s}
+.intver:hover .itocar{transform:scale(1.12);background:var(--pa)}
+.intja>div{min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:1px}
+.intja b{font-size:13.5px;line-height:1.3}
+.intja small{font-size:11.5px;line-height:1.35;color:var(--muted);font-variant-numeric:tabular-nums}
+/* onde a abertura entra: a frase é o botão; a lista é a do próprio navegador */
+.intonde{position:relative;justify-self:start;max-width:100%;display:flex;align-items:center;gap:3px;margin:2px 0 -3px -8px;padding:3px 5px 3px 8px;border-radius:99px;color:var(--muted);font-size:11.5px;line-height:1.35;font-variant-numeric:tabular-nums;cursor:pointer;transition:background .16s,color .16s}
+.intonde:is(:hover,:focus-within){color:var(--ink);background:color-mix(in srgb,var(--pa) 20%,transparent)}
+.intonde span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.intonde .vztraco{flex:none;width:15px;height:15px;color:var(--pb);stroke-width:2.2}
+.intonde select{position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;opacity:0;cursor:pointer}
+.intja .mebt.tira svg{width:17px;height:17px}
+
+/* ---------- os segundos: a régua com os tempos prontos dentro do mesmo cartão ---------- */
+.intdur{flex:none;display:grid;border-radius:14px;background:var(--sunk);box-shadow:var(--anel);overflow:hidden}
+.intdur>.meregua{min-height:42px;border-radius:0;background:none;box-shadow:none}
+.intdur>.meregua:hover:not(.parada){box-shadow:none}
+.intdur>div{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);background:var(--linha-x) 0 0/100% 1px no-repeat}
+.intdur>div>button{min-width:0;height:29px;padding:0;border:0;background:none;color:var(--muted);font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;transition:background .16s,color .16s}
+.intdur>div>button:hover:not(:disabled){color:var(--ink);background:color-mix(in srgb,var(--pa) 14%,transparent)}
+.intdur>div>button[aria-pressed=true]{color:var(--ink);background:color-mix(in srgb,var(--pa) 24%,transparent);box-shadow:inset 0 2px 0 var(--pa)}
+.intdur>div>button:disabled{opacity:.45}
+
+/* ---------- de onde vem a imagem ---------- */
+.intfontes button[aria-checked=true]{background:var(--grad-local);color:#fff;box-shadow:none}
+
+/* ---------- os modelos ---------- */
+.intfila{position:relative;min-width:0}
+.intmods{gap:8px}
+.intmods canvas{display:block;width:100%;aspect-ratio:16/9;background:#0b0a14}
+.introl.pe .intmods{grid-template-columns:repeat(auto-fill,minmax(88px,1fr))}
+.introl.pe .intmods canvas{aspect-ratio:9/16}
+.introl.pe .intmods b{padding-inline:2px;font-size:11.5px;letter-spacing:-.025em}
+/* com pouca altura, numa fila só: os textos ficam logo embaixo, à vista. A ponta em que há mais some no degradê */
+@container pool (max-height:950px){
+  .intmods{grid-template-columns:none!important;grid-auto-flow:column;grid-auto-columns:122px;overflow:auto hidden;scrollbar-width:none}
+  .introl.pe .intmods{grid-auto-columns:minmax(76px,1fr)}
+}
+/* sobrando para mais uma, duas filas */
+@container pool (min-height:672px) and (max-height:744px) and (min-width:380px){
+  .introl:not(.pe) .frente>.muitos>.intmods{grid-template-rows:repeat(2,auto);grid-auto-columns:110px}
+}
+/* a seta na ponta em que há mais */
+.intseta{position:absolute;z-index:2;top:calc(50% - 15px);display:grid;place-items:center;width:30px;height:30px;padding:0;border:0;border-radius:50%;background:var(--panel);box-shadow:var(--anel-forte),0 6px 18px -5px rgba(0,0,0,.65);color:var(--ink);transition:background .16s,color .16s,transform .18s var(--mola)}
+.intseta.e{left:-5px}
+.intseta.d{right:-5px}
+.intseta:hover{background:var(--pa);color:#fff;transform:scale(1.08)}
+.intseta .vztraco{width:17px;height:17px;stroke-width:2.4}
+@supports (animation-timeline:scroll()){
+  .intmods{-webkit-mask:linear-gradient(90deg,transparent,#000 var(--fe),#000 calc(100% - var(--fd)),transparent);mask:linear-gradient(90deg,transparent,#000 var(--fe),#000 calc(100% - var(--fd)),transparent);animation:vzfila linear;animation-timeline:scroll(self inline)}
+}
+.intcampos,.intaj{min-width:0;display:grid;align-content:start;gap:8px}
+
+/* ---------- as cores: pares prontos e, no fim, as duas da vez ---------- */
+.intcores{grid-template-columns:auto minmax(0,1fr);padding:0 3px;min-height:34px}
+.intcores>div{align-items:center;gap:7px;justify-content:flex-end}
+.intcores [role=radio]{background:linear-gradient(135deg,var(--c) 50%,var(--d) 50%)}
+.intduas{display:flex;gap:4px;padding:4px;border-radius:99px;background:var(--sunk);box-shadow:var(--anel)}
+.intduas.on{box-shadow:inset 0 0 0 1.5px var(--pb)}
+.mecor .intduas label{width:20px;height:20px;background:var(--c)}
+
+/* ---------- logo e fundo ---------- */
+.intimgs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.intimg{position:relative;min-width:0;display:flex}
+.intimg>button:first-child{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:4px 12px;border:0;border-radius:13px;background:var(--sunk);box-shadow:var(--anel);color:var(--ink);font-size:12.5px;font-weight:600;transition:box-shadow .16s,background .16s}
+.intimg>button:first-child:hover{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 60%,var(--line))}
+.intimg.tem>button:first-child{justify-content:flex-start;padding:4px 38px 4px 5px;background:color-mix(in srgb,var(--pa) 13%,var(--sunk));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 45%,var(--line))}
+.intimg .vztraco{color:var(--ok)}
+.intimg img{flex:none;width:44px;height:31px;border-radius:9px;object-fit:cover;background:repeating-conic-gradient(#2b2938 0 25%,#221f2e 0 50%) 0 0/10px 10px}
+.intimg:first-child img{object-fit:contain}
+.intimg span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.intimg>.intx{position:absolute;right:6px;top:50%;display:grid;place-items:center;width:26px;height:26px;padding:0;border:0;border-radius:50%;background:none;color:var(--muted);transform:translateY(-50%);transition:background .16s,color .16s}
+.intimg>.intx:hover{background:var(--cut-bg);color:var(--cut)}
+.intimg>.intx .vztraco{width:14px;height:14px;color:currentColor;stroke-width:2.2}
+/* a janela que escolhe os dois */
+.intjan .somde.um{grid-template-columns:1fr}
+.intjan .somde>button>.vztraco{stroke-width:1.7}
+.intjan .somde>.intcomia{grid-column:1/-1;display:block;padding:11px 14px}
+.intjan .somde>.intcomia>svg{display:inline-block;width:19px;height:19px;margin:0 7px 0 0;vertical-align:-4px}
+.intjan .somde>.intcomia>small{display:block}
+.intjan>.trtopo>.mebt{flex:none;width:32px;min-height:32px;padding:0}
+.intjan>.trtopo>.mebt .vztraco{width:17px;height:17px;stroke-width:2.3}
+.intfotos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;max-height:196px;padding:1px;overflow:hidden auto;scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent}
+.intfotos>button{position:relative;isolation:isolate;overflow:hidden;aspect-ratio:16/10;padding:0;border:0;border-radius:11px;background:#14122a}
+.intfotos img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.intfotos>button::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(255,255,255,.13);transition:box-shadow .16s}
+.intfotos>button:hover::after{box-shadow:inset 0 0 0 2px var(--pa)}
+
+/* ---------- o arquivo da pessoa ---------- */
+.intarq{min-width:0;display:grid;align-content:start;gap:11px}
+.intsolta{display:grid;justify-items:center;gap:4px;min-height:148px;align-content:center;padding:18px 22px;border:1.5px dashed color-mix(in srgb,var(--pa) 55%,var(--line));border-radius:18px;background:radial-gradient(80% 90% at 50% 0%,color-mix(in srgb,var(--pa) 18%,transparent),transparent),var(--sunk);color:var(--ink);text-align:center;transition:border-color .18s,background .18s}
+.intsolta:is(:hover,.on):not(:disabled){border-color:var(--pa);background:radial-gradient(90% 110% at 50% 0%,color-mix(in srgb,var(--pa) 30%,transparent),transparent),var(--sunk)}
+.intsolta>.vztraco{width:44px;height:44px;margin-bottom:6px;padding:11px;border-radius:15px;background:var(--grad-local);color:#fff;stroke-width:2}
+.intsolta>b{font-size:14.5px}
+.intsolta>small{font-size:12px;line-height:1.45;color:var(--muted);text-wrap:balance}
+.intsolta:disabled{cursor:progress}
+.intsolta.fina{display:flex;align-items:center;justify-content:center;gap:9px;min-height:42px;padding:4px 14px;border-style:solid;border-width:1px;border-radius:99px}
+.intsolta.fina>.vztraco{width:17px;height:17px;margin:0;padding:0;background:none;color:var(--ok)}
+.intsolta.fina>b{font-size:12.5px;font-weight:600}
+.intmidias{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}
+.intth{position:relative;isolation:isolate;display:block;aspect-ratio:16/10;overflow:hidden;background:#14122a}
+.intth img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.intth :is(img.thfundo){filter:blur(9px) brightness(.55);transform:scale(1.2)}
+.intth :is(img.thvert){object-fit:contain}
+.intchaves{display:flex;flex-wrap:wrap;gap:8px}
+.intchaves>.mechave{flex:1 1 150px;justify-content:space-between;min-height:38px}
+
+/* ---------- a passagem: os quadros de verdade, com a vinheta por cima. Parada, mostra o meio; com o mouse (ou escolhida), anda ---------- */
+.intpassas{flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.intpassas>button{position:relative;display:grid;gap:0;min-width:0;padding:5px 5px 8px;border:0;border-radius:16px;background:var(--sunk);box-shadow:var(--anel);color:var(--muted);font-size:12.5px;font-weight:600;text-align:center;transition:background .18s,box-shadow .18s,color .18s}
+.intpassas>button:hover{color:var(--ink);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 60%,var(--line))}
+.intpassas>[aria-checked=true]{color:var(--ink);background:linear-gradient(160deg,color-mix(in srgb,var(--pa) 28%,var(--sunk)),color-mix(in srgb,var(--pb) 9%,var(--sunk)));box-shadow:inset 0 0 0 1.5px var(--pa)}
+.intpassas b{overflow:hidden;font-weight:600;white-space:nowrap;text-overflow:ellipsis}
+.intanim{position:relative;display:block;aspect-ratio:16/9;margin-bottom:7px;overflow:hidden;border-radius:12px;background:#111}
+.introl.pe .intanim{aspect-ratio:9/16}
+.intanim>i{position:absolute;inset:0;background:linear-gradient(135deg,#46406e,#262340) center/cover}
+.intanim>.vin{background:linear-gradient(135deg,#7a5cff,#19b4ff) center/cover}
+.intanim>.cor{background:#000;opacity:0}
+.intanim.clarao>.cor{background:#fff}
+.intanim.dissolve>.vin{opacity:.5}
+.intanim.slide>.vin{transform:translateX(48%)}
+.intanim.slide.chega>.vin{transform:translateX(-48%)}
+.intanim.zoom>.vin{opacity:.55;transform:scale(1.3)}
+.intanim:is(.preto,.clarao)>.cor{opacity:.72}
+.intanim:is(.preto,.clarao,.corte)>.vin{clip-path:inset(0 50% 0 0)}
+.intanim:is(.preto,.clarao,.corte).chega>.vin{clip-path:inset(0 0 0 50%)}
+.intpassas>:is(:hover,[aria-checked=true]) .vin{animation:var(--vai,none) 2.2s ease-in-out infinite;clip-path:none!important}
+.intpassas>:is(:hover,[aria-checked=true]) .chega>.vin{animation-direction:reverse}
+.intpassas>:is(:hover,[aria-checked=true]) .cor{animation:var(--tinta,none) 2.2s ease-in-out infinite}
+.intanim.dissolve{--vai:intdis}
+.intanim.slide{--vai:intsli}
+.intanim.slide.chega{--vai:intslic}
+.intanim.zoom{--vai:intzoo}
+.intanim:is(.preto,.clarao,.corte){--vai:intcor}
+.intanim:is(.preto,.clarao){--tinta:inttin}
+@keyframes intdis{0%,30%{opacity:1}62%,100%{opacity:0}}
+@keyframes intsli{0%,30%{transform:none}62%,100%{transform:translateX(101%)}}
+@keyframes intslic{0%,30%{transform:none}62%,100%{transform:translateX(-101%)}}
+@keyframes intzoo{0%,30%{opacity:1;transform:none}62%,100%{opacity:0;transform:scale(1.6)}}
+@keyframes intcor{0%,46%{opacity:1}46.1%,100%{opacity:0}}
+@keyframes inttin{0%,28%{opacity:0}46%{opacity:1}64%,100%{opacity:0}}
+.intouve{flex:none;min-height:42px;font-size:13px}
+.intouve .itocar{width:19px;height:19px;fill:currentColor}
+
+@container pool (max-width:360px){
+  .intpassas{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .intver{width:66px}
+  .intja{gap:8px 9px;padding:8px}
+  .intja .intonde{display:block;border-radius:12px}
+  .intonde span{white-space:normal}
+  .intonde .vztraco{display:inline-block;margin-left:2px;vertical-align:-4px}
+  .intfontes button{padding:0 10px}
+  .inttudo>.meseg button{padding-inline:2px}
+  .intimg>button:first-child{gap:6px;padding-inline:8px;font-size:12px}
+  .intimg:not(.tem) .vztraco{display:none}
+}
+@container pool (max-width:280px){
+  .intja{gap:7px;padding:7px}
+  .intja>.mebt{width:28px}
+  .intja b{font-size:13px}
+  .intver{width:52px}
+  .intver .itocar{width:22px;height:22px}
+  .inttudo>.meseg svg{display:none}
+  .intfontes{gap:5px}
+  .intfontes button{padding:0 8px;gap:4px;font-size:11.5px}
+}
+/* coluna larga: a amostra de um lado e os campos do outro */
+@container pool (min-width:500px){
+  .intcorpo.frente:has(.intcampos){grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
+  .introl.pe .intcorpo.frente:has(.intcampos){grid-template-columns:auto minmax(0,1fr)}
+  .intcorpo.frente>.intfila{order:3;grid-column:1/-1}
+  .intcorpo:not(.frente)>.intcampos{grid-template-columns:1fr 1fr}
+}
+@media (prefers-reduced-motion:reduce){.intpassas .intanim>*{animation:none!important}.intja{animation:none}}

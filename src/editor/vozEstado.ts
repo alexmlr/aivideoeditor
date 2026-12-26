@@ -9,7 +9,7 @@ import type { Analise } from '../core/audio/medir'
 import { fonteDe } from '../core/partes'
 import type { Fala } from '../core/tipos'
 import { extrairAudio } from '../media/ler'
-import { trechosAgora } from './agora'
+import { trechosDaGravacao } from './agora'
 import { chaveRemendos, remendosDe } from './remendos'
 import { useEditor } from './store'
 import { pedacosIA, useVozIA } from './vozIA'
@@ -210,7 +210,7 @@ async function calcular(): Promise<unknown[]> {
   const ent = entradas()
   if (!an || (mesmos(ent, volDe) && useVoz.getState().volume)) return ent
   useVoz.setState({ calculando: true })
-  const { items, fontes, ranges } = trechosAgora()
+  const { items, fontes, ranges } = trechosDaGravacao()
   const a = useEditor.getState().audio
   const { saidaDb: _s, ...ajustes } = ajustesCadeia(a)
   try {

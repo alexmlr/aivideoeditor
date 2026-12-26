@@ -1,0 +1,207 @@
+// A IA na abertura e no encerramento: a resposta das ideias, o pedido da cena e onde a cena pronta vai parar.
+import { readFileSync } from 'node:fs'
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { ItemRoteiro } from '../core/tipos'
+
+vi.mock('../lib/supabase', () => ({
+  SUPABASE_URL: 'https://exemplo.supabase.co',
+  SUPABASE_CHAVE_PUBLICA: 'chave-publica',
+  supabase: { auth: { getSession: async () => ({ data: { session: { access_token: 'tk' } } }), onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }) } },
+}))
+const gerado = vi.hoisted(() => ({ pedidos: [] as Record<string, unknown>[], fim: null as null | (() => void), erro: '' }))
+vi.mock('./gerarIA', async (original) => ({
+  ...(await original<typeof import('./gerarIA')>()),
+  gerarMidia: async (p: Record<string, unknown>) => {
+    gerado.pedidos.push(p)
+    if (gerado.erro) throw new Error(gerado.erro)
+    await new Promise<void>((ok) => (gerado.fim = ok))
+    return new Blob(['x'], { type: p.tarefa === 'video' ? 'video/mp4' : 'image/png' })
+  },
+}))
+vi.mock('./pool', async (original) => {
+  const m = await original<typeof import('./pool')>()
+  return {
+    ...m,
+    criarPasta: async (nome: string) => ({ id: 'p-' + nome, nome, pai: null }),
+    enviarParaPool: async ([f]: File[], pasta: string, ia: import('./pool').GeradaIA) => {
+      const nova = { id: 'ia-' + m.usePool.getState().midias.length, nome: f.name, tamanho: f.size, video: ia.tipo === 'video', thumb: null, dur: ia.tipo === 'video' ? ia.duracao : undefined, w: 1920, h: 1080, pasta, criado: 0, arquivo: f, ia }
+      m.usePool.setState((s) => ({ midias: [...s.midias, nova] }))
+      return [nova]
+    },
+  }
+})
+vi.useFakeTimers()
+afterAll(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+})
+
+const { useEditor } = await import('./store')
+const { usePool } = await import('./pool')
+const { MOTORES_IA } = await import('./motoresIA')
+const { MODELOS } = await import('./vinhetaDesenho')
+const { CLIMAS_INTRO, MAX_QUER, pedidoDoSom, segundosDoSom, useSomIntro } = await import('./somIntro')
+const { CENAS_PRONTAS } = await import('./cenasIntro')
+const V = await import('./vinhetas')
+const { criarCena, ehDaIA, lerIdeias, olhar, pedidoDaCena, pedirIdeias, temposDoMotor, useIntroIA, usarIdeia } = await import('./iaIntro')
+
+const fala = (uid: number, start: number, end: number, t: string) => ({ type: 'row', uid, start, end, cut: false, t, words: [{ t, s: start, e: end, type: 'word' }] }) as unknown as ItemRoteiro
+const video = (name: string) => [{ name, size: 1, off: 0, dur: 60, w: 1920, h: 1080, ok: true, fps: 30 }] as never
+const inicial = { ia: useIntroIA.getState(), r: V.useRascunho.getState() }
+beforeEach(() => {
+  useIntroIA.setState(inicial.ia, true)
+  V.useRascunho.setState(inicial.r, true)
+  usePool.setState({ midias: [], pastas: [] })
+  useEditor.setState({ titulo: '', vinhetas: [], items: [fala(1, 2, 6, 'Oi, gente'), fala(2, 10, 14, 'Hoje é dia de podar')], fontes: video('a.mp4') })
+  Object.assign(gerado, { pedidos: [], fim: null, erro: '' })
+})
+const ideia = { jeito: 'Direta', porque: 'Vai ao ponto', modelo: 'digita', titulo: 'Por que ela não floresce?', sub: '', c1: '#2255FF', c2: '#ff8800', clima: 'elegante', cena: 'Hands pruning a rose bush.', cena_pt: 'Mãos podando uma roseira' }
+
+describe('a resposta das ideias', () => {
+  it('fica com o que dá para usar', () => {
+    expect(lerIdeias([ideia], 'abre')).toEqual([
+      { jeito: 'Direta', porque: 'Vai ao ponto', modelo: { id: 'digita', titulo: ideia.titulo, sub: '', c1: '#2255ff', c2: '#ff8800' }, clima: 'elegante', cena: ideia.cena, cena_pt: ideia.cena_pt },
+    ])
+  })
+  it('conserta o que veio errado: modelo do outro lado, cor inválida, clima que não existe, texto comprido', () => {
+    const [i] = lerIdeias([{ ...ideia, modelo: 'inscreva', c1: 'azul', clima: 'triste', titulo: '  Um \n título ' + 'x'.repeat(200), jeito: '', cena_pt: 5 }], 'abre')
+    const m = MODELOS.find((x) => x.lado === 'abre')!
+    expect(i.modelo.id).toBe(m.id)
+    expect([i.modelo.c1, i.modelo.c2]).toEqual(m.cores)
+    expect(i.modelo.titulo).toHaveLength(90)
+    expect(i.modelo.titulo.startsWith('Um título x')).toBe(true)
+    expect(i).toMatchObject({ jeito: m.n, clima: 'elegante', cena_pt: ideia.cena })
+  })
+  it('sem título, ou sem ser uma lista, não há ideia', () => {
+    for (const x of [null, {}, 'oi', [null, 3, { ...ideia, titulo: ' ' }]]) expect(lerIdeias(x, 'abre')).toEqual([])
+  })
+})
+
+describe('os nomes combinam com os da função "ideias-abertura"', () => {
+  const f = readFileSync(new URL('../../supabase/functions/ideias-abertura/index.ts', import.meta.url), 'utf8')
+  const bloco = (de: string, ate: string) => f.slice(f.indexOf(de), f.indexOf(ate, f.indexOf(de)))
+  it('os modelos que ela oferece existem no editor, cada um no seu lado', () => {
+    const lista = bloco('const MODELOS', 'const CLIMAS')
+    for (const lado of ['abre', 'fecha'] as const) {
+      const dela = [...lista.slice(lista.indexOf('  ' + lado + ': {')).split('\n  },')[0].matchAll(/^ {4}(\w+): '/gm)].map((x) => x[1])
+      const aqui = MODELOS.filter((m) => m.lado === lado && m.id !== 'logo' && !m.id.startsWith('marca')).map((m) => m.id)
+      expect(dela.length).toBeGreaterThan(2)
+      expect([...dela].sort()).toEqual([...aqui].sort())
+    }
+  })
+  it('os climas também', () => {
+    expect([...bloco('const CLIMAS = [', '\n').matchAll(/'(\w+)'/g)].map((x) => x[1])).toEqual(Object.keys(CLIMAS_INTRO))
+  })
+})
+
+describe('pedir ideias', () => {
+  const responder = (corpo: unknown, status = 200) => vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(corpo), { status, headers: { 'content-type': 'application/json' } })))
+  const pedir = async () => {
+    const p = pedirIdeias('abre')
+    await vi.advanceTimersByTimeAsync(2000)
+    await p
+  }
+  it('manda a fala do vídeo editado e guarda as três', async () => {
+    responder({ ideias: [ideia, { ...ideia, modelo: 'neon' }, { ...ideia, modelo: 'vidro' }] })
+    await pedir()
+    const [url, o] = vi.mocked(fetch).mock.calls[0] as unknown as [string, { body: string }]
+    expect(url).toContain('/functions/v1/ideias-abertura')
+    expect(JSON.parse(o.body)).toMatchObject({ lado: 'abre', roteiro: 'Oi, gente\nHoje é dia de podar' })
+    expect(useIntroIA.getState().ideias.abre.lista.map((i) => i.modelo.id)).toEqual(['digita', 'neon', 'vidro'])
+    expect(useIntroIA.getState()).toMatchObject({ pensando: null, erroIdeias: '' })
+  })
+  it('sem nenhuma que preste, ou com erro, o motivo aparece', async () => {
+    responder({ ideias: [] })
+    await pedir()
+    expect(useIntroIA.getState().erroIdeias).toBe('A IA não devolveu nenhuma ideia. Tente de novo.')
+    responder({ erro: 'Sem saldo.' }, 402)
+    await pedir()
+    expect(useIntroIA.getState()).toMatchObject({ erroIdeias: 'Sem saldo.', pensando: null })
+  })
+  it('usar uma ideia põe a vinheta no vídeo e deixa o clima e a cena prontos', () => {
+    usarIdeia('abre', lerIdeias([ideia], 'abre')[0])
+    expect(V.noVideo('abre')!.modelo).toMatchObject({ id: 'digita', titulo: ideia.titulo })
+    expect(useSomIntro.getState().clima).toBe('elegante')
+    expect(useIntroIA.getState().cena).toBe(ideia.cena_pt)
+  })
+})
+
+describe('a cena', () => {
+  it('a pronta e a de uma ideia vão em inglês; a da pessoa, como ela escreveu; todas com o lugar do título', () => {
+    const c = CENAS_PRONTAS[0]
+    expect(pedidoDaCena(c.pt, 'abre').startsWith(c.en)).toBe(true)
+    expect(pedidoDaCena(ideia.cena_pt, 'abre', lerIdeias([ideia], 'abre')).startsWith(ideia.cena)).toBe(true)
+    expect(pedidoDaCena('Uma praia ao pôr do sol', 'fundo')).toMatch(/^Uma praia ao pôr do sol\. It is the background/)
+    for (const onde of ['abre', 'fecha', 'fundo'] as const) expect(pedidoDaCena('x'.repeat(3000), onde).length).toBeLessThanOrEqual(1500)
+  })
+  it('os segundos oferecidos são os que o motor faz, de 2 a 12', () => {
+    for (const m of MOTORES_IA.filter((x) => x.tipo === 'video')) {
+      const ts = temposDoMotor(m)
+      expect(ts.length).toBeGreaterThan(1)
+      for (const s of ts) {
+        expect(s).toBeGreaterThanOrEqual(2)
+        expect(s).toBeLessThanOrEqual(12)
+        if (m.durs) expect(m.durs).toContain(s)
+        else expect(s >= m.durMin! && s <= m.durMax!).toBe(true)
+      }
+    }
+  })
+  const criar = async (tipo: 'video' | 'imagem', o: { fundo?: boolean; antes?: () => void } = {}) => {
+    useIntroIA.setState({ cena: 'Uma praia ao pôr do sol' })
+    const p = criarCena('abre', tipo, o.fundo)
+    await vi.advanceTimersByTimeAsync(100)
+    o.antes?.()
+    gerado.fim?.()
+    await vi.advanceTimersByTimeAsync(1000)
+    return p
+  }
+  it('vira a abertura, com o título por cima, na duração que o motor fez', async () => {
+    olhar('abre')
+    useIntroIA.setState({ dur: 6 })
+    expect(await criar('video')).toBe(true)
+    expect(V.noVideo('abre')).toMatchObject({ midia: { titulo: true, video: true } })
+    expect(V.noVideo('abre')!.dur).toBeCloseTo(6, 1)
+    expect(ehDaIA(V.noVideo('abre')!)).toBe(true)
+    expect(useIntroIA.getState()).toMatchObject({ indo: null, erro: '', aviso: '' })
+  })
+  it('como fundo, vai para trás do modelo, que continua sendo a vinheta', async () => {
+    V.inserirVinheta('abre', false)
+    expect(await criar('imagem', { fundo: true })).toBe(true)
+    expect(V.noVideo('abre')!.midia).toBeUndefined()
+    expect(V.noVideo('abre')!.modelo.foto).toBeTruthy()
+  })
+  it('com a pessoa em outro lugar, entra e avisa; com outro vídeo aberto, só fica guardada', async () => {
+    expect(await criar('imagem')).toBe(true)
+    expect(useIntroIA.getState().aviso).toMatch(/^Abertura criada com IA já no vídeo/)
+    useEditor.setState({ vinhetas: [] })
+    expect(await criar('imagem', { antes: () => useEditor.setState({ fontes: video('outro.mp4') }) })).toBe(true)
+    expect(V.noVideo('abre')).toBeNull()
+    expect(useIntroIA.getState().aviso).toBe('A cena criada com IA está em Minhas mídias › Geradas com IA')
+    expect(usePool.getState().midias).toHaveLength(2)
+  })
+  it('não deu: o motivo fica no painel e some quando a pessoa sai dele', async () => {
+    gerado.erro = 'O motor recusou a cena.'
+    olhar('abre')
+    expect(await criar('imagem')).toBe(false)
+    expect(useIntroIA.getState()).toMatchObject({ erro: 'O motor recusou a cena.', indo: null })
+    expect(V.noVideo('abre')).toBeNull()
+    olhar(null)
+    expect(useIntroIA.getState().erro).toBe('')
+  })
+})
+
+describe('o som criado com IA', () => {
+  it('o pedido cabe no limite da função (300 letras) em qualquer clima, com o texto da pessoa inteiro', () => {
+    const quer = 'q'.repeat(MAX_QUER)
+    for (const clima of Object.keys(CLIMAS_INTRO) as (keyof typeof CLIMAS_INTRO)[])
+      for (const lado of ['abre', 'fecha'] as const) {
+        const p = pedidoDoSom(lado, clima, quer + 'sobra')
+        expect(p.length).toBeLessThanOrEqual(300)
+        expect(p).toContain(quer + '.')
+        expect(p).not.toContain('sobra')
+      }
+  })
+  it('os segundos ficam dentro do que a função aceita', () => {
+    expect([0.4, 4.26, 60].map(segundosDoSom)).toEqual([1, 4.3, 20])
+  })
+})

@@ -4,13 +4,12 @@ import type { Insert as InsXml } from '../xml/gerarXml'
 import { aplicarJuntas, type Ativo } from './juntas'
 import type { Insert } from './buscaInserts'
 
-const id = (x: number) => x
 const DIS = { tipo: 'dissolve' as const, quadros: 12 }
 const at = (uid: number, a: number, b: number, v: Partial<Insert> = {}): Ativo => ({ uid, rg: [a, b], v: { kind: 'up', ...v } as Insert })
 
 describe('aplicarJuntas (prévia)', () => {
   it('mesma camada: a que sai continua por baixo, opaca; a que entra faz a transição', () => {
-    const r = aplicarJuntas([[at(1, 0, 5, { tr: { d: DIS } }), at(2, 5, 9)]], id, id)
+    const r = aplicarJuntas([[at(1, 0, 5, { tr: { d: DIS } }), at(2, 5, 9)]])
     expect(r.camadas[0][0].v.tr).toBeUndefined()
     expect(r.camadas[0][1].v.tr?.e).toEqual(DIS)
     expect(r.rabos[0]).toHaveLength(1)
@@ -21,17 +20,17 @@ describe('aplicarJuntas (prévia)', () => {
     expect(rb.v.tr).toBeUndefined()
   })
   it('a de cima sai: ela some sobre a de baixo, que entra sem transição', () => {
-    const r = aplicarJuntas([[at(2, 5, 9, { tr: { e: DIS } })], [at(1, 0, 5)]], id, id)
+    const r = aplicarJuntas([[at(2, 5, 9, { tr: { e: DIS } })], [at(1, 0, 5)]])
     expect(r.camadas[0][0].v.tr).toBeUndefined()
     expect(r.rabos[1][0].v.tr?.d).toEqual(DIS)
   })
   it('sem transição ou sem junção: nada muda', () => {
-    const r = aplicarJuntas([[at(1, 0, 5), at(2, 5, 9)], [at(3, 0, 4, { tr: { d: DIS } })]], id, id)
+    const r = aplicarJuntas([[at(1, 0, 5), at(2, 5, 9)], [at(3, 0, 4, { tr: { d: DIS } })]])
     expect(r.rabos.flat()).toHaveLength(0)
     expect(r.camadas[1][0].v.tr?.d).toEqual(DIS)
   })
   it('vídeo sem sobra no arquivo: sem pedaço a mais', () => {
-    const r = aplicarJuntas([[at(1, 0, 5, { isVideo: true, dur: 5 }), at(2, 5, 9, { tr: { e: DIS } })]], id, id)
+    const r = aplicarJuntas([[at(1, 0, 5, { isVideo: true, dur: 5 }), at(2, 5, 9, { tr: { e: DIS } })]])
     expect(r.rabos[0]).toHaveLength(0)
   })
 })

@@ -58,7 +58,7 @@ export async function criarMiniatura(como: Miniatura['origem'], esperado: number
   }
 }
 
-/** O arquivo de vídeo e o tempo dentro dele de um instante do vídeo editado. */
+/** O arquivo de vídeo e o tempo dentro dele de um instante da gravação editada. */
 export function quadroNoTempo(fontes: FonteVideo[], ranges: Intervalo[], x: number): { k: number; t: number } {
   const T = ed2src(ranges, x)
   const k = fonteDe(fontes, T)

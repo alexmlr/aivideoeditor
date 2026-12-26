@@ -1,9 +1,11 @@
 // A trilha e os efeitos na prévia: tocam no relógio do áudio, por cima da voz já tratada, e seguem a agulha. As contas são as
 // mesmas da exportação (core/audio/sons.ts).
-import { dB, naVolta, type Volta } from '../core/audio/sons'
+import { ESTICA_MUSICA, ESTICA_VOZ, esticar } from '../core/audio/esticar'
+import { dB, duraNoVideo, naVolta, type EfeitoNoVideo, type Mistura, type Volta } from '../core/audio/sons'
 import { src2ed } from '../core/trechos'
 import { trechosAgora } from './agora'
 import { misturaAgora, SR_SONS as SR, tetoDosSons } from './sonsVideo'
+import { velocAgora } from './velocidade'
 import { vozViva } from './vozViva'
 
 /** Diferença que põe o som de novo no lugar (s): a trilha segue lisa pelos cortes; o efeito precisa bater com a imagem. */
@@ -24,31 +26,63 @@ interface Tocando {
   c: number
   /** O volume mandado por último. */
   vol: number
+  /** A velocidade em que está tocando. */
+  v: number
+  /** Onde o começo do som está no vídeo editado (s). */
+  z: number
 }
 let trilha: Tocando | null = null
-const efeitos = new Map<string, Tocando & { t: number }>()
+const efeitos = new Map<string, Tocando>()
 let andou = { x: NaN, c: 0 }
 let teto: { de: unknown; v: number } | null = null
 
 const prontos = new WeakMap<Float32Array, AudioBuffer>()
-function bufferDe(l: Float32Array, r: Float32Array): AudioBuffer {
-  let b = prontos.get(l)
-  if (!b) {
-    b = new AudioBuffer({ numberOfChannels: 2, length: l.length, sampleRate: SR })
-    b.copyToChannel(l as Float32Array<ArrayBuffer>, 0)
-    b.copyToChannel(r as Float32Array<ArrayBuffer>, 1)
-    prontos.set(l, b)
-  }
+function emBuffer(l: Float32Array, r: Float32Array): AudioBuffer {
+  const b = new AudioBuffer({ numberOfChannels: 2, length: l.length, sampleRate: SR })
+  b.copyToChannel(l as Float32Array<ArrayBuffer>, 0)
+  b.copyToChannel(r as Float32Array<ArrayBuffer>, 1)
   return b
 }
+/** Os sons na velocidade da prévia, com o mesmo tom (null = ainda sendo feito). Só os da última velocidade ficam guardados. */
+let esticados: { v: number; m: Map<Float32Array, AudioBuffer | null> } = { v: 1, m: new Map() }
+function bufferDe({ l, r, volta }: Som, v: number): AudioBuffer | null {
+  if (v === 1) {
+    let b = prontos.get(l)
+    if (!b) prontos.set(l, (b = emBuffer(l, r)))
+    return b
+  }
+  if (esticados.v !== v) esticados = { v, m: new Map() }
+  const { m } = esticados
+  const b = m.get(l)
+  if (b !== undefined) return b
+  m.set(l, null)
+  // (trocou a velocidade no meio: este não serve mais)
+  const folga = () => new Promise<void>((ok, nao) => setTimeout(() => (esticados.m === m ? ok() : nao()), 0))
+  void esticar(l, r, v, SR, volta !== undefined ? ESTICA_MUSICA : ESTICA_VOZ, folga, SR)
+    .then((y) => m.set(l, emBuffer(y.l, y.r)))
+    .catch(() => m.delete(l))
+  return null
+}
+/** Um som para tocar (só a trilha tem `volta`, mesmo que seja null: uma vez basta). */
+interface Som {
+  l: Float32Array
+  r: Float32Array
+  volta?: Volta | null
+}
 /** Começa a tocar em `quando` (relógio do áudio), a partir do ponto `desde` do som (s). */
-function tocar(saida: AudioNode, { l, r, volta }: { l: Float32Array; r: Float32Array; volta?: Volta | null }, quando: number, desde: number, vol: number, x: number): Tocando {
-  const src = new AudioBufferSourceNode(saida.context, { buffer: bufferDe(l, r), ...(volta ? { loop: true, loopStart: volta.x / SR, loopEnd: volta.n / SR } : {}) })
+function tocar(saida: AudioNode, buffer: AudioBuffer, { l, volta }: Som, quando: number, desde: number, vol: number, x: number, v: number, z: number): Tocando {
+  const src = new AudioBufferSourceNode(saida.context, { buffer, ...(volta ? { loop: true, loopStart: volta.x / SR / v, loopEnd: volta.n / SR / v } : {}) })
   const g = new GainNode(saida.context, { gain: 0 })
   src.connect(g).connect(saida)
   g.gain.setTargetAtTime(vol, quando, desde > 0.01 ? 0.01 : 0.0005)
-  src.start(quando, desde)
-  return { src, g, l, x, c: quando, vol }
+  src.start(quando, desde / v)
+  return { src, g, l, x, c: quando, vol, v, z }
+}
+/** Em outra velocidade: já vai fazendo os sons nela, para tocarem assim que a pessoa mandar. */
+function preparar(m: Mistura, v: number) {
+  if (v === 1) return
+  if (m.trilha) bufferDe(m.trilha, v)
+  for (const e of m.efeitos) bufferDe({ l: e.l, r: e.r }, v)
 }
 function soltar(a: Tocando) {
   const c = a.g.context.currentTime
@@ -80,6 +114,8 @@ export function sonsNoTempo(T: number, tocando: boolean) {
     teto = { de: v.mesa, v: limite }
     v.mesa.port.postMessage(limite)
   }
+  const ritmo = velocAgora()
+  if (m) preparar(m, ritmo)
   if (!m || !tocando || v.ctx.state !== 'running') return calarSons()
   const c = v.ctx.currentTime
   const { ranges, edDur } = trechosAgora()
@@ -90,34 +126,43 @@ export function sonsNoTempo(T: number, tocando: boolean) {
     andou = { x, c: -Infinity }
     return
   }
-  /** Quanto o som está longe de onde deveria. */
-  const longe = (a: Tocando) => Math.abs(a.x + (c - a.c) - x)
+  /** Quanto o som está longe de onde deveria (em outra velocidade, não serve mais). */
+  const longe = (a: Tocando) => (a.v === ritmo ? Math.abs(a.x + (c - a.c) * ritmo - x) / Math.max(1, ritmo) : Infinity)
 
-  const t = m.trilha
-  if (trilha && (trilha.l !== t?.l || longe(trilha) > DESVIO.trilha)) {
+  // (o volume anda um pouco à frente: a subida e a descida levam esse tempo para chegar)
+  const logo = x + 0.04 * ritmo
+  // antes da primeira nota (a abertura ainda é só dela), a trilha não toca
+  const t = m.trilha && x >= m.trilha.desde ? m.trilha : null
+  if (trilha && (trilha.l !== t?.l || trilha.z !== t.desde || longe(trilha) > DESVIO.trilha)) {
     soltar(trilha)
     trilha = null
   }
   if (t) {
-    // (o volume anda um pouco à frente: a subida e a descida levam esse tempo para chegar)
-    const vol = t.ganho(x + 0.04)
-    const q = naVolta(t.volta, Math.round(x * SR))
+    const vol = t.ganho(logo)
+    const q = naVolta(t.volta, Math.round((x - t.desde) * SR))
+    const b = trilha ? null : bufferDe(t, ritmo)
     if (trilha) volume(trilha, vol)
-    else if (q < t.l.length) trilha = tocar(v.saida, t, c, q / SR, vol, x)
+    else if (b && q < t.l.length) trilha = tocar(v.saida, b, t, c, q / SR, vol, x, ritmo, t.desde)
   }
 
+  const zero = (e: EfeitoNoVideo) => e.t - (e.de ?? 0)
+  const fim = (e: EfeitoNoVideo) => e.t + duraNoVideo(e, SR)
+  const forca = (e: EfeitoNoVideo, y: number) => e.g * (e.curva ? e.curva(y) : 1)
   for (const [id, a] of efeitos) {
     const e = m.efeitos.find((y) => y.id === id)
-    if (e && e.l === a.l && e.t === a.t && longe(a) < DESVIO.efeito && x < e.t + e.l.length / SR) volume(a, e.g)
+    if (e && e.l === a.l && zero(e) === a.z && longe(a) < DESVIO.efeito && x < fim(e)) volume(a, forca(e, Math.max(e.t, logo)))
     else {
       soltar(a)
       efeitos.delete(id)
     }
   }
   for (const e of m.efeitos) {
-    if (efeitos.has(e.id) || x < e.t - ANTES || x > e.t + e.l.length / SR - 0.02) continue
+    if (efeitos.has(e.id) || x < e.t - ANTES * ritmo || x > fim(e) - 0.02) continue
+    const b = bufferDe({ l: e.l, r: e.r }, ritmo)
+    if (!b) continue
     const falta = Math.max(0, e.t - x)
-    efeitos.set(e.id, { ...tocar(v.saida, e, c + falta, Math.max(0, x - e.t), e.g, x + falta), t: e.t })
+    // (já com o volume de logo depois do começo: a primeira batida não pode sair abafada)
+    efeitos.set(e.id, tocar(v.saida, b, { l: e.l, r: e.r }, c + falta / ritmo, x + falta - zero(e), forca(e, Math.max(e.t, x) + 0.04 * ritmo), x + falta, ritmo, zero(e)))
   }
 }
 import.meta.hot?.dispose(calarSons)

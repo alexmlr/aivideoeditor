@@ -1,9 +1,10 @@
 // O resultado das funções de IA da etapa Mídias e Motion Graphics, acima de "Ir para a finalização": a inserção das suas
-// mídias, os motions e as mídias geradas. O andamento não fica aqui: ele aparece na barra do topo, na linha do tempo e no
+// mídias, os motions, as mídias geradas e a abertura. O andamento não fica aqui: ele aparece na barra do topo, na linha do tempo e no
 // próprio botão. As funções ficam em cada aba da coluna do meio.
 import { Traco } from './ControleVoz'
 import { fmtDur } from './formato'
 import { useGeracaoIA, useGerar } from './geracaoIA'
+import { useIntroIA } from './iaIntro'
 import { IconeIA } from './IconeIA'
 import { useInsIA } from './insercaoIA'
 import { useMotion } from './motionEstado'
@@ -14,6 +15,8 @@ export function AvisosIA() {
   const ge = useGeracaoIA()
   // com o painel de gerar aberto, o erro já aparece nele
   const gerar = useGerar((s) => s.aberto)
+  const intro = useIntroIA()
+  const erroIntro = !intro.vendo && ((!intro.indo && intro.erro) || (!intro.pensando && intro.erroIdeias))
   const { feito } = ins
   return (
     <>
@@ -32,6 +35,12 @@ export function AvisosIA() {
       {!ge.barra && ge.erro && !gerar && (
         <Aviso erro aoFechar={() => useGeracaoIA.setState({ erro: null })}>
           {ge.erro}
+        </Aviso>
+      )}
+      {!intro.indo && intro.aviso && <Aviso aoFechar={() => useIntroIA.setState({ aviso: '' })}>{intro.aviso}</Aviso>}
+      {erroIntro && (
+        <Aviso erro aoFechar={() => useIntroIA.setState({ erro: '', erroIdeias: '' })}>
+          {erroIntro}
         </Aviso>
       )}
     </>

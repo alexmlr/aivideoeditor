@@ -207,6 +207,9 @@ const GER: Record<string, Gerador> = {
   },
 }
 
+/** Um dos sons, avulso (os da abertura usam alguns daqui). */
+export const somDeMotion = (ctx: Ctx, out: AudioNode, tipo: string, t: number, v: number, o: Opcoes = {}) => GER[tipo](ctx, out, t, v, o)
+
 /** Trilha de cada template: [instante (s), som, volume, opções]. */
 type Evento = [number, string, number, Opcoes?]
 const SONS: Record<TplId, (f: Campos) => Evento[]> = {

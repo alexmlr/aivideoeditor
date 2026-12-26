@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ed2src } from '../core/trechos'
 import { trechosAgora, useTrechos } from './agora'
-import { AmostraEstilo } from './AmostraEstilo'
+import { AmostraEstilo, ESTILOS_MIDIA } from './AmostraEstilo'
 import { BotaoIA } from './BotaoIA'
 import { BotaoSobreVideo } from './BotaoSobreVideo'
 import { Traco } from './ControleVoz'
@@ -19,6 +19,7 @@ import {
   fecharGerar,
   gerarPlano,
   mudarItemPlano,
+  naHora,
   planejarComIA,
   roteiroMantido,
   useGeracaoIA,
@@ -40,14 +41,6 @@ const IC_DUR = 'M12 7.5V12l3 2M20.5 12a8.5 8.5 0 1 1-17 0 8.5 8.5 0 0 1 17 0z'
 const IC_LAPIS = 'M4.5 19.5l.9-4L15.9 5a1.9 1.9 0 0 1 2.7 0l.4.4a1.9 1.9 0 0 1 0 2.7L8.5 18.6zM14.2 6.7l3.1 3.1'
 const IC_X = 'M7 7l10 10M17 7L7 17'
 
-const ESTILOS = [
-  { id: 'realista', n: 'Realista', nome: 'Foto realista' },
-  { id: 'cinematografico', n: 'Cinema', nome: 'Cinematográfico' },
-  { id: 'ilustracao', n: 'Ilustração', nome: 'Ilustração' },
-  { id: '3d', n: '3D', nome: '3D' },
-  { id: 'minimalista', n: 'Minimalista', nome: 'Minimalista' },
-  { id: 'aquarela', n: 'Aquarela', nome: 'Aquarela' },
-]
 const DURS = [3, 4, 5, 6, 8, 10]
 
 const mmss = (t: number) => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0')
@@ -107,7 +100,7 @@ export function GerarMidias() {
         <SeletorMotorIA tipo={tipo} valor={motor} escolher={escolherMotor} rotulo={video ? 'Motor de vídeo' : 'Motor de imagem'} />
       </div>
       <div className="megrade geestilos" role="radiogroup" aria-label="Estilo das mídias">
-        {ESTILOS.map((e) => (
+        {ESTILOS_MIDIA.map((e) => (
           <button key={e.id} type="button" role="radio" aria-checked={e.id === estilo} title={'Estilo: ' + e.nome} onClick={() => useGerar.setState({ estilo: e.id })}>
             <AmostraEstilo id={e.id} />
             <b>{e.n}</b>
@@ -163,12 +156,12 @@ export function GerarMidias() {
       </header>
       <div className="merol" key={ocupado ? 'gerando' : plano ? 'plano' : 'escolhas'}>
         {ocupado ? (
-          <Gerando lista={gerando ?? []} />
+          <Gerando lista={naHora(gerando ?? [])} />
         ) : plano ? (
           <>
             <button type="button" className="geresumo" aria-expanded={ajustes} title="Mudar o tipo, o motor e o estilo" onClick={() => setAjustes(!ajustes)}>
               <Traco d={video ? IC_VIDEO : IC_IMAGEM} />
-              <span>{[video ? 'Vídeo de ' + duracaoEfetiva({ motor, duracao }) + ' s' : 'Imagem', m?.nome, ESTILOS.find((e) => e.id === estilo)?.n].filter(Boolean).join(' · ')}</span>
+              <span>{[video ? 'Vídeo de ' + duracaoEfetiva({ motor, duracao }) + ' s' : 'Imagem', m?.nome, ESTILOS_MIDIA.find((e) => e.id === estilo)?.n].filter(Boolean).join(' · ')}</span>
               <Traco d={ajustes ? 'M6 14.5l6-6 6 6' : IC_LAPIS} />
             </button>
             {ajustes && <div className="geajustes">{escolhas}</div>}
@@ -187,7 +180,7 @@ export function GerarMidias() {
               </button>
             </div>
             <ol className="gecenas">
-              {plano.map((it) => (
+              {naHora(plano).map((it) => (
                 <Cena key={it.uid} it={it} />
               ))}
             </ol>

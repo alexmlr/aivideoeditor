@@ -92,8 +92,8 @@ export function PastaProjeto({ pasta, caminho, como, comXml, parado, escolher, m
         </button>
       )}
       <p className="expdica">
-        Deixe o vídeo original nesta pasta (ou numa subpasta): o XML já abre com ele ligado. Os motions vão para <b>motion</b> e as mídias para{' '}
-        <b>inserts</b>.
+        Deixe o vídeo original nesta pasta (ou numa subpasta): o XML já abre com ele ligado. As mídias, os motions e a abertura vão para{' '}
+        <b>inserts</b>, <b>motion</b> e <b>abertura</b>.
       </p>
     </section>
   )

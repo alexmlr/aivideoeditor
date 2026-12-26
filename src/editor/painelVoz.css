@@ -446,6 +446,9 @@ button.vzci:hover:not(:disabled){transform:scale(1.08)}
 .vzcartoes button:hover:not(:disabled){color:var(--ink);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 60%,var(--line))}
 .vzcartoes button[aria-pressed=true]{color:var(--ink);background:linear-gradient(160deg,color-mix(in srgb,var(--accent) 28%,var(--sunk)),color-mix(in srgb,#d946ef 12%,var(--sunk)));box-shadow:inset 0 0 0 1.5px var(--accent)}
 .vzcartoes button:disabled:not([aria-pressed=true]){opacity:.5}
+.vzcartoes .meu:hover:not(:disabled){box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ok) 60%,var(--line))}
+.vzcartoes .meu[aria-pressed=true]{background:color-mix(in srgb,var(--ok) 18%,var(--sunk));box-shadow:inset 0 0 0 1.5px var(--ok)}
+.vzcartoes .meu[aria-pressed=true] path{stroke:var(--ok)}
 .vzcartoes .era[aria-pressed=true]{background:color-mix(in srgb,var(--ink) 9%,var(--sunk));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--ink) 45%,transparent)}
 .vzcartoes b{overflow:hidden;font-weight:600;line-height:1.35;text-align:center;white-space:nowrap;text-overflow:ellipsis}
 .vzcartoes svg{width:100%;height:34px}

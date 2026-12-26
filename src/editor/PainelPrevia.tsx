@@ -7,16 +7,18 @@ import { useGeracaoIA } from './geracaoIA'
 import { TXT_INS_IA, useInsIA } from './insercaoIA'
 import { AlcaLinha, useAlturaLinha } from './AlcasLinha'
 import { MedidorAudio } from './MedidorAudio'
-import { TituloLinha, Tocador, ZoomLinha } from './ControlesLinha'
+import { TituloLinha, Tocador, VelocLinha, ZoomLinha } from './ControlesLinha'
 import { Traco } from './ControleVoz'
 import { marcasRemovidas } from '../core/cortes'
 import { arrastarInsert, CAMADAS_MAX, insDe, insFaixas, insRange, limitesInsert, type FaixaInsert } from '../core/inserts'
 import { ed2src, keptGroups, rowKeepDur, src2ed } from '../core/trechos'
+import { tomados, type LadoVinheta } from '../core/vinheta'
 import { LEG_LIN } from '../core/validacao'
 import { acaoRoda, acumuladorRoda, PASSO_ZOOM_TECLA, teclaZoom } from './rodaLinha'
 import { aplicarJeito, blocosLegenda, largLegenda, LEG_FONTE, limitesLegenda, montarLegenda, multEstilo, mudarLegendas, palavraDaVez, pontoLegenda, posicionarLegenda, useLegendas, useEspacoLeg, type BlocoLeg } from './legendas'
 import type { Fala, Fonte, Intervalo, ItemRoteiro } from '../core/tipos'
 import { useAgora, useTrechos } from './agora'
+import { tamanhoDe } from './tamanhoCaixa'
 import { anguloComIma, enqLimpaMidia, enqPadrao, fmtAgulha, fmtT, geoMidia, girarPonto, type EnqMidia, type Recorte } from './enquadramento'
 import { imaGrade } from './grade'
 import { BarraPrevia, BotaoBarra } from './BarraPrevia'
@@ -42,7 +44,11 @@ import { Sobreposicao, sobreposicaoAtual } from './sobreposicao'
 import { aplicarJuntas, type Rabo } from './juntas'
 import { FaixaMotions } from './MotionFaixa'
 import { FaixaSons } from './FaixaSons'
+import { abrirJanelaSom, JanelaSom } from './JanelaSom'
 import { MotionPrevia } from './motionPrevia'
+import { VinhetaPrevia } from './vinhetaPrevia'
+import { abrirIntro, abrirMenuVinheta, ConvitesVinheta, MenuVinheta, VinhetasNaLinha } from './VinhetaNaLinha'
+import { removerVinheta, selecionarVinheta, useSelVinheta } from './vinhetas'
 import { OndaVoz } from './OndaVoz'
 import { PalavrasNaLinha } from './PalavrasNaLinha'
 import { abrirTrecho, useJanelaTrecho } from './JanelaTrecho'
@@ -78,10 +84,10 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
   const comMotion = modo === 'mo' || modo === 'ed'
   const soMotion = modo === 'mo'
   const { items, fontes, fps, ranges, edDur } = useTrechos()
-  // com 3 camadas, a faixa do vídeo embaixo fica bem fina (30 → 10 px) e a das mídias cresce o mesmo tanto; daí em diante fica
-  // assim (a partir da 4ª, as camadas a mais rolam dentro da faixa das mídias)
+  // com 3 camadas, as faixas da fala e da trilha ficam mais finas e a das mídias cresce o mesmo tanto; daí em diante fica assim
+  // (a partir da 4ª, as camadas a mais rolam dentro da faixa das mídias)
   const nCam = useNumCamadas()
-  const tlEnc = comInserts && nCam >= 3 ? 16 : 0
+  const tlEnc = comInserts && nCam >= 3 ? 20 : 0
   const prevRef = useRef<HTMLDivElement>(null)
   // Decupagem e Inserção de Mídias: o botão de expandir põe a prévia em tela cheia (Esc sai)
   const cardRef = useRef<HTMLDivElement>(null)
@@ -118,7 +124,8 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
   const legBlocos = useMemo(() => blocosLegenda(items, leg.linhas, legLim.bloco), [items, leg.linhas, legLim.bloco])
   const verEspaco = useEspacoLeg() && leg.estilo !== 'palavra'
   // inserts que aparecem por cima da prévia (nos Inserts)
-  // (uma lista por camada: a 0 embaixo, as de cima na frente)
+  // (uma lista por camada: a 0 embaixo, as de cima na frente; tudo no tempo do vídeo editado, como no XML e no MP4: uma mídia que
+  // passa por cima de um corte continua de onde estava)
   const insAtivos = useMemo(() => {
     const out: { v: Insert; rg: [number, number]; uid: number }[][] = []
     if (comInserts)
@@ -127,15 +134,16 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
         for (const it of items) {
           if (it.type !== 'row') continue
           const rg = insRange(it, fontes, fps, c)
-          if (rg) lista.push({ v: insDe(it, c) as Insert, rg, uid: it.uid! })
+          if (rg) lista.push({ v: insDe(it, c) as Insert, rg: [src2ed(ranges, edDur, rg[0]), src2ed(ranges, edDur, rg[1])], uid: it.uid! })
         }
         out.push(lista)
       }
     // mídias coladas com transição: a que sai continua por baixo da que entra (sem aparecer o apresentador no meio)
-    return aplicarJuntas(out, (x) => src2ed(ranges, edDur, x), (x) => ed2src(ranges, x))
+    return aplicarJuntas(out)
   }, [comInserts, items, fontes, fps, ranges, edDur])
   const sobRef = useRef<Sobreposicao[]>([])
   const raboRef = useRef<Sobreposicao[]>([])
+  const vinRef = useRef<VinhetaPrevia | null>(null)
   const pronto = prontoPrevia(fontes)
   const copiando = fontes.some((f) => f.proxying)
   // dados mais recentes para o laço da prévia (que não re-renderiza)
@@ -166,9 +174,9 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
       else el.replaceChildren()
     }
     // a letra segue a altura do preview; no vídeo em pé também a largura, para a linha (42 caracteres) caber inteira
-    const pv = prevRef.current
-    const h = (pv?.clientHeight || 300) * LEG_FONTE
-    const w = ((pv?.clientWidth || 533) * 0.94) / (LEG_LIN * 0.55)
+    const pv = prevRef.current ? tamanhoDe(prevRef.current) : null
+    const h = (pv?.h || 300) * LEG_FONTE
+    const w = ((pv?.w || 533) * 0.94) / (LEG_LIN * 0.55)
     el.style.fontSize = Math.max(10, Math.round(Math.min(h, w) * (cfg.tam / 100) * multEstilo(cfg.estilo))) + 'px'
   }, [])
   // arrastar a legenda na prévia muda o lugar dela (gruda no centro, com a linha-guia; Alt solta)
@@ -259,13 +267,14 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
       const p = (c.edDur ? Math.min(1, xAg / c.edDur) : 0).toFixed(4)
       if (anelRef.current && anelRef.current.style.getPropertyValue('--p') !== p) anelRef.current.style.setProperty('--p', p)
       pintaLegenda(t)
-      const paraEd = (x: number) => src2ed(c.ranges, c.edDur, x)
-      sobRef.current.forEach((s, k) => s.pintar(t, q.tocando, c.ins[k]?.find((x) => t >= x.rg[0] && t < x.rg[1]) || null, paraEd))
+      // (ouvindo uma fala cortada como foi gravada, não há mídia: ela não está no vídeo)
+      sobRef.current.forEach((s, k) => s.pintar(ed, q.tocando, (!q.trecho && c.ins[k]?.find((x) => ed >= x.rg[0] && ed < x.rg[1])) || null))
       // o pedaço a mais da mídia que sai numa junção (antes da junção: invisível, só carregando)
       raboRef.current.forEach((s, k) => {
-        const r = c.rabos[k]?.find((x) => t >= x.de && t < x.rg[1]) || null
-        s.pintar(t, q.tocando, r, paraEd, r && t < r.ate ? 0 : 1)
+        const r = (!q.trecho && c.rabos[k]?.find((x) => ed >= x.de && ed < x.rg[1])) || null
+        s.pintar(ed, q.tocando, r, r && ed < r.ate ? 0 : 1)
       })
+      vinRef.current?.pintar(c.ranges, c.edDur, ed, q.tocando, q.trecho)
     },
     [pintaAgulha, pintaLegenda],
   )
@@ -294,11 +303,15 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
       // digitando num campo, ou com uma janela aberta, as teclas são do campo/janela
       const tipo = t?.tagName === 'INPUT' ? (t as HTMLInputElement).type : ''
       if (t && (t.isContentEditable || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || (t.tagName === 'INPUT' && !['checkbox', 'radio', 'button', 'range'].includes(tipo)))) return
-      if (document.querySelector('dialog[open], .mmenu, .trpainel')) return
+      if (document.querySelector('dialog[open], .mmenu, .trpainel:not(.trsom)')) return
       if (e.code === 'Space' || e.key === ' ') {
         // Shift + espaço: toca do começo
         e.preventDefault()
         if (!e.repeat) document.getElementById(e.shiftKey ? 'bRestart' : 'bPlay')?.click()
+      } else if ((e.key === 'Delete' || e.key === 'Backspace') && comInserts && useSelVinheta.getState().lado) {
+        // a abertura ou o encerramento
+        e.preventDefault()
+        removerVinheta(useSelVinheta.getState().lado!)
       } else if ((e.key === 'Delete' || e.key === 'Backspace') && (comInserts || soMotion) && useMotion.getState().sel) {
         // motion selecionado (caixa na coluna, bloco na faixa ou o gizmo na prévia)
         e.preventDefault()
@@ -307,7 +320,7 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
         // trecho marcado em foco (painel "Fala marcada" aberto): desmarca
         e.preventDefault()
         desmarcar(useMotion.getState().pedFoco!)
-      } else if ((e.key === 'Delete' || e.key === 'Backspace') && modo === 'au' && useSonsIA.getState().sel) {
+      } else if ((e.key === 'Delete' || e.key === 'Backspace') && (modo === 'au' || modo === 'ed') && useSonsIA.getState().sel) {
         // a trilha ou o efeito escolhido na linha do tempo
         e.preventDefault()
         tirarSom(useSonsIA.getState().sel)
@@ -487,8 +500,12 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
         abrirMenuMidia({ preventDefault() {}, stopPropagation() {}, clientX: r.left, clientY: r.bottom + 6 }, d.uid, d.camada)
       }
     }
+    // a abertura e o encerramento cobrem o quadro: o clique é neles
+    const naVinheta = (e: MouseEvent) => (e.target as HTMLElement).closest?.<HTMLElement>('.vinov')?.dataset.lado as LadoVinheta | undefined
     const baixo = (e: PointerEvent) => {
       if (e.button !== 0 || soMotion) return
+      const vin = naVinheta(e)
+      if (vin) return abrirIntro(vin)
       const alca = (e.target as HTMLElement).closest?.('.selalca, .selgira') as HTMLElement | null
       const selAgora = useSelMidia.getState().sel
       if (alca && selAgora && alca.dataset.alca === 'gira') return girar(e, selAgora.camada)
@@ -562,6 +579,12 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
     // botão direito na mídia: seleciona e abre o mesmo menu da linha do tempo e do roteiro
     const menu = (e: MouseEvent) => {
       if (soMotion) return
+      const vin = naVinheta(e)
+      if (vin) {
+        e.preventDefault()
+        selecionarVinheta(vin)
+        return abrirMenuVinheta(vin, e.clientX, e.clientY)
+      }
       const alvo = achar(e.clientX, e.clientY, true)
       if (!alvo) return
       selecionarMidia({ uid: alvo.uid, camada: alvo.c })
@@ -569,7 +592,7 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
     }
     // dois cliques na mídia: abre o enquadramento dela; fora das mídias, o do vídeo principal
     const duplo = (e: MouseEvent) => {
-      if (soMotion || e.button !== 0) return
+      if (soMotion || e.button !== 0 || naVinheta(e)) return
       const alvo = achar(e.clientX, e.clientY, true)
       if (!alvo) {
         previaAtual.p?.pause()
@@ -583,6 +606,7 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
     // clicar fora da prévia também tira a seleção (menos na barra embaixo dela, nos menus e nas janelas)
     const fora = (e: PointerEvent) => {
       const t = e.target as HTMLElement
+      if (!t.closest?.('.vib, .vemenda, .vinov, .intpool, .transport, .mmenu, .trpainel, dialog, [role="dialog"]')) selecionarVinheta(null)
       if (box.contains(t) || t.closest?.('.prevbarra, .mmenu, .trpainel, dialog, [role="dialog"], .inslane .ib, .trlos')) return
       selecionarMidia(null)
     }
@@ -614,6 +638,17 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
     const m = new MotionPrevia(prevRef.current)
     return () => m.destruir()
   }, [pronto, comMotion])
+
+  // a abertura e o encerramento, por cima de tudo
+  useEffect(() => {
+    if (!pronto || !comInserts || !prevRef.current) return
+    const v = new VinhetaPrevia(prevRef.current)
+    vinRef.current = v
+    return () => {
+      v.destruir()
+      vinRef.current = null
+    }
+  }, [pronto, comInserts])
 
   useEffect(() => {
     previaAtual.p?.setRanges(ranges, edDur, fontes)
@@ -761,7 +796,7 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
   // Inserção de Mídias e Motion: os cortes já foram validados
   const validado = comInserts || comMotion || modo === 'au'
   const temVideo = fontes.some((f) => f.thumb || f.ok)
-  // a trilha e os efeitos têm uma faixa embaixo da onda
+  // no Tratamento de áudio, a trilha e os efeitos têm uma faixa embaixo da onda
   const comSons = useEditor((s) => s.sons.length > 0) && modo === 'au'
   const controles = (
     <>
@@ -802,6 +837,7 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
           <span>Legendas</span>
           <i aria-hidden="true" />
         </button>
+        <VelocLinha />
         <ZoomLinha id="tzoom" zoom={zoom} fator={fator} aoMudar={(v) => aplicaZoom(v, ancoraAgulha())} />
       </div>
       <div className={'tscroll' + (fator > 1 ? ' rolando' : '')} ref={tscrollRef}>
@@ -896,7 +932,7 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
               </span>
             ))}
           </div>
-          <div className={'tl' + (validado ? ' validado' : '') + (comSons ? ' comsons' : '')}>
+          <div className={'tl' + (validado ? ' validado' : '') + (comSons ? ' comsons' : '') + (comInserts && ranges.some((r) => r.vazio) ? ' comvin' : '')}>
             {/* depois da validação: uma faixa contínua, com uma linha fina onde houve corte */}
             {modo === 'au' && edDur > 0 && <OndaVoz de={0} ate={edDur} barra={3} vao={2} />}
             {comSons && edDur > 0 && <FaixaSons ranges={ranges} edDur={edDur} />}
@@ -925,6 +961,9 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
             ))}
             {comInserts && edDur > 0 && <FaixaInserts items={items} fontes={fontes} fps={fps} ranges={ranges} edDur={edDur} />}
             {comMotion && edDur > 0 && <FaixaMotions items={items} ranges={ranges} edDur={edDur} />}
+            {/* em Mídias, a trilha que veio do Tratamento de áudio tem a faixa dela embaixo da fala */}
+            {modo === 'ed' && edDur > 0 && <FaixaSons ranges={ranges} edDur={edDur} aoAbrir={abrirJanelaSom} />}
+            {modo === 'ed' && edDur > 0 && <VinhetasNaLinha ranges={ranges} edDur={edDur} />}
           </div>
           <div className="thover" ref={hovRef} hidden>
             <span className="thovtip" />
@@ -993,6 +1032,8 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
       {comInserts && <JanelaEditarMidia />}
       {comInserts && <MenuTransicao />}
       {comInserts && <MenuMidia />}
+      {modo === 'ed' && <JanelaSom />}
+      {modo === 'ed' && <MenuVinheta />}
       <MenuMotion />
       {!pronto && (
         <div className="prevcap" style={{ display: 'block' }}>
@@ -1063,6 +1104,14 @@ function FaixaInserts({ items, fontes, fps, ranges, edDur }: { items: ItemRoteir
     () => Array.from({ length: n }, (_, c) => insFaixas(items, fontes, ranges, edDur, fps, c)),
     [items, fontes, ranges, edDur, fps, n],
   )
+  // os pedaços só da abertura e do encerramento: nenhuma mídia entra ali
+  const presas = useMemo(() => tomados(ranges), [ranges])
+  // quanto da faixa está livre no começo e no fim (os convites da abertura e do encerramento)
+  const [largLn, setLargLn] = useState(0)
+  const pontas = useMemo((): [number, number] => {
+    const fs = faixasC.flat()
+    return [Math.min(edDur, ...fs.map((f) => f.a)) / edDur, 1 - Math.max(0, ...fs.map((f) => f.b)) / edDur]
+  }, [faixasC, edDur])
   // a seleção é a mesma da prévia (moldura, botões embaixo dela e tecla Delete)
   const sel = useSelMidia((s) => s.sel)
   const setSel = selecionarMidia
@@ -1090,6 +1139,11 @@ function FaixaInserts({ items, fontes, fps, ranges, edDur }: { items: ItemRoteir
   // mídia arrastada para outra camada (daqui ou do roteiro): o fantasma dela na camada de destino
   const mov = useMovCamada((s) => s.alvo)
   const lnRef = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const ro = new ResizeObserver(([x]) => setLargLn(Math.round(x.contentRect.width)))
+    ro.observe(lnRef.current!)
+    return () => ro.disconnect()
+  }, [])
   // rolagem das camadas: anda junto com as barras do roteiro (scrollTop 0 = as camadas de cima à vista)
   // (o roteiro mostra até 3 colunas; a primeira camada à vista é a mesma nas duas vistas, até onde cada uma deixa)
   const rola = n > vis
@@ -1156,7 +1210,7 @@ function FaixaInserts({ items, fontes, fps, ranges, edDur }: { items: ItemRoteir
       dmax = Infinity
       for (const m of membros) {
         const outras = (faixasC[m.camada] || []).filter((x) => !naSelVarias(grupo, { uid: items[x.i].uid!, camada: m.camada }))
-        const [lo, hi] = limitesInsert(outras, -1, m.a, m.b, edDur)
+        const [lo, hi] = limitesInsert([...outras, ...presas], -1, m.a, m.b, edDur)
         dmin = Math.max(dmin, lo - m.a)
         dmax = Math.min(dmax, hi - m.b)
       }
@@ -1250,7 +1304,7 @@ function FaixaInserts({ items, fontes, fps, ranges, edDur }: { items: ItemRoteir
     const t0 = edT(e.clientX)
     const x0 = e.clientX
     const y0 = e.clientY
-    const [lo, hi] = limitesInsert(faixasC[camada], f.i, f.a, f.b, edDur)
+    const [lo, hi] = limitesInsert([...faixasC[camada], ...presas], f.i, f.a, f.b, edDur)
     // ímã: as bordas das outras mídias (todas as camadas) e o começo de cada fala, a 8 px
     const pontos = [...pontosSnap(faixasC, camada, f.i), ...iniciosFalas()]
     const tol = (8 / Math.max(1, r.width)) * edDur
@@ -1286,7 +1340,7 @@ function FaixaInserts({ items, fontes, fps, ranges, edDur }: { items: ItemRoteir
         const a0 = Math.max(0, Math.min(edDur - len, f.a + edT(ev.clientX) - t0))
         const r = comSnap('m', { s: a0, e: a0 + len }, pontos, tol, 0, edDur)
         const nova = cam >= n
-        alvo = { uid, de: camada, camada: cam, a: r.s, b: r.e, ok: nova || camadaLivre(faixasC[cam], r.s, r.e), nova }
+        alvo = { uid, de: camada, camada: cam, a: r.s, b: r.e, ok: camadaLivre(nova ? presas : [...faixasC[cam], ...presas], r.s, r.e), nova }
         marcarMovCamada(alvo)
         return
       }
@@ -1380,6 +1434,7 @@ function FaixaInserts({ items, fontes, fps, ranges, edDur }: { items: ItemRoteir
       }}
     >
       {snapT != null && <i className="isnapline" style={{ left: (snapT / edDur) * 100 + '%' }} />}
+      {!arr && arrG == null && !mov && !planejando && !gerandoBarra && insPct == null && <ConvitesVinheta livre={[pontas[0] * largLn, pontas[1] * largLn]} />}
       {caixa && <div className="iscaixa" style={{ left: caixa.x, top: caixa.y, width: caixa.w, height: caixa.h }} />}
       {Array.from({ length: nv }, (_, k) => {
         const camada = nv - 1 - k

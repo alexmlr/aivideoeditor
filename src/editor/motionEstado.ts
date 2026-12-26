@@ -10,6 +10,7 @@ import {
 import { inicioFala } from '../core/cortes'
 import { ed2src, src2ed } from '../core/trechos'
 import type { Fala } from '../core/tipos'
+import { foraDaVinheta } from '../core/vinheta'
 import { SUPABASE_CHAVE_PUBLICA, SUPABASE_URL, supabase } from '../lib/supabase'
 import { trechosAgora } from './agora'
 import { useSelMidia } from './insercaoPool'
@@ -156,7 +157,9 @@ export function duplicarMotion(id: string) {
   if (!m) return
   const { ranges, edDur } = trechosAgora()
   const a = src2ed(ranges, edDur, m.srcT)
-  const b = a + m.dur + m.dur <= edDur ? a + m.dur : Math.max(0, a - m.dur)
+  // (nem dentro da abertura e do encerramento)
+  const cabe = (x: number) => x + m.dur <= edDur && foraDaVinheta(ranges, x) === x && foraDaVinheta(ranges, x + m.dur) === x + m.dur
+  const b = foraDaVinheta(ranges, cabe(a + m.dur) ? a + m.dur : Math.max(0, a - m.dur))
   const n: Motion = { ...m, id: novoId(), srcT: ed2src(ranges, b), chave: null }
   setMotions((ms) => [...ms, n])
   selecionarMotion(n.id)

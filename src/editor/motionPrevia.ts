@@ -12,6 +12,7 @@ import { MO_TPL } from '../core/motion'
 import { moSomParar, moSomPreview } from './motionSom'
 import { previaAtual } from './previa'
 import { useEditor } from './store'
+import { tamanhoDe } from './tamanhoCaixa'
 
 interface Visivel {
   m: Desenhavel & { id?: string }
@@ -60,8 +61,9 @@ export class MotionPrevia {
 
   /** Área do quadro 1920×1080 dentro da caixa do preview (px de tela): escala e deslocamento. */
   private area() {
-    const w = this.box.clientWidth || 640
-    const h = this.box.clientHeight || 360
+    const caixa = tamanhoDe(this.box)
+    const w = caixa.w || 640
+    const h = caixa.h || 360
     const k = Math.min(w / MO_W, h / MO_H)
     return { w, h, k, ox: (w - MO_W * k) / 2, oy: (h - MO_H * k) / 2 }
   }

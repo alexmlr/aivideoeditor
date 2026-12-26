@@ -1,7 +1,8 @@
 // Thread de áudio do navegador: passa o som da prévia pela cadeia que trata a voz (src/core/audio/cadeia.ts).
 import type { AjusteTrecho } from '../core/audio/agenda'
 import { CadeiaVoz, Limitador, type AjustesCadeia, type PerfilParte } from '../core/audio/cadeia'
-import { aplicarIA, cursorIA, ondeEsta, ondeEstaMenor, PASSO, remendar, type CursorIA, type PedacoIA, type Remendo, type VozIA } from '../core/audio/ia'
+import { Esticador } from '../core/audio/esticar'
+import { aplicarIA, cursorIA, ondeEsta, ondeEstaMenor, PASSO, remendar, sobraGravado, type CursorIA, type PedacoIA, type Remendo, type VozIA } from '../core/audio/ia'
 
 /** O que a prévia manda para cá. */
 export interface MsgVoz {
@@ -22,6 +23,8 @@ export interface MsgVoz {
   /** O vídeo está no tempo T no instante \`c\` do relógio do áudio (sincroniza a voz da IA). */
   sinc?: [number, number]
   tocando?: boolean
+  /** A velocidade da prévia (1 = 100%). */
+  veloc?: number
 }
 
 declare const sampleRate: number
@@ -85,6 +88,14 @@ class Voz extends AudioWorkletProcessor {
   private acerta = 0
   private ol = new Float32Array(128)
   private or = new Float32Array(128)
+  /** A velocidade da prévia. Fora dos 100%, o que a IA põe no lugar da gravação é esticado aqui. */
+  private veloc = 1
+  private separa = false
+  private estica = new Esticador((l, r, p) => {
+    l.fill(0)
+    r.fill(0)
+    this.por(l, r, p / sampleRate, this.separa, this.curAntes)
+  }, sampleRate)
   constructor() {
     super()
     this.port.onmessage = (e: MessageEvent<MsgVoz>) => {
@@ -114,7 +125,15 @@ class Voz extends AudioWorkletProcessor {
       }
       if (m.tocando != null) {
         this.tocando = m.tocando
-        if (!m.tocando) this.uso = null
+        if (!m.tocando) {
+          this.uso = null
+          this.estica.zerar()
+        }
+      }
+      if (m.veloc != null && m.veloc !== this.veloc) {
+        this.veloc = m.veloc
+        this.uso = null
+        this.estica.zerar()
       }
     }
   }
@@ -215,6 +234,28 @@ class Voz extends AudioWorkletProcessor {
       this.acerta--
     }
   }
+  /**
+   * Fora dos 100%: o navegador já manda a gravação esticada, e a voz da IA e as palavras regravadas esticam aqui. O som que chega
+   * não é mais igual ao do arquivo, e o lugar delas vem só do relógio (erra uns milésimos, que nesta velocidade não se notam).
+   */
+  private esticadas(l: Float32Array, r: Float32Array, [t0, c0]: Relogio, separada: boolean) {
+    const { perto, ol, or, veloc, curAntes } = this
+    const n = l.length
+    const t = t0 + (currentTime - c0 + this.atraso) * veloc
+    perto.length = 0
+    for (const m of this.remendos) if (t > m.s - 0.2 && t < m.s + m.x.length / sampleRate + 0.2) perto.push(m)
+    if (!separada && !perto.length) return this.estica.zerar()
+    this.separa = separada
+    const voz = separada ? this.ia : GRAVADO
+    const b0 = sobraGravado(voz, perto, t, curAntes)
+    const b1 = sobraGravado(voz, perto, t + (n * veloc) / sampleRate, curAntes)
+    this.estica.passar(ol, or, t * sampleRate, veloc)
+    for (let i = 0; i < n; i++) {
+      const b = b0 + ((b1 - b0) * i) / n
+      l[i] = l[i] * b + ol[i]
+      r[i] = r[i] * b + or[i]
+    }
+  }
   process(ent: Float32Array[][], sai: Float32Array[][]) {
     let l = ent[0]?.[0] || this.mudo
     let r = ent[0]?.[1] || l
@@ -233,8 +274,11 @@ class Voz extends AudioWorkletProcessor {
       this.br.set(r)
       l = this.bl
       r = this.br
-      this.guardar(l, r)
-      this.trocar(l, r, rel[0] + (currentTime - rel[1]), separada)
+      if (this.veloc !== 1) this.esticadas(l, r, rel, separada)
+      else {
+        this.guardar(l, r)
+        this.trocar(l, r, rel[0] + (currentTime - rel[1]), separada)
+      }
     } else if (this.seguidas > 0) this.seguidas = 0
     if (this.quieto * 128 < sampleRate) this.c.processar(l, r, sai[0][0], sai[0][1] || sai[0][0], l.length)
     return true

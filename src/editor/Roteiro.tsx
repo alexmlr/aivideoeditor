@@ -243,6 +243,14 @@ export function Roteiro({ modo = 'cut' }: { modo?: ModoRoteiro }) {
   )
 }
 
+/** Os cortes finos abriram no fim da lista: ela sobe o bastante para eles aparecerem inteiros. */
+function caberNaLista(fala: HTMLElement | null) {
+  const box = fala?.closest<HTMLElement>('.rot')
+  if (!fala || !box) return
+  const falta = fala.getBoundingClientRect().bottom + 8 - box.getBoundingClientRect().bottom
+  if (falta > 0) rolarSuave(box, box.scrollTop + falta)
+}
+
 let rolagem = 0
 function rolarSuave(box: HTMLElement, alvo: number) {
   alvo = Math.max(0, Math.min(alvo, box.scrollHeight - box.clientHeight))
@@ -592,6 +600,8 @@ const Linha = memo(function Linha({ it, i, modo, parte, nomeParte, setFoco, wdiv
                       .items.filter((x): x is Fala => x.type === 'row' && x.start != null && !x.cut && x.uid != null)
                       .map((x) => x.uid!)
                     alternarRespiroFala(it.uid!, uids)
+                    const fala = e.currentTarget.closest<HTMLElement>('.row')
+                    if (!finos) requestAnimationFrame(() => caberNaLista(fala))
                   }}
                 >
                   <IconeLapis />

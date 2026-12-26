@@ -13,7 +13,9 @@ const BARRA: [string, string, string][] = [
   ['mais', 'Mais opções', "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"6\" cy=\"12\" r=\"1.9\" fill=\"currentColor\"/><circle cx=\"12\" cy=\"12\" r=\"1.9\" fill=\"currentColor\"/><circle cx=\"18\" cy=\"12\" r=\"1.9\" fill=\"currentColor\"/></svg>"],
 ]
 const ICONE_GIRAR = "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M19 12a7 7 0 0 1-12.2 4.7M5 12a7 7 0 0 1 12.2-4.7\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\"/><path d=\"M17.6 3.6v3.8h-3.8M6.4 20.4v-3.8h3.8\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>"
+import { tamanhoDe } from './tamanhoCaixa'
 import { alfaTransicao, deslocTransicao, zoomAgora } from './Transicoes'
+import { porVeloc, velocAgora } from './velocidade'
 
 interface YTPlayer {
   mute(): void
@@ -116,9 +118,8 @@ export class Sobreposicao {
   /** Onde a mídia desta camada está na caixa da prévia (px, sem a rotação; ver geoMidia). */
   private geo() {
     const v = this.achou?.v
-    const W = this.box.clientWidth || 16
-    const H = this.box.clientHeight || 9
-    return geoMidia(this.enqTemp || this.enqPintado || { z: 1, ox: 0, oy: 0 }, v?.w, v?.h, W, H)
+    const { w, h } = tamanhoDe(this.box)
+    return geoMidia(this.enqTemp || this.enqPintado || { z: 1, ox: 0, oy: 0 }, v?.w, v?.h, w || 16, h || 9)
   }
 
   /** Moldura fina em volta da mídia selecionada (do tamanho dela na tela; não engrossa com o zoom); gira com ela. */
@@ -154,8 +155,7 @@ export class Sobreposicao {
       this.box.appendChild(m)
       this.moldura = m
     }
-    const W = this.box.clientWidth
-    const H = this.box.clientHeight
+    const { w: W, h: H } = tamanhoDe(this.box)
     const g = this.geo()
     const up = a!.v.kind === 'up'
     let x0: number, y0: number, x1: number, y1: number
@@ -265,14 +265,14 @@ export class Sobreposicao {
       }
   }
 
-  /** t = tempo T da agulha; achou = insert sob a agulha (v e o trecho dele) ou null. */
-  pintar(t: number, tocando: boolean, achou: { v: Insert; rg: [number, number]; uid?: number } | null, paraEd?: (x: number) => number, mult = 1) {
+  /** t = a agulha no vídeo editado (s); achou = a mídia sob ela (v e o trecho dela, também no vídeo editado) ou null. */
+  pintar(t: number, tocando: boolean, achou: { v: Insert; rg: [number, number]; uid?: number } | null, mult = 1) {
     this.achou = achou
     let ov = this.ov
     if (achou && achou.v.kind === 'yt') {
       if (ov) ov.hidden = true
       this.pintarYt(achou.v, t, achou.rg, tocando)
-      if (this.yo) this.yo.style.opacity = String(alfaTransicao(achou.v, t, achou.rg, paraEd) * (achou.v.op ?? 1) * mult)
+      if (this.yo) this.yo.style.opacity = String(alfaTransicao(achou.v, t, achou.rg) * (achou.v.op ?? 1) * mult)
       return
     }
     this.esconderYt()
@@ -333,23 +333,24 @@ export class Sobreposicao {
     } else if (ov.childElementCount < 2) ov.hidden = true
     // transição de entrada/saída: a mídia aparece e some aos poucos por cima do apresentador
     // (a opacidade escolhida multiplica; o clique na prévia olha só a da transição)
-    const alfa = achou ? alfaTransicao(achou.v, t, achou.rg, paraEd) : 1
+    const alfa = achou ? alfaTransicao(achou.v, t, achou.rg) : 1
     ov.dataset.alfa = String(alfa)
     ov.style.opacity = String(alfa * (achou?.v.op ?? 1) * mult)
     // enquadramento da mídia (zoom e posição no quadro); sem ele, o CSS padrão (preenche o quadro)
     const v = achou?.v
     const enq0 = (v && this.enqTemp) || v?.enq
     // slide para a direita: o centro anda durante a transição
-    const dx = v && achou ? deslocTransicao(v, t, achou.rg, paraEd, (this.box.clientWidth || 16) / (this.box.clientHeight || 9)) : 0
+    const caixa = tamanhoDe(this.box)
+    const dx = v && achou ? deslocTransicao(v, t, achou.rg, (caixa.w || 16) / (caixa.h || 9)) : 0
     // zoom lento (efeito): não enquanto o enquadramento está sendo arrastado
-    const zf = v && achou && !this.enqTemp ? zoomAgora(v, t, achou.rg, paraEd) : 1
+    const zf = v && achou && !this.enqTemp ? zoomAgora(v, t, achou.rg) : 1
     const enq = dx || zf !== 1 ? { ...(enq0 || { z: 1, ox: 0, oy: 0 }), ox: (enq0?.ox || 0) + dx, z: (enq0?.z ?? 1) * zf } : enq0
     this.enqPintado = enq || null
-    const chave = v && enq ? [chaveEnq(enq), v.w, v.h, this.box.clientWidth, this.box.clientHeight].join(',') : ''
+    const chave = v && enq ? [chaveEnq(enq), v.w, v.h, caixa.w, caixa.h].join(',') : ''
     if (atual.dataset.enq !== chave) {
       atual.dataset.enq = chave
       atual.removeAttribute('style')
-      if (v && enq) Object.assign(atual.style, enqEstilo(enq, v.w, v.h, this.box.clientWidth || 16, this.box.clientHeight || 9))
+      if (v && enq) Object.assign(atual.style, enqEstilo(enq, v.w, v.h, caixa.w || 16, caixa.h || 9))
     }
     ov.classList.toggle('arrastavel', !!v && v.kind === 'up' && achou?.uid != null)
     this.pintarMoldura()
@@ -364,7 +365,9 @@ export class Sobreposicao {
       const want = Math.max(0, (achou.v.mi || 0) + t - achou.rg[0])
       const d = iv.duration
       const alvo = isFinite(d) && d > 0 ? Math.min(want, d - 0.05) : want
-      if (iv.readyState >= 1 && Math.abs(iv.currentTime - alvo) > (tocando ? 0.3 : 0.04)) iv.currentTime = alvo
+      const ritmo = velocAgora()
+      porVeloc(iv, ritmo)
+      if (iv.readyState >= 1 && Math.abs(iv.currentTime - alvo) > (tocando ? 0.3 * Math.max(1, ritmo) : 0.04)) iv.currentTime = alvo
       if (!tocando) {
         if (!iv.paused) iv.pause()
       } else if (iv.paused) iv.play().catch(() => {})
@@ -406,9 +409,10 @@ export class Sobreposicao {
     const v = this.achou?.v
     const el = this.ov?.firstElementChild as HTMLElement | null
     if (!enq || !v || !el) return
-    el.dataset.enq = [chaveEnq(enq), v.w, v.h, this.box.clientWidth, this.box.clientHeight].join(',')
+    const { w, h } = tamanhoDe(this.box)
+    el.dataset.enq = [chaveEnq(enq), v.w, v.h, w, h].join(',')
     el.removeAttribute('style')
-    Object.assign(el.style, enqEstilo(enq, v.w, v.h, this.box.clientWidth || 16, this.box.clientHeight || 9))
+    Object.assign(el.style, enqEstilo(enq, v.w, v.h, w || 16, h || 9))
     this.pintarMoldura()
   }
 

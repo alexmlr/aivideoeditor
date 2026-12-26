@@ -8,6 +8,7 @@ import { MO_FPS, MO_H, MO_TPL, MO_W, type Motion } from './motion'
 import { fonteDe } from './partes'
 import { calcRanges, keptGroups, src2ed } from './trechos'
 import type { Fala, Fonte, ItemRoteiro } from './tipos'
+import { divisas, meiaCor, poses, sobrepoe, trechoVinheta, type Trechos, type Vinheta } from './vinheta'
 
 const r3 = (x: number) => Math.round(x * 1000) / 1000
 
@@ -95,6 +96,27 @@ export interface MotionPronto {
   som?: (Som & { tamanho?: number }) | null
 }
 
+/** Um arquivo da abertura ou do encerramento, já na pasta do projeto. */
+export interface ArquivoVinheta {
+  nome: string
+  tamanho: number
+  caminho: string
+  largura: number
+  altura: number
+  /** Vídeo: a duração do arquivo e onde a vinheta começa nele (s). */
+  duracao?: number
+  desde?: number
+  /** Imagem parada: quanto ela cresce do começo ao fim. */
+  cresce?: number
+}
+/** A abertura ou o encerramento e os arquivos dele, o de baixo primeiro (a mídia da pessoa e, por cima, o título). */
+export interface VinhetaPronta {
+  v: Pick<Vinheta, 'lado' | 'passa'>
+  camadas: ArquivoVinheta[]
+  /** A imagem da cor que cobre a tela nas passagens preto e clarao. */
+  cor?: ArquivoVinheta
+}
+
 export interface PendenteBanco {
   termo: unknown
   inicio: number
@@ -130,6 +152,9 @@ export interface EntradaPlano {
   somOn?: boolean
   /** Quadro da sequência (1080×1920 no vídeo vertical). Sem ele: 1920×1080, como no protótipo. */
   quadro?: { w: number; h: number }
+  /** Os trechos do vídeo com a abertura e o encerramento no lugar deles. Sem o campo: só a gravação. */
+  trechos?: Trechos
+  vinhetas?: VinhetaPronta[]
 }
 
 export interface ResultadoPlano {
@@ -151,10 +176,11 @@ export function montarPlano(e: EntradaPlano): ResultadoPlano {
   const nome = nomeExportacao(fontes)
   const rows = items.filter((it): it is Fala => it.type === 'row' && it.start != null)
   const keep = rows.filter((it) => keptGroups(it, fontes, fps).length).sort((a, b) => a.start! - b.start!)
-  const { ranges, edDur } = calcRanges(items, fontes, fps)
+  const { ranges, edDur } = e.trechos ?? calcRanges(items, fontes, fps)
   // cada corte vem de um arquivo (parte): o tempo T da prévia vira o tempo dentro daquele arquivo
   const fs = fontes
   const cortes = ranges
+    .filter((r) => !r.vazio)
     .map((r) => {
       const fi = fs.length ? fonteDe(fs, r.s) : 0
       const f = fs[fi]
@@ -317,5 +343,44 @@ export function montarPlano(e: EntradaPlano): ResultadoPlano {
       if (som && m.som !== false && e.somOn !== false) o.som = som
       return o
     })
+  const vinhetas = faixasDasVinhetas(e.vinhetas ?? [], { ranges, edDur }, QW / QH)
+  if (vinhetas.length) plano.vinhetas = vinhetas
   return { plano, pendentes, creditosYoutube, nFalas: keep.length }
+}
+
+/** As faixas da abertura e do encerramento: uma para cada camada deles e, na mais alta, a cor da passagem. `ar` = a proporção do quadro. */
+function faixasDasVinhetas(prontas: VinhetaPronta[], { ranges, edDur }: Trechos, ar: number): Insert[][] {
+  const n = Math.max(0, ...prontas.map((p) => p.camadas.length))
+  const faixas: Insert[][] = Array.from({ length: n + 1 }, () => [])
+  const some = (s?: number): Transicao | null => (s ? { tipo: 'dissolve', quadros: Math.round((s * 30000) / 1001) } : null)
+  for (const { v, camadas, cor } of prontas) {
+    const r = trechoVinheta(ranges, v.lado)
+    if (!r) continue
+    const { tipo } = v.passa
+    const nota = v.lado === 'abre' ? 'Abertura' : 'Encerramento'
+    const clipe = ({ nome, tamanho, caminho, largura, altura }: ArquivoVinheta, inicio: number, fim: number) => ({ nome, tamanho, caminho, largura, altura, inicio: r3(inicio), fim: r3(fim), nota })
+    camadas.forEach((a, k) => {
+      const c: Insert = clipe(a, r.acc, r.acc + (r.e - r.s))
+      if (a.duracao) {
+        c.duracao = a.duracao
+        c.fps = 29.97
+        if (a.desde) c.desde = r3(a.desde)
+      }
+      const some2 = sobrepoe(tipo) && tipo !== 'slide'
+      c.transicoes = { entrada: some2 ? some(r.pre) : null, saida: some2 ? some(r.pos) : null }
+      const anima = poses(r, tipo, a.cresce)
+      if (anima.length) c.anima = anima
+      // o que passa das laterais do quadro não pode aparecer quando ela anda para o lado
+      const sobra = 1 - ar / (a.largura / a.altura)
+      if (tipo === 'slide' && sobra > 1e-3) c.enq = { z: 1, ox: 0, oy: 0, c: [sobra / 2, 0, sobra / 2, 0] }
+      faixas[k].push(c)
+    })
+    const meia = meiaCor(r, v.passa)
+    if (cor && meia) {
+      const tr = some(meia)
+      for (const x of divisas(r, edDur)) faixas[n].push({ ...clipe(cor, x - meia, x + meia), transicoes: { entrada: tr, saida: tr } })
+    }
+  }
+  while (faixas.length && !faixas[faixas.length - 1].length) faixas.pop()
+  return faixas.map((l) => l.sort((a, b) => a.inicio - b.inicio))
 }

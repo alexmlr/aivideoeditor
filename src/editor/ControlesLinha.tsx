@@ -1,8 +1,10 @@
 // Os controles da linha do tempo, os mesmos em todas as etapas (a prévia das etapas e o Upload): o tocador (tocar, do começo e
-// o tempo) e o zoom.
-import type { CSSProperties, Ref } from 'react'
+// o tempo), a velocidade e o zoom.
+import { useEffect, useRef, type CSSProperties, type Ref } from 'react'
 import { Traco } from './ControleVoz'
 import { IconeTocar } from './IconeTocar'
+import { teclaVeloc } from './rodaLinha'
+import { mudarVeloc, useVeloc, VELOCIDADES } from './velocidade'
 
 /** Título do bloco, à esquerda do zoom. */
 export function TituloLinha() {
@@ -63,6 +65,36 @@ export function Tocador({ tocando, parado, aoTocar, aoComeco, agora, total, p, r
       <span className="ttime">
         <b ref={refAgora}>{agora}</b> <i ref={refTotal}>{total}</i>
       </span>
+    </div>
+  )
+}
+
+/** A velocidade da prévia, em %. Clicar no número volta aos 100%. */
+export function VelocLinha() {
+  const v = useVeloc((s) => s.v)
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const tecla = (e: KeyboardEvent) => {
+      const s = teclaVeloc(e)
+      if (!s || !ref.current?.offsetParent) return
+      e.preventDefault()
+      mudarVeloc(s)
+    }
+    addEventListener('keydown', tecla)
+    return () => removeEventListener('keydown', tecla)
+  }, [])
+  return (
+    <div className={'tveloc' + (v === 100 ? '' : ' fora')} ref={ref} role="group" aria-label="Velocidade da prévia" title="Só muda como você assiste: o vídeo exportado sai em 100%. Teclas < e >.">
+      <span>Velocidade</span>
+      <button type="button" aria-label="Mais devagar" aria-keyshortcuts="<" disabled={v === VELOCIDADES[0]} onClick={() => mudarVeloc(-1)}>
+        <Traco d="M6 12h12" />
+      </button>
+      <button type="button" className="num" aria-label={v + '%' + (v === 100 ? '' : ': voltar para 100%')} title={v === 100 ? undefined : 'Voltar para 100%'} disabled={v === 100} onClick={() => mudarVeloc(0)}>
+        {v}%
+      </button>
+      <button type="button" aria-label="Mais rápido" aria-keyshortcuts=">" disabled={v === VELOCIDADES[VELOCIDADES.length - 1]} onClick={() => mudarVeloc(1)}>
+        <Traco d="M6 12h12M12 6v12" />
+      </button>
     </div>
   )
 }

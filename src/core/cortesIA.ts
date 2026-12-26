@@ -16,7 +16,12 @@ export const IMAGEM_MIN = 2
  */
 export function cortesEditados(ranges: Intervalo[], offs: number[]): number[] {
   const out: number[] = []
-  for (let k = 1; k < ranges.length; k++) if (ranges[k].s - ranges[k - 1].e > 0.01) out.push(ranges[k].acc)
+  for (let k = 1; k < ranges.length; k++) {
+    const r = ranges[k]
+    // (a abertura e o encerramento encostam na fala com um corte ou uma passagem)
+    if (r.vazio) out.push(r.acc + (r.pre ?? 0))
+    else if (r.s - ranges[k - 1].e > 0.01) out.push(r.acc)
+  }
   for (const o of offs) {
     if (!(o > 0)) continue
     const r = ranges.find((x) => o > x.s + 0.01 && o < x.e - 0.01)

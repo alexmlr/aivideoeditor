@@ -35,6 +35,8 @@ export interface GeradaIA {
   motor: string
   estilo: string
   duracao: number
+  /** O que o pedido sempre leva no fim (a cena de uma abertura deixa lugar para o título), mesmo com o texto mudado. */
+  fim?: string
 }
 
 export interface PastaPool {

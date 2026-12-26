@@ -9,7 +9,7 @@ import { create } from 'zustand'
 import { CAMADAS_MAX, insDe, insFaixas, textoMantido } from '../core/inserts'
 import { src2ed } from '../core/trechos'
 import type { Fala } from '../core/tipos'
-import { trechosAgora } from './agora'
+import { trechosAgora, trechosDaGravacao } from './agora'
 import { falasMantidas } from './cobertura'
 import { ErroGeracao, gerarMidia, type PedidoIA } from './gerarIA'
 import { soltarDaIA } from './insercaoPool'
@@ -18,6 +18,7 @@ import { planejarCenas } from './planejarMidias'
 import { trocarMidiaGerada } from './buscaInserts'
 import { criarPasta, enviarParaPool, midiaPorId, usePool, type GeradaIA } from './pool'
 import { ehVertical, useEditor } from './store'
+import { trocarNasVinhetas } from './vinhetas'
 
 export const PASTA_IA = 'Geradas com IA'
 /** Gerações ao mesmo tempo no modo automático. */
@@ -70,8 +71,8 @@ export const useGerar = create<{
 }))
 export const abrirGerar = () => useGerar.setState({ aberto: true })
 export const fecharGerar = () => useGerar.setState({ aberto: false })
-export function escolherMotor(id: string) {
-  const { tipo, motores } = useGerar.getState()
+export function escolherMotor(id: string, tipo = useGerar.getState().tipo) {
+  const { motores } = useGerar.getState()
   useGerar.setState({ motores: { ...motores, [tipo]: id } })
   guardarMotor(tipo, id)
 }
@@ -100,7 +101,7 @@ const nomeArquivo = (cena: string, blob: Blob, video: boolean) => {
 }
 
 /** A mídia gerada vai para Minhas mídias › Geradas com IA, com o pedido que a criou (para o Regenerar). */
-async function guardarNoPool(blob: Blob, ia: GeradaIA): Promise<string | null> {
+export async function guardarNoPool(blob: Blob, ia: GeradaIA): Promise<string | null> {
   const video = ia.tipo === 'video'
   const tipo = video ? 'video/mp4' : blob.type || 'image/png'
   const f = new File([blob], nomeArquivo(ia.cena_pt || ia.cena, blob, video), { type: tipo })
@@ -126,14 +127,20 @@ export function falasSemMidia(): { uid: number; texto: string; ini: number }[] {
   return out
 }
 
-/** A abertura é do apresentador (a cara dele): o plano da IA nunca põe mídia na primeira fala nem nos primeiros segundos. */
-export const ABERTURA_S = 5
+/** O começo é do apresentador (a cara dele): o plano da IA nunca põe mídia na primeira fala nem nos primeiros segundos de fala. */
+export const COMECO_S = 5
 
-/** As falas sem mídia onde o plano da IA pode pôr uma: tudo menos a abertura. */
+/** As falas sem mídia onde o plano da IA pode pôr uma: tudo menos o começo. */
 export function falasParaPlano(): { uid: number; texto: string; ini: number }[] {
-  const { items, fontes, fps } = trechosAgora()
-  const primeira = falasMantidas(items, fontes, fps)[0]?.uid
-  return falasSemMidia().filter((f) => f.uid !== primeira && f.ini >= ABERTURA_S)
+  const { items, fontes, fps, ranges, edDur } = trechosDaGravacao()
+  const doComeco = new Set(falasMantidas(items, fontes, fps).filter((f, i) => !i || src2ed(ranges, edDur, f.a) < COMECO_S).map((f) => f.uid))
+  return falasSemMidia().filter((f) => !doComeco.has(f.uid))
+}
+/** As cenas com a hora de cada fala agora: um corte ou a abertura podem ter mudado depois do plano. */
+export function naHora<T extends { uid: number; ini: number }>(cenas: T[]): T[] {
+  const { items, fontes, fps, ranges, edDur } = trechosAgora()
+  const ini = new Map(falasMantidas(items, fontes, fps).map((f) => [f.uid, src2ed(ranges, edDur, f.a)]))
+  return cenas.map((c) => ({ ...c, ini: ini.get(c.uid) ?? c.ini }))
 }
 
 /** A transcrição inteira do vídeo editado (só o que ficou), para a IA entender o contexto. */
@@ -229,7 +236,7 @@ const SUAVIZAR =
   ' No close-ups of faces or bodies: show people only from behind, from far away or out of focus, or just their hands; keep the focus on the screen, the object or the setting.'
 
 /** Falhou: tenta de novo igual. Recusou (filtro de conteúdo): tenta uma vez com a cena suavizada (a recusa não é cobrada). */
-async function gerarComNovaTentativa(p: PedidoIA): Promise<Blob> {
+export async function gerarComNovaTentativa(p: PedidoIA): Promise<Blob> {
   try {
     return await gerarMidia(p)
   } catch (e) {
@@ -250,13 +257,11 @@ export async function gerarPlano(o: OpcoesGeracao) {
   if (useGeracaoIA.getState().ocupado || !plano) return
   const cenas = plano.filter((it) => it.usar && (it.editada ? it.cena_pt.trim() : it.cena))
   if (!cenas.length) return
-  // o começo de cada fala agora (a linha do tempo pode ter mudado desde o plano)
-  const iniAgora = new Map(falasSemMidia().map((f) => [f.uid, f.ini]))
   comeca('Gerando ' + nomeTipo(o, cenas.length) + ' com a IA…')
   const total = cenas.length
   useGeracaoIA.setState({
     plano: null,
-    gerando: cenas.map((c) => ({ uid: c.uid, ini: iniAgora.get(c.uid) ?? c.ini, cena_pt: c.cena_pt || c.cena, estado: 'fila', pct: 0, t0: 0 })),
+    gerando: cenas.map((c) => ({ uid: c.uid, ini: c.ini, cena_pt: c.cena_pt || c.cena, estado: 'fila', pct: 0, t0: 0 })),
   })
   let prontas = 0
   let falhas = 0
@@ -290,7 +295,7 @@ export async function gerarPlano(o: OpcoesGeracao) {
           const id = await guardarNoPool(blob, { cena, cena_pt: c.cena_pt || c.cena, tipo: o.tipo, motor: o.motor, estilo: o.estilo, duracao: o.duracao })
           // a mídia entra no lugar do fantasma
           mudaItem(c.uid, null)
-          if (id) await soltarDaIA(iniAgora.get(c.uid) ?? c.ini, id, 0)
+          if (id) await soltarDaIA(naHora([c])[0].ini, id, 0)
           prontas++
         } catch (e) {
           mudaItem(c.uid, null)
@@ -345,7 +350,8 @@ function usosDaMidia(id: string): { uid: number; camada: number }[] {
 
 /**
  * Gera outra mídia com o mesmo pedido (ou com o texto mudado pelo usuário). A nova entra em Geradas com IA e toma o lugar
- * da antiga na linha do tempo, com o mesmo trecho, transições e efeito; a antiga continua em Minhas mídias.
+ * da antiga na linha do tempo, com o mesmo trecho, transições e efeito (e na abertura e no encerramento); a antiga continua em
+ * Minhas mídias.
  */
 export async function regenerarMidia(id: string, textoPt: string) {
   const m = midiaPorId(id)
@@ -353,7 +359,7 @@ export async function regenerarMidia(id: string, textoPt: string) {
   if (!m || !ia || useRegenerar.getState().indo[id] != null) return
   const txt = textoPt.trim()
   // sem mudar o texto: vai a cena original (em inglês, a que o gerador entende melhor)
-  const cena = !txt || txt === ia.cena_pt ? ia.cena : txt
+  const cena = !txt || txt === ia.cena_pt ? ia.cena : ia.fim ? txt.replace(/[\s.]*$/, '. ') + ia.fim : txt
   const muda = (p: number | null) =>
     useRegenerar.setState((s) => {
       const indo = { ...s.indo }
@@ -370,7 +376,10 @@ export async function regenerarMidia(id: string, textoPt: string) {
     const blob = await gerarComNovaTentativa({ tarefa: ia.tipo, motor: ia.motor, cena, estilo: ia.estilo, formato: formatoDoVideo(), duracao: ia.duracao })
     const novo = await guardarNoPool(blob, { ...ia, cena, cena_pt: txt || ia.cena_pt })
     const n = novo ? midiaPorId(novo) : null
-    if (n) for (const u of usosDaMidia(id)) trocarMidiaGerada(u.uid, u.camada, n.arquivo, { pool: n.id, video: n.video, thumb: n.thumb, dur: n.dur, w: n.w, h: n.h })
+    if (n) {
+      for (const u of usosDaMidia(id)) trocarMidiaGerada(u.uid, u.camada, n.arquivo, { pool: n.id, video: n.video, thumb: n.thumb, dur: n.dur, w: n.w, h: n.h })
+      trocarNasVinhetas(id, n.id)
+    }
   } catch (e) {
     useRegenerar.setState({ erro: { id, txt: (e as Error).message } })
   } finally {

@@ -71,7 +71,7 @@ export function BotaoSobreVideo({ valor, mudar }: { valor: string; mudar: (v: st
                 </span>
                 <div>
                   <b>Contar mais sobre o vídeo para IA</b>
-                  <span>A IA lê isto junto com a transcrição para decidir onde entram as mídias e o que elas mostram.</span>
+                  <span>A IA lê isto junto com a transcrição, para acertar nas mídias, na abertura e no encerramento.</span>
                 </div>
                 <BotaoFechar aoClicar={fechar} />
               </header>

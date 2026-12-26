@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  PRECOS, charsPedidoPorDuracao, detalhe, estimarAjusteAudio, estimarDecupagem, estimarMotion, estimarPalavra, estimarPlanoCenas, estimarSom, estimarTermoInsert, estimarTranscricao, formatarBRL, somar,
+  PRECOS, charsPedidoPorDuracao, detalhe, estimarAjusteAudio, estimarDecupagem, estimarIdeias, estimarMotion, estimarPalavra, estimarPlanoCenas, estimarSom, estimarTermoInsert, estimarTranscricao, formatarBRL, somar,
 } from './estimativaIA'
 
 describe('estimativa de custo da IA', () => {
@@ -27,6 +27,14 @@ describe('estimativa de custo da IA', () => {
     expect(estimarAjusteAudio(60)).toBeGreaterThan(0.01)
     expect(estimarAjusteAudio(600)).toBeLessThan(0.05)
     expect(estimarAjusteAudio(5000)).toBe(estimarAjusteAudio(600))
+  })
+
+  it('três ideias de abertura: perto do que uma chamada de verdade custou, e com limite', () => {
+    const real = 0.026948 // US$, num vídeo com 3.389 letras de fala
+    expect(estimarIdeias(3389) / real).toBeGreaterThan(1)
+    expect(estimarIdeias(3389) / real).toBeLessThan(1.3)
+    expect(estimarIdeias(0)).toBe(0)
+    expect(estimarIdeias(200_000)).toBe(estimarIdeias(17_500))
   })
 
   it('corrigir uma palavra custa a frase inteira, uma vez por versão', () => {

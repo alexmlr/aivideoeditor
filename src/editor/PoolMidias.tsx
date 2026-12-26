@@ -18,6 +18,9 @@ import { abrirRegenerar, PASTA_IA } from './geracaoIA'
 import { topoAcima } from './Transicoes'
 import { previaAtual } from './previa'
 import { CAMADAS_MAX, insDe } from '../core/inserts'
+import type { LadoVinheta } from '../core/vinheta'
+import { abrirIntro } from './VinhetaNaLinha'
+import { soltarDasVinhetas, usarNaVinheta, vinhetasCom } from './vinhetas'
 import { removerInsert } from './buscaInserts'
 import { useEditor } from './store'
 import { IconeIA } from './IconeIA'
@@ -35,7 +38,7 @@ import './pool.css'
 
 const ENVIAR = 'M12 15.5V4.5M7.5 8.8L12 4.3l4.5 4.5M4 15.5v2.3A2.2 2.2 0 0 0 6.2 20h11.6a2.2 2.2 0 0 0 2.2-2.2v-2.3'
 
-/** abas = as abas da coluna do meio (Minhas mídias, Motion graphics, Legendas e Intro), em cima de tudo. */
+/** abas = as abas da coluna do meio (Minhas mídias, Motion graphics, Legendas e Abertura), em cima de tudo. */
 export function PoolMidias({ abas }: { abas?: ReactNode } = {}) {
   const { carregado, midias, pastas, aberta, busca, enviando, convertendo, erro } = usePool()
   const arqRef = useRef<HTMLInputElement>(null)
@@ -619,7 +622,7 @@ async function apagarPastaToda(p: PastaPool) {
   const pastas = pastasDentro(p.id)
   const ids = midiasDaPasta(p.id)
   const subs = pastas.length - 1
-  const usos = usosNoVideo(ids)
+  const usos = [...usosNoVideo(ids), ...vinhetasCom(ids)]
   let msg = 'Apagar a pasta "' + p.nome + '"'
   if (ids.length || subs)
     msg +=
@@ -635,10 +638,16 @@ async function apagarPastaToda(p: PastaPool) {
   for (const id of pastas.reverse()) await apagarPasta(id)
 }
 
+/** Usa a mídia como a abertura ou o encerramento do vídeo e abre a aba Abertura nela. */
+function usarComoVinheta(lado: LadoVinheta, id: string) {
+  abrirIntro(lado, 'visual')
+  usarNaVinheta(lado, id)
+}
+
 /** Tira mídias de Minhas mídias (com confirmação); as que estão no vídeo saem da linha do tempo junto (Ctrl+Z volta). */
 async function apagarVarias(ids: string[], nome?: string) {
   if (!ids.length) return
-  const usos = usosNoVideo(ids)
+  const usos = [...usosNoVideo(ids), ...vinhetasCom(ids)]
   const um = ids.length === 1
   let msg = um ? 'Tirar ' + (nome ? '"' + nome + '"' : 'a mídia selecionada') + ' de Minhas mídias?' : 'Tirar as ' + ids.length + ' mídias selecionadas de Minhas mídias?'
   if (usos.length)
@@ -651,10 +660,12 @@ async function apagarVarias(ids: string[], nome?: string) {
 }
 
 /** Tira as mídias do vídeo (onde são usadas) e de Minhas mídias, sem perguntar. */
-async function tirarDoPool(ids: string[], usos: { uid: number; camada: number }[]) {
+async function tirarDoPool(ids: string[], usos: unknown[]) {
   const selPrevia = useSelMidia.getState().sel
-  if (selPrevia && usos.some((u) => u.uid === selPrevia.uid && u.camada === selPrevia.camada)) selecionarMidia(null)
-  for (const u of usos) removerInsert(u.uid, u.camada)
+  const naLinha = usosNoVideo(ids)
+  if (selPrevia && naLinha.some((u) => u.uid === selPrevia.uid && u.camada === selPrevia.camada)) selecionarMidia(null)
+  for (const u of naLinha) removerInsert(u.uid, u.camada)
+  soltarDasVinhetas(ids)
   // a prévia parada redesenha o quadro sem a mídia
   const pv = previaAtual.p
   if (usos.length && pv && pv.paused) pv.irPara(pv.currentTime, true)
@@ -1090,6 +1101,9 @@ function MenuPool({ aoEnviar, aoAbrir, aberta }: { aoEnviar: (pasta: string) => 
       {midia && (
         <>
           {op(<Traco d="M12 5v14M5 12h14" />, varias ? 'Inserir as ' + varias.length + ' na Linha do Tempo' : 'Inserir na Linha do Tempo', () => void (varias ? inserirVariasNaAgulha(varias) : inserirNaAgulha(midia.id)))}
+          {!varias && op(<Traco d="M5 4.5v15l7-7.5zM14 7h6M14 12h6M14 17h6" />, 'Usar como abertura', () => usarComoVinheta('abre', midia.id))}
+          {!varias && op(<Traco d="M19 4.5v15l-7-7.5zM4 7h6M4 12h6M4 17h6" />, 'Usar como encerramento', () => usarComoVinheta('fecha', midia.id))}
+          {!varias && <div className="mmsep" />}
           {!varias && midia.ia && op(<IconeIA />, 'Regenerar com IA', () => abrirRegenerar(midia.id), 'mmregen')}
           {!varias && op(<IconeBaixar />, 'Baixar mídia', () => baixarArquivo(midia.arquivo, midia.nome))}
           <div className="mmsep" />

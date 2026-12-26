@@ -22,20 +22,28 @@ export function acaoRoda(e: Pick<WheelEvent, 'deltaX' | 'deltaY' | 'deltaMode' |
   return { tipo: 'agulha', d: (px / 100) * visivel * PASSO_RODA }
 }
 
-/**
- * Tecla de zoom da linha do tempo: −1 (tecla −), +1 (tecla = ou +), 0 se não for. Fora de campos de texto e sem
- * Ctrl/Alt (Ctrl + − e Ctrl + = continuam sendo o zoom da página).
- */
-export function teclaZoom(e: KeyboardEvent): number {
-  if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return 0
+/** A tecla é um atalho da linha do tempo: fora de campos de texto e de menus abertos, e sem Ctrl/Alt. */
+function atalho(e: KeyboardEvent): boolean {
+  if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return false
   const t = e.target as HTMLElement | null
   const tipo = t?.tagName === 'INPUT' ? (t as HTMLInputElement).type : ''
-  if (t && (t.isContentEditable || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || (t.tagName === 'INPUT' && !['checkbox', 'radio', 'button', 'range'].includes(tipo)))) return 0
-  if (document.querySelector('dialog[open], .mmenu, .trpainel')) return 0
+  if (t && (t.isContentEditable || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || (t.tagName === 'INPUT' && !['checkbox', 'radio', 'button', 'range'].includes(tipo)))) return false
+  return !document.querySelector('dialog[open], .mmenu, .trpainel')
+}
+
+/**
+ * Tecla de zoom da linha do tempo: −1 (tecla −), +1 (tecla = ou +), 0 se não for (Ctrl + − e Ctrl + = continuam sendo o
+ * zoom da página).
+ */
+export function teclaZoom(e: KeyboardEvent): number {
+  if (!atalho(e)) return 0
   if (e.key === '-' || e.key === '_' || e.code === 'NumpadSubtract') return -1
   if (e.key === '=' || e.key === '+' || e.code === 'NumpadAdd') return 1
   return 0
 }
+
+/** Tecla da velocidade: −1 (tecla <), +1 (tecla >), 0 se não for. */
+export const teclaVeloc = (e: KeyboardEvent): number => (!atalho(e) ? 0 : e.key === '<' ? -1 : e.key === '>' ? 1 : 0)
 
 /**
  * Junta os cliques seguidos da roda: cada um anda a partir de onde o anterior mandou a agulha (o vídeo demora um

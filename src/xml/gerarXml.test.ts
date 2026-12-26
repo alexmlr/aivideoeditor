@@ -330,3 +330,45 @@ describe('gerarXml com a trilha e os efeitos sonoros do vídeo', () => {
     expect(arqs.filter((a) => filhos(a).length)).toHaveLength(1)
   })
 })
+
+describe('gerarXml com a abertura e o encerramento', () => {
+  const base = casos.find((c) => (c.plano.motions ?? []).length && c.plano.broll.length)!.plano
+  const fim = Math.max(...base.cortes.map((c) => c.seqFim))
+  const clipe = (nome: string, inicio: number, dur: number, o: Partial<PlanoXml['broll'][0]> = {}): PlanoXml['broll'][0] => ({
+    nome, caminho: 'C:/v/abertura/' + nome, largura: 1920, altura: 1080, inicio, fim: inicio + dur, duracao: dur + 0.04, fps: 29.97, transicoes: { entrada: null, saida: null }, ...o,
+  })
+  const montar = (vinhetas?: PlanoXml['vinhetas']) => {
+    const seq = filho(gerarXml({ ...base, vinhetas }, { doc: parse(REFERENCIA), lumetri: null }, 'teste').documentElement, 'sequence')!
+    const faixas = filhos(filho(filho(seq, 'media')!, 'video')!, 'track')
+    return { seq, faixas, nomes: faixas.map((t) => filhos(t, 'clipitem').map((c) => texto(filho(c, 'name')))) }
+  }
+  const pontos = (n: Element, param: string) => {
+    const ef = filhos(n, 'filter').map((f) => filho(f, 'effect')!).find((e) => texto(filho(e, 'effectid')) === 'basic')!
+    return filhos(filhos(ef, 'parameter').find((p) => texto(filho(p, 'parameterid')) === param)!, 'keyframe')
+  }
+  it('ficam nas faixas acima dos motions, e o resto do vídeo não muda', () => {
+    const sem = montar()
+    const com = montar([[clipe('abertura.mp4', 0, 4), clipe('fim.mp4', fim, 5)], [clipe('titulo.mov', 0, 4)]])
+    const motions = sem.nomes.findLastIndex((l) => l.length)
+    expect(com.nomes.slice(0, motions + 1)).toEqual(sem.nomes.slice(0, motions + 1))
+    const cima = com.nomes.flatMap((l, k) => l.flatMap((n) => (/^(abertura|fim|titulo)/.test(n) ? [[n, k]] : []))) as [string, number][]
+    expect(cima.map(([n]) => n)).toEqual(['abertura.mp4', 'fim.mp4', 'titulo.mov'])
+    expect(cima[0][1]).toBeGreaterThan(motions)
+    expect(cima[1][1]).toBe(cima[0][1])
+    expect(cima[2][1]).toBe(cima[0][1] + 1)
+  })
+  it('a sequência só acaba depois do encerramento', () => {
+    const dura = (x: { seq: Element }) => Number(texto(filho(x.seq, 'duration')))
+    expect(dura(montar([[clipe('fim.mp4', fim, 5)]])) - dura(montar())).toBeGreaterThan(4 * 29.97)
+  })
+  it('a passagem de slide vira keyframes de Posição, e a de zoom, de Escala, nos quadros da própria vinheta', () => {
+    const anima = [{ x: 3.5, dx: 0, z: 1 }, { x: 3.75, dx: 0.4, z: 1 }, { x: 4, dx: 1, z: 1 }]
+    const acha = (x: ReturnType<typeof montar>) => x.faixas.flatMap((t) => filhos(t, 'clipitem')).find((c) => texto(filho(c, 'name')) === 'abertura.mp4')!
+    const slide = acha(montar([[clipe('abertura.mp4', 0, 4, { anima })]]))
+    expect(pontos(slide, 'center').map((k) => [Number(texto(filho(k, 'when'))), Number(texto(caminho(k, 'value/horiz')))])).toEqual([[105, 0], [112, 0.4], [120, 1]])
+    expect(pontos(slide, 'scale')).toHaveLength(0)
+    const zoom = acha(montar([[clipe('abertura.mp4', 0, 4, { anima: [{ x: 0, dx: 0, z: 1 }, { x: 4, dx: 0, z: 1.08 }] })]]))
+    expect(pontos(zoom, 'scale').map((k) => Number(texto(filho(k, 'value'))))).toEqual([100, 108])
+    expect(pontos(zoom, 'center')).toHaveLength(0)
+  })
+})

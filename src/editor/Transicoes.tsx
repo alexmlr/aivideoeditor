@@ -48,37 +48,27 @@ export function abrirMenuTransicao(uid: number, camada: number, lado: LadoMenu, 
   useMenuTr.setState({ uid, camada, lado, x, y, junta }, true)
 }
 
-/**
- * Opacidade da mídia no instante t (tempo T) do trecho rg, com as transições do insert (prévia). A conta é feita no
- * tempo editado (paraEd), como no XML e no MP4: o fim do trecho pode cair num pedaço cortado.
- */
-export function alfaTransicao(v: Insert, t: number, rg: [number, number], paraEd: (x: number) => number = (x) => x): number {
+/** Opacidade da mídia no instante x do vídeo editado, com as transições dela; rg = o trecho dela, também no vídeo editado. */
+export function alfaTransicao(v: Insert, x: number, rg: [number, number]): number {
   const tr = v.tr
   if (!tr) return 1
-  const e = paraEd(t)
   let a = 1
-  if (tr.e && tr.e.tipo !== 'slide') a = Math.min(a, (e - paraEd(rg[0])) / quadrosEmS(tr.e.quadros))
-  if (tr.d && tr.d.tipo !== 'slide') a = Math.min(a, (paraEd(rg[1]) - e) / quadrosEmS(tr.d.quadros))
+  if (tr.e && tr.e.tipo !== 'slide') a = Math.min(a, (x - rg[0]) / quadrosEmS(tr.e.quadros))
+  if (tr.d && tr.d.tipo !== 'slide') a = Math.min(a, (rg[1] - x) / quadrosEmS(tr.d.quadros))
   return Math.max(0, Math.min(1, a))
 }
 
-/** Zoom lento da mídia agora (multiplica o zoom do enquadramento): o quanto da mídia já passou, no tempo editado. */
-export function zoomAgora(v: Insert, t: number, rg: [number, number], paraEd: (x: number) => number = (x) => x): number {
-  if (!v.ef) return 1
-  const a = paraEd(rg[0])
-  const b = paraEd(rg[1])
-  return zoomEfeito(v.ef, b > a ? (paraEd(t) - a) / (b - a) : 0)
-}
+/** Zoom lento da mídia agora (multiplica o zoom do enquadramento): o quanto da mídia já passou. */
+export const zoomAgora = (v: Insert, x: number, [a, b]: [number, number]): number => (v.ef ? zoomEfeito(v.ef, b > a ? (x - a) / (b - a) : 0) : 1)
 
 /** Slide para a direita: quanto o centro da mídia anda agora (em frações da largura do quadro); qa = largura/altura do quadro. */
-export function deslocTransicao(v: Insert, t: number, rg: [number, number], paraEd: (x: number) => number = (x) => x, qa = 16 / 9): number {
+export function deslocTransicao(v: Insert, x: number, rg: [number, number], qa = 16 / 9): number {
   const tr = v.tr
   if (!tr || (tr.e?.tipo !== 'slide' && tr.d?.tipo !== 'slide')) return 0
   const q = v.enq || { z: 1, ox: 0, oy: 0 }
   const lw = q.z * Math.max(1, (v.w || 16) / (v.h || 9) / qa)
-  const e = paraEd(t)
-  const pE = tr.e?.tipo === 'slide' ? (e - paraEd(rg[0])) / quadrosEmS(tr.e.quadros) : null
-  const pD = tr.d?.tipo === 'slide' ? (paraEd(rg[1]) - e) / quadrosEmS(tr.d.quadros) : null
+  const pE = tr.e?.tipo === 'slide' ? (x - rg[0]) / quadrosEmS(tr.e.quadros) : null
+  const pD = tr.d?.tipo === 'slide' ? (rg[1] - x) / quadrosEmS(tr.d.quadros) : null
   return slideDx(pE, pD, slideFora('e', 0.5 + q.ox, lw, q.c), slideFora('d', 0.5 + q.ox, lw, q.c))
 }
 

@@ -3,15 +3,18 @@
 //   <vídeo>.xml               a sequência (o vídeo decupado, inserts na V2, motions na V3 e os sons dos motions)
 //   inserts/                  os vídeos do Pixabay e os arquivos enviados que não estavam na pasta
 //   motion/                   um .mov ProRes 4444 com alfa por motion e o WAV do som dele
+//   abertura/                 a abertura e o encerramento: o modelo em MP4 ou a mídia da pessoa, com o título em .mov
 //   audio/                    a voz tratada (WAV) de cada parte, quando o Tratamento de áudio está ligado, a trilha e os efeitos
 //   creditos_youtube.txt      créditos (CC BY) e o que baixar de cada trecho do YouTube
 //   <vídeo>_editado.mp4       o MP4 final (mesmo plano do XML), renderizado no navegador
 // O vídeo original não é copiado: o app procura na pasta um arquivo com o mesmo nome e tamanho.
 import { CAMADAS_MAX, insDe, insRange, type HitPixabay, type HitYoutube } from '../core/inserts'
 import { MO_TPL, type Motion } from '../core/motion'
-import { montarPlano, nomeExportacao, type ArquivoBanco, type MotionPronto } from '../core/plano'
-import { calcRanges, rowKeepDur, src2ed, FPS_PADRAO } from '../core/trechos'
+import { montarPlano, nomeExportacao, type ArquivoBanco, type MotionPronto, type VinhetaPronta } from '../core/plano'
+import { rowKeepDur, src2ed, FPS_PADRAO } from '../core/trechos'
 import type { Fala } from '../core/tipos'
+import { trechoVinheta, type LadoVinheta } from '../core/vinheta'
+import { trechosDoVideo } from '../editor/agora'
 import { hitAtual, ytInicio, type Insert } from '../editor/buscaInserts'
 import { moSomWav, MO_SOM_VER } from '../editor/motionSom'
 import type { EstiloId } from '../editor/motionDesenho'
@@ -21,9 +24,11 @@ import { ehVertical, useEditor } from '../editor/store'
 import { vozParaExportar } from '../editor/vozEstado'
 import { sondar } from '../media/ler'
 import { exportarXml } from '../xml/exportarXml'
+import type { SomNoVideo } from '../xml/gerarXml'
 import { moNomeArq, renderizarMov } from './motionMov'
 import { renderizarMp4 } from './mp4'
 import { gravar, juntarCaminho, lerArquivo, procurar } from './pasta'
+import { arquivosDaVinheta } from './vinhetas'
 import { gravarEfeito, gravarTrilha, gravarVozTratada, marcaVoz } from './vozWav'
 
 export interface Progresso {
@@ -41,6 +46,8 @@ export interface ResultadoExportacao {
   nCortes: number
   nInserts: number
   nMotions: number
+  /** O vídeo tem abertura, encerramento ou os dois. */
+  vinhetas: LadoVinheta[]
   /** Efeitos sonoros: os dos motions e os criados com a IA. */
   nSons: number
   /** O vídeo tem trilha. */
@@ -113,6 +120,12 @@ export interface OpcoesExportacao {
 export async function exportarProjeto(o: OpcoesExportacao): Promise<ResultadoExportacao> {
   const { items, fontes, motions } = useEditor.getState()
   const fps = fontes[0]?.fps || FPS_PADRAO
+  const { ranges, edDur } = trechosDoVideo()
+  const Q = quadroFinal(ehVertical(fontes))
+  const vinhetas = useEditor.getState().vinhetas.flatMap((v) => {
+    const r = trechoVinheta(ranges, v.lado)
+    return r ? [{ v, r }] : []
+  })
   const { pasta } = o
   const avisos: string[] = []
   const offline: string[] = []
@@ -197,12 +210,14 @@ export async function exportarProjeto(o: OpcoesExportacao): Promise<ResultadoExp
   const prontos: MotionPronto[] = []
   const sons = new Map<string, AudioBuffer>()
   const fimMotions = o.xml ? (o.mp4 ? 0.55 : 0.9) : 0.2
+  // (a abertura e o encerramento ficam com o fim deste pedaço da barra)
+  const iniIntro = o.xml && vinhetas.length ? (lista.length ? fimMotions - 0.12 : 0.2) : fimMotions
   for (let i = 0; i < lista.length; i++) {
     const m: Motion = lista[i]
     const nome = moNomeArq(m, o.estilo)
     const rel = 'motion/' + nome + '.mov'
-    const base = 0.2 + ((fimMotions - 0.2) * i) / lista.length
-    const passo = (fimMotions - 0.2) / lista.length
+    const passo = (iniIntro - 0.2) / lista.length
+    const base = 0.2 + passo * i
     const rot = 'Gerando motion ' + (i + 1) + ' de ' + lista.length + ' (' + MO_TPL[m.tpl].n + ')…'
     o.prog({ txt: rot, pct: base })
     let tamanho = 0
@@ -232,6 +247,17 @@ export async function exportarProjeto(o: OpcoesExportacao): Promise<ResultadoExp
     prontos.push(pronto)
   }
 
+  // ---- a abertura e o encerramento, em abertura/ (só o MP4: desenhados direto no vídeo, sem arquivo) ----
+  const prontasVin: VinhetaPronta[] = []
+  if (o.xml)
+    for (const [i, { v }] of vinhetas.entries()) {
+      const txt = 'Gerando ' + (v.lado === 'abre' ? 'a abertura' : 'o encerramento') + '…'
+      const pct = (p: number) => iniIntro + ((fimMotions - iniIntro) * (i + p)) / vinhetas.length
+      const prog = (p: number) => o.prog({ txt: txt + ' ' + Math.round(p * 100) + '%', pct: pct(p) })
+      o.prog({ txt, pct: pct(0) })
+      prontasVin.push(await arquivosDaVinheta({ v, W: Q.w, H: Q.h, pasta, abs, prog, parar: o.parar }))
+    }
+
   // ---- 6) o plano e o XML ----
   const nome = nomeExportacao(fontes)
   const pastaAbs = (n: string) => caminhos.get(n) || abs(n)
@@ -255,7 +281,9 @@ export async function exportarProjeto(o: OpcoesExportacao): Promise<ResultadoExp
     ytInicio: (it) => ytInicio(it.v as Insert),
     motions: prontos,
     somOn: o.somOn,
-    quadro: quadroFinal(ehVertical(fontes)),
+    quadro: Q,
+    trechos: { ranges, edDur },
+    vinhetas: prontasVin,
   })
   if (!r.nFalas) throw new Error('Não há falas mantidas para exportar.')
   if (r.pendentes.length) avisos.push(r.pendentes.length + ' vídeo(s) do banco ficaram de fora (não foram baixados)')
@@ -280,20 +308,22 @@ export async function exportarProjeto(o: OpcoesExportacao): Promise<ResultadoExp
       r.plano.cameras[i].voz = { nome: nomeWav, caminho: abs('audio/' + nomeWav), duracao: w.duracao }
     }
   }
-  // ---- a trilha e os efeitos: no XML, um WAV de cada, em faixas próprias ----
+  // ---- a trilha, os efeitos e o som da abertura e do encerramento: no XML, um WAV de cada, em faixas próprias ----
   const extras = await sonsParaExportar()
   if (extras && o.xml) {
     const { mix } = extras
     const destino = { pasta, parar: o.parar }
     const comCaminho = (w: { nome: string; duracao: number }, inicio: number) => ({ ...w, caminho: abs('audio/' + w.nome), inicio: r.plano.inicioConteudo + inicio })
-    const efeitos = []
-    for (const e of [...mix.efeitos].sort((a, b) => a.t - b.t)) efeitos.push(comCaminho(await gravarEfeito(destino, e, slug(e.nome)), e.t))
+    const daIntro: SomNoVideo[] = []
+    const efeitos: SomNoVideo[] = []
+    for (const e of [...mix.efeitos].sort((a, b) => a.t - b.t)) (e.vinheta ? daIntro : efeitos).push(comCaminho(await gravarEfeito(destino, e, slug(e.nome)), e.t))
     const trilha = []
     if (mix.trilha) {
       const prog = (p: number) => o.prog({ txt: 'Gravando a trilha… ' + Math.round(p * 100) + '%', pct: fimMotions })
-      trilha.push(comCaminho(await gravarTrilha({ ...destino, prog }, mix), 0))
+      const w = await gravarTrilha({ ...destino, prog }, mix)
+      trilha.push(comCaminho(w, w.inicio))
     }
-    r.plano.sons = [efeitos, trilha]
+    r.plano.sons = [daIntro, efeitos, trilha]
   }
   let xml = ''
   const nomeXml = nome + '.xml'
@@ -333,13 +363,13 @@ export async function exportarProjeto(o: OpcoesExportacao): Promise<ResultadoExp
     )
     const nYt = inserts.filter((x) => !x.arquivo).length
     if (nYt) avisos.push(nYt + ' insert(s) do YouTube ficaram de fora do MP4 (o vídeo não está no computador)')
-    const { ranges, edDur } = calcRanges(items, fontes, fps)
-    const Q = quadroFinal(ehVertical(fontes))
     const fh = await (await pasta.getFileHandle(nomeMp4, { create: true })).createWritable()
     try {
       const rm = await renderizarMp4({
         W: Q.w,
         H: Q.h,
+        dur: edDur,
+        vinhetas,
         cortes: r.plano.cortes,
         cameras: fontes.map((f) => ({ arquivo: f.file, enq: f.enq, off: f.off })),
         voz,
@@ -364,7 +394,8 @@ export async function exportarProjeto(o: OpcoesExportacao): Promise<ResultadoExp
     nCortes: r.plano.cortes.length,
     nInserts: r.plano.broll.length,
     nMotions: lista.length,
-    nSons: sons.size + (extras?.mix.efeitos.length ?? 0),
+    vinhetas: vinhetas.map(({ v }) => v.lado),
+    nSons: sons.size + (extras?.mix.efeitos.filter((e) => !e.vinheta).length ?? 0),
     trilha: !!extras?.mix.trilha,
     vozTratada: !!voz,
     youtube: yts.map((y) => ({ nome: y.nome, link: 'https://www.youtube.com/watch?v=' + hitAtual<HitYoutube>(y.it.v as Insert)!.id, inicio: y.ini, fim: y.fim })),

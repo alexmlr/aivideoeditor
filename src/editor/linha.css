@@ -3,17 +3,17 @@
 .edv .vstrip{position:relative;isolation:isolate;border-radius:16px;background:var(--panel)}
 .edv .vstrip::before{content:"";position:absolute;inset:0 0 auto;height:150px;z-index:-1;pointer-events:none;border-radius:inherit;background:radial-gradient(34% 100% at 7% 0%,color-mix(in srgb,var(--accent) 21%,transparent),transparent 72%),radial-gradient(28% 80% at 97% 0%,color-mix(in srgb,#1c74fd 12%,transparent),transparent 72%)}
 
-/* ---------- cabeçalho: as pílulas das camadas, das legendas e do zoom ---------- */
+/* ---------- cabeçalho: as pílulas das camadas, das legendas, da velocidade e do zoom ---------- */
 .edv .tlhead{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0 8px}
 .edv .tltit{display:inline-flex;align-items:center;gap:11px;margin-right:auto;font-size:16px;font-weight:700;letter-spacing:-.01em;white-space:nowrap}
-.edv :is(.moleg,.tzoombar,.camctl){flex:none;display:flex;align-items:center;height:34px;border:0;border-radius:99px;background:var(--sunk);box-shadow:var(--anel);font-size:12.5px;font-weight:600;white-space:nowrap}
+.edv :is(.moleg,.tzoombar,.camctl,.tveloc){flex:none;display:flex;align-items:center;height:34px;border:0;border-radius:99px;background:var(--sunk);box-shadow:var(--anel);font-size:12.5px;font-weight:600;white-space:nowrap}
 .edv .tzoombar{gap:7px;padding:0 13px 0 14px}
-.edv .tzoombar label,.edv .camctl>span{color:var(--muted)}
+.edv .tzoombar label,.edv :is(.camctl,.tveloc)>span{color:var(--muted)}
 .edv .tzoombar b,.edv .camctl b{min-width:32px;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
-.edv :is(.tzoombar,.camctl) button{flex:none;display:grid;place-items:center;width:24px;height:24px;padding:0;border:0;border-radius:50%;background:var(--trilha);transition:background .16s,color .16s}
-.edv :is(.tzoombar,.camctl) button:hover:not(:disabled){background:var(--grad-btn);color:#fff}
-.edv :is(.tzoombar,.camctl) button:disabled{opacity:.35;cursor:default}
-.edv :is(.tzoombar,.camctl) .vztraco{width:13px;height:13px;stroke-width:2.4}
+.edv :is(.tzoombar,.camctl,.tveloc) button{flex:none;display:grid;place-items:center;width:24px;height:24px;padding:0;border:0;border-radius:50%;background:var(--trilha);transition:background .16s,color .16s}
+.edv :is(.tzoombar,.camctl,.tveloc) button:hover:not(:disabled){background:var(--grad-btn);color:#fff}
+.edv :is(.tzoombar,.camctl,.tveloc) button:disabled{opacity:.35;cursor:default}
+.edv :is(.tzoombar,.camctl,.tveloc) .vztraco{width:13px;height:13px;stroke-width:2.4}
 .edv .tzoombar input{appearance:none;flex:none;width:118px;height:24px;margin:0;padding:0;border:0;background:none;cursor:pointer}
 .edv .tzoombar input::-webkit-slider-runnable-track{height:4px;border-radius:99px;background:linear-gradient(90deg,var(--accent),#3f8bff) 0 0/calc(7px + (100% - 14px)*var(--p)) 100% no-repeat,var(--trilha)}
 .edv .tzoombar input::-webkit-slider-thumb{appearance:none;width:14px;height:14px;margin-top:-5px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px var(--accent),0 2px 6px rgba(0,0,0,.4);transition:transform .12s}
@@ -23,6 +23,12 @@
 .edv .tzoombar input::-moz-range-thumb{width:14px;height:14px;border:0;border-radius:50%;background:#fff;box-shadow:0 0 0 2px var(--accent)}
 .edv .camctl{gap:7px;padding:0 6px 0 14px}
 .edv .camctl b{min-width:14px;text-align:center}
+/* a velocidade: fora dos 100%, o número acende (clicar nele volta) */
+.edv .tveloc{gap:3px;padding:0 6px 0 14px}
+.edv .tveloc>span{margin-right:5px}
+.edv .tveloc .num{width:48px;border-radius:99px;background:none;color:inherit;font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums;cursor:pointer}
+.edv .tveloc .num:disabled{opacity:1}
+.edv .tveloc.fora .num{background:var(--grad-btn);color:#fff}
 /* ligar e desligar */
 .edv .moleg{gap:10px;padding:0 8px 0 14px;cursor:pointer;transition:box-shadow .18s}
 .edv .moleg:hover{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ok) 60%,var(--line))}
@@ -109,17 +115,33 @@
 .edv.modo-audio .tline .tl.validado{background:var(--sunk);box-shadow:var(--anel)}
 .edv.modo-audio .tline .tl .tcorte{width:1px;margin-left:-.5px;background:var(--line-strong)}
 
-/* ---------- Mídias: por cima da faixa do vídeo, a das mídias (com as camadas) e a dos motions ----------
-   --tlenc: com 3 camadas ou mais, a do vídeo afina e a das mídias cresce o mesmo tanto (PainelPrevia);
+/* ---------- Mídias: por cima da faixa da fala, a das mídias (com as camadas) e a dos motions; embaixo dela, a da trilha ----------
+   --famid, --fafala e --fasom: a altura das mídias, da fala e da trilha;
+   --tlenc: com 3 camadas ou mais, a fala e a trilha afinam e a das mídias cresce o mesmo tanto (PainelPrevia);
    --tlalt: o que a borda de cima da linha do tempo aumentou (AlcasLinha) */
 .edv :is(.inslane,.molane){position:absolute;left:0;right:0;border-radius:10px;background:var(--sunk);box-shadow:var(--anel)}
 .edv .inslane.alvo{background:color-mix(in srgb,var(--accent) 15%,var(--sunk));box-shadow:inset 0 0 0 1.5px var(--accent)}
-.edv.compool .tline{--famid:calc(max(56px,var(--tlh,236px) - 180px) + var(--tlenc,0px) + var(--tlalt,0px))}
-.edv.compool .tline .tl{height:calc(26px - var(--tlenc,0px));margin-top:calc(var(--famid) + 38px);border-radius:calc(8px - var(--tlenc,0px)/4)}
+.edv.compool .tline{--fafala:calc(22px - var(--tlenc,0px)*.6);--fasom:calc(22px - var(--tlenc,0px)*.4);--famid:calc(max(56px,var(--tlh,236px) - 199px) + var(--tlenc,0px) + var(--tlalt,0px));padding-bottom:calc(var(--fasom) + 5px)}
+.edv.compool .truler{height:36px}
+.edv.compool .thover{top:34px}
+.edv.compool .tline .tl{height:var(--fafala);margin-top:calc(var(--famid) + 38px);border-radius:calc(8px - var(--tlenc,0px)/5)}
+.edv.compool .tsons{top:calc(100% + 5px);bottom:auto;height:var(--fasom);background:var(--sunk);box-shadow:var(--anel)}
 .edv.compool .inslane{top:calc(-6px - var(--famid));height:var(--famid)}
 .edv.compool .molane{top:calc(-33px - var(--famid));height:22px}
-.edv .molane:empty::after,.edv .inslane .insfx:only-child:empty::after{content:"Motion graphics";position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:11px;font-weight:600;color:var(--faint);pointer-events:none}
-.edv .inslane .insfx:only-child:empty::after{content:"Mídias"}
+.edv .molane:empty::after,.edv .inslane>.insfx:only-of-type:empty::after{content:"Motion graphics";position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:11px;font-weight:600;color:var(--faint);pointer-events:none}
+.edv .inslane>.insfx:only-of-type:empty::after{content:"Mídias"}
+/* o nome da faixa abre espaço para o convite da abertura */
+.edv .inslane:has(>.tconv.abre)>.insfx:only-of-type:empty::after{left:150px}
+/* sem trilha: o convite no começo da faixa */
+.edv .tsvaga{position:absolute;top:0;bottom:0}
+.edv .tssem{position:sticky;left:5px;display:inline-flex;align-items:center;gap:4px;height:100%;padding:0 10px 0 6px;border:0;border-radius:99px;background:none;color:var(--faint);font-size:11px;font-weight:600;line-height:1;white-space:nowrap;transition:color .15s}
+.edv .tssem .vztraco{width:13px;height:13px;stroke-width:2.6}
+.edv .tssem:is(:hover,:focus-visible){color:var(--ok)}
+.edv .tsons.solta{background:color-mix(in srgb,var(--ok) 16%,var(--sunk));box-shadow:inset 0 0 0 1.5px var(--ok)}
+.edv .tsons.solta>:not(.tsaviso){opacity:.25}
+.edv .tsaviso{position:absolute;inset:0;z-index:2;display:grid;place-items:center;font-size:11px;font-weight:600;pointer-events:none}
+/* janela baixa: as faixas finas, para sobrar altura para a prévia */
+@media (max-height:820px){.edv.compool .tline{--fafala:calc(17px - var(--tlenc,0px)*.35);--fasom:calc(18px - var(--tlenc,0px)*.25);--famid:calc(50px + var(--tlenc,0px) + var(--tlalt,0px))}}
 
 /* ---------- janela larga: a faixa de baixo, com a mesma altura em todas as etapas (280 px em Full HD) ---------- */
 @media (min-width:1101px){
