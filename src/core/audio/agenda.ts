@@ -1,11 +1,11 @@
 // O que muda de uma fala para outra: nivelar o volume entre elas, o volume escolhido em cada uma e os respiros entre as
 // palavras (os tempos vêm da transcrição). Vira uma lista de trechos no tempo T, usada igual na prévia e na exportação.
 import { fonteDe } from '../partes'
-import type { Fala, Fonte, ItemRoteiro } from '../tipos'
-import type { AjustesAudio, ControleAudio, TrechoAudio } from './ajustes'
+import type { Fala, Fonte, Intervalo, ItemRoteiro } from '../tipos'
+import type { AjustesAudio, ConsertoAudio, ControleAudio, TrechoAudio } from './ajustes'
 import { CadeiaVoz, type AjustesCadeia, type PerfilParte } from './cadeia'
-import { aplicarIA, cursorIA, type VozIA } from './ia'
-import { energiaK, lufs, picos, type Analise } from './medir'
+import { aplicarIA, cursorIA, temIA, type Remendo, type VozIA } from './ia'
+import { energiaK, lufs, picos, type Analise, type ParteMedir } from './medir'
 
 /** Fala sem som (botão de mudo). */
 export const MUDO = -60
@@ -152,15 +152,19 @@ export class Tratador {
   private extras: AjusteTrecho[]
   private ia: VozIA | null
   private cur = cursorIA()
-  /** `extras`: os ajustes de cada trecho (ajustesDosTrechos); `ia`: a voz da IA, na mesma taxa. */
-  constructor(sr: number, perfis: PerfilParte[], a: AjustesCadeia, ag: TrechoGanho[], extras: AjusteTrecho[] = [], ia: VozIA | null = null) {
+  /**
+   * `extras`: os ajustes de cada trecho (ajustesDosTrechos); `ia`: a voz da IA, na mesma taxa. `ligada` = false: o som sai
+   * como foi gravado, só com o que `ia` põe no lugar (as palavras regravadas).
+   */
+  constructor(sr: number, perfis: PerfilParte[], a: AjustesCadeia, ag: TrechoGanho[], extras: AjusteTrecho[] = [], ia: VozIA | null = null, ligada = true) {
     this.cadeia = new CadeiaVoz(sr)
+    this.cadeia.ligada = ligada
     this.cadeia.definirPerfis(perfis)
     this.cadeia.ajustar(a)
     this.a = a
     this.ag = ag
     this.extras = extras
-    this.ia = ia && ia.pedacos.length && ia.faixas.length && ia.sr === sr ? ia : null
+    this.ia = temIA(ia) && ia.sr === sr ? ia : null
   }
   /** `tempo(i)`: tempo T da amostra i deste pedaço (i pode ser negativo: o pedaço anterior). */
   processar(l: Float32Array, r: Float32Array, sl: Float32Array, sr: Float32Array, tempo: (i: number) => number) {
@@ -199,6 +203,10 @@ export interface PedidoVolume {
   /** Onde vale a voz da IA (os pedaços dela ficam com quem calcula, na mesma taxa). */
   iaFaixas?: [number, number][]
   iaPedacos?: VozIA['pedacos']
+  /** Quanto da voz da IA entra (0 a 1). */
+  iaForca?: number
+  /** As palavras regravadas (na mesma taxa). */
+  iaRemendos?: Remendo[]
   /** Trechos mantidos: tempo T, parte e onde a parte começa em T. */
   trechos: { s: number; e: number; parte: number; off: number }[]
   alvo: number | null
@@ -213,7 +221,18 @@ export interface ResultadoVolume {
 }
 export const PASSO_ONDA = 0.01
 
-export function calcularVolume(p: PedidoVolume): ResultadoVolume {
+/** O vídeo editado, antes e depois da cadeia (sem o volume final): o que mais demora. */
+export interface VideoTratado {
+  sr: number
+  x: Float32Array
+  z: Float32Array
+  antesLufs: number
+  /** Volume depois da cadeia, sem o volume final. */
+  livre: number
+  antes: Float32Array
+}
+
+export function tratarVideo(p: PedidoVolume): VideoTratado {
   const { sr } = p
   // o vídeo editado
   const peds = p.trechos.map((t) => {
@@ -230,15 +249,21 @@ export function calcularVolume(p: PedidoVolume): ResultadoVolume {
     if (n) x.set(p.partes[t.parte].subarray(a, a + n), k)
     k += n
   }
-  const antesLufs = lufs(energiaK(x, sr))
-  const antes = picos(x, sr, PASSO_ONDA)
-  if (!total || !isFinite(antesLufs)) return { saidaDb: 0, antesLufs: -70, depoisLufs: -70, antes, depois: antes }
   // a cadeia, sem o volume final
-  const tr = new Tratador(sr, p.perfis, { ...p.ajustes, saidaDb: 0 }, p.agenda, p.extras, p.iaPedacos?.length && p.iaFaixas?.length ? { sr, pedacos: p.iaPedacos, faixas: p.iaFaixas } : null)
+  const ia: VozIA = { sr, pedacos: p.iaPedacos ?? [], faixas: p.iaFaixas ?? [], forca: p.iaForca, remendos: p.iaRemendos }
+  const tr = new Tratador(sr, p.perfis, { ...p.ajustes, saidaDb: 0 }, p.agenda, p.extras, ia)
   tr.cadeia.semFinal = true
   const at = tr.cadeia.atrasoGanho
   const ent = new Float32Array(total + at)
   ent.set(x)
+  // o som sem tratamento é o da gravação com as palavras regravadas
+  if (p.iaRemendos?.length) {
+    const so: VozIA = { sr, pedacos: [], faixas: [], remendos: p.iaRemendos }
+    ini.forEach((g, i) => aplicarIA(so, x, x, g.p, g.p + peds[i].n, (j) => g.s + (j - g.p) / sr, cursorIA()))
+  }
+  const antesLufs = lufs(energiaK(x, sr))
+  const antes = picos(x, sr, PASSO_ONDA)
+  if (!total || !isFinite(antesLufs)) return { sr, x, z: x, antesLufs: -70, livre: -Infinity, antes }
   const y = new Float32Array(total + at)
   let seg = 0
   tr.processar(ent, ent, y, new Float32Array(total + at), (i) => {
@@ -247,20 +272,30 @@ export function calcularVolume(p: PedidoVolume): ResultadoVolume {
     return ini[seg].s + (i - ini[seg].p) / sr
   })
   const z = y.subarray(at)
-  const livre = lufs(energiaK(z, sr))
-  const alvo = p.alvo ?? antesLufs
+  return { sr, x, z, antesLufs, livre: lufs(energiaK(z, sr)), antes }
+}
+
+/** O volume final e o limitador, em cima do vídeo tratado. `sai` = o som como ele fica no arquivo. */
+export function fecharVolume({ sr, z, antesLufs, livre, antes }: VideoTratado, alvoLufs: number | null, teto?: number): ResultadoVolume & { sai: Float32Array } {
+  if (antesLufs <= -70) return { saidaDb: 0, antesLufs, depoisLufs: -70, antes, depois: antes, sai: z }
+  const alvo = alvoLufs ?? antesLufs
   // o limitador tira um pouco do volume: mede de novo com ele e acerta
   let saidaDb = isFinite(livre) ? Math.max(-40, Math.min(40, alvo - livre)) : 0
   let sai: Float32Array = z
   let depoisLufs = antesLufs
   for (let v = 0; v < 3; v++) {
-    sai = limitar(z, sr, saidaDb, p.ajustes.teto)
+    sai = limitar(z, sr, saidaDb, teto)
     depoisLufs = lufs(energiaK(sai, sr))
     const falta = alvo - depoisLufs
     if (!isFinite(falta) || Math.abs(falta) < 0.15 || v === 2) break
     saidaDb = Math.max(-40, Math.min(40, saidaDb + falta))
   }
-  return { saidaDb, antesLufs, depoisLufs, antes, depois: picos(sai, sr, PASSO_ONDA) }
+  return { saidaDb, antesLufs, depoisLufs, antes, depois: picos(sai, sr, PASSO_ONDA), sai }
+}
+
+export function calcularVolume(p: PedidoVolume): ResultadoVolume {
+  const { sai: _, ...r } = fecharVolume(tratarVideo(p), p.alvo, p.ajustes.teto)
+  return r
 }
 
 /** Só o volume final e o limitador da cadeia. */
@@ -281,9 +316,20 @@ function limitar(x: Float32Array, sr: number, g: number, tetoDb?: number): Float
 const entre = (v: number, a: number, b: number, x: number, y: number) => x + (Math.max(0, Math.min(1, (v - a) / (b - a))) * (y - x))
 const red = (v: number) => Math.round(v / 5) * 5
 
+/** Os defeitos que só algumas gravações têm (zumbido da tomada, som estourado, sopro do "P", voz abafada): 0 sem eles. */
+export function consertosDaAnalise(a: Analise): Record<ConsertoAudio, number> {
+  return {
+    zumbido: a.zumbido > -48 ? red(entre(a.zumbido, -48, -26, 50, 100)) : 0,
+    estouro: a.estouros > 0.5 ? 100 : 0,
+    pop: a.pops >= 1.5 ? red(entre(a.pops, 1.5, 8, 40, 80)) : 0,
+    abafa: a.brilho < -23 ? red(entre(a.brilho, -23, -34, 20, 85)) : 0,
+  }
+}
+
 /** Escolhe os controles pelo que a gravação tem. O timbre fica quase igual: só clareza leve. */
 export function ajustesDaAnalise(a: Analise): Pick<AjustesAudio, ControleAudio | 'eq' | 'alvo'> {
   return {
+    ...consertosDaAnalise(a),
     ruido: red(entre(a.limpeza, 55, 20, 15, 80)),
     eco: red(entre(a.eco, 0.3, 0.8, 0, 60)),
     ronco: red(entre(a.ronco, -35, -8, 25, 85)),
@@ -297,33 +343,104 @@ export function ajustesDaAnalise(a: Analise): Pick<AjustesAudio, ControleAudio |
 }
 
 export interface Diagnostico {
-  k: 'ruido' | 'volume' | 'falas' | 'ronco' | 'sibilo' | 'eco' | 'estouro'
+  /** O controle que resolve ('volume' = o volume final). */
+  k: 'volume' | Exclude<ControleAudio, 'respiros' | 'nivel'>
   n: string
   /** 0 = bom, 1 = dá para melhorar, 2 = atrapalha. */
   grau: 0 | 1 | 2
   txt: string
 }
 
+/** As medidas que viram diagnóstico e nota (de uma gravação inteira ou do vídeo editado, antes e depois do tratamento). */
+export type Medidas = Pick<Analise, 'limpeza' | 'variacao' | 'ronco' | 'sibilo' | 'eco' | 'estouros' | 'zumbido' | 'brilho' | 'pops'>
+
+export const soMedidas = ({ limpeza, variacao, ronco, sibilo, eco, estouros, zumbido, brilho, pops }: Analise): Medidas => ({ limpeza, variacao, ronco, sibilo, eco, estouros, zumbido, brilho, pops })
+
+/** As falas e as palavras que ficam no vídeo, no tempo do vídeo editado (para medir o som já com os cortes). */
+export function falasNoEditado(items: ItemRoteiro[], ranges: Intervalo[]): Pick<ParteMedir, 'falas' | 'palavras'> {
+  const falas: ParteMedir['falas'] = []
+  const palavras: ParteMedir['palavras'] = []
+  let k = 0
+  const em = (t: number) => {
+    // (as falas e os trechos estão em ordem: quase sempre é o mesmo trecho de antes)
+    if (!ranges[k] || t < ranges[k].s || t > ranges[k].e) k = ranges.findIndex((r) => t >= r.s && t <= r.e)
+    const r = ranges[k]
+    return r ? r.acc + (t - r.s) : null
+  }
+  for (const it of items) {
+    if (it.type !== 'row' || it.start == null || it.silencio || it.cut) continue
+    const ws = it.words?.length ? it.words.filter((w) => !w.cut) : [{ s: it.start, e: it.end }]
+    const ed = ws.flatMap((w) => {
+      const s = em(w.s)
+      const e = em(w.e)
+      return s != null && e != null && e > s ? [{ s, e }] : []
+    })
+    if (!ed.length) continue
+    palavras.push(...ed)
+    falas.push({ uid: it.uid ?? -1, s: ed[0].s, e: ed[ed.length - 1].e })
+  }
+  palavras.sort((a, b) => a.s - b.s)
+  return { falas, palavras }
+}
+
+/**
+ * As medidas do vídeo tratado, sem o que a conta não vê: a cadeia não cria zumbido nem sopro do "P" (com o ruído quase
+ * zerado, o que sobra pode parecer um), e o som estourado some da onda depois do volume final sem ter sido consertado.
+ */
+export function medidasTratadas(antes: Medidas, depois: Medidas, estouro: number): Medidas {
+  return {
+    ...depois,
+    zumbido: Math.min(antes.zumbido, depois.zumbido),
+    pops: Math.min(antes.pops, depois.pops),
+    estouros: antes.estouros * (1 - estouro / 100),
+  }
+}
+
 /** O que a gravação tem, em palavras. */
-export function diagnosticar(a: Analise, lufsVideo = a.voz): Diagnostico[] {
+export function diagnosticar(a: Medidas, lufsVideo: number, alvo: number = -14): Diagnostico[] {
   const grau = (v: number, medio: number, ruim: number): 0 | 1 | 2 => (medio < ruim ? (v >= ruim ? 2 : v >= medio ? 1 : 0) : v <= ruim ? 2 : v <= medio ? 1 : 0)
   const tres = (g: 0 | 1 | 2, x: [string, string, string]) => x[g]
   const r = grau(a.limpeza, 42, 28)
-  const v = grau(Math.abs(lufsVideo + 14), 3, 8)
+  const v = grau(Math.abs(lufsVideo - alvo), 3, 8)
   const f = grau(a.variacao, 1.6, 3)
   const g = grau(a.ronco, -24, -14)
   const s = grau(a.sibilo, -8, -3)
   const e = grau(a.eco, 0.45, 0.7)
-  const out: Diagnostico[] = [
+  const z = grau(a.zumbido, -48, -34)
+  const c = grau(a.estouros, 0.5, 6)
+  const p = grau(a.pops, 1.5, 7)
+  const b = grau(a.brilho, -23, -30)
+  return [
     { k: 'ruido', n: 'Ruído de fundo', grau: r, txt: tres(r, ['quase nenhum', 'um pouco', 'alto']) },
-    { k: 'volume', n: 'Volume', grau: v, txt: v === 0 ? 'no ponto' : (v === 2 ? 'muito ' : '') + (lufsVideo < -14 ? 'baixo' : 'alto') },
+    { k: 'volume', n: 'Volume', grau: v, txt: v === 0 ? 'no ponto' : (v === 2 ? 'muito ' : '') + (lufsVideo < alvo ? 'baixo' : 'alto') },
     { k: 'falas', n: 'Entre as falas', grau: f, txt: tres(f, ['parelho', 'varia um pouco', 'varia bastante']) },
     { k: 'ronco', n: 'Ronco e graves', grau: g, txt: tres(g, ['limpo', 'um pouco', 'forte']) },
     { k: 'sibilo', n: 'Som do "S"', grau: s, txt: tres(s, ['suave', 'um pouco forte', 'forte']) },
     { k: 'eco', n: 'Eco da sala', grau: e, txt: tres(e, ['quase nenhum', 'um pouco', 'bastante']) },
+    { k: 'zumbido', n: 'Zumbido elétrico', grau: z, txt: tres(z, ['nenhum', 'um pouco', 'forte']) },
+    { k: 'estouro', n: 'Som estourado', grau: c, txt: tres(c, ['não estourou', 'em alguns pontos', 'em vários pontos']) },
+    { k: 'pop', n: 'Sopro do "P"', grau: p, txt: tres(p, ['quase nenhum', 'em alguns pontos', 'em vários pontos']) },
+    { k: 'abafa', n: 'Brilho da voz', grau: b, txt: tres(b, ['nítida', 'um pouco abafada', 'abafada']) },
   ]
-  if (a.estouros > 0.5) out.push({ k: 'estouro', n: 'Som estourado', grau: a.estouros > 6 ? 2 : 1, txt: a.estouros > 6 ? 'em vários pontos' : 'em alguns pontos' })
-  return out
+}
+
+/**
+ * Nota da voz, de 0 a 100: começa em 100 e cada defeito tira até o peso dele, na medida em que aparece. `alvo` = o volume
+ * final escolhido (LUFS). Vale para o som de antes e o de depois do tratamento, com as mesmas contas.
+ */
+export function notaDaVoz(a: Medidas, lufsVideo: number, alvo: number = -14): number {
+  const tira =
+    entre(a.limpeza, 45, 15, 0, 26) +
+    entre(a.eco, 0.35, 0.95, 0, 14) +
+    entre(a.ronco, -28, -6, 0, 10) +
+    entre(a.zumbido, -50, -24, 0, 10) +
+    entre(a.estouros, 0.5, 12, 0, 14) +
+    entre(a.variacao, 1.2, 4.5, 0, 14) +
+    entre(a.sibilo, -8, 0, 0, 8) +
+    entre(a.pops, 1, 10, 0, 6) +
+    entre(a.brilho, -22, -34, 0, 10) +
+    entre(Math.abs(lufsVideo - alvo), 1.5, 14, 0, 18)
+  return Math.max(5, Math.round(100 - tira))
 }
 
 /** Diferença de volume desta fala para as outras, quando dá para notar (dB; null = parelha). */

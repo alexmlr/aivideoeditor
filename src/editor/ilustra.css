@@ -1,0 +1,8 @@
+/* Ilustrações de traço (Ilustra.tsx). A cor é a do bloco: .pr-api = IA, .pr-local = no computador */
+.ilu{display:block;flex:none;width:58px;height:50px;overflow:visible}
+.ilu path{fill:none;stroke-width:2px;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;transition:stroke .25s,fill .25s}
+.ilu .f{fill:color-mix(in srgb,var(--pa) 15%,transparent)}
+.ilu .a{stroke:color-mix(in srgb,var(--ink) 58%,transparent)}
+.ilu .b{stroke:color-mix(in srgb,var(--pb) 78%,var(--ink))}
+.ilu .c{fill:color-mix(in srgb,var(--pa) 86%,var(--pb));stroke:var(--sunk);stroke-width:3px}
+.ilu .s{stroke:#fff}

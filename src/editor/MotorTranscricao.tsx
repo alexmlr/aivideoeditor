@@ -2,6 +2,8 @@
 // Com o vídeo já transcrito, trocar o motor descarta a transcrição atual: o menu pede a confirmação antes.
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { Traco } from './ControleVoz'
+import { IC_MOTOR } from './SeletorMotorIA'
 import { useEditor } from './store'
 import { MOTORES, type Motor } from './transcricao'
 
@@ -68,14 +70,10 @@ export function MotorTranscricao({ desabilitado }: { desabilitado: boolean }) {
 
   return (
     <div className="motorsel">
-      <span className="lab" id="motorlab">
-        Escolha o motor de transcrição
-      </span>
       <button
         ref={botao}
         type="button"
         className={'motorbt' + (aberto ? ' aberto' : '')}
-        aria-labelledby="motorlab motoratual"
         aria-haspopup="menu"
         aria-expanded={aberto}
         disabled={desabilitado}
@@ -85,11 +83,13 @@ export function MotorTranscricao({ desabilitado }: { desabilitado: boolean }) {
           setLugar({ left: r.left, bottom: innerHeight - r.top + 8, width: r.width })
         }}
       >
-        <span id="motoratual">{MOTORES[motor]}</span>
+        <Traco d={IC_MOTOR} />
+        <span>
+          <small>Motor de transcrição</small>
+          <b>{MOTORES[motor]}</b>
+        </span>
         <em>{OPCOES.find((o) => o.m === motor)?.selo}</em>
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M6 9.5l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
+        <Traco d="M6 9.5l6 6 6-6" />
       </button>
       {aviso && <div className="tsub">{aviso}</div>}
       {aberto &&

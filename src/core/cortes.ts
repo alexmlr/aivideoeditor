@@ -38,7 +38,8 @@ export function alternarCorte(items: ItemRoteiro[], i: number): ItemRoteiro[] {
 export const RESPIRO_MIN = -15
 export const RESPIRO_MAX = 90
 
-function refazTempos(r: Fala): Fala {
+/** Começo, fim, texto e duração da fala pelas palavras dela. */
+export function refazTempos(r: Fala): Fala {
   const ws = r.words!
   const start = ws[0].s
   const end = ws[ws.length - 1].e
@@ -155,7 +156,10 @@ export function inicioFala(it: Fala, fontes: Fonte[], ranges: Intervalo[], fps?:
   const g = keptGroups(it, fontes, fps)
   if (!g.length) return null
   const s = g[0].s
-  const r = ranges.find((r) => s >= r.s - 0.2 && s <= r.e)
+  const n = ranges.findIndex((r) => s >= r.s - 0.2 && s <= r.e)
+  const prox = ranges[n + 1]
+  // com frames cortados do começo dela, rente à fala de cima: o trecho dela é o seguinte
+  const r = n >= 0 && prox && prox.s > ranges[n].e && g[0].e > prox.s ? prox : ranges[n]
   return r ? Math.max(r.s, s - 0.05) : s
 }
 

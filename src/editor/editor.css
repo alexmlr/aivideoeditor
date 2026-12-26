@@ -1,36 +1,63 @@
-/* Editor: casca das etapas e tela de upload (visual do protótipo) */
-:root{--seg-on-bg:#ffffff;--seg-on-ink:#1b1a2e}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--seg-on-bg:#7b5ce8;--seg-on-ink:#ffffff}}
-:root[data-theme="dark"]{--seg-on-bg:#7b5ce8;--seg-on-ink:#ffffff}
+/* Editor: a casca das etapas, o andamento e o que as etapas dividem (o Upload fica em upload.css) */
+/* o que fica para trás de uma janela, no escuro escurece e no claro clareia: --veu (as janelas no meio da tela e o enquadramento),
+   --desfoca e --apaga (a janela do trecho, que deixa a linha do tempo e as falas do trecho à vista) */
+:root{--seg-on-bg:#ffffff;--seg-on-ink:#1b1a2e;--veu:rgba(228,225,246,.66);--desfoca:blur(7px) saturate(.8) opacity(.42);--apaga:rgba(247,246,252,.74)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--seg-on-bg:#7b5ce8;--seg-on-ink:#ffffff;--veu:rgba(9,7,20,.56);--desfoca:blur(7px) brightness(.6);--apaga:rgba(9,7,20,.62)}}
+:root[data-theme="dark"]{--seg-on-bg:#7b5ce8;--seg-on-ink:#ffffff;--veu:rgba(9,7,20,.56);--desfoca:blur(7px) brightness(.6);--apaga:rgba(9,7,20,.62)}
+/* A cor do que é do computador do usuário, do que está pronto e do que está ligado: o azul claro da logo (na plataforma continua
+   o verde do tema). --ok-tx = o texto em cima de --ok; --grad-local = os botões que rodam aqui (com texto branco). */
+:root{--ok-tx:#fff;--grad-local:linear-gradient(135deg,#0a78cc,#2b62ee);--grad-marca:linear-gradient(135deg,#01b8fd,#1c74fd 52%,#6a2df5)}
+:root:root:has(.shell){--ok:#0b6fc0;--ok-bg:#e1f2ff}
+/* o desenho dos blocos (o do Tratamento de áudio): um anel fino por dentro no lugar da borda e linhas que somem nas pontas */
+:root{--anel:inset 0 0 0 1px var(--line);--anel-forte:inset 0 0 0 1px var(--line-strong);--linha-x:linear-gradient(90deg,transparent,var(--line-strong) 10%,var(--line-strong) 90%,transparent);--linha-y:linear-gradient(transparent,var(--line-strong) 18%,var(--line-strong) 82%,transparent);--mola:cubic-bezier(.3,.9,.3,1)}
+@media (prefers-color-scheme: dark){:root:root:not([data-theme="light"]):has(.shell){--ok:#45c0ff;--ok-bg:#10283f;--ok-tx:#06223a}}
+:root:root[data-theme="dark"]:has(.shell){--ok:#45c0ff;--ok-bg:#10283f;--ok-tx:#06223a}
 
 #root{display:flex;flex-direction:column}
 .wrap{flex:1;min-height:0;display:flex;flex-direction:column;padding-block:16px;padding-left:max(24px,env(safe-area-inset-left,0px));padding-right:max(24px,env(safe-area-inset-right,0px))}
 /* o layout é pensado para Full HD e usa a largura toda até 2560 px; numa tela mais larga (4K sem ampliação, ultrawide) ele
    para de crescer e fica no centro, com as bordas dos lados */
 .shell{flex:1;min-height:0;display:grid;grid-template-columns:220px minmax(0,1fr);gap:16px;width:100%;max-width:2560px;margin-inline:auto}
-.side{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 10px;display:flex;flex-direction:column;box-shadow:var(--shadow);overflow-y:auto;min-height:0}
-.side h2{font-size:14px;font-weight:600;margin:0 6px;line-height:1.35}
-.okline{font-size:11px;color:var(--ok);margin:4px 6px 0}
-.okline.wait{color:var(--muted)}
-.custoia{font-size:11px;color:var(--muted);margin:14px 6px 0}
-.custoia b{color:var(--ink);font-weight:600}
-.side hr{border:0;border-top:1px solid var(--line);margin:16px 0;width:100%}
-.stepper{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
-.stepper li{display:flex;align-items:center;gap:9px;padding:9px 6px;white-space:nowrap;border-radius:10px;font-size:13px;color:var(--muted);position:relative;cursor:pointer}
-.stepper li:not(:last-child)::after{content:"";position:absolute;left:19px;top:36px;height:16px;width:1px;background:var(--line-strong)}
-.stepper .dot{width:27px;height:27px;border-radius:50%;border:1px solid var(--line-strong);display:flex;align-items:center;justify-content:center;background:var(--panel);flex:none;color:var(--muted)}
-.stepper .dot svg{width:13px;height:13px}
+/* a lateral: a logo com a luz dela por trás, o estado do vídeo e as etapas */
+.side{border:1px solid var(--line);border-radius:20px;padding:12px 10px 16px;display:flex;flex-direction:column;box-shadow:var(--shadow);overflow-y:auto;scrollbar-width:none;min-height:0;
+  background:radial-gradient(130% 200px at 50% -20px,color-mix(in srgb,#1096fc 22%,transparent),transparent 74%),radial-gradient(130% 340px at 50% 108%,color-mix(in srgb,var(--accent) 15%,transparent),transparent 76%),var(--panel)}
+.side h2{margin:18px 10px 8px;font-size:11px;font-weight:700;letter-spacing:.08em;line-height:1.35;text-transform:uppercase;color:var(--muted)}
+.sidelogo .logo{justify-content:center;padding:4px 0 12px}
+.sidelogo .logo-img{width:100%;max-width:203px;filter:drop-shadow(0 8px 20px color-mix(in srgb,#1074fd 45%,transparent))}
+/* (o topo do editor não repete a logo) */
+.top:has(+*>.shell)>.logo{display:none}
+.okline{display:flex;align-items:center;justify-content:center;gap:7px;min-height:30px;padding:0 12px;border-radius:99px;font-size:12px;font-weight:600;color:var(--ink);background:color-mix(in srgb,var(--ok) 13%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ok) 26%,transparent)}
+.okline svg{width:15px;height:15px;fill:none;stroke:var(--ok);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.okline.wait{color:var(--muted);background:var(--sunk);box-shadow:var(--anel)}
+.okline.wait i{width:7px;height:7px;border-radius:50%;background:var(--faint);box-shadow:0 0 0 3px color-mix(in srgb,var(--faint) 24%,transparent)}
+.custoia{display:flex;align-items:center;gap:7px;margin-top:16px;padding:9px 11px;border-radius:14px;font-size:11.5px;color:var(--muted);background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 16%,transparent),color-mix(in srgb,#d946ef 8%,transparent));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 30%,transparent)}
+.custoia svg{flex:none;width:16px;height:16px;color:var(--accent-ink)}
+.custoia b{margin-left:auto;color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums}
+.stepper{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.stepper li{position:relative;isolation:isolate;display:flex;align-items:center;gap:10px;min-height:48px;padding:7px 8px;border-radius:15px;font-size:13px;font-weight:500;color:var(--muted);cursor:pointer;transition:background .2s,color .2s,box-shadow .2s}
+/* o caminho até a próxima etapa: aceso quando a de cima está concluída */
+.stepper li:not(:last-child)::after{content:"";position:absolute;left:23px;top:43px;height:16px;width:2px;border-radius:2px;background:var(--line-strong)}
+.stepper li.feita:not(:last-child)::after{background:linear-gradient(var(--ok),color-mix(in srgb,var(--ok) 45%,var(--accent)))}
+.stnome{min-width:0;line-height:1.22;text-wrap:balance}
+.stepper .dot{width:32px;height:32px;border-radius:11px;display:grid;place-items:center;flex:none;background:var(--trilha);color:var(--muted);transition:background .2s,color .2s,box-shadow .2s}
+.stepper .dot svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.stepper li:not(.on,.lock):hover{color:var(--ink);background:var(--hover)}
 .stepper li.done{color:var(--ink)}
-.stepper li.done .dot{color:var(--ok);border-color:var(--ok)}
-.stepper li.on{background:var(--accent-bg);color:var(--ink);font-weight:600}
-.stepper li.on .dot{background:var(--accent);border-color:var(--accent);color:#fff}
-.stepper li.lock{opacity:.55;cursor:default}
+.stepper li.done .dot{color:var(--ok);background:color-mix(in srgb,var(--ok) 15%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ok) 34%,transparent)}
+.stepper li.done .dot svg{stroke-width:2.3}
+.stepper li.on{color:var(--ink);font-weight:700;background:linear-gradient(105deg,color-mix(in srgb,var(--accent) 34%,transparent),color-mix(in srgb,#1c74fd 13%,transparent));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 38%,transparent)}
+.stepper li.on .dot{background:var(--grad-btn);color:#fff;box-shadow:0 6px 16px -4px color-mix(in srgb,var(--accent) 80%,transparent)}
+.stepper li.lock{cursor:default}
+.stepper li.lock>*{opacity:.5}
 
 .mainc{background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden}
-.prog{display:flex;align-items:center;gap:6px;padding:16px 24px;border-bottom:1px solid var(--line)}
-.prog i{flex:1;height:5px;border-radius:99px;background:var(--line)}
-.prog i.f{background:var(--accent)}
-.prog span{font-size:11px;font-weight:600;margin-left:12px;white-space:nowrap}
+.prog{position:relative;display:flex;align-items:center;gap:6px;padding:16px 24px}
+.prog::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:var(--linha-x)}
+.prog i{flex:1;height:5px;border-radius:99px;background:var(--trilha)}
+.prog i.f{background:linear-gradient(90deg,#1ca4fd,#6f62f0)}
+.prog i.agora{background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 75%,transparent),transparent 82%),var(--trilha)}
+.prog span{font-size:11.5px;font-weight:500;margin-left:12px;white-space:nowrap;color:var(--muted);font-variant-numeric:tabular-nums}
+.prog span b{font-weight:700;color:var(--ink)}
 /* desfazer e refazer: na linha do título da etapa, no meio da tela */
 .mhead:has(>.hist){position:relative}
 /* desfazer/refazer: uma pílula só, centrada na linha do título (não invade os painéis de baixo) */
@@ -49,22 +76,34 @@
 .mhead{padding:14px 24px 12px}
 .mhead h1{font-size:20px;font-weight:600;margin:0;letter-spacing:-.01em}
 .mhead p{margin:4px 0 0;font-size:13px;color:var(--muted)}
+/* janela estreita: o Desfazer e o Refazer entram na fila do título, sem cobrir os números */
+@media (max-width:1100px){
+  .mhead:has(>.hist){display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+  .mhead>.hist{position:static;transform:none;margin-left:auto}
+  .mhead:has(>.hist)>p{flex-basis:100%;margin:0}
+}
 .tsub{font-size:12px;color:var(--muted)}
 
 .procbar{padding:10px 24px 14px;border-bottom:1px solid var(--line)}
 .pbtxt{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:13px;margin-bottom:7px;color:var(--ink)}
 .pbtxt b{font-variant-numeric:tabular-nums;font-size:12.5px}
+.pbtxt svg{width:15px;height:15px;margin-right:6px;vertical-align:-.2em;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .procbar.ok .pbtxt{color:var(--ok)}
 .procbar.api.ok .pbtxt{color:var(--accent-ink,var(--accent))}
 .procbar.erro .pbtxt span{color:var(--cut)}
 .procbar.mini{padding:0 0 14px}
+/* no lugar dos segmentos, com a mesma altura */
+.prog.indo>:is(i,span){visibility:hidden}
+.prog>.procbar{position:absolute;inset:0 24px;display:grid;align-content:center;gap:5px;padding:0;border:0;animation:vzentra .25s ease-out}
+.prog>.procbar>.pbtxt{margin:0;line-height:1.35}
+.prog .pbtxt span{visibility:visible;margin:0;overflow:hidden;font-size:12.5px;font-weight:600;color:inherit;text-overflow:ellipsis}
 /* ---------- processando ----------
-   A cor diz quem trabalha: .pr-local (verde) = no computador do usuário; .pr-api (roxo) = chamada de API.
+   A cor diz quem trabalha: .pr-local (azul claro da logo) = no computador do usuário; .pr-api (roxo) = chamada de API.
    Tudo o que anima processamento usa só --pa e --pb. */
 @property --pa{syntax:'<color>';inherits:true;initial-value:transparent}
 @property --pb{syntax:'<color>';inherits:true;initial-value:transparent}
 @property --auang{syntax:'<angle>';inherits:false;initial-value:0deg}
-.pr-local{--pa:color-mix(in srgb,var(--ok) 40%,#0d9f70);--pb:#4ff0b4}
+.pr-local{--pa:#1096fc;--pb:#45d0ff}
 .pr-api{--pa:var(--accent);--pb:#d946ef}
 /* (a altura é limitada: numa faixa alta, a luz borrada viraria uma mancha andando de um lado para o outro)
    a luz dá a volta na borda: em cima vai para a direita, embaixo volta para a esquerda */
@@ -116,270 +155,58 @@
 .seg button.on{background:var(--seg-on-bg);color:var(--seg-on-ink);box-shadow:0 1px 3px rgba(20,18,40,.12)}
 .seg.full button{flex:1}
 
-.upv{flex:1;min-height:0;overflow-y:auto;padding:0 24px 24px}
+.upv{flex:1;min-height:0;overflow-y:auto;padding:0 24px 24px;scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent}
 .upv .mhead{padding-left:0;padding-right:0}
-.upgrid{display:grid;grid-template-columns:minmax(360px,1fr) minmax(0,1fr);gap:20px;align-items:start}
-@media (max-width:900px){.upgrid{grid-template-columns:1fr}}
-.drop{border:1.5px dashed var(--line-strong);border-radius:16px;background:var(--sunk);min-height:320px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:32px}
-.drop.over{border-color:var(--accent);background:var(--accent-bg)}
-.dic{width:56px;height:56px;border-radius:16px;background:var(--accent-bg);color:var(--accent);display:flex;align-items:center;justify-content:center}
-.dic svg{width:26px;height:26px}
-.drop h2{font-size:17px;font-weight:600;margin:4px 0 0}
-.drop p{margin:0;font-size:13px;color:var(--muted)}
-.btnp{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:500;padding:9px 18px;border-radius:10px}
-.btnp:disabled{opacity:.45;cursor:default}
-.lnk{border:0;background:transparent;color:var(--accent);font-size:12px;padding:2px 4px;text-decoration:underline}
+/* ---------- um bloco: o painel com a luz no alto e o cabeçalho (o ícone em degradê, o título e uma linha) ---------- */
+.bloco{position:relative;isolation:isolate;display:flex;flex-direction:column;gap:12px;min-width:0;min-height:0;padding:13px 14px 14px;border:1px solid var(--line);border-radius:16px;background:var(--panel);overflow:hidden}
+.bloco::before{content:"";position:absolute;inset:0 0 auto;height:200px;z-index:-1;pointer-events:none;background:radial-gradient(56% 100% at 14% 0%,color-mix(in srgb,var(--accent) 20%,transparent),transparent 72%),radial-gradient(46% 80% at 94% 0%,color-mix(in srgb,#1c74fd 13%,transparent),transparent 72%)}
+.blcab{flex:none;display:flex;align-items:center;gap:11px;min-width:0}
+.blcab>div{flex:1;min-width:0;display:grid;gap:1px}
+.blcab>.mebt{flex:none;align-self:center;padding-inline:14px}
+.blcab b{font-size:16px;font-weight:700;letter-spacing:-.01em;line-height:1.25;text-wrap:balance}
+.blcab small{font-size:12.5px;line-height:1.4;color:var(--muted)}
 
-.opts{background:var(--sunk);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:18px}
-.opts .lab{display:block;margin-bottom:6px}
-.opts select{width:100%}
-.opts .tsub{margin-top:6px}
-.rotin{background:var(--sunk);border:1.5px dashed var(--line-strong);border-radius:12px;padding:12px;transition:border-color .15s,background .15s}
-.rotin.over{border-color:var(--accent);background:var(--accent-bg)}
-.rotin .tsub{font-size:11.5px}
-.rotin textarea{width:100%;font-size:12.5px;min-height:90px;resize:vertical;background:var(--panel);color:var(--ink);border:1px solid var(--line-strong);border-radius:8px;padding:8px 10px;font-family:var(--ui);line-height:1.45}
-.rotin textarea:focus{outline:none;border-color:var(--accent)}
-.rotact{display:flex;align-items:center;gap:8px;margin-top:6px}
-/* roteiro (opcional) no Upload: um botão que abre a janela flutuante (BotaoRoteiro) */
-.rotbt{display:flex;align-items:center;gap:12px;width:100%;padding:9px 12px;border-radius:12px;border:1.5px dashed var(--line-strong);background:var(--sunk);color:var(--ink);text-align:left;transition:border-color .15s,background .15s}
-.rotbt:hover,.rotbt.over{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--sunk))}
-.rotbt.tem{border-style:solid;border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
-.rotbt>svg{flex:none;width:34px;height:34px;padding:7px;border-radius:10px;color:var(--accent-ink,var(--accent));background:var(--accent-bg);fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-.rotbt>span{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
-.rotbt b{font-size:13.5px}
-.rotbt small{font-size:12px;line-height:1.35;color:var(--muted);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
-.rotbt.tem small{color:var(--accent-ink,var(--accent));font-weight:600}
-.rotbt em{flex:none;padding:4px 12px;border-radius:99px;font-style:normal;font-size:12px;font-weight:600;color:var(--accent-ink,var(--accent));background:var(--accent-bg)}
-.trfoco.rotfoco::backdrop{background:color-mix(in srgb,#05040a 45%,transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+/* um texto opcional que abre numa janela flutuante: o roteiro (BotaoRoteiro) e o que contar para a IA (BotaoSobreVideo) */
+.rotbt{display:flex;align-items:center;gap:11px;width:100%;min-height:46px;padding:6px 13px 6px 12px;border:0;border-radius:14px;background:var(--sunk);box-shadow:var(--anel);color:var(--ink);text-align:left;transition:box-shadow .16s,background .16s}
+.rotbt:hover{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 55%,var(--line))}
+.rotbt.over{background:color-mix(in srgb,var(--pa) 16%,var(--sunk));box-shadow:inset 0 0 0 1.5px var(--pa)}
+.rotbt>.vztraco:first-child{color:color-mix(in srgb,var(--pb) 66%,var(--ink))}
+.rotbt>.vztraco:last-child{width:16px;height:16px;stroke-width:2.1;color:var(--muted);transition:color .16s}
+.rotbt:hover>.vztraco:last-child{color:var(--ink)}
+.rotbt>span{flex:1;min-width:0;display:grid;line-height:1.3}
+.rotbt b{font-size:13px;font-weight:600}
+.rotbt small{overflow:hidden;font-size:11.5px;color:var(--muted);white-space:nowrap;text-overflow:ellipsis}
+.rotbt.tem small{color:color-mix(in srgb,var(--pb) 50%,var(--ink))}
+:is(.trfoco.rotfoco,.aueqfoco,.dlged)::backdrop{background:var(--veu);-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px);animation:enqveu .18s ease-out}
 .rotjan{width:min(680px,100%)}
 .rotjan .trtopo>div span{font-variant-numeric:normal;line-height:1.4}
-.rotjan .rotin textarea{min-height:min(300px,40vh);font-size:13px;line-height:1.5}
-.rotact button{font-size:12px;padding:5px 10px}
-.rotact .tsub{margin:0}
-.sw{display:flex;align-items:center;gap:8px;padding:4px 8px 4px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);cursor:pointer;position:relative}
-.swt{flex:1;min-width:0}
-.swt b{display:block;font-size:11.5px;font-weight:600;line-height:1.2}
-.sw input{position:absolute;opacity:0;width:1px;height:1px}
-.knob{width:38px;height:22px;border-radius:99px;background:var(--line-strong);position:relative;flex:none;transition:background .15s;transform:scale(.85)}
-.knob::after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .15s;box-shadow:0 1px 2px rgba(0,0,0,.25)}
-.sw input:checked+.knob{background:var(--accent)}
-.sw input:checked+.knob::after{transform:translateX(16px)}
-.sw input:focus-visible+.knob{outline:2px solid var(--accent);outline-offset:2px}
-.sw:has(input:not(:checked)) .swt b{color:var(--muted)}
-.upact{display:flex;flex-direction:column;align-items:stretch;padding-top:14px;border-top:1px solid var(--line);gap:8px}
-.upact .btnp{padding:14px 18px;font-size:16px;font-weight:600;border-radius:12px}
-.upact .btnp:disabled{background:var(--line-strong);border-color:var(--line-strong);color:var(--muted);opacity:1;cursor:default}
-.upact .btnia{display:flex;align-items:center;justify-content:center;gap:9px}
-.upact .btnia svg{width:20px;height:20px;flex:none}
-.upact>button:not(.btnp){padding:9px 14px}
-.upact .procbar.mini{border-bottom:0;padding:0 0 4px}
-/* motor de transcrição: a caixa em cima do Decupar e o menu que abre para cima, na mesma largura */
-.motorsel{display:flex;flex-direction:column;margin:2px 0 4px}
-.motorbt{display:flex;align-items:center;gap:8px;width:100%;padding:11px 14px;border-radius:12px;font-size:14px;font-weight:600;text-align:left}
-.motorbt svg{width:17px;height:17px;margin-left:auto;color:var(--muted);transition:transform .2s}
-.motorbt.aberto{border-color:var(--accent)}
-.motorbt.aberto svg{transform:rotate(180deg)}
-.motorbt em,.motormenu em{padding:1px 8px;border-radius:99px;background:var(--accent-bg);color:var(--accent-ink,var(--accent));font-size:10.5px;font-style:normal;font-weight:600}
-.motormenu{padding:6px;border-radius:14px;box-sizing:border-box;animation:motorsobe .16s ease-out}
-@keyframes motorsobe{from{opacity:0;transform:translateY(6px)}}
-.motormenu>button{padding:10px 12px;border-radius:10px}
-.motormenu>button+button{margin-top:2px}
-.motormenu>button span{display:flex;flex-direction:column;gap:2px;min-width:0}
-.motormenu>button b{font-size:13.5px;font-weight:600}
-.motormenu>button em{margin-left:4px}
-.motormenu>button small{font-size:11.5px;color:var(--muted)}
-.motormenu>button svg{width:17px;height:17px;margin-left:auto;flex:none;color:var(--accent)}
-.motorconf{padding:8px 10px 6px}
-.motorconf p{margin:6px 0 12px;font-size:12.5px;line-height:1.45;color:var(--muted)}
-.motorconf>div{display:flex;gap:8px}
-.motorconf button{justify-content:center;padding:9px 10px;font-weight:600;text-align:center;border:1px solid var(--line-strong)}
-.motorconf button.sim{background:var(--accent);border-color:var(--accent);color:#fff}
-.motorconf button.sim:hover{background:color-mix(in srgb,var(--accent) 88%,#fff)}
-.exemplo{border:1px dashed var(--warn);background:var(--warn-bg);color:var(--warn);border-radius:10px;padding:10px 12px;font-size:12px}
-.exemplo button{margin-top:8px;border-color:var(--warn);color:var(--warn);background:var(--panel);font-weight:600}
-/* vídeo de teste (só administradores) */
-.exemplo.vteste{border-color:var(--accent);background:var(--accent-bg);color:var(--ink);display:flex;flex-direction:column;gap:6px}
-.exemplo.vteste .tsub b{color:var(--ink);font-weight:600}
-.vteste-acoes{display:flex;flex-wrap:wrap;gap:6px}
-.exemplo.vteste .vteste-acoes button{margin-top:2px;border-color:var(--accent);color:var(--accent)}
-.exemplo.vteste .vteste-acoes button.primary{background:var(--accent);color:#fff}
-.exemplo.vteste button:disabled{opacity:.5;cursor:default}
-.vteste-linha{display:flex;align-items:center;gap:12px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:color-mix(in srgb,var(--panel) 55%,transparent)}
-.vteste-linha.atual{border-color:var(--accent)}
-.vteste-fmt{flex:none;width:24px;height:24px;display:grid;place-items:center}
-.vteste-fmt::before{content:'';border:2px solid var(--accent);border-radius:3px}
-.vteste-fmt.horizontal::before{width:20px;height:12px}
-.vteste-fmt.vertical::before{width:12px;height:20px}
-.vteste-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
-.vteste-info b{font-weight:600}
-.vteste-info .tsub{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.vteste-linha .vteste-acoes{flex:none;flex-wrap:nowrap}
-.exemplo.vteste .vteste-linha .vteste-acoes button{margin:0}
-
-.flist{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,260px));gap:8px}
-.fcard{display:flex;flex-direction:row;align-items:center;gap:8px;background:var(--sunk);border:1px solid var(--line);padding:6px;cursor:pointer;position:relative;border-radius:10px}
-.fcard>div:nth-child(2){flex:1;min-width:0}
-.fcard.sel{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-bg)}
-.fcard.arrastando{opacity:.5}
-.fcard.alvo{border-color:var(--accent);border-style:dashed}
-.fthumb{width:84px;aspect-ratio:16/9;border-radius:6px;background:#0d0b1c;overflow:hidden;flex:none;display:flex;align-items:center;justify-content:center;color:#8d8aa8;font-size:9px;text-align:center;padding:0}
-.fthumb img{width:100%;height:100%;object-fit:contain}
-.fname{font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.fmeta{font-size:11px;color:var(--muted)}
-.fparte{font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
-.fmove{display:flex;gap:6px;position:absolute;right:4px;top:4px}
-.fmove button{height:24px;width:26px;padding:0;font-size:13px;border-radius:7px}
-.fmove button:disabled{opacity:.35}
-@keyframes piscaQ{0%{box-shadow:0 0 0 0 var(--ok)}40%{box-shadow:0 0 0 3px var(--ok)}100%{box-shadow:0 0 0 0 transparent}}
-.fcard.pisca{animation:piscaQ 1.2s ease-out}
-.fltools{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px}
-.proc{list-style:none;margin:16px 0 0;padding:0;display:flex;flex-direction:column;gap:12px}
-.proc li{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:4px 10px;align-items:center;font-size:13px}
-.proc .pd{width:22px;height:22px;border-radius:50%;border:1px solid var(--line-strong);display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--muted)}
-.proc li.run .pd{border-color:var(--accent);color:var(--accent)}
-.proc li.ok .pd{border-color:var(--ok);color:var(--ok)}
-.proc li.err .pd{border-color:var(--cut);color:var(--cut)}
-.proc li small{color:var(--muted);font-size:11px}
-.proc .perr{grid-column:2/4;color:var(--cut)!important;overflow-wrap:anywhere}
-.proc .bar{grid-column:2/4;height:4px;border-radius:99px;background:var(--line);overflow:hidden}
-.proc .bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .25s}
-.proc li.ok .bar i{background:var(--ok)}
-.proc li.api.ok .pd{border-color:var(--accent);color:var(--accent)}
-.proc li.api.ok .bar i{background:var(--accent)}
-.proc li.err .bar i{background:var(--cut)}
-.upnote{font-size:11.5px;color:var(--muted);margin-top:14px}
+/* o texto do roteiro e, no pé do mesmo quadro, o arquivo (que também pode ser solto em cima) */
+.rotin{display:grid;border-radius:20px;background:var(--sunk);box-shadow:var(--anel);transition:box-shadow .16s,background .16s}
+.rotin:focus-within{box-shadow:inset 0 0 0 1.5px var(--accent)}
+.rotin.over{background:var(--accent-bg);box-shadow:inset 0 0 0 2px var(--accent)}
+.rotin textarea{display:block;width:100%;height:min(340px,44vh);margin:0;padding:16px 18px;border:0;border-radius:20px 20px 0 0;background:none;color:var(--ink);font:500 13.5px/1.6 var(--ui,inherit);resize:none;scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent}
+.rotin textarea:focus-visible{outline:0}
+.rotin textarea::placeholder{color:var(--faint);opacity:1}
+.rotact{display:flex;align-items:center;gap:12px;padding:10px 14px 11px 11px;background:var(--linha-x) 0 0/100% 1px no-repeat}
+.rotact>.mebt{flex:none;padding-inline:14px}
+.rotact>small{min-width:0;overflow:hidden;font-size:12px;color:var(--muted);white-space:nowrap;text-overflow:ellipsis}
 
 /* editor de enquadramento */
-.enqaplicar{width:100%;margin-top:18px;padding:12px 16px;font-size:15px;font-weight:600;border-radius:11px}
-.enqaplicar.feito{background:var(--ok);border-color:var(--ok);color:#06140c}
 .enqstage{position:relative;overflow:hidden;border-radius:8px;background:#000;cursor:grab;touch-action:none;user-select:none}
 .enqstage.arrasta{cursor:grabbing}
 .enqstage video,.enqstage img,.enqstage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform-origin:50% 50%;pointer-events:none}
-.enqside .lab{display:block;margin-bottom:4px}
-.enqside h3{margin:0 0 2px;font-size:15px;font-weight:600;overflow-wrap:anywhere}
-.enqside .tsub{margin:2px 0 12px}
-.enqrow{display:flex;align-items:center;gap:8px;margin:8px 0;font-size:12px;color:var(--muted)}
-.enqrow input[type=range]{flex:1;accent-color:var(--accent)}
-.enqrow b{min-width:44px;text-align:right;color:var(--ink);font-variant-numeric:tabular-nums}
-.enqbtns{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-.enqbtns button{font-size:12px;padding:6px 10px}
-.enqtop{display:flex;align-items:baseline;gap:6px 12px;flex-wrap:wrap;margin-bottom:4px}
-.enqside .enqtop .lab{display:inline;margin:0;font-size:12px}
-.enqmsg{font-size:12px;font-weight:600;color:var(--muted)}
-.enqmsg:not(:empty)::before{content:"·";margin-right:12px;color:var(--faint)}
-.enqmsg:empty{display:none}
-.enqmsg.ok{color:var(--ok)}
 
-/* linha do tempo (mesmo visual nas etapas) */
-.tline{position:relative;margin-top:22px;padding-top:58px;cursor:ew-resize;touch-action:none;user-select:none;outline:none}
-.tline:focus-visible .tl{box-shadow:0 0 0 2px var(--accent)}
-.truler{position:relative;height:18px;border-bottom:1px solid var(--line-strong)}
-.truler i{position:absolute;bottom:0;width:1px;height:5px;background:var(--faint)}
-.truler i.mj{height:10px;background:var(--muted)}
-.truler b{position:absolute;bottom:8px;font-size:11px;color:var(--muted);font-weight:500;padding-left:4px;line-height:1}
-.tline .tl{height:46px;margin-top:8px;border-radius:6px;position:relative;display:block;background:var(--line);overflow:visible}
-.tneedle{position:absolute;top:44px;bottom:-8px;width:2px;margin-left:-1px;background:var(--ink);left:0;pointer-events:none;z-index:3;border-radius:2px}
-.thead{position:absolute;top:-2px;left:50%;width:16px;height:16px;margin-left:-8px;margin-top:-8px;background:var(--ink);border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 1px 4px rgba(0,0,0,.4)}
-.ttip{position:absolute;top:-38px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--panel);font-size:13px;font-weight:600;padding:4px 10px;border-radius:7px;white-space:nowrap;font-variant-numeric:tabular-nums}
-.tneedle.borda-esq .ttip{transform:translateX(-9px)}
-.tneedle.borda-dir .ttip{transform:translateX(calc(-100% + 9px))}
-.tline.arrastando .tneedle,.tline:hover .tneedle{width:3px;margin-left:-1.5px}
-@keyframes enqpulsa{50%{opacity:.45}}
-
-/* etapas ainda não migradas */
-.emobra{padding:24px}
-.emobra ul{font-size:13px;line-height:1.6;max-height:50vh;overflow:auto;background:var(--sunk);border:1px solid var(--line);border-radius:12px;padding:12px 12px 12px 36px}
-.emobra .cortada{color:var(--faint);text-decoration:line-through}
-.emobra .etq{font-style:normal;font-size:11px;color:var(--warn)}
-.emobra .etq.danger{color:var(--danger,#c0392b)}
-.emobra .banda{font-weight:600;color:var(--accent);list-style:none;margin:6px 0 2px -20px}
-
-/* Exportação */
-.expv{display:flex;flex-direction:column;gap:16px}
-.expgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:stretch}
-@media (max-width:900px){.expgrid{grid-template-columns:1fr}}
-.expv .card{background:var(--sunk);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px}
-.expv .lab{font-size:12px;font-weight:600;letter-spacing:.02em}
-.exppasta{display:flex;align-items:center;gap:10px}
-.expnome{flex:1;min-width:0;font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.expnome.vazio{color:var(--muted);font-weight:400}
-.expcam{display:flex;flex-direction:column;gap:6px}
-.expcam input{width:100%;box-sizing:border-box;font-family:var(--mono,ui-monospace,monospace);font-size:12.5px}
-.experr{color:var(--cut)}
-.expopt{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);cursor:pointer}
-.expopt input{margin-top:3px}
-.expopt b{display:block;font-size:13.5px;font-weight:600}
-.expopt small{display:block;font-size:12px;color:var(--muted);margin-top:2px;line-height:1.4}
-.expres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.expres span{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:11px;color:var(--muted);text-align:center}
-.expres b{display:block;font-size:16px;color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
-.expacao{display:flex;flex-direction:column;gap:10px}
-.expcard .expacao{margin-top:auto;padding-top:6px}
-.expbts{display:flex;align-items:center;gap:12px}
-.expbts .btnp{min-width:180px;padding:11px 22px}
-.expaviso{border:1px solid var(--cut);color:var(--cut);background:color-mix(in srgb,var(--cut) 8%,transparent);border-radius:10px;padding:10px 12px;font-size:13px}
-.expfim ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:13px}
-.expfim ul ul{margin-top:6px;gap:4px}
-.expfim code{font-size:12px}
-.expwarn{color:var(--warn,#b26a00)}
-.edv .moexp{margin-top:8px;background:var(--panel);color:var(--accent);border:1px solid var(--accent)}
-/* zoom da mídia do insert: trilho branco de 100% a 300%, vermelho abaixo de 100% (até 1%) */
-/* janela de enquadramento da mídia: xadrez onde não há mídia (transparência), como nos editores */
-
-/* Custo estimado da IA abaixo dos botões (só para administradores) */
-/* custo da IA: linha discreta logo abaixo do botão que gasta, centralizada nele (ponto roxo = API) */
-.custoest{display:flex;align-items:center;justify-content:center;gap:6px;font-size:11px;line-height:1.35;letter-spacing:.01em;color:var(--muted);cursor:help}
+/* custo da IA (só para administradores): linha discreta logo abaixo do botão que gasta, centralizada nele (ponto roxo = API) */
+.custoest{display:flex;align-items:center;justify-content:center;gap:6px;font-size:11px;line-height:1.35;letter-spacing:.01em;text-align:center;color:var(--muted);cursor:help}
 .custoest::before{content:'';flex:none;width:5px;height:5px;border-radius:50%;background:var(--accent);box-shadow:0 0 6px color-mix(in srgb,var(--accent) 65%,transparent)}
-.custoest b{font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
-/* o botão e o custo juntos */
-.comcusto{display:inline-flex;flex-direction:column;align-items:center;gap:7px}
-.upact .custoest,.modir .custoest{margin:-1px 0 6px}
-.valtop .custoest{margin-top:8px;justify-content:flex-start}
-.selbusca .custoest{margin-top:8px;justify-content:flex-start}
+.custoest b{font-weight:600;color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums}
 
-/* Upload com o vídeo na tela: layout como o de Cortes. Quadro | enquadramento e partes | opções, e a linha do tempo
-   das partes na largura toda embaixo (vertical e horizontal). */
-.upv.ulay{display:flex;flex-direction:column;overflow-x:hidden;overflow-y:auto;padding-bottom:20px}
-/* o layout ocupa a altura da tela; o bloco de administrador (se houver) fica embaixo e a página rola até ele */
-.upv.ulay>.upprinc{flex:none;height:100%;min-height:0;display:flex;flex-direction:column}
-.uadmin{margin-top:20px;padding-top:18px;border-top:1px dashed var(--line-strong)}
-.uadmin .uadtit{display:flex;align-items:baseline;gap:10px;margin-bottom:12px}
-.uadmin .uadtit b{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-.uadmin .uadgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-items:start}
-.uadmin .exemplo.vteste{margin:0}
-.ulay .ugrid{flex:1;min-height:0;display:grid;gap:14px 20px;grid-template-columns:auto minmax(0,1fr) minmax(330px,420px);grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-areas:"q m o" "q e o" "q p o" "l l l"}
-/* horizontal: o mesmo layout do vertical (partes embaixo do enquadramento, linha do tempo na largura toda); só a coluna do quadro é mais larga */
-.ulay:not(.vertical) .ugrid{grid-template-columns:minmax(0,1.4fr) minmax(300px,1fr) minmax(320px,400px)}
-.ulay .ucard{background:var(--sunk);border:1px solid var(--line);border-radius:14px;padding:12px;min-width:0}
-.ulay .uquadro{grid-area:q;min-height:0;display:flex;flex-direction:column;overflow:hidden}
-/* área do quadro (o editor mede esta caixa) e, embaixo, a barra de botões igual à da prévia de Cortes */
-.ulay .uqarea{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
-.ulay .uqarea .enqstage{flex:none}
-/* sem vídeo: a área de envio ocupa o lugar do quadro; enquadramento e partes ficam vazios */
-.ulay .uqenvio{align-items:stretch}
-/* cabeçalho em faixa do bloco de envio (o mesmo da Linha do Tempo) */
-.ulay .uqhead{flex:none;display:flex;align-items:center;margin:-12px -12px 12px;padding:10px 14px;border-radius:13px 13px 0 0;border-bottom:1px solid var(--line);background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 12%,transparent),color-mix(in srgb,var(--accent) 3%,transparent))}
-.ulay .uqhead .tltit{font-size:16px;font-weight:700;color:var(--ink);letter-spacing:-.005em}
-/* o que fazer agora: no topo da coluna do meio (o quadro fica com a altura toda) */
-.ulay .umsg{grid-area:m;display:flex;flex-direction:column;gap:2px;padding:10px 18px;background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 12%,transparent),color-mix(in srgb,var(--accent) 3%,transparent)),var(--sunk)}
-.ulay .umsg b{font-size:16px;font-weight:700;letter-spacing:-.005em;color:var(--ink)}
-.ulay .umsg small{font-size:12.5px;color:var(--muted)}
-.ulay .ugrid:not(:has(>.umsg)){grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"q e o" "q p o" "l l l"}
-.ulay .uqenvio .drop{flex:1;min-height:0}
-.ulay .uvazio{display:flex;flex-direction:column;gap:6px}
-.ulay .uvazio .lab{margin:0}
-.ulay .uvazio b{font-size:16px;color:var(--ink)}
-/* tela cheia: só o quadro, no fundo preto (Esc sai) */
-.ulay .uqarea:fullscreen{background:#000;padding:0}
-.ulay .uqarea:fullscreen .enqstage{border-radius:0}
-.ulay .edv.upbarra{flex:none;display:block;min-height:0}
-.ulay .upbarra .prevbarra{margin-top:10px}
 /* enquadramento em foco (todas as etapas): o resto da tela desfocado (menos a linha do tempo, recortada do véu) e, no lugar da prévia, a mídia inteira, sem caixa em volta,
    com o que passa do quadro esmaecido, alças nos cantos, a régua de girar do lado e a barra embaixo */
 .enqfoco{position:fixed;inset:0;z-index:900;pointer-events:none;width:100%;height:100%;margin:0;padding:0;border:0;box-sizing:border-box;max-width:none;max-height:none;overflow:hidden;outline:none;user-select:none;background:none;color:var(--ink)}
 /* o recorte e o desfoque ficam no próprio véu: num pai, o desfoque deixaria de ver a página */
 .enqfoco::backdrop{background:none}
-.enqveu{position:absolute;inset:0;pointer-events:auto;background:rgba(9,7,20,.6);-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px);animation:enqveu .18s ease-out}
+.enqveu{position:absolute;inset:0;pointer-events:auto;background:var(--veu);-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px);animation:enqveu .18s ease-out}
 body.enq-aberto .edv .tline .tl *{pointer-events:none}
 @keyframes enqveu{from{opacity:0}}
 .enqarea{position:absolute;inset:0;overflow:hidden;pointer-events:auto;animation:enqveu .18s ease-out}
@@ -393,6 +220,7 @@ body.enq-aberto .edv .tline .tl *{pointer-events:none}
 .enqtopo .enqchips{flex:0 1 auto;min-width:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;border-radius:99px}
 .enqtopo .enqchips button{flex:none}
 .enqtopo>button{flex:none;font-size:12px;font-weight:600;padding:4px 12px;border-radius:99px}
+.enqtopo>button .vztraco{width:13px;height:13px;margin-right:5px;vertical-align:-.17em;stroke-width:2.6}
 .enqstage.expandido{overflow:visible;background:#000;border-radius:0}
 .enqfora{position:absolute;inset:0;z-index:1;pointer-events:none;box-shadow:0 0 0 6000px rgba(9,7,20,.6)}
 .enqquadro{position:absolute;inset:0;z-index:2;pointer-events:none;outline:1.5px solid rgba(255,255,255,.85)}
@@ -413,6 +241,7 @@ body.enq-aberto .edv .tline .tl *{pointer-events:none}
 .enqbarra .pbsplit{display:flex;align-items:center;margin:0 4px 0 -4px;border-radius:99px;color:var(--muted)}
 .enqbarra .pbsplit button{display:grid;place-items:center;padding:0 5px 0 13px;border:0;background:none;color:inherit}
 .enqbarra .pbsplit .tgradeseta{padding:0 13px 0 5px}
+.enqbarra .pbnome{display:none}
 .enqbarra .pbsplit svg{width:22px;height:22px}
 .enqbarra .pbsplit .tgradeseta svg{width:12px}
 .enqbarra .pbsplit.on{background:color-mix(in srgb,var(--accent) 20%,transparent);color:var(--accent-ink,var(--accent))}
@@ -423,7 +252,8 @@ body.enq-aberto .edv .tline .tl *{pointer-events:none}
 .enqbarra input[type=range].zlivre::-webkit-slider-runnable-track{background:linear-gradient(to right,transparent,#e5484d var(--p100),color-mix(in srgb,var(--ink) 36%,transparent) var(--p100),transparent)}
 .enqbarra input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-9px;border-radius:50%;background:var(--accent);border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
 .enqbarra input.zlivre.menor::-webkit-slider-thumb{background:#e5484d}
-.enqbarra button.ok{background:var(--accent);border-color:var(--accent);color:#fff}
+.enqbarra button.ok{border-color:transparent;background:var(--grad-btn);box-shadow:0 8px 22px -10px var(--accent);color:#fff}
+.enqbarra button.ok:hover{filter:brightness(1.1)}
 /* régua de girar, do lado do quadro: um trecho de disco (o contorno e as posições vêm do componente) */
 .enqlado{position:absolute;z-index:5;pointer-events:none}
 .regiro{position:absolute;inset:0;user-select:none}
@@ -448,60 +278,3 @@ body.enq-aberto .edv .tline .tl *{pointer-events:none}
 .enqstage .prevgrade i{position:absolute;background:rgba(255,255,255,.55);box-shadow:0 0 0 .5px rgba(0,0,0,.35)}
 .enqstage .prevgrade i.v{top:0;bottom:0;width:1px;transform:translateX(-.5px)}
 .enqstage .prevgrade i.h{left:0;right:0;height:1px;transform:translateY(-.5px)}
-/* expandido: sem o título, o quadro fica maior */
-.upv.ulay.expandido .upprinc>.mhead{display:none}
-.upv.ulay.expandido{padding-top:16px}
-.ulay.expandido:not(.vertical) .ugrid{grid-template-columns:minmax(0,2fr) minmax(280px,.8fr) minmax(300px,360px)}
-.ulay.vertical.expandido .ugrid{grid-template-columns:auto minmax(0,1fr) minmax(300px,360px)}
-.ulay .uenq{grid-area:e;min-height:0;overflow-y:auto;padding:16px 18px}
-.ulay .uenq .enqside>.enqtrocar{display:inline-block;margin-top:10px}
-/* enquadramento do tamanho do conteúdo; as partes ocupam o resto da coluna (com rolagem) */
-.ulay .upartes{grid-area:p;min-height:0;overflow-y:auto}
-.ulay .upartes .flist{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
-.ulay .upartes .fcard .fthumb{width:64px}
-/* as setas de mudar a ordem ficam empilhadas à direita do cartão, sem cobrir o nome */
-.ulay .upartes .fmove{position:static;flex-direction:column;gap:4px;flex:none}
-.ulay .upartes .upnote,.ulay .upartes .proc{margin-top:10px}
-.ulay .opts{grid-area:o;min-height:0;overflow-y:auto}
-/* andamento, Enviar e Ir para os cortes sempre à vista, presos embaixo da coluna */
-.ulay .opts .upact{position:sticky;bottom:-16px;z-index:2;background:var(--sunk);margin:auto -16px -16px;padding:14px 16px 16px;box-shadow:0 -10px 18px -12px rgba(0,0,0,.6)}
-.ulay .opts .upact~*{position:relative;z-index:1}
-/* vídeo vertical: o quadro com o tamanho e o lugar da prévia das etapas seguintes. Para isso o cabeçalho fica numa linha só, a
-   faixa de baixo tem a altura da de lá (cortes.css) e a barra de progresso fica só em cima do Decupar vídeo com IA */
-@media (min-width:1101px){
-  .mainc:has(>.ulay.vertical)>.procbar{display:none}
-  .ulay.vertical .upprinc>.mhead{flex:none;display:flex;align-items:baseline;gap:14px;padding:10px 0 14px}
-  .ulay.vertical .upprinc>.mhead h1{font-size:18px}
-  .ulay.vertical .upprinc>.mhead p{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .ulay.vertical .upbarra .prevbarra{margin-top:8px}
-}
-/* tela baixa (notebook): o enquadramento rola e as partes continuam à vista */
-@media (max-height:850px) and (min-width:1101px){
-  .ulay.vertical .ugrid:has(>.umsg){grid-template-rows:auto minmax(0,1fr) 92px auto}
-}
-/* linha do tempo das partes: a mesma faixa de Cortes (classes .edv .vstrip), com o nome de cada parte no bloco */
-.ulay .edv.uptl{grid-area:l;flex:none;display:block;min-height:0;min-width:0}
-.ulay .uptl .vstrip{margin:0}
-.ulay .uptl .tseg.uppart{display:flex;align-items:center;overflow:hidden;padding:0 8px;box-shadow:inset -1px 0 0 var(--panel)}
-.ulay .uptl .tseg.uppart span{font-size:11px;font-weight:700;color:rgba(20,14,48,.75);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
-.ulay .uptl .tseg.uppart.sel{box-shadow:inset 0 0 0 2px #fff}
-@media (max-width:1100px){
-  .upv.ulay{display:block;overflow-y:auto}
-  .upv.ulay>.upprinc{height:auto;display:block}
-  .ulay .ugrid,.ulay:not(.vertical) .ugrid{grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-template-areas:"m" "q" "l" "e" "p" "o"}
-  .ulay .ugrid:not(:has(>.umsg)){grid-template-rows:none;grid-template-areas:"q" "l" "e" "p" "o"}
-  .ulay .upartes{overflow:visible}
-  .ulay .opts{overflow:visible}
-}
-/* Finalização → 4. Para publicar: as funções de IA do depois (em breve), lado a lado */
-.exppubl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-@media (max-width:1100px){.exppubl{grid-template-columns:1fr}}
-.exppubi{display:flex;align-items:flex-start;gap:12px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);text-align:left;cursor:pointer;transition:border-color .15s,background .15s}
-.exppubi:hover{border-color:color-mix(in srgb,var(--accent) 55%,var(--line))}
-.exppubi>span:nth-child(2){display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
-.exppubi b{font-size:13.5px;font-weight:600}
-.exppubi small{font-size:12px;color:var(--muted);line-height:1.4}
-.exppubi em{flex:none;padding:1px 8px;border:1px solid var(--line-strong);border-radius:99px;font-size:10.5px;font-style:normal;color:var(--muted)}
-.exppubico{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--accent-bg);color:var(--accent)}
-.exppubico svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.expv .lab .miniop{font-weight:500;color:var(--muted)}

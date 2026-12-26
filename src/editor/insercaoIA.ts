@@ -10,6 +10,7 @@ import { SUPABASE_CHAVE_PUBLICA, SUPABASE_URL, supabase } from '../lib/supabase'
 import { trechosAgora } from './agora'
 import { falasMantidas } from './cobertura'
 import { projetoAtual, somarCustoIA } from './consumo'
+import { andamento } from './funcaoIA'
 import { soltarDaIA } from './insercaoPool'
 import { duracaoInsert, midiaPorId, type MidiaPool } from './pool'
 import { lerRoteiroIA, type RoteiroIA } from './roteiroIA'
@@ -25,10 +26,15 @@ export interface ColocacaoIA {
   motivo: string
 }
 
+/** O texto do andamento na barra do topo e na linha do tempo, enquanto a IA escolhe os momentos. */
+export const TXT_INS_IA = 'A IA está escolhendo o momento de cada mídia…'
+
 export const useInsIA = create<{
   /** Ids das mídias escolhidas (as selecionadas em Minhas mídias, pela barra de baixo). */
   sel: string[]
   enviando: boolean
+  /** Andamento (0..1) enquanto a IA escolhe os momentos: enche o botão. */
+  pct: number
   erro: string | null
   /** O que a IA fez na última vez (mostrado embaixo do botão). */
   feito: { n: number; motivos: { nome: string; ini: number; motivo: string }[] } | null
@@ -38,7 +44,7 @@ export const useInsIA = create<{
   erroRoteiro: string | null
   /** Lote sendo enviado, quando são mais mídias que cabem num pedido. */
   lote: { i: number; n: number } | null
-}>(() => ({ sel: [], enviando: false, erro: null, feito: null, roteiro: null, lendoRoteiro: false, erroRoteiro: null, lote: null }))
+}>(() => ({ sel: [], enviando: false, pct: 0, erro: null, feito: null, roteiro: null, lendoRoteiro: false, erroRoteiro: null, lote: null }))
 
 /** Lê o roteiro do usuário (DOCX, PDF, XLSX, CSV ou TXT) no navegador. */
 export async function enviarRoteiroIA(f: File) {
@@ -109,11 +115,12 @@ const durDe = (id: string) => {
 export async function iniciarInsIA() {
   const st = useInsIA.getState()
   if (st.enviando || !st.sel.length) return
-  useInsIA.setState({ enviando: true, erro: null, lote: null })
+  useInsIA.setState({ enviando: true, pct: 0, erro: null, lote: null })
   const midias = st.sel.map(midiaPorId).filter((m): m is MidiaPool => !!m)
   const cols: ColocacaoIA[] = []
   const respondidas: MidiaPool[] = []
   let erro: string | null = null
+  let pararAndamento = () => {}
   try {
     if (!midias.length) throw new Error('As mídias escolhidas não estão mais em Minhas mídias.')
     const falas = falasParaIA()
@@ -128,6 +135,8 @@ export async function iniciarInsIA() {
     for (let k = 0; k < lotes.length; k++) {
       const lote = lotes[k]
       if (lotes.length > 1) useInsIA.setState({ lote: { i: k + 1, n: lotes.length } })
+      pararAndamento()
+      pararAndamento = andamento(9 + 1.2 * lote.length, (p) => useInsIA.setState({ pct: (k + p) / lotes.length }))
       const corpo = {
         falas,
         ocupados: [...ocupados0, ...cols.map((c) => [arred(c.ini), arred(c.ini + durDe(c.id))])],
@@ -158,6 +167,7 @@ export async function iniciarInsIA() {
   } catch (e) {
     erro = (e as Error)?.message || String(e)
   }
+  pararAndamento()
   try {
     // a IA deixou alguma de fora: entra no começo da fala mais longa que ainda está livre
     for (const m of respondidas)

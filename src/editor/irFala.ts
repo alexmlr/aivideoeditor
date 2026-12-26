@@ -56,7 +56,7 @@ export function marcarImaAgulha(t: number | null) {
 }
 /**
  * Ímã dos motions (faixa da linha do tempo e coluna do roteiro): o instante t (tempo editado) gruda no começo da fala
- * mais perto, a até tol segundos (com Alt, solto). Marca onde grudou (linha verde nas duas vistas e a fala no roteiro).
+ * mais perto, a até tol segundos (com Alt, solto). Marca onde grudou (linha azul nas duas vistas e a fala no roteiro).
  */
 export const useImaMotion = create<{ t: number | null }>(() => ({ t: null }))
 export function imaMotion(t: number, tol: number, solto = false): number {

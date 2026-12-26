@@ -5,13 +5,16 @@ import { createPortal } from 'react-dom'
 import type { Motion, TextoMo } from '../core/motion'
 import { ligarFonte, ligarFontes, MO_EST, MO_FONTE_CATS, MO_FONTES, moBBox, moXfEf, moXfEm, NOMES_PESO, pesoPerto } from './motionDesenho'
 import { mudarMotion, useMotion } from './motionEstado'
+import { Cores, Escolha, Regua, type Amostra } from './PecasMeio'
 
-const PESOS: [string, number][] = [
-  ['Leve', -200],
-  ['Normal', 0],
-  ['Forte', 100],
-  ['Extra', 200],
+const PESOS = [
+  { id: '-200', n: 'Leve' },
+  { id: '0', n: 'Normal' },
+  { id: '100', n: 'Forte' },
+  { id: '200', n: 'Extra' },
 ]
+const IC_TAM = 'M3.5 18L8 7l4.5 11M5 14.5h6M14.5 18l3-7.5 3 7.5M15.5 15.5h4'
+const IC_ESP = 'M5 5v14M19 5v14M9 16l3-8 3 8M10.2 13.5h3.6'
 const CORES = {
   cor: ['#ffffff', '#15151a', '#ffd84d', '#8fc6e8', '#3fe6a6', '#ff8f8f'],
   ac: ['#2b86bd', '#6d5ff0', '#3fe6a6', '#ffd84d', '#ff7a45', '#e64980'],
@@ -276,78 +279,44 @@ export function TextoMotion({ m }: { m: Motion }) {
   const temPos = !!moXfEm(m, est, 'esq', 'topo')
   const padraoCor = { cor: P.tx, ac: P.ac, bg: P.bg }
 
+  const cores = (k: 'cor' | 'ac' | 'bg'): Amostra[] => [
+    { c: padraoCor[k], dica: 'A do estilo', tipo: 'pad' },
+    ...CORES[k].map((c) => ({ c, dica: c === 'none' ? 'Sem fundo' : c, tipo: c === 'none' ? ('nada' as const) : undefined })),
+  ]
+
   return (
-    <div className="mtx">
-      <div className="mtxcab">
-        <b>Texto e posição</b>
+    <section className="metxt" aria-label="Texto e posição">
+      <header>
+        <h3 className="metit">Texto e posição</h3>
         {(m.tx || m.xf) && (
-          <button type="button" className="mtxzera" onClick={() => mudarMotion(m.id, { tx: undefined, xf: undefined })}>
+          <button type="button" className="vzlink" onClick={() => mudarMotion(m.id, { tx: undefined, xf: undefined })}>
             Voltar ao padrão
           </button>
         )}
-      </div>
-
-      <div className="mtxfonte">
-        <span className="mtxrot">Fonte</span>
+      </header>
+      <div className="meduo">
         <SeletorFonte atual={tx.fonte || 'poppins'} escolher={(id) => mudaTx({ fonte: id === 'poppins' ? undefined : id })} />
-      </div>
-
-      <div className="mtxlin">
-        <div className="mtxrot">Peso</div>
-        <div className="mtxseg" role="radiogroup" aria-label="Peso do texto">
-          {PESOS.map(([n, v]) => (
-            <button key={n} type="button" role="radio" aria-checked={(tx.peso || 0) === v} className={(tx.peso || 0) === v ? 'on' : ''} onClick={() => mudaTx({ peso: v })}>
-              {n}
-            </button>
-          ))}
-        </div>
-        <button type="button" className={'mtxaa' + (tx.caixa ? ' on' : '')} aria-pressed={!!tx.caixa} title="Tudo em maiúsculas" onClick={() => mudaTx({ caixa: !tx.caixa })}>
+        <button type="button" className="meaa" aria-pressed={!!tx.caixa} title="Tudo em maiúsculas" onClick={() => mudaTx({ caixa: !tx.caixa })}>
           AA
         </button>
       </div>
-
-      <label className="mtxfx">
-        <span className="mtxrot">Tamanho</span>
-        <input type="range" min={30} max={160} step={1} value={Math.round(s * 100)} onChange={(e) => mudaTam(+e.target.value / 100)} />
-        <b>{Math.round(s * 100)}%</b>
-      </label>
-      <label className="mtxfx">
-        <span className="mtxrot" title="Espaço entre as letras">Espaçamento</span>
-        <input type="range" min={0} max={16} step={0.5} value={tx.esp || 0} onChange={(e) => mudaTx({ esp: +e.target.value })} />
-        <b>{(tx.esp || 0).toLocaleString('pt-BR')} px</b>
-      </label>
-
-      {(['cor', 'ac', 'bg'] as const).map((k) => {
-        const atual = tx[k]
-        return (
-          <div key={k} className="mtxcor">
-            <span className="mtxrot">{NOME_COR[k]}</span>
-            <div className="mtxsw" role="radiogroup" aria-label={'Cor: ' + NOME_COR[k]}>
-              <button type="button" role="radio" aria-checked={!atual} className={'pad' + (!atual ? ' on' : '')} title="A do estilo" style={{ '--c': padraoCor[k] } as CSSProperties} onClick={() => mudaTx({ [k]: undefined })} />
-              {CORES[k].map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  role="radio"
-                  aria-checked={atual === c}
-                  className={(c === 'none' ? 'nada' : '') + (atual === c ? ' on' : '')}
-                  title={c === 'none' ? 'Sem fundo' : c}
-                  style={{ '--c': c } as CSSProperties}
-                  onClick={() => mudaTx({ [k]: c })}
-                />
-              ))}
-              <label className="mtxpick" title="Outra cor">
-                <input type="color" value={atual && atual !== 'none' ? atual : '#ffffff'} onChange={(e) => mudaTx({ [k]: e.target.value })} />
-              </label>
-            </div>
-          </div>
-        )
-      })}
-
-      {temPos && (
-        <div className="mtxposlin">
-          <span className="mtxrot">Posição</span>
-          <div className="mtxpos" role="group" aria-label="Posição no quadro">
+      <Escolha rotulo="Peso do texto" atual={String(tx.peso || 0)} escolher={(v) => mudaTx({ peso: +v })} opcoes={PESOS} />
+      <div className="mereguas">
+        <Regua d={IC_TAM} nome="Tamanho" txt={Math.round(s * 100) + '%'} v={Math.round(s * 100)} min={30} max={160} step={1} mudar={(v) => mudaTam(v / 100)} />
+        <Regua d={IC_ESP} nome="Espaçamento" title="Espaço entre as letras" txt={(tx.esp || 0).toLocaleString('pt-BR') + ' px'} v={tx.esp || 0} min={0} max={16} step={0.5} mudar={(v) => mudaTx({ esp: v })} />
+      </div>
+      <div className="mecorpos">
+        <div>
+          {(['cor', 'ac', 'bg'] as const).map((k) => (
+            <Cores key={k} nome={NOME_COR[k]} amostras={cores(k)} atual={tx[k] || 'pad'} escolher={(a) => mudaTx({ [k]: a.tipo === 'pad' ? undefined : a.c })} livre={(c) => mudaTx({ [k]: c })} />
+          ))}
+        </div>
+        {temPos && (
+          // o quadro do vídeo em nove partes, com o apresentador no meio
+          <div className="meposg" role="group" aria-label="Posição no quadro">
+            <svg viewBox="0 0 96 54" aria-hidden="true">
+              <path d="M48 12a9.5 9.5 0 1 1 0 19 9.5 9.5 0 0 1 0-19zM24 54c1.5-13 10-19 24-19s22.5 6 24 19z" />
+            </svg>
             {V.map((v) =>
               H.map((h) => (
                 <button
@@ -365,9 +334,8 @@ export function TextoMotion({ m }: { m: Motion }) {
               )),
             )}
           </div>
-          <small>O centro do quadro costuma ficar em cima do rosto de quem fala.</small>
-        </div>
-      )}
-    </div>
+        )}
+      </div>
+    </section>
   )
 }

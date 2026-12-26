@@ -14,6 +14,7 @@ Tem modo claro e escuro: o usuário escolhe no menu da conta, e sem escolha o ap
   - `Icone`: ícones de traço;
   - `PlataformaLayout`: menu lateral e topo;
   - `Layout` (`EditorLayout`): a barra do editor.
+- `src/editor/`: um arquivo de estilo por bloco (a lista está em "Editor: os blocos"). O `editor.css` tem a casca das etapas, as variáveis do editor e o desenho comum dos blocos.
 
 ## Regras
 - **Cores só por variável:** `var(--panel)`, `var(--ink)`, `var(--accent)`... Nunca uma cor fixa para fundo, texto ou borda.
@@ -28,15 +29,75 @@ Tem modo claro e escuro: o usuário escolhe no menu da conta, e sem escolha o ap
   - 99 px (pílula) em botões e chips.
 - **Fontes:** Plus Jakarta Sans (`var(--ui)`) e Geist Mono (`var(--mono)`) para números e tempos.
 - **Processamento:** a cor da animação diz quem trabalha.
-  - Verde (`.pr-local`): o que roda no computador do usuário (ler o vídeo, analisar a voz, converter, exportar).
+  - Azul claro da logo (`.pr-local`): o que roda no computador do usuário (ler o vídeo, analisar a voz, converter, exportar).
   - Roxo (`.pr-api`): chamadas de API (decupar, comparar, melhorar com IA). A carga inteira é roxa, do começo ao fim: também as partes locais dela (extrair o áudio) e a barra já concluída.
-  - No Tratamento de Áudio, a onda e os botões seguem a mesma regra: verde (`--ok`) no tratamento local, outro verde (`--trecho`) quando vale só num trecho e roxo só com o "Melhorar com IA".
+  - No Tratamento de Áudio, a onda e os botões seguem a mesma regra: azul claro (`--ok`) no tratamento local, um azul mais fechado (`--trecho`) quando vale só num trecho e roxo só com o "Melhorar com IA".
+  - O movimento é o mesmo nas duas cores e anda de forma contínua, sem parar no meio do caminho.
   - Use `BarraViva` nas barras, `FaixaCarregando` na linha do tempo e `.anelvivo` em botões e cartões. As cores são `--pa` e `--pb`.
-- **Editor:** recebe as cores e os efeitos, mas não muda de layout, tamanho de janela nem de botão.
+- **Editor:** todas as etapas usam o mesmo desenho de bloco (veja "Editor: os blocos").
+- **Bloco com muitos controles:** o modelo é a coluna do meio do Tratamento de Áudio (`PainelAudio.tsx` e `painelVoz.css`).
+  - Do geral para o detalhe: em cima o estado, depois no máximo duas ações principais, e os ajustes em abas. Uma bolinha azul na aba mostra que há ajuste ligado nela.
+  - O cartão inteiro é o controle: arrastar muda o valor, clicar liga no valor sugerido e o ícone liga e desliga. A explicação fica no `title`, sem texto de instrução na tela.
+  - O desenho do cartão mostra o que o controle faz (`desenhosVoz.ts`): a mesma voz com o defeito e sem ele, divididas no valor do controle. Arrastar limpa o desenho; com o controle desligado, passar o mouse mostra a prévia. O defeito fica âmbar ou vermelho quando a gravação tem ele.
+  - Desenho em linha, com a tinta que some nas duas pontas (`Tinta`, em `DesenhoVoz.tsx`). Sem filtro, máscara nem imagem, que pesam a cada passo do arrasto.
+  - Sem barra de rolagem: o bloco se ajusta pelo próprio tamanho (`@container vz`), não pelo da janela. Com pouco espaço ele compacta e, com muito, aumenta (`--z`).
+  - Faltou espaço: sai primeiro o que o `title` já conta (descrição, seta, ícone). Cortar o texto com reticências é o último recurso.
+  - Os limites do `@container` são da área de dentro do elemento, sem a margem interna (`padding`) nem a borda.
+  - Opção de IA que ainda não funciona aparece com "em breve". Só o admin vê o que falta para ligar. Com a coluna baixa, elas somem e as que funcionam ficam numa fila só.
+  - Procura no roteiro ("Corrigir palavra", `acharPalavra.ts`): tudo o que foi achado fica marcado em roxo claro, e a vez escolhida, no degradê roxo e rosa. A agulha e o roteiro vão até ela. As marcas somem ao sair da ferramenta.
+  - Trilha e efeitos (`FaixaSons.tsx`): faixa roxa embaixo da onda, só quando há algum. A trilha é o desenho do volume dela ao longo do vídeo, e cada efeito, uma pílula no lugar em que toca. A pílula se arrasta, com o encaixe azul no início das falas, e o Delete tira. Clicar abre o cartão dela na coluna do meio.
+- **Sem piscar nem travar:**
+  - Elemento que muda por `@container` não tem animação de entrada saindo de `opacity:0`: o Chrome pode deixar ele preso, invisível.
+  - Bloco com `container-type:size` fica solto dentro da célula da grade (`position:absolute`). Preso nela, qualquer texto que muda na página, até o relógio, faz o navegador medir o bloco todo de novo.
+  - O que roda a cada quadro (relógio, medidor) só escreve na página quando o valor muda.
+
+## Editor: os blocos
+Todas as etapas usam o desenho que nasceu no Tratamento de Áudio: blocos com luz no alto, ícone em degradê, anel fino no lugar da borda e botões em pílula.
+
+- **Cores:**
+  - Azul claro da logo (`--ok`, `--grad-local`, `.pr-local`): o que está pronto, ligado ou roda no computador do usuário. Vale só dentro do editor (`:has(.shell)`): na plataforma, `--ok` continua o verde do tema. O texto em cima dele é `--ok-tx`.
+  - Roxo (`--accent`, `.pr-api`): só IA, inclusive nas chaves e nas escolhas dentro de um painel de IA. A mídia selecionada também leva o anel roxo.
+  - `--grad-btn` (roxo e azul): o botão principal que não é de IA nem de processamento, como o que leva à próxima etapa.
+  - `--trecho`: só o trecho escolhido no áudio. Âmbar (`--warn`): só os pontos a revisar na comparação com o roteiro.
+- **Bloco:** `.bloco`, com o cabeçalho `.blcab`: o ícone num quadradinho em degradê (`.blic`), o título e uma linha curta de apoio.
+  - Por dentro, o contorno é o anel `--anel` (`--anel-forte` ao passar o mouse), e a divisória é a linha que some nas pontas (`--linha-x`, `--linha-y`).
+  - O bloco vazio mostra um desenho de traço (`Ilustra`) ou a instrução como marca d'água, nunca um texto solto.
+- **Peças prontas** (use antes de criar outra):
+  - `PecasMeio.tsx`: `Escolha` (a pílula que desliza), `Chave` (liga e desliga), `Regua` (o cartão que se arrasta; com mínimo negativo, enche a partir do zero), `Cores` e `EmBreve`;
+  - `ControleVoz.tsx`: `Traco` (ícone de traço, 24 × 24) e `CartaoControle`;
+  - `BotaoIA.tsx`: `BotaoIA` (roxo) e `BotaoLocal` (azul), que se enchem com o andamento;
+  - `CustoEstimado`: sempre logo embaixo do botão que gasta;
+  - `BarraPrevia` (os botões embaixo da prévia), `CabecalhoRoteiro`, `ControlesLinha.tsx`, `BotaoProxima` e `BotaoFechar`: iguais em todas as etapas;
+  - `IconeTocar`: o triângulo que vira as barras de pausa, em todo botão de tocar;
+  - `SeletorMotorIA`: a escolha do motor de imagem ou de vídeo (a lista está em `motoresIA.ts`);
+  - botões comuns: `.mebt`, com `.cheio` no principal e `.tira` no de remover.
+- **Tocar:**
+  - Na linha do tempo (`Tocador`), um disco grande com o anel do quanto do vídeo já passou. "Tocar do começo" é o botão menor, preso na beira do disco, e o tempo fica embaixo.
+  - Em cada fala (`TocarFala`), um botão só: um clique toca só ela, e o anel mostra quanto já passou. Com o mouse em cima ele se abre e diz as opções por extenso ("Só esta fala" e "Daqui até o fim"). Nunca o símbolo de avançar rápido para "tocar até o fim".
+  - A fala que se ouve fica acesa do começo ao fim, e o roteiro não anda sozinho enquanto ela estiver à vista.
+- **Cortes finos** (`CortesFinos.tsx`): a fala é um clipe com as palavras no tempo delas.
+  - Puxar uma ponta, ou usar as setas dela, corta ou devolve frames. A seta aponta para onde a ponta vai, e o número é o que muda mesmo no vídeo.
+  - Clicar no clipe quebra a fala ali, com o lugar mostrado antes no texto. "Juntar" fica na divisa entre as duas falas.
+- **Palavra regravada** (`PalavrasNaLinha.tsx`): um pedaço roxo por cima da onda, no lugar exato dela, com a palavra na etiqueta. Clicar leva até ela e abre as versões.
+- **Campo novo:** o `theme.css` dá margem interna e borda a todo `input`. Caixa de marcar e régua precisam zerar as duas (`padding:0;border:0`), senão saem tortas.
+- **Janelas flutuantes:** `.trfoco` com `.trjan`, sobre um véu só (`--veu`). A janela do trecho usa `--desfoca` e `--apaga`, que deixam a linha do tempo e as falas do trecho à vista.
+- **Onde fica o estilo de cada bloco:**
+  - em todas as etapas: `previa.css` (prévia), `roteiro.css` (roteiro), `linha.css` (linha do tempo), `menu.css` (menus), `ilustra.css` (desenhos);
+  - Upload: `upload.css`. Decupagem: `decupagem.css`;
+  - Áudio: `painelVoz.css` (coluna do meio), `audio.css` (onda e equalizador), `janelaTrecho.css`;
+  - Mídias: `pool.css` (abas e Minhas mídias), `gerarMidias.css`, `regenerar.css`, `abasMeio.css` (Motion, Legendas e Intro), `transicoes.css`, `editarMidia.css`;
+  - Finalização: `finalizacao.css`, `miniatura.css`, `paraPublicar.css`.
+- **Telas menos altas:** um Full HD dentro do Chrome tem cerca de 1920×945; um notebook, 1536×730 ou 1366×768. Confira também nesses tamanhos, com vídeo horizontal e vertical.
+  - Até 1000 px de altura, o Upload mostra um botão principal por vez.
+  - Até 900 px, somem as dicas do cabeçalho do roteiro.
+  - Até 850 px, o Upload fica compacto.
+  - Até 820 px, os blocos ficam mais juntos e a coluna do meio de Mídias rola inteira, com o pé preso embaixo.
+  - Abaixo do mínimo (600 px nas etapas e 690 px no Upload), a página rola em vez de cortar os blocos.
+  - Até 1100 px de largura, fica um bloco por linha.
 
 ## Estrutura das telas
 - **Plataforma** (`/`, `/conta`, `/admin/*`): menu lateral em vidro, topo com o menu da conta e conteúdo em cartões.
-- **Editor** (`/editor`, `/cortes`, `/validacao`, `/inserts`, `/motion`, `/exportacao`): a barra do topo com a mesma altura de antes e o menu da conta à direita.
+- **Editor** (`/editor`, `/cortes`, `/audio`, `/inserts`, `/exportacao`): a barra do topo com o menu da conta à direita e, na lateral, a logo em cima das etapas.
   - O layout é pensado para Full HD (1920×1080): toda tela nova é conferida primeiro nesse tamanho.
   - O editor usa a largura toda até 2560 px. Numa tela mais larga (4K sem ampliação, ultrawide) ele para de crescer e
     fica no centro, com bordas dos lados (`.shell` com `max-width:2560px`).

@@ -7,6 +7,7 @@ export const SERVICOS = [
   { id: 'pixabay', nome: 'Pixabay', uso: 'vídeos de banco' },
   { id: 'youtube', nome: 'YouTube Data API', uso: 'vídeos Creative Commons' },
   { id: 'higgsfield', nome: 'Higgsfield (formato ID:SEGREDO)', uso: 'miniaturas com IA' },
+  { id: 'google', nome: 'Google (Gemini API)', uso: 'imagens com o Nano Banana 3' },
 ] as const
 
 export interface StatusChave {

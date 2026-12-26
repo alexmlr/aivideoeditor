@@ -5,18 +5,19 @@ import { fonteDe } from '../core/partes'
 import { rowKeepDur } from '../core/trechos'
 import { useTrechos } from './agora'
 import { BotoesHistorico } from './BotoesHistorico'
-import { alternarCortadas, useCortadas } from './cortadas'
+import { CabecalhoRoteiro } from './CabecalhoRoteiro'
+import { useCortadas } from './cortadas'
 import { DivisorMeio, DivisorRoteiro, larguraMeioPadrao, larguraPadrao, useLargura, useLarguraMeio } from './DivisorRoteiro'
 import { EditorShell, type Etapa } from './EditorShell'
-import { IconeLapis } from './IconeLapis'
-import { IconeOlho } from './IconeOlho'
 import { JanelaEnquadramento } from './JanelaEnquadramento'
 import { PainelPrevia } from './PainelPrevia'
 import { previaAtual } from './previa'
-import { alternarRespiroTodos, useRespiroEd } from './respiroEdicao'
 import { Roteiro, type ModoRoteiro } from './Roteiro'
 import { ehVertical } from './store'
 import './cortes.css'
+import './roteiro.css'
+import './linha.css'
+import './menu.css'
 
 /** "Tempo total: 2 minutos e 5 segundos" (as horas só aparecem a partir de 1 hora). */
 function tempoTotal(seg: number) {
@@ -149,38 +150,7 @@ export function TelaEdicao({ etapa, modo, titulo, texto, resumo, cartao, ajuste,
           </section>
           {centro}
           <section className="right" aria-label="Roteiro">
-            <div className="rhead">
-              <div />
-              <div>{modo === 'ed' ? 'MOTION' : 'VÍDEO'}</div>
-              {modo === 'cut' ? (
-                <div>
-                  <span className="rtit">
-                    <b>Edição por texto da transcrição</b>
-                    <ul>
-                      <li>Clique numa palavra para cortar só ela (ou arraste sobre várias).</li>
-                      <li>Para cortar a fala inteira, use a tesoura.</li>
-                      <li>O lápis abre os cortes finos.</li>
-                    </ul>
-                  </span>
-                  <span className="rhbts">
-                    <BotaoCortadas />
-                    <BotaoEditarTodas />
-                  </span>
-                </div>
-              ) : modo === 'au' ? (
-                <div>
-                  <span className="rtit">
-                    <b>Volume de cada fala</b>
-                    <ul>
-                      <li>Clique numa fala para ouvir a partir dela.</li>
-                      <li>Aumente, abaixe ou tire o som só daquela fala.</li>
-                    </ul>
-                  </span>
-                </div>
-              ) : (
-                <div>ÁUDIO</div>
-              )}
-            </div>
+            <CabecalhoRoteiro modo={modo} />
             <Roteiro modo={modo} />
             <div className="foot">{tempoTotal(keep)}</div>
             {cartaoNoRoteiro && <div className="vside">{cartao}</div>}
@@ -204,30 +174,6 @@ export function TelaEdicao({ etapa, modo, titulo, texto, resumo, cartao, ajuste,
         />
       )}
     </EditorShell>
-  )
-}
-
-/** Cabeçalho da Decupagem: mostra o roteiro inteiro ou só o que fica no vídeo. */
-function BotaoCortadas() {
-  const on = useCortadas((s) => s.ocultas)
-  return (
-    <button type="button" className="edtodas edver" onClick={alternarCortadas}>
-      <IconeOlho fechado={!on} />
-      <span>{on ? 'Exibir' : 'Ocultar'} falas cortadas</span>
-    </button>
-  )
-}
-
-/** Cabeçalho da Decupagem: abre (ou fecha) os cortes finos (frames antes e depois) em todas as falas. */
-function BotaoEditarTodas() {
-  const on = useRespiroEd((s) => s.todos)
-  return (
-    <button type="button" className={'edtodas' + (on ? ' on' : '')} aria-pressed={on} onClick={alternarRespiroTodos}>
-      <IconeLapis />
-      <span>
-        {on ? 'Fechar' : 'Abrir'} <span className="edlongo">a edição de </span>cortes finos de <b>todos</b> os blocos
-      </span>
-    </button>
   )
 }
 

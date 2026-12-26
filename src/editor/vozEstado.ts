@@ -1,18 +1,19 @@
 // Tratamento de áudio: o estado que não é do projeto (análise da gravação, volume final calculado, desenho da onda) e as
 // contas em segundo plano. Os ajustes ficam no estado do editor (useEditor.audio), que o desfazer acompanha.
 import { create } from 'zustand'
-import { ajustesDosTrechos, montarAgenda, type ResultadoVolume, type TrechoGanho } from '../core/audio/agenda'
-import { faixasIA } from '../core/audio/ia'
-import type { AjustesAudio } from '../core/audio/ajustes'
+import { ajustesDosTrechos, falasNoEditado, montarAgenda, type AjusteTrecho, type ResultadoVolume, type TrechoGanho } from '../core/audio/agenda'
+import { faixasIA, type VozIA } from '../core/audio/ia'
+import { ajustesPadrao, type AjustesAudio } from '../core/audio/ajustes'
 import type { AjustesCadeia } from '../core/audio/cadeia'
 import type { Analise } from '../core/audio/medir'
 import { fonteDe } from '../core/partes'
 import type { Fala } from '../core/tipos'
 import { extrairAudio } from '../media/ler'
 import { trechosAgora } from './agora'
+import { chaveRemendos, remendosDe } from './remendos'
 import { useEditor } from './store'
 import { pedacosIA, useVozIA } from './vozIA'
-import type { PedidoVoz, RespostaVoz } from './vozWorker'
+import type { MedidasVideo, PedidoVoz, RespostaVoz } from './vozWorker'
 
 export interface EstadoVoz {
   fase: '' | 'lendo' | 'analisando' | 'pronto' | 'erro'
@@ -20,19 +21,22 @@ export interface EstadoVoz {
   erro: string
   analise: Analise | null
   volume: ResultadoVolume | null
+  /** O vídeo editado medido antes e depois do tratamento (a nota da voz); chega logo depois do volume. */
+  medidas: MedidasVideo | null
   /** Refazendo a conta do volume final (a prévia já toca com os ajustes novos). */
   calculando: boolean
   /** Ouvindo o original para comparar (só na etapa; não muda o que é exportado). */
   original: boolean
 }
-const vazio: EstadoVoz = { fase: '', pct: 0, erro: '', analise: null, volume: null, calculando: false, original: false }
+const vazio: EstadoVoz = { fase: '', pct: 0, erro: '', analise: null, volume: null, medidas: null, calculando: false, original: false }
 export const useVoz = create<EstadoVoz>(() => vazio)
 
 let worker: Worker | null = null
 let seq = 0
 const espera = new Map<number, { ok: (r: RespostaVoz) => void; falhou: (e: Error) => void }>()
 type SemId<T> = T extends unknown ? Omit<T, 'id'> : never
-function pedir(p: SemId<PedidoVoz>, levar: Transferable[] = []): Promise<RespostaVoz> {
+/** Pede uma conta a quem trabalha fora da tela. */
+export function pedir(p: SemId<PedidoVoz>, levar: Transferable[] = []): Promise<RespostaVoz> {
   if (!worker) {
     worker = new Worker(new URL('./vozWorker.ts', import.meta.url), { type: 'module' })
     worker.onmessage = (e: MessageEvent<RespostaVoz>) => {
@@ -171,50 +175,60 @@ export function agendaAgora(): TrechoGanho[] {
 }
 
 // ---------- volume final ----------
+/** O som que entra no lugar do gravado: a voz separada pela IA e as palavras regravadas. */
+const somNovo = () => useVozIA.getState().versao + '|' + chaveRemendos()
+/** Os ajustes do volume que está em `useVoz`. */
 let volDe: unknown[] = []
-let pedVol = 0
 const entradas = () => {
   const { items, fontes, audio } = useEditor.getState()
   // (trocar entre ligado e desligado ou o nome do estilo não muda a conta)
   const { ligado: _l, estilo: _e, ...resto } = audio
-  return [items, fontes.map((f) => f.off).join(), useVoz.getState().analise, JSON.stringify(resto), useVozIA.getState().versao]
+  return [items, fontes.map((f) => f.off).join(), useVoz.getState().analise, JSON.stringify(resto), somNovo()]
 }
 const mesmos = (a: unknown[], b: unknown[]) => a.length === b.length && a.every((x, i) => x === b[i])
 
-let ultima: Promise<void> = Promise.resolve()
-let iaNoWorker = 0
-/** Refaz a conta do volume final e o desenho da onda, se algo mudou. Só termina quando a conta mais recente termina
- *  (um ajuste que chega no meio dela pede outra, e quem esperava a primeira espera a nova). */
-export async function calcularVoz(): Promise<void> {
-  let p = (ultima = calcular())
-  await p
-  while (ultima !== p) await (p = ultima)
+let rodando: Promise<void> | null = null
+let iaNoWorker = '0|'
+/**
+ * Refaz a conta do volume final e o desenho da onda, se algo mudou. Uma conta de cada vez: o ajuste que chega no meio de uma
+ * espera ela acabar e entra na próxima, já com os valores mais novos. Só termina quando está tudo em dia.
+ */
+export function calcularVoz(): Promise<void> {
+  return (rodando ??= (async () => {
+    let feito: unknown[]
+    do feito = await calcular()
+    while (!mesmos(feito, entradas()))
+  })().finally(() => {
+    rodando = null
+    if (useVoz.getState().calculando) useVoz.setState({ calculando: false })
+  }))
 }
-async function calcular(): Promise<void> {
+/** Uma conta, com os ajustes de agora; devolve os que valeram nela. */
+async function calcular(): Promise<unknown[]> {
   await prepararVoz()
   const an = useVoz.getState().analise
-  if (!an) return
   const ent = entradas()
-  if (mesmos(ent, volDe) && useVoz.getState().volume) return
-  const n = ++pedVol
+  if (!an || (mesmos(ent, volDe) && useVoz.getState().volume)) return ent
   useVoz.setState({ calculando: true })
-  const { fontes, ranges } = trechosAgora()
+  const { items, fontes, ranges } = trechosAgora()
   const a = useEditor.getState().audio
+  const { saidaDb: _s, ...ajustes } = ajustesCadeia(a)
   try {
-    // a voz da IA vai para quem calcula só quando muda
-    const vIA = useVozIA.getState().versao
+    // o som novo vai para quem calcula só quando muda
+    const vIA = somNovo()
     if (vIA !== iaNoWorker) {
-      await pedir({ tipo: 'ia', pedacos: pedacosIA(16000) })
+      await pedir({ tipo: 'ia', pedacos: pedacosIA(16000), remendos: remendosDe(useEditor.getState(), 16000) })
       iaNoWorker = vIA
     }
     const r = await pedir({
       tipo: 'volume',
       p: {
         perfis: an.partes,
-        ajustes: a,
+        ajustes,
         agenda: agendaAgora(),
         extras: ajustesDosTrechos(a),
         iaFaixas: faixasIA(a.ia, a.trechos),
+        iaForca: forcaIA(a),
         alvo: a.alvo,
         trechos: ranges.map((x) => {
           const i = fontes.length > 1 ? fonteDe(fontes, x.s) : 0
@@ -222,13 +236,18 @@ async function calcular(): Promise<void> {
         }),
       },
     })
-    // já veio outro ajuste enquanto calculava: vale o último
-    if (n !== pedVol) return
+    // algo mudou enquanto calculava: esta conta não vale mais
+    if (!mesmos(ent, entradas())) return ent
     volDe = ent
-    useVoz.setState({ volume: r.volume!, calculando: false })
+    useVoz.setState({ volume: r.volume! })
+    // a nota da voz vem em seguida, sem segurar a onda e o volume (é a medida do volume que está na tela)
+    void pedir({ tipo: 'medir', ...falasNoEditado(items, ranges) })
+      .then((x) => volDe === ent && x.medidas && useVoz.setState({ medidas: x.medidas }))
+      .catch(() => undefined)
   } catch (e) {
-    if (n === pedVol) useVoz.setState({ calculando: false, erro: (e as Error).message || String(e) })
+    useVoz.setState({ erro: (e as Error).message || String(e) })
   }
+  return ent
 }
 let agendado = 0
 export function agendarCalculo() {
@@ -238,26 +257,42 @@ export function agendarCalculo() {
 
 /** Os ajustes como a cadeia usa, com o volume final já calculado. */
 export function ajustesCadeia(a: AjustesAudio = useEditor.getState().audio): AjustesCadeia {
-  const { ruido, eco, ronco, sibilo, nivel, eq, centro, teto } = a
-  return { ruido, eco, ronco, sibilo, nivel, eq, centro, teto, saidaDb: useVoz.getState().volume?.saidaDb ?? 0 }
+  const { ruido, eco, ronco, zumbido, estouro, sibilo, pop, abafa, nivel, eq, centro, teto } = a
+  return { ruido, eco, ronco, zumbido, estouro, sibilo, pop, abafa, nivel, eq, centro, teto, saidaDb: useVoz.getState().volume?.saidaDb ?? 0 }
 }
+/** Quanto da voz da IA entra (0 a 1). */
+export const forcaIA = (a: AjustesAudio = useEditor.getState().audio) => (a.iaForca ?? 100) / 100
 
-/** Tudo o que a exportação precisa para tratar a voz (null = tratamento desligado). Espera a conta terminar. */
-export async function vozParaExportar() {
+export interface VozExportar {
+  /** false = o som sai como foi gravado, só com as palavras regravadas no lugar. */
+  ligada: boolean
+  perfis: Analise['partes']
+  ajustes: AjustesCadeia
+  agenda: TrechoGanho[]
+  extras: AjusteTrecho[]
+  ia: VozIA | null
+}
+/** Tudo o que a exportação precisa para tratar a voz (null = o som sai como foi gravado). Espera a conta terminar. */
+export async function vozParaExportar(): Promise<VozExportar | null> {
   // "Original" escolhido no alto da etapa: sai o som da gravação, sem nenhum tratamento
-  if (!useEditor.getState().audio.ligado || useVoz.getState().original) return null
+  if (!useEditor.getState().audio.ligado || useVoz.getState().original) {
+    const remendos = remendosDe(useEditor.getState(), 48000)
+    return remendos.length ? { ligada: false, perfis: [], ajustes: { ...ajustesCadeia(ajustesPadrao()), saidaDb: 0 }, agenda: [], extras: [], ia: { sr: 48000, pedacos: [], faixas: [], remendos } } : null
+  }
   await calcularVoz()
   const { analise, volume, erro } = useVoz.getState()
   if (!analise || !volume) throw new Error('O áudio não foi tratado: ' + (erro || 'a análise não terminou') + '. Volte ao Tratamento de áudio ou desligue-o.')
   const a = useEditor.getState().audio
   const faixas = faixasIA(a.ia, a.trechos)
+  const pedacos = faixas.length ? pedacosIA(48000) : []
+  const remendos = remendosDe(useEditor.getState(), 48000)
   return {
+    ligada: true,
     perfis: analise.partes,
     ajustes: ajustesCadeia(),
     agenda: agendaAgora(),
     extras: ajustesDosTrechos(a),
-    ia: faixas.length && pedacosIA(48000).length ? { sr: 48000, pedacos: pedacosIA(48000), faixas } : null,
+    ia: pedacos.length || remendos.length ? { sr: 48000, pedacos, faixas, forca: forcaIA(a), remendos } : null,
   }
 }
-export type VozExportar = NonNullable<Awaited<ReturnType<typeof vozParaExportar>>>
 

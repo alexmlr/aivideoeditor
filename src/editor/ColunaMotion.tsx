@@ -31,7 +31,7 @@ export function ColunaMotion() {
   const sel = useMotion((s) => s.sel)
   const pedFoco = useMotion((s) => s.pedFoco)
   const pedMenu = usePedidoDoMenu()
-  // ímã de um motion arrastado (aqui ou na faixa da linha do tempo): a linha verde no começo da fala
+  // ímã de um motion arrastado (aqui ou na faixa da linha do tempo): a linha azul no começo da fala
   const imaT = useImaMotion((s) => s.t)
   const ref = useRef<HTMLDivElement>(null)
   const geo = useLinhasRoteiro(ref)

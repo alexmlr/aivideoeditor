@@ -8,6 +8,7 @@ import { insDe } from '../core/inserts'
 import { baixarArquivo, IconeBaixar } from './baixar'
 import { IconeLixeira } from './PoolMidias'
 import { definirAudioInsert, definirEfeitoInsert, definirOpInsert, removerInsert, type Insert } from './buscaInserts'
+import { Traco } from './ControleVoz'
 import type { Efeito } from '../core/inserts'
 import { abrirEnqInsert, agulhaDentro, cortarClipe, duplicarClipe, naSelVarias, removerSelVarias, useSelVarias } from './insercaoPool'
 import { abrirEditarMidia, podeEditarMidia } from './JanelaEditarMidia'
@@ -241,7 +242,7 @@ export function MenuMidia() {
       </button>
       <div className="mmsep" />
       <div className="mmsubw" onMouseEnter={() => setSub('tr')} onMouseLeave={() => setSub(null)}>
-        <button type="button" role="menuitem" aria-haspopup="menu" aria-expanded={sub === 'tr'} className={sub === 'tr' ? 'on' : ''} onClick={() => setSub((q) => (q === 'tr' ? null : 'tr'))}>
+        <button type="button" role="menuitem" aria-haspopup="menu" aria-expanded={sub === 'tr'} className={sub === 'tr' ? 'on' : ''} onClick={() => setSub('tr')}>
           <span className="mmic">
             <svg viewBox="0 0 24 24" aria-hidden="true">
                 <rect x="3" y="6" width="11" height="12" rx="2" fill="none" stroke="currentColor" strokeWidth="1.8" />
@@ -249,7 +250,7 @@ export function MenuMidia() {
               </svg>
           </span>
           Transição
-          <span className="mmseta">›</span>
+          <Traco d="M10 7l5 5-5 5" />
         </button>
         {sub === 'tr' && (
           <div className={'mmenu mmsub' + (subEsq ? ' esq' : '') + (subCima ? ' cima' : '')} role="menu">
@@ -260,7 +261,10 @@ export function MenuMidia() {
                 ['d', 'Transição de saída'],
               ] as const
             ).map(([lado, nome]) => (
-              <button key={lado} type="button" role="menuitem" className="mmtr" onClick={(e) => abrirTr(e, lado)}>
+              <button key={lado} type="button" role="menuitem" className="mmef" onClick={(e) => abrirTr(e, lado)}>
+                <span className="mmic">
+                  <IconeLado lado={lado} />
+                </span>
                 <span className="mmtrtx">
                   {nome}
                   <small>{nomeTr(lado)}</small>
@@ -272,7 +276,7 @@ export function MenuMidia() {
       </div>
       {v.kind === 'up' && (
         <div className="mmsubw" onMouseEnter={() => setSub('ef')} onMouseLeave={() => setSub(null)}>
-          <button type="button" role="menuitem" aria-haspopup="menu" aria-expanded={sub === 'ef'} className={sub === 'ef' ? 'on' : ''} onClick={() => setSub((q) => (q === 'ef' ? null : 'ef'))}>
+          <button type="button" role="menuitem" aria-haspopup="menu" aria-expanded={sub === 'ef'} className={sub === 'ef' ? 'on' : ''} onClick={() => setSub('ef')}>
             <span className="mmic">
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6z" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" />
@@ -281,7 +285,7 @@ export function MenuMidia() {
             </span>
             Efeitos
             {v.ef && <span className="mmefon">{NOMES_EFEITO[v.ef]}</span>}
-            <span className="mmseta">›</span>
+            <Traco d="M10 7l5 5-5 5" />
           </button>
           {sub === 'ef' && (
             <div className={'mmenu mmsub mmefs' + (subEsq ? ' esq' : '') + (subCima ? ' cima' : '')} role="menu">
@@ -302,7 +306,7 @@ export function MenuMidia() {
                       {ef.nome}
                       <small>{on ? 'Ligado · clique para tirar' : ef.dica}</small>
                     </span>
-                    {on && <span className="mmcheck">✓</span>}
+                    {on && <Traco d="M5 12.5l4.5 4.5L19 7.5" />}
                   </button>
                 )
               })}
@@ -354,6 +358,15 @@ export function MenuMidia() {
   )
 }
 
+/** A mídia com a transição na ponta em que ela vale. */
+const IconeLado = ({ lado }: { lado: 'e' | 'd' | 'ed' }) => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <rect x="3" y="6" width="18" height="12" rx="3" fill="none" stroke="currentColor" strokeWidth="1.7" />
+    {lado !== 'd' && <path d="M4 7l6 5-6 5z" fill="currentColor" />}
+    {lado !== 'e' && <path d="M20 7l-6 5 6 5z" fill="currentColor" />}
+  </svg>
+)
+
 const NOMES_EFEITO: Record<Efeito, string> = { zoomIn: 'Zoom in', zoomOut: 'Zoom out' }
 const EFEITOS: { id: Efeito; nome: string; dica: string; ico: React.ReactNode }[] = [
   {
@@ -385,7 +398,7 @@ const EFEITOS: { id: Efeito; nome: string; dica: string; ico: React.ReactNode }[
 /** Mídia de vídeo enviada que tem (ou pode ter) som: ganha o botão e as opções de áudio. */
 export const temSom = (v: Insert) => v.kind === 'up' && !!v.isVideo && !v.semAud
 
-/** Botão de áudio no canto de baixo da mídia (linha do tempo e roteiro): verde com o áudio ligado, cinza desligado. */
+/** Botão de áudio no canto de baixo da mídia (linha do tempo e roteiro): azul com o áudio ligado, cinza desligado. */
 export function BotaoAudio({ uid, camada, v, className = '' }: { uid: number; camada: number; v: Insert; className?: string }) {
   if (!temSom(v)) return null
   const aud = !!v.aud

@@ -4,8 +4,9 @@
 // Mídias e motions aparecem por cima da prévia e têm faixas próprias na linha do tempo.
 import { useEffect } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
+import { AvisosIA } from './AvisosIA'
 import { desligarGrade } from './BotaoGrade'
-import { BotaoInsIA } from './BotaoInsercaoIA'
+import { BotaoProxima } from './BotaoProxima'
 import { ColunaMeio } from './ColunaMeio'
 import { previaAtual } from './previa'
 import { JanelaRegenerar } from './RegenerarIA'
@@ -32,20 +33,18 @@ export function Inserts() {
       centro={<ColunaMeio />}
       cartao={
         <div className="card cutcard inscard">
-          <BotaoInsIA />
+          <AvisosIA />
           <JanelaRegenerar />
-          <button
-            type="button"
-            className="export"
+          <BotaoProxima
             id="irExportar"
-            onClick={() => {
+            aoClicar={() => {
               previaAtual.p?.pause()
               set({ insertsOk: true, motionOk: true })
               nav('/exportacao')
             }}
           >
             Ir para a finalização
-          </button>
+          </BotaoProxima>
         </div>
       }
     />

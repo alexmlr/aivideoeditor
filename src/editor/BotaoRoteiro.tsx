@@ -1,8 +1,12 @@
 // Upload: o roteiro (opcional) fica num botão; ele abre uma janela flutuante para colar o texto ou enviar o arquivo.
 import { useLayoutEffect, useRef, useState } from 'react'
 import { lerRoteiro } from '../lib/roteiro'
+import { BotaoFechar } from './BotaoFechar'
+import { Traco } from './ControleVoz'
 import { useEditor } from './store'
 import './audio.css'
+
+const IC_ROTEIRO = 'M13.5 3.5h-6A2.5 2.5 0 0 0 5 6v12a2.5 2.5 0 0 0 2.5 2.5h9A2.5 2.5 0 0 0 19 18V9zM13.5 3.5V9H19M9 13h6M9 16.5h4'
 
 export function BotaoRoteiro() {
   const roteiro = useEditor((s) => s.roteiro)
@@ -54,7 +58,7 @@ export function BotaoRoteiro() {
     <>
       <button
         type="button"
-        className={'rotbt' + (tem ? ' tem' : '') + (sobreBt > 0 ? ' over' : '')}
+        className={'rotbt pr-local' + (tem ? ' tem' : '') + (sobreBt > 0 ? ' over' : '')}
         onClick={() => setAberto(true)}
         onDragEnter={(ev) => {
           ev.preventDefault()
@@ -63,15 +67,12 @@ export function BotaoRoteiro() {
         onDragLeave={() => setSobreBt((n) => Math.max(0, n - 1))}
         {...soltar(() => setSobreBt(0))}
       >
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
-          <path d="M14 3v5h5M9 13h6M9 17h4" />
-        </svg>
+        <Traco d={IC_ROTEIRO} />
         <span>
           <b>Roteiro (opcional)</b>
           <small>{tem ? info || roteiro.trim().length + ' caracteres' : 'Cole ou envie o roteiro para a IA comparar'}</small>
         </span>
-        <em>{tem ? 'Editar' : 'Adicionar'}</em>
+        <Traco d={tem ? 'M4.5 19.5l.9-4L15.9 5a1.9 1.9 0 0 1 2.7 0l.4.4a1.9 1.9 0 0 1 0 2.7L8.5 18.6zM14.2 6.7l3.1 3.1' : 'M12 5.5v13M5.5 12h13'} />
       </button>
       {aberto && (
         <dialog
@@ -86,13 +87,14 @@ export function BotaoRoteiro() {
         >
           <div className="trjan rotjan">
             <header className="trtopo">
+              <span className="blic" aria-hidden="true">
+                <Traco d={IC_ROTEIRO} />
+              </span>
               <div>
                 <b>Roteiro (opcional)</b>
                 <span>A IA compara com o que foi gravado: falas puladas e trechos diferentes aparecem na Decupagem.</span>
               </div>
-              <button type="button" className="trx" aria-label="Fechar" onClick={fechar}>
-                ×
-              </button>
+              <BotaoFechar aoClicar={fechar} />
             </header>
             <div
               className={'rotin' + (sobre > 0 ? ' over' : '')}
@@ -117,10 +119,11 @@ export function BotaoRoteiro() {
                 }}
               />
               <div className="rotact">
-                <button type="button" onClick={() => arquivo.current?.click()}>
+                <button type="button" className="mebt" onClick={() => arquivo.current?.click()}>
+                  <Traco d="M12 15.5V5M7.5 9.5L12 5l4.5 4.5M5 19.5h14" />
                   Enviar arquivo
                 </button>
-                <span className="tsub">{info || '.txt, .md ou .docx'}</span>
+                <small>{info || '.txt, .md ou .docx'}</small>
               </div>
               <input
                 ref={arquivo}
@@ -136,9 +139,7 @@ export function BotaoRoteiro() {
             </div>
             <footer className="trpe">
               <button type="button" className="trremover" disabled={!tem} onClick={() => set({ roteiro: '', roteiroInfo: '' })}>
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" />
-                </svg>
+                <Traco d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" />
                 Remover roteiro
               </button>
               <button type="button" className="trok" onClick={fechar}>

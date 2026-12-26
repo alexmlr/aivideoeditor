@@ -1,0 +1,190 @@
+// "Trilha e efeitos" (Melhorar com IA, no Tratamento de áudio): a ElevenLabs cria a música de fundo e os efeitos sonoros a partir
+// de um texto (Edge Function "gerar-som"). Do vídeo não sobe nada. O som criado entra no vídeo (sonsVideo.ts) e já toca; mudar o
+// volume, o lugar ou repetir um som já criado não custa.
+import { create } from 'zustand'
+import { ondeEntra, prender, prepararSom, VOL_SOM, type SomExtra, type SomPronto } from '../core/audio/sons'
+import { ed2src, src2ed } from '../core/trechos'
+import { trechosAgora } from './agora'
+import { somarCustoIA } from './consumo'
+import { andamento, chamarIA } from './funcaoIA'
+import { marcarPrevia, tocandoAgora, tocarPassagem } from './passagem'
+import { previaAtual } from './previa'
+import { criado, SR_SONS, useCriados, type Criado } from './sonsVideo'
+import { useEditor } from './store'
+
+/** Os climas da trilha (a descrição de cada um, em inglês, fica no servidor). */
+export const CLIMAS = { calma: 'Calma', inspiradora: 'Inspiradora', animada: 'Animada', corporativa: 'Corporativa', emocionante: 'Emocionante', tecnologia: 'Tecnologia' }
+export type Clima = keyof typeof CLIMAS
+/** Efeitos prontos para pedir: o nome, o pedido (o modelo entende melhor em inglês) e a duração (s). */
+export const EFEITOS = {
+  passagem: { n: 'Passagem', pede: 'Quick soft whoosh transition, airy swish passing by', seg: 1 },
+  pop: { n: 'Pop', pede: 'Cartoon bubble pop, a single pop', seg: 0.5 },
+  impacto: { n: 'Impacto', pede: 'Deep cinematic impact hit, low boom with a short tail', seg: 2 },
+  suspense: { n: 'Suspense', pede: 'Cinematic tension riser that builds up and stops at the peak', seg: 3 },
+  aviso: { n: 'Aviso', pede: 'Bright and clean notification chime, two short notes', seg: 1 },
+  teclado: { n: 'Teclado', pede: 'Fast typing on a laptop keyboard, close and natural', seg: 3 },
+  foto: { n: 'Foto', pede: 'Single camera shutter click, close and crisp', seg: 0.5 },
+  aplausos: { n: 'Aplausos', pede: 'Audience applause in a small theater, dozens of people clapping', seg: 4 },
+}
+export type Efeito = keyof typeof EFEITOS
+export const MAX_TEXTO = 300
+
+interface Estado {
+  /** A parte aberta do cartão. */
+  aba: SomExtra['tipo']
+  /** Voltou para criar mais um, mesmo já havendo o que mostrar. */
+  outro: boolean
+  clima: Clima
+  /** O que o usuário escreveu: para a trilha (se quiser) e, sem um efeito pronto escolhido, para o efeito. */
+  quer: string
+  descreve: string
+  efeito: Efeito | ''
+  /** Duração do efeito descrito (s). */
+  seg: number
+  /** O que a IA está criando e o andamento estimado (0 a 1). */
+  criando: SomExtra['tipo'] | ''
+  pct: number
+  erro: string
+  /** O som escolhido na linha do tempo e o que está tocando numa passagem (ids em `sons`). */
+  sel: string
+  ouvindo: string
+}
+const vazio: Estado = { aba: 'trilha', outro: false, clima: 'calma', quer: '', descreve: '', efeito: 'passagem', seg: 3, criando: '', pct: 0, erro: '', sel: '', ouvindo: '' }
+export const useSonsIA = create<Estado>(() => vazio)
+/** O volume e a subida da trilha, para quando ela volta depois do "Sem trilha". */
+let jeito: Pick<SomExtra, 'vol' | 'sobe'> = { vol: VOL_SOM.trilha.padrao }
+const semEd = useEditor.subscribe((s, a) => {
+  if (s.token === a.token) return
+  useSonsIA.setState(vazio)
+  jeito = { vol: VOL_SOM.trilha.padrao }
+})
+import.meta.hot?.dispose(semEd)
+
+const novoId = () => crypto.randomUUID().slice(0, 8)
+/** Quanto de música pedir (s): o vídeo inteiro, até um minuto. Num vídeo mais longo, ela repete sem emenda. */
+export const segundosDaTrilha = (edDur: number) => Math.max(10, Math.min(60, Math.ceil(edDur + 1.5)))
+
+/** O desenho do som: a força de cada pedaço dele. */
+function desenhar({ l, r }: SomPronto, n = 22): number[] {
+  const hs = Array.from({ length: n }, (_, k) => {
+    const a = Math.floor((k * l.length) / n)
+    const b = Math.max(a + 1, Math.floor(((k + 1) * l.length) / n))
+    let m = 0
+    for (let i = a; i < b; i++) m += l[i] * l[i] + r[i] * r[i]
+    return Math.sqrt(m / (b - a))
+  })
+  const max = Math.max(...hs)
+  return hs.map((h) => h / max)
+}
+
+/** Pede o som à IA e guarda (null = não deu: o motivo fica em `erro`). */
+async function criar(tipo: SomExtra['tipo'], nome: string, pedido: { clima?: Clima; texto: string; segundos: number }): Promise<Criado | null> {
+  const { token } = useEditor.getState()
+  useSonsIA.setState({ criando: tipo, pct: 0.03, erro: '' })
+  const parar = andamento(tipo === 'trilha' ? 8 + pedido.segundos * 0.25 : 5, (pct) => useSonsIA.setState({ pct }))
+  try {
+    const r = await chamarIA('gerar-som', { tipo, ...pedido })
+    somarCustoIA(Number(r.headers.get('x-custo')))
+    const b = await new OfflineAudioContext(2, 1, SR_SONS).decodeAudioData(await r.arrayBuffer())
+    const som = prepararSom(b.getChannelData(0), b.getChannelData(b.numberOfChannels > 1 ? 1 : 0), SR_SONS, tipo)
+    parar()
+    useSonsIA.setState({ pct: 1 })
+    await new Promise((ok) => setTimeout(ok, 350))
+    if (token !== useEditor.getState().token) return null
+    const c: Criado = { id: novoId(), tipo, nome, pedido: pedido.texto, som, barras: desenhar(som) }
+    useCriados.setState((s) => ({ lista: [...s.lista, c] }))
+    useSonsIA.setState({ outro: false })
+    return c
+  } catch (e) {
+    if (token === useEditor.getState().token) useSonsIA.setState({ erro: (e as Error).message || String(e) })
+    return null
+  } finally {
+    parar()
+    useSonsIA.setState({ criando: '', pct: 0 })
+  }
+}
+
+/** Cria a música no clima escolhido e já a põe no vídeo. */
+export async function criarTrilha() {
+  const { clima, quer, criando } = useSonsIA.getState()
+  if (criando) return
+  const iguais = useCriados.getState().lista.filter((c) => c.tipo === 'trilha' && c.nome.startsWith(CLIMAS[clima])).length
+  const naTela = marcarPrevia()
+  const c = await criar('trilha', CLIMAS[clima] + (iguais ? ' ' + (iguais + 1) : ''), { clima, texto: quer.trim(), segundos: segundosDaTrilha(trechosAgora().edDur) })
+  if (c) usarTrilha(c.id, naTela())
+}
+/** O efeito que o botão vai pedir (null = nada escolhido nem descrito) e, se ele já foi criado neste vídeo, o som dele. */
+export function pedidoDeEfeito({ efeito, descreve, seg }: Pick<Estado, 'efeito' | 'descreve' | 'seg'>, criados: Criado[]) {
+  const texto = descreve.trim()
+  if (!efeito && !texto) return null
+  const p = efeito ? { nome: EFEITOS[efeito].n, texto: EFEITOS[efeito].pede, segundos: EFEITOS[efeito].seg } : { nome: texto[0].toUpperCase() + texto.slice(1, 40), texto, segundos: seg }
+  return { ...p, ja: criados.findLast((c) => c.tipo === 'efeito' && c.pedido === p.texto) }
+}
+/** Cria o efeito escolhido (ou o descrito) e o põe onde a agulha estava no clique. */
+export async function criarEfeito() {
+  const s = useSonsIA.getState()
+  const p = pedidoDeEfeito(s, [])
+  if (s.criando || !p) return
+  const onde = naAgulha()
+  const naTela = marcarPrevia()
+  const c = await criar('efeito', p.nome, { texto: p.texto, segundos: p.segundos })
+  if (c) porEfeito(c.id, onde, naTela() && !tocandoAgora())
+}
+
+export const trilhaDe = (sons: SomExtra[]) => sons.find((s) => s.tipo === 'trilha')
+/** Troca a trilha do vídeo (null = sem trilha) e, com ele parado, toca um pedaço. */
+export function usarTrilha(som: string | null, toca = true) {
+  const c = som && criado(som)
+  if (c && trilhaDe(useEditor.getState().sons)?.som === som) return ouvirSom('trilha')
+  useEditor.setState((s) => {
+    const { vol, sobe } = trilhaDe(s.sons) ?? jeito
+    jeito = { vol, sobe }
+    const resto = s.sons.filter((x) => x.tipo !== 'trilha')
+    return { sons: c ? [{ id: 'trilha', tipo: 'trilha', som: c.id, nome: c.nome, vol, sobe }, ...resto] : resto }
+  })
+  if (c && toca && !tocandoAgora()) ouvirSom('trilha')
+}
+
+/** O ponto do vídeo em que a agulha está (um pouco antes do fim, para o efeito ainda tocar). */
+function naAgulha() {
+  const { fontes, ranges, edDur } = trechosAgora()
+  const x = src2ed(ranges, edDur, previaAtual.p?.currentTime ?? 0)
+  return prender(Math.max(0, Math.min(x, edDur - 0.3)), fontes, ranges)
+}
+/** Põe um efeito já criado no vídeo (sem lugar: onde a agulha está). Não custa. */
+export function porEfeito(som: string, onde = naAgulha(), toca = true) {
+  const c = criado(som)
+  if (!c) return
+  const id = novoId()
+  // (entra com o volume do último lugar em que ele foi posto)
+  const vol = useEditor.getState().sons.findLast((s) => s.som === som)?.vol ?? VOL_SOM.efeito.padrao
+  useEditor.setState((s) => ({ sons: [...s.sons, { id, tipo: 'efeito', som, nome: c.nome, vol, ...onde }] }))
+  useSonsIA.setState({ sel: id, outro: false })
+  if (toca) ouvirSom(id)
+}
+/** Muda um som do vídeo (o volume, a subida nas pausas). */
+export const mudarSom = (id: string, p: Partial<Pick<SomExtra, 'vol' | 'sobe' | 'fonte' | 't'>>) => useEditor.setState((s) => ({ sons: s.sons.map((x) => (x.id === id ? { ...x, ...p } : x)) }))
+/** Leva o efeito para outro ponto do vídeo editado (s). */
+export function moverEfeito(id: string, x: number) {
+  const { fontes, ranges, edDur } = trechosAgora()
+  mudarSom(id, prender(Math.max(0, Math.min(x, edDur - 0.05)), fontes, ranges))
+}
+export function tirarSom(id: string) {
+  if (id === 'trilha') usarTrilha(null)
+  else useEditor.setState((s) => ({ sons: s.sons.filter((x) => x.id !== id) }))
+  if (useSonsIA.getState().sel === id) useSonsIA.setState({ sel: '' })
+}
+
+/** Toca um pedaço do vídeo com este som: a trilha, a partir da agulha; o efeito, no lugar dele. Tocando, para. */
+export function ouvirSom(id: string) {
+  const s = useEditor.getState().sons.find((x) => x.id === id)
+  const c = s && criado(s.som)
+  const { fontes, ranges, edDur } = trechosAgora()
+  const x = !s ? null : s.tipo === 'efeito' ? ondeEntra(s, fontes, ranges, edDur) : src2ed(ranges, edDur, previaAtual.p?.currentTime ?? 0)
+  if (!c || x == null) return
+  if (useSonsIA.getState().ouvindo === id) return previaAtual.p?.pause()
+  const T = (y: number) => ed2src(ranges, Math.max(0, Math.min(edDur - 0.02, y)))
+  const volta = s.tipo === 'trilha' && x > edDur - 4 ? 0 : x
+  const [a, b] = s.tipo === 'trilha' ? [volta, volta + 9] : [x - 0.9, x + c.som.l.length / SR_SONS + 0.5]
+  if (tocarPassagem(T(a), T(b), T(volta), () => useSonsIA.setState({ ouvindo: '' }))) useSonsIA.setState({ ouvindo: id })
+}

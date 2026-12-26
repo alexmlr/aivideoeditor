@@ -1,7 +1,7 @@
 // Planejar com IA ("Gerar com IA" de Mídias e Motion Graphics, fase 1): o Claude, direto na API da Anthropic, lê a
 // transcrição inteira do vídeo editado e o que o criador contou sobre o vídeo, entende o tema e escolhe até n falas sem
-// mídia, escrevendo a cena de cada uma. Nada é gerado aqui: as imagens e os vídeos saem depois pela função "higgsfield",
-// com as cenas que o usuário revisou.
+// mídia, escrevendo a cena de cada uma. Nada é gerado aqui: as imagens e os vídeos saem depois pelas funções "gerar-imagem"
+// (Nano Banana 3) e "higgsfield" (os outros motores), com as cenas que o usuário revisou.
 // POST JSON, conta ativa obrigatória:
 //   {falas:[{uid,texto}], n, tipo:'imagem'|'video', estilo, sobre?, roteiro?}
 //     falas = as falas sem mídia (onde a IA pode pôr uma); roteiro = a transcrição inteira, uma fala por linha;

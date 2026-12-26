@@ -1,57 +1,107 @@
-// Comparação da gravação com o roteiro planejado (opcional), na Decupagem: no vídeo horizontal, o botão que abre a janela
-// para colar o roteiro; no vertical, a coluna do meio. E o resumo do que ainda falta resolver. Os apontamentos aparecem nas falas (Roteiro.tsx); o que já foi cortado some.
-import { useEffect, useRef, useState } from 'react'
+// Comparação da gravação com o roteiro planejado (opcional), na Decupagem. No vídeo vertical, ela fica na coluna do meio; no
+// horizontal, numa janela que o botão embaixo do roteiro abre. Os três cartões dizem o que a IA procura e, depois de comparar,
+// quanto falta resolver de cada coisa. Os apontamentos aparecem nas falas (Roteiro.tsx); o que já foi cortado some.
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { create } from 'zustand'
 import { avaliarComparacao } from '../core/validacao'
 import { lerRoteiro } from '../lib/roteiro'
-import { BarraViva } from './BarraViva'
+import { BotaoFechar } from './BotaoFechar'
+import { BotaoIA } from './BotaoIA'
+import { Traco } from './ControleVoz'
 import { CustoEstimado, useEhAdmin } from './CustoEstimado'
 import { comparacaoExemplo, decupar, montarPedido } from './decupagem'
 import { estimarDecupagem, somar } from './estimativaIA'
+import { andamento } from './funcaoIA'
+import { IconeIA } from './IconeIA'
+import { Ilustra } from './Ilustra'
 import { useEditor } from './store'
+import './decupagem.css'
 
-/** Quantos apontamentos ainda estão pendentes (some enquanto não há comparação). */
-export function ResumoComparacao() {
+const ACCEPT = '.txt,.md,.docx,.srt,.vtt,text/plain'
+const FOLHA = 'M13.5 3.5H7.2a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9.6a2 2 0 0 0 2-2V8.8zM13.5 3.5v5.3h5.3M8.8 13h6.4M8.8 16.6h4'
+const ENVIAR = 'M12 15.5V4.5M7.5 9L12 4.5 16.5 9M4.5 15v3a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3'
+const COLAR = 'M9 4.8H7a2 2 0 0 0-2 2v11.7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V6.8a2 2 0 0 0-2-2h-2M10 3.2h4a1 1 0 0 1 1 1v1.4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1V4.2a1 1 0 0 1 1-1zM8.8 12h6.4M8.8 15.6h4'
+const TIRAR = 'M6.5 6.5l11 11M17.5 6.5l-11 11'
+const CERTO = 'M5 12.5l4.5 4.5L19 7.5'
+
+const TIPOS = [
+  ['faltou', 'Falas puladas', 'Estão no roteiro e não foram gravadas'],
+  ['diverge', 'Trechos diferentes', 'Foram ditos de outro jeito'],
+  ['a_mais', 'Dito a mais', 'Não estava no roteiro'],
+] as const
+
+/** O que a IA procura e, depois de comparar, quantos apontamentos de cada tipo ainda estão pendentes. */
+function Cartoes() {
   const comparacao = useEditor((s) => s.comparacao)
   const items = useEditor((s) => s.items)
-  if (!comparacao) return null
-  const lista = avaliarComparacao(comparacao, items)
-  const pend = lista.filter((x) => x.st === 'pendente')
-  const res = lista.length - pend.length
-  const n = (t: string) => pend.filter((x) => x.c.tipo === t).length
-  return (
-    <div className="valsum">
-      <div className="lab">Comparação com o roteiro</div>
-      <div className="csg">
-        <span><b>{n('faltou')}</b>faltaram</span>
-        <span><b>{n('diverge')}</b>diferentes</span>
-        <span><b>{n('a_mais')}</b>a mais</span>
-      </div>
-      <div className="vnote">
-        {res ? res + (res > 1 ? ' apontamentos já resolvidos' : ' apontamento já resolvido') + ' pelos cortes · ' : ''}
-        Ajuste os cortes: a lista se atualiza sozinha.
-      </div>
-    </div>
-  )
-}
-
-export function BotaoComparar() {
-  const temComparacao = useEditor((s) => !!s.comparacao)
-  const [janela, setJanela] = useState(false)
+  const lista = comparacao && avaliarComparacao(comparacao, items)
+  const resolvidos = lista ? lista.filter((x) => x.st !== 'pendente').length : 0
   return (
     <>
-      <button type="button" className="vcomp" onClick={() => setJanela(true)}>
-        {temComparacao ? 'Comparar de novo com o roteiro' : 'Comparar com o roteiro (opcional)'}
-      </button>
-      {janela && <JanelaRoteiro temComparacao={temComparacao} aoFechar={() => setJanela(false)} />}
+      <ul className={'cpcartoes' + (lista ? ' contados' : '')}>
+        {TIPOS.map(([tipo, nome, desc]) => {
+          const n = lista ? lista.filter((x) => x.st === 'pendente' && x.c.tipo === tipo).length : null
+          return (
+            <li key={tipo} className={n == null ? undefined : n ? 'pend' : 'zero pr-local'} title={desc}>
+              <Ilustra k={tipo} />
+              <div>
+                <b>{nome}</b>
+                <small>{n == null ? desc : n ? 'para conferir' : 'nada pendente'}</small>
+              </div>
+              {n != null && <strong>{n}</strong>}
+            </li>
+          )
+        })}
+      </ul>
+      {lista && (
+        <p className="cpnota">
+          {resolvidos > 0 && (
+            <b>
+              <Traco d={CERTO} />
+              {resolvidos + (resolvidos > 1 ? ' apontamentos já resolvidos' : ' apontamento já resolvido')} pelos cortes
+            </b>
+          )}
+          <span>Ajuste os cortes: a lista se atualiza sozinha.</span>
+        </p>
+      )}
     </>
   )
 }
 
-/** Janela flutuante: colar ou enviar o roteiro e comparar com a gravação (com a prévia do custo). */
-function JanelaRoteiro({ temComparacao, aoFechar }: { temComparacao: boolean; aoFechar: () => void }) {
+/** Vídeo horizontal: depois de comparar, o que falta resolver aparece em cima dos botões, embaixo do roteiro. */
+export function ResumoComparacao() {
+  const tem = useEditor((s) => !!s.comparacao)
+  return tem ? (
+    <section className="cpresumo pr-api" aria-label="Comparação com o roteiro">
+      <Cartoes />
+    </section>
+  ) : null
+}
+
+/** Vídeo horizontal: o botão que abre a comparação. Fechando a janela no meio, o andamento continua nele. */
+export function BotaoComparar() {
+  const temComparacao = useEditor((s) => !!s.comparacao)
+  const { pct, msg } = useComparando()
+  const [janela, setJanela] = useState(false)
+  const indo = pct != null
+  return (
+    <>
+      <button type="button" className={'cpabre' + (indo ? ' indo anelvivo pr-api' : '')} onClick={() => setJanela(true)}>
+        {indo && <i style={{ width: pct + '%' }} aria-hidden="true" />}
+        <IconeIA />
+        <span>
+          <b>{temComparacao ? 'Comparar de novo com o roteiro' : 'Comparar com o roteiro'}</b>
+          <small>{indo ? 'Comparando… ' + Math.round(pct) + '%' : msg ? 'Não deu certo. Abra para ver' : 'opcional'}</small>
+        </span>
+      </button>
+      {janela && <JanelaRoteiro aoFechar={() => setJanela(false)} />}
+    </>
+  )
+}
+
+function JanelaRoteiro({ aoFechar }: { aoFechar: () => void }) {
   const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
+  useLayoutEffect(() => {
     const d = ref.current
     if (d && !d.open) d.showModal()
   }, [])
@@ -62,28 +112,20 @@ function JanelaRoteiro({ temComparacao, aoFechar }: { temComparacao: boolean; ao
   return (
     <dialog
       ref={ref}
-      className="dlg dlgrot"
+      className="trfoco rotfoco"
       aria-label="Comparar com o roteiro"
       onCancel={(e) => {
         e.preventDefault()
         fechar()
       }}
-      onClick={(e) => {
-        if (e.target === ref.current) fechar()
-      }}
+      onClick={(e) => e.target === e.currentTarget && fechar()}
     >
-      <div className="dlghead">
-        <b>Comparar com o roteiro</b>
-        <button type="button" className="dlgx" aria-label="Fechar" onClick={fechar}>
-          ✕
-        </button>
+      <div className="trjan rotjan">
+        <PainelComparacao aoFechar={fechar} />
       </div>
-      <CaixaRoteiro temComparacao={temComparacao} aoComparar={fechar} />
     </dialog>
   )
 }
-
-const ACCEPT = '.txt,.md,.docx,.srt,.vtt,text/plain'
 
 /** Andamento da comparação. Fica fora dos componentes: trocar de etapa no meio não perde a barra nem deixa pedir duas vezes. */
 const useComparando = create<{ pct: number | null; msg: string }>(() => ({ pct: null, msg: '' }))
@@ -109,7 +151,7 @@ async function comparar(): Promise<boolean> {
   const rt = ed.roteiro.trim()
   if (!rt) return falha('Cole o roteiro primeiro.')
   if (!ed.segs) return falha('Para comparar é preciso um vídeo transcrito.')
-  // é outra chamada à IA e demora: enquanto ela não manda nada, a barra anda devagar sozinha até 15%
+  // a barra nunca para: vai pelo tempo que a resposta costuma levar, e o texto que chega a adianta
   let p = 0
   const mostra = (v: number) => {
     p = Math.max(p, Math.min(99, v))
@@ -117,7 +159,7 @@ async function comparar(): Promise<boolean> {
   }
   useComparando.setState({ msg: '' })
   mostra(0)
-  const tv = window.setInterval(() => p < 15 && mostra(p + 0.5), 400)
+  const parar = andamento(15 + Math.max(10, ed.segs.length / 5), (v) => mostra(v * 100))
   try {
     let comp
     if (ed.decExemplo) {
@@ -137,7 +179,7 @@ async function comparar(): Promise<boolean> {
   } catch (e) {
     return falha('Não deu para comparar: ' + ((e as Error)?.message || e))
   } finally {
-    clearInterval(tv)
+    parar()
   }
 }
 
@@ -154,21 +196,7 @@ function CustoComparacao() {
   return <CustoEstimado est={somar({ nome: 'Comparação com o roteiro (Claude)', usd: estimarDecupagem(chars) })} />
 }
 
-function BarraComparando() {
-  const pct = useComparando((s) => s.pct)
-  if (pct == null) return null
-  return (
-    <div className="vbar">
-      <div className="vbarl">
-        <span>Comparando o roteiro com a gravação…</span>
-        <b>{Math.round(pct)}%</b>
-      </div>
-      <BarraViva pct={pct} tipo="api" estado="viva" />
-    </div>
-  )
-}
-
-function TextoRoteiro({ aoFocar }: { aoFocar?: () => void }) {
+function TextoRoteiro({ aoFocar, focado }: { aoFocar: () => void; focado: boolean }) {
   const roteiro = useEditor((s) => s.roteiro)
   const set = useEditor((s) => s.set)
   const ocupado = useComparando((s) => s.pct != null)
@@ -179,6 +207,7 @@ function TextoRoteiro({ aoFocar }: { aoFocar?: () => void }) {
       placeholder="Cole aqui o texto do roteiro"
       value={roteiro}
       disabled={ocupado}
+      autoFocus={focado}
       onFocus={aoFocar}
       onChange={(ev) => {
         const n = ev.target.value.trim().length
@@ -212,26 +241,13 @@ function useSoltarRoteiro() {
   }
 }
 
-function EntradaArquivo({ ref }: { ref: React.Ref<HTMLInputElement> }) {
-  return (
-    <input
-      ref={ref}
-      type="file"
-      accept={ACCEPT}
-      hidden
-      onChange={(ev) => {
-        const f = ev.target.files?.[0]
-        ev.target.value = ''
-        if (f) void carregarRoteiro(f)
-      }}
-    />
-  )
-}
-
-/** Caixa da janela (vídeo horizontal): colar ou enviar o roteiro e comparar. */
-function CaixaRoteiro({ temComparacao, aoComparar }: { temComparacao: boolean; aoComparar: () => void }) {
-  const ocupado = useComparando((s) => s.pct != null)
-  const msg = useComparando((s) => s.msg)
+/** Enviar (ou colar) o roteiro, comparar com a gravação e acompanhar o que falta resolver. Com `aoFechar`, está na janela. */
+export function PainelComparacao({ aoFechar }: { aoFechar?: () => void }) {
+  const temTexto = useEditor((s) => !!s.roteiro.trim())
+  const info = useEditor((s) => s.roteiroInfo)
+  const temComparacao = useEditor((s) => !!s.comparacao)
+  const { pct, msg } = useComparando()
+  const [colando, setColando] = useState(false)
   const arqRef = useRef<HTMLInputElement>(null)
   const vivo = useRef(true)
   useEffect(() => {
@@ -241,121 +257,105 @@ function CaixaRoteiro({ temComparacao, aoComparar }: { temComparacao: boolean; a
     }
   }, [])
   const { sobre, eventos } = useSoltarRoteiro()
-  return (
-    <div className={'valtop soltavel' + (sobre ? ' over' : '')} {...eventos}>
-      <BarraComparando />
-      <div className="vtst">
-        {temComparacao ? 'Já existe uma comparação: comparar de novo troca o resultado. ' : ''}
-        Cole o roteiro e a IA compara com a gravação: falas puladas, trechos diferentes e o que foi dito a mais.
-      </div>
-      <TextoRoteiro />
-      <div className="vtact">
-        <button type="button" className="btnp" disabled={ocupado} onClick={async () => (await comparar()) && vivo.current && aoComparar()}>
-          Iniciar comparação com roteiro
-        </button>
-        <button type="button" disabled={ocupado} onClick={() => arqRef.current?.click()}>
-          Enviar arquivo
-        </button>
-        <span className="vtst">{msg}</span>
-      </div>
-      <CustoComparacao />
-      <EntradaArquivo ref={arqRef} />
-    </div>
-  )
-}
-
-/**
- * Coluna do meio da Decupagem no vídeo vertical: enviar (ou colar) o roteiro, comparar com a gravação e acompanhar o que
- * falta resolver.
- */
-export function PainelComparacao() {
-  const temTexto = useEditor((s) => !!s.roteiro.trim())
-  const info = useEditor((s) => s.roteiroInfo)
-  const temComparacao = useEditor((s) => !!s.comparacao)
-  const ocupado = useComparando((s) => s.pct != null)
-  const msg = useComparando((s) => s.msg)
-  const [colando, setColando] = useState(false)
-  const arqRef = useRef<HTMLInputElement>(null)
-  const { sobre, eventos } = useSoltarRoteiro()
+  const ocupado = pct != null
   const escolher = () => arqRef.current?.click()
-  const [nome, tam] = info.includes(' · ') ? [info.slice(0, info.lastIndexOf(' · ')), info.slice(info.lastIndexOf(' · ') + 3)] : ['Roteiro colado', info]
+  const sep = info.lastIndexOf(' · ')
+  const [nome, tam] = sep > 0 ? [info.slice(0, sep), info.slice(sep + 3)] : ['Roteiro colado', info]
   return (
-    <section className={'comprot' + (sobre ? ' over' : '')} aria-label="Comparar com o roteiro" {...eventos}>
-      <div className="iarotcab">
-        <span className="iarotico" aria-hidden="true">
-          <IconeFolha />
-        </span>
-        <b>Comparar com o roteiro</b>
-        <em>opcional</em>
-      </div>
-      <p className="iarottxt">
-        Tem o roteiro do vídeo? A IA compara com a gravação e mostra as falas puladas, os trechos diferentes e o que foi dito a
-        mais.
-      </p>
-      <ResumoComparacao />
-      {temTexto || colando ? (
-        <>
-          <div className="iarotarq">
-            <IconeFolha />
-            <div className="iarotinfo">
-              <b title={temTexto ? nome : undefined}>{temTexto ? nome : 'Cole o roteiro abaixo'}</b>
-              <small>{temTexto ? tam : 'ou envie o arquivo'}</small>
+    <section className={'cprot pr-api' + (aoFechar ? ' emjan' : '') + (sobre ? ' sobre' : '')} aria-label="Comparar com o roteiro" {...eventos}>
+      <div className="cpin">
+        <header className="cpcab">
+          <i className="blic">
+            <Traco d={FOLHA} />
+          </i>
+          <b>Comparar com o roteiro</b>
+          <em>opcional</em>
+          {aoFechar && (
+            <BotaoFechar aoClicar={aoFechar} />
+          )}
+        </header>
+        <Cartoes />
+        {temTexto || colando ? (
+          <>
+            <div className="cparq">
+              <i>
+                <Traco d={temTexto && sep > 0 ? FOLHA : COLAR} />
+              </i>
+              <div>
+                <b title={temTexto ? nome : undefined}>{sobre ? 'Solte o arquivo aqui' : temTexto ? nome : 'Cole o roteiro abaixo'}</b>
+                <small>{temTexto ? tam : 'ou envie o arquivo'}</small>
+              </div>
+              <button type="button" className="cpbt" onClick={escolher} disabled={ocupado}>
+                {temTexto ? 'Trocar' : 'Enviar arquivo'}
+              </button>
+              <button
+                type="button"
+                className="cpbt so"
+                disabled={ocupado}
+                aria-label="Tirar o roteiro"
+                title={temComparacao ? 'Tirar o roteiro e os apontamentos' : 'Tirar o roteiro'}
+                onClick={() => {
+                  setColando(false)
+                  useComparando.setState({ msg: '' })
+                  useEditor.getState().set({ roteiro: '', roteiroInfo: '', comparacao: null, roteiroUsado: '' })
+                }}
+              >
+                <Traco d={TIRAR} />
+              </button>
             </div>
-            <button type="button" onClick={escolher} disabled={ocupado}>
-              {temTexto ? 'Trocar' : 'Enviar arquivo'}
-            </button>
-            <button
-              type="button"
-              className="iarottira"
-              disabled={ocupado}
-              aria-label="Tirar o roteiro"
-              title={temComparacao ? 'Tirar o roteiro e os apontamentos' : 'Tirar o roteiro'}
-              onClick={() => {
-                setColando(false)
-                useComparando.setState({ msg: '' })
-                useEditor.getState().set({ roteiro: '', roteiroInfo: '', comparacao: null, roteiroUsado: '' })
-              }}
-            >
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M6 6l12 12M18 6L6 18" />
-              </svg>
-            </button>
-          </div>
-          <TextoRoteiro aoFocar={() => setColando(true)} />
-          <BarraComparando />
-          {msg && <div className="iaroterro">{msg}</div>}
-          <div className="comprotpe">
-            <button type="button" className="btnp" disabled={ocupado || !temTexto} onClick={() => void comparar()}>
-              {temComparacao ? 'Comparar de novo com o roteiro' : 'Iniciar comparação com roteiro'}
-            </button>
-            <CustoComparacao />
-          </div>
-        </>
-      ) : (
-        <>
-          <button type="button" className={'iarotsolta' + (sobre ? ' sobre' : '')} onClick={escolher}>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M12 16V4M7 9l5-5 5 5M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15" />
-            </svg>
-            <b>Enviar meu roteiro</b>
-            <small>Arraste aqui ou clique · DOCX, TXT, MD, SRT ou VTT</small>
-          </button>
-          {msg && <div className="iaroterro">{msg}</div>}
-          <button type="button" className="comprotcola" onClick={() => setColando(true)}>
-            ou cole o texto do roteiro
-          </button>
-        </>
-      )}
-      <EntradaArquivo ref={arqRef} />
+            <TextoRoteiro focado={colando && !temTexto} aoFocar={() => setColando(true)} />
+            {msg && <div className="cperro">{msg}</div>}
+            <footer className="cppe">
+              <BotaoIA
+                pct={ocupado ? pct / 100 : null}
+                off={!temTexto}
+                // na janela, ela fecha quando dá certo: os apontamentos aparecem no roteiro, atrás dela
+                aoClicar={async () => (await comparar()) && vivo.current && aoFechar?.()}
+              >
+                {ocupado ? (
+                  <>Comparando com a gravação… {Math.round(pct)}%</>
+                ) : temComparacao ? (
+                  'Comparar de novo com o roteiro'
+                ) : (
+                  'Iniciar comparação com roteiro'
+                )}
+              </BotaoIA>
+              <CustoComparacao />
+            </footer>
+          </>
+        ) : (
+          <>
+            {/* clicar em qualquer ponto da área também escolhe o arquivo */}
+            <div className="cpsolta" onClick={escolher}>
+              <Ilustra k="roteiro" />
+              <b>{sobre ? 'Solte o arquivo aqui' : 'Arraste o roteiro para cá'}</b>
+              <div className="cpbts">
+                <button type="button" className="cpbt cheio">
+                  <Traco d={ENVIAR} />
+                  Enviar meu roteiro
+                </button>
+                <button type="button" className="cpbt" onClick={(e) => (e.stopPropagation(), setColando(true))}>
+                  <Traco d={COLAR} />
+                  Colar o texto
+                </button>
+              </div>
+              <small>DOCX, TXT, MD, SRT ou VTT</small>
+            </div>
+            {msg && <div className="cperro">{msg}</div>}
+          </>
+        )}
+        <input
+          ref={arqRef}
+          type="file"
+          accept={ACCEPT}
+          hidden
+          onChange={(ev) => {
+            const f = ev.target.files?.[0]
+            ev.target.value = ''
+            if (f) void carregarRoteiro(f)
+          }}
+        />
+      </div>
     </section>
-  )
-}
-
-function IconeFolha() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
-      <path d="M14 3v5h5M9 13h6M9 17h4" />
-    </svg>
   )
 }

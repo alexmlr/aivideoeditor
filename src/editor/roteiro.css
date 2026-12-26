@@ -1,0 +1,260 @@
+/* Bloco do roteiro (coluna da direita), o mesmo em todas as etapas: o cabeçalho, as falas em cartões e o botão da próxima
+   etapa. O desenho é o do Tratamento de áudio: uma luz no alto do painel, anel fino por dentro no lugar das bordas, linhas que
+   somem nas pontas, ícones de linha e degradê no que está ligado. */
+
+/* o ícone que abre o título de um bloco (roteiro, linha do tempo, comparação, ordem das partes) */
+.blic{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:11px;background:var(--grad-btn);color:#fff;box-shadow:0 8px 18px -8px color-mix(in srgb,var(--accent) 85%,transparent);font-style:normal}
+
+.edv .right{position:relative;isolation:isolate;display:flex;flex-direction:column;min-width:0;min-height:0;border:1px solid var(--line);border-radius:16px;background:var(--panel);overflow:hidden}
+.edv .right::before{content:"";position:absolute;inset:0 0 auto;height:200px;z-index:-1;pointer-events:none;background:radial-gradient(58% 100% at 14% 0%,color-mix(in srgb,var(--accent) 21%,transparent),transparent 72%),radial-gradient(46% 80% at 94% 0%,color-mix(in srgb,#1c74fd 12%,transparent),transparent 72%)}
+
+/* ---------- cabeçalho ---------- */
+.edv .rhead{flex:none;position:relative;container:rcab/inline-size;padding:13px 14px 12px}
+.edv .rhead::after{content:"";position:absolute;inset:auto 0 0;height:1px;background:var(--linha-x)}
+.rhgrade{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:10px 11px}
+.rhtit{font-size:16px;font-weight:700;letter-spacing:-.01em;line-height:1.25;text-wrap:balance}
+.rhbts{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1fr);gap:8px}
+.edtodas{display:flex;align-items:center;gap:9px;min-width:0;min-height:42px;padding:5px 12px 5px 6px;border:0;border-radius:14px;background:var(--sunk);box-shadow:var(--anel);font-size:12.5px;font-weight:600;line-height:1.32;text-align:left;transition:background .2s,box-shadow .2s}
+.edtodas>i{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:10px;background:var(--trilha);color:var(--muted);transition:background .2s,color .2s}
+.edtodas svg{width:17px;height:17px}
+.edtodas>span{min-width:0;text-wrap:balance}
+.edtodas b{padding:0 6px 1px;border-radius:6px;font-weight:700;color:#fff;background:var(--grad-btn);box-decoration-break:clone}
+.edtodas:hover{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 60%,var(--line))}
+.edtodas:hover>i{color:var(--ink)}
+.edtodas.on{background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 30%,var(--sunk)),color-mix(in srgb,#1c74fd 12%,var(--sunk)));box-shadow:inset 0 0 0 1.5px var(--accent)}
+.edtodas.on>i{background:var(--grad-btn);color:#fff}
+.rhdicas{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:5px 18px;list-style:none;margin:0;padding:0}
+.rhdicas li{flex:1 0 auto;max-width:100%;display:flex;align-items:center;gap:8px;font-size:12px;line-height:1.35;color:var(--muted)}
+.rhdicas .vztraco{width:15px;height:15px;color:var(--accent-ink)}
+.rhgrade:not(:has(.rhbts))>.rhdicas{grid-column:2;margin-top:-4px}
+.rhgrade:not(:has(.rhbts))>.blic{align-self:start}
+@container rcab (max-width:679px){.edlongo{display:none}.rhdicas li{flex-basis:100%}}
+@container rcab (min-width:870px){
+  .rhgrade:has(.rhbts){grid-template-columns:auto minmax(0,1fr) auto}
+  .rhbts{grid-column:3;grid-row:1;display:flex}
+}
+/* tela baixa: as falas têm prioridade */
+@media (max-height:1000px) and (min-width:1101px){.edv.comroteiro.vertical .rhdicas{display:none}}
+@media (max-height:900px) and (min-width:1101px){.edv .rhdicas{display:none}}
+
+/* ---------- a lista ---------- */
+.edv .rot{flex:1;min-height:0;overflow-y:auto;will-change:scroll-position;padding:4px 10px 12px;scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent}
+/* o nome do bloco (dá para trocar), a linha que some e o tempo dele */
+.edv .band{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;min-height:36px;padding:2px 4px}
+.edv .bi{display:flex;align-items:center;gap:9px;min-width:0}
+.edv .bi::before{content:"";flex:none;width:4px;height:15px;border-radius:99px;background:var(--grad-marca)}
+.edv .nm{min-width:24px;max-width:70%;padding:3px 7px;margin-left:-3px;border-radius:7px;outline:none;font-size:11.5px;font-weight:700;line-height:1.35;letter-spacing:.1em;text-transform:uppercase;transition:background .15s}
+.edv .nm:hover{background:var(--hover)}
+.edv .nm:focus{background:var(--sunk);box-shadow:0 0 0 2px var(--accent)}
+.edv .bt{flex:1;display:flex;align-items:center;justify-content:flex-end;gap:10px;font-size:11.5px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
+.edv .bt::before{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--line-strong),transparent)}
+.edv .tm:not([hidden]){padding:2px 9px;border-radius:99px;background:var(--sunk);box-shadow:var(--anel)}
+
+/* ---------- a fala: um cartão com colunas separadas por linhas que somem nas pontas ----------
+   Decupagem: tesoura | tocar | texto | lápis · Áudio: tocar | texto | onda · Mídias: (motions) tocar | texto.
+   O cartão é a linha toda; em Mídias e Motion Graphics, só a parte do texto (a coluna dos motions fica fora dele) */
+.edv .row{position:relative;display:grid;grid-template-columns:44px minmax(0,1fr);margin-bottom:7px}
+.edv .row>.vc{display:none}
+.edv:not(.modo-cortes) .row,.edv.modo-audio .row{grid-template-columns:minmax(0,1fr)}
+.edv:not(.modo-cortes) .row>.gut,.edv.modo-audio .row>.gut{display:none}
+.edv.compool .row{grid-template-columns:var(--vcol) minmax(0,1fr)}
+.edv.compool .row>.vc{display:block;min-width:0;min-height:104px}
+.edv:not(.compool) .row,.edv.compool .row>.ac{border-radius:14px;background:var(--sunk);box-shadow:var(--anel);transition:background .18s,box-shadow .18s}
+.edv:not(.compool) .row:hover,.edv.compool .row>.ac:hover{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 46%,var(--line))}
+.edv:not(.compool) .row.playing,.edv.compool .row.playing>.ac{background:linear-gradient(105deg,color-mix(in srgb,var(--accent) 27%,var(--sunk)),color-mix(in srgb,#1c74fd 9%,var(--sunk)) 85%);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--accent) 88%,transparent)}
+
+.edv .gut{position:relative}
+.edv .ac{position:relative;min-width:0;container:fala/inline-size;display:grid;grid-template-columns:minmax(0,1fr);font-size:14px;line-height:1.68;cursor:pointer}
+.edv .acg{--pcol:64px;--disco:40px;--bcol:54px;min-width:0;display:grid;grid-template-columns:var(--pcol) minmax(0,1fr)}
+.edv .acg.combt{grid-template-columns:var(--pcol) minmax(0,1fr) var(--bcol)}
+.edv .acplays{position:relative;display:grid;place-items:center;padding:6px 0}
+.edv .actx{align-self:center;min-width:0;padding:11px 16px}
+.edv .acbt{position:relative;display:grid;place-items:center}
+.edv.modo-cortes:not(.modo-audio) .row>.gut::after,.edv .acplays::after,.edv .acbt::before{content:"";position:absolute;top:8px;bottom:8px;width:1px;background:var(--linha-y);pointer-events:none}
+.edv .row>.gut::after,.edv .acplays::after{right:0}
+.edv .acbt::before{left:0}
+/* embaixo, na largura toda, o que a fala abre */
+.edv .acbaixo{grid-column:1/-1;position:relative;min-width:0;padding:10px 12px 12px}
+.edv .acbaixo::before{content:"";position:absolute;inset:0 0 auto;height:1px;background:var(--linha-x)}
+
+/* tocar a fala: um disco só, com o anel do quanto dela já passou. Com o mouse em cima ele se abre, por cima do texto, e diz as
+   duas opções: só esta fala | daqui até o fim (o recorte abre depois de um instante, para não atrapalhar quem está passando) */
+.edv .fplay{position:relative;z-index:1;display:block;width:var(--disco);height:var(--disco);font-size:12.5px;font-weight:600;line-height:1}
+.edv .fpilula{position:absolute;left:0;top:0;z-index:3;display:flex;height:100%;border-radius:99px;background:color-mix(in srgb,var(--accent) 30%,var(--panel));white-space:nowrap;clip-path:inset(0 calc(100% - var(--disco)) 0 0 round 99px);transition:clip-path .26s cubic-bezier(.3,.85,.3,1),box-shadow .2s}
+.edv .rot:not(.andou) .fplay:hover .fpilula,.edv .fpilula:has(:focus-visible){clip-path:inset(0 0 0 0 round 99px);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 75%,var(--ink));transition-delay:.13s}
+.edv .rot:not(.andou) .fplay:hover,.edv .fplay:has(:focus-visible){filter:drop-shadow(0 6px 12px rgba(8,5,20,.42))}
+.edv .acplays:has(.fplay:hover,.fpilula :focus-visible){z-index:3}
+.edv .fpilula button{display:flex;align-items:center;height:100%;padding:0;border:0;background:none;color:var(--muted);font:inherit;transition:color .15s}
+.edv .fpilula button:hover{color:var(--ink)}
+.edv .fpilula button:focus-visible{outline:none;color:var(--ink);text-decoration:underline;text-underline-offset:4px}
+.edv .fpilula button:first-child{gap:10px;padding-right:14px;color:var(--ink)}
+.edv .fpilula:not(:has(button+button)) button{padding-right:18px}
+.edv .fpilula button+button{position:relative;padding:0 18px 0 14px}
+.edv .fpilula button+button::before{content:"";position:absolute;left:0;top:11px;bottom:11px;width:1px;background:var(--line-strong)}
+.edv .fpilula button[aria-pressed=true]{color:var(--accent-ink)}
+/* os dois textos trocam enquanto toca, e nada sai do lugar */
+.edv .fpilula button:first-child>span{min-width:73px;text-align:left}
+.edv .fpilula button+button>span{min-width:97px;text-align:left}
+.edv .fpilula i{position:relative;flex:none;display:grid;place-items:center;width:var(--disco);height:var(--disco);border-radius:50%;background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 30%,transparent),color-mix(in srgb,#1c74fd 22%,transparent));color:var(--accent-ink);transition:background .16s,color .16s}
+.edv .fpilula button:active i{transform:scale(.94)}
+.edv .fplay.atual i,.edv .fplay:hover i{background:var(--grad-btn);color:#fff}
+.itocar{width:62%;height:62%}
+.itocar path{fill:currentColor;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round;transition:d .22s ease}
+.edv .fpanel{position:absolute;inset:0;transform:rotate(-90deg)}
+.edv .fpanel circle{fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-dasharray:var(--p,0) 1.2;opacity:calc(var(--p,0)*30)}
+.edv .fplay.atual:not(.on) .fpanel{opacity:.5}
+.edv .fplay.on i{box-shadow:inset 0 0 0 2.9px rgba(255,255,255,.2)}
+
+/* os botões da fala: a tesoura, o lápis (cortes finos) e a onda (volume) */
+.edv .gut .tes,.edv .edresp{display:grid;place-items:center;width:34px;height:34px;padding:0;border:0;border-radius:11px;background:transparent;color:var(--muted);transition:background .16s,color .16s,box-shadow .16s}
+.edv .gut .tes{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+.edv .gut .tes svg,.edv .edresp svg{width:18px;height:18px}
+.edv .row:hover :is(.tes,.edresp){background:var(--trilha)}
+.edv .row :is(.tes,.edresp):hover{color:var(--ink);background:color-mix(in srgb,var(--accent) 26%,var(--trilha))}
+.edv .row.aberta .edresp{color:#fff;background:var(--grad-btn);box-shadow:0 6px 16px -6px color-mix(in srgb,var(--accent) 90%,transparent)}
+
+/* coluna estreita */
+@container fala (max-width:460px){
+  .edv .acg{--pcol:54px;--disco:36px;--bcol:46px}
+  .edv .actx{padding:10px 11px}
+}
+@container fala (max-width:270px){
+  .edv .acg{--pcol:46px;--disco:32px}
+  .edv .actx{padding:9px 10px}
+  .edv .fplay{font-size:12px}
+}
+
+/* ---------- o texto ---------- */
+.edv .ptag,.edv .cortada{display:inline-flex;align-items:center;margin-right:7px;padding:0 9px;border-radius:99px;font-size:10.5px;font-weight:700;line-height:18px;letter-spacing:.03em;vertical-align:1px}
+.edv .ptag{color:var(--accent-ink);background:color-mix(in srgb,var(--accent) 24%,transparent)}
+.edv .cortada{gap:5px;color:var(--cortado-ac);background:color-mix(in srgb,var(--cortado-ac) 14%,transparent)}
+.edv .cortada::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.edv .tag{display:inline-block;max-width:calc(100% - 8px);font-size:11px;line-height:1.5;padding:2px 9px;border-radius:12px;margin-left:8px;vertical-align:1px}
+.edv .tag.danger{color:var(--cortado-ac);box-shadow:inset 0 0 0 1px var(--cortado-ac)}
+.edv .tag.warning{background:var(--warn-bg);color:var(--warn)}
+.edv .tx .w{cursor:pointer;border-radius:5px;padding:0 1px;transition:background .12s}
+.edv .tx .w:hover{background:color-mix(in srgb,var(--accent) 34%,transparent)}
+.edv .tx .w.wc{text-decoration:line-through;color:var(--cortado-tx);background:var(--cortado-bg);box-shadow:inset 0 -1px 0 var(--cortado-ac)}
+/* o que a comparação com o roteiro apontou: as palavras (um marca-texto contínuo) e o aviso, dentro da fala ou entre duas falas */
+.edv .tx .w.wdiv{border-radius:0;color:var(--warn);background:color-mix(in srgb,var(--warn) 17%,var(--sunk));box-shadow:.27em 0 0 color-mix(in srgb,var(--warn) 17%,var(--sunk))}
+.edv .apont{display:flex;gap:10px;margin-top:10px;padding:9px 13px 10px 10px;border-radius:14px;background:linear-gradient(120deg,color-mix(in srgb,var(--warn) 17%,transparent),color-mix(in srgb,var(--warn) 5%,transparent));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--warn) 34%,transparent);font-size:12.5px;line-height:1.45}
+.edv .apont>i{flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--warn);color:var(--panel)}
+.edv .apont .vztraco{width:15px;height:15px;stroke-width:2.6}
+.edv .apont>div{min-width:0}
+.edv .apont b{display:block;font-size:12.5px;font-weight:700;line-height:1.55;color:var(--warn)}
+.edv .apont small{display:block;margin-top:1px;font-size:11.5px;color:var(--muted)}
+.edv .apont.fora{margin:0 0 7px;border:1.5px dashed color-mix(in srgb,var(--warn) 48%,transparent);box-shadow:none}
+/* a palavra que está sendo dita */
+.edv .tx .w.wnow{background:var(--accent);color:#fff;box-shadow:0 0 0 2px var(--accent)}
+.edv .tx .w.wnow.wc{background:var(--cortado-marca);color:var(--ink);box-shadow:none}
+
+/* fala cortada: listras bem leves, o texto riscado e a etiqueta "Cortada" */
+.edv .row.cut{background:repeating-linear-gradient(-45deg,transparent 0 9px,color-mix(in srgb,var(--cortado-ac) 8%,transparent) 9px 10px),var(--cortado-bg);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--cortado-ac) 24%,transparent)}
+.edv .row.cut .tx{text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--cortado-ac) 70%,transparent);color:var(--cortado-tx)}
+.edv .row.cut .tx .w{cursor:inherit}
+.edv .row.cut .tx .w:hover{background:transparent}
+.edv .row.cut .fplay:not(.atual,:hover) i{background:var(--trilha);color:var(--muted)}
+.edv .row.cut .ptag{filter:grayscale(1);opacity:.6}
+.edv .row.cut .tes{color:var(--panel);background:var(--cortado-ac)}
+.edv .row.cut .tes:hover{color:var(--panel);background:var(--ink)}
+
+/* ---------- cortes finos (o lápis) ----------
+   Uma faixa só: a ponta do começo | a fala como um clipe, com as palavras no tempo delas | a ponta do fim. */
+.edv .cfinos{display:flex;gap:3px;height:54px;padding:5px;border-radius:15px;background:color-mix(in srgb,var(--panel) 78%,transparent);box-shadow:var(--anel);line-height:1.2}
+.edv .cfponta{flex:none;display:flex}
+.edv .cfponta button{display:grid;place-items:center;width:30px;padding:0;border:0;border-radius:10px;background:none;color:var(--ink);transition:background .15s,color .15s}
+.edv .cfponta .vztraco{width:18px;height:18px;stroke-width:2.2}
+.edv .cfponta button:hover:not(:disabled){background:color-mix(in srgb,var(--accent) 28%,transparent)}
+.edv .cfponta button:active:not(:disabled) .vztraco{transform:scale(.86)}
+.edv .cfponta button:disabled{cursor:default}
+.edv .cfponta button:not(.cfn):disabled{opacity:.22;cursor:not-allowed}
+/* o quanto mudou; clicar volta ao original */
+.edv .cfponta .cfn{width:74px;align-content:center;gap:2px}
+.edv .cfn small{font-size:11px;font-weight:500;color:var(--muted)}
+.edv .cfn b{font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.edv .cfponta.on .cfn b{font-weight:700;color:var(--resp-n)}
+.edv .cfponta:not(.on) .cfn b{color:var(--muted)}
+/* o clipe */
+.edv .cfclipe{flex:1;position:relative;min-width:0;border-radius:11px;background:var(--sunk);box-shadow:var(--anel);cursor:pointer;outline:none;touch-action:none;user-select:none}
+.edv .cfclipe.so{cursor:default}
+.edv .cfclipe:focus-visible{box-shadow:0 0 0 2px var(--accent)}
+.edv .cfdentro{position:absolute;inset:0 12px}
+.edv .cffala{position:absolute;top:4px;bottom:4px;border-radius:8px;background:linear-gradient(180deg,#b6a5ff,#8b72ee);box-shadow:inset 0 1px 0 rgba(255,255,255,.42);transition:left .2s,right .2s}
+.edv .cfclipe.puxando .cffala{transition:none}
+.edv .cfdentro>i{position:absolute;top:50%;height:18px;margin-top:-9px;min-width:3px;border-right:2px solid transparent;border-radius:5px;background:rgba(255,255,255,.56) padding-box;transition:background .12s}
+.edv .cfdentro>i.c{height:6px;margin-top:-3px;background-color:color-mix(in srgb,var(--cortado-ac) 80%,transparent)}
+/* o que é dito em volta e ficou de fora */
+.edv .cfdentro>i.fora{height:8px;margin-top:-4px;background-color:color-mix(in srgb,var(--ink) 22%,transparent)}
+.edv .cfagulha{position:absolute;top:0;bottom:0;z-index:2;width:1px;margin-left:-.5px;background:var(--ink);pointer-events:none}
+.edv .cfagulha[hidden]{display:none}
+/* as pontas: ficam do lado de fora da fala, encostadas nela */
+.edv .cfalca{position:absolute;top:0;bottom:0;z-index:3;width:22px;cursor:ew-resize;touch-action:none;transition:left .2s}
+.edv .cfclipe.puxando .cfalca{transition:none}
+.edv .cfalca.ini{margin-left:-17px}
+.edv .cfalca.fim{margin-left:-5px}
+.edv .cfalca::before{content:"";position:absolute;top:4px;bottom:4px;width:9px;border-radius:5px;background:#fff linear-gradient(#7b6bd8,#7b6bd8) 50%/2px 12px no-repeat;box-shadow:0 1px 6px rgba(0,0,0,.45);transition:transform .15s}
+.edv .cfalca.ini::before{right:5px}
+.edv .cfalca.fim::before{left:5px}
+.edv .cfalca:hover::before,.edv .cfclipe.puxando .cfalca::before{transform:scaleX(1.3)}
+/* onde o clique quebra a fala: a linha no clipe e, no texto, as palavras que vão para a fala nova */
+.edv .cfquebra{position:absolute;top:0;bottom:0;z-index:4;width:2px;margin-left:-1px;background:#fff;box-shadow:0 0 0 2px rgba(24,14,52,.5);pointer-events:none}
+.edv .cfquebra em{position:absolute;left:9px;top:50%;translate:0 -50%;padding:0 11px;border-radius:99px;background:#17112a;color:#fff;font-size:11.5px;font-style:normal;font-weight:600;line-height:23px;white-space:nowrap;box-shadow:0 3px 12px rgba(0,0,0,.4)}
+.edv .cfquebra.vira em{left:auto;right:9px}
+.edv .cfdentro>i.nova{background-color:#fff}
+.edv .row:has(.wnova) .tx .w:not(.wnova){opacity:.5}
+.edv .tx .w.wnova{border-radius:0;background:color-mix(in srgb,#2f8cff 32%,var(--sunk));box-shadow:.27em 0 0 color-mix(in srgb,#2f8cff 32%,var(--sunk))}
+.edv .tx .w.wnova.ini{position:relative;border-radius:5px 0 0 5px}
+.edv .tx .w.wnova.ini::before{content:"";position:absolute;left:-3px;top:-3px;bottom:-3px;width:3px;border-radius:3px;background:#2f8cff}
+.edv .tx .w.wnova.ini::after{content:"Nova fala";position:absolute;left:-3px;bottom:calc(100% + 3px);z-index:3;padding:0 9px;border-radius:99px 99px 99px 0;background:#2f8cff;color:#fff;font-size:10.5px;font-weight:700;line-height:18px;white-space:nowrap;pointer-events:none}
+/* juntar: na divisa com a fala vizinha; com o mouse em cima, diz com qual */
+.edv .cfjunta{position:absolute;left:50%;z-index:6;display:inline-flex;align-items:center;gap:6px;height:25px;padding:0 12px 0 9px;translate:-50% 0;border:0;border-radius:99px;background:var(--panel);box-shadow:var(--anel-forte),0 5px 14px -5px rgba(0,0,0,.55);font-size:11.5px;font-weight:600;white-space:nowrap;transition:opacity .16s,box-shadow .16s}
+.edv .cfjunta.cima{top:-16px}
+.edv .cfjunta.baixo{bottom:-16px}
+.edv .cfjunta .vztraco{width:15px;height:15px;color:var(--accent-ink)}
+.edv .cfjunta em{display:inline-block;max-width:0;overflow:hidden;font-style:normal;white-space:pre;vertical-align:bottom;transition:max-width .28s cubic-bezier(.3,.85,.3,1)}
+.edv .cfjunta:is(:hover,:focus-visible){box-shadow:inset 0 0 0 1px var(--accent),0 5px 14px -5px rgba(0,0,0,.55)}
+.edv .cfjunta:is(:hover,:focus-visible) em{max-width:130px}
+/* aberto em todas as falas: os de juntar só aparecem na fala sob o mouse */
+.edv .row.emtodas>.cfjunta:not(:focus-visible){opacity:0}
+.edv .row.emtodas:hover>.cfjunta,.edv .row.emtodas:has(+.row:hover)>.cfjunta.baixo{opacity:1}
+/* escolhendo onde quebrar: o de cima sai da frente da etiqueta "Nova fala" */
+.edv .row.row:has(.wnova)>.cfjunta.cima,.edv .row.row:has(+.row .wnova)>.cfjunta.baixo{opacity:0;pointer-events:none}
+/* estreito: o clipe na linha de cima e as pontas embaixo dele */
+@container fala (max-width:560px){
+  .edv .cfinos{flex-wrap:wrap;justify-content:space-between;height:auto}
+  .edv .cfclipe{order:-1;flex:1 0 100%;height:44px}
+  .edv .cfponta{height:38px}
+}
+
+/* o ímã da linha do tempo (agulha ou mídia) grudou no começo desta fala: a mesma linha azul, no topo dela */
+.edv .row.imafala::before{content:"";position:absolute;left:6px;right:6px;top:-1px;height:2px;border-radius:2px;background:#2f8cff;box-shadow:0 0 0 1px rgba(255,255,255,.35),0 0 12px 2px rgba(47,140,255,.8);z-index:4;pointer-events:none;animation:snappulse .9s ease-in-out infinite alternate}
+.edv .row.imafala::after{content:"Início da fala";position:absolute;right:14px;top:-9px;z-index:5;white-space:nowrap;font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;line-height:16px;padding:0 8px;border-radius:99px;background:#2f8cff;color:#fff;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.edv:not(.compool) .row.imafala,.edv.compool .row.imafala>.ac{background:color-mix(in srgb,#2f8cff 12%,var(--sunk))}
+
+/* ---------- embaixo: o tempo total (tela estreita) e o botão da próxima etapa ---------- */
+.edv .foot{flex:none;padding:10px 16px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-variant-numeric:tabular-nums}
+.export{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:46px;margin-top:14px;padding:8px 20px;border:0;border-radius:15px;background:var(--grad-btn);color:#fff;font-size:14px;font-weight:700;line-height:1.25;box-shadow:0 10px 24px -12px color-mix(in srgb,var(--accent) 95%,transparent);transition:filter .16s,box-shadow .16s}
+.export svg{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s var(--mola)}
+.export:disabled{opacity:.4;box-shadow:none}
+.export:hover:not(:disabled){filter:brightness(1.08);box-shadow:0 12px 28px -10px color-mix(in srgb,var(--accent) 95%,transparent)}
+.export:hover:not(:disabled) svg{transform:translateX(4px)}
+/* o que a IA fez (ou por que não fez), em cima do botão */
+.avisoia{flex:1 1 100%;display:flex;align-items:center;gap:9px;min-width:0;padding:7px 7px 7px 12px;border-radius:14px;background:color-mix(in srgb,var(--accent) 13%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 34%,transparent);font-size:12.5px;line-height:1.35}
+.avisoia>svg{flex:none;width:17px;height:17px;color:var(--accent-ink)}
+.avisoia>span{flex:1;min-width:0;max-height:5.4em;overflow-y:auto;scrollbar-width:thin}
+.avisoia.erro{background:var(--cut-bg);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--cut) 40%,transparent);color:var(--cut)}
+.avisoia.erro>svg{color:var(--cut)}
+.avisoia>button{flex:none;align-self:flex-start;display:grid;place-items:center;width:24px;height:24px;padding:0;border:0;border-radius:50%;background:color-mix(in srgb,currentColor 12%,transparent);color:inherit}
+.avisoia>button:hover{background:color-mix(in srgb,currentColor 24%,transparent)}
+.avisoia>button svg{width:12px;height:12px;stroke-width:2.6}
+@media (min-width:1101px){
+  .edv.expandido .right>.foot{display:none}
+  .edv .vside{flex:none;position:relative;display:flex;gap:12px;align-items:center;padding:12px;background:linear-gradient(to top,color-mix(in srgb,var(--accent) 9%,transparent),transparent)}
+  .edv .vside::before{content:"";position:absolute;inset:0 0 auto;height:1px;background:var(--linha-x)}
+  .edv .vside>.card{flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:0;border:0;border-radius:0;background:none}
+  .edv .vside .cutcard:has(>:is(.cutacoes,.avisoia)){flex-wrap:wrap}
+  .edv .vside .export{flex:1 1 auto;margin:0}
+  /* os dois botões sempre lado a lado (o texto quebra antes de um ir para baixo do outro) */
+  .edv .vside .cutacoes{flex:1 1 auto;flex-wrap:nowrap;margin:0}
+  .edv .vside .cutacoes>*{flex:1 1 0}
+}

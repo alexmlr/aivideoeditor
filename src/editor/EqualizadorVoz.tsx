@@ -1,13 +1,18 @@
 // Equalizador: quatro pontos para arrastar sobre o espectro da voz, que se mexe enquanto o vídeo toca. No painel fica só o
-// botão (com o que foi mexido); ele abre o equalizador numa janela em foco, como a do enquadramento.
+// botão, na aba Timbre; ele abre o equalizador numa janela em foco, como a do enquadramento.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { corteRonco, EQ_MAX, FAIXAS_EQ, filtro, filtroEq, respostaDb, type PontoEq } from '../core/audio/ajustes'
+import { corteRonco, EQ_MAX, FAIXAS_EQ, filtro, filtroEq, respostaDb, type AjustesAudio, type PontoEq } from '../core/audio/ajustes'
 import { useTema } from '../lib/tema'
+import { BotaoFechar } from './BotaoFechar'
+import { Traco } from './ControleVoz'
 import { posicionarSobreMeio } from './JanelaTrecho'
 import { previaAtual } from './previa'
 import { useEditor } from './store'
 import { mudarAudio, useVoz } from './vozEstado'
 import { vozViva } from './vozViva'
+
+/** A curva com dois pontos. */
+const IC_EQ = 'M3 17c3 0 3-7 6-7s3 5 6 5 3-9 6-9M9 8.6v2.8M15 13.6v2.8'
 
 const F0 = 45
 const F1 = 16000
@@ -19,13 +24,11 @@ const fDe = (x: number) => F0 * Math.pow(F1 / F0, x)
 const yDe = (g: number) => 0.5 - g / (2 * ALT)
 const NX = 120
 
-const fmtG = (g: number) => (g > 0 ? '+' : '') + g.toLocaleString('pt-BR')
-
-/** Botão do equalizador no painel: mostra o que foi mexido e abre a janela. */
+/** Botão do equalizador, na aba Timbre: abre a janela. */
 export function BotaoEqualizador() {
-  const eq = useEditor((s) => s.audio.eq)
   const [aberto, setAberto] = useState(false)
   const [tocando, setTocando] = useState(false)
+  const mexeu = useEditor((s) => s.audio.eq.some((p, i) => p.g || p.f !== FAIXAS_EQ[i].f))
   const ref = useRef<HTMLDialogElement>(null)
   useLayoutEffect(() => {
     const d = ref.current
@@ -46,20 +49,16 @@ export function BotaoEqualizador() {
     ref.current?.close()
     setAberto(false)
   }
-  const mexidos = eq.map((p, i) => (p.g ? FAIXAS_EQ[i].n + ' ' + fmtG(p.g) : '')).filter(Boolean)
   return (
     <>
-      <button type="button" className={'aueqbt' + (mexidos.length ? ' mexeu' : '')} onClick={() => setAberto(true)}>
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M3 17c3 0 3-7 6-7s3 5 6 5 3-9 6-9" />
-          <circle cx="9" cy="10" r="1.6" />
-          <circle cx="15" cy="15" r="1.6" />
-        </svg>
+      <button type="button" className="aueqbt" onClick={() => setAberto(true)}>
+        <span className="blic" aria-hidden="true">
+          <Traco d={IC_EQ} />
+        </span>
         <span>
           <b>Equalizador</b>
-          <small>{mexidos.length ? mexidos.join(' · ') : 'Graves, corpo, presença e brilho'}</small>
+          <small>Ajuste fino na curva</small>
         </span>
-        <em>Abrir</em>
       </button>
       {aberto && (
         <dialog
@@ -74,22 +73,25 @@ export function BotaoEqualizador() {
         >
           <div className="trjan aueqjan">
             <header className="trtopo">
+              <span className="blic" aria-hidden="true">
+                <Traco d={IC_EQ} />
+              </span>
               <div>
                 <b>Equalizador</b>
                 <span>Arraste os pontos enquanto ouve: o som muda na hora</span>
               </div>
-              <button type="button" className="trouvir" onClick={() => previaAtual.p?.alternar()}>
-                <svg viewBox="0 0 16 16" aria-hidden="true">
-                  {tocando ? <path d="M4 3h3v10H4zM9 3h3v10H9z" fill="currentColor" /> : <path d="M4.5 3v10l8.5-5z" fill="currentColor" />}
-                </svg>
+              <button type="button" className="mebt" onClick={() => previaAtual.p?.alternar()}>
+                <Traco d={tocando ? 'M9 5.5v13M15 5.5v13' : 'M8 5.5v13l10.5-6.5z'} />
                 {tocando ? 'Pausar' : 'Ouvir'}
               </button>
-              <button type="button" className="trx" aria-label="Fechar" onClick={fechar}>
-                ×
-              </button>
+              <BotaoFechar aoClicar={fechar} />
             </header>
             <EqualizadorVoz />
             <footer className="trpe">
+              <button type="button" className="trremover" disabled={!mexeu} onClick={() => mudarAudio({ eq: FAIXAS_EQ.map((x) => ({ f: x.f, g: 0 })) as AjustesAudio['eq'] })}>
+                <Traco d="M5.5 12a6.5 6.5 0 1 0 2.1-4.8M4.6 4v4.6h4.6" />
+                Zerar
+              </button>
               <button type="button" className="trok" onClick={fechar}>
                 Pronto
               </button>
@@ -101,7 +103,7 @@ export function BotaoEqualizador() {
   )
 }
 
-export function EqualizadorVoz() {
+function EqualizadorVoz() {
   const a = useEditor((s) => s.audio)
   const original = useVoz((s) => s.original)
   const ligado = a.ligado && !original
@@ -129,17 +131,9 @@ export function EqualizadorVoz() {
     eq[i] = { f, g: Math.round(g * 10) / 10 }
     mudarAudio({ eq })
   }
-  const mexeu = a.eq.some((p, i) => p.g || p.f !== FAIXAS_EQ[i].f)
 
   return (
-    <section className="aubloco aueq">
-      <div className="autit">
-        <b>Equalizador</b>
-        <small>arraste os pontos</small>
-        <button type="button" className="aulink" disabled={!mexeu} onClick={() => mudarAudio({ eq: FAIXAS_EQ.map((x) => ({ f: x.f, g: 0 })) as typeof a.eq })}>
-          Zerar
-        </button>
-      </div>
+    <section className="aueq">
       <div className={'eqcaixa' + (ligado ? '' : ' off')} ref={caixa}>
         <Espectro />
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">

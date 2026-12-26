@@ -1,5 +1,6 @@
 // Geração de imagem e vídeo com o Higgsfield (miniatura da Finalização e "Gerar com IA" de Mídias e Motion Graphics),
-// com o motor escolhido pelo usuário. Só o Higgsfield: o planejamento das cenas (Claude) é da função "planejar-midias".
+// com o motor escolhido pelo usuário. Só o Higgsfield: o planejamento das cenas (Claude) é da função "planejar-midias", e o
+// Nano Banana 3 é da "gerar-imagem", direto no Google, com os mesmos pedidos (mudou o texto de um aqui, mude o de lá).
 // Imagem e vídeo podem levar minutos, então o pedido é feito em duas partes (POST JSON, conta ativa):
 //   {acao:'enviar', tarefa:'miniatura'|'imagem'|'video', motor, formato:'16:9'|'9:16', ...}
 //       miniatura: {titulo, estilo, extra, imagem?: 'data:image/jpeg;base64,...'} (o quadro escolhido, opcional)

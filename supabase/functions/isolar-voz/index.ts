@@ -92,11 +92,14 @@ Deno.serve(async (req) => {
       r.status === 401 && /permission/i.test(texto)
         ? 'A chave da ElevenLabs não tem permissão para o Isolador de Voz. Um administrador precisa ligar a permissão "Voice Isolator" na chave, no painel da ElevenLabs.'
         : r.status === 401
-        ? 'A ElevenLabs recusou a chave configurada (confira em Chaves das APIs): ' + texto.slice(0, 160)
+        ? 'A ElevenLabs recusou a chave configurada (confira em Chaves das APIs).'
         : r.status === 402 || /quota|credits/i.test(texto)
           ? 'Os créditos da ElevenLabs acabaram.'
-          : `A ElevenLabs respondeu ${r.status}: ${texto}`
-    return resposta(req, 502, { erro: msg })
+          : r.status === 429
+            ? 'A ElevenLabs está ocupada agora. Tente de novo em instantes.'
+            : `A ElevenLabs não aceitou o áudio (erro ${r.status}). Tente de novo.`
+    // (ocupada: o navegador tenta de novo sozinho)
+    return resposta(req, r.status === 429 ? 429 : 502, { erro: msg })
   }
   const h: Record<string, string> = { ...cors(req), 'Content-Type': r.headers.get('content-type') ?? 'audio/mpeg' }
   if (perfil.role === 'admin') h['x-custo'] = String(usd)

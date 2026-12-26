@@ -1,126 +1,13 @@
-/* Tratamento de áudio: painel do meio, equalizador, onda na linha do tempo e volume de cada fala. O layout é o da Decupagem. */
-/* a cor diz quem tratou: verde (--ok) = no computador do usuário; --trecho (outro verde) = só um trecho; roxo = Melhorar com IA */
-@property --trecho{syntax:'<color>';inherits:true;initial-value:#93d53c}
-:root{--trecho:color-mix(in srgb,var(--ok) 30%,#9fd61a);--roxo:var(--accent);--roxo-bg:var(--accent-bg);--roxo-ink:var(--accent-ink)}
-.painelau{position:relative;flex:1 1 auto;min-width:0;min-height:0;display:flex;flex-direction:column;gap:10px;overflow:auto;scrollbar-width:thin;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);font-size:13px;container-type:inline-size}
-.painelau>*{flex:none}
+/* Tratamento de áudio: equalizador, onda na linha do tempo, volume de cada fala e janela do trecho (a coluna do meio fica em
+   painelVoz.css). O layout é o da Decupagem. */
+/* a cor diz quem tratou: azul claro (--ok) = no computador do usuário; --trecho (o azul mais fechado da logo) = só um trecho;
+   roxo = Melhorar com IA */
+@property --trecho{syntax:'<color>';inherits:true;initial-value:#4b86ff}
+:root{--trecho:color-mix(in srgb,var(--ok) 12%,#3f78ff);--roxo:var(--accent);--roxo-bg:var(--accent-bg);--roxo-ink:var(--accent-ink)}
 .aumeio{flex:1 1 auto;min-height:0;display:flex}
-.aumeio>.painelau{flex:1 1 auto}
-.aureset{display:inline-flex;align-items:center;justify-content:center;gap:6px;font-weight:600;color:var(--muted)}
-.aureset svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.aureset:hover:not(:disabled){color:var(--cut);border-color:color-mix(in srgb,var(--cut) 45%,transparent);background:var(--cut-bg)}
-.aureset:disabled{opacity:.4}
-/* no canto de baixo, à direita do painel, na linha da barra do volume (sem somar altura) */
-.aurodape{display:flex;align-items:center;justify-content:flex-end;gap:14px}
-/* limitador de pico: embaixo do volume final, com o valor em dB (o mesmo desenho dos outros controles) */
-.aulim{margin-top:4px}
-.aulim output{color:var(--ink);font-weight:600}
-.aurodape .aureset{flex:none;margin:-4px 0;padding:2px 12px;border-radius:99px;font-size:12px;line-height:1}
-.aubloco{display:flex;flex-direction:column;gap:10px;min-width:0}
-.autit{display:flex;align-items:baseline;gap:8px;min-width:0}
-.autit>b{font-size:13.5px;font-weight:700}
-.autit small{font-size:12px;color:var(--muted)}
-.aulink{margin-left:auto;padding:2px 8px;border:0;background:none;color:var(--accent-ink);font-size:12px}
-.aulink:hover:not(:disabled){text-decoration:underline;text-underline-offset:3px}
-.aulink:disabled{opacity:.35}
-
-/* original | tratado */
-.auab{position:sticky;top:-16px;z-index:4;display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:-16px -16px 0;padding:12px 16px 10px;background:linear-gradient(var(--panel) 82%,transparent)}
-.auab button{padding:9px 12px;border-radius:99px;border:1px solid var(--line);background:var(--sunk);color:var(--muted);font-weight:600;transition:background .2s,color .2s,border-color .2s}
-.auab button:hover:not(:disabled){color:var(--ink);border-color:var(--line-strong)}
-.auab button.on{background:var(--panel);color:var(--ink);border-color:var(--ink)}
-.auab button.trat.on{background:linear-gradient(135deg,color-mix(in srgb,var(--ok) 72%,#000),color-mix(in srgb,#12b48c 72%,#000));color:#fff;border-color:transparent}
-.auab button.trat.ia.on{background:var(--grad-btn)}
-.aucalc{position:absolute;right:30px;top:25px;width:13px;height:13px;border-radius:50%;border:2px solid color-mix(in srgb,#fff 35%,transparent);border-top-color:#fff;animation:augira .8s linear infinite}
-.auab button:not(.on)~.aucalc{border-color:var(--line-strong);border-top-color:var(--ok)}
-@keyframes augira{to{transform:rotate(1turn)}}
-
-/* 1 clique */
-.aumelhorar{position:relative;overflow:hidden;display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:14px;border:1px solid color-mix(in srgb,var(--ok) 40%,transparent);background:linear-gradient(135deg,color-mix(in srgb,var(--ok) 18%,var(--panel)),color-mix(in srgb,#12d6a3 8%,var(--panel)));color:var(--ink);text-align:left;transition:border-color .2s,box-shadow .2s}
-.aumelhorar:hover:not(:disabled){border-color:var(--ok);box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 14%,transparent)}
-.aumelhorar:disabled{opacity:1}
-.aumelhorar>svg{flex:none;width:38px;height:38px;padding:8px;border-radius:12px;color:#fff;background:linear-gradient(135deg,color-mix(in srgb,var(--ok) 72%,#000),color-mix(in srgb,#12b48c 72%,#000));fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-.aumelhorar span{display:flex;flex-direction:column;gap:1px;min-width:0}
-.aumelhorar b{font-size:14.5px}
-.aumelhorar small{font-size:12px;color:var(--muted)}
-.aumelhorar em{position:absolute;left:0;bottom:0;z-index:1;height:3px;background:var(--grad-forte);transition:width .2s}
-
-/* ---------- carregando: anel em degradê girando (.anelvivo), o progresso embaixo e o ícone respirando ----------
-   Verde no 1 clique (no computador do usuário) e roxo no Melhorar com IA (API): --pa e --pb vêm de .pr-local e .pr-api. */
-@keyframes aurespira{0%,100%{transform:scale(1);box-shadow:0 0 0 0 color-mix(in srgb,var(--pa) 0%,transparent)}50%{transform:scale(1.07);box-shadow:0 0 18px 2px color-mix(in srgb,var(--pb) 45%,transparent)}}
-:is(.aumelhorar,.auiabt).carregando{cursor:progress;border-color:color-mix(in srgb,var(--pa) 18%,transparent);background:linear-gradient(135deg,color-mix(in srgb,var(--pa) 18%,var(--panel)),color-mix(in srgb,var(--pb) 9%,var(--panel)))}
-:is(.aumelhorar,.auiabt)>:is(svg,span){position:relative;z-index:1}
-:is(.aumelhorar,.auiabt).carregando>svg{background:linear-gradient(135deg,color-mix(in srgb,var(--pa) 78%,#000),color-mix(in srgb,var(--pb) 72%,#000));animation:aurespira 1.8s ease-in-out infinite}
-:is(.aumelhorar,.auiabt).carregando em{height:3px;border-radius:3px;transition:width .35s ease-out;background:linear-gradient(90deg,transparent,color-mix(in srgb,#fff 45%,transparent),transparent) 0 0/260px 100%,linear-gradient(90deg,transparent,var(--pa) 30%,var(--pb));animation:bvonda 1.9s linear infinite;box-shadow:0 0 10px 1px color-mix(in srgb,var(--pb) 70%,transparent)}
-@media (prefers-reduced-motion:reduce){:is(.aumelhorar,.auiabt).carregando>svg{animation-duration:6s}}
-
-/* o que a gravação tem */
-.audiag{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-.audiag li{position:relative;padding:8px 10px 8px 22px;border-radius:10px;background:var(--sunk);min-width:0}
-.audiag li::before{content:'';position:absolute;left:9px;top:13px;width:7px;height:7px;border-radius:50%;background:var(--ok)}
-.audiag .g1::before{background:var(--g4)}
-.audiag .g2::before{background:var(--cut)}
-.audiag span{display:block;font-size:11.5px;line-height:1.3;color:var(--muted)}
-.audiag b{display:block;min-height:1.4em;font-size:12.5px;font-weight:600}
-.audiag.espera li::before{background:var(--line-strong)}
-
-/* estilos e volume final */
-.auestilos{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:8px}
-.auestilos button{display:flex;flex-direction:column;gap:1px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--sunk);text-align:left;transition:border-color .15s,background .15s}
-.auestilos b{font-size:13px}
-.auestilos small{font-size:11.5px;line-height:1.35;color:var(--muted)}
-.auestilos button:hover:not(:disabled){border-color:var(--accent)}
-.auestilos button.on{border-color:var(--accent);background:var(--accent-bg);box-shadow:inset 0 0 0 1px var(--accent)}
-.aualvos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-@container (min-width:420px){.aualvos{grid-template-columns:repeat(4,minmax(0,1fr))}}
-.aualvos button{padding:8px 6px;border-radius:99px;border:1px solid var(--line);background:var(--sunk);font-size:12.5px;white-space:nowrap}
-.aualvos button.on{border-color:var(--accent);background:var(--accent-bg);color:var(--accent-ink);font-weight:600}
-.autit small{font-variant-numeric:tabular-nums}
-.aulufs{color:var(--ink);font-weight:600}
-
-/* controles */
-.auctls{display:grid;grid-template-columns:minmax(0,1fr);gap:12px 28px;transition:opacity .2s}
-.auctls .aubloco{gap:6px}
-.aumelhores{display:flex;flex-direction:column;gap:10px;min-width:0}
-/* painel compacto (vídeo horizontal e vertical): cabe sem barra de rolagem */
-.audentro .audiag{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
-.audentro .audiag li{display:flex;align-items:baseline;gap:5px;padding:5px 8px 5px 20px}
-.audentro .audiag li::before{left:8px;top:11px}
-.audentro .audiag span{flex:none;max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.audentro .audiag b{min-width:0;min-height:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
-.auestilos small{display:none}
-.auctl label small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.auctls{row-gap:10px}
-.aualvos button{padding:6px}
-@container (min-width:560px){
-  .aumelhores{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
-  .aumelhores>.aumelhorar,.aumelhores .auiabt{min-height:68px}
-}
-.auctls.off{opacity:.72}
-.auctl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px}
-.auctl label{font-size:13px;font-weight:600;line-height:1.35}
-.auctl label small,.auchave small{display:block;font-size:11.5px;font-weight:400;color:var(--muted)}
-.auctl output{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
-.autrilha{position:relative;grid-column:1/-1;display:flex;align-items:center;height:20px}
-.autrilha input,.fau input{appearance:none;width:100%;height:24px;margin:0;padding:0;border:0;background:none;cursor:pointer}
-.autrilha input::-webkit-slider-runnable-track{height:6px;border-radius:99px;background:linear-gradient(90deg,var(--accent) var(--p),var(--trilha) var(--p))}
-.autrilha input::-webkit-slider-thumb,.fau input::-webkit-slider-thumb{appearance:none;width:16px;height:16px;margin-top:-5px;border-radius:50%;border:2px solid var(--accent);background:var(--panel);box-shadow:var(--sombra-p);transition:transform .12s}
-.autrilha input:hover::-webkit-slider-thumb,.fau input:hover::-webkit-slider-thumb{transform:scale(1.15)}
-/* marquinha do valor sugerido para a gravação: clicar usa ele */
-.ausug{position:absolute;top:0;width:14px;height:24px;margin-left:-7px;padding:0;border:0;background:none;border-radius:4px}
-.ausug::before{content:'';position:absolute;left:6px;bottom:0;width:2px;height:6px;border-radius:2px;background:var(--accent-ink)}
-.ausug:hover::before{height:9px}
-.auchave{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600;cursor:pointer}
-.auchave span{flex:1;min-width:0}
-.auchave input{position:absolute;opacity:0;pointer-events:none}
-.auchave i{flex:none;position:relative;width:34px;height:20px;border-radius:99px;background:var(--trilha);transition:background .2s}
-.auchave i::after{content:'';position:absolute;left:3px;top:3px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:var(--sombra-p);transition:transform .2s}
-.auchave input:checked+i{background:var(--accent)}
-.auchave input:checked+i::after{transform:translateX(14px)}
-.auchave input:focus-visible+i{outline:2px solid var(--accent);outline-offset:2px}
 
 /* equalizador */
-.eqcaixa{position:relative;height:168px;border-radius:12px;border:1px solid var(--line);background:var(--sunk);overflow:hidden;touch-action:none}
+.eqcaixa{position:relative;height:min(260px,34vh);border-radius:20px;background:var(--sunk);box-shadow:var(--anel);overflow:hidden;touch-action:none}
 .eqcaixa>canvas,.eqcaixa>svg{position:absolute;inset:0;width:100%;height:100%}
 .eqcaixa svg{fill:none;pointer-events:none}
 .eqcaixa path{vector-effect:non-scaling-stroke}
@@ -139,21 +26,31 @@
 
 /* volume de cada fala (o roteiro mostra só o que fica no vídeo: sem as palavras cortadas) */
 .edv.modo-audio .tx .w.wc{display:none}
-.edv.modo-audio :is(.gut .tes,.gut .mini,.lapis){display:none}
 .edv.modo-audio .tx .w{cursor:inherit}
 /* aqui não se escolhe palavra: clicar em qualquer ponto da fala seleciona o bloco (a agulha vai para o começo dele) */
 .edv.modo-audio .right .row:not(.cut){cursor:pointer}
 .edv.modo-audio .tx{-webkit-user-select:none;user-select:none}
 .edv.modo-audio .tx .w:not(.wnow):hover{background:transparent;color:inherit}
+/* "Corrigir palavra": o que a procura achou, como um marca-texto (a margem devolve a folga: o texto não anda). A vez
+   escolhida é a mais forte e pulsa uma vez ao chegar */
+.edv.modo-audio .tx mark{margin:0 -2px;padding:1px 2px;border-radius:5px;background:color-mix(in srgb,var(--roxo) 46%,transparent);color:inherit;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.edv.modo-audio .tx mark.on{background:linear-gradient(120deg,var(--roxo),#b425d0);color:#fff;box-shadow:0 0 0 2px color-mix(in srgb,#d946ef 45%,transparent);animation:auachou .55s ease-out}
+@keyframes auachou{45%{box-shadow:0 0 0 9px color-mix(in srgb,#d946ef 24%,transparent)}}
+@media (prefers-reduced-motion:reduce){.edv.modo-audio .tx mark.on{animation:none}}
+/* a palavra regravada com a IA: um traço roxo embaixo, em todas as etapas; acesa enquanto se escolhe a versão */
+.edv .tx .w.wia:not(.wc){text-decoration:underline 2px color-mix(in srgb,var(--roxo) 78%,transparent);text-underline-offset:3px}
+.edv.modo-audio .tx .w.wia.feita{margin:0 -2px;padding:1px 4px;border-radius:5px;text-decoration:none;background:linear-gradient(120deg,var(--roxo),#b425d0);color:#fff;box-shadow:0 0 0 2px color-mix(in srgb,#d946ef 45%,transparent);animation:auachou .55s ease-out}
 .fau{display:grid;grid-template-columns:30px minmax(60px,1fr) minmax(84px,150px) 56px;align-items:center;gap:4px 10px;margin-top:8px;cursor:default}
 .fau .onda{width:100%;height:30px}
+.fau input{appearance:none;width:100%;height:24px;margin:0;padding:0;border:0;background:none;cursor:pointer}
 .fau.mudo .onda{opacity:.25}
 .faumudo{display:grid;place-items:center;width:30px;height:30px;padding:0;border-radius:9px;border:1px solid var(--line);background:var(--panel);color:var(--muted)}
 .faumudo svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .fau.mudo .faumudo{color:var(--cut);border-color:color-mix(in srgb,var(--cut) 45%,transparent);background:var(--cut-bg)}
 .fau input::-webkit-slider-runnable-track{height:4px;border-radius:99px;background:linear-gradient(90deg,transparent calc(50% - 1px),var(--faint) calc(50% - 1px),var(--faint) calc(50% + 1px),transparent calc(50% + 1px)),var(--trilha)}
-.fau input::-webkit-slider-thumb{width:14px;height:14px;border-color:var(--faint)}
-.fau.mexeu input::-webkit-slider-thumb{border-color:var(--accent)}
+.fau input::-webkit-slider-thumb{appearance:none;width:14px;height:14px;margin-top:-5px;border-radius:50%;border:2px solid var(--faint);background:var(--panel);box-shadow:var(--sombra-p);transition:transform .12s}
+.fau input:hover::-webkit-slider-thumb{transform:scale(1.15)}
+.fau.mexeu input::-webkit-slider-thumb{border-color:var(--ok)}
 .fau>b{font-size:12px;font-weight:500;color:var(--muted);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .fau.mexeu>b{color:var(--ink);font-weight:600}
 .faudif{grid-column:2/-1;justify-self:start;padding:1px 9px;border-radius:99px;font-size:11.5px;color:var(--warn);background:var(--warn-bg)}
@@ -162,94 +59,92 @@
 /* a onda ocupa a faixa da linha do tempo; carregando, ela se apaga atrás das barrinhas */
 .edv.modo-audio .tline .tl>.onda{transition:opacity .3s}
 .edv.modo-audio .tline .tl:has(>.tcarrega)>.onda{opacity:.05}
-.edv.modo-audio .tline .tl.validado{position:relative;background:var(--sunk);border-radius:8px}
 .edv.modo-audio .tline .tl>.onda{position:absolute;inset:3px 0;width:100%;height:calc(100% - 6px);pointer-events:none}
-.edv.modo-audio .tline .tl .tcorte{background:var(--line-strong)}
 
-@container (min-width:370px){.audiag{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@container (min-width:560px){
-  .auctls{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .eqcaixa{height:200px}
-  .auestilos{grid-template-columns:repeat(3,minmax(0,1fr))}
-}
 @media (min-width:1101px){
-  /* vídeo horizontal: prévia | controles | falas, com a linha do tempo embaixo */
-  .edv.edv.edv.modo-audio:not(.vertical) .main{grid-template-columns:minmax(0,1.25fr) minmax(300px,.85fr) minmax(360px,.9fr);grid-template-rows:minmax(0,1fr) auto}
-  .edv.edv.edv.comlarg.modo-audio:not(.vertical) .main{grid-template-columns:minmax(clamp(300px,22vw,420px),1.25fr) minmax(clamp(260px,14vw,340px),.85fr) minmax(0,var(--larg))}
+  /* vídeo horizontal: prévia | controles | falas, com a linha do tempo embaixo. --mconf = a largura em que os controles cabem
+     sem rolagem: na janela pequena, a prévia cede para eles ficarem com ela */
+  .edv.modo-audio:not(.vertical){--mconf:clamp(300px,28.3vw,436px)}
+  .edv.edv.edv.modo-audio:not(.vertical) .main{grid-template-columns:minmax(0,1.25fr) minmax(var(--mconf),.85fr) minmax(360px,.9fr);grid-template-rows:minmax(0,1fr) auto}
+  /* roteiro alargado: a prévia cede até o mínimo dela, e só então os controles */
+  .edv.edv.edv.comlarg.modo-audio:not(.vertical) .main{grid-template-columns:minmax(clamp(300px,22vw,420px),1.25fr) minmax(max(clamp(260px,14vw,340px),min(var(--mconf),100% - 32px - var(--larg) - clamp(300px,22vw,420px))),.85fr) minmax(0,var(--larg))}
   .edv.modo-audio:not(.vertical) .left{grid-column:1;grid-row:1;min-height:0;overflow:hidden}
   .edv.modo-audio:not(.vertical) .left>.card:first-child{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;container-type:size}
   .edv.edv.edv.edv.modo-audio:not(.vertical) .left .prev{width:min(100cqw,calc((100cqh - 42px)*16/9));max-width:none;flex:none;margin:0}
   .edv.modo-audio:not(.vertical) .left>.card:first-child>.prevbarra{align-self:stretch;flex:none}
   .edv.modo-audio:not(.vertical) .meio{grid-column:2;grid-row:1}
   .edv.modo-audio:not(.vertical) .right{grid-column:3;grid-row:1;min-height:0}
-  .edv.modo-audio:not(.vertical) .vstrip{grid-row:2}
   /* vídeo vertical: os controles ganham a sobra (o roteiro fica com a largura de texto da Decupagem) */
   .edv.modo-audio.comroteiro.vertical:not(.comlarg){--semcx:0px}
   .edv.edv.edv.modo-audio.comroteiro.vertical:not(.comlarg) .main{grid-template-columns:auto minmax(clamp(330px,24vw,520px),1.1fr) minmax(0,1fr)}
   /* com a largura do roteiro escolhida na borda, os controles ainda ficam com um mínimo para caberem */
   .edv.edv.edv.edv.comlarg.modo-audio.vertical .main{grid-template-columns:auto minmax(clamp(330px,24vw,420px),1fr) minmax(0,var(--larg))}
-  .edv.modo-audio .vstrip .tline .tl{height:clamp(52px,calc(100vh - 880px),120px)}
 }
-@media (max-height:900px) and (min-width:1101px){
-  .painelau{padding:12px 14px;gap:12px}
-  .auab{top:-12px;margin:-12px -14px 0;padding:10px 14px 8px}
-  .aucalc{top:21px}
-}
-@media (prefers-reduced-motion:reduce){.aucalc{animation-duration:3s}}
 /* bloco fechado: só o aviso do volume (clicar abre a edição da fala) */
 .faures{display:block;width:fit-content;margin:6px 0 0;padding:1px 9px;border:0;border-radius:99px;font-size:11.5px;line-height:18px;color:var(--warn);background:var(--warn-bg);cursor:pointer;font-variant-numeric:tabular-nums}
-.faures.mexeu{color:var(--accent-ink);background:var(--accent-bg);font-weight:600}
+.faures.mexeu{color:var(--ok);background:var(--ok-bg);font-weight:600}
 .faures.mudo{color:var(--cut);background:var(--cut-bg);font-weight:600}
 .faures:hover{filter:brightness(1.15)}
-
-/* ---------- Melhorar com IA (painel e janela do trecho) ---------- */
-.auia{display:flex;flex-direction:column;gap:6px}
-.auiabt{position:relative;overflow:hidden;display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;border:1px solid color-mix(in srgb,var(--accent) 40%,transparent);background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 16%,var(--panel)),color-mix(in srgb,#d946ef 10%,var(--panel)));color:var(--ink);text-align:left;transition:border-color .2s,box-shadow .2s}
-.auiabt:hover:not(:disabled){border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 14%,transparent)}
-.auiabt:disabled{opacity:1;cursor:progress}
-.auiabt>svg{flex:none;width:38px;height:38px;padding:9px;border-radius:12px;color:#fff;background:var(--grad-btn)}
-.auiabt span{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1}
-.auiabt b{font-size:14px}
-.auiabt small{font-size:12px;color:var(--muted)}
-.auiabt em{position:absolute;left:0;bottom:0;height:3px;background:var(--grad-forte);transition:width .3s}
-.auia.on .auiabt{border-color:var(--accent)}
-.auiachave{flex:none;position:relative;width:34px;height:20px;border-radius:99px;background:var(--trilha);transition:background .2s}
-.auiachave::after{content:'';position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35);transition:transform .2s}
-.auiachave.on{background:var(--accent)}
-.auiachave.on::after{transform:translateX(14px)}
-.auiacanc{align-self:flex-start;padding:3px 12px;border-radius:99px;font-size:12px}
-.auiaerro{margin:0;font-size:12px;color:var(--cut)}
-.auia.notrecho .auiabt{padding:10px 12px}
-.auia.notrecho .auiabt>svg{width:32px;height:32px;padding:7px}
 
 /* ---------- Linha do Tempo: escolher um trecho arrastando na onda, e os trechos com tratamento ---------- */
 .edv.modo-audio .tline .tl{position:relative;cursor:text}
 .edv.modo-audio .tselecao{position:absolute;top:0;bottom:0;z-index:2;border-radius:6px;background:color-mix(in srgb,var(--trecho) 22%,transparent);box-shadow:inset 0 0 0 1.5px var(--trecho);pointer-events:none}
 .edv.modo-audio .tselecao[hidden]{display:none}
-.edv.modo-audio .tselecao span{position:absolute;left:50%;top:-22px;transform:translateX(-50%);padding:1px 7px;border-radius:6px;background:var(--trecho);color:#16240a;font-size:11px;font-weight:600;white-space:nowrap}
+.edv.modo-audio .tselecao span{position:absolute;left:50%;top:-22px;transform:translateX(-50%);padding:1px 7px;border-radius:6px;background:color-mix(in srgb,var(--trecho) 76%,#000);color:#fff;font-size:11px;font-weight:600;white-space:nowrap}
 .edv.modo-audio .ttrecho{--ct:var(--trecho);position:absolute;top:0;bottom:0;z-index:1;min-width:4px;padding:0;border:0;border-radius:6px;background:color-mix(in srgb,var(--ct) 12%,transparent);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--ct) 70%,transparent);cursor:pointer;transition:background .15s}
 .edv.modo-audio .ttrecho.ia{--ct:var(--accent)}
 .edv.modo-audio .ttrecho:hover{background:color-mix(in srgb,var(--ct) 24%,transparent)}
 .edv.modo-audio .ttrecho.mudo{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--cut) 18%,transparent) 0 6px,transparent 6px 12px);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--cut) 70%,transparent)}
 .edv.modo-audio .ttrecho span{position:absolute;left:4px;top:2px;max-width:calc(100% - 8px);overflow:hidden;text-overflow:ellipsis;padding:0 5px;border-radius:5px;background:color-mix(in srgb,var(--ct) 62%,#000);color:#fff;font-size:10px;font-weight:600;line-height:15px;white-space:nowrap}
 .edv.modo-audio .ttrecho.mudo span{background:var(--cut)}
+/* a trilha e os efeitos: uma faixa roxa embaixo da onda, que sobe para dar o lugar. O desenho da trilha é o volume dela */
+.edv.modo-audio .tl.comsons{--fs:clamp(17px,20%,24px)}
+.edv.modo-audio .tline .tl.comsons>.onda{height:calc(100% - var(--fs) - 7px)}
+.edv.modo-audio .comsons>:is(.ttrecho,.tselecao,.tfoco){bottom:calc(var(--fs) + 2px)}
+.tsons{position:absolute;left:0;right:0;bottom:0;height:var(--fs);z-index:1;border-radius:7px;background:color-mix(in srgb,var(--roxo) 9%,transparent)}
+.tsons svg:not([preserveAspectRatio]){flex:none;width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.tstrilha{position:absolute;inset:0;width:100%;display:flex;align-items:center;overflow:clip;padding:0;border:0;border-radius:7px;background:none;color:var(--ink);transition:background .15s}
+.tstrilha:hover{background:color-mix(in srgb,var(--roxo) 14%,transparent)}
+.tstrilha>svg{position:absolute;inset:0;width:100%;height:100%}
+.tstrilha>svg path{fill:color-mix(in srgb,var(--roxo) 58%,transparent)}
+.tstrilha>span{position:sticky;left:7px;display:flex;align-items:center;gap:4px;font-size:10.5px;font-weight:600;white-space:nowrap}
+.tstrilha.on{box-shadow:inset 0 0 0 1.5px var(--roxo)}
+.tsefeito{position:absolute;top:0;bottom:0;min-width:18px;display:flex;align-items:center;gap:4px;padding:0 3px;overflow:hidden;border:0;border-radius:6px;background:linear-gradient(120deg,var(--roxo),#b425d0);color:#fff;font-size:10.5px;white-space:nowrap;cursor:grab;touch-action:none;container-type:inline-size;box-shadow:0 0 0 1px var(--sunk);transition:filter .15s}
+.tsefeito b{font-weight:600}
+.tsefeito:hover{filter:brightness(1.12)}
+.tsefeito.on{z-index:1;box-shadow:0 0 0 1.5px var(--sunk),0 0 0 3px var(--ink)}
+.tsefeito.arr{cursor:grabbing}
+.tsefeito.ima{box-shadow:0 0 0 1.5px var(--sunk),0 0 0 3px var(--ok)}
+@container (max-width:52px){.tsefeito b{display:none}}
+/* as palavras regravadas com IA: um pedaço roxo no lugar exato (sem zoom elas são finas: nunca menos que 6 px), com a palavra
+   na etiqueta; muito perto de outra, ela desce uma linha (l2) ou só aparece com o mouse em cima (so) */
+.tnovas{position:absolute;inset:0;z-index:2;pointer-events:none}
+.comsons>.tnovas{bottom:calc(var(--fs) + 2px)}
+.tnova{position:absolute;top:0;bottom:0;padding:0;border:0;background:none;color:#fff;pointer-events:auto;cursor:pointer}
+.tnova::before{content:"";position:absolute;top:0;bottom:0;left:50%;width:max(100%,6px);transform:translateX(-50%);border-radius:4px;background:linear-gradient(180deg,color-mix(in srgb,#d06bff 70%,transparent),color-mix(in srgb,var(--roxo) 34%,transparent));box-shadow:inset 0 0 0 1px color-mix(in srgb,#d06bff 80%,transparent),0 0 14px color-mix(in srgb,#b425d0 55%,transparent);transition:background .15s}
+.tnova>span{position:absolute;top:3px;left:50%;z-index:1;transform:translateX(-50%);display:flex;align-items:center;gap:3px;height:18px;padding:0 8px 0 5px;border-radius:99px;background:linear-gradient(120deg,var(--roxo),#b425d0);box-shadow:0 0 0 1.5px var(--sunk),0 4px 10px -3px rgba(0,0,0,.6);font-size:11px;font-weight:600;line-height:1;white-space:nowrap;transition:box-shadow .15s}
+.tnova b{max-width:119px;overflow:hidden;text-overflow:ellipsis;font-weight:600;line-height:18px}
+.tnova svg{flex:none;width:13px;height:13px}
+.tnova.l2>span{top:25px}
+.tnova.so:not(:hover,:focus-visible)>span{display:none}
+.tnova.ini>span{left:0;transform:none}
+.tnova.fim>span{left:auto;right:0;transform:none}
+.tnova:is(:hover,:focus-visible){z-index:2;outline:none}
+.tnova:is(:hover,:focus-visible)::before{background:linear-gradient(180deg,color-mix(in srgb,#d06bff 88%,transparent),color-mix(in srgb,var(--roxo) 55%,transparent))}
+.tnova:is(.on,:focus-visible)>span{box-shadow:0 0 0 1.5px var(--sunk),0 0 0 3px var(--ink)}
 /* com a janela do trecho aberta: o resto da Linha do Tempo escurece e o trecho fica marcado */
 .edv.modo-audio .tsombra{position:absolute;inset:0;z-index:2;border-radius:8px;pointer-events:none}
 .edv.modo-audio .tfoco{position:absolute;top:-3px;bottom:-3px;z-index:2;border-radius:7px;background:color-mix(in srgb,var(--trecho) 16%,transparent);box-shadow:inset 0 0 0 2px var(--trecho),0 0 18px color-mix(in srgb,var(--trecho) 45%,transparent);pointer-events:none}
-.edv.modo-audio .tfocorot{position:absolute;top:-25px;z-index:3;transform:translateX(-50%);padding:2px 9px;border-radius:7px;background:var(--trecho);color:#16240a;font-size:11px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums;pointer-events:none}
+.edv.modo-audio .tfocorot{position:absolute;top:-25px;z-index:3;transform:translateX(-50%);padding:2px 9px;border-radius:7px;background:color-mix(in srgb,var(--trecho) 76%,#000);color:#fff;font-size:11px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums;pointer-events:none}
 
 /* janela do trecho aberta: a prévia e os controles desfocados; a Linha do Tempo e as falas do trecho à vista */
-body.trecho-aberto :is(.edv>:not(.main),.edv .main>:not(.right):not(.vstrip):not(.divrot)),body.trecho-aberto :is(.app-side,.app-top,aside,header):not(.edv *):not(.trfoco *){filter:blur(7px) brightness(.6);transition:filter .2s}
-body.trecho-aberto .edv .right :is(.row:not(.notrecho),.band,.rhd,.cutcard,.tit){filter:blur(2.5px);opacity:.4;transition:filter .2s,opacity .2s}
-body.trecho-aberto .edv .right .row.notrecho{background:color-mix(in srgb,var(--trecho) 10%,var(--panel));box-shadow:inset 3px 0 0 var(--trecho)}
-body.trecho-aberto .edv .right .row.notrecho .ac{background:none;box-shadow:none}
+body.trecho-aberto :is(.mainc>.prog,.edv>:not(.main),.edv .main>:not(.right):not(.vstrip):not(.divrot)),body.trecho-aberto :is(aside,header):not(.edv *):not(.trfoco *){filter:var(--desfoca);transition:filter .2s}
+body.trecho-aberto .edv .right :is(.row:not(.notrecho),.band,.rhead,.cutcard,.tit){filter:blur(2.5px);opacity:.4;transition:filter .2s,opacity .2s}
+body.trecho-aberto .edv .right .row.notrecho{background:color-mix(in srgb,var(--trecho) 12%,var(--sunk));box-shadow:inset 0 0 0 1.5px var(--trecho)}
 .edv.modo-audio .tx .w.wtr{background:color-mix(in srgb,var(--trecho) 30%,transparent);border-radius:4px;box-shadow:0 0 0 2px color-mix(in srgb,var(--trecho) 30%,transparent)}
 
 /* ---------- janela do trecho: o resto desfocado e o vidro com bordas que somem no fundo (como no enquadramento) ---------- */
 .trfoco{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:16px var(--tr-r,24px) var(--tr-b,24px) var(--tr-l,24px);border:0;box-sizing:border-box;display:grid;place-items:center;overflow:auto;background:none;color:var(--ink);outline:none}
-/* na janela do trecho, tudo no verde do trecho; só o Melhorar com IA continua roxo */
-.trfoco:not(.aueqfoco):not(.rotfoco):not(.iafoco){--accent:var(--trecho);--accent-bg:color-mix(in srgb,var(--trecho) 18%,var(--panel));--accent-ink:color-mix(in srgb,var(--trecho) 60%,var(--ink))}
-.trfoco .auia{--accent:var(--roxo);--accent-bg:var(--roxo-bg);--accent-ink:var(--roxo-ink)}
 .trfoco[open]{animation:enqveu .18s ease-out}
 .trfoco::backdrop{background:transparent}
 .trjan{position:relative;isolation:isolate;width:min(520px,100%);display:flex;flex-direction:column;gap:16px;padding:26px 34px 24px;font-size:13px}
@@ -257,66 +152,35 @@ body.trecho-aberto .edv .right .row.notrecho .ac{background:none;box-shadow:none
   background:radial-gradient(120% 90% at 50% 0%,color-mix(in srgb,color-mix(in srgb,var(--panel) 80%,var(--accent)) 94%,transparent),var(--m) 60%);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
   mask:linear-gradient(to right,transparent,rgba(0,0,0,.3) 22px,rgba(0,0,0,.8) 48px,#000 70px,#000 calc(100% - 70px),rgba(0,0,0,.8) calc(100% - 48px),rgba(0,0,0,.3) calc(100% - 22px),transparent),linear-gradient(transparent,rgba(0,0,0,.3) 16px,rgba(0,0,0,.8) 36px,#000 52px,#000 calc(100% - 52px),rgba(0,0,0,.8) calc(100% - 36px),rgba(0,0,0,.3) calc(100% - 16px),transparent);mask-composite:intersect}
 .trjan::after{content:"";position:absolute;left:12%;right:12%;top:-6px;height:2px;z-index:-1;border-radius:2px;background:linear-gradient(to right,transparent,var(--accent),var(--trpb,var(--ok)),transparent);opacity:.8}
-:is(.aueqfoco,.rotfoco) .trjan::after{--trpb:#d946ef}
+.rotfoco .trjan::after{--trpb:#d946ef}
 .trtopo{display:flex;align-items:center;gap:10px}
 .trtopo>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .trtopo>div b{font-size:16px}
 .trtopo>div span{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
-.trouvir{display:inline-flex;align-items:center;gap:6px;padding:6px 14px 6px 10px;border-radius:99px;font-size:12.5px;font-weight:600}
-.trouvir svg{width:13px;height:13px}
-.trx{width:30px;height:30px;padding:0;border:0;border-radius:50%;background:none;color:var(--muted);font-size:22px;line-height:1}
+.trx{flex:none;display:grid;place-items:center;width:30px;height:30px;padding:0;border:0;border-radius:50%;background:none;color:var(--muted);transition:background .16s,color .16s}
+.trx .vztraco{width:17px;height:17px;stroke-width:2.1}
 .trx:hover{background:var(--accent-bg);color:var(--ink)}
-.trgrupo{display:flex;flex-direction:column;gap:10px}
-.trgrupo h3{margin:0;font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
-.trvol{display:grid;grid-template-columns:minmax(0,1fr) 62px auto;align-items:center;gap:10px}
-.trvol>b{font-size:12.5px;text-align:right;font-variant-numeric:tabular-nums}
-.trmudo{padding:5px 12px;border-radius:99px;font-size:12px;white-space:nowrap}
-.trmudo.on{color:var(--cut);border-color:color-mix(in srgb,var(--cut) 50%,transparent);background:var(--cut-bg)}
-.trctl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px}
-.trctl label{font-weight:600;line-height:1.35}
-.trctl label small{display:block;font-size:11.5px;font-weight:400;color:var(--muted)}
-.trctl input{grid-column:1/-1}
-.trval em{font-size:11.5px;font-style:normal;color:var(--faint,var(--muted))}
-.trval button,.treqtit button{padding:1px 8px;border:0;border-radius:99px;background:var(--accent-bg);color:var(--accent-ink,var(--accent));font-size:11.5px;font-weight:600;font-variant-numeric:tabular-nums}
-.trfoco input[type=range]{appearance:none;width:100%;height:22px;margin:0;padding:0;border:0;background:none;cursor:pointer}
-.trfoco input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:99px;background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 45%,var(--trilha)) var(--p),var(--trilha) var(--p))}
-.trfoco .proprio input[type=range]::-webkit-slider-runnable-track,.trvol input[type=range]::-webkit-slider-runnable-track{background:linear-gradient(90deg,var(--accent) var(--p),var(--trilha) var(--p))}
-.trfoco input[type=range]::-webkit-slider-thumb{appearance:none;width:15px;height:15px;margin-top:-5px;border-radius:50%;border:2px solid var(--accent);background:var(--panel);box-shadow:var(--sombra-p)}
-.trfoco input[type=range]:disabled{opacity:.4;cursor:default}
-.treq{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px 12px}
-.treqtit{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;font-weight:600}
-.treqtit em{font-size:11.5px;font-style:normal;font-weight:400;color:var(--muted)}
-.treq label{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11.5px;color:var(--muted)}
-.treq label b{font-size:11.5px;color:var(--ink);font-variant-numeric:tabular-nums}
 .trnota{margin:0;font-size:12px;color:var(--muted)}
 .trpe{display:flex;align-items:center;gap:10px;padding-top:4px}
 .trremover{display:inline-flex;align-items:center;gap:6px;margin-right:auto;padding:7px 14px 7px 11px;border-radius:99px;font-size:12.5px;font-weight:600}
 .trremover svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .trremover:hover:not(:disabled){color:var(--cut);border-color:color-mix(in srgb,var(--cut) 45%,transparent);background:var(--cut-bg)}
-.trok{margin-left:auto;padding:9px 22px;border-radius:99px;border-color:var(--trecho);background:color-mix(in srgb,var(--trecho) 62%,#000);color:#fff;font-weight:600;transition:filter .15s,opacity .15s}
+.trok{margin-left:auto;padding:9px 22px;border-radius:99px;border-color:var(--trecho);background:color-mix(in srgb,var(--trecho) 80%,#000);color:#fff;font-weight:600;transition:filter .15s,opacity .15s}
 .trok:hover:not(:disabled){filter:brightness(1.12)}
 .trok:disabled,.trremover:disabled{opacity:.45;cursor:default}
 
-
 /* ---------- equalizador: botão no painel e janela em foco (o mesmo vidro da janela do trecho) ---------- */
-.aueqbt{display:flex;align-items:center;gap:12px;width:100%;margin-top:10px;padding:7px 12px;border-radius:12px;border:1px solid var(--line);background:var(--sunk);color:var(--ink);text-align:left;transition:border-color .15s,background .15s}
-.aueqbt:hover{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--sunk))}
-.aueqbt>svg{flex:none;width:32px;height:32px;padding:6px;border-radius:10px;color:var(--accent-ink,var(--accent));background:var(--accent-bg);fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-.aueqbt>svg circle{fill:currentColor;stroke:none}
-.aueqbt>span{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
-.aueqbt b{font-size:13.5px}
-.aueqbt small{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.aueqbt.mexeu small{color:var(--accent-ink,var(--accent));font-weight:600}
-.aueqbt em{flex:none;padding:4px 12px;border-radius:99px;font-style:normal;font-size:12px;font-weight:600;color:var(--accent-ink,var(--accent));background:var(--accent-bg)}
-.aueqfoco::backdrop{background:rgba(9,7,20,.5);-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px);animation:enqveu .18s ease-out}
+.aueqbt{display:flex;align-items:center;gap:11px;width:100%;padding:8px 12px 8px 9px;border:0;border-radius:16px;background:var(--sunk);box-shadow:var(--anel);color:var(--ink);text-align:left;transition:box-shadow .18s}
+.aueqbt:hover{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 60%,var(--line))}
+:is(.aueqbt,.aueqfoco) .blic{background:var(--vzgrad);box-shadow:0 8px 18px -8px color-mix(in srgb,#1c74fd 85%,transparent)}
+.aueqbt>span:last-child{flex:1;min-width:0;display:grid;line-height:1.35}
+.aueqbt b{font-size:13px;font-weight:600}
+.aueqbt small{overflow:hidden;font-size:11.5px;color:var(--muted);white-space:nowrap;text-overflow:ellipsis}
+.aueqfoco .trtopo>.mebt{flex:none;padding:4px 15px 4px 12px}
+.aueq{display:grid;gap:10px}
+/* azul claro, porque roda no computador do usuário (--pa e --vzgrad vêm do painel) */
+:is(.aueqbt,.aueqfoco){--accent:var(--pa);--accent-bg:color-mix(in srgb,var(--pa) 18%,var(--panel));--accent-ink:color-mix(in srgb,var(--pa) 55%,var(--ink))}
+.aueqfoco{--g1:#0b84dc;--g2:#0ea0d8;--g3:#3f6ff2;--g4:#7a5cf0}
 .aueqjan{width:min(640px,100%)}
-.aueqjan .aueq .autit>b,.aueqjan .aueq .autit>small{display:none}
-.aueqjan .aueq .autit{justify-content:flex-end;margin-top:-8px}
-.aueqjan .eqcaixa{height:240px}
-:is(.aueqjan,.rotjan) .trok{border-color:var(--accent);background:var(--grad-btn)}
-/* painel largo (vídeo vertical): os seis estilos numa linha só */
-@container (min-width:760px){.auestilos{grid-template-columns:repeat(6,minmax(0,1fr))}}
-/* trilha e efeitos com IA (abre o painel das funções de IA do som), no rodapé, à esquerda do resetar */
-.aurodape .ausomia{display:inline-flex;align-items:center;gap:6px;margin:-4px auto -4px 0;padding:3px 12px;border-radius:99px;font-size:12px;font-weight:600;line-height:1.2;color:var(--roxo-ink,var(--accent));border:1px solid color-mix(in srgb,var(--roxo,var(--accent)) 45%,transparent);background:color-mix(in srgb,var(--roxo,var(--accent)) 10%,transparent)}
-.aurodape .ausomia:hover{background:color-mix(in srgb,var(--roxo,var(--accent)) 20%,transparent)}
-.aurodape .ausomia svg{width:13px;height:13px;flex:none}
+.aueqjan .trok{border-color:transparent;background:var(--vzgrad)}
+:is(.rotjan,.trpainel) .trok{border-color:transparent;background:var(--grad-btn)}

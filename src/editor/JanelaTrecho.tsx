@@ -1,50 +1,58 @@
 // Tratamento de um trecho (Tratamento de áudio): arrastar na onda da Linha do Tempo escolhe o trecho e abre esta janela,
 // por cima dos controles, com a prévia desfocada e o trecho em destaque na Linha do Tempo e no roteiro. O que muda aqui
 // vale só no trecho (volume, sem som, limpeza, voz e a IA) e toca na hora, mas só fica em "Aplicar tratamento neste
-// trecho" (a faixa dele fica verde); fechar de outro jeito desfaz. Clicar na faixa na Linha do Tempo abre de novo.
-import { useEffect, useLayoutEffect, useRef } from 'react'
+// trecho" (a faixa dele fica azul); fechar de outro jeito desfaz. Clicar na faixa na Linha do Tempo abre de novo.
+import { useEffect, useLayoutEffect, useRef, type CSSProperties } from 'react'
 import { create } from 'zustand'
 import { MUDO, VOL_MAX } from '../core/audio/agenda'
-import { EQ_MAX, FAIXAS_EQ, type TrechoAudio } from '../core/audio/ajustes'
+import { EQ_MAX, FAIXAS_EQ, type AjustesAudio, type TrechoAudio } from '../core/audio/ajustes'
 import { src2ed } from '../core/trechos'
 import { useTrechos } from './agora'
+import { BotaoFechar } from './BotaoFechar'
+import { CartaoControle, Traco } from './ControleVoz'
 import { MelhorarIA } from './MelhorarIA'
+import { Regua } from './PecasMeio'
 import { previaAtual } from './previa'
 import { semPasso } from './historico'
 import { useEditor } from './store'
-import { ligarCadeia } from './tratamento'
+import { comTrechos, ligarCadeia } from './tratamento'
 import { useVoz } from './vozEstado'
+import './janelaTrecho.css'
 
-/** A janela aberta: o trecho escolhido (tempo T), o id dele (se já existe) e os trechos de antes de abrir (o aplicado). */
-export const useJanelaTrecho = create<{ t: [number, number][] | null; id: number | null; antes: TrechoAudio[] }>(() => ({ t: null, id: null, antes: [] }))
-export const abrirTrecho = (t: [number, number][], id: number | null = null) =>
-  useJanelaTrecho.setState({ t, id, antes: useEditor.getState().audio.trechos || [] })
+interface Janela {
+  /** O trecho escolhido (tempo T); null = fechada. */
+  t: [number, number][] | null
+  /** O id dele, se já existe. */
+  id: number | null
+  /** Os trechos de antes de abrir (os aplicados). */
+  antes: TrechoAudio[]
+  /** Os ajustes de antes e o que tocava (Original ou Tratado): fechar sem aplicar volta a eles. */
+  volta: { audio: AjustesAudio; original: boolean } | null
+}
+const FECHADA: Janela = { t: null, id: null, antes: [], volta: null }
+export const useJanelaTrecho = create<Janela>(() => FECHADA)
+export function abrirTrecho(t: [number, number][], id: number | null = null) {
+  const { audio } = useEditor.getState()
+  useJanelaTrecho.setState({ t, id, antes: audio.trechos || [], volta: { audio, original: useVoz.getState().original } })
+}
 
-type Ctrl = 'ruido' | 'eco' | 'ronco' | 'sibilo' | 'respiros'
-const GRUPOS: { n: string; itens: { k: Ctrl; n: string; d: string }[] }[] = [
-  {
-    n: 'Limpeza do trecho',
-    itens: [
-      { k: 'ruido', n: 'Tirar ruído de fundo', d: 'Um carro passou, um ventilador ligou' },
-      { k: 'eco', n: 'Reduzir eco', d: 'A voz ecoou mais aqui' },
-      { k: 'ronco', n: 'Tirar ronco e graves', d: 'Vento ou batida na mesa' },
-    ],
-  },
-  {
-    n: 'Voz do trecho',
-    itens: [
-      { k: 'sibilo', n: 'Suavizar o "S"', d: 'Assobio forte de S, X e CH' },
-      { k: 'respiros', n: 'Suavizar respiros', d: 'Respiração alta entre as palavras' },
-    ],
-  },
-]
+/** Os cartões da janela (os mesmos do painel: nome, ícone e desenho vêm de lá). */
+const CONTROLES = ['ruido', 'eco', 'ronco', 'sibilo', 'respiros'] as const
+
+const IC = {
+  trecho: 'M7 4.5H4.5v15H7M17 4.5h2.5v15H17M9 10.5v3M12 7.5v9M15 10.5v3',
+  volume: 'M4 9.5v5h3.5L12 19V5L7.5 9.5zM15.5 9a4.2 4.2 0 0 1 0 6M18.3 6.3a8 8 0 0 1 0 11.4',
+  mudo: 'M4 9.5v5h3.5L12 19V5L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5',
+  eq: 'M3 17c3 0 3-7 6-7s3 5 6 5 3-9 6-9',
+  volta: 'M5.5 12a6.5 6.5 0 1 0 2.1-4.8M4.6 4v4.6h4.6',
+}
 
 const fmtT = (s: number) => {
   const m = Math.floor(s / 60)
   const r = s - m * 60
   return m + ':' + (r < 10 ? '0' : '') + r.toFixed(1).replace('.', ',')
 }
-const fmtDb = (v: number) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toLocaleString('pt-BR') + ' dB'
+const fmtG = (v: number) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toLocaleString('pt-BR')
 
 /** Muda o trecho aberto (cria na primeira vez): é rascunho, não vira passo do desfazer. */
 function mudar(p: Partial<TrechoAudio>) {
@@ -78,28 +86,30 @@ function igualar(k: keyof TrechoAudio) {
     },
   })))
 }
-/** Os trechos voltam a ser os de antes de abrir (sem virar passo) e, com `final`, passam a ser estes (um passo só). */
+/** Tudo volta a ser como antes de abrir (sem virar passo) e, com `final`, os trechos passam a ser estes (um passo só). */
 function concluir(final?: TrechoAudio[]) {
-  const { antes } = useJanelaTrecho.getState()
-  semPasso(() => useEditor.setState((s) => ({ audio: { ...s.audio, trechos: antes } })))
-  if (!final) return
-  useEditor.setState({ audio: { ...ligarCadeia().audio, trechos: final } })
+  const { volta } = useJanelaTrecho.getState()
+  if (!volta) return
+  semPasso(() => useEditor.setState({ audio: volta.audio }))
+  if (final) useEditor.setState({ audio: comTrechos(volta.audio, final) })
+  else useVoz.setState({ original: volta.original })
 }
 const mesmos = (a: TrechoAudio[], b: TrechoAudio[]) => JSON.stringify(a) === JSON.stringify(b)
 
-/** Põe a janela por cima da coluna dos controles, acima da Linha do Tempo (o roteiro e a linha do tempo ficam à vista). */
+/** Põe a janela por cima da coluna dos controles, acima da Linha do Tempo. Mais larga que a coluna, ela cresce para o lado da
+ *  prévia: o roteiro e a linha do tempo ficam à vista. */
 export function posicionarSobreMeio(d: HTMLDialogElement) {
   const meio = document.querySelector('.edv .meio')?.getBoundingClientRect()
   const tl = document.querySelector('.edv .vstrip')?.getBoundingClientRect()
   const W = innerWidth
   const H = innerHeight
-  const larg = Math.min(560, W - 32)
+  const larg = Math.min(640, W - 32)
   let l = 16
   let r = 16
   if (meio && meio.width > 0) {
-    const c = Math.min(Math.max(meio.left + meio.width / 2, larg / 2 + 16), W - larg / 2 - 16)
-    l = Math.max(16, Math.round(c - Math.max(larg, meio.width) / 2))
-    r = Math.max(16, Math.round(W - (c + Math.max(larg, meio.width) / 2)))
+    const dir = Math.min(W - 16, Math.max(meio.right, larg + 16))
+    l = Math.max(16, Math.round(Math.min(meio.left, dir - larg)))
+    r = Math.round(W - dir)
   }
   const fundo = tl && tl.top > 300 ? Math.round(H - tl.top + 10) : 16
   d.style.setProperty('--tr-l', l + 'px')
@@ -136,7 +146,7 @@ export function JanelaTrecho() {
     concluir(final)
     ref.current?.close()
     previaAtual.p?.pause()
-    useJanelaTrecho.setState({ t: null, id: null, antes: [] })
+    useJanelaTrecho.setState(FECHADA)
   }
   const mudou = !mesmos(a.trechos || [], antes)
   const jaTinha = id != null && antes.some((x) => x.id === id)
@@ -150,42 +160,13 @@ export function JanelaTrecho() {
     useVoz.setState({ original: false })
     p.tocarAte(t[0][0], t[t.length - 1][1])
   }
-  const controle = (k: Ctrl, n: string, d: string) => {
-    const proprio = tr?.[k] != null
-    const v = proprio ? tr![k]! : a[k]
-    return (
-      <div className={'trctl' + (proprio ? ' proprio' : '')} key={k}>
-        <label htmlFor={'tr-' + k}>
-          <b>{n}</b>
-          <small>{d}</small>
-        </label>
-        <span className="trval">
-          {proprio ? (
-            <button type="button" title={'Voltar ao do vídeo (' + a[k] + '%)'} onClick={() => igualar(k)}>
-              {v}% ↺
-            </button>
-          ) : (
-            <em title="Igual ao resto do vídeo">igual ao vídeo</em>
-          )}
-        </span>
-        <input
-          id={'tr-' + k}
-          type="range"
-          min={0}
-          max={100}
-          step={5}
-          value={v}
-          style={{ '--p': v + '%' } as React.CSSProperties}
-          onChange={(e) => mudar({ [k]: +e.target.value })}
-        />
-      </div>
-    )
-  }
+  /** O que o trecho herda: o tratamento do vídeo só conta com ele ligado. */
+  const doVideo = (k: (typeof CONTROLES)[number]) => (a.ligado ? a[k] : 0)
   const eq = tr?.eq ?? ([0, 0, 0, 0] as [number, number, number, number])
   return (
     <dialog
       ref={ref}
-      className="trfoco"
+      className="trfoco trtrecho pr-local"
       aria-label="Tratamento do trecho"
       onCancel={(e) => {
         e.preventDefault()
@@ -196,90 +177,86 @@ export function JanelaTrecho() {
     >
       <div className="trjan">
         <header className="trtopo">
+          <span className="blic" aria-hidden="true">
+            <Traco d={IC.trecho} />
+          </span>
           <div>
             <b>Tratamento do trecho</b>
             <span>
               {fmtT(ini)} → {fmtT(fim)} · {(fim - ini).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} s
             </span>
           </div>
-          <button type="button" className="trouvir" onClick={ouvir}>
-            <svg viewBox="0 0 16 16" aria-hidden="true">
-              <path d="M4.5 3v10l8.5-5z" fill="currentColor" />
-            </svg>
+          <button type="button" className="mebt" onClick={ouvir}>
+            <Traco d="M8 5.5v13l10.5-6.5z" />
             Ouvir o trecho
           </button>
-          <button type="button" className="trx" aria-label="Fechar sem aplicar" title="Fechar sem aplicar" onClick={() => fechar()}>
-            ×
-          </button>
+          <BotaoFechar aoClicar={() => fechar()} dica="Fechar sem aplicar" />
         </header>
 
-        <section className="trgrupo">
-          <h3>Volume do trecho</h3>
-          <div className="trvol">
-            <input
-              type="range"
-              min={-VOL_MAX}
-              max={VOL_MAX}
-              step={1}
-              value={mudo ? -VOL_MAX : vol}
-              disabled={mudo}
-              aria-label="Volume do trecho"
-              aria-valuetext={mudo ? 'sem som' : fmtDb(vol)}
-              style={{ '--p': ((mudo ? 0 : vol + VOL_MAX) / (2 * VOL_MAX)) * 100 + '%' } as React.CSSProperties}
-              onChange={(e) => mudar({ vol: +e.target.value })}
-              onDoubleClick={() => mudar({ vol: 0 })}
-            />
-            <b>{mudo ? 'sem som' : fmtDb(vol)}</b>
-            <button type="button" className={'trmudo' + (mudo ? ' on' : '')} aria-pressed={mudo} onClick={() => mudar({ vol: mudo ? 0 : MUDO })}>
-              {mudo ? 'Devolver o som' : 'Tirar o som'}
-            </button>
-          </div>
-        </section>
+        <div className="trvolume">
+          <Regua
+            d={IC.volume}
+            nome="Volume do trecho"
+            txt={mudo ? 'sem som' : fmtG(vol) + ' dB'}
+            v={mudo ? 0 : vol}
+            min={-VOL_MAX}
+            max={VOL_MAX}
+            step={1}
+            disabled={mudo}
+            title="Dois cliques voltam ao zero"
+            mudar={(v) => mudar({ vol: v })}
+            onDoubleClick={() => mudar({ vol: 0 })}
+          />
+          <button type="button" className="mebt" aria-pressed={mudo} onClick={() => mudar({ vol: mudo ? 0 : MUDO })}>
+            <Traco d={mudo ? IC.volume : IC.mudo} />
+            {mudo ? 'Devolver o som' : 'Tirar o som'}
+          </button>
+        </div>
 
-        {GRUPOS.map((g) => (
-          <section className="trgrupo" key={g.n}>
-            <h3>{g.n}</h3>
-            {g.itens.map((x) => controle(x.k, x.n, x.d))}
-            {g.n === 'Voz do trecho' && (
-              <div className={'treq' + (tr?.eq ? ' proprio' : '')}>
-                <span className="treqtit">
-                  <b>Equalizador do trecho</b>
-                  {tr?.eq ? (
-                    <button type="button" onClick={() => igualar('eq')}>
-                      Zerar ↺
-                    </button>
-                  ) : (
-                    <em>igual ao vídeo</em>
-                  )}
-                </span>
-                {FAIXAS_EQ.map((f, i) => (
-                  <label key={f.n}>
-                    <span>{f.n}</span>
-                    <input
-                      type="range"
-                      min={-EQ_MAX}
-                      max={EQ_MAX}
-                      step={0.5}
-                      value={eq[i]}
-                      style={{ '--p': ((eq[i] + EQ_MAX) / (2 * EQ_MAX)) * 100 + '%' } as React.CSSProperties}
-                      onChange={(e) => {
-                        const n = [...eq] as typeof eq
-                        n[i] = +e.target.value
-                        mudar({ eq: n })
-                      }}
-                    />
-                    <b>{(eq[i] > 0 ? '+' : '') + eq[i].toLocaleString('pt-BR')}</b>
-                  </label>
-                ))}
-              </div>
+        <div className="trgrade">
+          {CONTROLES.map((k) => {
+            const proprio = tr?.[k] != null
+            return (
+              <CartaoControle key={k} k={k} v={proprio ? tr![k]! : doVideo(k)} sug={doVideo(k)} classe={proprio ? ' proprio' : ''} mudar={(v) => mudar({ [k]: v })}>
+                <span>{proprio ? 'só neste trecho' : 'igual ao vídeo'}</span>
+                {proprio && (
+                  <button type="button" className="trvolta" title={'Voltar ao do vídeo (' + (doVideo(k) ? doVideo(k) + '%' : 'desligado') + ')'} aria-label="Voltar a ser igual ao vídeo" onClick={() => igualar(k)}>
+                    <Traco d={IC.volta} />
+                  </button>
+                )}
+              </CartaoControle>
+            )
+          })}
+        </div>
+
+        <section className={'treq' + (tr?.eq ? ' proprio' : '')} aria-label="Equalizador do trecho">
+          <span className="vzci" aria-hidden="true">
+            <Traco d={IC.eq} />
+          </span>
+          <div>
+            <b>Equalizador</b>
+            {tr?.eq ? (
+              <button type="button" className="vzlink" onClick={() => igualar('eq')}>
+                Zerar
+              </button>
+            ) : (
+              <small>igual ao vídeo</small>
             )}
-          </section>
-        ))}
-
-        <section className="trgrupo">
-          <MelhorarIA trecho quer={t} ligada={!!tr?.ia || a.ia} aoLigar={(on) => mudar({ ia: on })} />
-          {a.ia && <p className="trnota">A voz da IA já está ligada no vídeo todo.</p>}
+          </div>
+          {FAIXAS_EQ.map((f, i) => {
+            const por = (g: number) => mudar({ eq: eq.map((x, j) => (j === i ? g : x)) as typeof eq })
+            return (
+              <label key={f.n} style={{ '--g': eq[i] / EQ_MAX } as CSSProperties}>
+                <span>{f.n}</span>
+                <output>{fmtG(eq[i])}</output>
+                <input type="range" min={-EQ_MAX} max={EQ_MAX} step={0.5} value={eq[i]} aria-valuetext={fmtG(eq[i]) + ' dB'} onDoubleClick={() => tr?.eq && por(0)} onChange={(e) => por(+e.target.value)} />
+              </label>
+            )
+          })}
         </section>
+
+        <MelhorarIA quer={t} ligada={!!tr?.ia || a.ia} aoLigar={(on) => mudar({ ia: on })} />
+        {a.ia && <p className="trnota">A voz da IA já está ligada no vídeo todo.</p>}
 
         <footer className="trpe">
           <button
@@ -289,9 +266,7 @@ export function JanelaTrecho() {
             title={jaTinha ? 'Tira o tratamento próprio: o trecho volta a soar como o resto do vídeo' : 'Desfaz o que mudou aqui'}
             onClick={() => fechar(jaTinha ? antes.filter((x) => x.id !== id) : undefined)}
           >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.6h4.6" />
-            </svg>
+            <Traco d={IC.volta} />
             Restaurar original
           </button>
           <button type="button" className="trok" disabled={!mudou} onClick={() => fechar(a.trechos)}>

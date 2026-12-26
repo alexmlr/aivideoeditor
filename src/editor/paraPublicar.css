@@ -1,0 +1,22 @@
+/* Finalização, "Para publicar" (ParaPublicar): os três cartões e a janela de cada função. Roxo: é IA. */
+.exppubl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.exppubl>button{display:flex;align-items:flex-start;gap:12px;min-width:0;padding:14px;border:0;border-radius:18px;background:linear-gradient(160deg,color-mix(in srgb,var(--pa) 12%,var(--sunk)),color-mix(in srgb,var(--pb) 4%,var(--sunk)) 65%);box-shadow:var(--anel);color:var(--ink);text-align:left;transition:box-shadow .18s,transform .22s var(--mola)}
+.exppubl>button:hover{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 60%,var(--line))}
+.exppubl>button>span:last-child{flex:1;min-width:0;display:grid;gap:4px}
+.exppubl b{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:13.5px;line-height:1.35}
+.exppubl em{padding:1px 8px;border-radius:99px;background:color-mix(in srgb,var(--pa) 22%,transparent);color:var(--accent-ink);font-size:10.5px;font-style:normal;font-weight:600;white-space:nowrap}
+.exppubl small{font-size:12px;line-height:1.45;color:var(--muted)}
+@media (max-width:1100px){.exppubl{grid-template-columns:1fr}}
+
+.ppjan .vzdet{flex:none;min-height:236px}
+.ppjan .vzcena{flex:1 1 150px}
+.ppopcoes{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px}
+.ppopcoes>div{min-width:0;display:grid;align-content:start;gap:6px}
+.ppopcoes>.larga{grid-column:1/-1}
+.ppopcoes>div>span{font-size:12px;font-weight:600;color:var(--muted)}
+.ppopcoes .meseg button{min-height:30px}
+.ppopcoes .mecats button{height:32px}
+.ppopcoes .mecats button[aria-pressed=true]{background:var(--grad-btn)}
+.ppopcoes .mecats .vztraco{width:14px;height:14px;stroke-width:2.6}
+.ppopcoes .mechave{justify-content:space-between;min-height:40px;padding:0 9px 0 15px;font-size:12.5px}
+.ppaviso{margin:0;font-size:12px;line-height:1.45;text-align:center;color:color-mix(in srgb,var(--warn) 75%,var(--ink))}

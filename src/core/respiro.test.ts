@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { proximoRespiro, tocarRespiro, toquesRespiro } from './respiro'
+import { clipeDaFala, fimNoVideo, pontasNoVideo, proximoRespiro, tocarRespiro, toquesRespiro } from './respiro'
 import { calcRanges } from './trechos'
 import type { Fala, Fonte, ItemRoteiro } from './tipos'
 
@@ -97,11 +97,54 @@ describe('cortes finos: há frames para cortar ou adicionar?', () => {
           expect((novo[i] as Fala)[k]).toBe(pad)
           expect(pad).toBeGreaterThanOrEqual(-15)
           expect(pad).toBeLessThanOrEqual(90)
-          const r = calcRanges(novo, f, FPS).ranges
-          for (const x of r) expect(x.e).toBeGreaterThan(x.s)
+          const r = calcRanges(novo, f, FPS)
+          for (const x of r.ranges) expect(x.e).toBeGreaterThan(x.s)
+          // o número diz o que entrou ou saiu mesmo (só a sobra do limite é menor que um quadro)
+          const frames = (r.edDur - calcRanges(l, f, FPS).edDur) * FPS
+          expect(frames * s).toBeGreaterThan(0.5)
+          expect(Math.abs(frames - (pad - ((l[i] as Fala)[k] || 0)))).toBeLessThan(1)
         }
         l = novo
       }
     }
+  })
+})
+
+describe('onde a fala entra e sai do vídeo', () => {
+  it('as pontas são as do trecho que toca', () => {
+    const l = [fala(2, 4), fala(8, 10, { padIniF: 3, padFimF: -3 }), fala(14, 16)]
+    const r = calcRanges(l, fontes, FPS).ranges[1]
+    expect(pontasNoVideo(l, 1, fontes, FPS)).toEqual([r.s, r.e])
+    expect(fimNoVideo(l, 1, fontes, FPS)).toBe(r.e)
+    expect(pontasNoVideo([fala(2, 4, { cut: true })], 0, fontes, FPS)).toBeNull()
+  })
+  it('emendada na de baixo, a divisa fica na pausa e "só esta fala" para antes da palavra seguinte', () => {
+    const l = [fala(2, 4), fala(4.5, 6)]
+    expect(calcRanges(l, fontes, FPS).ranges.length).toBe(1)
+    const [, fim] = pontasNoVideo(l, 0, fontes, FPS)!
+    expect(fim).toBe(pontasNoVideo(l, 1, fontes, FPS)![0])
+    expect(fim).toBeGreaterThan(4)
+    expect(fim).toBeLessThanOrEqual(4.5)
+    expect(fimNoVideo(l, 0, fontes, FPS)!).toBeLessThanOrEqual(fim)
+    expect(fimNoVideo(l, 0, fontes, FPS)!).toBeCloseTo(4.12 + 2 / FPS, 6)
+  })
+  it('uma fala cortada logo depois segura o respiro do fim', () => {
+    expect(pontasNoVideo([fala(2, 4), fala(4.15, 6, { cut: true }), fala(9, 10)], 0, fontes, FPS)![1]).toBeCloseTo(4.15, 6)
+  })
+  it('a primeira mantida, com falas cortadas antes, e a última, com cortadas depois', () => {
+    const l = [fala(0, 1, { cut: true }), fala(1.2, 2, { cut: true }), fala(3, 5), fala(5.1, 6, { cut: true }), fala(6.2, 7, { cut: true })]
+    const r = calcRanges(l, fontes, FPS).ranges
+    expect(pontasNoVideo(l, 2, fontes, FPS)).toEqual([r[0].s, r[0].e])
+  })
+  it('o clipe é o mesmo enquanto a fala e as vizinhas forem as mesmas', () => {
+    const l = [fala(2, 4), fala(5, 6, { cut: true }), fala(8, 10), fala(12, 14), fala(16, 18)]
+    const c = clipeDaFala(l, 2, fontes, FPS)!
+    expect(c.iniMin).toBeLessThan(c.ini)
+    expect(c.fimMax).toBeGreaterThan(c.fim)
+    // mexer longe não refaz; devolver a cortada de cima, sim
+    expect(clipeDaFala([...l.slice(0, 4), fala(16, 17)], 2, fontes, FPS)).toBe(c)
+    const volta = [l[0], fala(5, 6), ...l.slice(2)]
+    expect(clipeDaFala(volta, 2, fontes, FPS)).not.toBe(c)
+    expect(clipeDaFala(volta, 2, fontes, FPS)!.iniMin).toBeGreaterThan(c.iniMin)
   })
 })

@@ -59,7 +59,7 @@ describe('trechos mantidos e tempo editado (igual ao protótipo)', () => {
       const s = c.saida
       expect(items.map((it) => (it.type === 'row' ? keptGroups(it as Fala, fontes, c.fps) : null))).toEqual(s.grupos)
       expect(items.map((it) => (it.type === 'row' ? rowKeepDur(it as Fala, fontes, c.fps) : null))).toEqual(s.durs)
-      const { ranges, edDur } = calcRanges(items, fontes, c.fps)
+      const { ranges, edDur } = calcRanges(items, fontes, c.fps, true)
       expect(ranges).toEqual(s.ranges)
       expect(edDur).toEqual(s.edDur)
       expect(s.tempos.map((t) => src2ed(ranges, edDur, t))).toEqual(s.src2ed)

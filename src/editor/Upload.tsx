@@ -2,143 +2,39 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
+import { BarraPrevia } from './BarraPrevia'
+import { BotaoIA } from './BotaoIA'
+import { ligarGrade, useGrade } from './BotaoGrade'
+import { BotaoProxima } from './BotaoProxima'
+import { BotaoRoteiro } from './BotaoRoteiro'
+import { ControlesEnq } from './ControlesEnq'
+import { Traco } from './ControleVoz'
 import { CustoEstimado } from './CustoEstimado'
 import { montarPedido } from './decupagem'
-import { BotaoRoteiro } from './BotaoRoteiro'
 import { BarraProcesso, EditorShell } from './EditorShell'
-import { charsPedidoPorDuracao, estimarDecupagem, estimarTranscricao, somar, type Estimativa } from './estimativaIA'
 import { EnquadramentoEditor } from './EnquadramentoEditor'
-import { IconeIA } from './IconeIA'
+import { charsPedidoPorDuracao, estimarDecupagem, estimarTranscricao, somar, type Estimativa } from './estimativaIA'
+import { Ilustra } from './Ilustra'
 import { JanelaEnquadramento } from './JanelaEnquadramento'
 import { LinhaPartes } from './LinhaPartes'
 import { MotorTranscricao } from './MotorTranscricao'
-import { BotaoGrade, ligarGrade, useGrade } from './BotaoGrade'
+import { PartesVideo } from './PartesVideo'
+import { Chave, Escolha } from './PecasMeio'
+import { andamentoCopia, BLOCOS_AUTO_LIGADO, continuarSemIA, enviar, escolherVideos, resumoProcesso } from './processar'
+import { ehVertical, useEditor } from './store'
 import { pararEnq } from './tocaEnq'
-import { andamentoCopia, BLOCOS_AUTO_LIGADO, continuarSemIA, enviar, escolherVideos, fmtDur, fmtTamanho, moverParte, resumoProcesso } from './processar'
-import { ehVertical, ETAPAS_PROC, useEditor } from './store'
 import { IDIOMAS, MOTORES, type Idioma } from './transcricao'
-import {
-  apagarVideoTeste,
-  FORMATOS_TESTE,
-  resumosVideoTeste,
-  salvarVideoTeste,
-  usarVideoTeste,
-  type FormatoTeste,
-  type ResumoVideoTeste,
-} from './videoTeste'
+import { VideosTeste } from './VideosTeste'
+import './upload.css'
 
-/** Vídeo de teste (só administradores): um horizontal e um vertical, salvos neste navegador e abertos de novo sem gastar
- *  créditos. O "Salvar" de cada formato só vale quando o vídeo processado aberto é desse formato. */
-function VideoTeste() {
-  const pronto = useEditor((s) => s.pronto)
-  const vertical = useEditor((s) => ehVertical(s.fontes))
-  const aberto: FormatoTeste | null = pronto ? (vertical ? 'vertical' : 'horizontal') : null
-  const [resumos, setResumos] = useState<Record<FormatoTeste, ResumoVideoTeste | null>>({ horizontal: null, vertical: null })
-  const [ocupado, setOcupado] = useState('')
-  const [msg, setMsg] = useState<{ txt: string; erro?: boolean } | null>(null)
-
-  const atualizar = () => resumosVideoTeste().then(setResumos)
-  useEffect(() => {
-    atualizar()
-  }, [])
-
-  const fazer = async (o: string, acao: () => Promise<unknown>, ok: string) => {
-    setOcupado(o)
-    setMsg(null)
-    try {
-      await acao()
-      setMsg({ txt: ok })
-      return true
-    } catch (e) {
-      setMsg({ txt: (e as Error)?.message || String(e), erro: true })
-      return false
-    } finally {
-      setOcupado('')
-      atualizar()
-    }
-  }
-
-  return (
-    <div className="exemplo vteste">
-      <div>
-        <b>Vídeos de teste</b> <span className="tsub">· só administradores</span>
-      </div>
-      <div className="tsub">
-        Salva neste navegador um vídeo já transcrito e decupado de cada formato. Depois, “Usar” abre ele já processado aqui no Upload, sem gastar
-        créditos de transcrição e IA.
-      </div>
-      {FORMATOS_TESTE.map((f) => {
-        const r = resumos[f]
-        const nome = f === 'vertical' ? 'Vertical' : 'Horizontal'
-        const podeSalvar = aberto === f
-        return (
-          <div key={f} className={'vteste-linha' + (podeSalvar ? ' atual' : '')}>
-            <span className={'vteste-fmt ' + f} aria-hidden="true" />
-            <div className="vteste-info">
-              <b>{nome}</b>
-              <span className="tsub">
-                {r ? (
-                  <>
-                    {r.nome} · {fmtTamanho(r.tamanho)} · {new Date(r.salvoEm).toLocaleString('pt-BR')}
-                  </>
-                ) : (
-                  'Nenhum salvo.'
-                )}
-              </span>
-            </div>
-            <div className="vteste-acoes">
-              <button
-                type="button"
-                disabled={!podeSalvar || !!ocupado}
-                title={
-                  podeSalvar
-                    ? r
-                      ? 'Substitui o vídeo de teste ' + f + ' salvo'
-                      : 'Salva o vídeo aberto como teste ' + f
-                    : 'Processe um vídeo ' + f + ' para poder salvar'
-                }
-                onClick={() => fazer('salvar' + f, () => salvarVideoTeste(f), '✓ Vídeo de teste ' + f + ' salvo.')}
-              >
-                {ocupado === 'salvar' + f ? 'Salvando…' : 'Salvar'}
-              </button>
-              <button
-                type="button"
-                className="primary"
-                disabled={!r || !!ocupado}
-                onClick={async () => {
-                  // fica no Upload, já pronto: o avanço é pelo "Ir para a sessão Decupagem", como num envio normal
-                  if (await fazer('usar' + f, () => usarVideoTeste(f), '')) {
-                    ligarGrade()
-                    document.querySelector('.upv')?.scrollTo({ top: 0, behavior: 'smooth' })
-                  }
-                }}
-              >
-                {ocupado === 'usar' + f ? 'Abrindo…' : 'Usar'}
-              </button>
-              {r && (
-                <button
-                  type="button"
-                  disabled={!!ocupado}
-                  title={'Remove o vídeo de teste ' + f}
-                  onClick={() => fazer('apagar' + f, () => apagarVideoTeste(f), 'Vídeo de teste ' + f + ' removido.')}
-                >
-                  Remover
-                </button>
-              )}
-            </div>
-          </div>
-        )
-      })}
-      {msg?.txt && <div className={'msg ' + (msg.erro ? 'err' : 'ok')}>{msg.txt}</div>}
-    </div>
-  )
-}
-
-const ICO_UPLOAD = (
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M12 16V4M7 9l5-5 5 5M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-  </svg>
-)
+const IC_ENVIAR = 'M12 15.5V4.4M7.7 8.6L12 4.3l4.3 4.3M4.5 14.6v3a2.4 2.4 0 0 0 2.4 2.4h10.2a2.4 2.4 0 0 0 2.4-2.4v-3'
+const IC_QUADRO = 'M7 3v11.5A2.5 2.5 0 0 0 9.5 17H21M3 7h11.5A2.5 2.5 0 0 1 17 9.5V21'
+/** Um balão de fala com linhas: a voz que vira texto. */
+const IC_FALA = 'M6.5 4.5h11A2.5 2.5 0 0 1 20 7v7a2.5 2.5 0 0 1-2.5 2.5H12L7.5 20v-3.5h-1A2.5 2.5 0 0 1 4 14V7a2.5 2.5 0 0 1 2.5-2.5zM8 8.8h8M8 12.2h5'
+const IC_GLOBO = 'M20.5 12a8.5 8.5 0 1 1-17 0 8.5 8.5 0 0 1 17 0zM3.5 12h17M12 3.5c2.5 2.4 3.7 5.2 3.7 8.5s-1.2 6.1-3.7 8.5c-2.5-2.4-3.7-5.2-3.7-8.5S9.5 5.9 12 3.5z'
+const IC_UMA = 'M12 11.8a3.6 3.6 0 1 0 0-7.2 3.6 3.6 0 0 0 0 7.2zM5.5 19.5c.6-3.2 3.1-4.9 6.5-4.9s5.9 1.7 6.5 4.9'
+const IC_DUAS = 'M9 11.6a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM3.2 18.8c.5-2.9 2.8-4.4 5.8-4.4s5.3 1.5 5.8 4.4M15.4 5.5a3.1 3.1 0 0 1 0 6M17 14.7c2.1.5 3.5 1.9 3.9 4.1'
+const IC_TRES = 'M12 11.2a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6.8 18.8c.5-2.7 2.5-4.1 5.2-4.1s4.7 1.4 5.2 4.1M5.6 6.4a2.6 2.6 0 0 0 .6 4.9M3 16.6c.3-1.8 1.2-2.9 2.7-3.5M18.4 6.4a2.6 2.6 0 0 1-.6 4.9M21 16.6c-.3-1.8-1.2-2.9-2.7-3.5'
 
 /** Custo de "Decupar vídeo com IA" (e "Tentar de novo"): a transcrição das partes ainda sem texto e a decupagem.
  *  `tudo` = o vídeo inteiro, transcrição incluída (o custo médio de decupar este vídeo, mostrado também depois de feito). */
@@ -156,22 +52,22 @@ function estimativaEnvio(ed: ReturnType<typeof useEditor.getState>, tudo = false
 export function Upload() {
   const ed = useEditor()
   const { perfil } = useAuth()
+  const admin = perfil?.role === 'admin'
   const nav = useNavigate()
   const inputRef = useRef<HTMLInputElement>(null)
-  const [sobre, setSobre] = useState(false)
   // barra embaixo do quadro (como a da prévia em Cortes): enquadramento (modo de foco), grade e tela cheia
   const grade = useGrade()
   const [enqAberto, setEnqAberto] = useState(false)
   // vídeos novos: começa fechado
   useEffect(() => setEnqAberto(false), [ed.token])
-  // vídeo horizontal: o quadro já vem grande (layout expandido, sem o título). O botão de maximizar põe o quadro
-  // em tela cheia; Esc sai.
   const areaRef = useRef<HTMLDivElement>(null)
   // ao escolher os vídeos, a grade aparece no quadro (dá para desligar no botão)
   const escolher = (files: FileList | null) => {
     if (files?.length) ligarGrade()
     escolherVideos(files)
   }
+  const procurar = () => inputRef.current?.click()
+  // o último botão da barra põe o quadro em tela cheia; Esc sai
   const [telaCheia, setTelaCheia] = useState(false)
   useEffect(() => {
     const muda = () => setTelaCheia(!!document.fullscreenElement && document.fullscreenElement === areaRef.current)
@@ -182,385 +78,210 @@ export function Upload() {
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
     else areaRef.current?.requestFullscreen().catch(() => {})
   }
+  const abrirEnq = () => {
+    pararEnq()
+    setEnqAberto(true)
+  }
   const [pisca, setPisca] = useState<{ ids: number[]; n: number }>({ ids: [], n: 0 })
-  const [arrastando, setArrastando] = useState<number | null>(null)
-  const [alvo, setAlvo] = useState<number | null>(null)
 
   const N = ed.fontes.length
   const vertical = ehVertical(ed.fontes)
   const sel = ed.fontes.find((f) => f.id === ed.fonteSel) || ed.fontes[0]
+  // lendo o vídeo, o quadro espera a miniatura
+  const quadroPronto = !!sel && !!(sel.thumb || sel.ok)
   const lidos = ed.proc?.estados[0] === 'ok'
-  const erro = ed.proc?.estados.includes('err')
-  const rodando = ed.proc?.estados.includes('run')
-  const podeMover = N > 1 && !ed.enviado && !ed.pronto
-  const copiando = andamentoCopia(ed.fontes)
-  const r = resumoProcesso(ed.proc, N, copiando)
-  const total = ed.fontes.reduce((a, f) => a + (f.dur || 0), 0)
+  const rodando = !!ed.proc?.estados.includes('run')
+  const decupando = ed.enviado && rodando
+  // parou com erro numa das etapas
+  const parou = !rodando && !!ed.proc?.estados.includes('err')
+  const r = resumoProcesso(ed.proc, N, andamentoCopia(ed.fontes))
   const transcritoAntes = ed.motorInfo.startsWith('A transcrição atual')
-  const custo = perfil?.role === 'admin' && !rodando ? estimativaEnvio(ed) : null
-  // embaixo do Decupar vídeo com IA, sempre: quanto custa em média decupar este vídeo
-  const custoMedio = perfil?.role === 'admin' ? estimativaEnvio(ed, ed.enviado) : null
+  // embaixo do Decupar vídeo com IA, sempre: quanto custa em média decupar este vídeo (ou o que falta, se parou no meio)
+  const custo = admin ? estimativaEnvio(ed, ed.enviado && !parou) : null
 
-  const trocar = (
-    <button type="button" className="enqtrocar" onClick={() => inputRef.current?.click()}>
-      Trocar vídeos
-    </button>
+  const barraQuadro = (parada: boolean) => (
+    <BarraPrevia
+      rotulo="Ferramentas do quadro"
+      parada={parada}
+      dicaEnq="Ajustar o enquadramento (ou dois cliques no vídeo)"
+      aoEnquadrar={abrirEnq}
+      tela={{ nome: 'Tela cheia', dica: 'Tela cheia (Esc para sair)', aberta: telaCheia, aoClicar: alternarTelaCheia }}
+    />
   )
-  const editorVisivel = !!sel && !!(sel.thumb || sel.ok)
 
-  const listaPartes = (
-    <>
-      <div className="flist">
-        {ed.fontes.map((f, i) => (
-          <div
-            key={f.id + '-' + (pisca.ids.includes(f.id) ? pisca.n : 0)}
-            className={
-              'fcard' + (f === sel ? ' sel' : '') + (pisca.ids.includes(f.id) ? ' pisca' : '') + (arrastando === i ? ' arrastando' : '') + (alvo === i && arrastando !== i ? ' alvo' : '')
-            }
-            title="Clique para ajustar o enquadramento"
-            onClick={() => ed.set({ fonteSel: f.id })}
-            draggable={podeMover}
-            onDragStart={(ev) => {
-              setArrastando(i)
-              ev.dataTransfer.effectAllowed = 'move'
-              ev.dataTransfer.setData('text/plain', String(i))
-            }}
-            onDragEnd={() => {
-              setArrastando(null)
-              setAlvo(null)
-            }}
-            onDragOver={(ev) => {
-              if (arrastando == null) return
-              ev.preventDefault()
-              setAlvo(i)
-            }}
-            onDrop={(ev) => {
-              ev.preventDefault()
-              if (arrastando != null && arrastando !== i) moverParte(arrastando, i)
-              setArrastando(null)
-              setAlvo(null)
-            }}
-          >
-            <div className="fthumb">
-              {f.thumb ? <img alt="" src={f.thumb} /> : f.ok === false ? 'O navegador não exibe este formato. A prévia usará uma cópia leve.' : 'lendo…'}
-            </div>
-            <div>
-              {N > 1 && <div className="fparte">Parte {i + 1}</div>}
-              <div className="fname" title={f.name}>
-                {f.name}
-              </div>
-              <div className="fmeta">{[fmtTamanho(f.size), f.dur && f.dur > 0 ? fmtDur(f.dur) : null, f.w ? `${f.w}×${f.h}` : null].filter(Boolean).join(' · ')}</div>
-              {f.pxmsg && <div className="fmeta">{f.pxmsg}</div>}
-            </div>
-            {podeMover && (
-              <div className="fmove">
-                <button type="button" title="Para antes" disabled={i === 0} onClick={(ev) => (ev.stopPropagation(), moverParte(i, i - 1))}>
-                  ←
-                </button>
-                <button type="button" title="Para depois" disabled={i === N - 1} onClick={(ev) => (ev.stopPropagation(), moverParte(i, i + 1))}>
-                  →
-                </button>
-              </div>
-            )}
-          </div>
-        ))}
-      </div>
-      <div className="fltools">
-        <span className="tsub">{N > 1 ? `${N} partes · ${fmtDur(total)} no total · a ordem também pode ser trocada na etapa Decupagem` : ''}</span>
-        {!editorVisivel && trocar}
-      </div>
-      {erro && ed.proc && (
-        <ol className="proc">
-          {ETAPAS_PROC.map((s, i) => {
-            const st = ed.proc!.estados[i]
-            const dir = st === 'ok' ? ed.proc!.msgs[i] || 'pronto' : st === 'run' ? Math.round(ed.proc!.pct[i]) + '%' : st === 'err' ? 'erro' : ''
-            return (
-              <li key={i} className={st + (i ? ' api' : '')}>
-                <span className="pd">{st === 'ok' ? '✓' : st === 'err' ? '!' : i + 1}</span>
-                <span>
-                  {s.t} <small>· {i === 2 ? `${s.d} · ${ed.idioma}` : s.d}</small>
-                </span>
-                <small>{dir}</small>
-                <span className="bar">
-                  <i style={{ width: (st === 'err' ? 100 : st === 'ok' ? 100 : ed.proc!.pct[i]) + '%' }} />
-                </span>
-                {st === 'err' && ed.proc!.msgs[i] && <small className="perr">{ed.proc!.msgs[i]}</small>}
-              </li>
-            )
-          })}
-        </ol>
-      )}
-      {lidos && !ed.enviado && !erro && (
-        <div className="upnote">
-          {(N > 1 ? 'Vídeos prontos. Confira a ordem das partes. ' : 'Vídeo pronto. ') +
-            'Se tiver o roteiro, adicione no botão Roteiro ao lado. Depois clique em Decupar vídeo com IA para extrair o áudio, transcrever e decupar.'}
-        </div>
-      )}
-    </>
-  )
   const opcoes = (
-    <aside className="opts" aria-label="Opções da transcrição">
-      <div>
-        <label className="lab" htmlFor="idioma">
-          Idioma da fala
-        </label>
-        <select id="idioma" value={ed.idioma} onChange={(ev) => ed.set({ idioma: ev.target.value as Idioma })}>
+    <aside className="bloco uopts" aria-label="Opções da transcrição">
+      <header className="blcab">
+        <span className="blic" aria-hidden="true">
+          <Traco d={IC_FALA} />
+        </span>
+        <b>Opções da transcrição</b>
+      </header>
+      <label className="ulingua" title="O idioma falado no vídeo">
+        <Traco d={IC_GLOBO} />
+        <small>Idioma da fala</small>
+        <select value={ed.idioma} onChange={(ev) => ed.set({ idioma: ev.target.value as Idioma })}>
           {Object.entries(IDIOMAS).map(([k, v]) => (
             <option key={k} value={k}>
               {v}
             </option>
           ))}
         </select>
-        <div className="tsub">O idioma falado no vídeo, para a transcrição.</div>
-      </div>
-      <div>
-        <span className="lab">Pessoas falando</span>
-        <div className="seg full" role="group" aria-label="Pessoas falando">
-          {[
-            [1, '1'],
-            [2, '2'],
-            [3, '3 ou mais'],
-          ].map(([v, t]) => (
-            <button key={v} type="button" className={ed.falantes === v ? 'on' : ''} aria-pressed={ed.falantes === v} onClick={() => ed.set({ falantes: v as number })}>
-              {t}
-            </button>
-          ))}
-        </div>
-        <div className="tsub">Ajuda a separar as vozes na transcrição.</div>
+        <Traco d="M6 9.5l6 6 6-6" />
+      </label>
+      <div className="upessoas" title="Ajuda a separar as vozes na transcrição">
+        <span>Pessoas falando</span>
+        <Escolha
+          rotulo="Pessoas falando"
+          atual={String(ed.falantes)}
+          escolher={(v) => ed.set({ falantes: +v })}
+          opcoes={[
+            { id: '1', n: '1', d: IC_UMA },
+            { id: '2', n: '2', d: IC_DUAS },
+            { id: '3', n: '3 ou mais', d: IC_TRES },
+          ]}
+        />
       </div>
       <BotaoRoteiro />
       {BLOCOS_AUTO_LIGADO && (
-      <div>
-        <span className="lab">Blocos</span>
-        <label className="sw" htmlFor="blocosAuto">
-          <span className="swt">
-            <b>Sugestão automática de separação em blocos</b>
-          </span>
-          <input type="checkbox" id="blocosAuto" role="switch" checked={ed.blocosAuto} onChange={(ev) => ed.setBlocosAuto(ev.target.checked)} />
-          <span className="knob" aria-hidden="true" />
-        </label>
-        <div className="tsub">Desligado, tudo começa num bloco só e você cria os blocos com o + ao lado das falas.</div>
-      </div>
+        <Chave on={ed.blocosAuto} mudar={ed.setBlocosAuto} rotulo="Sugestão automática de separação em blocos. Desligada, tudo começa num bloco só">
+          Sugerir a separação em blocos
+        </Chave>
       )}
-      {ed.podeExemplo && (import.meta.env.DEV || perfil?.role === 'admin') && (
-        <div className="exemplo">
-          Enquanto a chave da ElevenLabs não estiver configurada, dá para seguir com uma <b>transcrição de exemplo</b> (o texto não corresponde ao
-          áudio). Serve só para testar as próximas etapas; não gasta créditos.
-          <br />
-          <button type="button" onClick={() => enviar({ exemplo: true })}>
+      {ed.podeExemplo && (import.meta.env.DEV || admin) && (
+        <div className="uexemplo">
+          <p>
+            Enquanto a chave da ElevenLabs não estiver configurada, dá para seguir com uma <b>transcrição de exemplo</b> (o texto não corresponde ao
+            áudio). Serve só para testar as próximas etapas; não gasta créditos.
+          </p>
+          <button type="button" className="mebt" onClick={() => enviar({ exemplo: true })}>
             Continuar com a transcrição de exemplo
           </button>
         </div>
       )}
-      {ed.podeDecExemplo && (import.meta.env.DEV || perfil?.role === 'admin') && (
-        <div className="exemplo">
-          Enquanto a chave da Anthropic não estiver configurada, dá para seguir com uma <b>decupagem de exemplo</b> (cortes e blocos
-          simples, feitos sem IA). Serve só para testar as próximas etapas; não gasta créditos.
-          <br />
-          <button type="button" onClick={() => enviar({ decExemplo: true })}>
+      {ed.podeDecExemplo && (import.meta.env.DEV || admin) && (
+        <div className="uexemplo">
+          <p>
+            Enquanto a chave da Anthropic não estiver configurada, dá para seguir com uma <b>decupagem de exemplo</b> (cortes e blocos simples, feitos
+            sem IA). Serve só para testar as próximas etapas; não gasta créditos.
+          </p>
+          <button type="button" className="mebt" onClick={() => enviar({ decExemplo: true })}>
             Continuar com a decupagem de exemplo
           </button>
         </div>
       )}
       {N > 0 && (
         <div className="upact">
-          {/* progresso logo acima do Decupar vídeo com IA: quem clica vê o andamento ali mesmo */}
+          {/* o andamento logo acima do Decupar vídeo com IA: quem clica vê ali mesmo */}
           <BarraProcesso {...r} mini />
-          {lidos && <MotorTranscricao desabilitado={!!rodando} />}
+          {lidos && <MotorTranscricao desabilitado={rodando} />}
           {lidos && (
-            <button className="btnp btnia" type="button" disabled={ed.enviado} onClick={() => enviar()}>
-              <IconeIA />
-              {ed.enviado ? (rodando ? 'Decupando vídeo com IA…' : 'Decupar vídeo com IA') : transcritoAntes ? `Transcrever de novo com o ${MOTORES[ed.motor]}` : 'Decupar vídeo com IA'}
-            </button>
+            <BotaoIA pct={decupando ? r.pct / 100 : null} off={ed.enviado && !parou} aoClicar={() => enviar()}>
+              {decupando ? 'Decupando vídeo com IA…' : parou ? 'Tentar de novo' : !ed.enviado && transcritoAntes ? `Transcrever de novo com o ${MOTORES[ed.motor]}` : 'Decupar vídeo com IA'}
+            </BotaoIA>
           )}
-          {lidos && <CustoEstimado est={custoMedio} rotulo="Custo médio da IA" />}
-          <button className="btnp" type="button" disabled={!ed.pronto} onClick={() => nav('/cortes')}>
-            Ir para a sessão Decupagem
-          </button>
-          {erro && !rodando && (
-            <button type="button" onClick={() => enviar()}>
-              Tentar de novo
-            </button>
-          )}
-          {erro && !rodando && <CustoEstimado est={custo} />}
+          {lidos && <CustoEstimado est={custo} rotulo={parou ? 'Custo estimado do que falta' : 'Custo médio da IA'} />}
           {ed.podeSemIA && !rodando && (
-            <button type="button" onClick={continuarSemIA}>
+            <button type="button" className="mebt" onClick={continuarSemIA}>
               Continuar sem a IA
             </button>
           )}
+          <BotaoProxima id="irCortes" off={!ed.pronto} aoClicar={() => nav('/cortes')}>
+            Ir para a sessão Decupagem
+          </BotaoProxima>
         </div>
       )}
     </aside>
   )
-  // embaixo do layout, só para administradores (a página rola até ele): vídeos de teste
-  const blocoAdmin = perfil?.role === 'admin' && (
-    <section className="uadmin" aria-label="Ferramentas de administrador">
-      <div className="uadtit">
-        <b>Ferramentas de administrador</b>
-        <span className="tsub">Só administradores veem este bloco.</span>
+
+  /** O alto do bloco do enquadramento: o que fazer agora. */
+  const cabecalhoEnq = (tit: string, txt: string) => (
+    <header className="blcab">
+      <span className="blic" aria-hidden="true">
+        <Traco d={IC_QUADRO} />
+      </span>
+      <div>
+        <b>{tit}</b>
+        <small>{txt}</small>
       </div>
-      <div className="uadgrid">
-        <VideoTeste />
-      </div>
-    </section>
-  )
-  // layout como o da Decupagem (quadro | enquadramento e partes | opções; a linha do tempo das partes embaixo).
-  // Sem vídeo, o mesmo layout: a área de envio no lugar do quadro, e os outros blocos vazios. Lendo o vídeo, também
-  // (o quadro espera a miniatura, e a linha do tempo já mostra a leitura andando).
-  const semVideo = N === 0
-  const zonaEnvio = (
-    <div
-      className={'drop' + (sobre ? ' over' : '')}
-      onDragEnter={(ev) => {
-        ev.preventDefault()
-        setSobre(true)
-      }}
-      onDragOver={(ev) => {
-        ev.preventDefault()
-        setSobre(true)
-      }}
-      onDragLeave={() => setSobre(false)}
-      onDrop={(ev) => {
-        ev.preventDefault()
-        setSobre(false)
-        escolher(ev.dataTransfer?.files ?? null)
-      }}
-    >
-      <span className="dic">{ICO_UPLOAD}</span>
-      <h2>Arraste o vídeo (ou as partes) para cá</h2>
-      <p>ou</p>
-      <button className="btnp" type="button" onClick={() => inputRef.current?.click()}>
-        Selecionar vídeos
-      </button>
-      <p>Qualquer formato e tamanho · o arquivo não sai do seu computador</p>
-    </div>
-  )
-  const barraQuadro = (desligada: boolean) => (
-    <div className={'edv upbarra' + (telaCheia ? ' expandido' : '')}>
-      <div className="prevbarra" role="toolbar" aria-label="Ferramentas do quadro">
-        <div className="pbgrupo pbesq" />
-        <div className="pbgrupo pbdir">
-          <button
-            type="button"
-            className="tbtn texp tenq"
-            aria-label="Ajustar o enquadramento (ou dois cliques no vídeo)"
-            title="Ajustar o enquadramento (ou dois cliques no vídeo)"
-            disabled={desligada}
-            onClick={() => {
-              pararEnq()
-              setEnqAberto(true)
-            }}
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M7 3v14h14M3 7h14v14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </button>
-          <BotaoGrade />
-          <button
-            type="button"
-            className="tbtn texp"
-            aria-label="Tela cheia (Esc para sair)"
-            title="Tela cheia (Esc para sair)"
-            aria-pressed={telaCheia}
-            disabled={desligada}
-            onClick={alternarTelaCheia}
-          >
-            <svg className="ic-max" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-            <svg className="ic-min" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </button>
-        </div>
-      </div>
-    </div>
+    </header>
   )
 
   return (
     <EditorShell etapa="up">
-      <div className={'upv ulay' + (vertical ? ' vertical' : ' expandido')}>
+      <div className={'upv ulay' + (vertical ? ' vertical' : '')}>
         <div className="upprinc">
-        <div className="mhead">
-          <h1>Envie o vídeo bruto</h1>
-          <p>O vídeo fica no seu computador. Só o áudio vai para a transcrição.</p>
-        </div>
-        <input
-          ref={inputRef}
-          type="file"
-          accept="video/*,.mxf,.mts,.m2ts,.mkv"
-          multiple
-          hidden
-          onChange={(ev) => {
-            escolher(ev.target.files)
-            ev.target.value = ''
-          }}
-        />
-        {(
-          // só o quadro e os controles mudam com a parte escolhida; as partes, as opções e a linha do tempo ficam
-          // (o play da linha do tempo continua de uma parte para a outra)
+          <div className="mhead">
+            <h1>Envie o vídeo bruto</h1>
+            <p>O vídeo fica no seu computador. Só o áudio vai para a transcrição.</p>
+          </div>
+          <input
+            ref={inputRef}
+            type="file"
+            accept="video/*,.mxf,.mts,.m2ts,.mkv"
+            multiple
+            hidden
+            onChange={(ev) => {
+              escolher(ev.target.files)
+              ev.target.value = ''
+            }}
+          />
+          {/* o mesmo lugar para tudo, com ou sem vídeo: quadro | enquadramento e partes | opções, e a linha do tempo embaixo.
+              Só o quadro e os controles mudam com a parte escolhida (o play da linha do tempo passa de uma para a outra) */}
           <div className="ugrid">
-            {semVideo || !editorVisivel ? (
+            {quadroPronto ? (
+              <EnquadramentoEditor
+                key={sel.id}
+                fonte={sel}
+                fontes={ed.fontes}
+                vertical={vertical}
+                aoPiscar={(ids) => setPisca((p) => ({ ids, n: p.n + 1 }))}
+                grade={grade}
+                aoExpandir={abrirEnq}
+                pecas={({ quadro, controles }) => (
+                  <>
+                    <section className="bloco uquadro" aria-label="Quadro do vídeo">
+                      <div className="uqarea" ref={areaRef}>
+                        {quadro}
+                      </div>
+                      {barraQuadro(false)}
+                    </section>
+                    <section className="bloco uenq" aria-label="Enquadramento">
+                      {cabecalhoEnq(ed.enviado ? 'Ajuste o enquadramento' : 'Ajuste o enquadramento e clique no botão Decupar vídeo com IA', 'Dois cliques no vídeo para reenquadrar, em qualquer momento.')}
+                      {controles}
+                    </section>
+                  </>
+                )}
+              />
+            ) : (
               <>
-                <div className="ucard uquadro">
-                  <div className="uqhead">
-                    <span className="tltit">{semVideo ? 'Vamos começar, criador! Faça o upload do vídeo (ou as partes) aqui:' : N > 1 ? 'Lendo os vídeos…' : 'Lendo o vídeo…'}</span>
-                  </div>
-                  {semVideo ? (
-                    <div className="uqarea uqenvio">{zonaEnvio}</div>
-                  ) : (
-                    <div className="uqarea">
-                      <span className="tsub">A prévia aparece assim que a leitura terminar.</span>
+                <section className="bloco uquadro" aria-label="Enviar o vídeo">
+                  {N ? (
+                    <div className="uqlendo anelvivo pr-local" role="status">
+                      <Ilustra k="video" />
+                      <b>{N > 1 ? 'Lendo os vídeos…' : 'Lendo o vídeo…'}</b>
+                      <small>A prévia aparece assim que a leitura terminar.</small>
                     </div>
+                  ) : (
+                    <>
+                      <header className="blcab">
+                        <span className="blic" aria-hidden="true">
+                          <Traco d={IC_ENVIAR} />
+                        </span>
+                        <b>Vamos começar, criador! Faça o upload do vídeo (ou as partes) aqui:</b>
+                      </header>
+                      <AreaEnvio procurar={procurar} soltar={escolher} />
+                    </>
                   )}
                   {barraQuadro(true)}
-                </div>
-                <div className="ucard uenq uvazio">
-                  <span className="lab">Enquadramento</span>
-                  <b>{semVideo ? 'Nenhum vídeo ainda' : N > 1 ? 'Lendo os vídeos…' : 'Lendo o vídeo…'}</b>
-                  <span className="tsub">{semVideo ? 'Depois de escolher o vídeo, ajuste aqui a posição e o zoom do quadro.' : 'Em seguida, ajuste aqui a posição e o zoom do quadro.'}</span>
-                </div>
+                </section>
+                <section className="bloco uenq" aria-label="Enquadramento">
+                  {cabecalhoEnq('Enquadramento', N ? 'Em seguida, ajuste aqui a posição e o zoom do quadro.' : 'Depois de escolher o vídeo, ajuste aqui a posição e o zoom do quadro.')}
+                  <ControlesEnq parado nome={sel?.name ?? 'Nenhum vídeo ainda'} />
+                </section>
               </>
-            ) : (
-            <EnquadramentoEditor
-              key={sel.id}
-              fonte={sel}
-              fontes={ed.fontes}
-              vertical={vertical}
-              trocar={trocar}
-              aoPiscar={(ids) => setPisca((p) => ({ ids, n: p.n + 1 }))}
-              grade={grade}
-              aoExpandir={() => {
-                pararEnq()
-                setEnqAberto(true)
-              }}
-              pecas={({ quadro, controles }) => (
-                <>
-                  <div className="ucard uquadro">
-                    <div className="uqarea" ref={areaRef}>
-                      {quadro}
-                    </div>
-                    {barraQuadro(false)}
-                  </div>
-                  <div className="ucard umsg">
-                    <b>Ajuste o enquadramento e clique no botão Decupar vídeo com IA</b>
-                    <small>Dê dois cliques no vídeo para reenquadrar. Dá para ajustar em qualquer momento.</small>
-                  </div>
-                  <div className="ucard uenq">{controles}</div>
-                </>
-              )}
-            />
             )}
-            <div className="ucard upartes">
-              {semVideo ? (
-                <div className="uvazio">
-                  <span className="lab">Partes do vídeo</span>
-                  <span className="tsub">O vídeo pode ser um arquivo só ou várias partes: elas aparecem aqui, na ordem em que vão entrar.</span>
-                </div>
-              ) : (
-                listaPartes
-              )}
-            </div>
+            <PartesVideo pisca={pisca} trocar={procurar} />
             {opcoes}
             <LinhaPartes />
             {enqAberto && sel && (
@@ -576,10 +297,50 @@ export function Upload() {
               />
             )}
           </div>
-        )}
         </div>
-        {blocoAdmin}
+        {/* embaixo de tudo, só para administradores (a página rola até ele) */}
+        {admin && <VideosTeste />}
       </div>
     </EditorShell>
+  )
+}
+
+/** Sem vídeo: soltar ou escolher os arquivos, no lugar do quadro. */
+function AreaEnvio({ procurar, soltar }: { procurar: () => void; soltar: (files: FileList | null) => void }) {
+  const [sobre, setSobre] = useState(false)
+  return (
+    <div
+      className={'usolta pr-local' + (sobre ? ' over' : '')}
+      onClick={procurar}
+      onDragEnter={(ev) => {
+        ev.preventDefault()
+        setSobre(true)
+      }}
+      onDragOver={(ev) => {
+        ev.preventDefault()
+        setSobre(true)
+      }}
+      onDragLeave={() => setSobre(false)}
+      onDrop={(ev) => {
+        ev.preventDefault()
+        setSobre(false)
+        soltar(ev.dataTransfer?.files ?? null)
+      }}
+    >
+      <Ilustra k="video" />
+      <h2>Arraste o vídeo (ou as partes) para cá</h2>
+      <button
+        type="button"
+        className="vzgrad local"
+        onClick={(ev) => {
+          ev.stopPropagation()
+          procurar()
+        }}
+      >
+        <Traco d={IC_ENVIAR} />
+        <span>Selecionar vídeos</span>
+      </button>
+      <p>Qualquer formato e tamanho · o arquivo não sai do seu computador</p>
+    </div>
   )
 }

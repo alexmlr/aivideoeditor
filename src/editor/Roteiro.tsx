@@ -1,55 +1,40 @@
-// Roteiro (igual ao protótipo). Nos Cortes: clicar numa palavra corta só ela, arrastar corta várias, clicar no
-// espaço vazio da fala (ou na tesoura) corta a fala inteira. Ao soltar, toca a versão cortada da fala. Respiro antes
-// e depois, lápis para quebrar a fala, "Editar blocos" com + e −. A fala que toca fica a 15% do topo da lista.
+// Roteiro. Na Decupagem: clicar numa palavra corta só ela, arrastar corta várias, a tesoura corta a fala inteira, e o lápis
+// abre os cortes finos (CortesFinos.tsx). Cada fala tem o botão de tocar (TocarFala.tsx). A fala que toca fica a 15% do topo
+// da lista; a que acabou de ser clicada, se o texto dela já aparece inteiro, não sai de baixo do mouse.
 // Com as falas cortadas ocultas (cortadas.ts), fica só o texto mantido. O que a comparação com o roteiro ainda aponta
 // aparece nas falas.
 // Na Inserção de Mídias: só o texto mantido; clicar na fala leva a agulha ao começo dela, e a coluna ao lado tem as mídias.
 // No Motion: só o texto mantido; clicar ou arrastar sobre as palavras marca o que vira motion, clicar no espaço vazio
 // marca a fala inteira; soltar um template numa fala fixa o template dela. A etiqueta ✦ abre o editor do motion.
 import { Fragment, memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import {
-  alternarCorte, fimFala, inicioFala, juntarComAbaixo, juntarComAcima, novoBloco, quebrarFala, removerBloco, renomearBloco, setWord,
-} from '../core/cortes'
-import { tocarRespiro, toquesRespiro, type LadoRespiro } from '../core/respiro'
-import { FPS_PADRAO, rowKeepDur } from '../core/trechos'
+import { alternarCorte, juntarComAbaixo, novoBloco, removerBloco, renomearBloco, setWord } from '../core/cortes'
+import { rowKeepDur } from '../core/trechos'
 import { avaliarComparacao, type PontoComparacao } from '../core/validacao'
 import { moFalaDe, ehTpl, type Motion, type Pedido } from '../core/motion'
-import type { Banda, Fala, ItemRoteiro } from '../core/tipos'
-import { trechosAgora, useAgora, useTrechos } from './agora'
+import { correcaoDe } from '../core/regravar'
+import type { Banda, Fala, ItemRoteiro, PalavraFala } from '../core/tipos'
+import { achadoAtual, lerMarcas, marcasDaFala, useAchar } from './acharPalavra'
+import { useAgora, useTrechos } from './agora'
+import { Apontamento } from './Apontamento'
+import { CortesFinos, JuntarFalas } from './CortesFinos'
 import { IconeLapis } from './IconeLapis'
 import { useJanelaTrecho } from './JanelaTrecho'
 import { alternarAudioFala, FalaAudio, IconeOnda, ResumoAudio, useAudioAbertos } from './FalaAudio'
 import { ColunaMotion } from './ColunaMotion'
 import { alternarFalaMo, marcarPalavraMo, soltarMarcacao, soltarTemplate, useMotion } from './motionEstado'
 import { EditorMotion, EtiquetaMotion, PainelPedido } from './MotionRoteiro'
-import { fmtDur } from './formato'
 import { irParaFala, largarMira, mirarFala, useImaFala } from './irFala'
+import { usePalavraIA } from './palavraIA'
 import { previaAtual } from './previa'
 import { alternarRespiroFala, useRespiroEd } from './respiroEdicao'
 import { useEditor } from './store'
+import { andamento, useToca } from './tocaFala'
+import { TocarFala } from './TocarFala'
 
 const ALTURA_FALA = 0.15
 
-/** Respiro antes/depois de cada fala na Decupagem: desligado (ele abre pelo lápis da fala). */
-const RESPIRO_LIGADO = false
 /** Botão "Editar blocos" (adicionar e remover blocos): desligado por enquanto em todas as etapas. */
 const EDITAR_BLOCOS_LIGADO = false
-
-const ICO_ATE_FIM = (
-  <svg viewBox="0 0 16 16" aria-hidden="true">
-    <path d="M2 3.2 7.6 8 2 12.8zM8.4 3.2 14 8l-5.6 4.8z" fill="currentColor" />
-  </svg>
-)
-
-/** Toca a versão cortada a partir do início da fala i (lida do estado mais recente). */
-function tocarFala(i: number) {
-  const { items, fontes, fps, ranges } = trechosAgora()
-  const it = items[i] as Fala | undefined
-  const p = previaAtual.p
-  if (!it || !p) return
-  const s = inicioFala(it, fontes, ranges, fps)
-  if (s != null) p.tocarDe(s)
-}
 
 const editar = (fn: (items: ItemRoteiro[]) => ItemRoteiro[]) => {
   const ed = useEditor.getState()
@@ -114,16 +99,6 @@ function useApontamentos(modo: ModoRoteiro, items: ItemRoteiro[]) {
   }, [modo, comparacao, items])
 }
 
-function Falta({ c }: { c: PontoComparacao }) {
-  return (
-    <div className="cmpmiss">
-      <b>{c.tipo === 'faltou' ? 'Faltou gravar' : c.tipo === 'diverge' ? 'Diferente do roteiro' : 'Não está no roteiro'}</b>
-      {c.roteiro || c.gravado}
-      <small>{c.explicacao}</small>
-    </div>
-  )
-}
-
 export function Roteiro({ modo = 'cut' }: { modo?: ModoRoteiro }) {
   const { items, fontes, fps } = useTrechos()
   const ap = useApontamentos(modo, items)
@@ -131,7 +106,6 @@ export function Roteiro({ modo = 'cut' }: { modo?: ModoRoteiro }) {
   const moSel = useMotion((s) => s.sel)
   const [alvo, setAlvo] = useState<number | null>(null)
   const [editBl, setEditBl] = useState(false)
-  const [quebra, setQuebra] = useState<number | null>(null)
   const [focoBloco, setFocoBloco] = useState<number | null>(null)
   const rotRef = useRef<HTMLDivElement>(null)
 
@@ -147,13 +121,8 @@ export function Roteiro({ modo = 'cut' }: { modo?: ModoRoteiro }) {
       arraste.fala = null
       if (i != null) irParaFala(i)
     }
-    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setQuebra(null)
     document.addEventListener('mouseup', solta)
-    addEventListener('keydown', esc)
-    return () => {
-      document.removeEventListener('mouseup', solta)
-      removeEventListener('keydown', esc)
-    }
+    return () => document.removeEventListener('mouseup', solta)
   }, [])
 
   // a fala que está tocando fica sempre na mesma altura da lista (topo a ~15%), deixando a anterior à vista
@@ -165,15 +134,33 @@ export function Roteiro({ modo = 'cut' }: { modo?: ModoRoteiro }) {
       if (!box || !el || el.offsetParent === null) return
       // arrastando uma mídia na coluna do roteiro: a lista fica parada
       if (document.body.classList.contains('esticando') || document.body.classList.contains('movendo')) return
+      // ouvindo a emenda de um corte fino (um pouco de cada lado dela) ou uma fala cortada: a lista não sai do lugar, nem no fim
+      if (/emenda|cortada/.test(useToca.getState().modo)) return
       if (box.scrollHeight <= box.clientHeight + 2) return
       const r = box.getBoundingClientRect()
       const e = el.getBoundingClientRect()
-      rolarSuave(box, box.scrollTop + (e.top - r.top) - r.height * ALTURA_FALA)
+      // a palavra que a procura achou aparece mesmo no fim de uma fala mais alta que a lista
+      const x = achadoAtual()
+      const w = x?.i === fala ? el.querySelector('.w[data-w="' + x.ate + '"]') : null
+      const fim = el.querySelector('.tx')?.getBoundingClientRect().bottom ?? e.bottom
+      if (!w && e.top >= r.top && fim <= r.bottom && el.matches(':hover')) return
+      let y = e.top - r.top - r.height * ALTURA_FALA
+      if (w) y = Math.max(y, w.getBoundingClientRect().bottom - r.top - r.height * 0.75)
+      rolarSuave(box, box.scrollTop + y)
     }
     mostrar(useAgora.getState().fala)
-    const sair = useAgora.subscribe((s, a) => s.fala !== a.fala && mostrar(s.fala))
+    // (quebrar ou juntar falas muda a numeração delas com a agulha parada: aí a lista fica onde está)
+    const sair = useAgora.subscribe((s, a) => s.fala !== a.fala && previaAtual.p?.currentTime !== andamento().t && mostrar(s.fala))
+    // "Corrigir palavra": o roteiro vai até a vez escolhida
+    const sairAchar = useAchar.subscribe((s, a) => s.ida !== a.ida && mostrar(achadoAtual(s)?.i ?? -1))
+    // a lista andou sozinha com o mouse parado: nada se abre nas falas que passam por baixo dele (rolarSuave)
+    const box = rotRef.current
+    const mexeu = (e: PointerEvent) => (e.movementX || e.movementY) && box?.classList.remove('andou')
+    box?.addEventListener('pointermove', mexeu)
     return () => {
       sair()
+      sairAchar()
+      box?.removeEventListener('pointermove', mexeu)
       cancelAnimationFrame(rolagem)
       largarMira()
     }
@@ -200,7 +187,7 @@ export function Roteiro({ modo = 'cut' }: { modo?: ModoRoteiro }) {
   return (
     <div className={'rot' + (editBl ? ' editando' : '')} ref={rotRef}>
       {ap.topo.map((c, k) => (
-        <Falta key={'t' + k} c={c} />
+        <Apontamento key={'t' + k} c={c} fora />
       ))}
       {items.map((it, i) => {
         if (it.type === 'band') {
@@ -229,8 +216,6 @@ export function Roteiro({ modo = 'cut' }: { modo?: ModoRoteiro }) {
             modo={modo}
             parte={ptag}
             nomeParte={ptag != null ? fontes[ptag].name : ''}
-            quebrando={quebra === i}
-            setQuebra={setQuebra}
             setFoco={setFocoBloco}
             wdiv={marcas?.wdiv}
             caixas={marcas?.caixas}
@@ -247,7 +232,7 @@ export function Roteiro({ modo = 'cut' }: { modo?: ModoRoteiro }) {
           <Fragment key={it.uid}>
             {linha}
             {depois.map((c, k) => (
-              <Falta key={k} c={c} />
+              <Apontamento key={k} c={c} fora />
             ))}
           </Fragment>
         )
@@ -269,6 +254,7 @@ function rolarSuave(box: HTMLElement, alvo: number) {
     box.scrollTop = alvo
     return
   }
+  box.classList.add('andou')
   // um passo por quadro da tela (o relógio começa no 1º quadro: se a página atrasar, a rolagem não dá um pulo)
   let t0 = 0
   const passo = (agora: number) => {
@@ -349,8 +335,6 @@ interface PropsLinha {
   caixas?: PontoComparacao[]
   parte: number | null
   nomeParte: string
-  quebrando: boolean
-  setQuebra: (i: number | null) => void
   setFoco: (uid: number | null) => void
   /** Motion: os motions desta fala, a marcação dela, o motion aberto e se um template está sendo arrastado por cima. */
   motions?: Motion[]
@@ -362,25 +346,11 @@ interface PropsLinha {
 
 const TESOURA = (
   <svg viewBox="0 0 16 16" aria-hidden="true">
-    <circle cx="4.2" cy="11.8" r="2.1" fill="none" stroke="currentColor" strokeWidth="1.5" />
-    <circle cx="11.8" cy="11.8" r="2.1" fill="none" stroke="currentColor" strokeWidth="1.5" />
-    <path d="M5.7 10.3L12.2 2.6M10.3 10.3L3.8 2.6" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    <circle cx="4.2" cy="11.8" r="2.1" fill="none" stroke="currentColor" strokeWidth="1.3" />
+    <circle cx="11.8" cy="11.8" r="2.1" fill="none" stroke="currentColor" strokeWidth="1.3" />
+    <path d="M5.7 10.3L12.2 2.6M10.3 10.3L3.8 2.6" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
   </svg>
 )
-function Caixa({ c }: { c: PontoComparacao }): ReactNode {
-  return c.tipo === 'diverge' ? (
-    <div className="cmpbox">
-      <b>Diferente do roteiro</b>Roteiro: <q>{c.roteiro}</q>
-      <small>{c.explicacao}</small>
-    </div>
-  ) : (
-    <div className="cmpbox">
-      <b>Não está no roteiro</b>
-      <q>{c.gravado}</q>
-      <small>{c.explicacao}</small>
-    </div>
-  )
-}
 
 /** As palavras da fala (índices, separados por vírgula) que estão no trecho (tempo T); '-' = a fala está, sem palavras. */
 function palavrasNoTrecho(it: Fala, t: [number, number][]): string {
@@ -393,21 +363,39 @@ function palavrasNoTrecho(it: Fala, t: [number, number][]): string {
   return it.start != null && t.some(([a, b]) => it.start! < b && it.end > a) ? '-' : ''
 }
 
-const Linha = memo(function Linha({ it, i, modo, parte, nomeParte, quebrando, setQuebra, setFoco, wdiv, caixas, motions, ped, moSel, alvo, setAlvo }: PropsLinha) {
+/** As palavras da fala, com as que a procura achou dentro de um marca-texto (a vez escolhida, mais forte). */
+function comMarcas(ws: PalavraFala[], marcas: string, palavra: (w: PalavraFala, wi: number, espaco: boolean) => ReactNode) {
+  const out: ReactNode[] = []
+  let i = 0
+  for (const m of lerMarcas(marcas)) {
+    for (; i < m.de; i++) out.push(palavra(ws[i], i, i > 0))
+    out.push(
+      <Fragment key={'m' + m.de}>
+        {m.de > 0 && ' '}
+        <mark className={m.on ? 'on' : undefined}>{ws.slice(m.de, m.ate + 1).map((w, k) => palavra(w, m.de + k, k > 0))}</mark>
+      </Fragment>,
+    )
+    i = m.ate + 1
+  }
+  for (; i < ws.length; i++) out.push(palavra(ws[i], i, i > 0))
+  return out
+}
+
+const Linha = memo(function Linha({ it, i, modo, parte, nomeParte, setFoco, wdiv, caixas, motions, ped, moSel, alvo, setAlvo }: PropsLinha) {
   const corta = modo === 'cut'
   // -2 = não está tocando; -1 = tocando, sem palavra sob a agulha
   const agora = useAgora((s) => (s.fala === i ? s.palavra : -2))
   // o ímã da linha do tempo (agulha ou mídia) grudou no começo desta fala: o começo dela acende aqui também
   const ima = useImaFala((s) => (s.mo === i ? 2 : s.ag === i || s.mid === i ? 1 : 0))
   const alternar = () => {
-    if (!corta || quebrando) return
+    if (!corta) return
     editar((items) => alternarCorte(items, i))
   }
   // clique no espaço vazio da fala: a agulha vai para o começo dela (cortar a fala inteira é pela tesoura)
   // (na Inserção de Mídias, clicar em qualquer ponto da fala, inclusive nas palavras)
   const vai = corta || modo === 'ed' || modo === 'au'
   const posicionar = () => {
-    if (!vai || quebrando) return
+    if (!vai) return
     irParaFala(i)
   }
   // cortes finos (frames antes e depois): só com a edição aberta, pelo lápis da fala ou em todas, pelo cabeçalho
@@ -415,62 +403,42 @@ const Linha = memo(function Linha({ it, i, modo, parte, nomeParte, quebrando, se
   // Tratamento de áudio: o volume da fala só aparece com o bloco aberto (botão da onda)
   const temAudio = modo === 'au' && !it.cut && !it.silencio && it.uid != null && it.start != null
   const auAberto = useAudioAbertos((s) => temAudio && s.abertos.has(it.uid!))
-  const respAberto = useRespiroEd((s) => refina && (s.todos || (it.uid != null && s.abertos.has(it.uid))))
+  const finos = useRespiroEd((s) => refina && (s.todos || (it.uid != null && s.abertos.has(it.uid))))
+  const emTodas = useRespiroEd((s) => refina && s.todos)
+  // com o mouse no clipe dos cortes finos: a palavra que começaria a fala nova
+  const [nova, setNova] = useState<number | null>(null)
   // a janela do trecho aberta: as palavras dentro dele ('' = a fala não está no trecho; '-' = está, sem palavras)
   const noTrecho = useJanelaTrecho((s) => (modo === 'au' && s.t && !it.cut ? palavrasNoTrecho(it, s.t) : ''))
   const wtr = noTrecho && noTrecho !== '-' ? new Set(noTrecho.split(',').map(Number)) : null
-  const respiro = (e: React.MouseEvent, k: LadoRespiro, d: 1 | -1) => {
-    e.stopPropagation()
-    if (!corta && !refina) return
-    const { fontes, fps } = trechosAgora()
-    editar((items) => tocarRespiro(items, i, k, d, e.shiftKey ? 5 : 1, fontes, fps))
-    // mudou o respiro: toca a versão cortada a partir do início desta fala
-    tocarFala(i)
-  }
-  // só dá para clicar onde há frames: sem eles (a fala vizinha já começa ali, ou o vídeo acabou), o botão fica cinza
-  const mostraResp = ((RESPIRO_LIGADO && corta) || respAberto) && it.start != null
-  const toques = useEditor((s) => (mostraResp && s.items[i] === it ? toquesRespiro(s.items, i, s.fontes, s.fontes[0]?.fps || FPS_PADRAO) : 0))
-  const botaoResp = (k: LadoRespiro, d: 1 | -1) => {
-    const antes = k === 'padIniF'
-    const pode = !!(toques & ((antes ? 1 : 4) * (d > 0 ? 1 : 2)))
-    const onde = antes ? 'antes' : 'depois'
-    return (
-      <button
-        type="button"
-        disabled={!pode}
-        aria-label={(d > 0 ? 'Adicionar' : 'Cortar') + ' frames ' + onde + ' da frase'}
-        title={pode ? undefined : d > 0 ? `Não há mais frames para adicionar ${onde} desta frase` : `Não há mais frames para cortar ${onde} desta frase`}
-        onClick={(e) => respiro(e, k, d)}
-      >
-        {d > 0 ? '+' : '−'}
-      </button>
-    )
-  }
+  // "Corrigir palavra": o que a procura achou nesta fala ('' = nada)
+  const achou = useAchar((s) => (modo === 'au' ? marcasDaFala(s, i) : ''))
+  // a que acabou de ser regravada (ou está sendo ouvida) fica acesa enquanto a ferramenta está aberta
+  const feita = usePalavraIA((s) => (s.feita && modo === 'au' && it.words?.some((w) => correcaoDe(w) === s.feita) ? s.feita : ''))
+  const acesa = useAchar((s) => !!feita && s.aberto)
   const ws = it.words
   // motion: na etapa Mídias e Motion Graphics (e no Motion antigo) as palavras marcadas viram motion; o editor do motion
   // aberto fica na coluna do meio
   const moOn = modo === 'mo' || modo === 'ed'
   const wmo = moOn && ped ? new Set(ped.sel) : null
   const aberto = modo === 'mo' && motions ? motions.find((m) => m.id === moSel) : undefined
-  const temLapis = !!ws && (ws.length > 1 || !!it.quebra) && !it.cut
-  // a fala logo abaixo pode entrar nesta ("Juntar com a fala de baixo", nos cortes finos)
-  const podeJuntar = useEditor((s) => corta && s.items[i] === it && juntarComAbaixo(s.items, i) != null)
-  // ...e esta pode entrar na de cima ("Juntar com a fala de cima")
-  const podeJuntarCima = useEditor((s) => corta && i > 0 && s.items[i] === it && juntarComAbaixo(s.items, i - 1) != null)
+  const palavra = (w: PalavraFala, wi: number, espaco: boolean) => (
+    <Fragment key={wi}>
+      {/* marcando motion: o espaço entre duas palavras marcadas entra no traço do marca-texto */}
+      {espaco && (wmo ? <span className={'wsp' + (wmo.has(wi - 1) && wmo.has(wi) ? ' on' : '')}> </span> : ' ')}
+      <span className={'w' + (w.cut ? ' wc' : '') + (wmo?.has(wi) ? ' wmo' + (wmo.has(wi - 1) ? '' : ' mi') + (wmo.has(wi + 1) ? '' : ' mf') : '') + (wdiv?.has(wi) ? ' wdiv' : '') + (nova != null && wi >= nova ? ' wnova' + (wi === nova ? ' ini' : '') : '') + (agora === wi && modo !== 'au' ? ' wnow' : '') + (wtr?.has(wi) ? ' wtr' : '') + (w.nova ? ' wia' + (acesa && correcaoDe(w) === feita ? ' feita' : '') : '')} data-w={wi} title={w.nova ? 'Regravada com IA' : undefined}>
+        {w.t}
+      </span>
+    </Fragment>
+  )
+  // nos cortes finos: esta fala pode se juntar com a de baixo e com a de cima (a divisa com uma fala também aberta é dela)
+  const juntaBaixo = useEditor((s) => finos && s.items[i] === it && juntarComAbaixo(s.items, i) != null)
+  const acima = useEditor((s) => (finos && !emTodas && s.items[i] === it && i > 0 && juntarComAbaixo(s.items, i - 1) ? s.items[i - 1].uid : undefined))
+  const juntaCima = useRespiroEd((s) => acima != null && !s.abertos.has(acima))
   const comBotao = corta || modo === 'au'
-  const embaixo = auAberto || (temLapis && quebrando) || (modo === 'mo' && !!ped) || !!aberto || mostraResp
-  const rv = (k: LadoRespiro) => {
-    const n = it[k] || 0
-    return (
-      <b className={'rv' + (n !== 0 ? ' on' : '')}>
-        {n > 0 ? '+' : ''}
-        {n}
-      </b>
-    )
-  }
+  const embaixo = auAberto || (modo === 'mo' && !!ped) || !!aberto || finos
   return (
     <div
-      className={'row' + (it.cut ? ' cut' : '') + (quebrando ? ' quebrando' : '') + (respAberto || auAberto ? ' resp-on' : '') + (agora > -2 ? ' playing' : '') + (wmo ? ' mo-sel' : '') + (alvo ? ' mo-alvo' : '') + (noTrecho ? ' notrecho' : '') + (ima ? ' imafala' + (ima === 2 ? ' imamo' : '') : '')}
+      className={'row' + (it.cut ? ' cut' : '') + (finos || auAberto ? ' aberta' : '') + (emTodas ? ' emtodas' : '') + (agora > -2 ? ' playing' : '') + (wmo ? ' mo-sel' : '') + (alvo ? ' mo-alvo' : '') + (noTrecho ? ' notrecho' : '') + (ima ? ' imafala' + (ima === 2 ? ' imamo' : '') : '')}
       data-i={i}
       // (só com o mouse se mexendo: a lista rolando sozinha sob o ponteiro não conta)
       onMouseMove={vai && it.start != null && !it.cut ? (e) => (e.movementX || e.movementY) && mirarFala(i) : undefined}
@@ -539,47 +507,9 @@ const Linha = memo(function Linha({ it, i, modo, parte, nomeParte, quebrando, se
           posicionar()
         }}
       >
-        {/* colunas com uma linha entre elas: os plays | o texto | o botão da fala; embaixo, o que ela abre */}
+        {/* colunas com uma linha entre elas: tocar | o texto | o botão da fala; embaixo, o que ela abre */}
         <div className={'acg' + (comBotao ? ' combt' : '')}>
-          <div className="acplays">
-            {it.start != null && (
-              <span className="tplays" onMouseDown={(e) => e.stopPropagation()}>
-                <button
-                  type="button"
-                  className="tcode"
-                  title={it.cut ? 'Ouvir o que foi cortado' : 'Tocar só esta fala'}
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    const { fontes, fps, ranges } = trechosAgora()
-                    const s = inicioFala(it, fontes, ranges, fps)
-                    const fim = fimFala(it, fontes, fps)
-                    if (s != null && fim != null) previaAtual.p?.tocarAte(s, fim)
-                    // fala cortada inteira: toca o trecho original só para ouvir o que foi removido
-                    else previaAtual.p?.ouvirTrecho(it.start!, it.end)
-                  }}
-                >
-                  <span className="tri" aria-hidden="true">
-                    ▶
-                  </span>
-                  {it.start > 0 ? fmtDur(it.start) : '0:00'}
-                </button>
-                <button
-                  type="button"
-                  className="tate"
-                  aria-label="Tocar desta fala até o fim"
-                  title="Tocar desta fala até o fim"
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    const { fontes, fps, ranges } = trechosAgora()
-                    // fala cortada: começa no próximo trecho mantido
-                    previaAtual.p?.tocarDe(inicioFala(it, fontes, ranges, fps) ?? it.start!)
-                  }}
-                >
-                  {ICO_ATE_FIM}
-                </button>
-              </span>
-            )}
-          </div>
+          <div className="acplays">{it.start != null && <TocarFala i={i} cortada={it.cut} atual={agora > -2} />}</div>
           <div className="actx">
             {parte != null && (
               <span className="ptag" title={nomeParte}>
@@ -605,13 +535,6 @@ const Linha = memo(function Linha({ it, i, modo, parte, nomeParte, quebrando, se
                 e.preventDefault()
                 e.stopPropagation()
                 const wi = +w.dataset.w!
-                // modo de quebra: a palavra clicada começa a fala nova (não corta a palavra)
-                if (quebrando) {
-                  setQuebra(null)
-                  // (sem tocar: a quebra não muda o que se ouve)
-                  editar((items) => quebrarFala(items, i, wi))
-                  return
-                }
                 arraste.cortar = !ws![wi].cut
                 arraste.fala = i
                 arraste.x = e.clientX
@@ -632,23 +555,13 @@ const Linha = memo(function Linha({ it, i, modo, parte, nomeParte, quebrando, se
                 if (modo !== 'ed' && modo !== 'au' && (e.target as HTMLElement).closest('.w') && !it.cut) e.stopPropagation()
               }}
             >
-              {ws && ws.length
-                ? ws.map((w, wi) => (
-                    <Fragment key={wi}>
-                      {/* marcando motion: o espaço entre duas palavras marcadas entra no traço do marca-texto */}
-                      {wi > 0 && (wmo ? <span className={'wsp' + (wmo.has(wi - 1) && wmo.has(wi) ? ' on' : '')}> </span> : ' ')}
-                      <span className={'w' + (w.cut ? ' wc' : '') + (wmo?.has(wi) ? ' wmo' + (wmo.has(wi - 1) ? '' : ' mi') + (wmo.has(wi + 1) ? '' : ' mf') : '') + (wdiv?.has(wi) ? ' wdiv' : '') + (agora === wi && modo !== 'au' ? ' wnow' : '') + (wtr?.has(wi) ? ' wtr' : '')} data-w={wi}>
-                        {w.t}
-                      </span>
-                    </Fragment>
-                  ))
-                : it.t}
+              {ws && ws.length ? (achou ? comMarcas(ws, achou, palavra) : ws.map((w, wi) => palavra(w, wi, wi > 0))) : it.t}
             </span>
             {temAudio && !auAberto && <ResumoAudio it={it} />}
             {modo === 'mo' && motions?.map((m) => <EtiquetaMotion key={m.id} m={m} on={m.id === moSel} />)}
             {it.tag && <span className={'tag ' + it.tag[1]}>{it.tag[0]}</span>}
             {caixas?.map((c, k) => (
-              <Caixa key={k} c={c} />
+              <Apontamento key={k} c={c} />
             ))}
           </div>
           {comBotao && (
@@ -669,9 +582,9 @@ const Linha = memo(function Linha({ it, i, modo, parte, nomeParte, quebrando, se
                 <button
                   type="button"
                   className="edresp"
-                  title={respAberto ? 'Fechar os cortes finos desta fala' : corta ? 'Cortes finos: cortar frames antes ou depois desta fala, ou quebrar a fala' : 'Cortes finos: cortar frames antes ou depois desta fala'}
-                  aria-label={respAberto ? 'Fechar os cortes finos desta fala' : 'Cortes finos desta fala'}
-                  aria-pressed={respAberto}
+                  title={finos ? 'Fechar os cortes finos desta fala' : 'Cortes finos: ajustar o começo e o fim, quebrar ou juntar'}
+                  aria-label={finos ? 'Fechar os cortes finos desta fala' : 'Cortes finos desta fala'}
+                  aria-pressed={finos}
                   onClick={(e) => {
                     e.stopPropagation()
                     const uids = useEditor
@@ -689,96 +602,16 @@ const Linha = memo(function Linha({ it, i, modo, parte, nomeParte, quebrando, se
           {embaixo && (
             <div className="acbaixo">
               {auAberto && <FalaAudio it={it} />}
-              {temLapis && quebrando && (
-                <div className="qhint" onClick={(e) => e.stopPropagation()}>
-                  Clique na palavra que vai começar a nova fala{' '}
-                  <button type="button" className="qcancel" onClick={() => setQuebra(null)}>
-                    Cancelar
-                  </button>
-                  {it.quebra && (
-                    <button
-                      type="button"
-                      className="qjunta"
-                      onClick={() => {
-                        setQuebra(null)
-                        // desfaz uma quebra: junta esta fala com a de cima (a outra metade, mesmo trecho da transcrição)
-                        const r = juntarComAcima(useEditor.getState().items, i)
-                        if (!r) return
-                        useEditor.getState().setItems(r.items)
-                        tocarFala(r.i)
-                      }}
-                    >
-                      Juntar com a fala de cima
-                    </button>
-                  )}
-                </div>
-              )}
               {/* em Mídias e Motion Graphics o painel da fala marcada fica na coluna do meio */}
               {modo === 'mo' && ped && <PainelPedido it={it} p={ped} />}
               {aberto && <EditorMotion m={aberto} />}
-              {mostraResp && (
-                <div className="resp" onMouseDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
-                  <span className={'rg' + (toques & 3 ? '' : ' off')} title="Frames no início da fala: − corta frames (começa mais tarde), + devolve frames (começa mais cedo)">
-                    <em>
-                      Cortar ou adicionar frames <span className="lado">antes</span> da frase
-                    </em>
-                    {botaoResp('padIniF', 1)}
-                    {rv('padIniF')}
-                    {botaoResp('padIniF', -1)}
-                  </span>
-                  {corta && temLapis && (
-                    <button
-                      type="button"
-                      className={'qbtn' + (quebrando ? ' on' : '')}
-                      title="Quebrar esta fala em um novo bloco: depois clique na palavra que vai começar a nova fala"
-                      aria-pressed={quebrando}
-                      onClick={(e) => (e.stopPropagation(), setQuebra(quebrando ? null : i))}
-                    >
-                      Quebrar fala
-                    </button>
-                  )}
-                  {corta && podeJuntarCima && (
-                    <button
-                      type="button"
-                      className="qbtn"
-                      title="Juntar esta fala no fim da fala de cima (vira uma fala só)"
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        const n = juntarComAbaixo(useEditor.getState().items, i - 1)
-                        if (n) useEditor.getState().setItems(n)
-                      }}
-                    >
-                      Juntar com a fala de cima
-                    </button>
-                  )}
-                  {corta && podeJuntar && (
-                    <button
-                      type="button"
-                      className="qbtn"
-                      title="Juntar a fala de baixo no fim desta (vira uma fala só)"
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        const n = juntarComAbaixo(useEditor.getState().items, i)
-                        if (n) useEditor.getState().setItems(n)
-                      }}
-                    >
-                      Juntar com a fala de baixo
-                    </button>
-                  )}
-                  <span className={'rg rfim' + (toques & 12 ? '' : ' off')} title="Frames no fim da fala: − corta frames (termina mais cedo), + devolve frames (termina mais tarde)">
-                    {botaoResp('padFimF', -1)}
-                    {rv('padFimF')}
-                    {botaoResp('padFimF', 1)}
-                    <em>
-                      Cortar ou adicionar frames <span className="lado">depois</span> da frase
-                    </em>
-                  </span>
-                </div>
-              )}
+              {finos && <CortesFinos it={it} i={i} mirar={setNova} />}
             </div>
           )}
         </div>
       </div>
+      {juntaCima && <JuntarFalas i={i - 1} onde="cima" />}
+      {juntaBaixo && <JuntarFalas i={i} onde="baixo" />}
     </div>
   )
 })

@@ -1,11 +1,10 @@
-// Miniatura do vídeo (Finalização): pega um quadro do vídeo editado aqui no navegador e pede a capa à Edge Function
-// "higgsfield", com o motor escolhido. Só o quadro escolhido sobe, e só se o usuário quiser usá-lo; o vídeo,
-// nunca.
+// Miniatura do vídeo (Finalização): pega um quadro do vídeo editado aqui no navegador e pede a capa ao motor escolhido
+// (gerarIA.ts). Só o quadro escolhido sobe, e só se o usuário quiser usá-lo; o vídeo, nunca.
 import { create } from 'zustand'
 import type { Intervalo } from '../core/tipos'
 import { ed2src } from '../core/trechos'
 import { fonteDe } from '../core/partes'
-import { gerarHF } from './higgsfield'
+import { gerarMidia } from './gerarIA'
 import type { FonteVideo } from './store'
 
 export type FormatoMini = '16:9' | '9:16'
@@ -24,13 +23,40 @@ export interface Miniatura {
   blob: Blob
   formato: FormatoMini
   titulo: string
-  /** ia = gerada pela IA (Higgsfield); local = montada aqui no navegador (grátis). */
+  /** ia = gerada pela IA; local = montada aqui no navegador (grátis). */
   origem: 'ia' | 'local'
 }
 
+interface Miniaturas {
+  lista: Miniatura[]
+  /** A que está sendo criada agora, com o andamento (0 a 1). */
+  indo: { como: Miniatura['origem']; pct: number } | null
+  erro: string
+}
+
 /** As miniaturas geradas nesta sessão (ficam na memória até fechar a aba). */
-export const useMiniaturas = create<{ lista: Miniatura[] }>(() => ({ lista: [] }))
+export const useMiniaturas = create<Miniaturas>(() => ({ lista: [], indo: null, erro: '' }))
 let prox = 1
+
+/** Cria uma miniatura mostrando o andamento: ela vem de uma vez, então ele sobe pelo tempo esperado (s) e para perto do fim até
+ *  ela chegar. Sair da Finalização no meio não perde nada. */
+export async function criarMiniatura(como: Miniatura['origem'], esperado: number, fazer: () => Promise<Miniatura>): Promise<Miniatura | null> {
+  if (useMiniaturas.getState().indo) return null
+  const t0 = performance.now()
+  const anda = () => useMiniaturas.setState({ indo: { como, pct: Math.max(0.02, 0.95 * (1 - Math.exp((-2 * (performance.now() - t0)) / 1000 / esperado))) } })
+  useMiniaturas.setState({ erro: '' })
+  anda()
+  const tique = setInterval(anda, 250)
+  try {
+    return await fazer()
+  } catch (e) {
+    useMiniaturas.setState({ erro: String((e as Error).message || e) })
+    return null
+  } finally {
+    clearInterval(tique)
+    useMiniaturas.setState({ indo: null })
+  }
+}
 
 /** O arquivo de vídeo e o tempo dentro dele de um instante do vídeo editado. */
 export function quadroNoTempo(fontes: FonteVideo[], ranges: Intervalo[], x: number): { k: number; t: number } {
@@ -67,9 +93,9 @@ export async function capturarQuadro(url: string, t: number, maxLado = 1280): Pr
   }
 }
 
-/** Pede uma miniatura à IA com o motor escolhido (gasta crédito do Higgsfield) e guarda na lista. */
+/** Pede uma miniatura à IA com o motor escolhido (gasta crédito) e guarda na lista. */
 export async function gerarMiniatura(p: { titulo: string; estilo: EstiloMini; extra: string; formato: FormatoMini; quadro: Blob | null; motor: string }): Promise<Miniatura> {
-  const blob = await gerarHF({ tarefa: 'miniatura', motor: p.motor, titulo: p.titulo, estilo: p.estilo, extra: p.extra, formato: p.formato, quadro: p.quadro })
+  const blob = await gerarMidia({ tarefa: 'miniatura', motor: p.motor, titulo: p.titulo, estilo: p.estilo, extra: p.extra, formato: p.formato, quadro: p.quadro })
   return guardar(blob, p.formato, p.titulo, 'ia')
 }
 

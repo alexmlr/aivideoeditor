@@ -1,0 +1,173 @@
+/* Upload: o quadro | o enquadramento e as partes | as opções da transcrição, e a linha do tempo embaixo. O desenho é o dos blocos
+   das outras etapas (.bloco e .blcab, em editor.css). Azul (.pr-local) = no computador do usuário; roxo = IA. */
+.upv.ulay{display:flex;flex-direction:column;gap:20px;overflow:hidden auto;padding-bottom:20px}
+/* o layout ocupa a altura da tela; as ferramentas de administrador ficam embaixo, e a página rola até elas */
+.ulay>*{flex:none}
+.upprinc{display:flex;flex-direction:column;height:100%;min-height:0}
+.ugrid{flex:1;min-height:0;display:grid;gap:14px 20px;grid-template:"q e o" auto "q p o" minmax(0,1fr) "l l l" auto/minmax(0,2fr) minmax(300px,.73fr) minmax(320px,370px)}
+.ulay.vertical .ugrid{grid-template-columns:auto minmax(0,1fr) clamp(330px,22vw,420px)}
+@media (min-width:1101px){
+  /* o título numa linha só: o quadro fica com o lugar e o tamanho da prévia das etapas seguintes */
+  .upprinc>.mhead{flex:none;display:flex;align-items:baseline;gap:14px;padding:10px 0 14px}
+  .upprinc>.mhead h1{font-size:18px}
+  .upprinc>.mhead p{margin:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  /* janela baixa demais para os blocos: a página rola em vez de cortar os cartões */
+  .upprinc{min-height:690px}
+}
+
+/* ---------- o quadro (o editor mede .uqarea) e a barra de botões ---------- */
+.uquadro{grid-area:q;gap:0;padding:12px}
+.uquadro::before{inset:0;height:auto;background:radial-gradient(75% 34% at 50% 100%,color-mix(in srgb,#1c74fd 15%,transparent),transparent 76%),radial-gradient(70% 34% at 14% 0%,color-mix(in srgb,var(--accent) 19%,transparent),transparent 74%)}
+.uquadro>.blcab{margin-bottom:12px}
+.uquadro>.prevbarra{flex:none}
+.uqarea{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.uqarea>.enqstage{flex:none;border-radius:12px}
+/* tela cheia: só o quadro, no fundo preto (Esc sai) */
+.uqarea:fullscreen{padding:0;background:#000}
+.uqarea:fullscreen>.enqstage{border-radius:0}
+/* sem vídeo: soltar ou escolher os arquivos; lendo: a luz dá a volta no quadro */
+.usolta,.uqlendo{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:13px;padding:18px;border-radius:18px;background:radial-gradient(52% 62% at 50% 34%,color-mix(in srgb,var(--pa) 19%,transparent),transparent 78%),color-mix(in srgb,var(--sunk) 60%,transparent);text-align:center}
+.usolta{border:1.5px dashed color-mix(in srgb,var(--pa) 45%,var(--line-strong));cursor:pointer;transition:border-color .2s,background-color .2s}
+.usolta:hover,.usolta.over{border-color:var(--pa);background-color:color-mix(in srgb,var(--pa) 9%,var(--sunk))}
+:is(.usolta,.uqlendo) .ilu{width:140px;height:120px}
+:is(.usolta,.uqlendo) .ilu :is(.c,.s){transition:transform .3s var(--mola),stroke .25s,fill .25s}
+:is(.usolta:hover,.usolta.over) .ilu :is(.c,.s){transform:translateY(-5px)}
+.usolta h2,.uqlendo b{margin:0;font-size:20px;font-weight:700;letter-spacing:-.01em;line-height:1.3;text-wrap:balance}
+.usolta p,.uqlendo small{margin:0;font-size:12.5px;color:var(--muted)}
+.usolta .vzgrad{min-height:46px;margin:3px 0;padding-inline:30px;font-size:14.5px}
+
+/* ---------- o enquadramento ---------- */
+.uenq{grid-area:e}
+.uajustes{container:uajustes/inline-size;display:flex;flex-direction:column;gap:11px;transition:opacity .25s}
+.uajustes.parado{opacity:.42}
+.uparte{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;margin:0;font-size:13.5px;line-height:1.4}
+.uparte b{min-width:0;font-weight:600;overflow-wrap:anywhere}
+.uparte small{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--muted)}
+.uparte small.ok{color:var(--ok)}
+.uparte .vztraco{width:14px;height:14px;stroke-width:2.6}
+.uenqbts{display:flex;flex-wrap:wrap;gap:8px}
+@container uajustes (max-width:440px){.uenqbts{gap:6px}.uenqbts .edlongo{display:none}.uenqbts .mebt{padding-inline:9px}}
+.uajustes>.vzgrad{min-height:44px;font-size:14px}
+/* aplicado: o botão descansa */
+.uajustes>.vzgrad.feito{background:color-mix(in srgb,var(--ok) 13%,var(--sunk));color:var(--ink);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ok) 40%,transparent)}
+.uajustes>.vzgrad.feito>svg{color:var(--ok);stroke-width:2.6}
+
+/* ---------- as partes ---------- */
+.upartes{grid-area:p}
+.uplista{flex:0 1 auto;min-height:66px;display:grid;grid-template-columns:repeat(auto-fill,minmax(212px,1fr));align-content:start;gap:9px;margin:-3px -6px 0;padding:4px 6px;overflow:hidden auto;scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent}
+.upcard{display:flex;align-items:center;gap:11px;min-width:0;padding:7px 10px 7px 7px;border-radius:16px;background:var(--sunk);box-shadow:var(--anel);cursor:pointer;transition:background .2s,box-shadow .2s,opacity .2s}
+.upcard:only-child{grid-column:1/-1}
+.upcard:hover{box-shadow:var(--anel-forte)}
+.upcard.sel{background:linear-gradient(120deg,color-mix(in srgb,var(--accent) 27%,var(--sunk)),color-mix(in srgb,#1c74fd 10%,var(--sunk)));box-shadow:inset 0 0 0 1.5px var(--accent)}
+.upcard:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.upcard.arrastando{opacity:.45}
+.upcard.alvo{box-shadow:inset 0 0 0 2px var(--ok)}
+@keyframes upisca{0%{box-shadow:0 0 0 0 var(--ok)}40%{box-shadow:0 0 0 3px var(--ok)}}
+.upcard.pisca{animation:upisca 1.2s ease-out}
+.upthumb{position:relative;flex:none;display:grid;place-items:center;width:92px;aspect-ratio:16/9;border-radius:11px;overflow:hidden;background:var(--band);color:var(--muted)}
+.upthumb.em-pe{width:47px;aspect-ratio:3/4}
+.upthumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.upthumb em{position:absolute;left:4px;top:4px;display:grid;place-items:center;min-width:19px;height:19px;padding:0 5px;border-radius:99px;background:var(--grad-btn);color:#fff;font-size:11px;font-style:normal;font-weight:700;line-height:1;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+.upinfo{flex:1;min-width:0;display:grid;gap:1px}
+.upinfo b{overflow:hidden;font-size:13px;font-weight:600;line-height:1.35;white-space:nowrap;text-overflow:ellipsis}
+.upinfo small{font-size:11.5px;line-height:1.4;color:var(--muted);font-variant-numeric:tabular-nums}
+.upmove{flex:none;display:grid;gap:4px}
+.upmove button{display:grid;place-items:center;width:25px;height:25px;padding:0;border:0;border-radius:50%;background:var(--trilha);color:var(--muted);transition:background .16s,color .16s}
+.upmove button:hover:not(:disabled){background:var(--grad-btn);color:#fff}
+.upmove button:disabled{opacity:.3}
+.upmove .vztraco{width:13px;height:13px;stroke-width:2.4}
+.upartes .poolmarca>p{width:auto;font-size:16px}
+@container marca (min-height:38px){.upartes .poolmarca>p{display:block}}
+/* sem vídeo: o lugar delas */
+.upvazias{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:13px;text-align:center}
+.upvazias>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;-webkit-mask:linear-gradient(100deg,#000 25%,transparent 96%);mask:linear-gradient(100deg,#000 25%,transparent 96%)}
+.upvazias i{display:grid;place-items:center;height:64px;border:1.5px dashed var(--line-strong);border-radius:16px;color:var(--faint)}
+.upvazias p{margin:0;font-size:12.5px;color:var(--muted);text-wrap:balance}
+/* o processamento parou: em que etapa e por quê */
+.upassos{flex:none;padding:13px 14px;border-radius:16px;background:linear-gradient(120deg,color-mix(in srgb,var(--cut) 13%,transparent),transparent 75%),var(--sunk);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--cut) 34%,var(--line))}
+.upassos ol{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:0;padding:0;list-style:none}
+.upassos li{position:relative;display:grid;justify-items:center;gap:4px;font-size:11.5px;font-weight:600;line-height:1.3;color:var(--muted);--c:var(--line-strong)}
+.upassos .ok{color:var(--ink);--c:color-mix(in srgb,var(--pb) 45%,var(--pa))}
+.upassos .err{color:var(--cut);--c:var(--cut)}
+/* o caminho até a etapa seguinte */
+.upassos li+li::before{content:"";position:absolute;right:calc(50% + 17px);top:11px;width:calc(100% - 34px);height:2px;border-radius:2px;background:color-mix(in srgb,var(--c) 70%,transparent)}
+.upassos i{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:color-mix(in srgb,var(--c) 24%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 55%,transparent);color:var(--c);font-size:12px;font-style:normal;font-weight:700}
+.upassos li:not(.ok,.err) i{color:var(--muted)}
+.upassos .vztraco{width:14px;height:14px;stroke-width:2.8}
+.upassos p{max-height:5.8em;margin:11px 0 0;overflow:hidden auto;font-size:12.5px;line-height:1.45;color:color-mix(in srgb,var(--cut) 72%,var(--ink));overflow-wrap:anywhere;scrollbar-width:thin}
+
+/* ---------- as opções da transcrição ---------- */
+.uopts{grid-area:o;overflow:hidden auto;scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent}
+.uopts>*{flex:none}
+/* o cartão inteiro é a lista de idiomas */
+.ulingua{position:relative;display:flex;align-items:flex-start;gap:11px;height:50px;padding:7px 13px 0 12px;border-radius:14px;background:var(--sunk);box-shadow:var(--anel);transition:box-shadow .16s}
+.ulingua:hover{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 55%,var(--line))}
+.ulingua>.vztraco{align-self:center;margin-top:-7px;color:var(--accent-ink)}
+.ulingua>.vztraco:last-child{width:16px;height:16px;margin-left:auto;stroke-width:2.2;color:var(--muted);pointer-events:none}
+.ulingua small{font-size:11px;font-weight:500;color:var(--muted)}
+.ulingua select{appearance:none;position:absolute;inset:0;width:100%;height:100%;padding:19px 40px 0 41px;border:0;border-radius:14px;background:none;font-size:13px;font-weight:600;cursor:pointer}
+.ulingua option{background:var(--panel);color:var(--ink);font-weight:500}
+.upessoas{display:grid;gap:7px}
+.upessoas>span{padding-left:3px;font-size:12px;font-weight:600;color:var(--muted)}
+.upessoas .meseg button{min-height:34px}
+.uopts>.mechave{justify-content:space-between;min-height:40px}
+.uexemplo{display:grid;gap:9px;padding:11px 13px 12px;border-radius:14px;background:var(--warn-bg);color:color-mix(in srgb,var(--warn) 80%,var(--ink));font-size:12px;line-height:1.45}
+.uexemplo p{margin:0}
+.uexemplo .mebt{color:var(--ink);white-space:normal}
+/* o andamento, decupar e ir para a próxima etapa: sempre à vista, presos embaixo */
+.upact{position:sticky;bottom:-14px;z-index:2;display:flex;flex-direction:column;gap:9px;margin:auto -14px -14px;padding:14px 14px 14px;background:linear-gradient(to top,color-mix(in srgb,var(--accent) 9%,transparent),transparent),var(--panel)}
+.upact::before{content:"";position:absolute;inset:0 0 auto;height:1px;background:var(--linha-x)}
+.upact .procbar.mini{padding:0 0 3px;border:0}
+.upact .vzgrad{min-height:46px;border-radius:15px;font-size:14px;font-weight:700}
+.upact .custoest{margin:-1px 0 1px}
+.upact .export{margin:0}
+.upact .mebt{flex:none;min-height:38px}
+.motorsel{display:flex;flex-direction:column;gap:5px}
+
+/* ---------- a linha do tempo das partes: a faixa de Cortes, com o nome de cada parte no bloco ---------- */
+.edv.uptl{grid-area:l;flex:none;display:block;min-width:0;min-height:0}
+.edv.uptl .vstrip{margin:0}
+.edv.uptl .tseg.uppart{display:flex;align-items:center;overflow:hidden;padding:0 8px;box-shadow:inset -1px 0 0 var(--panel)}
+.edv.uptl .tseg.uppart span{overflow:hidden;font-size:11px;font-weight:700;color:rgba(20,14,48,.75);white-space:nowrap;text-overflow:ellipsis;pointer-events:none}
+.edv.uptl .tseg.uppart.sel{box-shadow:inset 0 0 0 2px var(--ink)}
+
+/* ---------- vídeos de teste (só administradores) ---------- */
+.vteste-lista{display:grid;grid-template-columns:repeat(auto-fit,minmax(460px,1fr));gap:9px}
+.vteste-linha{display:flex;align-items:center;gap:13px;min-width:0;padding:9px 11px 9px 15px;border-radius:16px;background:var(--sunk);box-shadow:var(--anel)}
+.vteste-linha.atual{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ok) 50%,var(--line))}
+.vteste-fmt{flex:none;display:grid;place-items:center;width:26px;height:26px}
+.vteste-fmt::before{content:"";width:24px;height:14px;border:1.8px solid var(--accent-ink);border-radius:4px;background:color-mix(in srgb,var(--accent) 24%,transparent)}
+.vteste-fmt.vertical::before{width:14px;height:24px}
+.vteste-info{flex:1;min-width:0;display:grid;gap:1px}
+.vteste-info b{font-size:13px;font-weight:600}
+.vteste-info small{overflow:hidden;font-size:11.5px;color:var(--muted);white-space:nowrap;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.vteste-acoes{flex:none;display:flex;gap:7px}
+.vteste-ok{margin:0;font-size:12.5px;color:var(--ok)}
+
+/* tela menos alta (um Full HD dentro do navegador): um botão por vez, o de decupar ou o da próxima etapa */
+@media (max-height:1000px) and (min-width:1101px){
+  .upact>:is(.export:disabled,.vzgrad:disabled:not(.indo),.vzgrad:disabled:not(.indo)+.custoest){display:none}
+  .uopts{gap:10px}
+  .uenq .blcab small{display:none}
+}
+/* tela baixa (notebook): o enquadramento rola e as partes continuam à vista */
+@media (max-height:850px) and (min-width:1101px){
+  .ugrid{grid-template-rows:minmax(0,1fr) auto auto}
+  .uenq{overflow:hidden auto;scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent}
+  .upartes{max-height:172px}
+  .uenq{gap:9px;padding-block:11px}
+  .uajustes{gap:8px}
+  .uenqbts .mebt{min-height:32px}
+  .uajustes>.vzgrad{min-height:38px}
+  .uopts{gap:8px}
+  .upessoas{gap:4px}
+  .upact{gap:7px;padding-top:10px}
+  .upact :is(.vzgrad,.export){min-height:42px}
+}
+@media (max-width:1100px){
+  .upprinc{display:block;height:auto}
+  .ugrid,.ulay.vertical .ugrid{grid-template:"q" "l" "e" "p" "o"/minmax(0,1fr)}
+  .ulay .prevbarra{display:none}
+  .uopts{overflow:visible}
+  .vteste-lista{grid-template-columns:minmax(0,1fr)}
+}

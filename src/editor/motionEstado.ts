@@ -62,6 +62,8 @@ interface EstadoMotion {
   /** Posição/tamanho ajustados no gizmo para cada template (padrão dos próximos motions). */
   xfTpl: Partial<Record<TplId, Xf>>
   ocupado: boolean
+  /** O que a IA está criando: o plano do vídeo todo ou os motions das falas marcadas. */
+  fazendo: 'plano' | 'marcadas' | null
   barra: { txt: string; pct: number } | null
   msg: string
 }
@@ -77,6 +79,7 @@ export const useMotion = create<EstadoMotion>(() => ({
   cat: ((s) => (s && MO_CATS.some((c) => c[0] === s) ? s : 'todos'))(ler(CH.cat)),
   xfTpl: lerXf(),
   ocupado: false,
+  fazendo: null,
   barra: null,
   msg: '',
 }))
@@ -360,7 +363,7 @@ export async function gerarComIA() {
   const { items, ranges, edDur } = trechosAgora()
   const peds = moPedidosIA(items, ED().moPeds, ranges, edDur)
   if (!peds.length) return gerarAuto()
-  useMotion.setState({ ocupado: true, msg: '' })
+  useMotion.setState({ ocupado: true, fazendo: 'marcadas', msg: '' })
   const parar = barraAndando('A IA está criando ' + peds.length + ' motion' + (peds.length > 1 ? 's' : '') + '…', 0.15, 0.03, 700)
   let lst: RespostaMotion[] = []
   let aviso = ''
@@ -397,7 +400,7 @@ async function gerarAuto() {
   const { items, ranges, edDur } = trechosAgora()
   if (!moFalasIA(items).length) return
   const motions = ED().motions
-  useMotion.setState({ ocupado: true, msg: '' })
+  useMotion.setState({ ocupado: true, fazendo: 'plano', msg: '' })
   const parar = barraAndando('A IA está lendo o roteiro e escolhendo os motions…', 0.1, 0.02, 800)
   let res: RespostaMotion[] | null = null
   let aviso = ''

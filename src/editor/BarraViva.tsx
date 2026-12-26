@@ -1,5 +1,5 @@
 // Barra de progresso do editor: cápsula com a luz circulando pela borda e o preenchimento em degradê, com a ponta acesa.
-// A cor diz quem trabalha: verde = processamento no computador do usuário; roxo = chamada de API (docs/visual.md).
+// A cor diz quem trabalha: azul claro = processamento no computador do usuário; roxo = chamada de API (docs/visual.md).
 export type TipoProc = 'local' | 'api'
 
 interface Props {

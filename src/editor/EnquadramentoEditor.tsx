@@ -5,14 +5,13 @@ import { enqEstilo, enqIgual, enqLimpa, enqPadrao, quadroFinal, zoomMinimo } fro
 import { useEditor, type Enquadramento, type FonteVideo } from './store'
 import { pararEnq, useTocaEnq } from './tocaEnq'
 import { LinhasGrade } from './BotaoGrade'
+import { ControlesEnq } from './ControlesEnq'
 import { ligarSomUpload } from './somUpload'
 
 interface Props {
   fonte: FonteVideo
   fontes: FonteVideo[]
   vertical: boolean
-  /** Botão "Trocar vídeos", que fica dentro do editor. */
-  trocar?: ReactNode
   aoPiscar?: (ids: number[]) => void
   /** As peças para a tela posicionar: o quadro ocupa a célula onde for posto (no vertical, a altura toda; no horizontal, a largura). */
   pecas: (p: { quadro: ReactNode; controles: ReactNode }) => ReactNode
@@ -22,7 +21,7 @@ interface Props {
   aoExpandir: () => void
 }
 
-export function EnquadramentoEditor({ fonte: f, fontes, vertical, trocar, aoPiscar, pecas, grade, aoExpandir }: Props) {
+export function EnquadramentoEditor({ fonte: f, fontes, vertical, aoPiscar, pecas, grade, aoExpandir }: Props) {
   const atualizarFonte = useEditor((s) => s.atualizarFonte)
   const set = useEditor((s) => s.set)
   const Q = quadroFinal(vertical)
@@ -87,8 +86,7 @@ export function EnquadramentoEditor({ fonte: f, fontes, vertical, trocar, aoPisc
 
   const N = fontes.length
   const iguais = fontes.filter((o) => enqIgual(o.enq, e)).length
-  const msg = N < 2 ? '' : iguais === N ? `✓ Mesmo enquadramento em todas as ${N} partes` : iguais > 1 ? `${iguais} de ${N} partes com este enquadramento` : 'Só esta parte está com este enquadramento'
-  const aplicado = enqIgual(f.enqOk, e)
+  const nota = N < 2 ? '' : iguais === N ? `Mesmo enquadramento em todas as ${N} partes` : iguais > 1 ? `${iguais} de ${N} partes com este enquadramento` : 'Só esta parte está com este enquadramento'
 
   const estilo = enqEstilo(e, f.w, f.h, Q.w, Q.h) as CSSProperties
   const quadro = (
@@ -127,46 +125,32 @@ export function EnquadramentoEditor({ fonte: f, fontes, vertical, trocar, aoPisc
         </div>
   )
   const controles = (
-      <div className="enqside">
-        <div className="enqtop">
-          <span className="lab">Enquadramento</span>
-          <span className={'enqmsg' + (N > 1 && iguais === N ? ' ok' : '')}>{msg}</span>
-        </div>
-        <h3>{(N > 1 ? `Parte ${fontes.indexOf(f) + 1} · ` : '') + f.name}</h3>
-        <div className="enqrow">
-          Zoom
-          <input type="range" min={Math.ceil(Math.round(zMin * 1e4) / 100)} max={300} step={1} value={Math.round(e.z * 100)} aria-label="Zoom" onChange={(ev) => mudar({ ...e, z: +ev.target.value / 100 })} />
-          <b>{Math.round(e.z * 100)}%</b>
-        </div>
-        <div className="enqbtns">
-          <button type="button" onClick={() => mudar({ ...e, ox: 0, oy: 0 })}>Centralizar</button>
-          <button type="button" onClick={() => mudar(enqPadrao())}>Voltar ao padrão</button>
-          {N > 1 && (
-            <button
-              type="button"
-              onClick={() => {
-                set({ fontes: useEditor.getState().fontes.map((o) => (o.id === f.id ? o : { ...o, enq: enqLimpa({ ...e }, o.w, o.h, vertical) })) })
-                setTodasOk(true)
-                setTimeout(() => setTodasOk(false), 2500)
-                aoPiscar?.(fontes.map((o) => o.id))
-              }}
-            >
-              {todasOk ? '✓ Aplicado a todas' : 'Aplicar a todas as partes'}
-            </button>
-          )}
-        </div>
-          <button
-            type="button"
-            className={'btnp enqaplicar' + (aplicado ? ' feito' : '')}
-            onClick={() => {
-              atualizarFonte(f.id, { enqOk: { ...e } })
-              aoPiscar?.([f.id])
-            }}
-          >
-            {aplicado ? '✓ Enquadramento aplicado' : 'Aplicar enquadramento'}
-          </button>
-        {trocar}
-      </div>
+    <ControlesEnq
+      nome={(N > 1 ? 'Parte ' + (fontes.indexOf(f) + 1) + ' · ' : '') + f.name}
+      nota={nota}
+      iguais={N > 1 && iguais === N}
+      zoom={e.z}
+      zoomMin={zMin}
+      mudarZoom={(z) => mudar({ ...e, z })}
+      centralizar={() => mudar({ ...e, ox: 0, oy: 0 })}
+      padrao={() => mudar(enqPadrao())}
+      aTodas={
+        N > 1
+          ? () => {
+              set({ fontes: useEditor.getState().fontes.map((o) => (o.id === f.id ? o : { ...o, enq: enqLimpa({ ...e }, o.w, o.h, vertical) })) })
+              setTodasOk(true)
+              setTimeout(() => setTodasOk(false), 2500)
+              aoPiscar?.(fontes.map((o) => o.id))
+            }
+          : undefined
+      }
+      feitoEmTodas={todasOk}
+      aplicado={enqIgual(f.enqOk, e)}
+      aplicar={() => {
+        atualizarFonte(f.id, { enqOk: { ...e } })
+        aoPiscar?.([f.id])
+      }}
+    />
   )
   return <>{pecas({ quadro, controles })}</>
 }

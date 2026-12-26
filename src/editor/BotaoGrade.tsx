@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { create } from 'zustand'
+import { Traco } from './ControleVoz'
 import { GRADE_PADRAO, GRADES, lerGrade, linhasGrade, type TipoGrade } from './grade'
 
 const CHAVE_GRADE = 'edv-grade'
@@ -74,7 +75,7 @@ export function BotaoGrade() {
     <div className={'pbsplit' + (on ? ' on' : '')}>
       <button
         type="button"
-        className={'tbtn texp tgrade' + (on ? ' on' : '')}
+        className="pbbt tgrade"
         aria-label={(on ? 'Esconder a grade' : 'Mostrar a grade') + ' (só na prévia, não vai para o vídeo)'}
         title={(on ? 'Esconder a grade' : 'Mostrar a grade') + ' (só na prévia, não vai para o vídeo)'}
         aria-pressed={on}
@@ -83,14 +84,12 @@ export function BotaoGrade() {
           definirGrade(!on, tipo)
         }}
       >
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <rect x="3.5" y="3.5" width="17" height="17" rx="2.5" fill="none" stroke="currentColor" strokeWidth="1.9" />
-          <path d="M9.2 3.5v17M14.8 3.5v17M3.5 9.2h17M3.5 14.8h17" fill="none" stroke="currentColor" strokeWidth="1.6" />
-        </svg>
+        <Traco d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v11a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5zM9.3 4v16M14.7 4v16M4 9.3h16M4 14.7h16" />
+        <span className="pbnome">Grade</span>
       </button>
       <button
         type="button"
-        className={'tbtn texp tgradeseta' + (menu ? ' aberto' : '')}
+        className={'pbbt tgradeseta' + (menu ? ' aberto' : '')}
         aria-label="Escolher o tipo de grade"
         title="Escolher o tipo de grade"
         aria-haspopup="menu"
@@ -104,9 +103,7 @@ export function BotaoGrade() {
           setMenu({ x: r.right, y: barra ? barra.top - 4 : r.top, foco: e.currentTarget.closest('dialog') })
         }}
       >
-        <svg viewBox="0 0 10 24" aria-hidden="true">
-          <path d="M2 13.5l3-3 3 3" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
+        <Traco d="M7 14.5l5-5 5 5" />
       </button>
       {menu && <MenuGrade x={menu.x} y={menu.y} foco={menu.foco} tipo={tipo} escolher={(t) => definirGrade(true, t)} fechar={fechar} />}
     </div>

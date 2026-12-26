@@ -8,7 +8,11 @@ export interface PontoEq {
 /** Volume final (LUFS): −14 (redes sociais), −16 (podcast), −23 (TV) ou null (o volume da gravação). */
 export type AlvoVolume = -14 | -16 | -23 | null
 
-export type ControleAudio = 'ruido' | 'eco' | 'ronco' | 'respiros' | 'sibilo' | 'falas' | 'nivel'
+export type ControleAudio = 'ruido' | 'eco' | 'ronco' | 'zumbido' | 'respiros' | 'estouro' | 'falas' | 'nivel' | 'sibilo' | 'pop' | 'abafa'
+/** Todos os controles de 0 a 100, na ordem da tela. */
+export const CONTROLES_AUDIO: readonly ControleAudio[] = ['ruido', 'eco', 'ronco', 'zumbido', 'respiros', 'estouro', 'falas', 'nivel', 'sibilo', 'pop', 'abafa']
+/** Os que consertam um defeito da gravação: valem o que ela pede, seja qual for o estilo. */
+export type ConsertoAudio = 'zumbido' | 'estouro' | 'pop' | 'abafa'
 
 export type EstiloAudio = 'auto' | 'natural' | 'clara' | 'podcast' | 'radio' | 'externa' | 'meu'
 
@@ -45,6 +49,8 @@ export interface AjustesAudio extends Record<ControleAudio, number> {
   trechos: TrechoAudio[]
   /** A voz separada pela IA no vídeo todo (o áudio da IA fica guardado à parte, em src/editor/vozIA.ts). */
   ia: boolean
+  /** Quanto da voz da IA entra (%); o resto é o som original. Sem valor, 100. */
+  iaForca?: number
   /** Limitador de pico: nenhum som passa deste volume (dBFS). Sem valor, vale TETO_PADRAO. */
   teto?: number
 }
@@ -66,10 +72,11 @@ export const EQ_MAX = 12
 
 export const eqDe = (g: [number, number, number, number]): AjustesAudio['eq'] => FAIXAS_EQ.map((x, i) => ({ f: x.f, g: g[i] })) as AjustesAudio['eq']
 
-type Receita = Pick<AjustesAudio, ControleAudio | 'eq' | 'alvo'>
+type Receita = Pick<AjustesAudio, Exclude<ControleAudio, ConsertoAudio> | 'eq' | 'alvo'>
 
 export const ajustesPadrao = (): AjustesAudio => ({
-  ruido: 0, eco: 0, ronco: 0, respiros: 0, sibilo: 0, falas: 0, nivel: 0, eq: eqDe([0, 0, 0, 0]), alvo: null, ligado: false, estilo: 'meu', centro: false, trechos: [], ia: false,
+  ruido: 0, eco: 0, ronco: 0, zumbido: 0, respiros: 0, estouro: 0, falas: 0, nivel: 0, sibilo: 0, pop: 0, abafa: 0,
+  eq: eqDe([0, 0, 0, 0]), alvo: null, ligado: false, estilo: 'meu', centro: false, trechos: [], ia: false,
 })
 
 export type EstiloPronto = Exclude<EstiloAudio, 'auto' | 'meu'>
@@ -96,13 +103,15 @@ export const ESTILOS_AUDIO: Record<EstiloPronto, { n: string; d: string; r: Rece
   },
   externa: {
     n: 'Gravei na rua',
-    d: 'Segura vento, trânsito e vozes ao fundo',
+    d: 'Segura vento e trânsito',
     r: { ruido: 80, eco: 10, ronco: 90, respiros: 60, sibilo: 25, falas: 80, nivel: 55, eq: eqDe([-3, -1, 3, 1]), alvo: -14 },
   },
 }
 
-/** Aplica um estilo sem mexer no que é da gravação (voz nos dois lados). */
-export const comEstilo = (a: AjustesAudio, e: EstiloPronto): AjustesAudio => ({ ...a, ...ESTILOS_AUDIO[e].r, estilo: e, ligado: true })
+/** Aplica um estilo sem mexer no que é da gravação (voz nos dois lados). `consertos`: o que esta gravação pede. */
+export const comEstilo = (a: AjustesAudio, e: EstiloPronto, consertos: Partial<Record<ConsertoAudio, number>> = {}): AjustesAudio => ({
+  ...a, ...ESTILOS_AUDIO[e].r, zumbido: 0, estouro: 0, pop: 0, abafa: 0, ...consertos, estilo: e, ligado: true,
+})
 
 // ---------- filtros ----------
 export interface Coefs {
@@ -140,6 +149,12 @@ export const filtroEq = (i: number, p: PontoEq, sr: number): Coefs => filtro(FAI
 
 /** Frequência (Hz) em que o controle do ronco começa a cortar os graves (0 a 1). */
 export const corteRonco = (v: number) => 35 + 85 * v
+
+/** Zumbido da rede elétrica: um corte de 6 Hz em cada harmônico (`db` = o quanto ele passa do som em volta). */
+export function filtroZumbido(f: number, db: number, v: number, sr: number): Coefs {
+  const g = -v * Math.min(36, db + 6)
+  return filtro('sino', f, g, sr, f / (6 * Math.pow(10, g / 40)))
+}
 
 /** Ganho (dB) de um filtro numa frequência. */
 export function respostaDb(c: Coefs, f: number, sr: number): number {

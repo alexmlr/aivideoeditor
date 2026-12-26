@@ -1,0 +1,94 @@
+// Os controles da linha do tempo, os mesmos em todas as etapas (a prévia das etapas e o Upload): o tocador (tocar, do começo e
+// o tempo) e o zoom.
+import type { CSSProperties, Ref } from 'react'
+import { Traco } from './ControleVoz'
+import { IconeTocar } from './IconeTocar'
+
+/** Título do bloco, à esquerda do zoom. */
+export function TituloLinha() {
+  return (
+    <span className="tltit">
+      <i className="blic">
+        <Traco d="M4 6.8h8.5M8.5 12H20M4 17.2h6.5M15.6 3.6v16.8" />
+      </i>
+      Linha do Tempo
+    </span>
+  )
+}
+
+interface PropsTocador {
+  tocando: boolean
+  parado: boolean
+  aoTocar: () => void
+  aoComeco: () => void
+  /** O tempo de agora e o total. */
+  agora: string
+  total: string
+  /** Quanto do vídeo já passou (0 a 1). */
+  p?: number
+  /** A prévia das etapas escreve direto no tempo e no anel (--p) a cada quadro, fora do React. */
+  refAgora?: Ref<HTMLElement>
+  refTotal?: Ref<HTMLElement>
+  refAnel?: Ref<HTMLDivElement>
+}
+
+/** Tocar, com o anel do quanto do vídeo já passou em volta; do começo, na beira dele; embaixo, o tempo. */
+export function Tocador({ tocando, parado, aoTocar, aoComeco, agora, total, p, refAgora, refTotal, refAnel }: PropsTocador) {
+  const nome = tocando ? 'Pausar' : 'Tocar'
+  return (
+    <div className="transport" role="group" aria-label="Tocar o vídeo">
+      <div className={'tdisco' + (tocando ? ' ativo' : '')} ref={refAnel} style={p == null ? undefined : ({ '--p': p.toFixed(4) } as CSSProperties)}>
+        <svg className="tanel" viewBox="0 0 120 120" aria-hidden="true">
+          <defs>
+            <linearGradient id="tanelcor" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stopColor="#d06bff" />
+              <stop offset=".5" stopColor="#8a6bff" />
+              <stop offset="1" stopColor="#35b4ff" />
+            </linearGradient>
+          </defs>
+          <circle className="trilho" cx="60" cy="60" r="56" />
+          <circle className="andou" cx="60" cy="60" r="56" pathLength="1" />
+          <circle className="ponto" cx="60" cy="4" r="4.4" />
+        </svg>
+        <button type="button" className="tplay" id="bPlay" aria-label={nome} title={nome + ' (barra de espaço)'} disabled={parado} onClick={aoTocar}>
+          <IconeTocar tocando={tocando} />
+        </button>
+        <button type="button" className="tcomeco" id="bRestart" aria-label="Tocar do começo" title="Tocar do começo (Shift + barra de espaço)" disabled={parado} onClick={aoComeco}>
+          <svg className="vztraco" viewBox="0 0 24 24" aria-hidden="true">
+            <path className="gira" d="M5 7.7a8.2 8.2 0 1 1-1.1 5.6M4.5 3.3v4.6h4.6" />
+            <path className="cheio" d="M10.4 9.3v5.4l4.5-2.7z" />
+          </svg>
+        </button>
+      </div>
+      <span className="ttime">
+        <b ref={refAgora}>{agora}</b> <i ref={refTotal}>{total}</i>
+      </span>
+    </div>
+  )
+}
+
+export function ZoomLinha({ id, zoom, fator, aoMudar }: { id: string; zoom: number; fator: number; aoMudar: (v: number) => void }) {
+  return (
+    <div className="tzoombar" title="Zoom da linha do tempo: teclas − e =, ou Ctrl + roda do mouse. A roda sozinha anda com a agulha.">
+      <label htmlFor={id}>Zoom</label>
+      <button type="button" aria-label="Diminuir zoom" aria-keyshortcuts="-" onClick={() => aoMudar(zoom - 10)}>
+        <Traco d="M6 12h12" />
+      </button>
+      <input
+        id={id}
+        type="range"
+        min="0"
+        max="100"
+        step="1"
+        value={zoom}
+        aria-label="Zoom da linha do tempo"
+        style={{ '--p': zoom / 100 } as CSSProperties}
+        onChange={(e) => aoMudar(+e.target.value)}
+      />
+      <button type="button" aria-label="Aumentar zoom" aria-keyshortcuts="=" onClick={() => aoMudar(zoom + 10)}>
+        <Traco d="M6 12h12M12 6v12" />
+      </button>
+      <b>{(fator < 10 ? fator.toFixed(1).replace('.', ',') : Math.round(fator)) + '×'}</b>
+    </div>
+  )
+}

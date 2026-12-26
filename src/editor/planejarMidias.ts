@@ -1,6 +1,6 @@
 // "Planejar com IA" (Gerar com IA, fase 1) pela Edge Function "planejar-midias": o Claude, direto na API da Anthropic
 // (a chave fica no servidor), lê a transcrição inteira e o que o criador contou sobre o vídeo, entende o tema e escolhe
-// as falas que ganham mídia, com a cena de cada uma. Nada é gerado aqui: a geração é do Higgsfield (higgsfield.ts).
+// as falas que ganham mídia, com a cena de cada uma. Nada é gerado aqui: a geração é do gerarIA.ts.
 import { SUPABASE_CHAVE_PUBLICA, SUPABASE_URL, supabase } from '../lib/supabase'
 import { projetoAtual, somarCustoIA } from './consumo'
 import { SemChave } from './transcricao'

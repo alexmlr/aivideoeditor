@@ -1,0 +1,370 @@
+/* Abas Motion graphics, Legendas animadas e Intro da coluna do meio, e o editor do motion. O painel, as abas e a luz do alto são
+   os de pool.css; as peças (PecasMeio.tsx) seguem o Tratamento de áudio. Azul (.pr-local) = no computador do usuário; roxo
+   (.pr-api) = IA. A coluna vai de 260 px a uns 900 px: tudo se arruma pela largura dela, o container "pool". */
+
+/* ---------- a área que rola e a barra de cima ---------- */
+.merol{flex:1 1 0;min-height:0;display:flex;flex-direction:column;gap:11px;margin:0 -6px -6px;padding:2px 6px 6px;overflow:hidden auto;scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent}
+.mebarra{flex:none;display:flex;align-items:center;gap:8px}
+.mebarra>.meseg{flex:1}
+.metit{display:flex;align-items:center;gap:10px;margin:0;font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.metit::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--line-strong),transparent)}
+
+/* ---------- escolha: a pílula desliza até a opção; na de IA ela acende em roxo ---------- */
+.meseg{position:relative;isolation:isolate;min-width:0;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));padding:3px;border-radius:99px;background:var(--sunk);box-shadow:var(--anel)}
+.meseg::before,.meseg::after{content:"";position:absolute;z-index:-1;left:3px;top:3px;bottom:3px;width:calc((100% - 6px)/var(--n));border-radius:99px;transform:translateX(calc(var(--i)*100%));transition:transform .32s var(--mola),opacity .25s}
+.meseg::before{background:var(--panel);box-shadow:var(--sombra-p),var(--anel-forte)}
+.meseg::after{background:var(--grad-btn);opacity:0}
+.meseg.ia::after{opacity:1}
+.meseg button{position:relative;display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:28px;padding:3px 8px;border:0;border-radius:99px;background:none;color:var(--muted);font-size:12.5px;font-weight:600;transition:color .2s}
+.meseg button:is(:hover,[aria-checked=true]){color:var(--ink)}
+.meseg.ia button[aria-checked=true]{color:#fff}
+.meseg button>span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.meseg svg{flex:none;width:15px;height:15px;color:var(--accent-ink);transition:color .2s}
+.meseg [aria-checked=true]>svg{color:currentColor}
+.meseg small{margin-left:6px;font-size:11px;font-weight:600;opacity:.65;font-variant-numeric:tabular-nums}
+/* ligada no vídeo */
+.meseg i{flex:none;width:6px;height:6px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 22%,transparent)}
+@container pool (max-width:360px){
+  .meseg button{gap:4px;padding:3px 4px;font-size:12px}
+  .mebarra .meseg:has(:nth-child(3)) button{font-size:11.5px;letter-spacing:-.01em}
+  .mebarra .meseg:has(:nth-child(3)) svg{display:none}
+  .meseg i{position:absolute;right:5px;top:3px;box-shadow:none}
+}
+@container pool (max-width:280px){.mebarra .meseg:has(:nth-child(3)) button{padding-inline:0;font-size:10.8px;letter-spacing:-.035em}}
+
+/* ---------- interruptor, botões e sons ---------- */
+.mechave{flex:none;display:flex;align-items:center;gap:10px;min-height:34px;padding:0 7px 0 13px;border:0;border-radius:99px;background:var(--sunk);box-shadow:var(--anel);color:var(--muted);font-size:12px;font-weight:600;white-space:nowrap;transition:background .2s,box-shadow .2s,color .2s}
+.mechave:hover{color:var(--ink);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 55%,var(--line))}
+.mechave.on{color:var(--ink);background:color-mix(in srgb,var(--pa) 13%,var(--sunk));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 45%,var(--line))}
+.mesom{flex:none;display:flex;align-items:center;gap:7px;height:34px;padding:0 14px 0 11px;border:0;border-radius:99px;background:var(--sunk);box-shadow:var(--anel);color:var(--muted);font-size:12.5px;font-weight:600;transition:background .2s,box-shadow .2s,color .2s}
+.mesom[aria-pressed=true]{color:var(--ink)}
+.mesom[aria-pressed=true] .vztraco{color:var(--ok)}
+.mesom:hover{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 55%,var(--line))}
+@container pool (max-width:440px){
+  .mebarra>.mechave{padding:0 6px}
+  .mebarra>.mechave>span,.mesom>span{display:none}
+  .mesom{width:34px;padding:0;justify-content:center}
+}
+.mebt{flex:1 1 auto;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:34px;padding:4px 12px;border:0;border-radius:99px;background:color-mix(in srgb,var(--ink) 7%,var(--sunk));box-shadow:var(--anel);font-size:12.5px;font-weight:600;white-space:nowrap;transition:background .16s,box-shadow .16s,color .16s,filter .16s}
+.mebt .vztraco{width:15px;height:15px;stroke-width:2.1}
+.mebt:hover{background:color-mix(in srgb,var(--pa) 16%,var(--sunk));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 55%,var(--line))}
+.mebt.cheio{background:var(--grad-local);color:#fff;box-shadow:0 8px 18px -10px color-mix(in srgb,var(--pa) 85%,transparent)}
+.mebt.cheio:hover{filter:brightness(1.1)}
+.mebt.tira{flex:none;width:34px;padding:0;color:var(--muted)}
+.mebt.tira:hover{background:var(--cut-bg);color:var(--cut);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--cut) 50%,transparent)}
+.mefecha{flex:none;align-self:flex-start;display:grid;place-items:center;width:28px;height:28px;margin:-3px -4px 0 0;padding:0;border:0;border-radius:50%;background:none;color:var(--muted);transition:background .16s,color .16s}
+.mefecha:hover{background:var(--hover);color:var(--ink)}
+.mefecha .vztraco{width:16px;height:16px}
+.meaa{flex:none;width:46px;min-height:34px;padding:0;border:0;border-radius:99px;background:var(--sunk);box-shadow:var(--anel);color:var(--muted);font-size:12px;font-weight:800;letter-spacing:.06em;transition:background .18s,box-shadow .18s,color .18s}
+.meaa:hover{color:var(--ink);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 55%,var(--line))}
+.meaa[aria-pressed=true]{color:var(--ink);background:color-mix(in srgb,var(--pa) 22%,var(--sunk));box-shadow:inset 0 0 0 1.5px var(--pa)}
+.meduo{display:flex;align-items:center;gap:8px;min-width:0}
+.meduo>:first-child{flex:1;min-width:0}
+
+/* ---------- régua: o fundo se enche até uma linha de luz ---------- */
+.meregua{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;gap:10px;min-width:0;min-height:46px;padding:5px 14px 5px 12px;border-radius:14px;background:var(--sunk);box-shadow:var(--anel);font-size:12.5px;font-weight:600;transition:box-shadow .18s,opacity .2s}
+.meregua::before{content:"";position:absolute;z-index:-1;left:0;top:0;bottom:0;width:calc(100%*var(--n));background:linear-gradient(90deg,color-mix(in srgb,var(--pa) 9%,transparent),color-mix(in srgb,var(--pb) 30%,transparent))}
+.meregua::after{content:"";position:absolute;z-index:-1;top:0;bottom:0;left:calc(100%*var(--n) - 1px);width:2px;background:linear-gradient(transparent,color-mix(in srgb,var(--pa) 35%,var(--pb)) 30% 70%,transparent);transition:width .15s}
+.meregua:hover:not(.parada)::after{width:3px}
+/* com valores negativos: um tracinho marca o zero, e enche dele até o valor */
+.meregua.centro{background:linear-gradient(var(--line-strong),var(--line-strong)) calc(100%*var(--z)) 0/1px 6px no-repeat,linear-gradient(var(--line-strong),var(--line-strong)) calc(100%*var(--z)) 100%/1px 6px no-repeat,var(--sunk)}
+.meregua.centro::before{left:calc(100%*min(var(--n),var(--z)));width:calc(100%*max(var(--n) - var(--z),var(--z) - var(--n)))}
+.meregua.menos::before{background:linear-gradient(270deg,color-mix(in srgb,var(--pa) 9%,transparent),color-mix(in srgb,var(--pb) 30%,transparent))}
+.meregua.quente{--pa:#ff8a1e;--pb:#ffc24a}
+.meregua>.vztraco{color:color-mix(in srgb,var(--pb) 66%,var(--ink))}
+.meregua>span{flex:1;min-width:0;display:flex;flex-direction:column;overflow:hidden;line-height:1.3;white-space:nowrap;text-overflow:ellipsis}
+.meregua small{overflow:hidden;font-size:11px;font-weight:500;color:var(--muted);text-overflow:ellipsis}
+.meregua output{flex:none;font-size:14.5px;font-weight:700;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.meregua>input{appearance:none;position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;background:none;opacity:0;cursor:ew-resize;touch-action:pan-y}
+.meregua>input::-webkit-slider-thumb{appearance:none;width:2px;height:80px}
+.meregua:hover:not(.parada){box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 55%,var(--line))}
+.meregua:has(>input:focus-visible){box-shadow:inset 0 0 0 2px var(--pa)}
+.meregua.parada{opacity:.5}
+.meregua.parada>input{cursor:not-allowed}
+.meregua.parada::before,.meregua.parada::after{opacity:0}
+
+/* ---------- campos, cores e linhas com nome ---------- */
+.mecampo{display:grid;align-content:start;gap:1px;min-width:0;padding:7px 13px 8px;border-radius:14px;background:var(--sunk);box-shadow:var(--anel);cursor:text;transition:box-shadow .16s}
+.mecampo:hover{box-shadow:var(--anel-forte)}
+.mecampo:focus-within{box-shadow:inset 0 0 0 1.5px var(--pa)}
+.mecampo>span{font-size:11px;font-weight:600;line-height:1.35;color:var(--muted)}
+.mecampo :is(input,textarea,select){appearance:none;display:block;width:100%;min-width:0;margin:0;padding:0;border:0;border-radius:0;background:none;color:var(--ink);font:500 13.5px/1.45 var(--ui,inherit);resize:none}
+.mecampo :is(input,textarea,select):focus-visible{outline:0}
+.mecampo ::placeholder{color:var(--faint);opacity:1}
+.mecampo textarea{field-sizing:content;max-height:12em;scrollbar-width:none}
+.mecampo>small{padding-top:4px;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.rotjan .mecampo textarea{min-height:8lh;max-height:16lh}
+.mecampo select{padding-right:18px;background:linear-gradient(45deg,transparent 50%,var(--muted) 0) calc(100% - 7px) 55%/5px 5px no-repeat,linear-gradient(-45deg,transparent 50%,var(--muted) 0) calc(100% - 2px) 55%/5px 5px no-repeat;text-overflow:ellipsis;cursor:pointer}
+.mecampo :is(option,optgroup){background:var(--panel);color:var(--ink)}
+.mecampo input[type=number]{font-variant-numeric:tabular-nums}
+.mpcampos{display:grid;grid-template-columns:92px minmax(0,1fr);gap:8px}
+.mecor,.melin{display:grid;grid-template-columns:62px minmax(0,1fr);align-items:center;gap:8px;min-height:30px;font-size:12px;font-weight:600;color:var(--muted)}
+.mecor>div{display:flex;flex-wrap:wrap;gap:8px}
+.mecor :is(button,label){position:relative;width:22px;height:22px;padding:0;border:0;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 1px rgba(140,140,165,.45);transition:transform .16s var(--mola),box-shadow .16s}
+.mecor :is(button,label):hover{transform:scale(1.14)}
+.mecor :is([aria-checked=true],.on){box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--pb)}
+.mecor .pad{background:linear-gradient(135deg,var(--c) 50%,transparent 50%)}
+.mecor .pad:not([aria-checked=true]){box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 45%,transparent)}
+.mecor .nada{background:repeating-conic-gradient(#8a8a99 0 25%,#d8d8e0 0 50%) 0 0/8px 8px}
+.mecor label{overflow:hidden;background:conic-gradient(#ff5d5d,#ffd84d,#3fe6a6,#4dabff,#a47bff,#ff5d5d);cursor:pointer}
+.mecor label input{position:absolute;inset:-6px;width:34px;height:34px;padding:0;border:0;opacity:0;cursor:pointer}
+@container pool (max-width:360px){
+  .mecor{grid-template-columns:52px minmax(0,1fr);gap:10px;font-size:11.5px}
+  .mecor>div{gap:5px}
+  .mecor :is(button,label){width:19px;height:19px}
+}
+
+/* ---------- fonte e variação (SeletorFonte e SeletorPeso, também nas janelas) ---------- */
+.mtxfsel{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-width:0;min-height:38px;padding:4px 10px 4px 14px;border:0;border-radius:99px;background:var(--sunk);box-shadow:var(--anel);color:var(--ink);font-size:15px;font-weight:600;transition:box-shadow .16s,background .16s}
+.mtxfsel span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.mtxfsel svg{flex:none;width:16px;height:16px;color:var(--muted);transition:transform .22s var(--mola)}
+.mtxfsel:hover{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ok) 55%,var(--line))}
+.mtxfsel.on{box-shadow:inset 0 0 0 1.5px var(--ok)}
+.mtxfsel.on svg{transform:rotate(180deg)}
+.mtxflista{position:fixed;z-index:1002;box-sizing:border-box;display:flex;flex-direction:column;padding:7px;overflow:hidden;border-radius:16px;background:radial-gradient(75% 120px at 6% 0%,color-mix(in srgb,#1c74fd 15%,transparent),transparent 100%),var(--panel);box-shadow:0 22px 50px -14px rgba(0,0,0,.55),0 0 0 1px var(--line-strong);animation:mtxfl .16s ease-out}
+.mtxflista.cima{animation-name:mtxflc}
+@keyframes mtxfl{from{opacity:0;transform:translateY(-4px)}}
+@keyframes mtxflc{from{opacity:0;transform:translateY(4px)}}
+.mtxflista button{display:flex;align-items:baseline;justify-content:space-between;gap:10px;width:100%;padding:7px 11px;border:0;border-radius:11px;background:none;color:var(--ink);text-align:left}
+.mtxflista button span{font-size:16px;font-weight:600;white-space:nowrap}
+.mtxflista button small{font-size:11.5px;color:var(--muted);white-space:nowrap}
+.mtxflista button:is(:hover,:focus-visible){background:color-mix(in srgb,var(--ok) 12%,transparent);outline:0}
+.mtxflista button.on{background:color-mix(in srgb,var(--ok) 18%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ok) 45%,transparent)}
+.mtxfbusca{flex:none;display:flex;align-items:center;gap:8px;margin-bottom:6px;padding:0 13px;border-radius:99px;background:var(--sunk);box-shadow:var(--anel);color:var(--muted)}
+.mtxfbusca:focus-within{box-shadow:inset 0 0 0 1.5px var(--ok);color:var(--ok)}
+.mtxfbusca svg{flex:none;width:15px;height:15px}
+.mtxflista .mtxfbusca input{flex:1;min-width:0;padding:9px 0;border:0;background:none;color:var(--ink);font:500 13px var(--ui,inherit)}
+.mtxflista .mtxfbusca input:focus-visible{outline:0}
+.mtxflrol{display:grid;gap:1px;min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent}
+.mtxflcat{position:sticky;top:0;z-index:1;padding:9px 11px 4px;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);background:var(--panel)}
+.mtxplista .mtxflcat{position:static;margin-top:5px;background:var(--linha-x) 0 0/100% 1px no-repeat}
+.mtxflop{content-visibility:auto;contain-intrinsic-size:auto 36px}
+.mtxflnada{padding:14px 10px;font-size:12.5px;color:var(--muted);text-align:center}
+
+/* ---------- em breve: um botão para cada função e, embaixo, o que ela vai fazer ---------- */
+.mebreve{flex:none;display:grid;gap:10px}
+.mebreve.aberta{flex:1 0 auto;grid-template-rows:auto minmax(0,1fr)}
+.mebrevebts{display:grid;grid-template-columns:repeat(auto-fit,minmax(80px,1fr));gap:8px}
+.mebrevebts button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:68px;padding:8px 5px;border:0;border-radius:14px;background:var(--sunk);box-shadow:var(--anel);color:var(--muted);font-size:11.5px;font-weight:600;line-height:1.25;text-align:center;text-wrap:balance;transition:background .25s,box-shadow .18s,color .18s}
+.mebrevebts .vztraco{width:20px;height:20px;color:color-mix(in srgb,var(--pa) 45%,var(--muted));transition:color .18s}
+.mebrevebts button:hover{color:var(--ink);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 60%,var(--line))}
+.mebrevebts button[aria-pressed=true]{color:var(--ink);background:linear-gradient(160deg,color-mix(in srgb,var(--pa) 25%,var(--sunk)),color-mix(in srgb,var(--pb) 10%,var(--sunk)));box-shadow:inset 0 0 0 1.5px var(--pa)}
+.mebrevebts button:is(:hover,[aria-pressed=true]) .vztraco{color:color-mix(in srgb,var(--pa) 55%,var(--ink))}
+.medet{display:flex;gap:13px;padding:14px;border-radius:18px;background:linear-gradient(160deg,color-mix(in srgb,var(--pa) 13%,transparent),color-mix(in srgb,var(--pb) 5%,transparent) 60%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 22%,transparent);animation:vzentra .3s ease-out}
+.medet>.blic{width:38px;height:38px;border-radius:13px}
+.medet.pr-api>.blic{background:linear-gradient(135deg,var(--accent),#b425d0)}
+.medet.pr-local>.blic{background:var(--grad-local)}
+.medet>div{min-width:0}
+.medet b{font-size:13.5px;line-height:1.35}
+.medet b small{display:inline-block;margin-left:5px;padding:1px 8px;border-radius:99px;background:color-mix(in srgb,var(--pa) 22%,transparent);font-size:10.5px;font-weight:600;white-space:nowrap}
+.medet p{margin:4px 0 7px;font-size:12.5px;line-height:1.5;color:var(--muted)}
+:is(.medet,.mebreve>.vzdet) em{font-size:11.5px;font-style:normal;font-weight:600;color:color-mix(in srgb,var(--pa) 45%,var(--ink))}
+/* com a cena: o cartão das funções de IA do Tratamento de áudio */
+.mebreve>.vzdet{min-height:250px;max-height:400px;animation:vzentra .3s ease-out}
+.mebreve>.vzdet>em{text-align:center}
+.mebreve>.vzdet .vzdettxt>b{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+.mebreve>.vzdet .vzdettxt>b small{margin:0;white-space:nowrap}
+.vzdet.pr-local{background:linear-gradient(160deg,color-mix(in srgb,var(--pa) 13%,transparent),color-mix(in srgb,var(--pb) 5%,transparent) 60%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 24%,transparent)}
+.vzdet.pr-local .vzdettxt>b small{background:color-mix(in srgb,var(--pa) 22%,transparent);color:color-mix(in srgb,var(--pa) 45%,var(--ink))}
+:is(.mefun,.mebreve) .vzcena .ia2{stroke:#fff;stroke-width:2.6px}
+:is(.mebreve,.ppjan) .vzcena .pal{fill:color-mix(in srgb,var(--ink) 40%,transparent)}
+:is(.mebreve,.ppjan) .vzcena .fraca{fill:color-mix(in srgb,var(--ink) 18%,transparent)}
+:is(.mebreve,.ppjan) .vzcena .errada{fill:var(--cut)}
+:is(.mebreve,.ppjan) .vzcena .clara{fill:#fff}
+:is(.mebreve,.ppjan) .vzcena .cheia{fill:color-mix(in srgb,var(--ink) 36%,transparent)}
+:is(.mebreve,.ppjan) .vzcena .semtraco{stroke:none;fill:url(#vzcena-cor)}
+:is(.mebreve,.ppjan) .vzcena .tracejada{stroke-dasharray:3 5}
+
+/* ---------- Motion graphics: o estilo, as funções de IA e os templates ---------- */
+.meestilos{flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.meestilos button{display:flex;align-items:center;justify-content:center;gap:9px;min-width:0;min-height:40px;padding:4px 9px 4px 5px;border:0;border-radius:13px;background:var(--sunk);box-shadow:var(--anel);color:var(--muted);font-size:12.5px;font-weight:600;transition:background .25s,box-shadow .18s,color .18s}
+/* a amostra: a letra, o fundo e o destaque do estilo */
+.meestilos i{flex:none;display:grid;place-items:center;width:38px;height:28px;padding-bottom:4px;border-radius:9px;background:linear-gradient(var(--ac),var(--ac)) 50% calc(100% - 5px)/14px 2px no-repeat,var(--bg);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 16%,transparent);color:var(--tx);font:700 12.5px/1 "Poppins",var(--ui);letter-spacing:-.02em}
+.meestilos span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.meestilos button:hover{color:var(--ink);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 60%,var(--line))}
+.meestilos button[aria-checked=true]{color:var(--ink);background:linear-gradient(160deg,color-mix(in srgb,var(--pa) 25%,var(--sunk)),color-mix(in srgb,var(--pb) 7%,var(--sunk)));box-shadow:inset 0 0 0 1.5px var(--pa)}
+@container pool (max-width:360px){.meestilos{gap:6px}.meestilos button{flex-direction:column;gap:4px;padding:6px 4px;font-size:11.5px;line-height:1.25}.meestilos i{width:36px;height:25px;font-size:11.5px}}
+
+.mefuns{flex:1 0 auto;display:grid;gap:10px}
+.mefun{min-width:0;padding:14px}
+.mefun .vzdettxt p{line-height:1.45}
+.mefun .vzcena{min-height:92px}
+.mefun .vzgrad{width:100%;min-width:0}
+/* com a fala marcada aberta em cima, os cartões ficam sem o desenho: os botões continuam à vista */
+.mped~.merol .vzcena{display:none}
+.mped~.merol .mefuns{flex:none}
+@container pool (min-width:500px){.mequal{display:none}.mefuns{grid-template-columns:1fr 1fr}}
+/* na coluna estreita, um cartão por vez */
+@container pool (max-width:499.9px){.mequal{flex:none}.mefun:not(.vez){display:none}}
+
+.mecats{flex:none;display:flex;gap:6px;overflow:auto hidden;scrollbar-width:none}
+.mecats button{flex:none;display:flex;align-items:center;gap:6px;height:28px;padding:0 12px;border:0;border-radius:99px;background:var(--sunk);box-shadow:var(--anel);color:var(--muted);font-size:12px;font-weight:600;white-space:nowrap;transition:background .18s,box-shadow .18s,color .18s}
+.mecats small{font-size:10.5px;opacity:.7;font-variant-numeric:tabular-nums}
+.mecats button:hover{color:var(--ink);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 55%,var(--line))}
+.mecats button[aria-pressed=true]{background:var(--grad-local);color:#fff;box-shadow:none}
+@container pool (min-width:500px){.mecats{flex-wrap:wrap}}
+/* a ponta em que há mais some no degradê (sem nada para rolar, a animação não vale) */
+@supports (animation-timeline:scroll()){
+  .mecats{-webkit-mask:linear-gradient(90deg,transparent,#000 var(--fe),#000 calc(100% - var(--fd)),transparent);mask:linear-gradient(90deg,transparent,#000 var(--fe),#000 calc(100% - var(--fd)),transparent);animation:vzfila linear;animation-timeline:scroll(self inline)}
+}
+.metpls,.megrade{flex:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(116px,1fr));gap:10px}
+:is(.metpls,.megrade) button{position:relative;display:flex;flex-direction:column;min-width:0;padding:0;border:0;border-radius:14px;overflow:hidden;background:var(--sunk);box-shadow:none;color:var(--muted);transition:color .18s,transform .22s var(--mola)}
+/* o anel por cima da miniatura */
+:is(.metpls,.megrade) button::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:var(--anel);pointer-events:none;transition:box-shadow .18s}
+:is(.metpls,.megrade) button:hover{color:var(--ink)}
+:is(.metpls,.megrade) button:hover::after{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--pa) 65%,transparent)}
+:is(.metpls [aria-pressed=true],.megrade [aria-checked=true]){color:var(--ink);background:linear-gradient(160deg,color-mix(in srgb,var(--pa) 30%,var(--sunk)),color-mix(in srgb,var(--pb) 10%,var(--sunk)))}
+:is(.metpls [aria-pressed=true],.megrade [aria-checked=true])::after{box-shadow:inset 0 0 0 2px var(--pa),0 0 0 0 transparent}
+:is(.metpls,.megrade) b{padding:6px 9px 7px;overflow:hidden;font-size:12px;font-weight:600;line-height:1.3;text-align:center;white-space:nowrap;text-overflow:ellipsis}
+.metpls button{cursor:grab}
+.metpls button:active{cursor:grabbing}
+.metpls canvas{display:block;width:100%;aspect-ratio:16/9;background:#16142c}
+
+/* ---------- a fala marcada no roteiro ---------- */
+.mped{flex:none;display:grid;grid-template-columns:minmax(0,1fr);gap:9px;padding:12px;border-radius:18px;background:linear-gradient(160deg,color-mix(in srgb,var(--pa) 18%,transparent),color-mix(in srgb,var(--pb) 5%,transparent) 65%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 38%,transparent);animation:vzentra .3s ease-out}
+.mped>header{display:flex;align-items:center;gap:11px}
+:is(.mped,.medit)>header>.blic{background:var(--grad-local);box-shadow:0 8px 18px -8px color-mix(in srgb,#1c74fd 85%,transparent)}
+.mped>header>div{flex:1;min-width:0;display:grid}
+.mped b{font-size:13.5px;line-height:1.35}
+.mped q{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12px;line-height:1.4;color:var(--muted)}
+.mped>footer{display:flex;gap:7px}
+@container pool (max-width:360px){
+  .mped>footer>.mebt{padding:4px 8px}
+  .mped>footer .vztraco{display:none}
+  .mpcampos{grid-template-columns:84px minmax(0,1fr)}
+  .mecampo{padding-inline:11px 10px}
+}
+
+/* ---------- editor do motion ---------- */
+.medit{flex:1 1 0;min-height:0;display:flex;flex-direction:column;gap:11px}
+.medit>header{flex:none;display:flex;align-items:center;gap:11px}
+.medit>header>div{flex:1;min-width:0;display:grid}
+.medit>header b{overflow:hidden;font-size:15px;line-height:1.3;white-space:nowrap;text-overflow:ellipsis}
+.medit>header small{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.medit>header .mebt{flex:none}
+.medit>.merol{gap:9px}
+.medit>.merol>*{flex:none}
+.medit .meregua{min-height:42px}
+.medit>footer{flex:none;display:flex;gap:7px;padding-top:11px;background:var(--linha-x) 0 0/100% 1px no-repeat}
+.metxt{display:grid;gap:10px}
+.metxt>header{display:flex;align-items:center;gap:8px;min-height:20px}
+.metxt>header>.metit{flex:1}
+.mereguas{display:grid;gap:8px}
+@container pool (min-width:480px){.mereguas{grid-template-columns:1fr 1fr}}
+.mecampos{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:9px}
+.mecampos>.largo{grid-column:1/-1}
+.mecorpos{display:grid;gap:10px}
+.mecorpos>div:first-child{display:grid;align-content:center;gap:5px}
+/* a posição: o quadro do vídeo em nove partes, com o apresentador no meio */
+.meposg{position:relative;isolation:isolate;overflow:hidden;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:26px;gap:3px;width:148px;padding:5px;border-radius:14px;background:var(--sunk);box-shadow:var(--anel-forte)}
+.meposg svg{position:absolute;z-index:-1;inset:0;width:100%;height:100%;fill:color-mix(in srgb,var(--ink) 11%,transparent)}
+.meposg button{display:grid;place-items:center;padding:0;border:0;border-radius:9px;background:none;transition:background .16s}
+.meposg i{width:5px;height:5px;border-radius:50%;background:var(--muted);transition:transform .2s var(--mola),background .16s}
+.meposg button:hover{background:color-mix(in srgb,var(--pa) 26%,transparent)}
+.meposg button:hover i{background:var(--pb);transform:scale(1.8)}
+.mefim{display:grid;grid-template-columns:96px minmax(0,1fr) auto;align-items:stretch;gap:9px}
+.mefim>.mesom{height:auto;border-radius:14px}
+@container pool (min-width:480px){.mecorpos{grid-template-columns:minmax(0,1fr) auto}}
+@container pool (max-width:479.9px){.meposg{width:auto;grid-auto-rows:29px}}
+@container pool (max-width:360px){.mefim{grid-template-columns:84px minmax(0,1fr) auto}}
+
+/* ---------- Legendas animadas ---------- */
+.legest{flex:1 0 auto;grid-template-columns:repeat(auto-fill,minmax(clamp(116px,28cqi,200px),1fr));grid-auto-rows:minmax(94px,1fr);max-height:640px;transition:opacity .2s}
+.legest.off{opacity:.6}
+/* o fundo das amostras: escuro nos dois modos, como um vídeo */
+.legdemow{flex:1;min-height:64px;display:grid;place-items:center;overflow:hidden;background:radial-gradient(90% 120% at 22% 0%,#33507f,transparent 70%),radial-gradient(80% 120% at 100% 100%,#43307a,transparent 72%),#141a2b}
+.legdemow .legdemo{font-size:clamp(14px,3cqi,18px);max-width:96%}
+.legdemow .legtx.est-palavra{font-size:clamp(20px,4.4cqi,27px)}
+@container pool (max-width:360px){
+  .legest{grid-auto-rows:minmax(79px,1fr);gap:8px}
+  .legdemow{min-height:48px}
+  .legdemow .legdemo{font-size:13px}
+}
+.legaj{flex:1 0 auto;display:grid;align-content:start;gap:11px}
+.legcampos{min-width:0;display:grid;align-content:start;gap:9px}
+.legfonte{display:grid;grid-template-columns:minmax(0,1fr) minmax(104px,38%);gap:8px}
+/* o quadro do vídeo: arrastar põe a legenda no lugar */
+.legpad{position:relative;isolation:isolate;overflow:hidden;container-type:size;aspect-ratio:16/9;border-radius:14px;background:#141a2b 50%/cover;cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none}
+.legpad.pe{aspect-ratio:9/16;height:250px;justify-self:center}
+.legpad.arr{cursor:grabbing}
+.legpad::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:linear-gradient(rgba(10,12,28,.42),rgba(10,12,28,.6));box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+.legpad>i{position:absolute;width:5px;height:5px;margin:-2.5px 0 0 -2.5px;border-radius:50%;background:rgba(255,255,255,.4)}
+.legpad>.gx,.legpad>.gy{margin:0;border-radius:0;background:color-mix(in srgb,var(--pb) 75%,transparent);opacity:0;transition:opacity .15s}
+.legpad>.gx{left:calc(50% - .5px);top:0;width:1px;height:100%}
+.legpad>.gy{left:0;top:calc(50% - .5px);width:100%;height:1px}
+.legpad.arr>:is(.gx,.gy){opacity:1}
+.legpad>button{--a:calc(var(--t)*clamp(5px,4.2cqmin,9px));position:absolute;left:var(--x);top:var(--y);display:grid;justify-items:center;gap:calc(var(--a)*.5);width:max(var(--l),34px);padding:7px 5px;border:0;border-radius:9px;background:none;transform:translate(-50%,-50%);cursor:inherit;box-shadow:0 0 0 1.5px color-mix(in srgb,var(--pb) 70%,transparent);transition:background .15s,box-shadow .15s}
+.legpad:hover>button,.legpad.arr>button{background:color-mix(in srgb,var(--pa) 24%,transparent);box-shadow:0 0 0 1.5px var(--pb)}
+.legpad>button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+/* as palavras da legenda, com a da vez na cor de destaque */
+.legpad b{width:100%;height:var(--a);border-radius:99px;background:linear-gradient(90deg,var(--c1) 30%,transparent 0 34%,var(--c2) 0 64%,transparent 0 68%,var(--c1) 0);filter:drop-shadow(0 1px 2px rgba(0,0,0,.7))}
+.legpad b+b{width:62%;background:linear-gradient(90deg,var(--c1) 44%,transparent 0 50%,var(--c1) 0)}
+.mepe{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:7px 10px}
+.mearq{flex:1 1 230px;display:flex;align-items:center;gap:8px;min-height:44px;padding:5px 6px 5px 12px;border-radius:99px;background:var(--sunk);box-shadow:var(--anel);font-size:12.5px;font-weight:600}
+.mearq>.vztraco{color:var(--ok)}
+.mearq em{font-style:normal}
+.mepe>.vzlink{display:inline-flex;align-items:center;gap:6px}
+.mepe>.vzlink>.vztraco{width:15px;height:15px}
+.mearq>span{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.mearq button{flex:none;min-height:32px;padding:3px 14px;border:0;border-radius:99px;background:var(--grad-local);color:#fff;font-size:12.5px;font-weight:600;transition:filter .16s,opacity .16s}
+.mearq button:hover:not(:disabled){filter:brightness(1.12)}
+.mearq button:disabled{opacity:.4;cursor:default}
+@container pool (max-width:360px){
+  .legaj{grid-template-columns:minmax(0,1fr);gap:9px}
+  .legaj .meregua{min-height:42px}
+  .legpad:not(.pe){height:118px;justify-self:center}
+  .legcampos{gap:8px}
+  .mepe{flex-wrap:nowrap}
+  .mearq{flex:1 1 0;min-width:0;min-height:38px;padding-left:10px;gap:6px}
+  .mearq em{display:none}
+  .mearq button{min-height:30px;padding:2px 11px}
+  .mepe>.vzlink{flex:none;display:grid;place-items:center;width:38px;height:38px;padding:0;border-radius:50%;background:var(--sunk);box-shadow:var(--anel);text-decoration:none}
+  .mepe>.vzlink>span{display:none}
+}
+@container pool (min-width:500px){
+  .legaj.pe{grid-template-columns:auto minmax(0,1fr)}
+  .legaj:not(.pe){grid-template-columns:minmax(0,.9fr) minmax(0,1fr)}
+  .legaj .mepe{grid-column:1/-1}
+  .legpad.pe{height:clamp(250px,100vh - 690px,400px)}
+}
+/* ao lado do quadro alto, os controles ocupam a altura dele */
+@media (min-height:1000px){
+  @container pool (min-width:500px){
+    .legaj.pe .legcampos{align-content:space-between}
+    .legaj.pe .meregua{min-height:56px}
+    .legaj.pe .mtxfsel{min-height:44px}
+  }
+}
+
+/* ---------- Intro ---------- */
+.intcorpo{flex:1 0 auto;display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:11px}
+.intprev{min-width:0;display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:9px}
+.intpe{display:flex;align-items:center;gap:7px}
+.intpe>.mechave{flex:1 1 auto;justify-content:space-between}
+.intcampos{min-width:0;display:grid;align-content:start;gap:8px}
+@container pool (max-width:280px){
+  .intpe{gap:6px}
+  .intpe>.mechave{gap:6px;padding:0 6px 0 11px}
+}
+/* na coluna estreita, os modelos numa fila: os campos ficam logo embaixo, à vista */
+@container pool (max-width:499.9px){
+  .intgrade{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:112px;overflow:auto hidden;scrollbar-width:none;scroll-snap-type:x proximity}
+  .intgrade>*{scroll-snap-align:center}
+  @supports (animation-timeline:scroll()){
+    .intgrade{-webkit-mask:linear-gradient(90deg,transparent,#000 var(--fe),#000 calc(100% - var(--fd)),transparent);mask:linear-gradient(90deg,transparent,#000 var(--fe),#000 calc(100% - var(--fd)),transparent);animation:vzfila linear;animation-timeline:scroll(self inline)}
+  }
+}
+.intcampos>.mecor{grid-template-columns:auto minmax(0,1fr);padding-left:3px}
+.intcampos>.mecor>div{gap:7px;justify-content:flex-end}
+.intlogo{position:relative;overflow:hidden;flex:0 1 auto;min-width:0;display:flex;align-items:center;justify-content:center;gap:8px;min-height:34px;padding:3px 14px 3px 11px;border-radius:99px;background:var(--sunk);box-shadow:var(--anel);font-size:12.5px;font-weight:600;white-space:nowrap;cursor:pointer;transition:box-shadow .16s}
+.intlogo:hover{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 60%,var(--line))}
+.intlogo:has(input:focus-visible){box-shadow:inset 0 0 0 2px var(--pa)}
+.intlogo .vztraco{color:var(--ok)}
+.intlogo img{max-width:64px;max-height:24px}
+.intlogo input{position:absolute;inset:0;padding:0;border:0;opacity:0;cursor:pointer}
+@container pool (max-width:280px){.intlogo{padding-inline:11px;font-size:12px}.intlogo .vztraco{display:none}}
+@container pool (min-width:500px){
+  .intcorpo{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+  .intgrade{order:3;grid-column:1/-1}
+}
+@media (prefers-reduced-motion:reduce){.medet,.mped{animation:none}}

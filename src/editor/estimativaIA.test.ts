@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  PRECOS, charsPedidoPorDuracao, detalhe, estimarDecupagem, estimarMotion, estimarPlanoCenas, estimarTermoInsert, estimarTranscricao, formatarBRL, somar,
+  PRECOS, charsPedidoPorDuracao, detalhe, estimarAjusteAudio, estimarDecupagem, estimarMotion, estimarPalavra, estimarPlanoCenas, estimarSom, estimarTermoInsert, estimarTranscricao, formatarBRL, somar,
 } from './estimativaIA'
 
 describe('estimativa de custo da IA', () => {
@@ -21,6 +21,25 @@ describe('estimativa de custo da IA', () => {
     const enorme = estimarDecupagem(10_000_000)
     const soEntrada = ((5950 + 10_000_000) / 3.5 + 300) * PRECOS.claude.entrada / 1e6
     expect(enorme - soEntrada).toBeLessThanOrEqual((32000 * PRECOS.claude.saida) / 1e6 + 1e-9)
+  })
+
+  it('pedir o som por texto custa centavos e não passa do limite do pedido', () => {
+    expect(estimarAjusteAudio(60)).toBeGreaterThan(0.01)
+    expect(estimarAjusteAudio(600)).toBeLessThan(0.05)
+    expect(estimarAjusteAudio(5000)).toBe(estimarAjusteAudio(600))
+  })
+
+  it('corrigir uma palavra custa a frase inteira, uma vez por versão', () => {
+    expect(estimarPalavra(100, 3)).toBeCloseTo((300 * PRECOS.falaMil) / 1000)
+    expect(estimarPalavra(100, 3)).toBeLessThan(0.03)
+    expect(estimarPalavra(0, 3)).toBe(0)
+    expect(estimarPalavra(-4, 3)).toBe(0)
+  })
+
+  it('trilha e efeitos: preço por minuto de som criado', () => {
+    expect(estimarSom('trilha', 60)).toBeCloseTo(PRECOS.somMin.trilha)
+    expect(estimarSom('efeito', 30)).toBeCloseTo(PRECOS.somMin.efeito / 2)
+    expect(estimarSom('efeito', -3)).toBe(0)
   })
 
   it('roteiro aumenta o pedido (até 60 mil caracteres)', () => {

@@ -1,9 +1,10 @@
 // Desfazer e refazer (botões no topo do editor, Ctrl+Z e Ctrl+Shift+Z), da Decupagem em diante.
 // Guarda o que o usuário edita: as falas (cortes, respiros, quebras, inserts, transições), os motions, o enquadramento
-// do apresentador, a ordem das partes e os ajustes do áudio. Mudanças seguidas em pouco tempo (arrastar, segurar um botão) viram um passo só.
+// do apresentador, a ordem das partes, os ajustes do áudio, a trilha e os efeitos. Mudanças seguidas em pouco tempo (arrastar, segurar um botão) viram um passo só.
 import { useEffect } from 'react'
 import { create } from 'zustand'
 import type { AjustesAudio } from '../core/audio/ajustes'
+import type { SomExtra } from '../core/audio/sons'
 import type { ItemRoteiro } from '../core/tipos'
 import type { Motion } from '../core/motion'
 import { useEditor, type Enquadramento } from './store'
@@ -15,6 +16,7 @@ interface Foto {
   /** Onde cada parte começa (a ordem das partes): os tempos das falas dependem disso. */
   offs: number[]
   audio: AjustesAudio
+  sons: SomExtra[]
 }
 
 /** Quantos passos ficam guardados. */
@@ -30,9 +32,9 @@ let restaurando = false
 let token = -1
 let pronto = false
 
-const foto = (s = useEditor.getState()): Foto => ({ items: s.items, motions: s.motions, enqs: s.fontes.map((f) => f.enq), offs: s.fontes.map((f) => f.off), audio: s.audio })
+const foto = (s = useEditor.getState()): Foto => ({ items: s.items, motions: s.motions, enqs: s.fontes.map((f) => f.enq), offs: s.fontes.map((f) => f.off), audio: s.audio, sons: s.sons })
 const mesmos = (a: unknown[], b: unknown[]) => a.length === b.length && a.every((e, i) => e === b[i])
-const igual = (a: Foto, b: Foto) => a.items === b.items && a.motions === b.motions && a.audio === b.audio && mesmos(a.enqs, b.enqs) && mesmos(a.offs, b.offs)
+const igual = (a: Foto, b: Foto) => a.items === b.items && a.motions === b.motions && a.audio === b.audio && a.sons === b.sons && mesmos(a.enqs, b.enqs) && mesmos(a.offs, b.offs)
 
 function zerar() {
   atual = foto()
@@ -84,7 +86,7 @@ function aplicar(f: Foto) {
     const fontes = s.fontes.map((x, i) =>
       f.enqs[i] && (x.enq !== f.enqs[i] || x.off !== f.offs[i]) ? { ...x, enq: f.enqs[i], off: f.offs[i] } : x,
     )
-    useEditor.setState({ items: f.items, motions: f.motions, audio: f.audio, fontes })
+    useEditor.setState({ items: f.items, motions: f.motions, audio: f.audio, sons: f.sons, fontes })
   } finally {
     restaurando = false
   }

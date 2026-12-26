@@ -8,6 +8,10 @@ export const PRECOS = {
   claude: { entrada: 4, saida: 20 },
   /** ElevenLabs Scribe (transcrição em lote): US$ por hora de áudio. */
   scribeHora: 0.2,
+  /** ElevenLabs, fala gerada ("Corrigir palavra"): US$ por mil letras (copiar a voz não é cobrado). */
+  falaMil: 0.08,
+  /** ElevenLabs, "Trilha e efeitos": US$ por minuto de música e de efeito. */
+  somMin: { trilha: 0.15, efeito: 0.12 },
   /** US$ 1 em reais: PTAX de venda do Banco Central em 11/12/2026 (R$ 5,7407). */
   dolar: 5.74,
 }
@@ -19,7 +23,7 @@ const CPT = 3.5
 /** Tokens que a API acrescenta com o formato JSON (structured outputs). */
 const EXTRA_FORMATO = 300
 /** Instruções fixas de cada função (caracteres, medidos em supabase/functions). */
-const FIXO = { decupar: 5950, inserts: 1300, motionPedidos: 2700, motionAuto: 3300, inserirIA: 1900, cenas: 2700 }
+const FIXO = { decupar: 5950, inserts: 1300, motionPedidos: 2700, motionAuto: 3300, inserirIA: 1900, cenas: 2700, ajustarAudio: 3900 }
 /** Tokens de uma imagem enviada à IA (lado maior de 768 px: no máximo ~790). */
 const TOK_IMAGEM = 800
 /** Texto do pedido da decupagem por minuto de fala (~150 palavras + tempo e falante de cada trecho). */
@@ -67,6 +71,19 @@ export function estimarPlanoCenas(charsTexto: number, nCenas: number): number {
   if (charsTexto <= 0) return 0
   return claude(tok(FIXO.cenas + Math.min(charsTexto, 26000)) + EXTRA_FORMATO, Math.min(8000, 500 + 150 * nCenas))
 }
+
+/** "Pedir por texto" (Tratamento de áudio): o pedido, as medidas da gravação e os ajustes. Esforço baixo, resposta curta. */
+export function estimarAjusteAudio(charsPedido: number): number {
+  return claude(tok(FIXO.ajustarAudio + Math.min(charsPedido, 600) + 900) + EXTRA_FORMATO, 750)
+}
+
+/** "Corrigir palavra": a frase inteira é falada, uma vez por versão. */
+export function estimarPalavra(letras: number, versoes: number): number {
+  return (Math.max(0, letras) * versoes * PRECOS.falaMil) / 1000
+}
+
+/** "Trilha e efeitos": a IA cobra pela duração do som. */
+export const estimarSom = (tipo: 'trilha' | 'efeito', segundos: number) => (Math.max(0, segundos) / 60) * PRECOS.somMin[tipo]
 
 /** "Gerar motions com a IA": com falas marcadas (pedidos) ou lendo o roteiro inteiro (auto). */
 export function estimarMotion(charsTexto: number, acao: 'pedidos' | 'auto', nPedidos = 0): number {

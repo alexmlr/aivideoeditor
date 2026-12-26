@@ -1,9 +1,11 @@
 // O som da prévia passando pela cadeia que trata a voz. Os <video> da prévia entram num contexto de áudio só; um nó com
-// a cadeia fica no caminho até a caixa de som, e dois medidores mostram o som antes e depois (equalizador e nível).
+// a cadeia fica no caminho até a caixa de som, e dois medidores mostram o som antes e depois (equalizador e nível). Depois dela
+// entram a trilha e os efeitos (sonsPrevia.ts), e um limitador segura a soma.
 import { ajustesDosTrechos, ganhoEm } from '../core/audio/agenda'
 import { faixasIA } from '../core/audio/ia'
+import { chaveRemendos, remendosDe } from './remendos'
 import { useEditor } from './store'
-import { agendaAgora, agendarCalculo, ajustesCadeia, prepararVoz, useVoz } from './vozEstado'
+import { agendaAgora, agendarCalculo, ajustesCadeia, forcaIA, prepararVoz, useVoz } from './vozEstado'
 import { pedacosIA, useVozIA } from './vozIA'
 import type { MsgVoz } from './vozWorklet'
 import urlWorklet from './vozWorklet.ts?worker&url'
@@ -17,6 +19,9 @@ interface Viva {
   /** O som que sai, separado em esquerdo e direito (o medidor de pico da linha do tempo). */
   canais: [AnalyserNode, AnalyserNode]
   no: AudioWorkletNode | null
+  /** Onde a trilha e os efeitos se juntam à voz, e o limitador da soma (recebe o limite de pico). */
+  saida: GainNode
+  mesa: AudioWorkletNode | null
 }
 let viva: Viva | null = null
 
@@ -35,25 +40,32 @@ function criar(): Viva {
     a.smoothingTimeConstant = 0
     return a
   }
-  const v: Viva = { ctx, bus, antes: medidor(), depois: medidor(), canais: [canal(), canal()], no: null }
+  const v: Viva = { ctx, bus, antes: medidor(), depois: medidor(), canais: [canal(), canal()], no: null, saida: ctx.createGain(), mesa: null }
   bus.connect(v.antes)
   const lados = ctx.createChannelSplitter(2)
-  v.depois.connect(lados)
   lados.connect(v.canais[0], 0)
   lados.connect(v.canais[1], 1)
+  v.depois.connect(v.saida)
   // até a cadeia carregar (e se ela falhar), o som passa direto
   bus.connect(v.depois)
-  v.depois.connect(ctx.destination)
+  v.saida.connect(lados)
+  v.saida.connect(ctx.destination)
   ctx.audioWorklet
     .addModule(urlWorklet)
     .then(() => {
-      const no = new AudioWorkletNode(ctx, 'voz', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2], channelCount: 2, channelCountMode: 'explicit' })
+      const estereo: AudioWorkletNodeOptions = { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2], channelCount: 2, channelCountMode: 'explicit' }
+      const no = new AudioWorkletNode(ctx, 'voz', estereo)
       v.no = no
       ultAlvo = ''
       enviarTudo()
       bus.disconnect(v.depois)
       bus.connect(no)
       no.connect(v.depois)
+      const mesa = (v.mesa = new AudioWorkletNode(ctx, 'mesa', estereo))
+      v.saida.disconnect()
+      v.saida.connect(mesa)
+      mesa.connect(lados)
+      mesa.connect(ctx.destination)
     })
     .catch((e) => console.error('tratamento de áudio', e))
   return v
@@ -62,15 +74,24 @@ function criar(): Viva {
 export const vozViva = () => viva
 const enviar = (m: MsgVoz) => viva?.no?.port.postMessage(m)
 const ouvindo = () => useEditor.getState().audio.ligado && !useVoz.getState().original && !!useVoz.getState().analise
-/** Ajustes do vídeo e de cada trecho, e onde vale a voz da IA. */
+/** Ajustes do vídeo e de cada trecho, e onde e quanto vale a voz da IA. */
 function ajustesTodos(): MsgVoz {
   const a = useEditor.getState().audio
-  return { ajustes: ajustesCadeia(), extras: ajustesDosTrechos(a), iaFaixas: faixasIA(a.ia, a.trechos), ligada: ouvindo() }
+  return { ajustes: ajustesCadeia(), extras: ajustesDosTrechos(a), iaFaixas: faixasIA(a.ia, a.trechos), iaForca: forcaIA(a), ligada: ouvindo() }
 }
 function enviarTudo() {
   const an = useVoz.getState().analise
-  if (an) enviar({ perfis: an.partes.map(({ psd, passo, entradaDb }) => ({ psd, passo, entradaDb })) })
+  if (an) enviar({ perfis: an.partes.map(({ psd, passo, entradaDb, zumb }) => ({ psd, passo, entradaDb, zumb })) })
   enviar({ ...ajustesTodos(), iaPedacos: pedacosIA(48000) })
+  enviarRemendos(true)
+}
+/** As palavras regravadas que já estão com quem toca o som. */
+let remendosLa = ''
+function enviarRemendos(sempre = false) {
+  const k = chaveRemendos()
+  if (!viva?.no || (k === remendosLa && !sempre)) return
+  remendosLa = k
+  enviar({ iaRemendos: remendosDe(useEditor.getState(), 48000) })
 }
 
 const semVoz = useVoz.subscribe((s, a) => {
@@ -84,8 +105,9 @@ const semEd = useEditor.subscribe((s, a) => {
     // os trechos mudaram a agenda: o ponto de agora vai de novo
     if (s.audio.trechos !== a.audio.trechos) ultAlvo = ''
   }
-  // com o tratamento ligado, o volume final acompanha o que muda (ajustes, cortes, volume das falas)
-  if (s.audio.ligado && s.pronto && (s.audio !== a.audio || s.items !== a.items)) agendarCalculo()
+  if (s.items !== a.items || s.fontes !== a.fontes) enviarRemendos()
+  // com o tratamento ligado, o volume final acompanha o que muda (ajustes, cortes, volume das falas); o da trilha segue o da voz
+  if ((s.audio.ligado || s.sons.length) && s.pronto && (s.audio !== a.audio || s.items !== a.items)) agendarCalculo()
 })
 const semIA = useVozIA.subscribe((s, a) => {
   if (s.versao === a.versao) return

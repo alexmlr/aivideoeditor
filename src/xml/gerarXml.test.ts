@@ -278,3 +278,55 @@ describe('gerarXml com mídias coladas', () => {
     expect(Number(texto(filho(t, 'end'))) - Number(texto(filho(t, 'start')))).toBe(12)
   })
 })
+
+describe('gerarXml com a trilha e os efeitos sonoros do vídeo', () => {
+  const base = casos.find((c) => (c.plano.motions ?? []).some((m) => m.som))!.plano
+  const som = (nome: string, inicio: number, duracao: number) => ({ nome, caminho: 'C:/MIDIA_OFFLINE/audio/' + nome, inicio, duracao })
+  const gerar = (sons?: PlanoXml['sons']) => {
+    const doc = gerarXml({ ...base, sons }, { doc: parse(REFERENCIA), lumetri: null }, 'teste')
+    const seq = filho(doc.documentElement, 'sequence')!
+    const num = (c: Element, tag: string) => Number(texto(filho(c, tag)))
+    const clipes = filhos(filho(filho(seq, 'media')!, 'audio')!, 'track').map((t) => filhos(t, 'clipitem'))
+    return {
+      doc,
+      fim: num(seq, 'duration'),
+      clipes,
+      faixas: clipes.map((cs) => cs.map((c) => ({ nome: texto(filho(c, 'name')), de: num(c, 'start'), ate: num(c, 'end'), dentro: num(c, 'out') - num(c, 'in'), lado: texto(caminho(c, 'sourcetrack/trackindex')) }))),
+    }
+  }
+  const sem = gerar()
+  const depois = base.inicioConteudo + base.cortes[base.cortes.length - 1].seqFim
+  it('sem sons, o XML é o mesmo de antes', () => {
+    const ref = canonico(sem.doc.documentElement)
+    expect(canonico(gerar([]).doc.documentElement)).toEqual(ref)
+    expect(canonico(gerar([[], []]).doc.documentElement)).toEqual(ref)
+  })
+  it('efeitos sobrepostos em pares L/R diferentes; a trilha num par só dela, depois deles', () => {
+    const { faixas, clipes } = gerar([[som('pop.wav', 1, 2), som('passagem.wav', 2, 2), som('aviso.wav', 3.5, 0.5)], [som('trilha.wav', 0, depois)]])
+    const novas = faixas.slice(sem.faixas.length)
+    expect(novas.map((f) => f.map((c) => c.nome))).toEqual([['pop.wav', 'aviso.wav'], ['pop.wav', 'aviso.wav'], ['passagem.wav'], ['passagem.wav'], ['trilha.wav'], ['trilha.wav']])
+    expect(novas.map((f) => f[0].lado)).toEqual(['1', '2', '1', '2', '1', '2'])
+    // as faixas de antes não mudaram
+    expect(faixas.slice(0, sem.faixas.length)).toEqual(sem.faixas)
+    // no volume do arquivo: ele já foi gravado com o volume certo
+    const nivel = (c: Element) => texto(caminho(filhos(c, 'filter').map((q) => filho(q, 'effect')!).find((e) => texto(filho(e, 'effectid')) === 'audiolevels')!, 'parameter/value'))
+    expect(clipes.slice(sem.clipes.length).flat().map(nivel)).toEqual(Array(8).fill('1'))
+  })
+  it('nada passa do fim do vídeo', () => {
+    const { faixas, fim } = gerar([[som('longo.wav', depois - 1, 5), som('tarde.wav', depois + 0.5, 1)], [som('trilha.wav', 0, depois + 9)]])
+    expect(fim).toBe(sem.fim)
+    const novas = faixas.slice(sem.faixas.length)
+    expect(novas.map((f) => f.map((c) => c.nome))).toEqual([['longo.wav'], ['longo.wav'], ['trilha.wav'], ['trilha.wav']])
+    for (const c of novas.flat()) {
+      expect(c.ate).toBe(fim)
+      expect(c.dentro).toBe(c.ate - c.de)
+    }
+  })
+  it('o mesmo efeito duas vezes: o arquivo é descrito uma vez só', () => {
+    const { clipes } = gerar([[som('pop.wav', 1, 0.5), som('pop.wav', 4, 0.5)]])
+    const arqs = clipes.slice(sem.clipes.length).flat().map((c) => filho(c, 'file')!)
+    expect(arqs).toHaveLength(4)
+    expect(new Set(arqs.map((a) => a.getAttribute('id'))).size).toBe(1)
+    expect(arqs.filter((a) => filhos(a).length)).toHaveLength(1)
+  })
+})

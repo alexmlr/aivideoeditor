@@ -2,6 +2,7 @@
 // as partes em sequência, um bloco por parte. Clicar ou arrastar escolhe a parte e o quadro do enquadramento; o play toca
 // o vídeo no quadro e passa de uma parte para a outra.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { TituloLinha, Tocador, ZoomLinha } from './ControlesLinha'
 import { fmtAgulha, fmtT } from './enquadramento'
 import { FaixaCarregando } from './FaixaCarregando'
 import { MedidorAudio } from './MedidorAudio'
@@ -9,8 +10,8 @@ import { andamentoCopia, resumoProcesso } from './processar'
 import { acaoRoda, acumuladorRoda, PASSO_ZOOM_TECLA, teclaZoom } from './rodaLinha'
 import { useEditor } from './store'
 import { inicioPartes, parteNoTempo, pararEnq, useTocaEnq } from './tocaEnq'
-import { TituloLinha } from './TituloLinha'
 import './cortes.css'
+import './linha.css'
 
 const PASSOS_REGUA = [0.1, 0.2, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300]
 const REGUA_PX = 80
@@ -141,64 +142,28 @@ export function LinhaPartes() {
   return (
     <div className="edv uptl">
       <div className="card vstrip">
-        <div className="transport" role="group" aria-label="Controles do vídeo">
-          <button
-            type="button"
-            className={'tbtn tplay' + (toca.tocando ? ' ativo' : '')}
-            aria-label={toca.tocando ? 'Pausar' : 'Tocar'}
-            title={toca.tocando ? 'Pausar' : 'Tocar'}
-            disabled={!D || !fs?.url || !fs.ok}
-            onClick={() => {
-              if (toca.tocando) return pararEnq()
-              // no fim da última parte, recomeça do começo
-              if (D - t < 0.1) irPara(0)
-              useTocaEnq.setState({ tocando: true })
-            }}
-          >
-            <svg className="ic-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor" /></svg>
-            <svg className="ic-pause" viewBox="0 0 24 24" aria-hidden="true">
-              <rect x="6.5" y="5.5" width="4" height="13" rx="1" fill="currentColor" />
-              <rect x="13.5" y="5.5" width="4" height="13" rx="1" fill="currentColor" />
-            </svg>
-            <span>{toca.tocando ? 'Pausar' : 'Tocar'}</span>
-          </button>
-          <button
-            type="button"
-            className="tbtn"
-            id="bRestart"
-            aria-label="Tocar do começo"
-            title="Tocar do começo"
-            disabled={!D || !fs?.url || !fs.ok}
-            onClick={() => {
-              pararEnq()
-              irPara(0)
-              // espera o quadro da 1ª parte montar no começo
-              requestAnimationFrame(() => useTocaEnq.setState({ tocando: true }))
-            }}
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M5.5 12a6.5 6.5 0 1 0 2.1-4.8" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
-              <path d="M4.5 4v4.6h4.6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-            <span>Do começo</span>
-          </button>
-          <span className="ttime">
-            {fmtT(t)} / {fmtT(D)}
-          </span>
-        </div>
+        <Tocador
+          agora={fmtT(t)}
+          total={'/ ' + fmtT(D)}
+          p={p}
+          tocando={toca.tocando}
+          parado={!D || !fs?.url || !fs.ok}
+          aoTocar={() => {
+            if (toca.tocando) return pararEnq()
+            // no fim da última parte, recomeça do começo
+            if (D - t < 0.1) irPara(0)
+            useTocaEnq.setState({ tocando: true })
+          }}
+          aoComeco={() => {
+            pararEnq()
+            irPara(0)
+            // espera o quadro da 1ª parte montar no começo
+            requestAnimationFrame(() => useTocaEnq.setState({ tocando: true }))
+          }}
+        />
         <div className="tlhead">
-        <TituloLinha />
-        <div className="tzoombar" title="Zoom da linha do tempo: teclas − e =, ou Ctrl + roda do mouse. A roda sozinha anda com a agulha.">
-          <label htmlFor="uptzoom">Zoom</label>
-          <button type="button" aria-label="Diminuir zoom" aria-keyshortcuts="-" onClick={() => aplicaZoom(zoom - 10, ancoraAgulha())}>
-            −
-          </button>
-          <input id="uptzoom" type="range" min="0" max="100" step="1" value={zoom} aria-label="Zoom da linha do tempo" onChange={(e) => aplicaZoom(+e.target.value, ancoraAgulha())} />
-          <button type="button" aria-label="Aumentar zoom" aria-keyshortcuts="=" onClick={() => aplicaZoom(zoom + 10, ancoraAgulha())}>
-            +
-          </button>
-          <b>{(fator < 10 ? fator.toFixed(1) : Math.round(fator)) + 'x'}</b>
-        </div>
+          <TituloLinha />
+          <ZoomLinha id="uptzoom" zoom={zoom} fator={fator} aoMudar={(v) => aplicaZoom(v, ancoraAgulha())} />
         </div>
         <div className="tscroll" ref={scrollRef}>
           <div

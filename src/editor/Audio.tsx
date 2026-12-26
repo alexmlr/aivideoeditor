@@ -5,6 +5,7 @@ import { useEffect } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { useTrechos } from './agora'
 import { desligarGrade } from './BotaoGrade'
+import { BotaoProxima } from './BotaoProxima'
 import { JanelaTrecho } from './JanelaTrecho'
 import { PainelAudio } from './PainelAudio'
 import { previaAtual } from './previa'
@@ -12,20 +13,23 @@ import { useEditor } from './store'
 import { TelaEdicao } from './TelaEdicao'
 import { agendarCalculo, calcularVoz } from './vozEstado'
 
+/** Refaz a conta do volume a cada ajuste ou corte. Fica à parte para o arrasto de um controle não refazer a etapa inteira. */
+function ContaDoVolume() {
+  const audio = useEditor((s) => s.audio)
+  const { items } = useTrechos()
+  useEffect(() => agendarCalculo(), [items, audio])
+  return null
+}
+
 export function Audio() {
   const pronto = useEditor((s) => s.pronto && s.cortesOk)
   const set = useEditor((s) => s.set)
-  const audio = useEditor((s) => s.audio)
-  const { items } = useTrechos()
   const nav = useNavigate()
   useEffect(() => {
     if (!pronto) return
     desligarGrade()
     void calcularVoz()
   }, [pronto])
-  useEffect(() => {
-    if (pronto) agendarCalculo()
-  }, [pronto, items, audio])
   if (!pronto) return <Navigate to="/editor" replace />
   return (
     <TelaEdicao
@@ -43,23 +47,22 @@ export function Audio() {
             <PainelAudio />
           </div>
           <JanelaTrecho />
+          <ContaDoVolume />
         </div>
       }
       cartao={
         <div className="card cutcard">
           <div className="cutacoes">
-            <button
-              type="button"
-              className="export"
+            <BotaoProxima
               id="valida"
-              onClick={() => {
+              aoClicar={() => {
                 previaAtual.p?.pause()
                 set({ audioOk: true })
                 nav('/inserts')
               }}
             >
               Ir para Mídias e Motion Graphics
-            </button>
+            </BotaoProxima>
           </div>
         </div>
       }

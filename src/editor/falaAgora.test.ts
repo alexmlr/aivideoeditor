@@ -18,11 +18,20 @@ describe('falaNoTempo', () => {
     expect(falaNoTempo(items, ranges, 4.4)).toBe(2)
     expect(falaNoTempo(items, ranges, 4.9)).toBe(2)
   })
-  it('ouvindo uma fala cortada, fora dos trechos mantidos, vale a cortada', () => {
+  it('com a agulha no meio de uma fala cortada, vale a cortada', () => {
     expect(falaNoTempo(items, ranges, 3)).toBe(1)
   })
+  it('na folga depois da última palavra (onde "só esta fala" para), ainda vale a mesma fala', () => {
+    expect(falaNoTempo(items, ranges, 2.12)).toBe(0)
+    expect(falaNoTempo(items, ranges, 7.15)).toBe(2)
+    expect(falaNoTempo(items, ranges, 9.2)).toBe(3)
+    // com frames a mais no fim, a folga é maior
+    const mais = items.map((x, i) => (i === 0 ? { ...x, padFimF: 12 } : x)) as ItemRoteiro[]
+    expect(falaNoTempo(mais, ranges, 2.6, 24)).toBe(0)
+    expect(falaNoTempo(items, ranges, 2.6, 24)).toBe(1)
+  })
   it('na pausa entre duas falas mantidas, nenhuma', () => {
-    expect(falaNoTempo(items, ranges, 7.2)).toBe(-1)
+    expect(falaNoTempo(items, ranges, 7.27)).toBe(-1)
   })
   it('no respiro logo antes de uma fala mantida, vale ela', () => {
     expect(falaNoTempo(items, ranges, 7.5 - 3 / 24 - 0.05, 24)).toBe(3)

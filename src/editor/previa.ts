@@ -11,7 +11,9 @@ import { fonteDe, ordemPartes } from '../core/partes'
 import { ed2src, emRange, src2ed } from '../core/trechos'
 import type { Intervalo } from '../core/tipos'
 import { enqEstilo, quadroFinal } from './enquadramento'
+import { chaveRemendos } from './remendos'
 import { ehVertical, useEditor, type FonteVideo } from './store'
+import { calarSons, sonsNoTempo } from './sonsPrevia'
 import { SomDaPrevia, vozNoTempo } from './vozViva'
 
 export interface Quadro {
@@ -65,6 +67,8 @@ export class Previa {
   private primeira = true
   /** A pessoa mandou tocar e não pausou: se o arquivo parar sozinho, segue para o próximo trecho. */
   tocando = false
+  /** Quantas vezes a agulha foi levada a algum ponto (clique, arraste ou teclado). */
+  idas = 0
   /** Ouvindo um trecho do original até `end` (sem pular cortes). */
   private rowMode: { end: number } | null = null
   /** Tocando só uma fala (versão cortada): pausa ao chegar neste tempo. */
@@ -142,6 +146,7 @@ export class Previa {
     this.pulso.cancel()
     this.vivo.remove()
     this.som?.soltar()
+    calarSons()
     for (const v of [...this.els, this.sombra]) {
       v.pause()
       v.removeAttribute('src')
@@ -436,7 +441,8 @@ export class Previa {
   private passo() {
     this.ultPasso = performance.now()
     this.mostrarAtivo()
-    if (!this.som && useEditor.getState().audio.ligado) this.tratarSom()
+    const { audio, sons } = useEditor.getState()
+    if (!this.som && (audio.ligado || sons.length || chaveRemendos())) this.tratarSom()
     const R = this.ranges
     if (this.tocando && this.paused && !this.rowMode) {
       // o arquivo parou sem a pessoa pausar (acabou a parte, ou a próxima ainda não começou): segue a sequência
@@ -489,6 +495,7 @@ export class Previa {
       }
     }
     const tocando = !this.paused || this.tocando
+    if (this.som) sonsNoTempo(this.currentTime, tocando && !this.rowMode)
     if (!this.rowMode && tocando) this.prepararProximo()
     if (tocando !== (this.pulso.playState === 'running')) this.pulso[tocando ? 'play' : 'pause']()
     this.aoQuadro({ t: this.currentTime, tocando, trecho: !!this.rowMode })
@@ -544,6 +551,7 @@ export class Previa {
 
   /** Agulha arrastada ou teclado: vai para o tempo T sem mudar se está tocando. */
   irPara(t: number, pausar = false) {
+    this.idas++
     this.rowMode = null
     this.ate = null
     if (pausar) this.pause()
