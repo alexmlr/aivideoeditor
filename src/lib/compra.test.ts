@@ -4,8 +4,9 @@ import { maiorDescontoAnual, resumoCompra, type OrgAssinatura, type PlanoVenda }
 const ind: PlanoVenda = { id: 'p1', nome: 'Solo', descricao: null, tipo: 'individual', preco_mensal: 4990, preco_anual: 47900, creditos: 1000, bonus_creditos: 100, vagas: 1, preco_vaga_extra: null }
 const ind2: PlanoVenda = { ...ind, id: 'p2', nome: 'Pro', preco_mensal: 9990, preco_anual: null, creditos: 3000 }
 const corp: PlanoVenda = { id: 'c1', nome: 'Studio', descricao: null, tipo: 'corporativo', preco_mensal: 29990, preco_anual: 299900, creditos: 20000, bonus_creditos: 0, vagas: 5, preco_vaga_extra: 4990 }
-const eu = (o: Partial<OrgAssinatura> = {}): OrgAssinatura => ({ id: 'o', nome: null, tipo: 'individual', papel: 'gestor', usuarios: 1, tem_bonus: true, assinatura: null, ...o })
-const ass = (plano_id: string, creditos: number, ciclo: 'mensal' | 'anual' = 'mensal') => ({ plano_id, plano: 'x', ciclo, preco: 4990, creditos, usuarios: 1, inicio: '2026-12-01' })
+const eu = (o: Partial<OrgAssinatura> = {}): OrgAssinatura => ({ id: 'o', nome: null, tipo: 'individual', papel: 'gestor', usuarios: 1, tem_bonus: true, assinatura: null, pedido: null, ...o })
+const ass = (plano_id: string, creditos: number, ciclo: 'mensal' | 'anual' = 'mensal') => ({ plano_id, plano: 'x', ciclo, preco: 4990, creditos, usuarios: 1, inicio: '2026-12-01',
+  gateway: null, moeda: 'BRL' as const, valor_moeda: null, pago_ate: null, cancelar_em: null })
 
 describe('resumoCompra', () => {
   it('assinatura nova: créditos do mês mais o bônus', () => {
@@ -41,6 +42,16 @@ describe('resumoCompra', () => {
     const r = resumoCompra(corp, 'mensal', eu({ tipo: 'corporativo', usuarios: 7 }))
     expect(r).toMatchObject({ usuarios: 7, preco: 29990 + 2 * 4990, bloqueio: null })
     expect(resumoCompra(corp, 'anual', eu({ tipo: 'corporativo', usuarios: 2 }))).toMatchObject({ usuarios: 5, preco: 299900 })
+  })
+  it('em dólar usa os preços em dólar e bloqueia plano sem preço em dólar', () => {
+    const usd = { ...corp, preco_mensal_usd: 5900, preco_anual_usd: null, preco_vaga_extra_usd: 990 }
+    expect(resumoCompra(usd, 'mensal', eu({ tipo: 'corporativo', usuarios: 7 }), 'USD')).toMatchObject({ preco: 5900 + 2 * 990, bloqueio: null })
+    expect(resumoCompra(usd, 'anual', eu({ tipo: 'corporativo' }), 'USD').bloqueio).toMatch(/anual/)
+    expect(resumoCompra(corp, 'mensal', eu({ tipo: 'corporativo' }), 'USD').bloqueio).toMatch(/fora do Brasil/)
+  })
+  it('assinatura paga online não muda de plano por aqui', () => {
+    const online = { ...ass('p2', 3000), gateway: 'asaas' as const }
+    expect(resumoCompra(ind, 'mensal', eu({ assinatura: online })).bloqueio).toMatch(/paga online/)
   })
 })
 

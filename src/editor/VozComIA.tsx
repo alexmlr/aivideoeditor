@@ -150,9 +150,8 @@ function Pedir() {
   const [txt, setTxt] = useState('')
   const atual = useEditor((s) => s.audio)
   const temAnalise = useVoz((s) => !!s.analise)
-  const admin = useEhAdmin()
   const pensando = fase === 'pensando'
-  const custo = admin ? somar({ nome: 'Ajustes escolhidos pela IA (Claude)', usd: estimarAjusteAudio(txt.length || 60) }) : null
+  const custo = somar({ nome: 'Ajustes escolhidos pela IA (Claude)', usd: estimarAjusteAudio(txt.length || 60) })
   const mandar = () => txt.trim() && void pedirAjuste(txt)
   return (
     <>

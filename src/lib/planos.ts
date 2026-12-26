@@ -16,7 +16,27 @@ export interface Plano {
   vagas: number
   /** Por mês e por usuário além das vagas; null = não vende. */
   preco_vaga_extra: number | null
+  /** Preços em centavos de dólar, para clientes de fora do Brasil; null = não vendido fora. */
+  preco_mensal_usd?: number | null
+  preco_anual_usd?: number | null
+  preco_vaga_extra_usd?: number | null
   a_venda: boolean
+}
+
+/** BRL: clientes do Brasil (Asaas). USD: clientes de fora (Stripe). */
+export type Moeda = 'BRL' | 'USD'
+
+/** Centavos de dólar → "US$ 9.90". */
+export const dolares = (centavos: number) =>
+  (centavos < 0 ? '− ' : '') + 'US$ ' + (Math.abs(centavos) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+
+export const valorEm = (moeda: Moeda, centavos: number) => (moeda === 'USD' ? dolares(centavos) : reais(centavos))
+
+/** Os preços do plano na moeda; mensal null = o plano não é vendido nessa moeda. */
+export function precosEm(p: Plano, moeda: Moeda) {
+  return moeda === 'USD'
+    ? { mensal: p.preco_mensal_usd ?? null, anual: p.preco_anual_usd ?? null, extra: p.preco_vaga_extra_usd ?? null }
+    : { mensal: p.preco_mensal, anual: p.preco_anual, extra: p.preco_vaga_extra }
 }
 
 /** Centavos → "R$ 49,90" (ou "− R$ 49,90"). */
@@ -76,10 +96,12 @@ export interface EventoAssinatura {
   motivo: string | null
 }
 
-/** Preço de tabela por ciclo, com os usuários além dos incluídos no plano. */
-export function precoTabela(p: Plano, ciclo: Ciclo, usuarios: number): number {
-  const extras = Math.max(0, usuarios - p.vagas) * (p.preco_vaga_extra ?? 0)
-  return ciclo === 'anual' ? (p.preco_anual ?? p.preco_mensal * 12) + extras * 12 : p.preco_mensal + extras
+/** Preço de tabela por ciclo, com os usuários além dos incluídos no plano (o banco calcula igual: checkout_criar). */
+export function precoTabela(p: Plano, ciclo: Ciclo, usuarios: number, moeda: Moeda = 'BRL'): number {
+  const { mensal, anual, extra } = precosEm(p, moeda)
+  const m = mensal ?? 0
+  const extras = Math.max(0, usuarios - p.vagas) * (extra ?? 0)
+  return ciclo === 'anual' ? (anual ?? m * 12) + extras * 12 : m + extras
 }
 
 /** Uma linha do histórico, em linguagem simples. */

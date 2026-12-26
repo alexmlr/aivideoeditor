@@ -5,7 +5,7 @@ import { useMemo, useRef } from 'react'
 import { useTrechos } from './agora'
 import { BotaoIA } from './BotaoIA'
 import { Traco } from './ControleVoz'
-import { CustoEstimado, useEhAdmin } from './CustoEstimado'
+import { CustoEstimado } from './CustoEstimado'
 import { estimarInserirIA, somar } from './estimativaIA'
 import { definirSelIA, enviarRoteiroIA, falasParaIA, iniciarInsIA, LOTE_IA, tirarRoteiroIA, useInsIA } from './insercaoIA'
 import { inserirVariasNaAgulha } from './insercaoPool'
@@ -28,12 +28,11 @@ export function BarraPool() {
   const escolhidas = useMemo(() => ids.flatMap((id) => midias.find((m) => m.id === id) || []), [ids, midias])
   const sel = useMemo(() => escolhidas.map((m) => m.id), [escolhidas])
   const { enviando, pct, lote, erro, roteiro, lendoRoteiro, erroRoteiro } = useInsIA()
-  const admin = useEhAdmin()
   const { items } = useTrechos()
   const arq = useRef<HTMLInputElement>(null)
   const n = sel.length
   const chars = useMemo(() => falasParaIA().reduce((a, f) => a + f.texto.length + 24, 0), [items]) + (roteiro?.texto.length || 0)
-  const custo = admin && n ? somar({ nome: 'Inserção com IA (Claude Opus 5.5, ' + n + ' imagem(ns))', usd: custoEmLotes(chars, n) }) : null
+  const custo = n ? somar({ nome: 'Inserção com IA (Claude Opus 5.5, ' + n + ' imagem(ns))', usd: custoEmLotes(chars, n) }) : null
 
   const comIA = () => {
     definirSelIA(sel)

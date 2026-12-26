@@ -10,6 +10,7 @@
 // Só texto sobe; o vídeo nunca. Chave no Vault: chave_servidor('anthropic'), sempre direto na Anthropic.
 import Anthropic from 'npm:@anthropic-ai/sdk'
 import { createClient } from 'npm:@supabase/supabase-js@2'
+import { conferirSaldo } from '../_shared/saldo.ts'
 import { registrarConsumo, semGasto, somarAnthropic, type Gasto } from '../_shared/consumo.ts'
 import { custoAnthropic, type Uso } from '../_shared/custo.ts'
 
@@ -97,6 +98,9 @@ Deno.serve(async (req) => {
   const servico = createClient(URL_SB, CHAVE_SERVICO, { auth: { persistSession: false } })
   const { data: perfil } = await servico.from('profiles').select('ativo, role').eq('id', usuario.user.id).maybeSingle()
   if (!perfil?.ativo) return resposta(req, 403, { erro: 'Sua conta não está liberada.' })
+  // sem créditos, a IA não é chamada (o desconto é feito pelo banco ao gravar o uso: _shared/saldo.ts)
+  const semSaldo = await conferirSaldo(servico, usuario.user.id, perfil.role)
+  if (semSaldo) return resposta(req, 402, semSaldo)
   const admin = perfil.role === 'admin'
 
   let corpo: Record<string, unknown>

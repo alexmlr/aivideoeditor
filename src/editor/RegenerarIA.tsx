@@ -5,7 +5,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { BotaoFechar } from './BotaoFechar'
 import { BotaoIA } from './BotaoIA'
-import { CustoEstimado, useEhAdmin } from './CustoEstimado'
+import { CustoEstimado } from './CustoEstimado'
 import { somar } from './estimativaIA'
 import { abrirRegenerar, duracaoEfetiva, fecharRegenerar, regenerarMidia, useRegenerar } from './geracaoIA'
 import { IconeIA } from './IconeIA'
@@ -64,10 +64,9 @@ function Janela({ m }: { m: MidiaPool & { ia: NonNullable<MidiaPool['ia']> } }) 
   const [txt, setTxt] = useState(m.ia.cena_pt)
   const pct = useRegenerar((s) => s.indo[m.id])
   const erro = useRegenerar((s) => (s.erro?.id === m.id ? s.erro.txt : null))
-  const admin = useEhAdmin()
   const indo = pct != null
   const motor = motorIA(m.ia.motor)
-  const custo = admin && motor ? somar({ nome: '1 × ' + motor.nome + (m.ia.tipo === 'video' ? ' (' + duracaoEfetiva(m.ia) + ' s)' : ''), usd: usdMotor(motor, m.ia.duracao) }) : null
+  const custo = motor ? somar({ nome: '1 × ' + motor.nome + (m.ia.tipo === 'video' ? ' (' + duracaoEfetiva(m.ia) + ' s)' : ''), usd: usdMotor(motor, m.ia.duracao) }) : null
 
   useLayoutEffect(() => {
     const d = ref.current

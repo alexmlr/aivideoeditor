@@ -1,0 +1,4 @@
+/* Estimativa em créditos (CustoEstimado.tsx): sem saldo para o uso, o aviso fica em destaque, com o link para a Assinatura */
+.custoest.falta{color:var(--ink);cursor:default}
+.custoest.falta::before{background:#e5484d;box-shadow:0 0 6px color-mix(in srgb,#e5484d 65%,transparent)}
+.custoest.falta a{color:var(--accent);font-weight:600;text-decoration:underline;text-underline-offset:2px;cursor:pointer}

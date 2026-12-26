@@ -8,7 +8,7 @@ import { abrirProcura, achadoAtual, fecharProcura, partirDaAgulha, passar, passa
 import { BotaoIA } from './BotaoIA'
 import { CenaIA } from './CenaIA'
 import { Traco } from './ControleVoz'
-import { CustoEstimado, useEhAdmin } from './CustoEstimado'
+import { CustoEstimado } from './CustoEstimado'
 import { barra } from './desenhosVoz'
 import { estimarPalavra, somar } from './estimativaIA'
 import { agoraEm, alvoDe, foiJunto, autorizar, escolherVersao, lugarDe, regravar, useAutorizo, usePalavraIA, VERSOES } from './palavraIA'
@@ -110,7 +110,6 @@ export function CorrigirPalavra() {
   const { ok } = useAutorizo()
   // (a confirmação aparece só na primeira vez; marcada, continua à vista até o pedido sair)
   const [pedeOk, setPedeOk] = useState(!ok)
-  const admin = useEhAdmin()
   const campo = useRef<HTMLInputElement>(null)
   const confirma = useRef<HTMLLabelElement>(null)
   useEffect(() => {
@@ -127,7 +126,7 @@ export function CorrigirPalavra() {
   // (na primeira letra ainda é cedo para dizer que não achou; a palavra que acabou de mudar não está mais lá)
   const nada = !total && !feita && errada.trim().length > 1
   const alvo = useMemo(() => alvoDe(x, certa, { items, fontes: useEditor.getState().fontes }), [x, certa, items])
-  const custo = admin && alvo ? somar({ nome: 'Fala regravada pela IA (ElevenLabs, ' + VERSOES + ' versões)', usd: estimarPalavra(alvo.frase.texto.length, VERSOES) }) : null
+  const custo = alvo ? somar({ nome: 'Fala regravada pela IA (ElevenLabs, ' + VERSOES + ' versões)', usd: estimarPalavra(alvo.frase.texto.length, VERSOES) }) : null
   const mandar = () => {
     if (ok) {
       setPedeOk(false)

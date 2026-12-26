@@ -6,7 +6,7 @@ import { moFalasIA, moPedidosIA, moTextoPedidos, moTextoRoteiro } from '../core/
 import { useTrechos } from './agora'
 import { BotaoIA } from './BotaoIA'
 import { Cena } from './CenaIA'
-import { CustoEstimado, useEhAdmin } from './CustoEstimado'
+import { CustoEstimado } from './CustoEstimado'
 import { estimarMotion, somar, type Estimativa } from './estimativaIA'
 import { gerarComIA, gerarPlanoIA, useMotion } from './motionEstado'
 import { EmBreve, Escolha, type FuncaoBreve } from './PecasMeio'
@@ -118,18 +118,17 @@ export function MotionComIA() {
   const ocupado = useMotion((s) => s.ocupado)
   const fazendo = useMotion((s) => s.fazendo)
   const barra = useMotion((s) => s.barra)
-  const admin = useEhAdmin()
   const pedsIA = useMemo(() => moPedidosIA(items, peds, ranges, edDur), [items, peds, ranges, edDur])
   const temFalas = useMemo(() => moFalasIA(items).length > 0, [items])
   const n = pedsIA.length
-  // a estimativa (só o admin vê o custo, como no resto do app)
+  // a estimativa (em R$ para o admin, em créditos para os demais)
   const custoPlano = useMemo(
-    () => (admin && temFalas ? somar({ nome: 'Plano de motions do vídeo (Claude)', usd: estimarMotion(moTextoRoteiro(items, motions, ranges, edDur).length, 'auto') }) : null),
-    [admin, temFalas, items, motions, ranges, edDur],
+    () => (temFalas ? somar({ nome: 'Plano de motions do vídeo (Claude)', usd: estimarMotion(moTextoRoteiro(items, motions, ranges, edDur).length, 'auto') }) : null),
+    [temFalas, items, motions, ranges, edDur],
   )
   const custoMarcadas = useMemo(
-    () => (admin && n ? somar({ nome: 'Motions das falas marcadas (Claude)', usd: estimarMotion(moTextoPedidos(items, pedsIA).length, 'pedidos', n) }) : null),
-    [admin, n, items, pedsIA],
+    () => (n ? somar({ nome: 'Motions das falas marcadas (Claude)', usd: estimarMotion(moTextoPedidos(items, pedsIA).length, 'pedidos', n) }) : null),
+    [n, items, pedsIA],
   )
   const pct = (q: 'plano' | 'marcadas') => (barra && fazendo === q ? barra.pct : null)
   const txtPct = (p: number, indo: string) => (p >= 1 ? 'Pronto' : indo + '… ' + Math.round(p * 100) + '%')

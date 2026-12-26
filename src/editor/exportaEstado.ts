@@ -4,6 +4,7 @@ import { create } from 'zustand'
 import { exportarProjeto, type Progresso, type ResultadoExportacao } from '../exportar/exportar'
 import { permitir, salvarCaminho } from '../exportar/pasta'
 import { useMotion } from './motionEstado'
+import { registrarEtapa } from './registroUso'
 import { useEditor } from './store'
 
 interface Exporta {
@@ -54,6 +55,9 @@ export async function exportarTudo(o: { pasta: FileSystemDirectoryHandle; caminh
     const res = await exportarProjeto({ ...o, estilo: mo.estilo, somOn: mo.somOn, prog, parar: () => parar })
     useExporta.setState({ res, pasta: o.pasta.name })
     if (res.xml && res.nomeXml) baixar(res.xml, res.nomeXml)
+    // registro de uso (quem chega até a exportação)
+    if (res.nomeXml) registrarEtapa('xml')
+    if (res.nomeMp4) registrarEtapa('mp4')
   } catch (e) {
     useExporta.setState({ erro: String((e as Error).message || e) })
   } finally {
