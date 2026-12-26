@@ -267,11 +267,39 @@ function cobre(c: C, im: HTMLImageElement, x: number, y: number, w: number, h: n
   const k = Math.max(w / iw, h / ih) * z
   c.drawImage(im, x + (w - iw * k) / 2, y + (h - ih * k) / 2, iw * k, ih * k)
 }
+const LUZ_CLARA = 0.85
+/** A luz das partes mais claras de uma foto (0 a 1), as que disputam com o texto. `d` = os pontos dela (RGBA). */
+export function luzDosPontos(d: ArrayLike<number>): number {
+  const ls: number[] = []
+  for (let i = 0; i < d.length; i += 4) ls.push((0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 255)
+  ls.sort((a, b) => a - b)
+  const em = (p: number) => ls[Math.min(ls.length - 1, Math.floor(p * ls.length))] ?? LUZ_CLARA
+  // (uma lâmpada pequena também conta, mas não manda sozinha)
+  return Math.max(em(0.9), 0.6 * em(0.99))
+}
+/** Quanto cobrir a foto: `peso` é o de uma foto clara. Numa mais escura o véu afina, e as partes claras ficam com o mesmo brilho atrás
+ *  do texto; assim, um fundo já escuro (como o que a IA cria) não desaparece. */
+export const veuDaFoto = (peso: number, luz: number) => Math.max(0.22, Math.min(peso + 0.08, 1 - ((1 - peso) * LUZ_CLARA) / Math.max(0.05, luz)))
+const medidas = new WeakMap<HTMLImageElement, number>()
+function luzDaFoto(im: HTMLImageElement): number {
+  let luz = medidas.get(im)
+  if (luz != null) return luz
+  luz = LUZ_CLARA
+  try {
+    const c = Object.assign(document.createElement('canvas'), { width: 32, height: 18 }).getContext('2d', { willReadFrequently: true })!
+    c.drawImage(im, 0, 0, 32, 18)
+    luz = luzDosPontos(c.getImageData(0, 0, 32, 18).data)
+  } catch {
+    /* sem como medir: a de uma foto clara */
+  }
+  medidas.set(im, luz)
+  return luz
+}
 /** A foto de fundo, chegando perto bem devagar, e a cor por cima dela para o texto se ler. */
 function deFoto(q: Quadro, peso = 0.62) {
   const { c, L, A, t, D, foto, m } = q
   cobre(c, foto!, 0, 0, L, A, 1 + 0.08 * (t / D))
-  cheio(q, alfa(mistura(m.c1, NOITE, 0.72), peso))
+  cheio(q, alfa(mistura(m.c1, NOITE, 0.72), veuDaFoto(peso, luzDaFoto(foto!))))
   cheio(q, degrade(c, 0, 0, 0, A, alfa(NOITE, 0.25), alfa(NOITE, 0), alfa(NOITE, 0.5)))
 }
 /** Cores que se movem devagar atrás de tudo. */

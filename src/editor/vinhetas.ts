@@ -195,7 +195,8 @@ export function usarNaVinheta(lado: LadoVinheta, id: string) {
   useIntro.setState({ fonte: null })
 }
 
-/** A cena que a IA acabou de criar vira a vinheta, com o título por cima. Ela não tem som: fica o que a vinheta já tinha. */
+/** A cena que a IA acabou de criar vira a vinheta, com o título por cima. O som continua o que a vinheta já tinha (o de alguns motores
+ *  é só ambiente: em Som › Do vídeo, a pessoa o escolhe). */
 export function usarCriada(lado: LadoVinheta, id: string, tocar: boolean) {
   const m = daPool(id)
   if (!m) return

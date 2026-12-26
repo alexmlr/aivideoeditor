@@ -67,43 +67,45 @@ export function IntroPassagem({ lado, v }: { lado: LadoVinheta; v: Vinheta }) {
           </button>
         ))}
       </div>
-      <div className="intdur">
-        <Regua
-          d={IC_DUR}
-          nome="Duração da passagem"
-          txt={tipo === 'corte' ? '0 s' : emS(quadros)}
-          v={quadros}
-          min={PASSA_MIN}
-          max={PASSA_MAX}
-          step={1}
-          disabled={tipo === 'corte'}
-          mudar={(q) => {
-            muda({ quadros: q })
-            clearTimeout(espera.current)
-            espera.current = setTimeout(ver, 450)
-          }}
-        />
-        <div role="group" aria-label="Durações prontas">
-          {PRONTOS.map((q) => (
-            <button
-              key={q}
-              type="button"
-              disabled={tipo === 'corte'}
-              aria-pressed={tipo !== 'corte' && quadros === q}
-              onClick={() => {
-                muda({ quadros: q })
-                ver()
-              }}
-            >
-              {emS(q)}
-            </button>
-          ))}
+      <div className="intlinha">
+        <div className="intdur">
+          <Regua
+            d={IC_DUR}
+            nome="Duração da passagem"
+            txt={tipo === 'corte' ? '0 s' : emS(quadros)}
+            v={quadros}
+            min={PASSA_MIN}
+            max={PASSA_MAX}
+            step={1}
+            disabled={tipo === 'corte'}
+            mudar={(q) => {
+              muda({ quadros: q })
+              clearTimeout(espera.current)
+              espera.current = setTimeout(ver, 450)
+            }}
+          />
+          <div role="group" aria-label="Durações prontas">
+            {PRONTOS.map((q) => (
+              <button
+                key={q}
+                type="button"
+                disabled={tipo === 'corte'}
+                aria-pressed={tipo !== 'corte' && quadros === q}
+                onClick={() => {
+                  muda({ quadros: q })
+                  ver()
+                }}
+              >
+                {emS(q)}
+              </button>
+            ))}
+          </div>
         </div>
+        <button type="button" className="mebt cheio intouve" onClick={() => (tocando ? previaAtual.p?.pause() : ver())}>
+          <IconeTocar tocando={tocando} />
+          {tocando ? 'Pausar' : 'Ver a passagem'}
+        </button>
       </div>
-      <button type="button" className="mebt cheio intouve" onClick={() => (tocando ? previaAtual.p?.pause() : ver())}>
-        <IconeTocar tocando={tocando} />
-        {tocando ? 'Pausar' : 'Ver a passagem'}
-      </button>
     </div>
   )
 }

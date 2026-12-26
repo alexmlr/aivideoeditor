@@ -13,14 +13,14 @@ const SR = 48000
 
 /** Os climas do som criado com IA: o nome e o pedido (o modelo entende melhor em inglês). */
 export const CLIMAS_INTRO = {
-  epica: { n: 'Épica', pede: 'epic cinematic trailer hit, brass and deep drums' },
-  tecnologia: { n: 'Tecnologia', pede: 'sleek futuristic tech logo, digital shimmer and sub bass' },
-  alegre: { n: 'Alegre', pede: 'happy upbeat ukulele with claps' },
-  elegante: { n: 'Elegante', pede: 'elegant soft piano with airy strings' },
-  urbana: { n: 'Urbana', pede: 'modern hip hop beat with punchy 808 bass' },
-  suspense: { n: 'Suspense', pede: 'dark tension riser that ends in a deep boom' },
-  retro: { n: 'Retrô', pede: 'retro synthwave arpeggio with 80s drums' },
-  games: { n: 'Games', pede: '8-bit video game victory jingle' },
+  epica: { n: 'Épica', pede: 'epic cinematic orchestra with brass and pounding drums, 100 BPM' },
+  tecnologia: { n: 'Tecnologia', pede: 'sleek futuristic pulsing synth with sub bass, 120 BPM' },
+  alegre: { n: 'Alegre', pede: 'happy upbeat ukulele with claps, 120 BPM' },
+  elegante: { n: 'Elegante', pede: 'elegant flowing piano arpeggios with airy strings, 90 BPM' },
+  urbana: { n: 'Urbana', pede: 'modern hip hop beat with punchy 808 bass, 90 BPM' },
+  suspense: { n: 'Suspense', pede: 'dark cinematic suspense pulse with rising strings, 100 BPM' },
+  retro: { n: 'Retrô', pede: 'retro synthwave arpeggio with 80s drums, 110 BPM' },
+  games: { n: 'Games', pede: 'cheerful 8-bit chiptune video game music, 140 BPM' },
 }
 export type ClimaIntro = keyof typeof CLIMAS_INTRO
 /** (com o clima e o resto do pedido, ainda cabe no limite da função) */
@@ -77,10 +77,11 @@ export async function usarMeuSom(lado: LadoVinheta, arq: File) {
 
 /** Quanto de som pedir (s): o tamanho da vinheta, dentro do que a função aceita. */
 export const segundosDoSom = (dur: number) => Math.max(1, Math.min(20, Math.round(dur * 10) / 10))
-/** O pedido que vai para a IA. */
+/** O pedido que vai para a IA: música que não para (o fim macio, no tamanho certo, é da mistura). Pedindo um final, ou falando em "logo"
+ *  ou "theme", ela acaba na metade e o resto some. */
 export function pedidoDoSom(lado: LadoVinheta, clima: ClimaIntro, quer: string): string {
   const mais = quer.replace(/\s+/g, ' ').trim().slice(0, MAX_QUER)
-  return 'Musical logo sting for a video ' + (lado === 'abre' ? 'intro' : 'outro') + ': ' + CLIMAS_INTRO[clima].pede + '. ' + (mais ? mais + '. ' : '') + 'Starts right away, one clear final hit, short tail, no voice.'
+  return 'Seamless music loop for a video ' + (lado === 'abre' ? 'intro' : 'outro') + ': ' + CLIMAS_INTRO[clima].pede + '. ' + (mais ? mais + '. ' : '') + 'Starts immediately and plays nonstop at a steady volume. Instrumental.'
 }
 /** Cria um som com IA do tamanho da vinheta e já o usa nela (falso = não deu: o motivo fica em `erro`). */
 export async function criarSomIntro(lado: LadoVinheta): Promise<boolean> {

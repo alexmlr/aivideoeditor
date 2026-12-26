@@ -129,7 +129,8 @@
 .edv.compool .inslane{top:calc(-6px - var(--famid));height:var(--famid)}
 .edv.compool .molane{top:calc(-33px - var(--famid));height:22px}
 .edv .molane:empty::after,.edv .inslane>.insfx:only-of-type:empty::after{content:"Motion graphics";position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:11px;font-weight:600;color:var(--faint);pointer-events:none}
-.edv .inslane>.insfx:only-of-type:empty::after{content:"Mídias"}
+/* (com uma abertura no começo, o nome vem depois dela) */
+.edv .inslane>.insfx:only-of-type:empty::after{content:"Mídias";left:calc(var(--abre,0%) + 12px)}
 /* o nome da faixa abre espaço para o convite da abertura */
 .edv .inslane:has(>.tconv.abre)>.insfx:only-of-type:empty::after{left:150px}
 /* sem trilha: o convite no começo da faixa */

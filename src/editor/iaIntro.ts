@@ -16,7 +16,7 @@ import { previaAtual } from './previa'
 import { CLIMAS_INTRO, useSomIntro, type ClimaIntro } from './somIntro'
 import { useEditor } from './store'
 import { MODELOS, modeloDe } from './vinhetaDesenho'
-import { fundoDaIA, inserirVinheta, NOME_LADO, noVideo, usarCriada, usarPronta, verVinheta } from './vinhetas'
+import { fundoDaIA, inserirVinheta, NOME_LADO, noVideo, useIntro, usarCriada, usarPronta, verVinheta } from './vinhetas'
 
 export type ModoIA = 'ideias' | 'video' | 'imagem'
 /** Uma vinheta que a IA montou para este vídeo. */
@@ -207,6 +207,7 @@ export async function pedirIdeias(lado: LadoVinheta) {
 export function usarIdeia(lado: LadoVinheta, i: Ideia) {
   usarPronta(lado, i.modelo)
   useSomIntro.setState({ clima: i.clima })
+  useIntro.setState({ fonte: 'ia' })
   useIntroIA.setState((s) => ({ outra: false, escolhida: { ...s.escolhida, [lado]: i }, ...(i.cena_pt && { cena: i.cena_pt }) }))
   if (noVideo(lado)) verVinheta(lado)
   else inserirVinheta(lado)

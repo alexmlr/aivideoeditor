@@ -6,6 +6,7 @@ import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type C
 import { create } from 'zustand'
 import { insDe } from '../core/inserts'
 import type { Fala } from '../core/tipos'
+import { quadroEm } from '../media/ler'
 import { BotaoFechar } from './BotaoFechar'
 import { BotaoLocal } from './BotaoIA'
 import { trocarArquivoInsert, type Insert } from './buscaInserts'
@@ -175,26 +176,32 @@ function Janela({ uid, camada, v }: { uid: number; camada: number; v: Insert }) 
     vid.playsInline = true
     vid.preload = 'auto'
     video.current = vid
-    let primeiro = true
+    let vivo = true
     const marcar = () => setTempo({ t: vid.currentTime, dur: isFinite(vid.duration) ? vid.duration : 0, tocando: !vid.paused })
-    vid.onloadeddata = () => {
-      const d = isFinite(vid.duration) ? vid.duration : 0
-      const mi = Number(v.mi) || 0
-      vid.currentTime = Math.min(mi > 0 ? mi : Math.min(1, d * 0.1), Math.max(0, d - 0.05))
-    }
-    vid.onseeked = () => {
-      if (primeiro) {
-        primeiro = false
-        setImg({ el: vid, w: vid.videoWidth, h: vid.videoHeight })
-      }
+    const redesenhar = () => {
       setQuadro((q) => q + 1)
       marcar()
     }
+    vid.onloadeddata = () => {
+      const d = isFinite(vid.duration) ? vid.duration : 0
+      const mi = Number(v.mi) || 0
+      void quadroEm(vid, Math.min(mi > 0 ? mi : Math.min(1, d * 0.1), Math.max(0, d - 0.05))).then(() => vivo && setImg({ el: vid, w: vid.videoWidth, h: vid.videoHeight }))
+    }
+    // tocando ou levado a outro ponto: redesenha a cada quadro (ele pode chegar um pouco depois do "seeked")
+    let laco = 0
+    const passo = () => {
+      redesenhar()
+      laco = vid.requestVideoFrameCallback(passo)
+    }
+    laco = vid.requestVideoFrameCallback(passo)
+    vid.onseeked = redesenhar
     vid.onplay = marcar
     vid.onpause = marcar
     vid.onerror = () => setErro('Não deu para abrir este vídeo.')
     vid.src = url
     return () => {
+      vivo = false
+      vid.cancelVideoFrameCallback(laco)
       vid.pause()
       vid.removeAttribute('src')
       vid.load()
@@ -203,19 +210,6 @@ function Janela({ uid, camada, v }: { uid: number; camada: number; v: Insert }) 
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fonte, ehVideo])
-  // tocando: redesenha a cada quadro do vídeo
-  useEffect(() => {
-    const vid = video.current
-    if (!vid || !tempo.tocando) return
-    let h = 0
-    const passo = () => {
-      setQuadro((q) => q + 1)
-      setTempo((t) => ({ ...t, t: vid.currentTime }))
-      h = vid.requestVideoFrameCallback(passo)
-    }
-    h = vid.requestVideoFrameCallback(passo)
-    return () => vid.cancelVideoFrameCallback(h)
-  }, [tempo.tocando])
   const tocarPausar = () => {
     const vid = video.current
     if (!vid) return

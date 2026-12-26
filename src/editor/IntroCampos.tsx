@@ -3,6 +3,7 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 import type { LadoVinheta, MidiaVinheta, ModeloVinheta, Vinheta } from '../core/vinheta'
 import { Traco } from './ControleVoz'
+import { ehDaIA } from './iaIntro'
 import { abrirJanelaImagem } from './JanelaImagem'
 import { Chave, Regua } from './PecasMeio'
 import { useEditor } from './store'
@@ -167,7 +168,7 @@ export function Imagem({ lado, k, nome, d, m }: { lado: LadoVinheta; k: 'logo' |
         }}
       >
         {m ? <img src={m.url} alt="" /> : <Traco d={d} />}
-        <span>{m ? nome : k === 'logo' ? 'Pôr logo' : 'Pôr foto de fundo'}</span>
+        <span>{m ? nome : k === 'logo' ? 'Pôr logo' : 'Pôr fundo'}</span>
       </button>
       {m && (
         <button
@@ -194,10 +195,12 @@ export function DoArquivo({ lado, v, m, dentro }: { lado: LadoVinheta; v: Vinhet
     mostrarVinheta(lado)
   }
   const total = m.dur ?? 0
+  // (o que a IA fez é do tamanho da vinheta: escolher o começo só importa com ela mais curta que o vídeo)
+  const temOnde = !ehDaIA(v) || total - v.dur > 0.05 || !!m.mi
   return (
     <div className="intaj">
       {!dentro && <Duracao lado={lado} v={v} />}
-      {m.video && total > 1.5 && (
+      {m.video && total > 1.5 && temOnde && (
         <Regua d={IC_INICIO} nome="Começa em" nota={'O vídeo tem ' + segundos(total)} txt={segundos(m.mi ?? 0)} v={m.mi ?? 0} min={0} max={Math.max(0.5, Math.floor((total - 1) * 10) / 10)} step={0.1} mudar={(mi) => muda({ mi })} />
       )}
       <div className="intchaves">
