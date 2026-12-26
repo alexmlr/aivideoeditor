@@ -1,14 +1,15 @@
 // Avisos do Stripe (publicada sem verificação de JWT: quem chama é o Stripe). Autenticada pela assinatura do
-// cabeçalho Stripe-Signature com o secret STRIPE_WEBHOOK_SECRET.
-// Eventos no painel do Stripe: checkout.session.completed, checkout.session.expired, invoice.paid,
+// cabeçalho Stripe-Signature com o "signing secret" do webhook.
+// O webhook é cadastrado pela função "gateways", com os eventos: checkout.session.completed, checkout.session.expired, invoice.paid,
 // invoice.payment_failed e customer.subscription.deleted.
 // Cada aviso é gravado em gateway_eventos pelo id: o Stripe pode mandar o mesmo mais de uma vez.
 import { createClient } from 'npm:@supabase/supabase-js@2'
-import { assinaturaDaFatura, cripto, fimDoPeriodo, stripe } from '../_shared/stripe.ts'
+import { credenciais } from '../_shared/gateways.ts'
+import { assinaturaDaFatura, clienteStripe, cripto, fimDoPeriodo } from '../_shared/stripe.ts'
+import { encerrarNoGateway, type Substituida } from '../_shared/troca.ts'
 
 const URL_SB = Deno.env.get('SUPABASE_URL')!
 const CHAVE_SERVICO = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
-const SEGREDO = Deno.env.get('STRIPE_WEBHOOK_SECRET') ?? ''
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const json = (status: number, corpo: unknown) =>
@@ -20,17 +21,18 @@ const idDe = (v: unknown) => (typeof v === 'string' ? v : ((v as Obj | null)?.id
 
 Deno.serve(async (req) => {
   if (req.method !== 'POST') return json(405, { erro: 'Método não permitido.' })
-  if (!SEGREDO) return json(503, { erro: 'Webhook não configurado.' })
+  const servico = createClient(URL_SB, CHAVE_SERVICO, { auth: { persistSession: false } })
+  const gw = await credenciais(servico, 'stripe')
+  if (!gw?.segredo) return json(503, { erro: 'Webhook não configurado.' })
 
   const texto = await req.text()
   let ev: { id: string; type: string; data: { object: Obj } }
   try {
-    ev = (await stripe.webhooks.constructEventAsync(texto, req.headers.get('Stripe-Signature') ?? '', SEGREDO, undefined, cripto)) as unknown as typeof ev
+    ev = (await clienteStripe(gw.chave).webhooks.constructEventAsync(texto, req.headers.get('Stripe-Signature') ?? '', gw.segredo, undefined, cripto)) as unknown as typeof ev
   } catch {
     return json(400, { erro: 'Assinatura inválida.' })
   }
 
-  const servico = createClient(URL_SB, CHAVE_SERVICO, { auth: { persistSession: false } })
   const { data: jaVisto } = await servico.from('gateway_eventos').select('id, resultado')
     .eq('gateway', 'stripe').eq('evento_id', ev.id).maybeSingle()
   if (jaVisto && jaVisto.resultado !== 'erro') return json(200, { ok: true, repetido: true })
@@ -52,7 +54,13 @@ Deno.serve(async (req) => {
         const sub = idDe(o.subscription)
         const cliente = idDe(o.customer)
         const { data: chk } = await servico.from('checkouts').update({ gateway_assinatura: sub })
-          .eq('id', checkout).eq('gateway', 'stripe').select('organizacao_id').maybeSingle()
+          .eq('id', checkout).eq('gateway', 'stripe').select('organizacao_id, inicia_em').maybeSingle()
+        // troca agendada: com o cartão informado, está confirmada
+        if (chk?.inicia_em) {
+          const { data: ag, error } = await servico.rpc('pagamento_agendar', { p_checkout: checkout, p_assinatura_gw: sub })
+          if (error) throw new Error(error.message)
+          await encerrarNoGateway(servico, (ag as { substituidas: Substituida[] }).substituidas)
+        }
         if (chk && cliente) {
           await servico.from('pagamento_clientes').upsert({ organizacao_id: chk.organizacao_id, gateway: 'stripe', cliente_id: cliente })
         }
@@ -72,6 +80,8 @@ Deno.serve(async (req) => {
         const { id: sub, metadata } = assinaturaDaFatura(o)
         if (!sub) break
         const pago = ev.type === 'invoice.paid'
+        // fatura de valor zero: é a do período de espera de uma troca agendada, não um pagamento
+        if (pago && !Number(o.amount_paid)) break
         const pagoEm = Number((o.status_transitions as Obj | undefined)?.paid_at ?? 0)
         const { data: r, error } = await servico.rpc('pagamento_registrar', {
           p_gateway: 'stripe',
@@ -89,7 +99,9 @@ Deno.serve(async (req) => {
           p_fatura: typeof o.hosted_invoice_url === 'string' ? o.hosted_invoice_url : null,
         })
         if (error) throw new Error(error.message)
-        await marcar((r as { ignorado?: boolean }).ignorado ? 'ignorado' : 'processado')
+        const res = r as { ignorado?: boolean; substituidas?: Substituida[] }
+        await encerrarNoGateway(servico, res.substituidas)
+        await marcar(res.ignorado ? 'ignorado' : 'processado')
         return json(200, { ok: true })
       }
       case 'customer.subscription.deleted': {

@@ -1,14 +1,15 @@
 // Avisos do Asaas (publicada sem verificação de JWT: quem chama é o Asaas). Autenticada pelo token cadastrado no
-// webhook, que chega no cabeçalho asaas-access-token (secret ASAAS_WEBHOOK_TOKEN).
-// Eventos no painel do Asaas: PAYMENT_CREATED, PAYMENT_UPDATED, PAYMENT_CONFIRMED, PAYMENT_RECEIVED,
+// webhook, que chega no cabeçalho asaas-access-token.
+// O webhook é cadastrado pela função "gateways", com os eventos: PAYMENT_CREATED, PAYMENT_UPDATED, PAYMENT_CONFIRMED, PAYMENT_RECEIVED,
 // PAYMENT_OVERDUE, PAYMENT_DELETED, PAYMENT_RESTORED, PAYMENT_REFUNDED, SUBSCRIPTION_DELETED e SUBSCRIPTION_INACTIVATED.
 // Cada aviso é gravado em gateway_eventos pelo id: o Asaas pode mandar o mesmo mais de uma vez.
 import { createClient } from 'npm:@supabase/supabase-js@2'
-import { asaas, dataAsaasParaIso, meioAsaas, situacaoAsaas } from '../_shared/asaas.ts'
+import { clienteAsaas, dataAsaasParaIso, meioAsaas, situacaoAsaas } from '../_shared/asaas.ts'
+import { credenciais } from '../_shared/gateways.ts'
+import { encerrarNoGateway, type Substituida } from '../_shared/troca.ts'
 
 const URL_SB = Deno.env.get('SUPABASE_URL')!
 const CHAVE_SERVICO = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
-const TOKEN = Deno.env.get('ASAAS_WEBHOOK_TOKEN') ?? ''
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -26,7 +27,10 @@ type Obj = Record<string, unknown>
 
 Deno.serve(async (req) => {
   if (req.method !== 'POST') return json(405, { erro: 'Método não permitido.' })
-  if (!TOKEN || !iguais(req.headers.get('asaas-access-token') ?? '', TOKEN)) return json(401, { erro: 'Token inválido.' })
+  const servico = createClient(URL_SB, CHAVE_SERVICO, { auth: { persistSession: false } })
+  const gw = await credenciais(servico, 'asaas')
+  if (!gw?.segredo || !iguais(req.headers.get('asaas-access-token') ?? '', gw.segredo)) return json(401, { erro: 'Token inválido.' })
+  const asaas = clienteAsaas(gw)
 
   let ev: Obj
   try {
@@ -38,7 +42,6 @@ Deno.serve(async (req) => {
   const tipo = String(ev.event ?? '')
   if (!eventoId || !tipo) return json(400, { erro: 'Aviso sem id ou tipo.' })
 
-  const servico = createClient(URL_SB, CHAVE_SERVICO, { auth: { persistSession: false } })
   const { data: jaVisto } = await servico.from('gateway_eventos').select('id, resultado')
     .eq('gateway', 'asaas').eq('evento_id', eventoId).maybeSingle()
   if (jaVisto && jaVisto.resultado !== 'erro') return json(200, { ok: true, repetido: true })
@@ -88,7 +91,9 @@ Deno.serve(async (req) => {
         p_fatura: typeof p.invoiceUrl === 'string' ? p.invoiceUrl : null,
       })
       if (error) throw new Error(error.message)
-      const res = r as { ignorado?: boolean; primeira_vencida?: boolean }
+      const res = r as { ignorado?: boolean; primeira_vencida?: boolean; substituidas?: Substituida[] }
+      // troca de plano: a assinatura anterior para de cobrar
+      await encerrarNoGateway(servico, res.substituidas)
       // a primeira fatura venceu sem pagamento: a assinatura não segue gerando cobranças
       if (res.primeira_vencida) {
         try {

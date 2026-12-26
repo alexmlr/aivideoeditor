@@ -1,13 +1,9 @@
-// Stripe (clientes de fora do Brasil, em dólar). Secrets: STRIPE_SECRET_KEY e STRIPE_WEBHOOK_SECRET (o "signing
-// secret" do endpoint de webhook). A chave de teste (sk_test_…) e a de produção (sk_live_…) usam o mesmo código.
+// Stripe (clientes de fora do Brasil, em dólar). A chave e o "signing secret" do webhook vêm da conexão feita na tela
+// "Chaves das APIs" (_shared/gateways.ts). A chave de teste (sk_test_…) e a de produção (sk_live_…) usam o mesmo código.
 import Stripe from 'npm:stripe@17'
 
-const CHAVE = Deno.env.get('STRIPE_SECRET_KEY') ?? ''
-
-export const stripeConfigurado = () => !!CHAVE
-
 // fetch em vez do cliente http do Node (Deno)
-export const stripe = new Stripe(CHAVE || 'sk_nao_configurada', { httpClient: Stripe.createFetchHttpClient() })
+export const clienteStripe = (chave: string) => new Stripe(chave, { httpClient: Stripe.createFetchHttpClient() })
 export const cripto = Stripe.createSubtleCryptoProvider()
 
 type Obj = Record<string, unknown>

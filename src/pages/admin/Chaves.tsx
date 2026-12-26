@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
+import { Gateways } from './Gateways'
 
 export const SERVICOS = [
   { id: 'elevenlabs', nome: 'ElevenLabs', uso: 'transcrição' },
@@ -100,6 +101,7 @@ export function Chaves() {
           <Linha key={s.id} {...s} status={status.find((x) => x.servico === s.id)} aoSalvar={carregar} />
         ))}
       </div>
+      <Gateways />
     </div>
   )
 }

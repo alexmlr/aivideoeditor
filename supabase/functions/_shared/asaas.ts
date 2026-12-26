@@ -1,35 +1,35 @@
 // Asaas (clientes do Brasil, em reais). API v3: https://docs.asaas.com
-// Secrets: ASAAS_API_KEY (a chave da conta), ASAAS_AMBIENTE ("producao" ou, por padrão, sandbox) e
-// ASAAS_WEBHOOK_TOKEN (o "authToken" cadastrado no webhook; o Asaas manda no cabeçalho asaas-access-token).
+// A chave vem da conexão feita na tela "Chaves das APIs" (_shared/gateways.ts).
+import type { Credenciais } from './gateways.ts'
 
-const CHAVE = Deno.env.get('ASAAS_API_KEY') ?? ''
-const BASE = Deno.env.get('ASAAS_AMBIENTE') === 'producao' ? 'https://api.asaas.com/v3' : 'https://api-sandbox.asaas.com/v3'
+export type Asaas = <T = Record<string, unknown>>(caminho: string, metodo?: string, corpo?: unknown) => Promise<T>
 
-export const asaasConfigurado = () => !!CHAVE
-
-export async function asaas<T = Record<string, unknown>>(caminho: string, metodo = 'GET', corpo?: unknown): Promise<T> {
-  const r = await fetch(BASE + caminho, {
-    method: metodo,
-    headers: {
-      access_token: CHAVE,
-      'Content-Type': 'application/json',
-      // exigido pelo Asaas nas contas criadas a partir de 2024
-      'User-Agent': 'aivideoeditor',
-    },
-    body: corpo === undefined ? undefined : JSON.stringify(corpo),
-  })
-  const texto = await r.text()
-  let j: Record<string, unknown> = {}
-  try {
-    j = texto ? JSON.parse(texto) : {}
-  } catch {
-    // resposta sem JSON
+export function clienteAsaas({ chave, ambiente }: Pick<Credenciais, 'chave' | 'ambiente'>): Asaas {
+  const base = ambiente === 'producao' ? 'https://api.asaas.com/v3' : 'https://api-sandbox.asaas.com/v3'
+  return async <T = Record<string, unknown>>(caminho: string, metodo = 'GET', corpo?: unknown): Promise<T> => {
+    const r = await fetch(base + caminho, {
+      method: metodo,
+      headers: {
+        access_token: chave,
+        'Content-Type': 'application/json',
+        // exigido pelo Asaas nas contas criadas a partir de 2024
+        'User-Agent': 'aivideoeditor',
+      },
+      body: corpo === undefined ? undefined : JSON.stringify(corpo),
+    })
+    const texto = await r.text()
+    let j: Record<string, unknown> = {}
+    try {
+      j = texto ? JSON.parse(texto) : {}
+    } catch {
+      // resposta sem JSON
+    }
+    if (!r.ok) {
+      const erros = (j.errors as { description?: string }[] | undefined) ?? []
+      throw new Error(`Asaas ${r.status}: ${erros.map((e) => e.description).join('; ') || texto.slice(0, 200)}`)
+    }
+    return j as T
   }
-  if (!r.ok) {
-    const erros = (j.errors as { description?: string }[] | undefined) ?? []
-    throw new Error(`Asaas ${r.status}: ${erros.map((e) => e.description).join('; ') || texto.slice(0, 200)}`)
-  }
-  return j as T
 }
 
 /** Data de hoje + n dias em Brasília, no formato do Asaas (AAAA-MM-DD). */
