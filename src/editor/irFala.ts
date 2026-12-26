@@ -16,12 +16,12 @@ function comecoFala(i: number) {
 
 /**
  * O começo de cada fala mantida no tempo editado (o mesmo ponto onde o clique na fala leva a agulha): o ímã da agulha
- * e das mídias na linha do tempo. Guardado enquanto o roteiro e as partes forem os mesmos.
+ * e das mídias na linha do tempo. Guardado enquanto o roteiro e os trechos forem os mesmos.
  */
-let inicios: { items: unknown; fontes: unknown; t: number[]; i: number[] } | null = null
+let inicios: { items: unknown; ranges: unknown; t: number[]; i: number[] } | null = null
 function calcInicios() {
   const { items, fontes, fps, ranges, edDur } = trechosAgora()
-  if (inicios && inicios.items === items && inicios.fontes === fontes) return inicios
+  if (inicios && inicios.items === items && inicios.ranges === ranges) return inicios
   const t: number[] = []
   const ix: number[] = []
   items.forEach((it, i) => {
@@ -32,7 +32,7 @@ function calcInicios() {
       ix.push(i)
     }
   })
-  inicios = { items, fontes, t, i: ix }
+  inicios = { items, ranges, t, i: ix }
   return inicios
 }
 export const iniciosFalas = (): number[] => calcInicios().t

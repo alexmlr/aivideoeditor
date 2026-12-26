@@ -38,7 +38,7 @@
 @media (max-height:900px) and (min-width:1101px){.edv .rhdicas{display:none}}
 
 /* ---------- a lista ---------- */
-.edv .rot{flex:1;min-height:0;overflow-y:auto;will-change:scroll-position;padding:4px 10px 12px;scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent}
+.edv .rot{flex:1;min-height:0;overflow:hidden auto;will-change:scroll-position;padding:4px 10px 12px;scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent}
 /* o nome do bloco (dá para trocar), a linha que some e o tempo dele */
 .edv .band{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;min-height:36px;padding:2px 4px}
 .edv .bi{display:flex;align-items:center;gap:9px;min-width:0}
@@ -95,6 +95,13 @@
 /* os dois textos trocam enquanto toca, e nada sai do lugar */
 .edv .fpilula button:first-child>span{min-width:73px;text-align:left}
 .edv .fpilula button+button>span{min-width:97px;text-align:left}
+@container fala (max-width:270px){
+  /* coluna estreita: as duas opções cabem inteiras */
+  .edv .fpilula{font-size:11.5px;letter-spacing:-.025em}
+  .edv .fpilula button:first-child{gap:5px;padding-right:8px}
+  .edv .fpilula button+button{padding:0 11px 0 8px}
+  .edv .fpilula button>span{min-width:0!important}
+}
 .edv .fpilula i{position:relative;flex:none;display:grid;place-items:center;width:var(--disco);height:var(--disco);border-radius:50%;background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 30%,transparent),color-mix(in srgb,#1c74fd 22%,transparent));color:var(--accent-ink);transition:background .16s,color .16s}
 .edv .fpilula button:active i{transform:scale(.94)}
 .edv .fplay.atual i,.edv .fplay:hover i{background:var(--grad-btn);color:#fff}
@@ -174,28 +181,61 @@
 .edv .cfn b{font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
 .edv .cfponta.on .cfn b{font-weight:700;color:var(--resp-n)}
 .edv .cfponta:not(.on) .cfn b{color:var(--muted)}
+.edv .cfponta.puxando .cfn b{color:var(--ink)}
 /* o clipe */
-.edv .cfclipe{flex:1;position:relative;min-width:0;border-radius:11px;background:var(--sunk);box-shadow:var(--anel);cursor:pointer;outline:none;touch-action:none;user-select:none}
+.edv .cfclipe{flex:1;position:relative;min-width:0;border-radius:11px;background:var(--sunk);box-shadow:var(--anel);cursor:pointer;outline:none;touch-action:none;user-select:none;transition:margin .2s var(--mola)}
 .edv .cfclipe.so{cursor:default}
 .edv .cfclipe:focus-visible{box-shadow:0 0 0 2px var(--accent)}
 .edv .cfdentro{position:absolute;inset:0 12px}
-.edv .cffala{position:absolute;top:4px;bottom:4px;border-radius:8px;background:linear-gradient(180deg,#b6a5ff,#8b72ee);box-shadow:inset 0 1px 0 rgba(255,255,255,.42);transition:left .2s,right .2s}
-.edv .cfclipe.puxando .cffala{transition:none}
-.edv .cfdentro>i{position:absolute;top:50%;height:18px;margin-top:-9px;min-width:3px;border-right:2px solid transparent;border-radius:5px;background:rgba(255,255,255,.56) padding-box;transition:background .12s}
+.edv .cffala{position:absolute;top:4px;bottom:4px;border-radius:8px;background:linear-gradient(180deg,#b6a5ff,#8b72ee);box-shadow:inset 0 1px 0 rgba(255,255,255,.42);transition:left .2s,right .2s,bottom .2s}
+.edv .cfdentro>i{position:absolute;top:50%;height:18px;margin-top:-9px;min-width:3px;border-right:2px solid transparent;border-radius:5px;background:rgba(255,255,255,.56) padding-box;transition:background .12s,left .2s,right .2s}
 .edv .cfdentro>i.c{height:6px;margin-top:-3px;background-color:color-mix(in srgb,var(--cortado-ac) 80%,transparent)}
 /* o que é dito em volta e ficou de fora */
 .edv .cfdentro>i.fora{height:8px;margin-top:-4px;background-color:color-mix(in srgb,var(--ink) 22%,transparent)}
 .edv .cfagulha{position:absolute;top:0;bottom:0;z-index:2;width:1px;margin-left:-.5px;background:var(--ink);pointer-events:none}
 .edv .cfagulha[hidden]{display:none}
 /* as pontas: ficam do lado de fora da fala, encostadas nela */
-.edv .cfalca{position:absolute;top:0;bottom:0;z-index:3;width:22px;cursor:ew-resize;touch-action:none;transition:left .2s}
-.edv .cfclipe.puxando .cfalca{transition:none}
+.edv .cfalca{position:absolute;top:0;bottom:0;z-index:3;width:22px;cursor:ew-resize;touch-action:none;outline:none;transition:left .2s}
 .edv .cfalca.ini{margin-left:-17px}
 .edv .cfalca.fim{margin-left:-5px}
 .edv .cfalca::before{content:"";position:absolute;top:4px;bottom:4px;width:9px;border-radius:5px;background:#fff linear-gradient(#7b6bd8,#7b6bd8) 50%/2px 12px no-repeat;box-shadow:0 1px 6px rgba(0,0,0,.45);transition:transform .15s}
 .edv .cfalca.ini::before{right:5px}
 .edv .cfalca.fim::before{left:5px}
-.edv .cfalca:hover::before,.edv .cfclipe.puxando .cfalca::before{transform:scaleX(1.3)}
+.edv .cfalca:hover::before{transform:scaleX(1.3)}
+.edv .cfalca:focus-visible::before{box-shadow:0 0 0 2px var(--accent),0 1px 6px rgba(0,0,0,.45)}
+/* puxando uma ponta, o clipe vira uma lupa: cresce por cima do que está em volta e some nas pontas, sem borda. Em cima, as
+   palavras; embaixo, uma marca por frame, que cresce perto da ponta */
+.edv .cfclipe.lupa{z-index:8;margin:-22px -8px -20px;background:none;box-shadow:none;cursor:ew-resize}
+.edv .cfclipe.lupa::before{content:"";position:absolute;inset:-9px -26px;background:linear-gradient(color-mix(in srgb,var(--panel) 90%,transparent),color-mix(in srgb,color-mix(in srgb,var(--panel) 84%,var(--accent)) 94%,transparent) 50%,color-mix(in srgb,var(--panel) 90%,transparent));-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);-webkit-mask:linear-gradient(90deg,transparent,#000 16%,#000 84%,transparent),linear-gradient(transparent,#000 9px,#000 calc(100% - 9px),transparent);mask:linear-gradient(90deg,transparent,#000 16%,#000 84%,transparent),linear-gradient(transparent,#000 9px,#000 calc(100% - 9px),transparent);-webkit-mask-composite:source-in;mask-composite:intersect;animation:cfabre .2s ease-out}
+.edv .cfclipe.lupa .cfdentro{overflow:clip;-webkit-mask:linear-gradient(90deg,transparent,#000 46px,#000 calc(100% - 46px),transparent);mask:linear-gradient(90deg,transparent,#000 46px,#000 calc(100% - 46px),transparent)}
+.edv .cfclipe.lupa :is(.cffala,.cfdentro>i,.cfalca){transition:left .06s ease-out,right .06s ease-out}
+.edv .cfclipe.lupa.abrindo :is(.cffala,.cfdentro>i,.cfalca){transition:left .2s ease-out,right .2s ease-out}
+.edv .cfclipe.lupa .cffala{bottom:32px}
+.edv .cfclipe.lupa .cfdentro>i{top:calc(50% - 14px);height:28px;margin-top:-14px;border-radius:7px;overflow:hidden;color:#2b1c63}
+.edv .cfclipe.lupa .cfdentro>i.c{background-color:color-mix(in srgb,var(--cortado-ac) 70%,transparent);text-decoration:line-through}
+.edv .cfclipe.lupa .cfdentro>i.fora{background-color:color-mix(in srgb,var(--ink) 13%,transparent);color:var(--muted)}
+.edv .cfdentro>i>span{display:block;padding:0 6px;font-size:11.5px;font-style:normal;font-weight:600;line-height:28px;white-space:nowrap}
+.edv .cfclipe.lupa .cfalca::before{bottom:32px}
+.edv .cfclipe.lupa .cfalca.mao::before{box-shadow:0 0 0 1.5px var(--accent),0 2px 12px color-mix(in srgb,var(--accent) 70%,transparent)}
+.edv .cfclipe.lupa .cfalca:not(.mao){opacity:.55}
+.edv .cfclipe.lupa .cfagulha{display:none}
+/* o ponteiro, na altura das marcas */
+.edv .cfclipe.lupa .cfalca.mao::after{content:"";position:absolute;bottom:2px;width:2.5px;height:27px;border-radius:3px;background:var(--accent);box-shadow:0 0 10px color-mix(in srgb,var(--accent) 75%,transparent)}
+.edv .cfalca.mao.ini::after{right:3.75px}
+.edv .cfalca.mao.fim::after{left:3.75px}
+.edv .cfmarcas{position:absolute;inset:auto 0 0;height:32px;pointer-events:none;animation:cfabre .2s ease-out}
+.edv .cfmarcas em{position:absolute;bottom:3px;width:1.2px;margin-left:-.6px;border-radius:2px;background:var(--ink);transition:height .08s,opacity .08s}
+.edv .cfmarcas em.zero{width:2px;margin-left:-1px;background:var(--ok)}
+.edv .cfmarcas em b{position:absolute;left:50%;bottom:calc(100% + 1px);translate:-50% 0;font-size:9px;font-style:normal;font-weight:600;line-height:1;color:var(--muted)}
+.edv .cfmarcas em.zero b{color:var(--ok)}
+.edv .cfmarcas u{position:absolute;bottom:0;height:2.5px;border-radius:3px;background:var(--accent)}
+/* quantos frames entraram ou saíram, em cima da ponta */
+.edv .cfbolha{position:absolute;left:calc(12px + (100% - 24px)*var(--x));bottom:calc(100% + 3px);z-index:9;translate:-50% 0;padding:0 13px;border-radius:99px;background:var(--grad-btn);color:#fff;font-size:12px;font-weight:600;line-height:27px;white-space:nowrap;font-variant-numeric:tabular-nums;pointer-events:none;box-shadow:0 8px 22px -8px color-mix(in srgb,var(--accent) 90%,transparent);transition:left .06s ease-out;animation:cfabre .16s ease-out}
+.edv .cfbolha b{font-size:15px;font-weight:700}
+.edv .cfbolha span{display:inline-block;animation:cfpulo .15s ease-out}
+.edv .cfbolha.zero{background:var(--grad-local)}
+@keyframes cfabre{from{opacity:0}}
+@keyframes cfpulo{from{transform:scale(1.16)}}
 /* onde o clique quebra a fala: a linha no clipe e, no texto, as palavras que vão para a fala nova */
 .edv .cfquebra{position:absolute;top:0;bottom:0;z-index:4;width:2px;margin-left:-1px;background:#fff;box-shadow:0 0 0 2px rgba(24,14,52,.5);pointer-events:none}
 .edv .cfquebra em{position:absolute;left:9px;top:50%;translate:0 -50%;padding:0 11px;border-radius:99px;background:#17112a;color:#fff;font-size:11.5px;font-style:normal;font-weight:600;line-height:23px;white-space:nowrap;box-shadow:0 3px 12px rgba(0,0,0,.4)}
@@ -217,6 +257,8 @@
 /* aberto em todas as falas: os de juntar só aparecem na fala sob o mouse */
 .edv .row.emtodas>.cfjunta:not(:focus-visible){opacity:0}
 .edv .row.emtodas:hover>.cfjunta,.edv .row.emtodas:has(+.row:hover)>.cfjunta.baixo{opacity:1}
+/* com a lupa aberta, eles saem da frente */
+.edv .row.row:has(.cfclipe.lupa)>.cfjunta,.edv .row.row:has(+.row .cfclipe.lupa)>.cfjunta.baixo{opacity:0;pointer-events:none}
 /* escolhendo onde quebrar: o de cima sai da frente da etiqueta "Nova fala" */
 .edv .row.row:has(.wnova)>.cfjunta.cima,.edv .row.row:has(+.row .wnova)>.cfjunta.baixo{opacity:0;pointer-events:none}
 /* estreito: o clipe na linha de cima e as pontas embaixo dele */
@@ -224,6 +266,9 @@
   .edv .cfinos{flex-wrap:wrap;justify-content:space-between;height:auto}
   .edv .cfclipe{order:-1;flex:1 0 100%;height:44px}
   .edv .cfponta{height:38px}
+  .edv .cfclipe.lupa{height:88px;margin-top:-26px;margin-bottom:-16px}
+  /* (a régua da lupa passa por cima das setas: elas somem enquanto a ponta é puxada) */
+  .edv .cfinos:has(.lupa) .cfponta button:not(.cfn){opacity:0}
 }
 
 /* o ímã da linha do tempo (agulha ou mídia) grudou no começo desta fala: a mesma linha azul, no topo dela */

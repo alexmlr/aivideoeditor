@@ -72,6 +72,12 @@ export function estimarPlanoCenas(charsTexto: number, nCenas: number): number {
   return claude(tok(FIXO.cenas + Math.min(charsTexto, 26000)) + EXTRA_FORMATO, Math.min(8000, 500 + 150 * nCenas))
 }
 
+/**
+ * As ideias de abertura (aba Abertura): a transcrição e o que o criador escreveu (caracteres). Medido numa chamada de verdade
+ * (26/12/2026, vídeo de 4 min com 3.389 letras de fala): 3.517 tokens de entrada e 644 de saída, com folga na saída.
+ */
+export const estimarIdeias = (charsTexto: number): number => (charsTexto > 0 ? claude(2150 + Math.min(charsTexto, 17500) / 2.5, 900) : 0)
+
 /** "Pedir por texto" (Tratamento de áudio): o pedido, as medidas da gravação e os ajustes. Esforço baixo, resposta curta. */
 export function estimarAjusteAudio(charsPedido: number): number {
   return claude(tok(FIXO.ajustarAudio + Math.min(charsPedido, 600) + 900) + EXTRA_FORMATO, 750)

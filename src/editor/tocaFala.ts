@@ -36,15 +36,15 @@ export function ouvirAndamento(f: (a: Andamento) => void) {
 }
 
 /** Começo e fim da fala no tempo do vídeo editado (uma fala cortada: no tempo da gravação). */
-let faixa: { items: unknown; fontes: unknown; i: number; solta: boolean; gravacao: boolean; a: number; b: number } | null = null
+let faixa: { items: unknown; ranges: unknown; i: number; solta: boolean; gravacao: boolean; a: number; b: number } | null = null
 function faixaDaFala(i: number, solta: boolean) {
   const { items, fontes, fps, ranges, edDur } = trechosAgora()
-  if (faixa?.items === items && faixa.fontes === fontes && faixa.i === i && faixa.solta === solta) return faixa
+  if (faixa?.items === items && faixa.ranges === ranges && faixa.i === i && faixa.solta === solta) return faixa
   const it = items[i] as Fala
   const s = solta ? null : inicioFala(it, fontes, ranges, fps)
   const a = s == null ? it.start! : src2ed(ranges, edDur, s)
   const b = s == null ? it.end : src2ed(ranges, edDur, fimNoVideo(items, i, fontes, fps) ?? it.end)
-  faixa = { items, fontes, i, solta, gravacao: s == null, a, b }
+  faixa = { items, ranges, i, solta, gravacao: s == null, a, b }
   return faixa
 }
 
@@ -124,6 +124,15 @@ export function pausarFala(i: number) {
 export function seguirAteOFim() {
   useToca.setState({ modo: 'fim' })
   previaAtual.p?.tocar()
+}
+
+/** Cortes finos, com uma ponta na mão: a prévia mostra, parada, o quadro que está nela (a lista e o som esperam soltar). */
+export function verPonta(t: number) {
+  const p = previaAtual.p
+  if (!p) return
+  parada = null
+  useToca.setState({ on: false, modo: 'emenda' })
+  p.irPara(Math.max(0, t), true)
 }
 
 /** Cortes finos: toca um pouco antes e um pouco depois da ponta mexida, para ouvir como ficou a emenda. */

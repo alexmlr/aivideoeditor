@@ -1,12 +1,14 @@
 // Gera a sequência (FCP XML / xmeml) para Premiere e DaVinci a partir de um plano de edição.
 // Porta do Prototipo/Videos_CT/scripts/gerar_video_ct.ps1 no caminho usado pela plataforma ("somente vídeo"):
-// apresentador cortado (V1 + A1/A2 estéreo), inserts (V2, dissolve), motions (V3) e efeitos sonoros dos motions.
+// apresentador cortado (V1 + A1/A2 estéreo), inserts (V2, dissolve), motions (V3) e efeitos sonoros dos motions. A abertura e o
+// encerramento, que o protótipo não tinha, ficam nas faixas de cima.
 // Os elementos são CLONADOS de um XML de referência exportado pelo Premiere: um XML escrito só pela especificação
 // importa vazio no Premiere. Ver Prototipo/Premiere_XML_guia.md.
 import { caminho, definir, descendentes, filho, filhoOnde, filhos, remover, texto } from './dom'
 import { nomeArquivo, urlArquivo } from './caminhos'
 import { roundEven, roundEvenCasas, subDecimal, textoDouble, ticks } from './numeros'
 import { slideFora, zoomEfeito, type Efeito, type Transicao } from '../core/inserts'
+import type { Pose } from '../core/vinheta'
 
 export const FPS = 30000 / 1001
 const TPF = 8475667200n // ticks por quadro em 29,97
@@ -62,6 +64,8 @@ export interface Insert {
   alem?: number
   /** A transição de entrada é entre esta e a anterior da mesma faixa (Cross Dissolve entre as duas, sem fundo). */
   cruzada?: boolean
+  /** Abertura e encerramento: o movimento da passagem (keyframes de Posição e de Escala). */
+  anima?: Pose[]
 }
 
 export interface Som {
@@ -89,7 +93,9 @@ export interface PlanoXml {
   brollDissolveQuadros: number
   /** Camadas de mídia acima dos inserts (V3, V4…, na frente da V2); os motions sobem para a faixa seguinte. */
   brollCamadas?: Insert[][]
-  /** Os efeitos sonoros e a trilha: cada lista fica em faixas de áudio só dela. */
+  /** A abertura e o encerramento: cada lista é uma faixa, acima da dos motions. O vídeo só acaba depois deles. */
+  vinhetas?: Insert[][]
+  /** O som da abertura e do encerramento, os efeitos sonoros e a trilha: cada lista fica em faixas de áudio só dela. */
   sons?: SomNoVideo[][]
   /** Tamanho da sequência. Sem ele: 1920×1080 (o da referência). */
   quadro?: { w: number; h: number }
@@ -419,7 +425,8 @@ export function gerarXml(plano: PlanoXml, referencia: Referencia, uuid: string):
   // até a V5 (ou mais, com muitas camadas de mídia), todas as faixas fechadas (estreitas)
   const paiV = filho(media, 'video')!
   const nCam = plano.brollCamadas?.length ?? 0
-  for (let k = VT.length; k < Math.max(5, 3 + nCam); k++) {
+  const vinhetas = plano.vinhetas ?? []
+  for (let k = VT.length; k < Math.max(5, 3 + nCam + vinhetas.length); k++) {
     const nt = VT[3].cloneNode(true) as Element
     for (const c of filhos(nt, 'clipitem', 'transitionitem', 'generatoritem')) nt.removeChild(c)
     const ts = filhos(paiV, 'track')
@@ -506,6 +513,15 @@ export function gerarXml(plano: PlanoXml, referencia: Referencia, uuid: string):
         [inQ + Math.round(totQ * taxa), s0 * zoomEfeito(b.efeito, 1)],
       ])
     }
+    // a passagem da abertura e do encerramento: o deslocamento (em larguras do quadro) e o tamanho em cada ponto
+    if (escala == null && b.anima?.length) {
+      const inQ = Number(texto(filho(n, 'in')))
+      const taxa = ehImagem ? 24 / FPS : 1
+      const pts = b.anima.map((p) => ({ ...p, q: inQ + Math.round(Math.min(en - st, p.x * FPS) * taxa) })).filter((p, i, l) => p.q !== l[i + 1]?.q)
+      const s0 = Number(esc)
+      if (pts.some((p) => p.dx)) keyframesCentro(n, pts.map((p) => [p.q, (p.dx * QW) / b.largura]), cy)
+      if (pts.some((p) => p.z !== 1)) keyframesEscala(n, pts.map((p) => [p.q, s0 * p.z]))
+    }
     // Cross Dissolve só nas pontas que pediram transição (a ponta com transição fica com start/end -1)
     // (duração escolhida em cada ponta, sem passar da metade do clipe; sem o campo, dq nas duas)
     const qDe = (t: Transicao | null) => (t && t.tipo !== 'slide' ? Math.max(1, Math.min(Math.round(t.quadros), Math.floor((en - st) / 2))) : 0)
@@ -532,6 +548,13 @@ export function gerarXml(plano: PlanoXml, referencia: Referencia, uuid: string):
     const k = Math.min(QW / m.largura, QH / m.altura)
     novoBroll(m, VV[2 + nCam], Math.abs(k - 1) < 1e-9 ? '100' : textoDouble(roundEvenCasas(100 * k, 4)), 0)
   }
+  // a abertura e o encerramento, por cima de tudo
+  vinhetas.forEach((lista, k) => {
+    for (const b of lista) {
+      novoBroll(b, VV[3 + nCam + k], null, dq)
+      fimConteudoQ = Math.max(fimConteudoQ, Q(b.fim))
+    }
+  })
   const paiA = AT[0].parentNode as Element
   // som dos inserts de vídeo com o áudio ligado: L/R (canais 1 e 2 do arquivo) num par de faixas novo depois da última
   // (clonado da A1/A2, como o som da câmera), no volume escolhido; sons que se sobrepõem vão para outro par

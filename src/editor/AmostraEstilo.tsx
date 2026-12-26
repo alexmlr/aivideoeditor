@@ -1,6 +1,16 @@
 // A mesma paisagem desenhada em cada estilo do "Gerar mídias com IA": mostra o resultado de cada um sem precisar ler.
 import type { ReactNode } from 'react'
 
+/** Os estilos das imagens e dos vídeos criados com IA (o pedido de cada um está nas funções do servidor). */
+export const ESTILOS_MIDIA = [
+  { id: 'realista', n: 'Realista', nome: 'Foto realista' },
+  { id: 'cinematografico', n: 'Cinema', nome: 'Cinematográfico' },
+  { id: 'ilustracao', n: 'Ilustração', nome: 'Ilustração' },
+  { id: '3d', n: '3D', nome: '3D' },
+  { id: 'minimalista', n: 'Minimalista', nome: 'Minimalista' },
+  { id: 'aquarela', n: 'Aquarela', nome: 'Aquarela' },
+]
+
 const DESENHOS: Record<string, ReactNode> = {
   realista: (
     <>

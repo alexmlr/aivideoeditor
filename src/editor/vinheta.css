@@ -1,0 +1,84 @@
+/* A abertura e o encerramento: na prévia (vinhetaPrevia.ts), por cima de tudo, e na linha do tempo (VinhetaNaLinha.tsx). */
+
+/* ---------- na prévia ---------- */
+.edv .prev .vinov{position:absolute;inset:0;z-index:7;overflow:hidden;background:#000;cursor:pointer;will-change:transform,opacity}
+.edv .prev .vinov>*{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;-webkit-user-drag:none;user-select:none}
+.edv .prev :is(.vinov,.vinov>*,.vincapa)[hidden]{display:none}
+.edv .prev .vinov.indo{pointer-events:none}
+.edv .prev .vincapa{position:absolute;inset:0;z-index:8;pointer-events:none}
+
+/* ---------- na linha do tempo ---------- */
+/* a faixa da fala vira o fundo, e a fala, um pedaço em cima dela */
+.edv.compool .tline .tl.comvin{background:var(--sunk);box-shadow:var(--anel)}
+.edv .tline .tl .tfala{position:absolute;top:0;bottom:0;border-radius:inherit;background:linear-gradient(180deg,#ad9bff,#806ae8);box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+/* sem ela: o convite na ponta livre da faixa, no lugar em que entraria */
+.edv .inslane>.tconv{position:absolute;z-index:4;top:5px;bottom:5px;display:flex;align-items:center;justify-content:center;gap:6px;width:126px;padding:0 10px;border:1.5px dashed color-mix(in srgb,var(--ok) 42%,var(--line));border-radius:8px;background:color-mix(in srgb,var(--ok) 6%,var(--panel));color:var(--muted);font-size:12px;font-weight:600;white-space:nowrap;cursor:pointer;transition:color .16s,background .16s,border-color .16s}
+.edv .inslane>.tconv.abre{left:5px}
+.edv .inslane>.tconv.fecha{right:5px}
+.edv .inslane>.tconv .vztraco{flex:none;width:15px;height:15px;color:var(--ok);stroke-width:2.5}
+.edv .inslane>.tconv:is(:hover,:focus-visible){color:var(--ink);border-color:var(--ok);background:color-mix(in srgb,var(--ok) 18%,var(--panel))}
+.edv .inslane>.tconv.curto{width:30px;padding:0}
+.edv .inslane>.tconv.curto span{display:none}
+/* a IA criando a que vai entrar aqui: enche de roxo com o andamento, como as mídias geradas */
+.edv .inslane>.tconv.indo{isolation:isolate;overflow:hidden;border-style:solid;border-color:color-mix(in srgb,var(--pb) 55%,var(--accent));background:color-mix(in srgb,var(--accent) 16%,var(--panel));color:#fff;font-variant-numeric:tabular-nums;text-shadow:0 1px 2px rgba(0,0,0,.45)}
+.edv .inslane>.tconv.indo svg{flex:none;width:14px;height:14px}
+/* o bloco: a altura toda da faixa das mídias, por cima das camadas */
+.edv .tline .tl .vib{container-type:size;position:absolute;z-index:6;top:calc(-6px - var(--famid));height:var(--famid);min-width:12px;overflow:hidden;border-radius:10px;background:linear-gradient(135deg,var(--c1),var(--c2));box-shadow:inset 0 0 0 1px rgba(255,255,255,.22);cursor:pointer;touch-action:none;transition:box-shadow .16s}
+.edv .tline .tl .vib:hover{box-shadow:0 0 0 1.5px color-mix(in srgb,var(--ink) 45%,transparent)}
+.edv .tline .tl .vib:is(.on,.puxando){box-shadow:0 0 0 2px var(--ink),0 10px 26px -10px var(--c1)}
+.edv .vib .vtira{position:absolute;inset:0;width:100%;height:100%}
+.edv .vib::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(transparent 30%,rgba(6,4,16,.86) 88%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
+/* a IA criando a que toma o lugar desta */
+.edv .vib .vcria{position:absolute;inset:0;z-index:2;isolation:isolate;display:flex;align-items:center;justify-content:center;gap:5px;background:color-mix(in srgb,var(--accent) 34%,rgba(12,8,28,.62));color:#fff;font-size:12px;font-variant-numeric:tabular-nums;text-shadow:0 1px 2px rgba(0,0,0,.45);pointer-events:none}
+.edv .vib .vcria>.ipfill{opacity:.72}
+.edv .vib .vcria svg{flex:none;width:14px;height:14px}
+.edv .vib:has(>.vcria) .vrot{display:none}
+@container (max-width:58px){.edv .vib .vcria svg{display:none}}
+@container (max-width:34px){.edv .vib .vcria b{display:none}}
+/* o pedaço em que ela e o vídeo aparecem juntos */
+.edv .vib .vpassa{position:absolute;z-index:1;top:0;bottom:0;pointer-events:none}
+.edv .vib .vpassa.d{right:0;background:linear-gradient(to left,color-mix(in srgb,var(--trcor) 62%,transparent),transparent)}
+.edv .vib .vpassa.e{left:0;background:linear-gradient(to right,color-mix(in srgb,var(--trcor) 62%,transparent),transparent)}
+.edv .vib .vrot{position:absolute;z-index:2;left:9px;right:14px;bottom:7px;display:flex;align-items:center;gap:6px;color:#fff;font-size:11.5px;line-height:1.2;white-space:nowrap;text-shadow:0 1px 3px rgba(0,0,0,.75);pointer-events:none}
+.edv .vib.fecha .vrot{left:14px;right:9px}
+.edv .vib .vrot svg{flex:none;width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 2px rgba(0,0,0,.7))}
+.edv .vib .vrot b{font-weight:650}
+.edv .vib .vrot em{font-style:normal;font-weight:600;font-variant-numeric:tabular-nums;opacity:.85}
+@container (max-width:132px){.edv .vib .vrot b{display:none}}
+@container (max-width:64px){.edv .vib .vrot{left:0;right:0;justify-content:center}.edv .vib .vrot em{display:none}}
+@container (max-width:20px){.edv .vib .vrot{display:none}}
+/* a alça: a borda que encosta na fala */
+.edv .vib .valca{position:absolute;z-index:3;top:0;bottom:0;width:11px;cursor:ew-resize;touch-action:none}
+.edv .vib .valca::before{content:"";position:absolute;top:22%;bottom:22%;left:3.5px;width:4px;border-radius:9px;background:#fff;box-shadow:0 1px 5px rgba(0,0,0,.6);opacity:.55;transition:opacity .15s,transform .15s}
+.edv .vib .valca.d{right:0}
+.edv .vib .valca.e{left:0}
+.edv .vib:is(:hover,.on,.puxando) .valca::before{opacity:1}
+.edv .vib .valca:hover::before,.edv .vib.puxando .valca::before{transform:scaleY(1.25)}
+/* puxando: os segundos bem à vista */
+.edv .vib.puxando .vrot{left:0;right:0;top:0;bottom:0;justify-content:center}
+.edv .vib.puxando .vrot :is(b,svg){display:none}
+.edv .vib.puxando .vrot em{display:block;padding:4px 11px;border-radius:99px;background:rgba(8,6,18,.78);font-size:13px;opacity:1}
+body.puxandovin,body.puxandovin *{cursor:ew-resize!important}
+.edv.compool .tline .tl .vemenda{top:calc(-6px - var(--famid) + 6px)}
+
+/* ---------- o som dela na faixa da trilha (SomVinhetaNaLinha.tsx): azul; roxo, se veio da IA ---------- */
+.edv .tsvin{--cs:var(--ok);position:absolute;top:0;bottom:0;padding:0;overflow:hidden;border:0;border-radius:7px;background:color-mix(in srgb,var(--cs) 13%,transparent);color:var(--ink);cursor:pointer;transition:background .15s}
+.edv .tsvin.ia{--cs:var(--roxo)}
+.edv .tsvin:hover{background:color-mix(in srgb,var(--cs) 25%,transparent)}
+.edv .tsvin.on{box-shadow:inset 0 0 0 1.5px var(--cs)}
+.edv .tsvin>svg{position:absolute;inset:0;width:100%;height:100%}
+.edv .tsvin path{fill:color-mix(in srgb,var(--cs) 68%,transparent)}
+.edv .tsvin>span{position:absolute;inset:0;container-type:inline-size;display:flex;align-items:center}
+.edv .tsvin b{min-width:0;padding:0 2px 0 7px;overflow:hidden;font-size:10.5px;font-weight:600;white-space:nowrap;text-overflow:ellipsis;text-shadow:0 0 4px var(--sunk),0 0 4px var(--sunk)}
+@container (max-width:57px){.edv .tsvin b{display:none}}
+/* onde ele e a trilha se cruzam, com a alça que muda a troca */
+.edv .tstroca{position:absolute;z-index:2;top:0;bottom:0;pointer-events:none}
+.edv .tstroca .tsx{position:absolute;inset:2px 0;width:100%;height:calc(100% - 4px);overflow:visible}
+.edv .tstroca .tsx path{fill:none;stroke:var(--ink);stroke-width:1.4;opacity:.7}
+.edv .tstroca i{position:absolute;top:50%;width:14px;height:14px;margin:-7px;border-radius:50%;border:2.5px solid var(--trecho);background:#fff;box-shadow:0 1px 5px rgba(0,0,0,.6);cursor:ew-resize;pointer-events:auto;touch-action:none;transition:transform .18s var(--mola)}
+.edv .tstroca.abre i{left:0}
+.edv .tstroca.fecha i{right:0}
+.edv .tstroca i::before{content:"";position:absolute;inset:-7px -6px}
+.edv .tstroca i:is(:hover,:focus-visible),.edv .tstroca.puxando i{transform:scale(1.25)}
+.edv .tstroca b{position:absolute;left:50%;bottom:calc(100% + 6px);padding:3px 10px;border-radius:99px;background:rgba(8,6,18,.88);color:#fff;font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;transform:translateX(-50%)}
+.edv .tsons:has(>.puxando){z-index:9}

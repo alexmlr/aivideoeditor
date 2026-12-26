@@ -109,6 +109,10 @@
 .tstrilha>svg path{fill:color-mix(in srgb,var(--roxo) 58%,transparent)}
 .tstrilha>span{position:sticky;left:7px;display:flex;align-items:center;gap:4px;font-size:10.5px;font-weight:600;white-space:nowrap}
 .tstrilha.on{box-shadow:inset 0 0 0 1.5px var(--roxo)}
+/* a música do usuário: azul, porque não veio da IA */
+.tstrilha.meu:hover{background:color-mix(in srgb,var(--ok) 12%,transparent)}
+.tstrilha.meu>svg path{fill:color-mix(in srgb,var(--ok) 50%,transparent)}
+.tstrilha.meu.on{box-shadow:inset 0 0 0 1.5px var(--ok)}
 .tsefeito{position:absolute;top:0;bottom:0;min-width:18px;display:flex;align-items:center;gap:4px;padding:0 3px;overflow:hidden;border:0;border-radius:6px;background:linear-gradient(120deg,var(--roxo),#b425d0);color:#fff;font-size:10.5px;white-space:nowrap;cursor:grab;touch-action:none;container-type:inline-size;box-shadow:0 0 0 1px var(--sunk);transition:filter .15s}
 .tsefeito b{font-weight:600}
 .tsefeito:hover{filter:brightness(1.12)}

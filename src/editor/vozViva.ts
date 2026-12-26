@@ -5,6 +5,7 @@ import { ajustesDosTrechos, ganhoEm } from '../core/audio/agenda'
 import { faixasIA } from '../core/audio/ia'
 import { chaveRemendos, remendosDe } from './remendos'
 import { useEditor } from './store'
+import { velocAgora } from './velocidade'
 import { agendaAgora, agendarCalculo, ajustesCadeia, forcaIA, prepararVoz, useVoz } from './vozEstado'
 import { pedacosIA, useVozIA } from './vozIA'
 import type { MsgVoz } from './vozWorklet'
@@ -107,7 +108,7 @@ const semEd = useEditor.subscribe((s, a) => {
   }
   if (s.items !== a.items || s.fontes !== a.fontes) enviarRemendos()
   // com o tratamento ligado, o volume final acompanha o que muda (ajustes, cortes, volume das falas); o da trilha segue o da voz
-  if ((s.audio.ligado || s.sons.length) && s.pronto && (s.audio !== a.audio || s.items !== a.items)) agendarCalculo()
+  if ((s.audio.ligado || s.sons.length || s.vinhetas.length) && s.pronto && (s.audio !== a.audio || s.items !== a.items)) agendarCalculo()
 })
 const semIA = useVozIA.subscribe((s, a) => {
   if (s.versao === a.versao) return
@@ -124,18 +125,19 @@ import.meta.hot?.dispose(() => {
 
 let ultAlvo = ''
 let ultI = 0
-/** Última sincronia mandada: o tempo T, o instante do relógio do áudio e se tocava. */
-let sinc: { t: number; c: number; tocando: boolean } | null = null
+/** Última sincronia mandada: o tempo T, o instante do relógio do áudio, se tocava e em que velocidade. */
+let sinc: { t: number; c: number; tocando: boolean; v: number } | null = null
 /** Diferença que faz sincronizar de novo (s): um salto de corte, ou o relógio do vídeo e o do áudio se afastando. */
 const DESVIO = 0.04
 /** A prévia está no tempo T: os ganhos da fala de agora, e a sincronia da voz da IA. */
 export function vozNoTempo(t: number, tocando: boolean) {
   if (!viva?.no) return
   const c = viva.ctx.currentTime
-  const previsto = sinc ? sinc.t + (sinc.tocando ? c - sinc.c : 0) : NaN
-  if (!sinc || sinc.tocando !== tocando || !(Math.abs(previsto - t) < DESVIO)) {
-    sinc = { t, c, tocando }
-    enviar({ sinc: [t, c], tocando })
+  const v = velocAgora()
+  const previsto = sinc ? sinc.t + (sinc.tocando ? (c - sinc.c) * v : 0) : NaN
+  if (!sinc || sinc.tocando !== tocando || sinc.v !== v || !(Math.abs(previsto - t) < DESVIO * Math.max(1, v))) {
+    sinc = { t, c, tocando, v }
+    enviar({ sinc: [t, c], tocando, veloc: v })
   }
   const ag = agendaAgora()
   if (!ag.length) return

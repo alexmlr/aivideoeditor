@@ -4,19 +4,22 @@ import { create } from 'zustand'
 import { falasNoEditado } from '../core/audio/agenda'
 import { TETO_PADRAO } from '../core/audio/ajustes'
 import { montarMistura, type Mistura, type SomExtra, type SomPronto } from '../core/audio/sons'
-import { trechosAgora } from './agora'
+import { trechosAgora, trechosDoVideo } from './agora'
 import { useEditor } from './store'
+import { sonsDasVinhetas, useSomVinheta, vinhetasNaMistura } from './vinhetaSom'
 import { calcularVoz, useVoz } from './vozEstado'
 
 export const SR_SONS = 48000
 
-/** Um som que a IA criou neste vídeo: usar de novo não custa. */
+/** Um som deste vídeo: criado pela IA (usar de novo não custa) ou uma música do computador do usuário. */
 export interface Criado {
   id: string
   tipo: SomExtra['tipo']
   nome: string
   /** O texto que o criou: pedindo o mesmo efeito de novo, ele já está pronto. */
   pedido: string
+  /** Veio de um arquivo do usuário, e não da IA. */
+  meu?: boolean
   som: SomPronto
   /** O desenho dele: a altura de cada barra (0 a 1). */
   barras: number[]
@@ -42,18 +45,22 @@ export const tetoDosSons = () => (tratada() ? (useEditor.getState().audio.teto ?
 
 let ult: { de: unknown[]; m: Mistura; voz: number } | null = null
 /** O que toca junto com a voz agora (guardado enquanto nada muda: a prévia pergunta a cada quadro). */
-export function misturaAgora(): Mistura | null {
-  const { sons } = useEditor.getState()
-  if (!sons.length) return null
-  const { items, fontes, ranges, edDur } = trechosAgora()
+export const misturaAgora = () => misturar(trechosAgora)
+function misturar(trechos: typeof trechosAgora): Mistura | null {
+  const { sons, vinhetas } = useEditor.getState()
+  if (!sons.length && !vinhetas.some((v) => v.som)) return null
+  const { items, fontes, ranges, edDur } = trechos()
+  // (nas etapas de antes de Mídias, a abertura e o encerramento ainda não estão no vídeo)
+  const vin = vinhetasNaMistura(vinhetas.filter((v) => ranges.some((r) => r.vazio === v.lado)))
+  if (!sons.length && !vin.some((v) => v.som)) return null
   const voz = volumeDaVoz()
-  const de = [sons, items, fontes, voz, useCriados.getState().lista]
+  const de = [sons, items, ranges, voz, useCriados.getState().lista, vin]
   if (!ult || de.some((x, i) => x !== ult!.de[i]))
     ult = {
       de,
       voz,
       m: montarMistura({
-        sons, fontes, ranges, edDur, voz, sr: SR_SONS,
+        sons, fontes, ranges, edDur, voz, sr: SR_SONS, vinhetas: vin,
         audio: (id) => criado(id)?.som,
         palavras: falasNoEditado(items, ranges).palavras,
       }),
@@ -64,6 +71,7 @@ export function misturaAgora(): Mistura | null {
 export function useMistura(): Mistura | null {
   useCriados(misturaAgora)
   useVoz(misturaAgora)
+  useSomVinheta(misturaAgora)
   return useEditor(misturaAgora)
 }
 /** O volume da trilha em cada instante do vídeo, em dB a partir do da voz (para o desenho). */
@@ -80,8 +88,9 @@ export interface SonsExportar {
 }
 /** A trilha e os efeitos para a exportação (null = não há), com o volume da voz em dia. */
 export async function sonsParaExportar(): Promise<SonsExportar | null> {
-  if (!useEditor.getState().sons.length) return null
-  await calcularVoz()
-  const mix = misturaAgora()
+  const { sons, vinhetas } = useEditor.getState()
+  if (!sons.length && !vinhetas.some((v) => v.som)) return null
+  await Promise.all([calcularVoz(), sonsDasVinhetas(vinhetas)])
+  const mix = misturar(trechosDoVideo)
   return mix && (mix.trilha || mix.efeitos.length) ? { mix, teto: tetoDosSons() } : null
 }

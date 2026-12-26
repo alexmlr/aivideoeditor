@@ -1,16 +1,20 @@
 // MP4 final renderizado no navegador (WebCodecs, pela Mediabunny): o mesmo plano do XML — o vídeo decupado com o
-// enquadramento de cada parte, os inserts por cima (com o dissolve de 12 quadros do XML), os motions e, no áudio, a voz
-// com os efeitos sonoros dos motions, a trilha e os efeitos. Nada sai do computador: o arquivo é gravado direto na pasta do
-// projeto.
+// enquadramento de cada parte, os inserts por cima (com o dissolve de 12 quadros do XML), os motions, a abertura e o encerramento
+// por cima de tudo e, no áudio, a voz com os efeitos sonoros dos motions, a trilha e os efeitos. Nada sai do computador: o arquivo
+// é gravado direto na pasta do projeto.
 import { Tratador } from '../core/audio/agenda'
 import { Limitador } from '../core/audio/cadeia'
 import { misturar } from '../core/audio/sons'
 import { slideDx, slideFora, zoomEfeito, type Efeito } from '../core/inserts'
 import { MO_H, MO_W, type Motion } from '../core/motion'
+import type { Intervalo } from '../core/tipos'
+import { COR_PASSA, pinturaEm, ZONA, ZOOM_IMAGEM, type Vinheta } from '../core/vinheta'
 import type { Corte } from '../xml/gerarXml'
 import { moDesenha, prepararFontesMo, type EstiloId } from '../editor/motionDesenho'
 import type { SonsExportar } from '../editor/sonsVideo'
+import { desenharVinheta } from '../editor/vinhetaDesenho'
 import type { VozExportar } from '../editor/vozEstado'
+import { prepararVinheta } from './vinhetas'
 
 const FPS = 30000 / 1001
 const SR = 48000
@@ -53,6 +57,10 @@ export interface MotionMp4 {
 export interface EntradaMp4 {
   W: number
   H: number
+  /** Duração do vídeo (s). Sem ela: até o fim do último corte. */
+  dur?: number
+  /** A abertura e o encerramento, com o lugar de cada um no vídeo. */
+  vinhetas?: { v: Vinheta; r: Intervalo }[]
   cortes: Corte[]
   cameras: CameraMp4[]
   inserts: InsertMp4[]
@@ -141,7 +149,7 @@ export async function renderizarMp4(e: EntradaMp4): Promise<{ avisos: string[] }
   const avisos: string[] = []
   await prepararFontesMo(e.motions.map((x) => x.m))
   const { W, H, cortes } = e
-  const dur = cortes.length ? cortes[cortes.length - 1].seqFim : 0
+  const dur = e.dur ?? (cortes.length ? cortes[cortes.length - 1].seqFim : 0)
   const N = Math.max(1, Math.round(dur * FPS))
   const tq = (i: number) => i / FPS
 
@@ -161,13 +169,15 @@ export async function renderizarMp4(e: EntradaMp4): Promise<{ avisos: string[] }
       return { v, a: a && (await a.canDecode()) ? a : null, enq: c.enq }
     }),
   )
-  // o corte de cada quadro (e o tempo no arquivo original)
+  // o corte de cada quadro (e o tempo no arquivo original); na abertura e no encerramento não há gravação
+  const noVao = (co: Corte, t: number) => t < co.seqInicio - 0.01 || t > co.seqFim + 0.01
   const corteDe: (Corte | null)[] = []
   let ci = 0
   for (let i = 0; i < N; i++) {
     const t = tq(i)
     while (ci < cortes.length - 1 && t >= cortes[ci].seqFim) ci++
-    corteDe.push(cortes[ci] || null)
+    const co = cortes[ci]
+    corteDe.push(co && !noVao(co, t) ? co : null)
   }
   const leitoresCam = cams.map((c, k) => {
     if (!c.v) return null
@@ -211,6 +221,35 @@ export async function renderizarMp4(e: EntradaMp4): Promise<{ avisos: string[] }
     }),
   )
 
+  // a abertura e o encerramento: cada um é montado numa tela à parte e posto por cima de tudo, como na prévia
+  const vins = await Promise.all(
+    (e.vinhetas ?? []).map(async ({ v, r }) => {
+      const i0 = Math.max(0, Math.ceil(r.acc * FPS - 1e-6))
+      const i1 = Math.min(N, Math.ceil((r.acc + (r.e - r.s)) * FPS - 1e-6))
+      const img = await prepararVinheta(v)
+      const m = v.midia
+      let bmp: ImageBitmap | null = null
+      let leitor: Leitor | null = null
+      try {
+        if (m?.video) {
+          const faixa = await abrir(m.arquivo).getPrimaryVideoTrack()
+          if (!faixa || !(await faixa.canDecode())) throw new Error('formato não suportado')
+          const d = await faixa.computeDuration()
+          const tempos: number[] = []
+          for (let i = i0; i < i1; i++) tempos.push(Math.max(0, Math.min((m.mi ?? 0) + tq(i) - r.acc, d - 0.05)))
+          leitor = new Leitor(new Mb.VideoSampleSink(faixa), tempos)
+        } else if (m) bmp = await createImageBitmap(m.arquivo)
+      } catch (err) {
+        avisos.push('a imagem ' + (v.lado === 'abre' ? 'da abertura' : 'do encerramento') + ' ficou de fora do MP4 (' + ((err as Error).message || err) + ')')
+      }
+      return { v, r, i0, i1, img, bmp, leitor }
+    }),
+  )
+  const tela = document.createElement('canvas')
+  tela.width = vins.length ? W : 1
+  tela.height = vins.length ? H : 1
+  const tc = tela.getContext('2d')!
+
   // ---- saída ----
   const temAvc = await Mb.canEncodeVideo('avc', { width: W, height: H })
   if (!temAvc) throw new Error('este navegador não codifica H.264 (use o Chrome ou o Edge atualizados)')
@@ -242,9 +281,9 @@ export async function renderizarMp4(e: EntradaMp4): Promise<{ avisos: string[] }
       const sk = sinksAudio[co.camera ?? 0]
       if (!sk) continue
       let saida: AudioNode = ctx.destination
-      if (trat) {
+      if (trat || vins.length) {
         // emenda: 4 ms de passagem em cada ponta tiram o estalo do corte (menos onde o som continua igual)
-        const segue = (x?: Corte, y?: Corte) => !!x && !!y && (x.camera ?? 0) === (y.camera ?? 0) && Math.abs(x.origemInicio + (x.seqFim - x.seqInicio) - y.origemInicio) < 2e-3
+        const segue = (x?: Corte, y?: Corte) => !!x && !!y && (x.camera ?? 0) === (y.camera ?? 0) && Math.abs(x.origemInicio + (x.seqFim - x.seqInicio) - y.origemInicio) < 2e-3 && y.seqInicio - x.seqFim < 2e-3
         const g = ctx.createGain()
         const P = 0.004
         if (co.seqInicio >= a && !segue(cortes[i - 1], co)) {
@@ -278,6 +317,8 @@ export async function renderizarMp4(e: EntradaMp4): Promise<{ avisos: string[] }
     if (cortes[ct] && t < cortes[ct].seqInicio) ct = 0
     while (ct < cortes.length - 1 && t >= cortes[ct].seqFim) ct++
     const co = cortes[ct]
+    // (na abertura e no encerramento não vale nada do que está preso a um ponto da gravação: palavra regravada, voz separada)
+    if (co && noVao(co, t)) return ZONA.abre
     return co ? (e.cameras[co.camera ?? 0]?.off || 0) + co.origemInicio + (t - co.seqInicio) : t
   }
   /** A voz tratada das amostras [de, ate) do vídeo editado. */
@@ -418,6 +459,30 @@ export async function renderizarMp4(e: EntradaMp4): Promise<{ avisos: string[] }
         moDesenha(c, mo.m, lt, e.estilo)
         c.setTransform(1, 0, 0, 1, 0, 0)
       }
+      for (const x of vins) {
+        const m = x.v.midia
+        const dentro = i >= x.i0 && i < x.i1
+        const q = dentro ? await x.leitor?.proximo() : null
+        const p = pinturaEm(x.r, dur, x.v.passa, t)
+        if (!p) continue
+        if (dentro && p.op > 0) {
+          const xs = t - x.r.acc
+          tc.setTransform(1, 0, 0, 1, 0, 0)
+          tc.globalAlpha = 1
+          tc.clearRect(0, 0, W, H)
+          if (x.bmp) cobrir(W, H, x.bmp.width, x.bmp.height, (px, py, w, h) => tc.drawImage(x.bmp!, px, py, w, h), { z: m?.zoom === false ? 1 : 1 + ZOOM_IMAGEM * Math.min(1, xs / x.v.dur), ox: 0, oy: 0 })
+          else if (q) cobrir(W, H, q.displayWidth, q.displayHeight, (px, py, w, h) => q.draw(tc, px, py, w, h))
+          desenharVinheta(tc, W, H, xs, x.v, x.img)
+          c.globalAlpha = p.op
+          c.drawImage(tela, W * ((1 - p.z) / 2 + p.dx), (H * (1 - p.z)) / 2, W * p.z, H * p.z)
+        }
+        if (p.capa > 0) {
+          c.globalAlpha = p.capa
+          c.fillStyle = COR_PASSA[x.v.passa.tipo]!
+          c.fillRect(0, 0, W, H)
+        }
+        c.globalAlpha = 1
+      }
       await vs.add(t, 1 / FPS)
       e.prog((i + 1) / N)
     }
@@ -428,6 +493,10 @@ export async function renderizarMp4(e: EntradaMp4): Promise<{ avisos: string[] }
     throw err
   } finally {
     leitoresCam.forEach((l) => l?.fechar())
+    vins.forEach((x) => {
+      x.leitor?.fechar()
+      x.bmp?.close()
+    })
     ins.forEach((x) => {
       x?.leitor?.fechar()
       x?.bmp?.close()

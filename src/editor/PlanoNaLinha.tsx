@@ -7,7 +7,7 @@ import { ed2src } from '../core/trechos'
 import { trechosAgora } from './agora'
 import { useAbaMeio } from './ColunaMeio'
 import { fmtT } from './enquadramento'
-import { abrirGerar, duracaoEfetiva, mudarItemPlano, useGeracaoIA, useGerar, type ItemPlano } from './geracaoIA'
+import { abrirGerar, duracaoEfetiva, mudarItemPlano, naHora, useGeracaoIA, useGerar, type ItemPlano } from './geracaoIA'
 import { IconeIA } from './IconeIA'
 import { Chave } from './PecasMeio'
 import './gerarMidias.css'
@@ -37,7 +37,8 @@ export function PlanoNaFaixa({ edDur }: { edDur: number }) {
   }
   // onde cada uma entraria agora (o mesmo cálculo da inserção pela IA); uma não passa por cima da seguinte
   const m = { video: tipo === 'video', dur: tipo === 'video' ? dur : undefined }
-  const pos = plano.map((it) => {
+  const cenas = naHora(plano)
+  const pos = cenas.map((it) => {
     const p = ondeDaIA(it.ini, m, 0)
     return { it, a: p?.a ?? it.ini, b: p?.b ?? Math.min(edDur, it.ini + 4) }
   })
@@ -45,7 +46,7 @@ export function PlanoNaFaixa({ edDur }: { edDur: number }) {
     const prox = pos[k + 1]
     if (prox && p.b > prox.a) p.b = Math.max(p.a + 0.3, prox.a)
   })
-  const item = aberto ? plano.find((it) => it.uid === aberto.uid) : undefined
+  const item = aberto ? cenas.find((it) => it.uid === aberto.uid) : undefined
   return (
     <>
       {pos.map(({ it, a, b }) => (
@@ -83,7 +84,7 @@ export function GerandoNaFaixa({ edDur }: { edDur: number }) {
   const { tipo, dur } = useOpcoesGerar()
   if (!gerando?.length || !(edDur > 0)) return null
   const m = { video: tipo === 'video', dur: tipo === 'video' ? dur : undefined }
-  const pos = [...gerando]
+  const pos = naHora(gerando)
     .sort((x, y) => x.ini - y.ini)
     .map((g) => {
       const p = ondeDaIA(g.ini, m, 0)

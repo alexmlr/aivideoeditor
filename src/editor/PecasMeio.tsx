@@ -1,4 +1,4 @@
-// Peças das abas Motion graphics, Legendas animadas e Intro (coluna do meio) e do editor do motion: a escolha que desliza, o
+// Peças das abas Motion graphics, Legendas animadas e Abertura (coluna do meio) e do editor do motion: a escolha que desliza, o
 // interruptor, a régua (o cartão inteiro é o controle, como no Tratamento de áudio), as cores e as funções que vão chegar.
 import { useState, type CSSProperties, type InputHTMLAttributes, type ReactNode } from 'react'
 import { Cena } from './CenaIA'

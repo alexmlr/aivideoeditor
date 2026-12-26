@@ -3,9 +3,11 @@
 //   trilha: do começo ao fim do vídeo. Se for mais curta que ele, repete, com uma volta passando para a outra. O volume é
 //           contado a partir do da voz, e sobe quando ninguém fala.
 //   efeito: preso a um ponto de uma parte do vídeo. Se o ponto for cortado, toca no começo do próximo trecho mantido.
+//   vinheta: o som da abertura e o do encerramento, com a troca entre cada um e a trilha.
 import { fonteDe } from '../partes'
 import { ed2src, src2ed } from '../trechos'
 import type { Fonte, Intervalo } from '../tipos'
+import { trechoVinheta, type LadoVinheta, type TrilhaVinheta } from '../vinheta'
 import { FFT } from './fft'
 import { energiaK, lufs } from './medir'
 
@@ -28,6 +30,7 @@ export interface SomExtra {
 export const VOL_SOM = {
   trilha: { min: -30, max: -6, padrao: -18 },
   efeito: { min: -24, max: 6, padrao: -6 },
+  vinheta: { min: -24, max: 6, padrao: 0 },
 }
 /** Quanto a trilha sobe quando ninguém fala (dB). */
 export const SOBE = 8
@@ -45,7 +48,7 @@ const PASSAGEM = 3
 /** Faltando só isto para o fim do vídeo, a trilha não repete: acaba sozinha (s). */
 const SOBRA = 1.5
 /** Nenhum som sozinho passa deste pico. */
-const PICO = { trilha: 0.9, efeito: 0.7 }
+const PICO = { trilha: 0.9, efeito: 0.7, vinheta: 0.89 }
 
 export const dB = (x: number) => Math.pow(10, x / 20)
 const de0a1 = (x: number) => Math.max(0, Math.min(1, x))
@@ -62,8 +65,8 @@ export interface SomPronto {
   cheia: number
 }
 
-/** Tira o silêncio das pontas e mede o volume. */
-export function prepararSom(l: Float32Array, r: Float32Array, sr: number, tipo: SomExtra['tipo']): SomPronto {
+/** Tira o silêncio das pontas e mede o volume. `inteiro` = o silêncio fica (o som segue uma imagem: o tempo dele não pode mudar). */
+export function prepararSom(l: Float32Array, r: Float32Array, sr: number, tipo: SomExtra['tipo'], inteiro = false): SomPronto {
   const total = Math.min(l.length, r.length)
   const alto = (i: number) => Math.max(Math.abs(l[i]), Math.abs(r[i]))
   let pico = 0
@@ -71,11 +74,13 @@ export function prepararSom(l: Float32Array, r: Float32Array, sr: number, tipo: 
   if (!(pico > 1e-3)) throw new Error('O som veio vazio. Tente de novo ou mude a descrição.')
   const min = pico * 0.006
   let a = 0
-  while (alto(a) < min) a++
   let b = total
-  while (alto(b - 1) < min) b--
-  a = Math.max(0, a - Math.round(0.004 * sr))
-  b = Math.min(total, b + Math.round(0.03 * sr))
+  if (!inteiro) {
+    while (alto(a) < min) a++
+    while (alto(b - 1) < min) b--
+    a = Math.max(0, a - Math.round(0.004 * sr))
+    b = Math.min(total, b + Math.round(0.03 * sr))
+  }
   const L = l.slice(a, b)
   const R = r.slice(a, b)
   const n = b - a
@@ -291,17 +296,92 @@ export function solta(falas: [number, number][]): (t: number) => number {
     return suave(Math.min(sobe, desce))
   }
 }
-/** O ganho da trilha em cada instante do vídeo editado. */
-export function ganhoDaTrilha(s: Pick<SomExtra, 'vol' | 'sobe'>, som: Pick<SomPronto, 'lufs' | 'pico'>, voz: number, dur: number, falas: [number, number][]): (t: number) => number {
+/** O ganho da trilha em cada instante do vídeo editado. `pontas` diz como ela entra e sai (0 a 1). */
+export function ganhoDaTrilha(s: Pick<SomExtra, 'vol' | 'sobe'>, som: Pick<SomPronto, 'lufs' | 'pico'>, voz: number, dur: number, falas: [number, number][], pontas = pontasDaTrilha(dur).forca): (t: number) => number {
   const base = voz + s.vol - som.lufs
   const teto = PICO.trilha / som.pico
   const livre = solta(falas)
+  return (t) => {
+    const p = pontas(t)
+    return p && p * Math.min(teto, dB(base + (s.sobe === false ? 0 : SOBE * livre(t))))
+  }
+}
+
+// ---------- a vinheta e a trilha ----------
+/** A abertura ou o encerramento, para a mistura (onde ela está quem diz são os trechos do vídeo). */
+export interface VinhetaNaMistura {
+  lado: LadoVinheta
+  trilha: TrilhaVinheta
+  /** O som dela; `de` = onde ele começa (s), quando o vídeo dela entra já andando. Sem ele, ela é muda. */
+  som?: { id: string; nome: string; vol: number; audio: SomPronto; de?: number }
+}
+/** Na passagem em que as duas imagens aparecem juntas, a troca só pega este tanto da fala (s). */
+const NA_FALA = 0.25
+/** Sem trilha para trocar, o som da vinheta só acaba macio (s). */
+const MACIO = 0.4
+/** O som dela entra com a imagem, por cima do fim da fala; no fim do vídeo, some com ele (s). */
+const CHEGA = 0.35
+const ACABA = 0.6
+/** Troca seca: o bastante para não estalar (s). */
+const SECO = 0.01
+// (um sobe como o outro desce: juntos, os dois mantêm a mesma força)
+const subindo = (p: number) => Math.sin((de0a1(p) * Math.PI) / 2)
+const descendo = (p: number) => Math.cos((de0a1(p) * Math.PI) / 2)
+
+/**
+ * A troca entre o som da vinheta e a trilha, no vídeo editado: na abertura, ela acaba assim que a fala começa; no encerramento, começa
+ * quando a fala acaba. `s` = quanto ela dura.
+ */
+export function trocaDe(r: Intervalo, s: number): [number, number] {
+  const d = Math.max(SECO, s)
+  const fim = r.acc + (r.e - r.s)
+  if (r.vazio === 'fecha') {
+    const a = r.acc + Math.max(0, (r.pre ?? 0) - NA_FALA)
+    return [a, Math.min(fim, a + d)]
+  }
+  const b = fim - Math.max(0, (r.pos ?? 0) - NA_FALA)
+  return [Math.max(r.acc, b - d), b]
+}
+
+/** De onde até onde a trilha toca e a força dela nas pontas: sozinha, no vídeo inteiro; com uma vinheta, conforme a troca. */
+export function pontasDaTrilha(dur: number, ranges: Intervalo[] = [], vinhetas: VinhetaNaMistura[] = []): { desde: number; ate: number; forca: (t: number) => number } {
   const entra = Math.min(ENTRA, dur / 8)
   const sai = Math.min(SAI, dur / 4)
-  return (t) => {
-    if (t < 0 || t >= dur) return 0
-    const g = Math.min(teto, dB(base + (s.sobe === false ? 0 : SOBE * livre(t))))
-    return g * de0a1(t / entra) * suave(de0a1((dur - t) / sai))
+  let desde = 0
+  let ate = dur
+  let abre = (t: number) => de0a1(t / entra)
+  let fecha = (t: number) => suave(de0a1((dur - t) / sai))
+  for (const { lado, trilha } of vinhetas) {
+    const r = trechoVinheta(ranges, lado)
+    if (!r || trilha.modo !== 'cruza') continue
+    const [a, b] = trocaDe(r, trilha.s)
+    if (lado === 'fecha') {
+      ate = b
+      fecha = (t) => descendo((t - a) / (b - a))
+    } else if (r.acc < 1e-3) {
+      desde = a
+      abre = (t) => subindo((t - a) / (b - a))
+    } else {
+      // a abertura depois de um gancho: a música do gancho dá lugar a ela e volta na troca
+      const some = r.acc + Math.max(0, (r.pre ?? 0) - NA_FALA)
+      const d = Math.max(SECO, Math.min(ENTRA, trilha.s))
+      abre = (t) => de0a1(t / entra) * Math.max(descendo((t - some) / d), subindo((t - a) / (b - a)))
+    }
+  }
+  return { desde, ate, forca: (t) => (t < desde || t >= ate ? 0 : abre(t) * fecha(t)) }
+}
+
+/** O som da vinheta no vídeo: preso ao começo dela, acaba com ela e segue a mesma troca da trilha. */
+function somDaVinheta({ lado, som, trilha }: VinhetaNaMistura, r: Intervalo, temTrilha: boolean, voz: number): EfeitoNoVideo {
+  const { id, nome, vol, audio, de } = som!
+  const len = r.e - r.s
+  const fim = r.acc + len
+  const chega = r.pre ? Math.min(CHEGA, r.pre) : 0.005
+  const [a, b] = lado === 'fecha' ? [fim - Math.min(ACABA, len / 4), fim] : trocaDe(r, temTrilha && trilha.modo === 'cruza' ? trilha.s : Math.min(MACIO, len / 6))
+  return {
+    id: 'vinheta-' + lado, som: id, nome, l: audio.l, r: audio.r, t: r.acc, de, ate: fim, vinheta: lado,
+    g: Math.min(PICO.vinheta / audio.pico, dB(voz + vol - audio.lufs)),
+    curva: (t) => de0a1((t - r.acc) / chega) * descendo((t - a) / (b - a)),
   }
 }
 
@@ -331,7 +411,14 @@ export interface EfeitoNoVideo {
   /** Onde entra no vídeo editado (s). */
   t: number
   g: number
+  /** Só no som de uma vinheta: de onde ele parte (s do som), onde para e a força dele em cada instante (s do vídeo editado). */
+  vinheta?: LadoVinheta
+  de?: number
+  ate?: number
+  curva?: (t: number) => number
 }
+/** Quanto do som toca (s). */
+export const duraNoVideo = (e: EfeitoNoVideo, sr: number) => Math.min(e.l.length / sr - (e.de ?? 0), e.ate == null ? Infinity : e.ate - e.t)
 export interface Mistura {
   /** Duração do vídeo editado (s). */
   dur: number
@@ -341,6 +428,9 @@ export interface Mistura {
     l: Float32Array
     r: Float32Array
     volta: Volta | null
+    /** Onde ela começa e acaba no vídeo editado (s): depois de uma abertura, a música parte da primeira nota em `desde`. */
+    desde: number
+    ate: number
     ganho: (t: number) => number
     /** Há pausas em que ela sobe. */
     pausas: boolean
@@ -359,26 +449,32 @@ export interface PedidoMistura {
   palavras: { s: number; e: number }[]
   /** O volume da voz no vídeo (LUFS). */
   voz: number
+  vinhetas?: VinhetaNaMistura[]
 }
-export function montarMistura({ sons, audio, sr, fontes, ranges, edDur, palavras, voz }: PedidoMistura): Mistura {
+export function montarMistura({ sons, audio, sr, fontes, ranges, edDur, palavras, voz, vinhetas = [] }: PedidoMistura): Mistura {
   const m: Mistura = { dur: edDur, trilha: null, efeitos: [] }
   for (const s of sons) {
     const som = audio(s.som)
     if (!som) continue
     if (s.tipo === 'trilha') {
-      const volta = voltaDa(som, sr, edDur)
+      const { desde, ate, forca } = pontasDaTrilha(edDur, ranges, vinhetas)
+      const volta = voltaDa(som, sr, ate - desde)
       const [l, r] = volta ? [emLaco(som.l, volta), emLaco(som.r, volta)] : [som.l, som.r]
       const falas = ondeFala(palavras)
-      m.trilha = { som: s.som, nome: s.nome, l, r, volta, ganho: ganhoDaTrilha(s, som, voz, edDur, falas), pausas: temPausa(falas, edDur) }
+      m.trilha = { som: s.som, nome: s.nome, l, r, volta, desde, ate, ganho: ganhoDaTrilha(s, som, voz, edDur, falas, forca), pausas: temPausa(falas, edDur) }
     } else {
       const t = ondeEntra(s, fontes, ranges, edDur)
       if (t != null) m.efeitos.push({ id: s.id, som: s.som, nome: s.nome, l: som.l, r: som.r, t, g: Math.min(PICO.efeito / som.pico, dB(voz + s.vol - som.lufs)) })
     }
   }
+  for (const v of vinhetas) {
+    const r = trechoVinheta(ranges, v.lado)
+    if (r && v.som) m.efeitos.push(somDaVinheta(v, r, !!m.trilha, voz))
+  }
   return m
 }
 
-/** De quantas em quantas amostras o volume da trilha é refeito. */
+/** De quantas em quantas amostras o volume é refeito. */
 const PASSO = 64
 /** Soma a trilha e os efeitos no pedaço do vídeo editado que começa na amostra `de`. */
 export function misturar(m: Mistura, sr: number, de: number, l: Float32Array, r: Float32Array) {
@@ -386,13 +482,15 @@ export function misturar(m: Mistura, sr: number, de: number, l: Float32Array, r:
   const { trilha } = m
   if (trilha) {
     const { volta, ganho } = trilha
+    const nota1 = Math.round(trilha.desde * sr)
     let g0 = ganho(de / sr)
     for (let i = 0; i < n; i += PASSO) {
       const ate = Math.min(n, i + PASSO)
       const g1 = ganho((de + ate) / sr)
       if (g0 || g1)
         for (let j = i; j < ate; j++) {
-          const q = naVolta(volta, de + j)
+          const q = naVolta(volta, de + j - nota1)
+          if (q < 0) continue
           if (q >= trilha.l.length) break
           const g = g0 + ((g1 - g0) * (j - i)) / (ate - i)
           l[j] += trilha.l[q] * g
@@ -403,9 +501,19 @@ export function misturar(m: Mistura, sr: number, de: number, l: Float32Array, r:
   }
   for (const e of m.efeitos) {
     const i0 = Math.round(e.t * sr) - de
-    for (let j = Math.max(0, i0); j < Math.min(n, i0 + e.l.length); j++) {
-      l[j] += e.l[j - i0] * e.g
-      r[j] += e.r[j - i0] * e.g
+    // (a amostra 0 do som, contada neste pedaço)
+    const z = i0 - Math.round((e.de ?? 0) * sr)
+    const fim = Math.min(n, z + e.l.length, e.ate == null ? n : Math.round(e.ate * sr) - de)
+    const forca = (j: number) => e.g * (e.curva ? e.curva((de + j) / sr) : 1)
+    for (let i = Math.max(0, i0); i < fim; i += PASSO) {
+      const ate = Math.min(fim, i + PASSO)
+      const g0 = forca(i)
+      const g1 = forca(ate)
+      for (let j = i; j < ate; j++) {
+        const g = g0 + ((g1 - g0) * (j - i)) / (ate - i)
+        l[j] += e.l[j - z] * g
+        r[j] += e.r[j - z] * g
+      }
     }
   }
 }

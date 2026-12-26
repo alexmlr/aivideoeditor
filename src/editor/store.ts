@@ -6,6 +6,7 @@ import { create } from 'zustand'
 import type { Decupagem } from '../core/montar'
 import type { Motion, Pedido } from '../core/motion'
 import type { ItemRoteiro, Trecho } from '../core/tipos'
+import type { Vinheta } from '../core/vinheta'
 import type { Idioma, Motor, Transcricao } from './transcricao'
 import { MOTORES } from './transcricao'
 
@@ -121,6 +122,8 @@ export interface EstadoEditor {
   motionOk: boolean
   /** Motions do vídeo (etapa Motion). */
   motions: Motion[]
+  /** A abertura e o encerramento do vídeo (aba Abertura), no máximo um de cada. */
+  vinhetas: Vinheta[]
   /** Falas marcadas para virar motion, na ordem em que foram marcadas. */
   moPeds: Pedido[]
   /** A decupagem do último envio foi a de exemplo: "Comparar com a IA" também usa a comparação de exemplo. */
@@ -164,6 +167,7 @@ const inicial = () => ({
   insertsOk: false,
   motionOk: false,
   motions: [] as Motion[],
+  vinhetas: [] as Vinheta[],
   moPeds: [] as Pedido[],
   decExemplo: false,
   titulo: '',

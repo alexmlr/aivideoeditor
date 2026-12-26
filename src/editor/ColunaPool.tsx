@@ -85,6 +85,9 @@ export function useLinhasRoteiro(ref: React.RefObject<HTMLElement | null>) {
     const ro = new ResizeObserver(() => mede())
     ro.observe(rot)
     rot.querySelectorAll('.row').forEach((r) => ro.observe(r))
+    // (a coluna das caixas também pode mudar de largura com a linha do mesmo tamanho)
+    const col = rot.querySelector('.row > .vc')
+    if (col) ro.observe(col)
     return () => {
       ro.disconnect()
       cancelAnimationFrame(raf)

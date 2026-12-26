@@ -6,6 +6,7 @@ import { BarraViva } from './BarraViva'
 import { useEhAdmin } from './CustoEstimado'
 import { formatarBRL } from './estimativaIA'
 import { exportando, useExporta } from './exportaEstado'
+import { useBarraIntro } from './iaIntro'
 import { IconeIA } from './IconeIA'
 import { useGeracaoIA } from './geracaoIA'
 import { TXT_INS_IA, useInsIA } from './insercaoIA'
@@ -43,6 +44,7 @@ export function EditorShell({ etapa, children, lateral }: { etapa: Etapa; childr
   const planPct = useGeracaoIA((s) => s.planPct)
   const insPct = useInsIA((s) => (s.enviando ? s.pct : null))
   const moBarra = useMotion((s) => s.barra)
+  const introBarra = useBarraIntro()
   const expProg = useExporta((s) => (exportando(s) ? s.prog : null))
   const miniPct = useMiniaturas((s) => (s.indo?.como === 'ia' ? s.indo.pct : null))
   const admin = useEhAdmin()
@@ -64,12 +66,12 @@ export function EditorShell({ etapa, children, lateral }: { etapa: Etapa; childr
   const r = resumoProcesso(proc, nFontes, copiando)
   // lendo, decupando ou copiando a prévia, em qualquer etapa (e se parar com erro)
   const mostraBarra = proc ? proc.estados.includes('run') || proc.estados.includes('err') || copiando !== false : etapa === 'up' && nFontes > 0
-  // a IA trabalhando na etapa aberta (planejando, gerando ou inserindo mídias e criando motions; na Finalização, criando a
-  // miniatura): a barra de cima anda junto, em roxo. A exportação é no computador: em azul, e em qualquer etapa
+  // a IA trabalhando na etapa aberta (planejando, gerando ou inserindo mídias, criando motions ou a abertura; na Finalização, criando
+  // a miniatura): a barra de cima anda junto, em roxo. A exportação é no computador: em azul, e em qualquer etapa
   const iaBarra =
     etapa === 'ed'
       ? (geBarra ??
-        (planejando ? { txt: 'A IA está lendo as falas e planejando as mídias…', pct: planPct } : insPct != null ? { txt: TXT_INS_IA, pct: insPct } : moBarra))
+        (planejando ? { txt: 'A IA está lendo as falas e planejando as mídias…', pct: planPct } : insPct != null ? { txt: TXT_INS_IA, pct: insPct } : (moBarra ?? introBarra)))
       : etapa === 'ex' && miniPct != null
         ? { txt: 'A IA está criando a miniatura…', pct: miniPct }
         : null

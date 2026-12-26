@@ -201,23 +201,40 @@ export function calcRanges(items: ItemRoteiro[], fontes: Fonte[], fps?: number, 
   return { ranges, edDur: acc }
 }
 
+/** Onde a abertura e o encerramento ficam em T, bem antes da gravação (core/vinheta.ts). */
+export const ZONA_VINHETA = { abre: -7200, fecha: -3600 }
+/** T dentro de uma vinheta, e não na gravação. */
+export const ehVinheta = (t: number) => t < -1000
+/** Só os trechos da gravação. */
+export const gravados = (ranges: Intervalo[]) => (ranges.some((r) => r.vazio) ? ranges.filter((r) => !r.vazio) : ranges)
+
 export function emRange(ranges: Intervalo[], t: number): Intervalo | undefined {
-  return ranges.find((r) => t >= r.s - 0.03 && t < r.e)
+  return ranges.find((r) => t >= r.s + (r.pre ?? 0) - 0.03 && t < r.e - (r.pos ?? 0))
 }
 
 /** Tempo do original (T) → tempo no vídeo editado. */
 export function src2ed(ranges: Intervalo[], edDur: number, t: number): number {
+  if (ehVinheta(t)) {
+    const lado = t < ZONA_VINHETA.fecha - 0.5 ? 'abre' : 'fecha'
+    const v = ranges.find((r) => r.vazio === lado)
+    // (sem ela: a abertura que saiu era o começo, e o encerramento, o fim)
+    return v ? v.acc + Math.max(0, Math.min(v.e - v.s, t - v.s)) : lado === 'abre' ? 0 : edDur
+  }
+  let fim = edDur
   for (const r of ranges) {
+    if (r.vazio) continue
     if (t < r.s) return r.acc
+    fim = r.acc + (r.e - r.s)
     if (t <= r.e) return r.acc + (t - r.s)
   }
-  return edDur
+  return fim
 }
 
 /** Tempo no vídeo editado → tempo do original (T). */
 export function ed2src(ranges: Intervalo[], x: number): number {
   for (const r of ranges) {
-    if (x <= r.acc + (r.e - r.s)) return r.s + (x - r.acc)
+    const fim = r.acc + (r.e - r.s)
+    if (r.vazio ? x < fim - (r.pos ?? 0) : x <= fim) return r.s + (x - r.acc)
   }
   return ranges.length ? ranges[ranges.length - 1].e : 0
 }

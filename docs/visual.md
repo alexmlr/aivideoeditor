@@ -45,7 +45,7 @@ Tem modo claro e escuro: o usuário escolhe no menu da conta, e sem escolha o ap
   - Os limites do `@container` são da área de dentro do elemento, sem a margem interna (`padding`) nem a borda.
   - Opção de IA que ainda não funciona aparece com "em breve". Só o admin vê o que falta para ligar. Com a coluna baixa, elas somem e as que funcionam ficam numa fila só.
   - Procura no roteiro ("Corrigir palavra", `acharPalavra.ts`): tudo o que foi achado fica marcado em roxo claro, e a vez escolhida, no degradê roxo e rosa. A agulha e o roteiro vão até ela. As marcas somem ao sair da ferramenta.
-  - Trilha e efeitos (`FaixaSons.tsx`): faixa roxa embaixo da onda, só quando há algum. A trilha é o desenho do volume dela ao longo do vídeo, e cada efeito, uma pílula no lugar em que toca. A pílula se arrasta, com o encaixe azul no início das falas, e o Delete tira. Clicar abre o cartão dela na coluna do meio.
+  - Trilha e efeitos (`FaixaSons.tsx`): faixa roxa embaixo da onda, só quando há algum. A trilha é o desenho do volume dela ao longo do vídeo, e cada efeito, uma pílula no lugar em que toca. A pílula se arrasta, com o encaixe azul no início das falas, e o Delete tira. Clicar abre o cartão dela na coluna do meio. Em Mídias, a mesma faixa fica embaixo da fala, e clicar abre a janela do som (`JanelaSom.tsx`).
 - **Sem piscar nem travar:**
   - Elemento que muda por `@container` não tem animação de entrada saindo de `opacity:0`: o Chrome pode deixar ele preso, invisível.
   - Bloco com `container-type:size` fica solto dentro da célula da grade (`position:absolute`). Preso nela, qualquer texto que muda na página, até o relógio, faz o navegador medir o bloco todo de novo.
@@ -69,23 +69,33 @@ Todas as etapas usam o desenho que nasceu no Tratamento de Áudio: blocos com lu
   - `CustoEstimado`: sempre logo embaixo do botão que gasta;
   - `BarraPrevia` (os botões embaixo da prévia), `CabecalhoRoteiro`, `ControlesLinha.tsx`, `BotaoProxima` e `BotaoFechar`: iguais em todas as etapas;
   - `IconeTocar`: o triângulo que vira as barras de pausa, em todo botão de tocar;
+  - `Fila` (`FilaCartoes.tsx`): cartões lado a lado que rolam para o lado, com as setas nas pontas;
   - `SeletorMotorIA`: a escolha do motor de imagem ou de vídeo (a lista está em `motoresIA.ts`);
   - botões comuns: `.mebt`, com `.cheio` no principal e `.tira` no de remover.
 - **Tocar:**
   - Na linha do tempo (`Tocador`), um disco grande com o anel do quanto do vídeo já passou. "Tocar do começo" é o botão menor, preso na beira do disco, e o tempo fica embaixo.
+  - A velocidade (`VelocLinha`) é uma pílula com o número em %: "−" e "+" dão um degrau, e clicar no número volta a 100%. Vale em todas as etapas e nunca muda o vídeo exportado.
   - Em cada fala (`TocarFala`), um botão só: um clique toca só ela, e o anel mostra quanto já passou. Com o mouse em cima ele se abre e diz as opções por extenso ("Só esta fala" e "Daqui até o fim"). Nunca o símbolo de avançar rápido para "tocar até o fim".
   - A fala que se ouve fica acesa do começo ao fim, e o roteiro não anda sozinho enquanto ela estiver à vista.
 - **Cortes finos** (`CortesFinos.tsx`): a fala é um clipe com as palavras no tempo delas.
-  - Puxar uma ponta, ou usar as setas dela, corta ou devolve frames. A seta aponta para onde a ponta vai, e o número é o que muda mesmo no vídeo.
+  - Puxar uma ponta, ou usar as setas dela, corta ou devolve frames, sempre de 1 em 1. A seta aponta para onde a ponta vai, e o número é o que muda mesmo no vídeo.
+  - Ao puxar, uma lupa mostra a onda de perto com uma marca por frame, como a régua de girar a imagem: a ponta para em cada marca.
   - Clicar no clipe quebra a fala ali, com o lugar mostrado antes no texto. "Juntar" fica na divisa entre as duas falas.
 - **Palavra regravada** (`PalavrasNaLinha.tsx`): um pedaço roxo por cima da onda, no lugar exato dela, com a palavra na etiqueta. Clicar leva até ela e abre as versões.
+- **Abertura** (`IntroVinhetas.tsx`; no código, os nomes começam com `Intro`): a abertura e o encerramento. Azul para pôr no vídeo e ajustar; roxo só em "Com IA".
+  - Primeiro um clique põe no vídeo, e a fala anda para depois dela; o botão diz em que segundo a fala começa. Os ajustes vêm depois, em três partes: Visual, Passagem e Som.
+  - Toda escolha aparece na hora: trocar o modelo, a passagem ou o som já toca só aquele pedaço, e escrever leva a agulha até um instante em que o título está inteiro na tela.
+  - Na linha do tempo (`VinhetaNaLinha.tsx`), ela é um bloco da altura toda das mídias. A alça muda os segundos, o símbolo na emenda é a passagem, e a curva na faixa da trilha é a troca entre o som dela e a música. Sem abertura, um convite discreto ocupa a ponta do vídeo.
+  - Os modelos são desenhados em código (`vinhetaDesenho.ts`), e os sons deles também (`vinhetaSintese.ts`): a prévia, a miniatura do cartão e a exportação usam o mesmo desenho. Mudou o desenho de um modelo: suba a `VERSAO` de `exportar/vinhetas.ts`, senão a pasta do projeto continua com o arquivo antigo.
+  - Tudo abaixo das abas rola junto, com o botão de IA e o custo presos embaixo.
 - **Campo novo:** o `theme.css` dá margem interna e borda a todo `input`. Caixa de marcar e régua precisam zerar as duas (`padding:0;border:0`), senão saem tortas.
 - **Janelas flutuantes:** `.trfoco` com `.trjan`, sobre um véu só (`--veu`). A janela do trecho usa `--desfoca` e `--apaga`, que deixam a linha do tempo e as falas do trecho à vista.
 - **Onde fica o estilo de cada bloco:**
   - em todas as etapas: `previa.css` (prévia), `roteiro.css` (roteiro), `linha.css` (linha do tempo), `menu.css` (menus), `ilustra.css` (desenhos);
   - Upload: `upload.css`. Decupagem: `decupagem.css`;
   - Áudio: `painelVoz.css` (coluna do meio), `audio.css` (onda e equalizador), `janelaTrecho.css`;
-  - Mídias: `pool.css` (abas e Minhas mídias), `gerarMidias.css`, `regenerar.css`, `abasMeio.css` (Motion, Legendas e Intro), `transicoes.css`, `editarMidia.css`;
+  - Mídias: `pool.css` (abas e Minhas mídias), `gerarMidias.css`, `regenerar.css`, `abasMeio.css` (peças das abas, Motion e Legendas), `transicoes.css`, `editarMidia.css`, `janelaSom.css` (a janela de um som);
+  - Abertura: `introVinhetas.css` (a aba), `introSom.css`, `introIA.css` e `vinheta.css` (na prévia e na linha do tempo);
   - Finalização: `finalizacao.css`, `miniatura.css`, `paraPublicar.css`.
 - **Telas menos altas:** um Full HD dentro do Chrome tem cerca de 1920×945; um notebook, 1536×730 ou 1366×768. Confira também nesses tamanhos, com vídeo horizontal e vertical.
   - Até 1000 px de altura, o Upload mostra um botão principal por vez.
@@ -97,7 +107,7 @@ Todas as etapas usam o desenho que nasceu no Tratamento de Áudio: blocos com lu
 
 ## Estrutura das telas
 - **Plataforma** (`/`, `/conta`, `/admin/*`): menu lateral em vidro, topo com o menu da conta e conteúdo em cartões.
-- **Editor** (`/editor`, `/cortes`, `/audio`, `/inserts`, `/exportacao`): a barra do topo com o menu da conta à direita e, na lateral, a logo em cima das etapas.
+- **Editor** (`/editor`, `/cortes`, `/audio`, `/inserts`, `/exportacao`): a barra do topo com o menu da conta à direita e, na lateral, a logo em cima das etapas (sem luz nem degradê atrás, como na página inicial).
   - O layout é pensado para Full HD (1920×1080): toda tela nova é conferida primeiro nesse tamanho.
   - O editor usa a largura toda até 2560 px. Numa tela mais larga (4K sem ampliação, ultrawide) ele para de crescer e
     fica no centro, com bordas dos lados (`.shell` com `max-width:2560px`).

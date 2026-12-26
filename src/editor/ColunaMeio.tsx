@@ -1,6 +1,6 @@
-// Coluna do meio de "Mídias e Motion Graphics", em quatro abas: Minhas mídias, Motion graphics (as funções de IA e os
-// templates animados, com estilo e sons), Legendas animadas e Intro. Com um motion selecionado (na prévia, na faixa ou na
-// etiqueta da fala), a coluna mostra o editor dele; "Concluir" volta para a aba.
+// Coluna do meio de "Mídias e Motion Graphics", em quatro abas: Minhas mídias, Abertura (a abertura e o encerramento), Motion graphics
+// (as funções de IA e os templates animados, com estilo e sons) e Legendas animadas. Com um motion selecionado (na prévia, na faixa ou
+// na etiqueta da fala), a coluna mostra o editor dele; "Concluir" volta para a aba.
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { create } from 'zustand'
 import { MO_CATS, MO_IDS, MO_TPL } from '../core/motion'
@@ -9,7 +9,6 @@ import { alternarSom, definirCategoria, definirEstilo, mudarPedido, useMotion, v
 import { fecharGerar, useGerar } from './geracaoIA'
 import { GerarMidias } from './GerarMidias'
 import { MotionComIA } from './MotionComIA'
-import { AbaIntro } from './IntroVinhetas'
 import { AbaLegendas } from './LegendasAnimadas'
 import { useLegendas } from './legendas'
 import { Traco } from './ControleVoz'
@@ -22,10 +21,13 @@ import { useEditor } from './store'
 import maoArrastar from './img/mao-arrastar.png'
 import './midiasMotion.css'
 import './pool.css'
+import './editarMidia.css'
+// (por último: ela traz as folhas de estilo do Tratamento de áudio, que vêm depois das de cima)
+import { AbaIntro } from './IntroVinhetas'
 
 /** sub = a parte da aba Motion graphics: ia (o que a IA faz, a que abre) ou tpl (os templates prontos). */
 export type AbaMeio = 'midias' | 'motion' | 'legendas' | 'intro'
-const ABAS: AbaMeio[] = ['midias', 'motion', 'legendas', 'intro']
+const ABAS: AbaMeio[] = ['midias', 'intro', 'motion', 'legendas']
 export const useAbaMeio = create<{ aba: AbaMeio; sub: 'ia' | 'tpl' }>(() => ({ aba: 'midias', sub: 'ia' }))
 
 export function ColunaMeio() {
@@ -136,6 +138,15 @@ function Abas({ editando }: { editando: boolean }) {
         </svg>,
       )}
       {bt(
+        'intro',
+        'Abertura',
+        null,
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M5 4.5v15l7-7.5z" />
+          <path d="M14 7h6M14 12h6M14 17h6" />
+        </svg>,
+      )}
+      {bt(
         'motion',
         'Motion graphics',
         nMotions > 0 && <em>{nMotions}</em>,
@@ -152,15 +163,6 @@ function Abas({ editando }: { editando: boolean }) {
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <rect x="3" y="5" width="18" height="14" rx="2.5" />
           <path d="M7 15h4M13 15h4M7 11.5h10" />
-        </svg>,
-      )}
-      {bt(
-        'intro',
-        'Intro',
-        null,
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M5 4.5v15l7-7.5z" />
-          <path d="M14 7h6M14 12h6M14 17h6" />
         </svg>,
       )}
     </div>

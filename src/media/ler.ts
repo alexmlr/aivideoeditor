@@ -27,6 +27,33 @@ export async function sondar(file: Blob): Promise<Sonda> {
   return r
 }
 
+/**
+ * Leva um <video> parado ao instante t e espera o quadro de lá dar para desenhar. No Chrome, o "seeked" pode chegar um pouco antes do
+ * quadro: o canvas sairia vazio (preto no JPEG) ou com o quadro de antes.
+ */
+export function quadroEm(v: HTMLVideoElement, t: number): Promise<void> {
+  return new Promise((ok) => {
+    let aviso = 0
+    let fim = 0
+    const pronto = () => {
+      clearTimeout(fim)
+      v.cancelVideoFrameCallback(aviso)
+      v.removeEventListener('seeked', chegou)
+      ok()
+    }
+    // (numa aba escondida o navegador não avisa do quadro: um respiro depois da busca basta)
+    const chegou = () => {
+      fim = window.setTimeout(pronto, 400)
+    }
+    const espera = () => {
+      aviso = v.requestVideoFrameCallback((_, q) => (Math.abs(q.mediaTime - t) < 0.1 ? pronto() : espera()))
+    }
+    espera()
+    v.addEventListener('seeked', chegou, { once: true })
+    v.currentTime = t
+  })
+}
+
 function sondarVideo(file: Blob): Promise<Sonda> {
   return new Promise((res) => {
     let feito = false
@@ -42,7 +69,7 @@ function sondarVideo(file: Blob): Promise<Sonda> {
     v.preload = 'metadata'
     v.playsInline = true
     v.onerror = () => fim({ ok: false })
-    v.onloadedmetadata = () => {
+    v.onloadedmetadata = async () => {
       if (!v.videoWidth) {
         fim({ ok: false, dur: v.duration })
         return
@@ -50,9 +77,7 @@ function sondarVideo(file: Blob): Promise<Sonda> {
       // sem duração no cabeçalho (ex.: WebM gravado no navegador) o <video> diz Infinity: a miniatura sai do 1º segundo
       // e a duração vem depois, da Mediabunny, na extração do áudio
       const d = isFinite(v.duration) && v.duration > 0 ? v.duration : 10
-      v.currentTime = Math.min(Math.max(1, d * 0.1), Math.max(0, d - 0.1))
-    }
-    v.onseeked = () => {
+      await quadroEm(v, Math.min(Math.max(1, d * 0.1), Math.max(0, d - 0.1)))
       const dur = isFinite(v.duration) ? v.duration : undefined
       const base: Omit<Sonda, 'url'> = { ok: true, dur, w: v.videoWidth, h: v.videoHeight }
       try {
@@ -187,7 +212,6 @@ export function quadrosDe(url: string, durPadrao: number): Promise<{ t: number; 
     v.preload = 'auto'
     v.playsInline = true
     const out: { t: number; src: string }[] = []
-    let k = 0
     let feito = false
     const fim = () => {
       if (feito) return
@@ -200,27 +224,25 @@ export function quadrosDe(url: string, durPadrao: number): Promise<{ t: number; 
       }
       res(out)
     }
-    const prox = () => {
-      if (k >= POS.length) return fim()
-      const d = isFinite(v.duration) && v.duration > 0 ? v.duration : durPadrao || 10
-      v.currentTime = Math.min(d - 0.05, Math.max(0, d * POS[k]))
-    }
-    v.onseeked = () => {
-      try {
-        const c = document.createElement('canvas')
-        const W = Math.min(1280, v.videoWidth || 1280)
-        c.width = W
-        c.height = Math.round((W * (v.videoHeight || 9)) / (v.videoWidth || 16))
-        c.getContext('2d')!.drawImage(v, 0, 0, c.width, c.height)
-        out.push({ t: v.currentTime, src: c.toDataURL('image/jpeg', 0.85) })
-      } catch {
-        /* pula o quadro */
-      }
-      k++
-      prox()
-    }
     v.onerror = fim
-    v.onloadedmetadata = prox
+    v.onloadedmetadata = async () => {
+      const d = isFinite(v.duration) && v.duration > 0 ? v.duration : durPadrao || 10
+      for (const p of POS) {
+        await quadroEm(v, Math.min(d - 0.05, Math.max(0, d * p)))
+        if (feito) return
+        try {
+          const c = document.createElement('canvas')
+          const W = Math.min(1280, v.videoWidth || 1280)
+          c.width = W
+          c.height = Math.round((W * (v.videoHeight || 9)) / (v.videoWidth || 16))
+          c.getContext('2d')!.drawImage(v, 0, 0, c.width, c.height)
+          out.push({ t: v.currentTime, src: c.toDataURL('image/jpeg', 0.85) })
+        } catch {
+          /* pula o quadro */
+        }
+      }
+      fim()
+    }
     setTimeout(fim, 30000)
     v.src = url
   })

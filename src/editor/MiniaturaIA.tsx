@@ -2,7 +2,7 @@
 // cria a capa com o motor escolhido. As prontas ficam ao lado: uma em tamanho grande, para baixar ou gravar na pasta, e as outras na fita.
 import { useEffect, useRef, useState } from 'react'
 import { permitir } from '../exportar/pasta'
-import { useTrechos } from './agora'
+import { trechosDaGravacao, useTrechos } from './agora'
 import { AmostraCapa } from './AmostraCapa'
 import { BotaoIA, BotaoLocal } from './BotaoIA'
 import { Traco } from './ControleVoz'
@@ -45,7 +45,9 @@ const IC_GRAVAR = 'M5.5 6h4l2 2.3h7A2.5 2.5 0 0 1 21 10.8v6.2a2.5 2.5 0 0 1-2.5 
 const telaCheia = (el: Element) => void (document.fullscreenElement ? document.exitFullscreen() : el.requestFullscreen()).catch(() => {})
 
 export function MiniaturaIA({ pasta }: { pasta: FileSystemDirectoryHandle | null }) {
-  const { fontes, ranges, edDur } = useTrechos()
+  const { fontes } = useTrechos()
+  // (só a gravação: na abertura e no encerramento não há quadro do apresentador)
+  const { ranges, edDur } = trechosDaGravacao()
   const vertical = ehVertical(fontes)
   const [formato, setFormato] = useState<FormatoMini>(vertical ? '9:16' : '16:9')
   const [modo, setModo] = useState<Miniatura['origem']>('ia')

@@ -12,11 +12,22 @@ const fala = (start: number, end: number, mais: Partial<Fala> = {}): Fala => {
 const prox = (l: ItemRoteiro[], i: number, k: 'padIniF' | 'padFimF', s: 1 | -1, f = fontes) => proximoRespiro(l, i, k, s, f, FPS)
 
 describe('cortes finos: há frames para cortar ou adicionar?', () => {
-  it('com folga dos dois lados, os quatro toques funcionam de 3 em 3', () => {
+  it('com folga dos dois lados, os quatro toques funcionam de 1 em 1', () => {
     const l = [fala(2, 4), fala(8, 10), fala(14, 16)]
     expect(toquesRespiro(l, 1, fontes, FPS)).toBe(15)
-    expect(prox(l, 1, 'padIniF', 1)).toBe(3)
-    expect(prox(l, 1, 'padFimF', -1)).toBe(-3)
+    expect(prox(l, 1, 'padIniF', 1)).toBe(1)
+    expect(prox(l, 1, 'padFimF', -1)).toBe(-1)
+    // e o vídeo muda exatamente 1 frame por toque
+    const dur = (x: ItemRoteiro[]) => calcRanges(x, fontes, FPS).edDur
+    let m: ItemRoteiro[] = l
+    for (let n = 1; n <= 7; n++) {
+      const antes = dur(m)
+      m = tocarRespiro(m, 1, 'padIniF', 1, 1, fontes, FPS)
+      expect((m[1] as Fala).padIniF).toBe(n)
+      expect((dur(m) - antes) * FPS).toBeCloseTo(1, 6)
+    }
+    // com Shift, 5 de uma vez
+    expect((tocarRespiro(l, 1, 'padFimF', -1, 5, fontes, FPS)[1] as Fala).padFimF).toBe(-5)
   })
 
   it('falas coladas: não há o que adicionar entre elas', () => {
@@ -24,13 +35,13 @@ describe('cortes finos: há frames para cortar ou adicionar?', () => {
     expect(prox(l, 1, 'padIniF', 1)).toBeNull()
     expect(prox(l, 1, 'padFimF', 1)).toBeNull()
     // as pontas do grupo continuam livres
-    expect(prox(l, 0, 'padIniF', 1)).toBe(3)
-    expect(prox(l, 2, 'padFimF', 1)).toBe(3)
+    expect(prox(l, 0, 'padIniF', 1)).toBe(1)
+    expect(prox(l, 2, 'padFimF', 1)).toBe(1)
   })
 
   it('um trecho cortado entre as falas são frames que dá para devolver, até encostar na vizinha', () => {
     let l: ItemRoteiro[] = [fala(2, 4), fala(4, 5, { cut: true }), fala(5, 7)]
-    expect(prox(l, 2, 'padIniF', 1)).toBe(3)
+    expect(prox(l, 2, 'padIniF', 1)).toBe(1)
     l = tocarRespiro(l, 2, 'padIniF', 1, 99, fontes, FPS)
     const pad = (l[2] as Fala).padIniF!
     expect(pad).toBeGreaterThan(15)
