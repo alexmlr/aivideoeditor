@@ -1,0 +1,79 @@
+/* Janela do trecho (Tratamento de áudio): os mesmos cartões do painel, no azul do trecho (--trecho). O que o trecho herda do
+   vídeo fica apagado; o que é só dele acende. Cabe acima da Linha do Tempo sem barra de rolagem. */
+.trfoco.trtrecho{--alt:clamp(80px,24vh - 130px,130px);--pa:var(--trecho);--pb:color-mix(in srgb,var(--trecho) 52%,#8fd4ff);--vzagua:color-mix(in srgb,var(--pa) 45%,var(--pb));--vzgrad:linear-gradient(135deg,#1f6fe5,#3f55e8);--accent:var(--trecho);--accent-bg:color-mix(in srgb,var(--trecho) 18%,var(--panel));--accent-ink:color-mix(in srgb,var(--trecho) 60%,var(--ink))}
+.trtrecho .trjan{width:min(640px,100%);gap:12px;padding-block:24px 20px}
+.trtrecho :is(.blic,.trok){border-color:transparent;background:var(--vzgrad)}
+.trtrecho .trtopo>.mebt{flex:none;padding:4px 15px 4px 12px}
+
+/* o volume e, ao lado, tirar o som */
+.trvolume{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.trvolume .meregua{min-height:50px;border-radius:16px}
+.trvolume .mebt{min-width:142px;border-radius:16px}
+.trvolume .mebt[aria-pressed=true]{background:var(--cut-bg);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--cut) 50%,transparent);color:var(--cut)}
+
+/* ---------- os cartões: o desenho em cima e, embaixo, o nome com o valor ao lado ---------- */
+.trgrade{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.trgrade>.vzc{grid-column:span 2;height:var(--alt);padding:9px 12px}
+.trgrade>.vzc:nth-child(n+4){grid-column:span 3}
+.trgrade .vzdes{top:7px;bottom:auto;height:calc(var(--alt) - 58px);margin:0}
+.trgrade .vzdes .depois path{stroke:url(#vzt-trecho)}
+.vzt-trecho{--c1:color-mix(in srgb,var(--trecho) 45%,#a9d8ff);--c2:color-mix(in srgb,var(--trecho) 84%,#fff)}
+.trgrade .vzc:not(.on)>.vzci{background:color-mix(in srgb,var(--ink) 11%,var(--sunk))}
+.trgrade .vzc output{grid-row:2/4;grid-column:2;align-self:center;line-height:1.2}
+.trgrade .vzc.on>:is(b,span){margin-right:46px}
+.trgrade .vzc:not(.on) output{align-self:end;background:var(--sunk);box-shadow:-6px 0 6px var(--sunk);opacity:0}
+.trgrade .vzc:not(.on):hover output{opacity:1}
+/* igual ao vídeo: o que já vem dele, apagado */
+.trgrade .vzc.on:not(.proprio){box-shadow:inset 0 0 0 1px var(--line)}
+.trgrade .vzc.on:not(.proprio)::before{opacity:.5}
+.trgrade .vzc.on:not(.proprio)::after{opacity:.35}
+.trgrade .vzc.on:not(.proprio)>.vzci{background:color-mix(in srgb,var(--pa) 32%,var(--sunk));color:var(--ink)}
+.trgrade .vzc.on:not(.proprio) output{color:var(--muted)}
+.trgrade .vzc.on:not(.proprio) .depois{opacity:.5}
+/* só neste trecho */
+.trgrade .vzc.proprio{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--pa) 72%,transparent)}
+.trgrade .vzc.proprio>span{color:var(--accent-ink)}
+.trgrade .vzc.proprio>span::before{content:"";flex:none;width:6px;height:6px;border-radius:50%;background:var(--pa)}
+.trvolta{position:absolute;right:8px;top:8px;z-index:3;display:grid;place-items:center;width:26px;height:26px;padding:0;border:0;border-radius:50%;background:color-mix(in srgb,var(--panel) 82%,transparent);color:var(--muted);transition:color .16s,background .16s}
+.trvolta .vztraco{width:14px;height:14px;stroke-width:2.2;transition:transform .35s var(--mola)}
+.trvolta:hover{background:var(--accent-bg);color:var(--ink)}
+.trvolta:hover .vztraco{transform:rotate(-70deg)}
+
+/* ---------- o equalizador numa linha: os quatro ganhos, que nascem no meio ---------- */
+.treq{display:grid;grid-template-columns:34px auto repeat(4,minmax(0,1fr));align-items:center;column-gap:13px;padding:9px 16px 8px 12px;border-radius:16px;background:var(--sunk);box-shadow:inset 0 0 0 1px var(--line)}
+.treq>.vzci{grid-area:auto;align-self:center;width:34px;height:34px}
+.treq>div{display:grid;justify-items:start;margin-right:3px;line-height:1.35}
+.treq b{font-size:13px;font-weight:600}
+.treq small{font-size:11.5px;color:var(--muted)}
+.treq .vzlink{margin-left:-6px;padding:0 6px;font-size:11.5px}
+.treq label{min-width:0;display:grid;grid-template-columns:minmax(0,1fr) auto;font-size:11.5px;line-height:1.35;color:var(--muted)}
+.treq output{font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+.treq input{grid-column:1/-1}
+.treq.proprio{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--pa) 72%,transparent)}
+.treq.proprio>.vzci{background:var(--vzgrad);color:#fff}
+
+/* ---------- melhorar com a IA só aqui: continua roxo ---------- */
+.tria{--accent:var(--roxo);--accent-bg:var(--roxo-bg);--accent-ink:var(--roxo-ink);display:grid;justify-items:center;gap:6px}
+.tria>.vzcomia{width:100%}
+.tria>.vzcomia.indo:disabled{opacity:1;cursor:progress}
+.tria .vzerro{text-align:center}
+.tria .custoest{margin:0}
+
+/* janela baixa: tudo mais junto */
+@media (max-height:900px){
+  .trtrecho .trjan{gap:9px;padding-block:15px 12px}
+  .trgrade>.vzc{padding-block:7px 6px}
+  .trgrade .vzdes{top:5px;height:30px}
+  .trgrade .vzci{width:27px;height:27px;border-radius:9px}
+  .trgrade .vzci .vztraco{width:16px;height:16px}
+  .trvolume .meregua{min-height:42px}
+  .treq{padding-block:6px 4px}
+  .tria>.vzcomia{min-height:46px;padding-block:5px}
+}
+@media (max-width:640px){
+  .trgrade>.vzc,.trgrade>.vzc:nth-child(n+4){grid-column:span 3}
+  .trgrade>.vzc:last-child{grid-column:1/-1}
+  .treq{grid-template-columns:34px 1fr 1fr;row-gap:8px}
+  .treq>div{grid-column:2/-1}
+  .treq label:nth-of-type(odd){grid-column:1/3}
+}

@@ -3,6 +3,7 @@
 // O quadro acompanha a linha do tempo: passando para outra parte, o ajuste passa a ser o dela.
 import { useEffect, useRef, useState } from 'react'
 import { ordemPartes } from '../core/partes'
+import { Traco } from './ControleVoz'
 import { enqIgual, enqLimpa } from './enquadramento'
 import { FocoEnquadramento } from './FocoEnquadramento'
 import { QuadroVivo } from './QuadroVivo'
@@ -88,7 +89,8 @@ export function JanelaEnquadramento({ alvo, video, parte, irParaParte, aoFechar 
               ))}
             </div>
             <button type="button" disabled={iguais} onClick={() => setEnqs(Object.fromEntries(fontes.map((o) => [o.id, enqLimpa(enq, o.w, o.h, vertical)])))}>
-              {iguais ? '✓ Igual em todas' : 'Aplicar a todas'}
+              {iguais && <Traco d="M6 12.5l4 4 8-9" />}
+              {iguais ? 'Igual em todas' : 'Aplicar a todas'}
             </button>
           </>
         )

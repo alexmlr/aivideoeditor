@@ -1,0 +1,96 @@
+/* "Gerar mídias com IA" (GerarMidias, na coluna do meio) e o plano dela na linha do tempo (PlanoNaLinha). Tudo em roxo, porque
+   é IA. A escolha, a régua e as amostras são as de abasMeio.css; o botão, o do Tratamento de áudio. */
+
+/* ---------- o painel ---------- */
+.gemid{flex:1 1 0;min-height:0;display:flex;flex-direction:column;gap:11px}
+.gemid:focus{outline:0}
+.gemid>header{flex:none;display:flex;align-items:center;gap:11px}
+.gemid>header>div{flex:1;min-width:0;display:grid}
+.gemid>header :is(b,small){overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.gemid>header b{font-size:15px;line-height:1.3}
+.gemid>header small{font-size:11.5px;color:var(--muted)}
+.gemid>footer{flex:none;padding-top:11px;background:var(--linha-x) 0 0/100% 1px no-repeat}
+.geescolhas,.geajustes{display:flex;flex-direction:column;gap:10px}
+.geescolhas{flex:1 0 auto;transition:opacity .25s}
+.geescolhas[inert]{opacity:.45}
+.geajustes{flex:none;padding-bottom:4px;animation:vzentra .25s ease-out}
+.getipo{flex:none;display:grid;gap:10px}
+/* os estilos: a mesma paisagem em cada um; as amostras ocupam a altura que sobra */
+.geestilos{flex:1 1 auto;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(72px,1fr);gap:9px;max-height:330px}
+.geamostra{flex:1 1 0;min-height:0;display:block;width:100%}
+.geestilos b{padding-block:5px 6px}
+.geajustes .geestilos{flex:none}
+@container pool (min-width:480px){
+  .getipo{grid-template-columns:minmax(0,.85fr) minmax(0,1fr)}
+  .mereguas.uma{grid-template-columns:minmax(0,1fr)}
+}
+@container pool (max-width:360px){
+  .geestilos{grid-auto-rows:minmax(63px,1fr);gap:7px}
+  .geestilos b{padding:3px 3px 4px;font-size:11.5px;letter-spacing:-.01em}
+  /* na coluna estreita, só o nome do botão: o painel cabe inteiro, sem rolagem */
+  .gemid .rotbt:not(.tem) small{display:none}
+  .gemid .mereguas:not(.uma){grid-template-columns:1fr 1fr}
+  .gemid .mereguas:not(.uma) .meregua{flex-direction:column;align-items:flex-start;justify-content:center;gap:0;font-size:11.5px}
+  .gemid .mereguas:not(.uma) .meregua>span{flex:none}
+  .gemid .mereguas:not(.uma) :is(.vztraco,small){display:none}
+}
+
+/* ---------- o plano: o resumo das escolhas, o que a IA entendeu e as cenas ---------- */
+.geresumo{flex:none;display:flex;align-items:center;gap:9px;min-height:38px;padding:4px 14px 4px 12px;border:0;border-radius:99px;background:var(--sunk);box-shadow:var(--anel);color:var(--ink);font-size:12.5px;font-weight:600;text-align:left;transition:box-shadow .16s}
+.geresumo:hover{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 55%,var(--line))}
+.geresumo>span{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.geresumo>.vztraco:first-child{color:var(--accent-ink)}
+.geresumo>.vztraco:last-child{width:16px;height:16px;color:var(--muted)}
+.getema{flex:none;display:flex;gap:10px;padding:11px 14px;border-radius:16px;background:linear-gradient(160deg,color-mix(in srgb,var(--pa) 17%,transparent),color-mix(in srgb,var(--pb) 6%,transparent) 65%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 28%,transparent);font-size:12.5px;line-height:1.5;color:var(--muted)}
+.getema svg{flex:none;width:17px;height:17px;margin-top:1px;color:var(--accent-ink)}
+.getema p{margin:0}
+.getema b{font-weight:600;color:var(--ink)}
+.gepcab{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:-3px;padding-left:3px;font-size:12.5px}
+.gecenas{flex:none;display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.gecenas>li{position:relative;isolation:isolate;overflow:hidden;display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:center;gap:7px 9px;padding:10px 13px 11px 10px;border-radius:16px;background:var(--sunk);box-shadow:var(--anel);transition:box-shadow .16s}
+.gecenas>li:hover{box-shadow:var(--anel-forte)}
+.gecenas>li:focus-within{box-shadow:inset 0 0 0 1.5px var(--pa)}
+.gecheck{display:grid;place-items:center;width:22px;height:22px;padding:0;border:0;border-radius:50%;background:none;box-shadow:inset 0 0 0 1.5px var(--line-strong);color:transparent;transition:box-shadow .16s,color .16s,background .16s}
+.gecheck .vztraco{width:15px;height:15px;stroke-width:2.8}
+.gecheck[aria-checked=true]{background:linear-gradient(135deg,var(--pa),var(--pb));box-shadow:none;color:#fff}
+.gecheck:not([aria-checked=true]):hover{box-shadow:inset 0 0 0 1.5px var(--pa);color:var(--muted)}
+.getempo{padding:2px 9px;border:0;border-radius:99px;background:color-mix(in srgb,var(--pa) 22%,transparent);color:var(--accent-ink);font-size:11.5px;font-weight:600;font-variant-numeric:tabular-nums;transition:background .16s,color .16s}
+button.getempo:hover{background:color-mix(in srgb,var(--pa) 42%,transparent);color:var(--ink)}
+.gecenas q{min-width:0;overflow:hidden;font-size:12px;color:var(--muted);white-space:nowrap;text-overflow:ellipsis}
+.gecenas textarea{grid-column:1/-1;appearance:none;display:block;box-sizing:border-box;width:100%;margin:0;padding:0 2px 0 31px;border:0;border-radius:0;background:none;color:var(--ink);font:500 13px/1.5 var(--ui,inherit);resize:none;field-sizing:content;max-height:9lh;scrollbar-width:none;transition:opacity .16s}
+.gecenas textarea:focus-visible{outline:0}
+.gecenas .fora :is(textarea,q,.getempo){opacity:.45}
+/* gerando: cada linha se enche com o andamento da mídia */
+.gecenas.indo>li{grid-template-columns:auto minmax(0,1fr) auto;padding:11px 14px 11px 11px}
+.gecenas.indo .vzenche{opacity:.42}
+.gecenas.indo span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:12.5px;line-height:1.45}
+.gecenas.indo em{min-width:38px;font-size:12.5px;font-style:normal;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.gecenas.indo .fila{opacity:.65}
+.gecenas.indo .fila .vzenche{display:none}
+.gecenas.indo .fila em{font-size:11.5px;font-weight:500;color:var(--muted)}
+@container pool (max-width:360px){.gecenas textarea{padding-left:2px}}
+
+/* ---------- na linha do tempo: tracejado roxo onde cada mídia vai entrar ---------- */
+.edv .inslane .iplano{position:absolute;top:3px;bottom:3px;z-index:4;display:flex;align-items:center;gap:5px;min-width:0;padding:0 7px;box-sizing:border-box;border:1.5px dashed color-mix(in srgb,var(--accent) 85%,#fff);border-radius:6px;background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--accent) 26%,transparent) 0 6px,color-mix(in srgb,var(--accent) 14%,transparent) 6px 12px);color:#fff;font-size:11px;font-weight:600;cursor:pointer;overflow:hidden;animation:iplano 2.4s ease-in-out infinite;transition:background .15s,border-color .15s,opacity .15s}
+.edv .inslane .iplano svg{flex:none;width:12px;height:12px}
+.edv .inslane .iplano span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.edv .inslane .iplano:hover,.edv .inslane .iplano.on{border-style:solid;background:color-mix(in srgb,var(--accent) 42%,transparent);animation:none}
+.edv .inslane .iplano.fora{opacity:.4;animation:none;border-color:var(--line-strong);background:none}
+@keyframes iplano{50%{box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 30%,transparent),0 0 14px color-mix(in srgb,var(--accent) 35%,transparent)}}
+/* gerando: o fantasma enche de roxo com o andamento, com o brilho correndo por dentro */
+.edv .inslane .iplano.gerando{isolation:isolate;cursor:default;border-style:solid;border-color:color-mix(in srgb,var(--pb) 55%,var(--accent));background:color-mix(in srgb,var(--accent) 16%,var(--panel));animation:iplano 1.6s ease-in-out infinite}
+.edv .inslane .iplano.gerando.fila{border-style:dashed;background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.edv .inslane .iplano .ipfill{position:absolute;left:0;top:0;bottom:0;z-index:-1;background:linear-gradient(100deg,var(--pa),var(--pb) 50%,var(--pa)) 0 0/200% 100%;animation:iaexecflui 1.8s linear infinite;transition:width .3s ease-out;box-shadow:4px 0 12px -3px var(--pb);opacity:.85}
+.edv .inslane .iplano.gerando span{font-variant-numeric:tabular-nums;text-shadow:0 1px 2px rgba(0,0,0,.45)}
+@keyframes iaexecflui{to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.edv .inslane .iplano,.edv .inslane .iplano .ipfill{animation:none}}
+
+/* o plano da mídia, por cima do fantasma */
+.planopop{position:fixed;z-index:1000;box-sizing:border-box;display:grid;gap:10px;padding:14px;border-radius:20px;background:radial-gradient(75% 130px at 6% 0%,color-mix(in srgb,var(--pa) 26%,transparent),transparent 100%),radial-gradient(65% 130px at 100% 0%,color-mix(in srgb,var(--pb) 15%,transparent),transparent 100%),var(--panel);box-shadow:0 0 0 1px var(--line-strong),0 24px 50px -14px rgba(0,0,0,.6);color:var(--ink);font-size:12.5px;animation:planopop .16s ease-out}
+@keyframes planopop{from{opacity:0;transform:translateY(5px)}}
+.planopop>header{display:flex;align-items:center;gap:11px}
+.planopop>header>div{min-width:0;display:grid}
+.planopop>header b{font-size:13.5px;line-height:1.35}
+.planopop>header small{overflow:hidden;font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap;text-overflow:ellipsis}
+.planopop>q{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;font-size:12px;line-height:1.45;color:var(--muted)}
+.planopop>footer{display:flex;align-items:center;justify-content:space-between;gap:10px}

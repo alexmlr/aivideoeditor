@@ -1,11 +1,12 @@
-// "Melhorar com IA" (Tratamento de áudio): manda a voz para a IA separar do resto do som (vozIA.ts). Serve ao vídeo
-// todo (no painel) e a um trecho (na janela do trecho). O que já foi mandado fica guardado: ligar e desligar não custa.
-import { USD_MINUTO_IA, faltaIA, melhorarComIA, cancelarIA, segundosDe, useVozIA } from './vozIA'
+// "Melhorar com IA" só num trecho (na janela do trecho): manda a voz para a IA separar do resto do som (vozIA.ts). O que já
+// foi mandado fica guardado: ligar e desligar não custa. O do vídeo todo fica na tela da IA do painel (VozComIA.tsx), que
+// usa as mesmas contas (useSepararVoz).
+import { USD_MINUTO_IA, faltaIA, melhorarComIA, cancelarIA, segundosDe, segundosPagos, useVozIA } from './vozIA'
 import { CustoEstimado, useEhAdmin } from './CustoEstimado'
 import { IconeIA } from './IconeIA'
 import { somar } from './estimativaIA'
 
-const fmtMin = (s: number) => (s < 60 ? Math.max(1, Math.round(s)) + ' s' : (s / 60).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' min')
+export const fmtMin = (s: number) => (s < 60 ? Math.max(1, Math.round(s)) + ' s' : (s / 60).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' min')
 
 interface Props {
   /** Onde aplicar (tempo T). */
@@ -13,11 +14,10 @@ interface Props {
   /** A voz da IA ligada aqui. */
   ligada: boolean
   aoLigar: (on: boolean) => void
-  /** Só no trecho (texto e tamanho menores). */
-  trecho?: boolean
 }
 
-export function MelhorarIA({ quer, ligada, aoLigar, trecho }: Props) {
+/** O que falta mandar para a IA cobrir `quer`, o andamento e o custo (só para o administrador). */
+export function useSepararVoz(quer: [number, number][], aoLigar: (on: boolean) => void) {
   const { fase, pct, erro } = useVozIA()
   useVozIA((s) => s.versao)
   const admin = useEhAdmin()
@@ -25,27 +25,35 @@ export function MelhorarIA({ quer, ligada, aoLigar, trecho }: Props) {
   const seg = segundosDe(falta)
   const pronta = !falta.length && quer.length > 0
   const enviando = fase === 'enviando'
-  const custo = admin && seg > 0 && !enviando ? somar({ nome: 'Voz separada pela IA (ElevenLabs, ' + fmtMin(seg) + ')', usd: (seg / 60) * USD_MINUTO_IA }) : null
+  const custo = admin && seg > 0 && !enviando ? somar({ nome: 'Voz separada pela IA (ElevenLabs, ' + fmtMin(seg) + ')', usd: (segundosPagos(falta) / 60) * USD_MINUTO_IA }) : null
   const mandar = () => {
     void melhorarComIA(quer)
-      .then(() => aoLigar(true))
+      .then((voltou) => voltou && aoLigar(true))
       .catch(() => undefined)
   }
+  return { pct, erro: fase === 'erro' ? erro : '', seg, pronta, enviando, custo, mandar }
+}
+
+export function MelhorarIA({ quer, ligada, aoLigar }: Props) {
+  const { pct, erro, seg, pronta, enviando, custo, mandar } = useSepararVoz(quer, aoLigar)
   return (
-    <div className={'auia' + (trecho ? ' notrecho' : '') + (ligada && pronta ? ' on' : '')}>
+    <div className="tria pr-api">
       <button
         type="button"
-        className={'auiabt' + (enviando ? ' carregando anelvivo pr-api' : '')}
+        className={'vzcomia' + (enviando ? ' indo anelvivo pr-api' : '') + (ligada && pronta ? ' on' : '')}
         disabled={enviando || !quer.length}
-        aria-pressed={ligada && pronta}
+        role={pronta ? 'switch' : undefined}
+        aria-checked={pronta ? ligada : undefined}
+        aria-busy={enviando}
         onClick={() => (pronta ? aoLigar(!ligada) : mandar())}
       >
+        {enviando && <i className="vzenche" style={{ width: pct * 100 + '%' }} aria-hidden="true" />}
         <IconeIA />
         <span>
-          <b>{enviando ? 'A IA está separando a sua voz…' : trecho ? 'Melhorar com IA só neste trecho' : 'Melhorar com IA'}</b>
+          <b>{enviando ? 'Separando a sua voz: ' + Math.round(pct * 100) + '%' : 'Melhorar com IA só neste trecho'}</b>
           <small>
             {enviando
-              ? Math.round(pct * 100) + '%'
+              ? 'Os ruídos, o eco e a música saem do trecho'
               : pronta
                 ? ligada
                   ? 'Voz da IA ligada: clique para ouvir sem ela'
@@ -55,15 +63,14 @@ export function MelhorarIA({ quer, ligada, aoLigar, trecho }: Props) {
                   : 'Separa a sua voz de ruídos, eco e música · ' + fmtMin(seg) + ' de áudio'}
           </small>
         </span>
-        {pronta && <i className={'auiachave' + (ligada ? ' on' : '')} aria-hidden="true" />}
-        {enviando && <em style={{ width: pct * 100 + '%' }} />}
+        {pronta && <i className="vzchave" aria-hidden="true" />}
       </button>
       {enviando && (
-        <button type="button" className="auiacanc" onClick={cancelarIA}>
+        <button type="button" className="vzlink" onClick={cancelarIA}>
           Cancelar
         </button>
       )}
-      {fase === 'erro' && <p className="auiaerro">Não deu certo: {erro}</p>}
+      {erro && <p className="vzerro">Não deu certo: {erro}</p>}
       <CustoEstimado est={custo} />
     </div>
   )

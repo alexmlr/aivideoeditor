@@ -1,7 +1,7 @@
 /* Etapa Cortes: prévia editada, linha do tempo e roteiro (visual do protótipo; tudo dentro de .edv) */
 :root{--vcol:clamp(200px,18vw,330px);--resp-n:#4a3fb8;--cortado-bg:rgba(27,26,46,.035);--cortado-ac:#8a889e;--cortado-tx:#a6a5ba;--cortado-marca:#6c6b84}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--resp-n:#6fd3a0;--cortado-bg:rgba(255,255,255,.025);--cortado-ac:#9896b4;--cortado-tx:#6a6890;--cortado-marca:#3e3b62}}
-:root[data-theme="dark"]{--resp-n:#6fd3a0;--cortado-bg:rgba(255,255,255,.025);--cortado-ac:#9896b4;--cortado-tx:#6a6890;--cortado-marca:#3e3b62}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--resp-n:#6ccdff;--cortado-bg:rgba(255,255,255,.025);--cortado-ac:#9896b4;--cortado-tx:#6a6890;--cortado-marca:#3e3b62}}
+:root[data-theme="dark"]{--resp-n:#6ccdff;--cortado-bg:rgba(255,255,255,.025);--cortado-ac:#9896b4;--cortado-tx:#6a6890;--cortado-marca:#3e3b62}
 .edv .card{background:var(--sunk);border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:none}
 .edv .main{flex:1;min-height:0;display:grid;grid-template-columns:clamp(360px,30vw,560px) minmax(0,1fr);gap:20px;padding:0 24px 20px}
 .edv .left{display:flex;flex-direction:column;gap:12px;min-width:0;min-height:0;overflow:hidden}
@@ -16,241 +16,25 @@
 .edv .prev img{width:100%;height:100%;object-fit:contain}
 .edv .prev{container-type:inline-size}
 .edv .prevcap{font-size:10.5px;color:var(--muted);margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.edv .tl{display:flex;height:7px;border-radius:4px;overflow:hidden;gap:1px;margin-top:6px}
 .edv .legend{display:flex;gap:10px;font-size:10.5px;color:var(--muted);margin-top:5px;flex-wrap:wrap}
 .edv .legend span::before{content:"";display:inline-block;width:7px;height:7px;border-radius:2px;margin-right:4px;vertical-align:0;background:var(--c)}
-.edv .transport{display:flex;align-items:center;gap:10px;margin-top:12px}
-.edv .tbtn{flex:1 1 0;min-width:0;height:48px;border-radius:12px;padding:0 10px;display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--panel);border:1px solid var(--line-strong);color:var(--ink);font-size:14px;font-weight:600;white-space:nowrap;transition:transform .08s,background .15s}
-.edv .tbtn svg{width:20px;height:20px;flex:none}
-.edv .tbtn:hover{border-color:var(--accent);color:var(--accent)}
-.edv .tbtn:active{transform:scale(.97)}
-.edv .tbtn.tplay{flex-grow:1.3;background:var(--accent);border-color:var(--accent);color:#fff}
-.edv .tbtn.tplay svg{width:22px;height:22px}
-.edv .tbtn.tplay:hover{color:#fff;filter:brightness(1.08)}
-.edv .tbtn.ativo:not(.tplay){background:var(--accent-bg);border-color:var(--accent);color:var(--accent)}
-.edv .tbtn.tplay.ativo{box-shadow:0 0 0 4px var(--accent-bg)}
-.edv .tbtn.tplay .ic-pause,.edv .tbtn.tplay.ativo .ic-play{display:none}
-.edv .tbtn.tplay.ativo .ic-pause{display:block}
-.edv .transport .tbtn{flex:none;padding:0;border-radius:50%}
-.edv .transport .tbtn span{display:none}
-.edv .transport .tbtn.tplay{width:70px;height:70px}
-.edv .transport .tbtn.tplay svg{width:30px;height:30px}
-.edv .transport #bRestart{width:52px;height:52px}
-.edv .transport #bRestart svg{width:22px;height:22px}
-.edv .transport .ttime{margin-left:auto}
 .edv .left>.card:first-child{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:16px;align-items:end}
 .edv .left>.card:first-child>.prev{grid-column:1/-1}
-.edv .left>.card:first-child>.transport{grid-column:1;grid-row:2/4;align-self:end;margin:0 0 4px;display:grid;grid-template-columns:auto auto;grid-template-rows:auto auto;align-items:center;gap:6px 10px}
-.edv .left>.card:first-child>.transport #bPlay{grid-column:1;grid-row:1/3}
-.edv .left>.card:first-child>.transport .ttime{grid-column:2;grid-row:1;margin:0;min-width:0;text-align:center;font-size:13px}
-.edv .left>.card:first-child>.transport #bRestart{grid-column:2;grid-row:2;justify-self:center;width:38px;height:38px}
-.edv .left>.card:first-child>.transport #bRestart svg{width:17px;height:17px}
-.edv .left>.card:first-child>.tzoombar{grid-column:2;grid-row:2}
-.edv .left>.card:first-child>.tscroll{grid-column:2;grid-row:3}
-.edv .left>.card:first-child>.legend{grid-column:1/-1;grid-row:4}
 .edv .left>.card:first-child>.prevcap{grid-column:1/-1}
-.edv .ttime{flex:none;min-width:96px;text-align:right;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink)}
-.edv .tzoombar{display:flex;align-items:center;gap:8px;margin-top:16px;margin-bottom:4px;font-size:12px;color:var(--muted)}
-.edv .tzoombar label{font-weight:600;letter-spacing:.04em}
-.edv .tzoombar input{flex:1;min-width:0;accent-color:var(--accent);padding:0;border:0;background:transparent}
-.edv .tzoombar button{width:22px;height:22px;padding:0;border-radius:6px;font-size:13px;line-height:1;display:inline-flex;align-items:center;justify-content:center}
-.edv .tzoombar b{min-width:38px;text-align:right;color:var(--ink);font-variant-numeric:tabular-nums}
-/* cabeçalho do bloco da linha do tempo: título à esquerda, zoom compacto à direita */
-.edv .tlhead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
-.edv .tltit{display:inline-flex;align-items:center;font-size:16px;font-weight:700;color:var(--ink);letter-spacing:-.005em;white-space:nowrap}
 /* embaixo da linha do tempo: a dica à esquerda e as cores à direita */
 .edv .legend:has(>.tldica){justify-content:space-between;align-items:center;gap:6px 16px}
 .edv .legend .tldica{margin:0;font-size:11.5px;color:var(--muted)}
 .edv .legend .legitens{display:flex;gap:10px;flex-wrap:wrap;margin-left:auto}
-.edv .tlhead .tzoombar{margin:0;flex:none;gap:6px;padding:3px 4px 3px 10px;border:1px solid var(--line);border-radius:99px;background:var(--sunk)}
-.edv .tlhead .tzoombar label{font-size:11px;font-weight:500;letter-spacing:0}
-.edv .tlhead .tzoombar input{flex:none;width:110px}
-.edv .tlhead .tzoombar button{width:20px;height:20px;border-radius:50%;font-size:12px;border-color:var(--line-strong);background:var(--panel)}
-.edv .tlhead .tzoombar b{min-width:34px;font-size:11.5px;padding-right:6px}
-.edv .tscroll{overflow-x:auto;overflow-y:hidden;padding-bottom:10px;scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent}
-.edv .tscroll::-webkit-scrollbar{height:8px}
-.edv .tscroll::-webkit-scrollbar-thumb{background:var(--line-strong);border-radius:99px}
-.edv .tscroll .tline{margin-top:0}
-.edv .tline{position:relative;margin-top:22px;padding-top:58px;cursor:ew-resize;touch-action:none;user-select:none;outline:none}
-.edv .tscroll .tline{overflow-x:clip;overflow-y:visible}
-.edv .tline:focus-visible{box-shadow:0 0 0 2px var(--accent);border-radius:6px}
-.edv .truler{position:relative;height:18px;border-bottom:1px solid var(--line-strong)}
-.edv .truler i{position:absolute;bottom:0;width:1px;height:5px;background:var(--faint)}
-.edv .truler i.mj{height:10px;background:var(--muted)}
-.edv .truler b{position:absolute;bottom:8px;font-size:10px;color:var(--muted);font-weight:500;padding-left:4px;line-height:1}
-.edv .tline .tl{height:46px;margin-top:8px;border-radius:6px;gap:0;position:relative;display:block;background:var(--line);overflow:visible}
-.edv .tline .tl .tseg{position:absolute;top:0;bottom:0}
-.edv .tline .tl .tseg.ap{background:color-mix(in srgb,var(--accent) 72%,#ffffff)}
-.edv .tline .tl .tseg.ap:nth-child(even){background:color-mix(in srgb,var(--accent) 62%,#ffffff)}
-.edv .tline .tl .tmk{background:var(--cortado-marca)!important}
-.edv .tline .tl .tmk{position:absolute;top:-4px;bottom:-4px;width:4px;margin-left:-2px;background:var(--cut);border-radius:2px;z-index:1;cursor:help;box-shadow:0 0 0 1.5px var(--panel)}
-.edv .tline .tl .tmk.grande{width:6px;margin-left:-3px}
-.edv .tline .tl+.tneedle,.edv .tneedle{position:absolute;top:44px;bottom:-8px;width:1px;margin-left:-.5px;background:var(--ink);left:0;pointer-events:none;z-index:3;border-radius:1px}
-.edv .thead{position:absolute;top:-2px;left:50%;width:16px;height:16px;margin-left:-8px;margin-top:-8px;background:var(--ink);border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 1px 4px rgba(0,0,0,.4)}
-.edv .ttip{position:absolute;top:-38px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--panel);font-size:13px;font-weight:600;padding:4px 10px;border-radius:7px;white-space:nowrap;font-variant-numeric:tabular-nums}
-.edv .truler b{font-size:11px}
-.edv .tneedle.borda-esq .ttip{transform:translateX(-6px)}
-.edv .tneedle.borda-dir .ttip{transform:translateX(calc(-100% + 6px))}
-.edv .tline.arrastando .tneedle,.edv .tline:hover .tneedle{width:1.5px;margin-left:-.75px}
-/* agulha grudada no começo de uma fala (ímã leve ao arrastar): a mesma cor da linha do ímã das mídias */
-.edv .tline .tneedle.ima::before{background:#2f8cff;transform:scaleX(2);box-shadow:0 0 10px 1px rgba(47,140,255,.75)}
-.edv .tneedle.borda-esq .ttip{transform:translateX(-9px)}
-.edv .tneedle.borda-dir .ttip{transform:translateX(calc(-100% + 9px))}
-.edv .resp{display:flex;align-items:center;gap:14px;margin-top:6px;font-size:11px;color:var(--muted);opacity:.7;flex-wrap:wrap}
-.edv .row:hover .resp,.edv .resp:focus-within{opacity:1}
-.edv .resp .rg{display:inline-flex;align-items:center;gap:4px;padding:2px 4px;border:1px solid var(--line-strong);border-radius:7px;background:color-mix(in srgb,var(--panel) 70%,transparent)}
-.edv .resp button{width:20px;height:20px;padding:0;border-radius:5px;font-size:12px;line-height:1;display:inline-flex;align-items:center;justify-content:center;color:var(--ink);border-color:var(--line-strong)}
-.edv .resp button:hover{color:var(--accent);border-color:var(--accent)}
-.edv .resp b{min-width:22px;text-align:center;font-weight:500;font-variant-numeric:tabular-nums;color:var(--resp-n);font-size:12px}
-.edv .resp b.on{color:var(--resp-n);font-weight:700}
-.edv .resp em{font-style:normal}
-.edv .resp .rg:first-child em{margin-right:4px}
-.edv .resp .rfim{margin-left:auto}
-/* "antes" e "depois" em destaque nos cortes finos */
-.edv .resp em .lado{color:var(--accent-ink);font-weight:700;text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--accent) 60%,transparent);text-underline-offset:3px}
-/* Decupagem: "Quebrar fala" junto dos cortes finos (abre pelo lápis) */
-.edv .resp .qbtn{order:3;width:auto;height:24px;padding:0 10px;border-radius:99px;font-size:11px;font-weight:600;color:var(--ink);background:color-mix(in srgb,var(--panel) 70%,transparent)}
-.edv .resp .qbtn.on{color:#fff;background:var(--warn);border-color:var(--warn)}
-.edv .resp .rfim em{margin-left:4px}
-.edv .cutcard .sub{display:none}
 .edv .tscroll+.legend{margin-top:6px}
-.edv .tline:focus-visible{box-shadow:none}
-.edv .tline:focus-visible .tl{box-shadow:0 0 0 2px var(--accent)}
-.edv .cutcard .csg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}
-.edv .cutcard .csg span{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:11px;color:var(--muted);text-align:center}
-.edv .cutcard .csg b{display:block;font-size:16px;color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
-.edv .tx .w{cursor:pointer;border-radius:3px;padding:0 1px}
-.edv .tx .w:hover{background:var(--accent-bg);color:var(--accent)}
-.edv .tx .w.wc{text-decoration:line-through;color:var(--cortado-tx);background:var(--cortado-bg);box-shadow:inset 0 -1px 0 var(--cortado-ac)}
-.edv .row.cut .tx .w{cursor:inherit}
-.edv .row.cut .tx .w:hover{background:transparent;color:inherit}
 .edv .prev video{cursor:default}
-.edv .row.playing .ac{box-shadow:inset 3px 0 0 var(--accent);background:var(--accent-bg)}
-.edv .tx .w.wnow{background:var(--accent);color:#fff;border-radius:3px}
-.edv .tx .w.wnow.wc{background:var(--cortado-marca);color:var(--ink)}
-/* os 2 plays da fala: [▶ tempo] toca só a fala · [▶▶] toca dela até o fim */
-.edv .tplays{display:inline-flex;align-items:stretch;border:1px solid var(--line);border-radius:7px;background:var(--panel);overflow:hidden;vertical-align:1px;line-height:1.5}
-.edv .tplays button{border:0;border-radius:0;background:transparent;color:var(--muted);font-size:11px;padding:0 7px;font-variant-numeric:tabular-nums;display:inline-flex;align-items:center}
-.edv .tplays .tate{padding:0 6px;border-left:1px solid var(--line)}
-.edv .tplays .tate svg{width:11px;height:11px}
-.edv .tplays button:hover{color:var(--accent);background:var(--accent-bg)}
-/* plays das falas maiores (mais fáceis de clicar) */
-.edv .tplays{border-radius:9px;vertical-align:middle}
-.edv .tplays button{min-height:34px;font-size:13.5px;font-weight:500;padding:0 12px 0 11px;gap:7px;color:var(--ink)}
-.edv .tplays .tcode .tri{font-size:14px;line-height:1;color:var(--accent-ink)}
-.edv .tplays .tate{padding:0 11px}
-.edv .tplays .tate svg{width:17px;height:17px}
-.edv .tplays:hover{border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
 .edv{flex:1;min-height:0;display:flex;flex-direction:column}
-.edv .partes{margin-bottom:10px;max-height:40vh;overflow-y:auto}
-.edv .ptiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-top:6px;max-height:142px;overflow-y:auto;padding-right:2px}
-.edv .ptile{display:grid;grid-template-columns:38px minmax(0,1fr);grid-template-rows:auto auto auto;column-gap:7px;align-items:center;padding:5px 6px;border:1px solid var(--line);border-radius:9px;background:var(--panel);font-size:11px;cursor:grab;user-select:none;min-height:64px}
-.edv .ptile .pth{grid-row:1/4;width:38px;height:54px;border-radius:5px;background:#0d0b1c;overflow:hidden}
-.edv .ptile .pth img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
-.edv .ptile b{color:var(--accent);font-size:10px;letter-spacing:.04em;line-height:1.2}
-.edv .ptile span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink);line-height:1.25}
-.edv .ptile small{display:none}
-.edv .ptile .pmv{display:flex;gap:4px}
-.edv .ptile .pmv button{flex:1;height:19px;padding:0;font-size:11px;border-radius:5px}
-.edv .ptile .pmv button:disabled{opacity:.3}
-.edv .ptile.arrastando,.edv .flist .fcard.arrastando{opacity:.4}
-.edv .ptile.alvo,.edv .flist .fcard.alvo{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-bg)}
-.edv .ptag{display:inline-block;font-size:10.5px;font-weight:600;letter-spacing:.04em;padding:1px 7px;border-radius:99px;background:var(--accent-bg);color:var(--accent);margin-right:6px;vertical-align:1px}
 .edv .prev video{width:100%;height:100%;object-fit:contain;background:#000}
 /* prévia: os vídeos ficam empilhados e sempre desenhados; o da vez fica por cima (ver previa.ts) */
 .edv .prev video.pv{position:absolute;inset:0}
 .edv .prev video.pv-on{z-index:1}
-.edv .tl{cursor:pointer}
-.edv .export{width:100%;margin-top:14px;background:var(--accent);color:#fff;border-color:var(--accent);font-weight:500;padding:11px;border-radius:10px}
-.edv .export:hover{opacity:.9}
-.edv .right{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
-.edv .rhead{display:grid;grid-template-columns:28px var(--vcol) minmax(0,1fr);background:var(--sunk);border-bottom:1px solid var(--line-strong)}
-.edv .rhead div{font-size:11px;font-weight:600;letter-spacing:.14em;padding:11px 14px;color:var(--muted)}
-.edv .rhead div:nth-child(2){border-right:1px solid var(--line-strong);border-left:1px solid var(--line)}
-/* Decupagem: dica no cabeçalho do roteiro */
-.edv .rhead:has(.rtit){background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 12%,var(--sunk)),color-mix(in srgb,var(--accent) 3%,var(--sunk)))}
-.edv .rhead:has(.rtit)>div:not(:has(>.rtit)){display:none}
-.edv .rhead div:has(>.rtit){grid-column:1/-1;padding:12px 18px}
-.edv .rhead .rtit{display:flex;flex-direction:column;gap:3px;letter-spacing:0}
-.edv .rhead .rtit b{font-size:16px;font-weight:700;color:var(--ink);letter-spacing:-.005em}
-.edv .rhead .rtit ul{list-style:none;display:flex;flex-direction:column;gap:3px;margin:3px 0 0;padding:0}
-.edv .rhead .rtit li{position:relative;margin:0;padding:0 0 0 13px;font-size:12px;font-weight:400;line-height:1.45;color:var(--muted)}
-.edv .rhead .rtit li::before{content:"";position:absolute;left:1px;top:.6em;width:5px;height:5px;border-radius:50%;background:var(--accent)}
-.edv .rhead .rtit small{font-size:12px;font-weight:400;color:var(--muted)}
 .edv .mhead p .destaque{color:var(--accent);font-weight:700}
-.edv .rot{flex:1;min-height:0;overflow-y:auto;will-change:scroll-position}
-.edv .foot{background:var(--sunk);border-top:1px solid var(--line-strong);padding:11px 16px;font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;font-variant-numeric:tabular-nums}
-.edv .row{display:grid;grid-template-columns:28px var(--vcol) minmax(0,1fr);border-bottom:1px solid var(--line)}
-.edv .gut{position:relative}
-.edv .vc{padding:10px 12px;border-right:1px solid var(--line-strong);border-left:1px solid var(--line);min-width:0}
-/* a fala em colunas, com uma linha entre elas: (tesoura |) plays | texto | botão da fala; embaixo, na largura toda, o que ela abre */
-.edv .ac{display:grid;grid-template-columns:minmax(0,1fr);container:fala/inline-size;cursor:pointer;font-size:14px;line-height:1.7;position:relative;min-width:0}
-.edv .acg{--pcol:150px;--bcol:54px;min-width:0;display:grid;grid-template-columns:var(--pcol) minmax(0,1fr)}
-.edv .acg.combt{grid-template-columns:var(--pcol) minmax(0,1fr) var(--bcol)}
-.edv .acplays{display:flex;align-items:center;justify-content:center;padding:9px 0;border-right:1px solid var(--line)}
-.edv .actx{align-self:center;min-width:0;padding:11px 18px}
-.edv .acbt{display:grid;place-items:center;border-left:1px solid var(--line)}
-.edv .acbaixo{grid-column:1/-1;min-width:0;padding:4px 16px 12px;border-top:1px solid var(--line)}
-/* coluna estreita: os dois plays um em cima do outro, para sobrar espaço para o texto */
-@container fala (max-width:460px){
-  .edv .acg{--pcol:88px;--bcol:44px}
-  .edv .actx{padding:10px 12px}
-  .edv .acbaixo{padding:4px 10px 10px}
-  .edv .acplays .tplays{flex-direction:column}
-  .edv .acplays .tplays button{justify-content:center;min-height:30px}
-  .edv .acplays .tplays .tate{border-left:0;border-top:1px solid var(--line)}
-}
-/* estreita demais (Inserção de Mídias em tela pequena): os plays numa linha própria, em cima do texto */
-@container fala (max-width:270px){
-  .edv .acg:not(.combt){grid-template-columns:minmax(0,1fr)}
-  .edv .acg:not(.combt)>.acplays{justify-content:flex-start;padding:8px 12px;border-right:0;border-bottom:1px solid var(--line)}
-  .edv .acg:not(.combt)>.acplays .tplays{flex-direction:row}
-  .edv .acg:not(.combt)>.acplays .tplays .tate{border-top:0;border-left:1px solid var(--line)}
-}
-.edv .lapis{position:absolute;top:8px;right:10px;width:26px;height:26px;padding:0;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;color:var(--muted);opacity:.55}
-.edv .lapis svg{width:14px;height:14px}
-.edv .row:hover .lapis{opacity:1}
-.edv .lapis:hover{color:var(--accent);border-color:var(--accent)}
-.edv .qhint{display:none}
-.edv .row.quebrando .ac{background:color-mix(in srgb,var(--warn) 14%,transparent);box-shadow:inset 3px 0 0 var(--warn)}
-.edv .row.quebrando .lapis{opacity:1;color:#fff;background:var(--warn);border-color:var(--warn)}
-.edv .row.quebrando .qhint{display:flex;align-items:center;gap:10px;margin-top:6px;font-size:12px;font-weight:600;color:var(--warn)}
-.edv .row.quebrando .qhint button{font-size:11.5px;padding:3px 10px}
-.edv .row.quebrando .tx .w{cursor:col-resize}
-/* dividir a fala: o que fica na fala atual apaga; a palavra sob o mouse e as seguintes (a fala nova) ganham destaque,
-   com uma barra e a etiqueta "Nova fala" no ponto da divisão */
-.edv .row.quebrando .tx:has(.w:hover) .w{opacity:.45;transition:opacity .12s}
-.edv .row.quebrando .tx:has(.w:hover) .w:hover,.edv .row.quebrando .tx:has(.w:hover) .w:hover~.w{opacity:1;color:var(--ink);background:color-mix(in srgb,var(--warn) 22%,transparent);border-radius:0;box-shadow:4px 0 0 color-mix(in srgb,var(--warn) 22%,transparent)}
-.edv .row.quebrando .tx .w:hover{position:relative;border-radius:0 3px 3px 0}
-.edv .row.quebrando .tx .w:hover::before{content:"";position:absolute;left:-5px;top:-4px;bottom:-4px;width:3px;border-radius:3px;background:var(--warn);box-shadow:0 0 0 3px color-mix(in srgb,var(--warn) 25%,transparent);pointer-events:none}
-.edv .row.quebrando .tx .w:hover::after{content:"Nova fala";position:absolute;left:-7px;bottom:calc(100% + 5px);z-index:3;white-space:nowrap;font-size:10px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;line-height:1.6;padding:0 8px;border-radius:99px;background:var(--warn);color:#1b1a2e;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.25)}
-.edv .ac:hover{background:var(--bg)}
-/* fala cortada: fundo listrado bem leve, faixa à esquerda, texto riscado e a etiqueta "Cortada" */
-.edv .row.cut .ac{background:repeating-linear-gradient(-45deg,transparent 0 9px,color-mix(in srgb,var(--cortado-ac) 7%,transparent) 9px 10px),var(--cortado-bg);box-shadow:inset 3px 0 0 color-mix(in srgb,var(--cortado-ac) 70%,transparent)}
-.edv .row.cut .ac:hover{background:repeating-linear-gradient(-45deg,transparent 0 9px,color-mix(in srgb,var(--cortado-ac) 11%,transparent) 9px 10px),var(--cortado-bg)}
-.edv .row.cut .tx{text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--cortado-ac) 70%,transparent);color:var(--cortado-tx)}
-.edv .cortada{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;padding:1px 8px;border-radius:99px;margin-right:6px;vertical-align:1px;color:var(--cortado-ac);background:color-mix(in srgb,var(--cortado-ac) 13%,transparent);line-height:1.6}
-.edv .cortada::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
-.edv .row.cut .tplays{opacity:.75}
-.edv .row.cut .ptag{filter:grayscale(1);opacity:.6}
-.edv .row.cut .vc{opacity:.45}
-.edv .tag{font-size:11px;padding:2px 8px;border-radius:6px;margin-left:8px;white-space:nowrap;vertical-align:1px}
-.edv .tag.danger{background:transparent;color:var(--cortado-ac);border:1px solid var(--cortado-ac)}
-.edv .tag.warning{background:var(--warn-bg);color:var(--warn)}
-.edv .band{display:grid;grid-template-columns:28px minmax(0,1fr);background:var(--band);border-top:1px solid var(--line-strong);border-bottom:1px solid var(--line-strong)}
-.edv .bi{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 16px 8px 12px;flex-wrap:wrap}
-.edv .nm{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.12em;padding:0 5px;border-radius:4px;outline:none}
-.edv .nm:focus{background:var(--panel);box-shadow:0 0 0 2px var(--accent)}
-.edv .bt{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
-.edv .bt input{width:58px;font-size:12px;padding:2px 6px}
 .edv .bt .over{color:var(--warn);font-weight:600}
 .edv .mini{width:13px;height:13px;padding:0;border-radius:50%;font-size:10px;line-height:1;display:flex;align-items:center;justify-content:center;background:var(--panel)}
-.edv .gut .tes{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:32px;height:32px;padding:0;border-radius:9px;display:flex;align-items:center;justify-content:center;background:transparent;border:1px solid transparent;color:var(--muted)}
-.edv .gut .tes svg{width:18px;height:18px}
-.edv .row:hover .tes{border-color:var(--line-strong);color:var(--muted)}
-.edv .gut .tes:hover{border-color:var(--cortado-ac);color:var(--ink);background:var(--cortado-bg)}
-.edv .row.cut .tes{color:var(--panel);border-color:var(--cortado-ac);background:var(--cortado-ac)}
-.edv .row.cut .gut .tes:hover{color:var(--panel);background:var(--ink);border-color:var(--ink)}
 .edv .rot.editando .minus{display:flex}
 .edv .rot.editando .gut .tes{display:none}
 .edv .rot.editando .plus{display:flex;left:2px;width:24px;height:24px;font-size:16px;font-weight:600;color:var(--accent);border:1.5px solid var(--accent);background:var(--panel);box-shadow:0 1px 4px rgba(0,0,0,.25)}
@@ -268,58 +52,41 @@
   .edv .main{min-height:auto}
   .edv .left .prev{width:100%}
 }
-@media (max-width:900px){
-  .edv .main{grid-template-columns:1fr}
-  .edv .left{overflow:visible}
-  .edv .right{height:80vh}
-  .edv .rhead,.edv .row{grid-template-columns:26px 150px minmax(0,1fr)}
-}
-@media (max-width:520px){
-  .edv .rhead,.edv .row{grid-template-columns:24px minmax(0,1fr)}
-  .edv .rhead div:nth-child(2){display:none}
-  .edv .row .vc{grid-column:2;border-right:0;border-bottom:1px dashed var(--line)}
-  .edv .row .ac{grid-column:2}
-}
 .edv.modo-cortes .prevcap{display:none}
-.edv.modo-cortes .vc{display:none}
-.edv.modo-cortes .row,.edv.modo-cortes .band,.edv.modo-cortes .rhead{grid-template-columns:50px minmax(0,1fr)}
-@media (max-width:1700px){.edv.modo-cortes .row,.edv.modo-cortes .band,.edv.modo-cortes .rhead{grid-template-columns:42px minmax(0,1fr)}}
-.edv.modo-cortes .row>.gut{border-right:1px solid var(--line)}
-.edv.modo-cortes .rhead div:nth-child(2){display:none}
 .edv.modo-cortes .left .prev{width:min(100%,calc(clamp(160px,calc(100vh - 760px),56vh)*16/9))}
 .edv.modo-cortes .main{grid-template-columns:minmax(360px,1fr) minmax(0,1fr)}
+/* janela estreita: um bloco por linha (a página rola) */
+@media (max-width:1100px){.edv.edv.edv .main{grid-template-columns:minmax(0,1fr)}}
 .edv .minus{position:absolute;left:7px;top:50%;transform:translateY(-50%);color:var(--faint);border-color:var(--line-strong)}
 .edv .minus:hover{color:var(--muted);border-color:var(--muted)}
 .edv .plus{position:absolute;left:7px;top:0;transform:translateY(-50%);z-index:2}
 .edv .plus,.edv .minus{display:none}
 .edv .left.medindo>.card{flex:none!important}
-.edv .mhrow{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
-.edv .hstats{display:flex;gap:6px}
-.edv .hstats span{display:inline-flex;align-items:baseline;gap:5px;height:26px;padding:0 10px;border:1px solid var(--line);border-radius:7px;background:var(--sunk);font-size:11.5px;color:var(--muted);line-height:24px}
-.edv .hstats b{font-size:14px;color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.mhrow{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
 @media (max-height:820px) and (min-width:1101px){
   .edv .mhead{padding:10px 24px 8px}
   .edv .mhead p{display:none}
-  .wrap:has(.edv){padding-block:14px}
+  .wrap:has(.shell){padding-block:14px}
 }
-/* botões no canto da prévia: ajustar enquadramento e expandir */
-.edv .tbtn.texp{position:absolute;right:10px;bottom:10px;z-index:4;width:38px;height:38px;padding:0;border-radius:9px;background:rgba(12,10,28,.62);border-color:rgba(255,255,255,.22);color:#fff;opacity:.85;flex:none}
-.edv .tbtn.texp:hover{opacity:1;color:#fff;border-color:var(--accent);background:rgba(12,10,28,.82)}
-.edv .tbtn.texp svg{width:18px;height:18px}
-.edv .tbtn.texp.tenq{right:56px}
-.edv .tbtn.texp .ic-min,.edv.expandido .tbtn.texp .ic-max{display:none}
-.edv.expandido .tbtn.texp .ic-min{display:block}
-.edv.edv .tbtn.texp.tcheia .ic-max{display:block}
+/* a etapa ocupa a janela; numa janela baixa demais para os blocos, ela rola em vez de espremer todos */
+@media (min-width:1101px){
+  .mainc:has(>.edv){overflow:hidden auto;scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent}
+  .mainc>.edv{flex:1 0 600px}
+}
+/* tela baixa (notebook): menos folga entre os blocos */
+@media (max-height:820px) and (min-width:1101px){
+  .mainc>.prog{padding-block:11px}
+  .mainc>.edv.edv.edv.edv.edv.edv>.main{row-gap:12px;padding-top:10px;padding-bottom:12px}
+}
 /* tela cheia da prévia (Decupagem e Inserção de Mídias): só o vídeo, no maior tamanho que cabe, sobre fundo preto */
 .edv.edv.edv .left>.card:fullscreen{display:flex;align-items:center;justify-content:center;padding:0;border:0;border-radius:0;background:#000}
 .edv.edv.edv .left>.card:fullscreen>:not(.prev){display:none}
 .edv.edv.edv .left>.card:fullscreen>.prev{width:min(100vw,calc(100vh*16/9))!important;max-width:none;margin:0;border-radius:0}
-.edv.edv.edv.vertical .left>.card:fullscreen>.prev{width:min(100vw,calc(100vh*9/16))!important;aspect-ratio:9/16}
-@media (max-width:1100px){.edv .tbtn.texp{display:none}}
+.edv.edv.edv.vertical .left>.card:fullscreen>.prev{width:min(100vw,calc(100vh*9/16))!important;height:auto;aspect-ratio:9/16}
 @media (min-width:1101px){
   /* expandido (layout A): vídeo e roteiro lado a lado, prévia grande; sem título, cabeçalho e rodapé do roteiro */
   /* (na Decupagem o título e o cabeçalho do roteiro ficam: o layout é o mesmo nos dois tamanhos) */
-  .edv.expandido:not(.modo-cortes)>.mhead,.edv.expandido:not(.modo-cortes) .right>.rhead,.edv.expandido .right>.foot{display:none}
+  .edv.expandido:not(.modo-cortes)>.mhead{display:none}
   .edv.expandido:not(.vertical) .main{grid-template-columns:minmax(0,1.65fr) minmax(360px,1fr);grid-template-rows:minmax(0,1fr);gap:16px;padding-top:14px}
   .edv.expandido:not(.vertical) .left{overflow-y:auto}
   /* Decupagem: o roteiro é onde se trabalha; ganha largura e a prévia fica um pouco mais estreita */
@@ -334,81 +101,19 @@
   .edv.edv.vertical .left .prev{aspect-ratio:9/16;width:calc(clamp(240px,calc(100vh - 780px),70vh)*9/16);max-width:none;margin:0}
   .edv.vertical.expandido .main{padding-top:14px}
   .edv.edv.vertical.expandido .left .prev{width:calc(clamp(320px,calc(100vh - 360px),85vh)*9/16)}
-  .edv .vstrip{grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:150px minmax(0,1fr);grid-template-rows:auto auto;column-gap:20px;padding:10px 14px 12px}
-  .edv .vstrip>.transport{grid-column:1;grid-row:1/3;align-self:end;margin:0 0 12px;display:grid;grid-template-columns:auto auto;justify-content:start;align-items:center;gap:8px 10px}
-  .edv .vstrip .transport .ttime{order:-1;grid-column:1/-1;min-width:0;margin-left:0;text-align:left;font-size:15px}
-  .edv .vstrip>.tlhead{grid-column:2;grid-row:1;margin:0;padding:0;border:0}
-  .edv .vstrip>.tscroll{grid-column:2;grid-row:2;margin-top:4px}
   .edv .vstrip>.legend{display:none}
-  .edv .vstrip .tline{padding-top:36px;margin-top:0}
-  .edv .vstrip .tneedle{top:26px}
-  .edv .vstrip .ttip{top:-13px;left:13px;transform:none!important;font-size:12px;padding:2px 8px}
-  .edv .vstrip .tneedle.borda-dir .ttip{left:auto;right:13px}
-  .edv .vstrip .tline .tl{height:40px;margin-top:6px}
-  .edv .vside{display:flex;gap:16px;align-items:center;padding:10px 14px;border-top:1px solid var(--line-strong);background:var(--sunk)}
-  .edv .vside>.card{flex:1;background:none;border:0;padding:0;border-radius:0;display:flex;align-items:center;gap:12px;flex-wrap:nowrap}
-  .edv .vside .cutcard:has(>.cutacoes){flex-wrap:wrap}
 }
 /* janela do enquadramento (aberta pela prévia) */
-.dlg{border:1px solid var(--line-strong);border-radius:16px;background:var(--panel);color:var(--ink);padding:18px 20px;width:min(520px,calc(100vw - 32px));box-shadow:var(--shadow)}
-.dlg::backdrop{background:rgba(8,6,20,.55)}
-.dlghead{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
-.dlghead b{font-size:16px}
-.dlgx{width:30px;height:30px;padding:0;border-radius:8px}
 .enqchips{display:flex;gap:6px;flex-wrap:wrap;flex:1}
 .enqchips button{font-size:12px;padding:4px 10px;border-radius:99px}
 .enqchips button.on{background:var(--accent);border-color:var(--accent);color:#fff}
 /* ---- falas cortadas ocultas: some só a fala cortada inteira (as palavras cortadas continuam à vista, riscadas) ---- */
 .edv.sem-cortadas :is(.row.cut,.band.vazio,.tag){display:none}
-/* apontamentos da comparação com o roteiro */
-.edv .tx .w.wdiv{background:var(--warn-bg);color:var(--warn);border-radius:3px;box-shadow:0 0 0 1px var(--warn-bg)}
-.edv .cmpbox{margin-top:8px;border:1px solid color-mix(in srgb,var(--warn) 45%,transparent);background:var(--warn-bg);border-radius:8px;padding:7px 10px;font-size:12.5px;line-height:1.45;color:var(--ink)}
-.edv .cmpbox b{color:var(--warn);font-weight:600;font-size:11px;letter-spacing:.04em;text-transform:uppercase;margin-right:6px}
-.edv .cmpbox q{font-style:italic}
-.edv .cmpbox small{display:block;color:var(--muted);font-size:11.5px;margin-top:2px}
-.edv .cmpmiss{margin:6px 12px 6px 48px;border:1.5px dashed var(--warn);border-radius:10px;padding:9px 12px;font-size:13px;line-height:1.45;background:color-mix(in srgb,var(--warn-bg) 60%,transparent)}
-.edv .cmpmiss b{display:block;color:var(--warn);font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;margin-bottom:2px}
-.edv .cmpmiss small{display:block;color:var(--muted);font-size:11.5px;margin-top:3px}
-/* caixa do roteiro (na janela da comparação) */
-.edv .valtop{margin:0 0 14px;border:1px solid var(--line-strong);border-radius:12px;padding:12px 14px;background:var(--panel);font-size:13px}
-.edv .valtop textarea{width:100%;margin-top:8px;font-size:12.5px;min-height:90px;resize:vertical;background:var(--panel);color:var(--ink);border:1px solid var(--line-strong);border-radius:8px;padding:8px 10px;font-family:var(--ui);line-height:1.45}
-.edv .valtop textarea:focus{outline:none;border-color:var(--accent)}
-.edv .valtop .vtact{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
-.edv .valtop .vtst{font-size:12px;color:var(--muted)}
-.edv .valtop .ok{color:var(--ok);font-weight:600}
-.edv .valtop.soltavel{border-style:dashed;transition:border-color .15s,background .15s}
-.edv .valtop.over{border-color:var(--accent);background:var(--accent-bg)}
-.edv .vbar{margin:-2px 0 12px}
-.edv .vbarl{display:flex;justify-content:space-between;font-size:12.5px;font-weight:600;margin-bottom:6px}
-.edv .vbarl b{font-variant-numeric:tabular-nums}
-.edv .valsum .lab{display:block}
-.edv .valsum .csg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
-.edv .valsum .csg span{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:11px;color:var(--muted);text-align:center}
-.edv .valsum .csg b{display:block;font-size:16px;color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
-.edv .valsum .vnote{font-size:11.5px;color:var(--muted);margin-top:8px;line-height:1.4}
-/* legendas: switch acima do Tocar e a legenda no preview */
-.edv .left>.card:first-child>.transport>.moleg{grid-column:1/-1;grid-row:1}
-.edv.modo-edicao .left>.card:first-child>.transport #bPlay{grid-row:2/4}
-.edv.modo-edicao .left>.card:first-child>.transport .ttime{grid-row:2}
-.edv.modo-edicao .left>.card:first-child>.transport #bRestart{grid-row:3}
-.edv.modo-edicao .left>.card:first-child>.transport{row-gap:6px}
-.edv .moleg{display:flex;align-items:center;justify-content:space-between;gap:8px;width:0;min-width:100%;margin:0 0 8px;padding:7px 10px;border:1px solid var(--line-strong);border-radius:9px;background:var(--sunk);color:var(--ink);font-size:12.5px;font-weight:500;cursor:pointer}
-.edv .moleg i{position:relative;flex:none;width:30px;height:17px;border-radius:99px;background:var(--line-strong);transition:background .15s}
-.edv .moleg i::after{content:'';position:absolute;left:2px;top:2px;width:13px;height:13px;border-radius:50%;background:#fff;transition:transform .15s}
-.edv .moleg[aria-checked="true"]{border-color:var(--accent)}
-.edv .moleg[aria-checked="true"] i{background:var(--accent)}
-.edv .moleg[aria-checked="true"] i::after{transform:translateX(13px)}
-/* Decupagem: Legendas no cabeçalho da Linha do Tempo, ao lado do zoom */
-.edv .tlhead>.moleg{width:auto;min-width:0;flex:none;margin:0 0 0 auto;padding:4px 6px 4px 12px;border-radius:99px;font-size:11.5px;gap:10px}
-.edv .tlhead>.moleg+.tzoombar{margin-left:-4px}
 .edv .prevleg{position:absolute;left:50%;bottom:6%;transform:translateX(-50%);z-index:3;max-width:94%;white-space:nowrap;text-align:center;pointer-events:none;line-height:1.3}
 /* o estilo de cada legenda fica em legendas.css (.legtx) */
 .edv .prevleg:empty{display:none}
-@media (min-width:1101px){
-  .edv .vstrip .transport>.moleg{grid-column:1/-1}
-}
 /* ---- Inserts: o texto mantido, com a coluna VÍDEO (o insert de cada fala) ---- */
-.edv.modo-edicao .prevcap,.edv.modo-edicao .resp,.edv.modo-edicao .row.cut,.edv.modo-edicao .band.vazio,.edv.modo-edicao .tag,.edv.modo-edicao .tx .w.wc,.edv.modo-edicao .tes,.edv.modo-edicao .lapis,.edv.modo-edicao .qhint{display:none}
+.edv.modo-edicao .prevcap,.edv.modo-edicao .row.cut,.edv.modo-edicao .band.vazio,.edv.modo-edicao .tag,.edv.modo-edicao .tx .w.wc,.edv.modo-edicao .tes{display:none}
 .edv.modo-edicao .tx .w{cursor:inherit}
 .edv.modo-edicao .tx .w:not(.wnow):hover{background:transparent;color:inherit}
 .edv.modo-edicao .left .prev{width:min(100%,calc(clamp(160px,calc(100vh - 760px),56vh)*16/9))}
@@ -449,10 +154,7 @@
 .edv .insov>video,.edv .insov>img{position:absolute;inset:0}
 .edv .ytov .ytbox,.edv .ytov iframe{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none}
 .edv .ytov .ytclick{position:absolute;inset:0;cursor:default}
-/* faixa dos inserts na linha do tempo (a faixa alta; a do vídeo fica fina embaixo) */
-.edv.modo-edicao .tline .tl{margin-top:62px;height:16px}
-.edv .inslane{position:absolute;left:0;right:0;top:-58px;height:48px;border-radius:6px;background:var(--line)}
-.edv .inslane .ib{position:absolute;top:3px;bottom:3px;border-radius:5px;background:color-mix(in srgb,var(--ok) 72%,#ffffff);color:#0b2a1e;font-size:11.5px;font-weight:600;padding:0 8px;display:flex;align-items:center;white-space:nowrap;overflow:hidden;cursor:grab;border:1px solid transparent;min-width:6px;touch-action:none}
+.edv .inslane .ib{position:absolute;top:3px;bottom:3px;border-radius:5px;background:color-mix(in srgb,var(--ok) 72%,#ffffff);color:#06223a;font-size:11.5px;font-weight:600;padding:0 8px;display:flex;align-items:center;white-space:nowrap;overflow:hidden;cursor:grab;border:1px solid transparent;min-width:6px;touch-action:none}
 .edv .inslane .ib.yt{background:color-mix(in srgb,#ff5a5a 62%,#ffffff);color:#3a0b0b}
 .edv .inslane .ib.on{box-shadow:0 0 0 2px var(--ink)}
 .edv .inslane .ib.alcas{overflow:visible;padding:0 14px;z-index:2}
@@ -462,71 +164,9 @@
 .edv .inslane .ib .mh.d{right:-6px}
 .edv .inslane .ib.arrastando{opacity:.9;box-shadow:0 0 0 2px var(--accent);cursor:grabbing}
 .edv .inslane .ib span{overflow:hidden;text-overflow:ellipsis}
-.edv .tline .tl .tseg.ins{background:color-mix(in srgb,var(--ok) 72%,#ffffff)}
-.edv .tline .tl .tseg.ins:nth-child(even){background:color-mix(in srgb,var(--ok) 62%,#ffffff)}
-/* cartão dos Inserts */
-.edv .inscard .csg{grid-template-columns:repeat(3,minmax(0,1fr))}
-.edv .inscard #irExportar{margin-top:12px}
-.edv .inscard .insnota{display:block;margin-top:8px;font-size:12px;color:var(--muted)}
-@media (min-width:1101px){
-  .edv .vside>.inscard .lab,.edv .vside>.inscard .insnota{display:none}
-  .edv .vside>.inscard .csg{display:flex;gap:6px;margin:0;flex:1}
-  .edv .vside>.inscard .csg span{flex:1;padding:5px 8px}
-  .edv .vside #irExportar{margin:0 0 0 auto;width:auto;flex:none;align-self:center;padding:11px 20px;white-space:nowrap}
-}
-/* inserir mídias com IA: o botão do cartão, o véu que desfoca a tela e a escolha em Minhas mídias */
-.edv .insia{display:flex;flex-direction:column;gap:6px;min-width:0;flex:1}
-.edv .insia .iabts{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.edv .insia .iabt{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:10px;border:1px solid transparent;background:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 55%,#e07ab8));color:#fff;font-weight:600;font-size:13.5px;cursor:pointer;white-space:nowrap;box-shadow:0 4px 16px color-mix(in srgb,var(--accent) 35%,transparent);transition:filter .12s,transform .12s}
-.edv .insia .iabt:hover:not(:disabled){filter:brightness(1.1);transform:translateY(-1px)}
-.edv .insia .iabt:disabled{cursor:default;opacity:.6;box-shadow:none}
-.edv .insia .iabt.indo:disabled{opacity:.9}
-.edv .insia .iabt svg{width:18px;height:18px;flex:none}
-.edv .insia .iaqtd{min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#fff;color:var(--accent-ink,var(--accent));font-size:12px;display:grid;place-items:center}
-.edv .insia .iagira{width:16px;height:16px;border-radius:50%;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;animation:iagira .8s linear infinite}
 @keyframes iagira{to{transform:rotate(360deg)}}
-.edv .insia .iacancela{padding:9px 14px;border-radius:10px;border:1px solid var(--line-strong);background:var(--panel);color:var(--ink);font-size:13px;cursor:pointer}
-.edv .insia .iacancela:hover{border-color:var(--accent)}
-.edv .insia .custoest{margin:0}
-.edv .insia .iaerro{font-size:12px;color:#ff7a7f}
-.edv .insia .iafeito{font-size:12px;color:var(--muted);cursor:help}
-/* Inserção com IA: painel do roteiro de apoio, por cima do roteiro desfocado */
-/* o exemplo ocupa só o que precisa; a área de envio fica com a sobra */
-/* roteiro na Comparação com o roteiro (Decupagem) */
-.iarotcab{display:flex;align-items:center;gap:10px}
-.iarotcab b{font-size:15.5px;font-weight:700}
-.iarotcab em{margin-left:auto;font-style:normal;font-size:11px;font-weight:600;color:var(--muted);border:1px solid var(--line-strong);border-radius:99px;padding:2px 9px}
-.iarotico{display:grid;place-items:center;width:28px;height:28px;border-radius:9px;color:#fff;background:linear-gradient(135deg,var(--accent),#c86bd8);flex:none}
-.iarotico svg{width:16px;height:16px}
-.iarottxt{margin:0;color:var(--muted);line-height:1.5}
-.iarotsolta{flex:1 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:136px;padding:18px 12px;border:1.5px dashed color-mix(in srgb,var(--accent) 55%,var(--line-strong));border-radius:12px;background:color-mix(in srgb,var(--accent) 6%,transparent);color:var(--ink);font:inherit;cursor:pointer;transition:background .15s,border-color .15s}
-.iarotsolta:hover:not(:disabled),.iarotsolta.sobre{background:color-mix(in srgb,var(--accent) 14%,transparent);border-color:var(--accent)}
-.iarotsolta:disabled{cursor:default;opacity:.7}
-.iarotsolta svg{width:22px;height:22px;fill:none;stroke:var(--accent-ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.iarotsolta b{font-size:13.5px;font-weight:700;color:var(--accent-ink)}
-.iarotsolta small{font-size:11.5px;color:var(--muted)}
-.iarotsolta .iagira{width:20px;height:20px;border-radius:50%;border:2px solid;animation:iagira .8s linear infinite;border-color:color-mix(in srgb,var(--accent) 30%,transparent);border-top-color:var(--accent)}
-.iarotarq{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;border:1px solid color-mix(in srgb,var(--accent) 45%,var(--line-strong));background:color-mix(in srgb,var(--accent) 8%,var(--panel))}
-.iarotarq>svg{flex:none;width:22px;height:22px;fill:none;stroke:var(--accent-ink);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.iarotinfo{display:flex;flex-direction:column;min-width:0;flex:1}
-.iarotinfo b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.iarotinfo small{font-size:11.5px;color:var(--muted)}
-.iarotarq button{flex:none;height:28px;padding:0 11px;border-radius:8px;border:1px solid var(--line-strong);background:var(--panel);color:var(--ink);font:inherit;font-size:12px;font-weight:600;cursor:pointer}
-.iarotarq button:hover:not(:disabled){border-color:var(--accent);color:var(--accent-ink)}
-.iarotarq .iarottira{width:28px;padding:0;display:grid;place-items:center}
-.iarotarq .iarottira svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
-.iarotarq .iarottira:hover:not(:disabled){border-color:#e5484d;color:#e5484d}
-.iaroterro{font-size:12px;color:var(--cut);background:var(--cut-bg);border-radius:8px;padding:7px 10px}
-/* seleção de várias mídias em Minhas mídias (caixa de seleção, Ctrl/Shift + clique) */
-.edv .pool:focus{outline:none}
-.edv .pool .poolgrade{position:relative;-webkit-user-select:none;user-select:none}
-.edv .pool .poolmarq{position:absolute;z-index:5;pointer-events:none;border:1px solid var(--accent);background:color-mix(in srgb,var(--accent) 18%,transparent);border-radius:2px}
-.edv .pmid.sel{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent),0 0 14px color-mix(in srgb,var(--accent) 45%,transparent)}
-.edv .pmid.sel .nm{color:var(--ink)}
-.edv .pmid.ppasta.linha .th{position:relative}
-@media (min-width:1101px){.edv .vside>.inscard .insia{flex-direction:row;align-items:center;flex-wrap:wrap;column-gap:12px}}
 /* ---- Motion: o texto mantido numa coluna; marcar palavras, etiquetas ✦, editor do motion, faixa e templates ---- */
-.edv.modo-motion .vc,.edv.modo-motion .tes,.edv.modo-motion .resp,.edv.modo-motion .row.cut,.edv.modo-motion .band.vazio,.edv.modo-motion .tag,.edv.modo-motion .tx .w.wc,.edv.modo-motion .prevcap,.edv.modo-motion .lapis,.edv.modo-motion .qhint{display:none}
+.edv.modo-motion .vc,.edv.modo-motion .tes,.edv.modo-motion .row.cut,.edv.modo-motion .band.vazio,.edv.modo-motion .tag,.edv.modo-motion .tx .w.wc,.edv.modo-motion .prevcap{display:none}
 .edv.modo-motion .row,.edv.modo-motion .rhead{grid-template-columns:28px minmax(0,1fr)}
 .edv.modo-motion .rhead div:nth-child(2){display:none}
 .edv.modo-motion .ac:hover{background:color-mix(in srgb,var(--ok) 5%,transparent)}
@@ -537,36 +177,9 @@
 .edv.modo-motion .row.mo-alvo{background:color-mix(in srgb,var(--ok) 10%,transparent);box-shadow:inset 3px 0 0 var(--ok)}
 .edv.modo-motion .left .prev{width:min(100%,calc(clamp(160px,calc(100vh - 760px),56vh)*16/9))}
 .edv.modo-motion .main{grid-template-columns:minmax(360px,1fr) minmax(0,1fr)}
-.edv.modo-motion .left>.card:first-child>.transport #bPlay{grid-row:2/4}
-.edv.modo-motion .left>.card:first-child>.transport .ttime{grid-row:2}
-.edv.modo-motion .left>.card:first-child>.transport #bRestart{grid-row:3}
-.edv.modo-motion .left>.card:first-child>.transport{row-gap:6px}
-/* painel da fala marcada */
-.edv .mped{margin-top:8px;border:1px solid color-mix(in srgb,var(--ok) 55%,transparent);border-radius:10px;padding:8px 10px;background:var(--sunk);font-size:12px;color:var(--muted);display:grid;gap:6px;cursor:default}
-.edv .mped .mpt{color:var(--ok);font-weight:600}
-.edv .mped .mpt q{color:var(--ink);font-weight:400;font-style:italic}
-.edv .mped .mpc{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
-.edv .mped label{display:flex;gap:6px;align-items:center}
-.edv .mped input{width:74px;font-size:12.5px;padding:3px 7px;background:var(--panel);color:var(--ink);border:1px solid var(--line-strong);border-radius:7px}
-.edv .mped select{font-size:12px;padding:3px 7px;background:var(--panel);color:var(--ink);border:1px solid var(--line-strong);border-radius:7px}
-.edv .mped .mpx{font-size:11.5px}
-.edv .mped .rm,.edv .mped .ver,.edv .mped .ja{font-size:11.5px;padding:3px 10px;color:var(--muted)}
-.edv .mped .ver{margin-left:auto}
-.edv .mped .ja{border-color:var(--ok);color:var(--ok)}
 /* etiqueta ✦ do motion na fala e o editor dele */
 .edv .mtag{display:inline-flex;align-items:center;gap:5px;font-size:11px;background:var(--ok-bg);color:var(--ok);border:1px solid transparent;border-radius:6px;padding:0 8px;margin-left:6px;font-weight:600;vertical-align:1px;cursor:pointer;line-height:20px}
 .edv .mtag:hover,.edv .mtag.on{border-color:var(--ok)}
-.edv .medit{margin-top:8px;border:1px solid var(--accent);border-radius:10px;padding:10px 12px;background:var(--sunk);font-size:12px;color:var(--muted);display:grid;gap:8px;cursor:default}
-.edv .medit .eh{display:flex;justify-content:space-between;gap:10px;color:var(--ink);font-weight:600;font-size:12.5px}
-.edv .medit .eh span:last-child{font-weight:400;color:var(--muted)}
-.edv .medit label{display:grid;gap:3px}
-.edv .medit input,.edv .medit textarea,.edv .medit select{font-family:var(--ui);font-size:13px;background:var(--panel);color:var(--ink);border:1px solid var(--line-strong);border-radius:7px;padding:5px 8px;resize:vertical}
-.edv .medit .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
-.edv .medit .msom{display:flex;align-items:center;gap:6px;align-self:end;padding-bottom:6px;white-space:nowrap}
-.edv .medit .msom input{width:auto}
-.edv .medit .acts{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
-.edv .medit .acts button{font-size:12px;padding:4px 10px}
-.edv .medit .acts .rm{color:var(--cut)}
 /* motions no preview e o gizmo (caixa para arrastar + 4 cantos para redimensionar) */
 .edv .moov{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none}
 .edv.modo-motion .insov,.edv.modo-motion .ytov,.edv.modo-motion .ytov .ytclick{pointer-events:none}
@@ -586,8 +199,7 @@
 .edv.modo-motion .tline .tl{margin-top:100px;height:16px}
 .edv.modo-motion .inslane{top:-42px;height:32px}
 .edv.modo-motion .inslane .ib,.edv.modo-motion .inslane .ib.yt{background:color-mix(in srgb,var(--ok) 28%,var(--line-strong));color:var(--ink);font-size:10.5px;font-weight:500}
-.edv .molane{position:absolute;left:0;right:0;top:-96px;height:48px;border-radius:6px;background:var(--line)}
-.edv .molane .mo{position:absolute;top:3px;bottom:3px;border-radius:5px;background:var(--ok);color:#0b2a1e;font-size:11.5px;font-weight:600;padding:0 8px;display:flex;align-items:center;white-space:nowrap;overflow:hidden;cursor:pointer;border:1px solid transparent;min-width:6px}
+.edv .molane .mo{position:absolute;top:3px;bottom:3px;border-radius:5px;background:var(--ok);color:var(--ok-tx);font-size:11.5px;font-weight:600;padding:0 8px;display:flex;align-items:center;white-space:nowrap;overflow:hidden;cursor:pointer;border:1px solid transparent;min-width:6px}
 .edv .molane .mo.on{box-shadow:0 0 0 2px var(--ink)}
 .edv .molane .mo.ped{background:transparent;border:1.5px dashed var(--accent);color:var(--accent)}
 .edv .molane .mo.alcas{overflow:visible;padding:0 14px;z-index:2}
@@ -597,80 +209,7 @@
 .edv .molane .mo .mh.d{right:-6px}
 .edv .molane .mo.arrastando{opacity:.9;box-shadow:0 0 0 2px var(--accent)}
 .edv .molane .mo span{overflow:hidden;text-overflow:ellipsis}
-/* cartão dos templates (embaixo do preview) */
-.edv .motpl .motop{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
-.edv .motpl .motop b{font-size:13px;font-weight:600}
-.edv .motpl .motop b span{font-weight:500;color:var(--muted)}
-.edv .motpl .motop small{font-size:11.5px;color:var(--muted)}
-.edv .moestilos{display:flex;gap:6px;flex-wrap:wrap}
-.edv .moestilos button{font-size:11.5px;padding:2px 11px;border-radius:99px}
-.edv .moestilos button.on{background:var(--accent);border-color:var(--accent);color:#fff}
-.edv .mosom{font-size:11.5px;padding:2px 11px;border-radius:99px;color:var(--muted)}
-.edv .mosom.on{border-color:var(--accent);color:var(--ink)}
-.edv .mogrid{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(96px,104px);gap:6px;overflow-x:auto;scrollbar-width:thin;padding-bottom:2px}
-.edv .moth{border:1px solid var(--line-strong);border-radius:9px;overflow:hidden;cursor:pointer;background:var(--panel);padding:0;text-align:left;display:flex;flex-direction:column}
-.edv .moth:hover{border-color:var(--accent)}
-.edv .moth.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
-.edv .moth canvas{display:block;width:100%;aspect-ratio:16/9;background:#16142c}
-.edv .moth span{font-size:11px;padding:3px 7px;display:flex;flex-direction:column;line-height:1.35;color:var(--muted)}
-.edv .moth span b{color:var(--ink);font-weight:500}
-@keyframes moPisca{0%{box-shadow:0 0 0 0 var(--accent)}35%{box-shadow:0 0 0 3px var(--accent)}100%{box-shadow:0 0 0 0 transparent}}
-.edv .motpl.mo-pisca{animation:moPisca .9s ease-out}
-/* coluna da direita: gerar com a IA, embaixo do roteiro */
-.edv .modir{border-top:1px solid var(--line);background:var(--sunk);padding:12px 14px;display:flex;flex-direction:column;gap:8px;flex:none}
-.edv .modir .mogerar{margin:0;width:100%;padding:11px 14px;background:var(--ok);border-color:var(--ok);color:#0b2a1e}
-.edv .modir .mogerar:disabled{background:var(--line-strong);border-color:var(--line-strong);color:var(--muted);cursor:default}
-.edv .modir .sub{font-size:11.5px;line-height:1.4;color:var(--muted)}
-.edv .modir .sub:empty{display:none}
-.edv .mobar .vbarl{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:4px}
-/* categorias dos templates, na lateral embaixo de "Motion" */
-.mocats{display:flex;flex-direction:column;gap:2px;margin:4px 0 0 19px;padding-left:8px;border-left:1px solid var(--line-strong);min-width:0}
-.mocats button{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;font-size:12.5px;padding:5px 7px;border:0;border-radius:8px;background:none;color:var(--muted);cursor:pointer;white-space:normal;line-height:1.25;min-width:0}
-.mocats button small{font-size:11px;opacity:.7}
-.mocats button:hover{background:var(--sunk);color:var(--ink)}
-.mocats button.on{background:var(--accent-bg);color:var(--ink);font-weight:600}
-.edv .medit input:not([type=checkbox]),.edv .medit select,.edv .medit textarea{min-width:0;width:100%;box-sizing:border-box}
-.edv .medit .msom{padding-left:4px}
-.edv .mogiz .gtag.dir{left:auto;right:-1px}
-/* ---- Inserção de Mídias: botão de visualização, pool de mídias, caixas das falas e linha do tempo alta ---- */
-.edv .pool{display:flex;flex-direction:column;gap:10px;min-width:0;min-height:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;overflow:hidden}
-.edv .pool.soltando{border-color:var(--accent);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--accent) 35%,transparent)}
-.edv .poolhead{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between}
-.edv .poolacoes{display:flex;gap:8px;align-items:center}
-.edv .poolbusca{width:170px;background:var(--sunk);border:1px solid var(--line-strong);border-radius:8px;padding:6px 10px;color:var(--ink);font-size:12px;font-family:var(--ui)}
-.edv .poolenviar{border:1px solid var(--line-strong);background:var(--sunk);color:var(--ink);border-radius:8px;padding:6px 12px;font-size:12px;white-space:nowrap;cursor:pointer}
-.edv .poolenviar:hover{border-color:var(--accent)}
-.edv .poolerro{white-space:pre-line;font-size:12px;color:var(--cut);background:var(--cut-bg);border-radius:8px;padding:6px 10px}
-.edv .poolgrade{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px;align-content:start;padding:2px}
-.edv .pmid{border-radius:10px;overflow:hidden;background:var(--sunk);border:1px solid var(--line);cursor:grab;position:relative}
-.edv .pmid:active{cursor:grabbing}
-.edv .pmid .th{aspect-ratio:16/10;position:relative;background:#16142c;display:grid;place-items:center;color:var(--faint);font-size:11px}
-.edv .pmid .th img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.edv .pmid .th u,.edv .pmid .th em{position:absolute;text-decoration:none;font-style:normal;font-size:10px;background:rgba(0,0,0,.7);color:#fff;padding:1px 6px;border-radius:4px}
-.edv .pmid .th u{left:6px;top:6px}
-.edv .pmid .th em{right:6px;bottom:6px;transition:opacity .15s}
-.edv .pmid.carregando .th{align-content:center;gap:3px;text-align:center}
-.edv .pmid.carregando .pmprog{font-size:13px;color:var(--text);font-variant-numeric:tabular-nums}
-.edv .pmid .pmrem{position:absolute;right:5px;top:5px;z-index:2;width:22px;height:22px;padding:0;margin:0;border-radius:7px;border:0;background:rgba(0,0,0,.72);color:#fff;line-height:0;display:none;cursor:pointer;transition:background .15s}
-.edv .pmid:hover .pmrem{display:grid;place-items:center}
-.edv .pmid .pmrem svg{width:14px;height:14px;display:block;margin:0}
-.edv .pmid .th .pmrem:hover{background:#e5484d}
-.edv .pmid .pmbaixa{position:absolute;right:31px;top:5px;z-index:2;width:22px;height:22px;padding:0;margin:0;border-radius:7px;border:0;background:rgba(0,0,0,.72);color:#fff;line-height:0;display:none;cursor:pointer;transition:background .15s}
-.edv .pmid:hover .pmbaixa{display:grid;place-items:center}
-.edv .pmid .pmbaixa svg{width:14px;height:14px;display:block;margin:0}
-.edv .pmid .th .pmbaixa:hover{background:var(--accent)}
-.edv .pmid .nm{padding:5px 8px;font-size:11px;text-transform:none;letter-spacing:0;font-weight:400;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.edv .pmid.carregando{cursor:default}
-.edv .poolvazio{grid-column:1/-1;border:1.5px dashed var(--line-strong);border-radius:10px;background:none;padding:22px 16px;color:var(--muted);font-size:12.5px;display:flex;flex-direction:column;gap:6px;align-items:center;text-align:center;cursor:pointer;font-family:var(--ui)}
-.edv .poolvazio b{color:var(--accent);font-size:14px}
-.edv .pooldica{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 14px;border:1.5px dashed var(--accent);background:color-mix(in srgb,var(--accent) 8%,transparent);border-radius:12px;padding:12px 18px 8px;color:var(--ink);flex:none}
-.edv .pooldica .txt{font-size:16px;font-weight:600;text-align:center}
-.edv .pooldica svg{width:26px;height:26px;color:var(--accent)}
-.edv .pooldica .dir{display:flex;grid-row:span 2;animation:pooldir 1.4s ease-in-out infinite}
-.edv .pooldica .baixo{display:flex;justify-content:center;gap:36px;animation:poolbaixo 1.4s ease-in-out infinite}
-@keyframes pooldir{0%,100%{transform:translateX(-3px)}50%{transform:translateX(5px)}}
-@keyframes poolbaixo{0%,100%{transform:translateY(-2px)}50%{transform:translateY(4px)}}
-@media (prefers-reduced-motion:reduce){.edv .pooldica .dir,.edv .pooldica .baixo{animation:none}}
+/* ---- Inserção de Mídias: botão de visualização, caixas das falas e linha do tempo alta (o pool de mídias está em pool.css) ---- */
 /* caixa da fala (visão Pool) */
 .edv.compool{--vcol:124px}
 .edv .cxfala{position:relative;width:144px;height:84px;flex:none;border-radius:9px;border:1.5px dashed var(--line-strong);background:var(--sunk);display:grid;place-items:center;overflow:hidden;cursor:pointer}
@@ -682,7 +221,6 @@
 .edv .cxfala .cxrot{font-size:11px;color:var(--muted);padding:6px;text-align:center}
 .edv .cxfala.off{opacity:.4;cursor:default}
 /* faixa dos inserts: mídia do pool passando por cima e miniatura nos blocos enviados */
-.edv .inslane.alvo{background:color-mix(in srgb,var(--accent) 14%,var(--line));box-shadow:inset 0 0 0 1.5px var(--accent)}
 .edv .inslane .ifant{position:absolute;top:4px;bottom:4px;border:2px dashed #fff;border-radius:6px;background:rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center;font-size:11px;color:#fff;white-space:nowrap;overflow:hidden;pointer-events:none;z-index:3}
 .edv .inslane .ib.comth{background:linear-gradient(transparent 45%,rgba(0,0,0,.65)),var(--th) left center/auto 100% repeat-x,color-mix(in srgb,var(--ok) 72%,#ffffff);color:#fff;align-items:flex-end;padding-bottom:4px;text-shadow:0 1px 2px rgba(0,0,0,.7)}
 @media (min-width:1101px){
@@ -699,12 +237,6 @@
   .edv.compool:not(.vertical) .left>.card:first-child>.prevbarra{align-self:stretch;flex:none}
   .edv.compool:not(.vertical) .pool{grid-column:2;grid-row:1;min-height:0}
   .edv.compool:not(.vertical) .right{grid-column:3;grid-row:1;min-height:0}
-  .edv.compool:not(.vertical) .vstrip{grid-row:2}
-  /* o pool fica mais estreito: a dica quebra em linhas em vez de cortar */
-  .edv.compool:not(.vertical) .pooldica .txt{white-space:normal;overflow:visible;font-size:13px;line-height:1.5;padding:10px 12px}
-  /* linha do tempo mais alta: a faixa dos inserts é onde a mídia é solta */
-  .edv.compool .vstrip .tline .tl{margin-top:128px;height:30px}
-  .edv.compool .inslane{top:-122px;height:112px;border-radius:8px}
   .edv.compool .inslane .ib{top:6px;bottom:6px;border-radius:7px}
 }
 @media (min-width:1101px){
@@ -713,26 +245,12 @@
   .edv.compool.vertical .left>.card:first-child{height:100%;display:flex;justify-content:center}
   .edv.edv.compool.vertical .left .prev,.edv.edv.compool.vertical.expandido .left .prev{height:100%;width:auto;aspect-ratio:9/16;max-width:none;margin:0}
   /* o botão de visualização continua visível com o preview expandido */
-  .edv.expandido:is(.modo-edicao,.modo-motion,.comroteiro)>.mhead{display:block;padding-top:10px;padding-bottom:0}
-  .edv.expandido:is(.modo-edicao,.modo-motion,.comroteiro)>.mhead h1{font-size:18px}
-  .edv.expandido:is(.modo-edicao,.modo-motion,.comroteiro)>.mhead p{display:none}
+  .edv.expandido:is(.modo-edicao,.modo-motion,.comroteiro,.tlbaixo)>.mhead{display:block;padding-top:10px;padding-bottom:0}
+  .edv.expandido:is(.modo-edicao,.modo-motion,.comroteiro,.tlbaixo)>.mhead h1{font-size:18px}
+  .edv.expandido:is(.modo-edicao,.modo-motion,.comroteiro,.tlbaixo)>.mhead p{display:none}
 }
 /* roteiro na visão Pool: sem as linhas entre as caixas; a caixa do insert estica pelas falas que ele cobre */
-.edv.compool .row{border-bottom:0}
-.edv.compool .row>.ac{border-bottom:1px solid var(--line)}
-.edv.compool .row>.vc{border-left:0;position:relative;min-height:104px;overflow:visible}
-.edv.compool .row>.gut{border-bottom:0}
 .edv.compool .cxfala{position:absolute;left:12px;top:10px;z-index:2}
-.edv .cxfala .cxbts{position:absolute;right:4px;top:4px;display:none;gap:4px;z-index:1}
-.edv .cxfala:hover .cxbts,.edv .cxfala:focus-within .cxbts{display:flex}
-.edv .cxfala .cxbts button{width:24px;height:24px;border-radius:6px;border:0;background:rgba(0,0,0,.72);color:#fff;font-size:15px;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0}
-.edv .cxfala .cxbts button:hover{background:var(--accent)}
-.edv .cxfala .cxbts svg,.edv .inslane .ib .ibenq svg{width:14px;height:14px}
-/* botão de enquadramento no bloco da linha do tempo (aparece ao passar o mouse ou com o bloco selecionado) */
-.edv .inslane .ib .ibenq{position:absolute;right:44px;top:5px;width:24px;height:24px;border-radius:6px;border:0;background:rgba(0,0,0,.72);color:#fff;display:none;place-items:center;padding:0;cursor:pointer;z-index:3}
-.edv .inslane .ib:hover .ibenq,.edv .inslane .ib.on .ibenq,.edv .inslane .ib:hover .ibdel,.edv .inslane .ib.on .ibdel{display:grid}
-.edv .inslane .ib .ibenq:hover{background:var(--accent)}
-.edv.modo-motion .inslane .ib .ibenq{top:3px;width:20px;height:20px}
 /* coluna de mídias do roteiro (visão Pool): segue o tempo, como a linha do tempo na vertical */
 .edv.compool .rot{position:relative}
 .edv .colpool{position:absolute;top:0;width:144px;height:0;z-index:2}
@@ -746,15 +264,8 @@
 .edv .colpool .cxfala.cheia:hover .cxh,body.esticando .edv .colpool .cxh{display:block}
 body.esticando,body.esticando *{cursor:ns-resize!important;user-select:none}
 body.movendo,body.movendo *{cursor:grabbing!important;user-select:none}
-.edv .inslane .ib .ibdel{position:absolute;right:16px;top:5px;width:24px;height:24px;border-radius:6px;border:0;background:rgba(0,0,0,.72);color:#fff;font-size:15px;line-height:1;display:none;place-items:center;padding:0;cursor:pointer;z-index:3}
-.edv .inslane .ib .ibdel:hover{background:#e5484d}
-.edv.modo-motion .inslane .ib .ibdel{top:3px;width:20px;height:20px}
-.edv.modo-motion .inslane .ib .ibenq{right:40px}
-/* transições dos inserts: botões nas laterais (entrada/saída), enquadramento e excluir no centro, menu flutuante */
+/* transições dos inserts: botões nas laterais (entrada e saída) */
 .edv .inslane .ib{container-type:inline-size}
-.edv .inslane .ib .ibmeio{position:absolute;left:50%;top:6px;transform:translateX(-50%);display:none;gap:6px;z-index:3}
-.edv .inslane .ib:hover .ibmeio,.edv .inslane .ib.on .ibmeio{display:flex}
-.edv .inslane .ib .ibmeio>button{position:static;display:grid}
 .edv .trbts{position:absolute;display:none;align-items:center;gap:3px;z-index:3}
 .edv .inslane .ib .trbts{top:6px;flex-direction:column}
 .edv .inslane .ib .trbts.e{left:16px}
@@ -762,7 +273,6 @@ body.movendo,body.movendo *{cursor:grabbing!important;user-select:none}
 .edv .inslane .ib:hover .trbts,.edv .inslane .ib.on .trbts{display:flex}
 .edv.modo-motion .inslane .ib .trbts{display:none!important}
 @container (max-width:84px) and (max-height:46px){.edv .inslane .ib .trbts{display:none!important}}
-@container (max-width:30px){.edv .inslane .ib .ibmeio{display:none!important}}
 .edv .trbts .trb{width:26px;height:26px;border-radius:6px;border:0;background:rgba(0,0,0,.72);color:#fff;display:grid;place-items:center;padding:0;cursor:pointer}
 .edv .trbts .trb:hover{background:color-mix(in srgb,var(--accent) 70%,#000)}
 .edv .trbts .trb.ativo{background:var(--accent);box-shadow:0 0 0 1.5px #fff}
@@ -775,7 +285,6 @@ body.movendo,body.movendo *{cursor:grabbing!important;user-select:none}
 .edv .inslane .ib .trfx.e{left:0;background:linear-gradient(to right,color-mix(in srgb,var(--trcor) 55%,transparent),transparent)}
 .edv .inslane .ib .trfx.d{right:0;background:linear-gradient(to left,color-mix(in srgb,var(--trcor) 55%,transparent),transparent)}
 .edv .colpool .cxfala.cheia{container-type:size}
-.edv .colpool .cxfala .cxbts{left:50%;top:50%;right:auto;transform:translate(-50%,-50%);gap:6px;z-index:3}
 .edv .colpool .cxfala .trbts.v{left:6px;flex-direction:row}
 .edv .colpool .cxfala .trbts.v.e{top:8px}
 .edv .colpool .cxfala .trbts.v.d{bottom:8px}
@@ -783,116 +292,19 @@ body.movendo,body.movendo *{cursor:grabbing!important;user-select:none}
 .edv .colpool .cxfala .trfx.v{left:0;right:0;border-radius:7px}
 .edv .colpool .cxfala .trfx.v.e{top:0;background:linear-gradient(to bottom,color-mix(in srgb,var(--trcor) 55%,transparent),transparent)}
 .edv .colpool .cxfala .trfx.v.d{bottom:0;background:linear-gradient(to top,color-mix(in srgb,var(--trcor) 55%,transparent),transparent)}
-/* painel das transições: as mídias da junção, cartões com a prévia animada, duração e remover */
-.trpainel{position:fixed;z-index:1000;padding:14px 16px 14px;border-radius:16px;background:var(--panel,#1b1830);border:1px solid var(--line-strong,#3a3550);box-shadow:0 18px 48px rgba(0,0,0,.5);color:var(--ink,#fff);font-size:13px}
-.trpainel .trtopo{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
-.trpainel .trtopo b{font-size:14px;font-weight:700}
-.trpainel .trx{width:28px;height:28px;padding:0;border:0;border-radius:8px;background:transparent;color:var(--muted,#9a94b8);font-size:14px;cursor:pointer;display:grid;place-items:center}
-.trpainel .trx:hover{color:var(--ink,#fff);background:color-mix(in srgb,var(--ink,#fff) 8%,transparent)}
-.trpainel .trjunta{display:flex;align-items:center;gap:8px;padding:8px 10px;margin-bottom:12px;border-radius:12px;background:color-mix(in srgb,var(--ink,#fff) 4%,transparent);border:1px solid var(--line,#2c2840)}
-.trpainel .trclip{flex:1;min-width:0;display:flex;align-items:center;gap:8px}
-.trpainel .trclip i{flex:none;width:46px;height:28px;border-radius:6px;background:linear-gradient(135deg,#3a3560,#22203a);background-size:cover;background-position:center;border:1px solid var(--line-strong,#3a3550)}
-.trpainel .trclip small{font-size:12px;color:var(--muted,#9a94b8);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.trpainel .trclip:last-child{flex-direction:row-reverse;text-align:right}
-/* o mesmo símbolo das bordas da mídia, com a borda girando na cor das transições (o painel fica fora do .edv) */
-.trpainel .trlosango{--trcor:#34e0c8;flex:none;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;color:var(--trcor);border:1.5px solid transparent;background:linear-gradient(color-mix(in srgb,var(--trcor) 16%,#15121f),color-mix(in srgb,var(--trcor) 16%,#15121f)) padding-box,conic-gradient(from var(--trang),var(--trcor),#7c6cff 35%,color-mix(in srgb,var(--trcor) 10%,transparent) 62%,var(--trcor)) border-box;box-shadow:0 0 12px color-mix(in srgb,var(--trcor) 40%,transparent);animation:trgira 2.4s linear infinite}
-.trpainel .trlosango svg{width:15px;height:15px}
-@media (prefers-reduced-motion:reduce){.trpainel .trlosango{animation:none}}
-.trpainel .trcartoes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
-.trpainel .trcartao{display:flex;flex-direction:column;gap:7px;padding:6px 6px 8px;margin:0;border:1.5px solid var(--line-strong,#3a3550);border-radius:12px;background:color-mix(in srgb,var(--ink,#fff) 3%,transparent);color:var(--ink,#fff);font:inherit;font-size:12px;font-weight:600;text-align:center;cursor:pointer;box-shadow:none;transition:border-color .15s,background .15s}
-.trpainel .trcartao:hover{border-color:color-mix(in srgb,var(--accent,#7c6cff) 60%,transparent)}
-.trpainel .trcartao.on{border-color:var(--accent,#7c6cff);background:color-mix(in srgb,var(--accent,#7c6cff) 16%,transparent);color:var(--accent-ink,#b9b0ff)}
-.trpainel .tranim{position:relative;display:block;aspect-ratio:16/9;border-radius:8px;overflow:hidden;background:#111}
-.trpainel .tranim i{position:absolute;inset:0;background-size:cover;background-position:center}
-/* prévia: parada mostra o meio da transição; com o mouse em cima (ou escolhida) ela anda em loop */
-.trpainel .tranim.dissolve .tb{opacity:.5}
-.trpainel .tranim.slide .tb{transform:translateX(-50%)}
-.trpainel .tranim.nenhuma .tb{clip-path:inset(0 0 0 50%)}
-.trpainel .trcartao:is(:hover,.on) .tranim.dissolve .tb{animation:trdis 1.6s ease-in-out infinite}
-.trpainel .trcartao:is(:hover,.on) .tranim.slide .tb{animation:trsli 1.6s ease-in-out infinite}
-.trpainel .trcartao:is(:hover,.on) .tranim.nenhuma .tb{animation:trcor 1.6s steps(1) infinite}
-@keyframes trdis{0%,15%{opacity:0}55%,85%{opacity:1}100%{opacity:0}}
-@keyframes trsli{0%,15%{transform:translateX(-100%)}55%,85%{transform:translateX(0)}100%{transform:translateX(-100%)}}
-@keyframes trcor{0%{clip-path:inset(0 0 0 100%)}50%{clip-path:inset(0 0 0 0)}}
-.trpainel .trdura{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:6px 12px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--ink,#fff) 4%,transparent);border:1px solid var(--line,#2c2840)}
-.trpainel .trdura.off{opacity:.45}
-.trpainel .trdura>span{font-weight:600}
-.trpainel .trdura>b{min-width:38px;text-align:right;font-variant-numeric:tabular-nums;font-size:13px}
-.trpainel .trdura input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:4px;margin:0;border-radius:2px;outline:none;cursor:pointer;background:linear-gradient(to right,var(--accent,#7c6cff) calc(7px + (100% - 14px) * var(--v,0)),color-mix(in srgb,var(--ink,#fff) 16%,transparent) calc(7px + (100% - 14px) * var(--v,0)))}
-.trpainel .trdura input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:14px;height:14px;border-radius:50%;background:#fff;border:0;box-shadow:0 0 0 2px var(--accent,#7c6cff),0 1px 3px rgba(0,0,0,.45);cursor:pointer}
-.trpainel .trdura input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#fff;border:0;box-shadow:0 0 0 2px var(--accent,#7c6cff),0 1px 3px rgba(0,0,0,.45);cursor:pointer}
-.trpainel .trdura input[type=range]:disabled{cursor:default}
-.trpainel .trpresets{grid-column:2 / -1;display:flex;gap:6px}
-.trpainel .trpresets button{height:26px;min-width:48px;margin:0;padding:0 8px;border:1px solid var(--line-strong,#3a3550);border-radius:99px;background:transparent;color:inherit;font:inherit;font-size:11.5px;font-weight:600;cursor:pointer;box-shadow:none}
-.trpainel .trpresets button:hover:not(:disabled){border-color:var(--accent,#7c6cff)}
-.trpainel .trpresets button.on{background:var(--accent,#7c6cff);border-color:var(--accent,#7c6cff);color:#fff}
-.trpainel .traviso{margin:8px 2px 0;font-size:11.5px;color:var(--muted,#9a94b8)}
-.trpainel .trrodape{display:flex;justify-content:space-between;align-items:center;margin-top:14px}
-.trpainel .trrem{height:34px;margin:0;padding:0 14px;border:1px solid var(--line-strong,#3a3550);border-radius:99px;background:transparent;color:var(--muted,#9a94b8);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;box-shadow:none}
-.trpainel .trrem:hover:not(:disabled){color:#ff8a8a;border-color:#ff8a8a}
-.trpainel .trrem:disabled{opacity:.4;cursor:default}
-.trpainel .trok{height:34px;margin:0;padding:0 22px;border-radius:99px;font-size:13px}
 /* miniatura do bloco apagada enquanto os botões estão à vista (o foco fica nos botões) */
 .edv .inslane .ib.comth{background:#14121f}
 .edv .inslane .ib.comth::before{content:'';position:absolute;inset:0;border-radius:inherit;background:linear-gradient(transparent 45%,rgba(0,0,0,.65)),var(--th) left center/auto 100% repeat-x;transition:opacity .15s;pointer-events:none}
 .edv .inslane .ib.comth:hover::before,.edv .inslane .ib.comth.on::before{opacity:.28}
 .edv .inslane .ib.comth>span{position:relative;z-index:1}
-/* depois da validação: faixa contínua com linhas finas nos cortes */
-.edv .tline .tl.validado{background:color-mix(in srgb,var(--accent) 68%,#ffffff)}
-.edv .tline .tl .tcorte{position:absolute;top:0;bottom:0;width:1px;margin-left:-.5px;background:color-mix(in srgb,var(--panel) 80%,transparent);z-index:1;cursor:help}
-/* régua: faixa própria para arrastar a agulha (a cabeça da agulha fica dentro dela) */
-.edv .vstrip .tline{padding-top:0}
-.edv .vstrip .truler{height:46px;border:0;border-radius:8px;background:linear-gradient(to bottom,color-mix(in srgb,var(--ink) 3%,transparent),color-mix(in srgb,var(--ink) 8%,transparent));box-shadow:inset 0 -1px 0 var(--line-strong);transition:background .15s}
-.edv .vstrip .tline:hover .truler,.edv .vstrip .tline.arrastando .truler{background:linear-gradient(to bottom,color-mix(in srgb,var(--accent) 6%,transparent),color-mix(in srgb,var(--accent) 16%,transparent))}
-.edv .vstrip .truler b{bottom:12px}
-.edv .vstrip .tneedle,.edv .vstrip .tline .tl+.tneedle{top:14px}
-.edv .vstrip .ttip{top:-11px}
 /* miniaturas sempre bem apagadas (bloco da linha do tempo e caixa do roteiro, a mesma opacidade): o foco fica nos botões */
 .edv .inslane .ib.comth::before,.edv .inslane .ib.comth:hover::before,.edv .inslane .ib.comth.on::before{opacity:.2}
 .edv .colpool .cxfala.cheia>img,.edv .colpool .cxfala.cheia>video{opacity:.2}
-/* caixa do roteiro: enquadramento e remover à esquerda, no meio da altura (alinhados com os botões de transição) */
-.edv .colpool .cxfala .cxbts{left:6px;right:auto;top:50%;transform:translateY(-50%)}
 /* miniaturas: imagem em tons de cinza sob um véu roxo translúcido (contraste para os botões), igual na linha do tempo e no roteiro */
 .edv .inslane .ib.comth::before,.edv .inslane .ib.comth:hover::before,.edv .inslane .ib.comth.on::before{opacity:.55;filter:grayscale(1)}
 .edv .colpool .cxfala.cheia>img,.edv .colpool .cxfala.cheia>video{opacity:.55;filter:grayscale(1)}
 .edv .inslane .ib.comth::after,.edv .colpool .cxfala.cheia::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(160deg,color-mix(in srgb,var(--accent) 55%,transparent),color-mix(in srgb,#120f2a 70%,transparent))}
 .edv .colpool .cxfala.cheia::after{border-radius:7px}
-/* caixa do roteiro: remover embaixo do enquadramento */
-.edv .colpool .cxfala .cxbts{flex-direction:column}
-/* agulha bem fina: a linha é um traço de meio pixel (a cabeça e o tempo continuam do mesmo tamanho) */
-.edv .tneedle,.edv .tline .tl+.tneedle,.edv .tline.arrastando .tneedle,.edv .tline:hover .tneedle{width:1px;margin-left:-.5px;background:none}
-.edv .tneedle::before{content:'';position:absolute;top:0;bottom:0;left:0;width:1px;background:var(--ink);transform:scaleX(.55);transform-origin:center}
-.edv .tline.arrastando .tneedle::before,.edv .tline:hover .tneedle::before{transform:scaleX(.8)}
-/* agulha: 1 px com cor cheia (sem engrossar no hover) */
-.edv .tneedle::before,.edv .tline.arrastando .tneedle::before,.edv .tline:hover .tneedle::before{transform:none}
-/* botão "Inserir" na mídia do pool (entra onde a agulha está) */
-.edv .pmid .pmins{position:absolute;left:6px;bottom:6px;z-index:2;border:0;border-radius:8px;padding:6px 12px;background:var(--accent);color:#fff;font:inherit;font-size:12px;font-weight:700;cursor:pointer;opacity:0;transition:opacity .15s,transform .15s;box-shadow:0 4px 14px rgba(0,0,0,.45);white-space:nowrap}
-.edv .pmid:hover .pmins,.edv .pmid .pmins:focus-visible{opacity:1}
-.edv .pmid .pmins:hover{transform:scale(1.05);transform-origin:left bottom}
-/* no hover: Inserir embaixo à esquerda, lixeira em cima à direita; a duração sai para não disputar espaço */
-.edv .pmid:not(.linha):hover .th em{opacity:0}
-.edv .poolgrade.pequenos:not(.lista) .pmid .pmrem{width:20px;height:20px;right:4px;top:4px;border-radius:6px}
-.edv .poolgrade.pequenos:not(.lista) .pmid .pmbaixa{width:20px;height:20px;right:27px;top:4px;border-radius:6px}
-.edv .poolgrade.pequenos:not(.lista) .pmid .pmrem svg{width:12px;height:12px}
-.edv .poolgrade.pequenos:not(.lista) .pmid .pmins{left:4px;bottom:4px}
-.edv .pmid:hover .th img{filter:brightness(.65)}
-/* dica do pool: setas em chevron que acendem em sequência (onda) */
-.edv .pooldica{padding:12px 18px 10px}
-.edv .pooldica .txt{font-size:15px;line-height:1.45}
-.edv .pooldica .txt .tag{display:inline-block;padding:1px 8px;border-radius:6px;background:var(--accent);color:#fff;font-size:12.5px;font-weight:700;vertical-align:1px}
-.edv .pooldica .dir,.edv .pooldica .baixo{animation:none}
-.edv .pooldica .dir{gap:0;margin-right:-6px}
-.edv .pooldica .baixo{gap:0;flex-direction:column;align-items:center;justify-self:center;height:34px;margin-top:2px}
-.edv .pooldica .baixo svg{margin-top:-14px}
-.edv .pooldica .baixo svg:first-child{margin-top:0}
-.edv .pooldica .dir svg{margin-left:-12px}
-.edv .pooldica .dir svg:first-child{margin-left:0}
-.edv .pooldica svg{width:24px;height:24px;color:var(--accent);opacity:.25;animation:poolonda 1.5s ease-in-out infinite}
-.edv .pooldica svg:nth-child(2){animation-delay:.2s}
-.edv .pooldica svg:nth-child(3){animation-delay:.4s}
-@keyframes poolonda{0%,100%{opacity:.2}35%{opacity:1}70%{opacity:.2}}
-@media (prefers-reduced-motion:reduce){.edv .pooldica svg{animation:none;opacity:.8}}
-.edv .pooldica .txt{font-size:14px}
 /* camadas de mídia: a faixa da linha do tempo se divide na altura (a camada de cima no alto) */
 .edv .inslane .insfx{position:absolute;left:0;right:0}
 .edv .inslane.camadas .insfx+.insfx{border-top:1px dashed var(--line-strong)}
@@ -901,68 +313,39 @@ body.movendo,body.movendo *{cursor:grabbing!important;user-select:none}
 .edv .inslane .ib{container-type:size}
 @container (max-height:62px){
   .edv .inslane .ib .trbts{flex-direction:row;top:4px}
-  .edv .inslane .ib .ibmeio{top:4px}
-  .edv .trbts .trb,.edv .inslane .ib .ibmeio>button{width:22px;height:22px}
+  .edv .trbts .trb{width:22px;height:22px}
   .edv .inslane .ib.comth{padding-bottom:2px}
 }
 /* camadas no roteiro: a área das caixas vira colunas lado a lado (a camada 1 à esquerda) */
 .edv .colpool .colcam{position:absolute;top:0;height:0}
 .edv .colpool .colcam .cxfala{width:100%}
-/* "+ Camada", acima de Legendas */
-.edv .camctl{display:flex;align-items:center;gap:6px;width:0;min-width:100%;margin:0 0 8px}
-.edv .camctl .camadd{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:7px 10px;border:1px dashed var(--accent);border-radius:9px;background:color-mix(in srgb,var(--accent) 10%,transparent);color:var(--ink);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
-.edv .camctl .camadd span{color:var(--accent);font-size:15px;line-height:1}
-.edv .camctl .camadd:hover:not(:disabled){background:color-mix(in srgb,var(--accent) 22%,transparent)}
-.edv .camctl .camadd:disabled{opacity:.45;cursor:default}
-.edv .camctl .camn{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
-.edv .camctl .camrem{width:26px;height:26px;border-radius:7px;border:1px solid var(--line-strong);background:var(--sunk);color:var(--ink);font-size:15px;line-height:1;cursor:pointer;padding:0}
-.edv .camctl .camrem:hover{border-color:#e5484d;color:#e5484d}
 /* camadas de cima na prévia: sem fundo preto (o que está embaixo aparece pelas partes transparentes) */
 .edv .insov.sup{background:transparent}
 .edv .insov.rabo,.edv .ytov.rabo{pointer-events:none}
-.edv .transport>.camctl{grid-column:1/-1;margin:0}
-.edv .camctl{gap:5px}
-.edv .camctl .camadd{min-width:0;padding:6px 8px;font-size:12px;white-space:nowrap}
-.edv .camctl .camn{flex:none;font-size:11px}
-.edv .camctl .camrem{flex:none;width:24px;height:24px}
-/* Minhas mídias: a frase numa linha; setas da direita altas (a altura do quadro), as de baixo largas e baixas */
-.edv .pooldica{grid-template-columns:minmax(0,1fr) auto;padding:10px 16px 8px}
-.edv .pooldica .txt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:clamp(11px,.95vw,14px)}
-.edv .pooldica .dir{align-self:stretch;align-items:stretch;gap:2px;margin-right:-4px}
-.edv .pooldica .dir svg{width:13px;height:auto;min-height:40px;margin-left:0}
-.edv .pooldica .baixo{height:auto;gap:1px;margin-top:4px}
-.edv .pooldica .baixo svg{width:44px;height:11px;margin-top:0}
-.edv .pooldica svg{overflow:visible}
-.edv .pooldica svg path{vector-effect:non-scaling-stroke}
-/* muitas camadas: a faixa do vídeo afina (--tlenc) e a das mídias cresce o mesmo tanto */
-@media (min-width:1101px){.edv.compool .vstrip .tline .tl{margin-top:calc(128px + var(--tlenc,0px));height:calc(30px - var(--tlenc,0px))}.edv.compool .inslane{top:calc(-122px - var(--tlenc,0px));height:calc(112px + var(--tlenc,0px))}}
 /* colunas estreitas no roteiro (muitas camadas): sem botões nem alças largas */
 @container (max-width:40px){.edv .colpool .cxfala .cxh{width:12px;margin-left:-6px}.edv .colpool .cxfala .cxh::after{display:none}}
 .edv .inslane.camadas .insfx .insrot{font-size:9px}
 /* botões das mídias: em vez de sumir, encolhem com o bloco (mais camadas, blocos menores) */
 @container (max-height:46px){
-  .edv .inslane .ib .trbts,.edv .inslane .ib .ibmeio{top:50%;gap:2px;flex-direction:row}
+  .edv .inslane .ib .trbts{top:50%;gap:2px;flex-direction:row}
   .edv .inslane .ib .trbts{transform:translateY(-50%)}
-  .edv .inslane .ib .ibmeio{transform:translate(-50%,-50%)}
   .edv .inslane .ib .trbts.e{left:10px}
   .edv .inslane .ib .trbts.d{right:10px}
-  .edv .inslane .ib .trbts .trb,.edv .inslane .ib .ibmeio>button{--bt:clamp(8px,calc(100cqh - 4px),22px);width:var(--bt);height:var(--bt);border-radius:3px;font-size:calc(var(--bt) * .7)}
+  .edv .inslane .ib .trbts .trb{--bt:clamp(8px,calc(100cqh - 4px),22px);width:var(--bt);height:var(--bt);border-radius:3px;font-size:calc(var(--bt) * .7)}
   .edv .inslane .ib .trbts .trm{width:calc(clamp(8px,calc(100cqh - 4px),22px) * .8);height:clamp(8px,calc(100cqh - 4px),22px);border-radius:3px}
-  .edv .inslane .ib .trbts svg,.edv .inslane .ib .ibmeio svg{width:72%;height:72%}
+  .edv .inslane .ib .trbts svg{width:72%;height:72%}
 }
 /* no roteiro: os 4 botões (transição em cima, enquadrar e remover no meio, transição embaixo) cabem na caixa */
 .edv .colpool .cxfala.cheia{--bt:clamp(8px,min(calc(100cqw - 6px),calc((100cqh - 16px) / 4)),24px)}
-.edv .colpool .cxfala .cxbts button,.edv .colpool .cxfala .trbts .trb{width:var(--bt);height:var(--bt);font-size:calc(var(--bt) * .62)}
-.edv .colpool .cxfala .cxbts svg,.edv .colpool .cxfala .trbts .trb svg{width:62%;height:62%}
-.edv .colpool .cxfala .cxbts{gap:2px}
+.edv .colpool .cxfala .trbts .trb{width:var(--bt);height:var(--bt);font-size:calc(var(--bt) * .62)}
+.edv .colpool .cxfala .trbts .trb svg{width:62%;height:62%}
 .edv .colpool .cxfala .trbts .trm{height:var(--bt);width:calc(var(--bt) * .75)}
 @container (max-width:64px){
-  .edv .colpool .cxfala .cxbts{left:50%;transform:translate(-50%,-50%)}
   .edv .colpool .cxfala .trbts.v{left:50%;transform:translateX(-50%)}
   .edv .colpool .cxfala .trbts.v.e{top:3px}
   .edv .colpool .cxfala .trbts.v.d{bottom:3px}
   .edv .colpool .cxfala .trbts .trm{display:none}
-  .edv .colpool .cxfala .cxbts button,.edv .colpool .cxfala .trbts .trb{border-radius:3px}
+  .edv .colpool .cxfala .trbts .trb{border-radius:3px}
 }
 /* caixinhas vazias do roteiro mais apagadas (a mídia é o que importa) */
 .edv .colpool .cxfala.vazia{opacity:.35}
@@ -979,124 +362,24 @@ body.movendo,body.movendo *{cursor:grabbing!important;user-select:none}
 .edv .barcam>div:nth-child(2){border-left:1px solid var(--line);border-right:1px solid var(--line-strong)}
 .edv .barcamrola{overflow-x:auto;overflow-y:hidden;margin:0 12px;height:12px;scrollbar-width:thin;scrollbar-color:var(--accent) transparent}
 .edv .barcamrola>div{height:1px}
-/* dica de Minhas mídias: só a frase na caixa; setas finas por fora (para baixo à esquerda, para a direita à direita) */
-.edv .pooldica{display:flex;align-items:stretch;gap:10px;border:0;background:none;padding:0}
-.edv .pooldica .txt{flex:1;min-width:0;display:block;text-align:center;border:1.5px dashed var(--accent);background:color-mix(in srgb,var(--accent) 8%,transparent);border-radius:12px;padding:14px 16px}
-.edv .pooldica .txt .tag{margin:0 2px}
-.edv .pooldica .baixo{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:0;height:auto;margin:0;flex:none}
-.edv .pooldica .baixo svg{width:22px;height:16px;min-height:0;margin:-3px 0 0}
-.edv .pooldica .baixo svg:first-child{margin-top:0}
-.edv .pooldica .dir{display:flex;align-items:stretch;gap:1px;margin:0;flex:none}
-.edv .pooldica .dir svg{width:11px;height:auto;min-height:36px;margin:0}
-.edv .pooldica{container-type:inline-size}
-.edv .pooldica .txt{font-size:clamp(10px,1.8cqi,14px);padding:13px 12px}
-.edv .pooldica .txt .tag{font-size:.88em}
-/* setas da dica: onda lenta e discreta */
-.edv .pooldica svg{animation:poolondalenta 4s ease-in-out infinite}
-.edv .pooldica svg:nth-child(2){animation-delay:.6s}
-.edv .pooldica svg:nth-child(3){animation-delay:1.2s}
-@keyframes poolondalenta{0%,100%{opacity:.2}40%{opacity:.65}75%{opacity:.2}}
-@media (prefers-reduced-motion:reduce){.edv .pooldica svg{animation:none;opacity:.5}}
-/* Minhas mídias: os cartões mantêm o tamanho e a grade rola para baixo; botão Inserir menor */
-.edv .poolgrade{grid-auto-rows:max-content;scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent}
-.edv .pmid .pmins{padding:3px 8px;border-radius:6px;font-size:10.5px;box-shadow:0 2px 8px rgba(0,0,0,.4)}
 /* blocos estreitos (mais altos): os botões de transição encolhem em vez de sumir */
 @container (max-width:150px) and (min-height:47px){
   .edv .inslane .ib .trbts.e{left:5px}
   .edv .inslane .ib .trbts.d{right:5px}
-  .edv .inslane .ib .ibmeio{gap:3px}
-  .edv .inslane .ib .trbts .trb,.edv .inslane .ib .ibmeio>button{--b:clamp(10px,calc((100cqw - 26px) / 4),24px);width:var(--b);height:var(--b);border-radius:5px;font-size:calc(var(--b) * .62)}
+  .edv .inslane .ib .trbts .trb{--b:clamp(10px,calc((100cqw - 26px) / 4),24px);width:var(--b);height:var(--b);border-radius:5px;font-size:calc(var(--b) * .62)}
   .edv .inslane .ib .trbts .trm{width:clamp(10px,calc((100cqw - 26px) / 4),24px);height:calc(clamp(10px,calc((100cqw - 26px) / 4),24px) * .6)}
-  .edv .inslane .ib .trbts svg,.edv .inslane .ib .ibmeio svg{width:66%;height:66%}
+  .edv .inslane .ib .trbts svg{width:66%;height:66%}
 }
 @container (max-width:44px) and (min-height:47px){.edv .inslane .ib .trbts{display:none!important}}
-@container (max-width:30px) and (min-height:47px){.edv .inslane .ib .ibmeio{display:none!important}}
-/* menu do botão direito numa mídia */
-.mmenu{position:fixed;z-index:1001;padding:5px;border-radius:10px;background:var(--panel,#1b1830);border:1px solid var(--line-strong,#3a3550);box-shadow:0 12px 32px rgba(0,0,0,.45);color:var(--ink,#fff);font-size:13px}
-.mmenu button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:transparent;color:inherit;font:inherit;text-align:left;padding:8px 10px;border-radius:7px;cursor:pointer}
-.mmenu button:hover,.mmenu button.on{background:color-mix(in srgb,var(--accent,#7c6cff) 16%,transparent)}
-.mmenu .mmic{width:18px;height:18px;display:grid;place-items:center;flex:none;font-size:17px;line-height:1;opacity:.85}
-.mmenu .mmic svg{width:16px;height:16px}
-.mmenu .mmdel:hover{background:color-mix(in srgb,#e5484d 22%,transparent)}
-.mmenu .mmsep{height:1px;margin:4px 6px;background:var(--line,#2a2640)}
-.mmenu .mmsubw{position:relative}
-.mmenu .mmseta{margin-left:auto;opacity:.6;font-size:16px}
-.mmenu.mmsub{position:absolute;left:100%;top:-5px;width:220px;margin-left:4px}
-.mmenu.mmsub.esq{left:auto;right:100%;margin:0 4px 0 0}
-.mmenu.mmsub button{flex-direction:column;align-items:flex-start;gap:1px}
-.mmenu.mmsub small{font-size:11px;color:var(--muted,#9a94b8)}
-.mmenu.mmsub.cima{top:auto;bottom:-5px}
 /* mídia dos inserts sem fundo: PNG transparente e zoom abaixo de 100% deixam ver o que está embaixo (como no MP4 e no XML) */
 .edv .insov{background:transparent}
-/* respiro (área de cortes): botões e números maiores */
-.edv .resp{font-size:12.5px}
-.edv .resp .rg{gap:6px;padding:3px 6px;border-radius:8px}
-.edv .resp button{width:26px;height:26px;border-radius:6px;font-size:15px;font-weight:600}
-/* sem frames para adicionar ou cortar daquele lado: cinza e sem clique */
-.edv .resp button:disabled,.edv .resp button:disabled:hover{color:var(--muted);border-color:var(--line);background:color-mix(in srgb,var(--muted) 10%,transparent);opacity:.38;cursor:not-allowed}
-.edv .resp .rg.off em,.edv .resp .rg.off b{opacity:.45}
-.edv .resp .rg.off em .lado{color:inherit}
-.edv .resp b,.edv .resp b.on{min-width:26px;font-size:14px}
-/* barra de ferramentas embaixo da prévia (enquadramento, expandir; novos botões entram nos grupos) */
-.edv .prevbarra{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;min-height:34px}
-.edv .prevbarra .pbgrupo{display:flex;align-items:center;gap:6px}
-.edv .prevbarra .tbtn.texp{position:static;width:34px;height:34px;border-radius:8px;background:var(--sunk);border-color:var(--line-strong);color:var(--ink);opacity:1}
-.edv .prevbarra .tbtn.texp:hover{background:color-mix(in srgb,var(--accent) 16%,var(--sunk));border-color:var(--accent);color:var(--ink)}
-.edv .prevbarra .tbtn.texp svg{width:17px;height:17px}
 .edv .left>.card:first-child>.prevbarra{grid-column:1/-1;grid-row:2}
 .edv .left>.card:first-child>.tlhead{grid-column:1/-1;grid-row:3}
-/* Decupagem (horizontal): o título da linha do tempo é uma faixa de cabeçalho na largura do cartão,
-   e a régua fica igual à da faixa de baixo (Inserção de Mídias) */
-.edv.modo-cortes:not(.vertical) .left>.card:first-child>.tlhead{margin:14px -16px 12px;padding:10px 16px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 12%,transparent),color-mix(in srgb,var(--accent) 3%,transparent))}
-.edv.modo-cortes:not(.vertical) .left>.card:first-child .tline{padding-top:0;margin-top:0}
-.edv.modo-cortes:not(.vertical) .left>.card:first-child .truler{height:46px;border:0;border-radius:8px;background:linear-gradient(to bottom,color-mix(in srgb,var(--ink) 3%,transparent),color-mix(in srgb,var(--ink) 8%,transparent));box-shadow:inset 0 -1px 0 var(--line-strong);transition:background .15s}
-.edv.modo-cortes:not(.vertical) .left>.card:first-child .tline:is(:hover,.arrastando) .truler{background:linear-gradient(to bottom,color-mix(in srgb,var(--accent) 6%,transparent),color-mix(in srgb,var(--accent) 16%,transparent))}
-.edv.modo-cortes:not(.vertical) .left>.card:first-child .truler b{bottom:12px}
-.edv.modo-cortes:not(.vertical) .left>.card:first-child :is(.tneedle,.tline .tl+.tneedle){top:14px}
-.edv.modo-cortes:not(.vertical) .left>.card:first-child .ttip{top:-11px;left:13px;transform:none!important;font-size:12px;padding:2px 8px}
-.edv.modo-cortes:not(.vertical) .left>.card:first-child .tneedle.borda-dir .ttip{left:auto;right:13px}
 
 /* Decupagem: numa barra embaixo do roteiro, a ordem das partes e o resumo da comparação (se houver) e os dois botões */
 .edv .cutacoes{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:10px;margin-left:auto}
-.edv .cutacoes #valida{width:auto;margin:0;padding:11px 24px;white-space:nowrap}
-.edv.modo-cortes:not(.vertical) .left>.cutcard{margin-top:auto;display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 16px}
-.edv.modo-cortes:not(.vertical) .left>.cutcard>:is(.partes,.valsum){flex:1 1 320px;min-width:0}
-.edv.modo-cortes:not(.vertical) .left>.cutcard:not(:has(.partes,.valsum)){background:none;border-color:transparent;padding-top:0}
-.edv .cutacoes .vcomp{padding:11px 20px;border-radius:10px;font-weight:600;color:var(--accent);border-color:color-mix(in srgb,var(--accent) 55%,transparent);background:var(--accent-bg)}
-.edv .cutacoes .vcomp:hover{border-color:var(--accent)}
-/* janela "Comparar com o roteiro" */
-.dlg.dlgrot{width:min(680px,calc(100vw - 32px))}
-.dlgrot .valtop{margin:0;border:0;padding:0;background:none}
-.edv .dlg.dlgrot .valtop textarea{min-height:240px;height:auto;margin-top:10px}
-.edv .dlg.dlgrot .valtop .vtact{margin-top:12px}
-.dlgrot .custoest{margin-top:10px}
-/* lápis de cada fala (abre os cortes finos) e, no cabeçalho, ocultar as cortadas e abrir todos os cortes finos */
-.edv .edresp{width:32px;height:32px;padding:0;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;color:var(--muted);opacity:.75}
-.edv .edresp svg{width:18px;height:18px}
-.edv .row:hover .edresp{opacity:1}
-.edv .edresp:hover{color:var(--accent);border-color:var(--accent)}
-.edv .row.resp-on .edresp{opacity:1;color:#fff;background:var(--accent);border-color:var(--accent)}
-.edv.modo-cortes .row.resp-on .resp{opacity:1}
-/* cabeçalho: título e dicas à esquerda e os dois botões à direita, um em cima do outro; com a coluna estreita, o botão dos
-   cortes finos encurta o texto e as dicas vão para baixo */
-.edv .rhead:has(.rhbts){container-type:inline-size}
-.edv .rhead>div:has(>.rhbts){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 10px}
-.edv .rhead>div>.rtit:has(+.rhbts){display:contents}
-.edv .rhead .rtit:has(+.rhbts) ul{grid-column:1;grid-row:2;margin:0}
-.edv .rhead .rhbts{display:flex;flex-direction:column;gap:6px;grid-column:2;grid-row:1/3}
-.edv .rhead:has(.rtit) .rhbts .edtodas{justify-content:center;padding-inline:10px}
-@container (max-width:680px){.edv .rhead .rhbts{grid-row:1}.edv .rhead .rtit:has(+.rhbts) ul{grid-column:1/-1}.edv .rhead .edtodas .edlongo{display:none}}
-.edv .rhead:has(.rtit) .edtodas{flex:none;display:inline-flex;align-items:center;gap:8px;letter-spacing:0;white-space:nowrap;padding:7px 14px;border-radius:9px;font-size:12.5px;font-weight:500;color:var(--accent-ink,var(--accent));border-color:color-mix(in srgb,var(--accent) 55%,transparent);background:var(--accent-bg)}
-.edv .rhead:has(.rtit) .edtodas.edver{color:var(--ink);border-color:var(--line-strong);background:color-mix(in srgb,var(--panel) 70%,transparent)}
-.edv .rhead .edtodas svg{flex:none;width:15px;height:15px}
-.edv .rhead .edtodas b{padding:1px 6px;margin:0 1px;border-radius:5px;font-weight:800;color:#fff;background:var(--accent)}
-.edv .rhead .edtodas.on b{color:var(--accent);background:#fff}
-.edv .rhead:has(.rtit) .edtodas:hover{border-color:var(--accent)}
-.edv .rhead:has(.rtit) .edtodas.on{color:#fff;background:var(--accent);border-color:var(--accent)}
-.edv .left>.card:first-child>.transport{grid-row:4;align-self:center;margin:0}
 .edv .left>.card:first-child>.tscroll{grid-column:2;grid-row:4}
 .edv .left>.card:first-child>.legend{grid-row:5}
-@media (max-width:1100px){.edv .prevbarra{display:none}}
 /* mídia na prévia: arrastar muda a posição no quadro */
 .edv .insov.arrastavel{cursor:grab}
 body.movendomidia,body.movendomidia *{cursor:grabbing!important}
@@ -1112,13 +395,6 @@ body.movendomidia,body.movendomidia *{cursor:grabbing!important}
 /* moldura da mídia selecionada na prévia */
 .edv .prev .selmidia{position:absolute;z-index:6;pointer-events:none;box-sizing:border-box;border:1px solid var(--accent);box-shadow:0 0 0 1px rgba(0,0,0,.18)}
 .edv .prev .selmidia[hidden]{display:none}
-/* enquadramento da mídia selecionada (embaixo da prévia, à esquerda): cinza sem seleção, cor da moldura com seleção */
-.edv .prevbarra .tbtn.pbmidia:disabled{opacity:.4;cursor:not-allowed;color:var(--ink-3,var(--ink));filter:grayscale(1)}
-.edv .prevbarra .tbtn.pbmidia.on{border-color:var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--sunk))}
-.edv .prevbarra .tbtn.pbmidia.on:hover{background:color-mix(in srgb,var(--accent) 24%,var(--sunk))}
-/* remover: o mesmo × do bloco da linha do tempo, vermelho ao passar o mouse */
-.edv .prevbarra .tbtn.pbrem.on:hover{background:#e5484d;border-color:#e5484d;color:#fff}
-/* o × desenhado: mesmo tamanho do caractere (acompanha o font-size do botão), centralizado */
 /* alças de tamanho nos cantos da moldura da mídia selecionada */
 .edv .prev .selmidia .selalca{display:none;position:absolute;width:20px;height:20px;margin:-10px;pointer-events:auto;z-index:1}
 .edv .prev .selmidia .selalca::after{content:"";position:absolute;left:50%;top:50%;width:8px;height:8px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.12),0 1px 4px rgba(0,0,0,.45);transform:translate(-50%,-50%);transition:transform .12s ease,background .12s ease}
@@ -1149,10 +425,6 @@ body.redim-nesw *{cursor:nesw-resize!important}
 .edv .prev .selmidia.br .selalca.a-e{right:6px}
 body.redim-ew *{cursor:ew-resize!important}
 body.redim-ns *{cursor:ns-resize!important}
-/* menu da mídia: opacidade */
-.mmenu .mmop{display:grid;grid-template-columns:18px 1fr auto;align-items:center;column-gap:10px;row-gap:4px;padding:7px 10px 8px}
-.mmenu .mmop .mmopval{font-variant-numeric:tabular-nums;opacity:.75;font-size:12px}
-.mmenu .mmop input[type=range]{grid-column:1 / -1;width:100%;margin:0;accent-color:var(--accent,#7c6cff);cursor:pointer}
 /* botão ⋯ da mídia (bloco na linha do tempo e caixa no roteiro): aparece ao passar o mouse ou com a mídia selecionada */
 .edv .mmmais{position:absolute;top:5px;right:12px;z-index:4;display:none;place-items:center;width:28px;height:18px;padding:0;border:0;border-radius:9px;background:var(--accent);color:#fff;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.4)}
 .edv .mmmais svg{width:16px;height:16px}
@@ -1160,40 +432,15 @@ body.redim-ns *{cursor:ns-resize!important}
 .edv .inslane .ib:hover .mmmais,.edv .inslane .ib.on .mmmais,.edv .mmmais.on{display:grid}
 .edv .cxfala:hover .mmmais,.edv .cxfala:focus-within .mmmais{display:grid}
 .edv .cxfala .mmmais{top:4px;right:4px}
-/* menu da mídia: transições (nome + o que está escolhido) e o atalho do Remover */
-.mmenu .mmtr .mmtrtx{display:flex;flex-direction:column;gap:1px;min-width:0}
-.mmenu .mmtr small{font-size:11px;opacity:.6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mmenu .mmkbd{margin-left:auto;font:600 10.5px var(--ui,inherit);letter-spacing:.02em;padding:2px 6px;border-radius:5px;background:color-mix(in srgb,var(--ink,#fff) 9%,transparent);opacity:.75}
-.mmenu .mmtr .mmtrtx{white-space:nowrap}
-/* linha do tempo: o tempo sob o mouse (marcador fino com o tempo acima da régua); some enquanto arrasta a agulha */
-.edv .thover{position:absolute;top:44px;bottom:-8px;left:0;width:1px;margin-left:-.5px;background:color-mix(in srgb,var(--ink) 38%,transparent);pointer-events:none;z-index:2}
-.edv .thover[hidden],.edv .tline.arrastando .thover{display:none}
-.edv .thover .thovtip{position:absolute;top:-37px;left:50%;transform:translateX(-50%);background:rgba(10,8,20,.92);color:#fff;border:1px solid var(--line-strong);font-size:12px;font-weight:600;padding:2px 8px;border-radius:6px;white-space:nowrap;font-variant-numeric:tabular-nums;box-shadow:0 2px 8px rgba(0,0,0,.35)}
-.edv .thover.borda-esq .thovtip{transform:translateX(-6px)}
-.edv .thover.borda-dir .thovtip{transform:translateX(calc(-100% + 6px))}
-@media (max-width:1100px){.edv .vstrip .thover{top:26px}.edv .vstrip .thover .thovtip{top:-24px}}
-/* opacidade no menu: trilho fino; a parte cheia acompanha a bolinha, que encosta no fim em 100% */
-.mmenu .mmop input[type=range]{-webkit-appearance:none;appearance:none;height:4px;border-radius:2px;outline:none;background:linear-gradient(to right,var(--accent,#7c6cff) calc(6px + (100% - 12px) * var(--v,1)),color-mix(in srgb,var(--ink,#fff) 16%,transparent) calc(6px + (100% - 12px) * var(--v,1)))}
-.mmenu .mmop input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:12px;height:12px;border-radius:50%;background:#fff;border:0;box-shadow:0 0 0 2px var(--accent,#7c6cff),0 1px 3px rgba(0,0,0,.45);cursor:pointer}
-.mmenu .mmop input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:#fff;border:0;box-shadow:0 0 0 2px var(--accent,#7c6cff),0 1px 3px rgba(0,0,0,.45);cursor:pointer}
-.mmenu .mmop input[type=range]::-moz-range-track{background:transparent}
-.mmenu .mmop input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 2px var(--accent,#7c6cff),0 0 0 5px color-mix(in srgb,var(--accent,#7c6cff) 30%,transparent)}
-.mmenu .mmop input[type=range]{margin:6px 0 2px}
-.mmenu .mmop input[type=range]{height:4px!important;min-height:0;padding:0!important;border:0!important;box-shadow:none;box-sizing:content-box}
-/* volume com o áudio desligado: apagado e sem mexer */
-.mmenu .mmop.off{opacity:.45}
-.mmenu .mmop input[type=range]:disabled{cursor:not-allowed}
-.mmenu .mmop input[type=range]:disabled::-webkit-slider-thumb{cursor:not-allowed}
 
-/* botão de áudio no canto de baixo da mídia (linha do tempo e roteiro): verde ligado, cinza desligado */
+/* botão de áudio no canto de baixo da mídia (linha do tempo e roteiro): azul ligado, cinza desligado */
 .edv .mmaud{position:absolute;right:12px;bottom:5px;z-index:4;display:grid;place-items:center;width:24px;height:18px;padding:0;border:0;border-radius:9px;background:rgba(40,40,48,.82);color:#9a9aa6;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.4)}
 .edv .mmaud svg{width:14px;height:14px}
 .edv .mmaud:hover{color:#fff}
-.edv .mmaud.on{background:#2fb872;color:#fff}
-.edv .mmaud.on:hover{background:#38cc80}
+.edv .mmaud.on{background:#1683e6;color:#fff}
+.edv .mmaud.on:hover{background:#2b96f7}
 .edv .cxfala .mmaud{right:4px;bottom:4px}
 .edv.modo-motion .inslane .mmaud{display:none}
-.mmenu button:disabled{opacity:.4;cursor:default;background:transparent}
 /* botões da mídia (⋯ em cima, áudio embaixo): numa mídia baixa os dois encolhem para caber; sem altura nem para isso,
    fica um só no meio (o de áudio, se ligado; senão o ⋯); bem pequena, o botão encolhe mais */
 .edv .inslane .ib,.edv .colpool .cxfala.cheia{container-type:size}
@@ -1217,10 +464,6 @@ body.redim-ns *{cursor:ns-resize!important}
 /* ímã: linha na faixa toda no ponto onde grudou e a borda da outra mídia acesa */
 .edv .inslane .isnapline{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#2f8cff;box-shadow:0 0 0 1px rgba(255,255,255,.55),0 0 12px 2px rgba(47,140,255,.85);z-index:6;pointer-events:none;animation:snappulse .9s ease-in-out infinite alternate}
 @keyframes snappulse{from{opacity:.75}to{opacity:1}}
-/* roteiro: o ímã da linha do tempo (agulha ou mídia) grudou no começo desta fala: a mesma linha azul, no topo dela */
-.edv .row.imafala{position:relative;background:color-mix(in srgb,#2f8cff 9%,transparent)}
-.edv .row.imafala::before{content:"";position:absolute;left:0;right:0;top:-1px;height:2px;background:#2f8cff;box-shadow:0 0 0 1px rgba(255,255,255,.35),0 0 12px 2px rgba(47,140,255,.8);z-index:4;pointer-events:none;animation:snappulse .9s ease-in-out infinite alternate}
-.edv .row.imafala::after{content:"Início da fala";position:absolute;right:10px;top:-9px;z-index:5;white-space:nowrap;font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;line-height:16px;padding:0 8px;border-radius:99px;background:#2f8cff;color:#fff;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.3)}
 .edv .inslane .ib.snapalvo-s{border-left:4px solid #2f8cff;box-shadow:-4px 0 14px 0 rgba(47,140,255,.85)}
 .edv .inslane .ib.snapalvo-e{border-right:4px solid #2f8cff;box-shadow:4px 0 14px 0 rgba(47,140,255,.85)}
 /* bordas da mídia: a borda é a alça de mudar o tamanho (barrinha branca e cursor ↔ com o mouse em cima); a transição
@@ -1234,7 +477,7 @@ body.redim-ns *{cursor:ns-resize!important}
    mouse em cima) na cor própria das transições */
 @property --trang{syntax:'<angle>';inherits:false;initial-value:0deg}
 @keyframes trgira{to{--trang:360deg}}
-.edv{--trcor:#34e0c8}
+.edv{--trcor:#5fdcff}
 .edv .trlos{position:absolute;z-index:7;width:24px;height:24px;margin:-12px 0 0 -12px;padding:0;border:0;background:none;display:grid;place-items:center;cursor:pointer}
 .edv .inslane .trlos{top:4px}
 .edv.compool .inslane .trlos{top:7px}
@@ -1256,8 +499,6 @@ body.redim-ns *{cursor:ns-resize!important}
 .edv .colpool .cxfala.snapalvo-e{border-bottom:4px solid #2f8cff;box-shadow:0 4px 14px 0 rgba(47,140,255,.85)}
 .edv .inslane .ib.snap-s .mh.e,.edv .inslane .ib.snap-e .mh.d,.edv .colpool .cxfala.snap-s .cxh.ini,.edv .colpool .cxfala.snap-e .cxh.fim{background:var(--snap)!important;border-color:var(--snap)!important}
 .edv .inslane .ib.snap-s .mh.e::after,.edv .inslane .ib.snap-e .mh.d::after,.edv .colpool .cxfala.snap-s .cxh.ini::after,.edv .colpool .cxfala.snap-e .cxh.fim::after{border-color:#fff!important}
-/* faixa do vídeo fina (3 camadas ou mais): cantos só levemente arredondados, para não parecer um slider */
-@media (min-width:1101px){.edv.compool .vstrip .tline .tl{border-radius:calc(6px - var(--tlenc,0px) / 5)}}
 /* alça de girar: um círculo ao lado da moldura (gira junto com ela) */
 .edv .prev .selmidia .selgira{position:absolute;left:calc(100% + 14px);top:50%;width:26px;height:26px;margin-top:-13px;border-radius:50%;background:#fff;color:#2a2540;display:none;place-items:center;pointer-events:auto;cursor:grab;z-index:2;box-shadow:0 0 0 1px rgba(0,0,0,.12),0 1px 5px rgba(0,0,0,.45);transition:transform .12s ease,background .12s ease}
 .edv .prev .selmidia .selgira svg{width:15px;height:15px}
@@ -1269,294 +510,21 @@ body.girando,body.girando *{cursor:grabbing!important}
 /* valor do ângulo enquanto gira */
 .edv .prev .giratip{position:absolute;z-index:8;padding:4px 8px;border-radius:7px;background:rgba(18,16,30,.92);color:#fff;font-size:12px;font-weight:700;pointer-events:none;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.4)}
 /* barra flutuante da mídia selecionada: Enquadramento, Duplicar, Remover e ⋯ */
-.edv .prev .selbarra{position:absolute;z-index:7;display:flex;align-items:center;gap:2px;padding:4px 5px 4px 9px;border-radius:12px;background:color-mix(in srgb,var(--panel,#1c1a2e) 96%,transparent);border:1px solid var(--line-strong);box-shadow:0 8px 22px rgba(0,0,0,.42);backdrop-filter:blur(8px)}
+.edv .prev .selbarra{position:absolute;z-index:7;display:flex;align-items:center;gap:2px;max-width:calc(100% - 12px);padding:4px 5px;border-radius:12px;background:color-mix(in srgb,var(--panel,#1c1a2e) 96%,transparent);border:1px solid var(--line-strong);box-shadow:0 8px 22px rgba(0,0,0,.42);backdrop-filter:blur(8px)}
 .edv .prev .selbarra[hidden]{display:none}
-.edv .prev .selbarra .sbb{flex:none;width:34px;height:34px;margin:0;border:0;border-radius:9px;padding:0;background:transparent;color:var(--ink);display:grid;place-items:center;cursor:pointer;line-height:0;box-shadow:none}
+.edv .prev .selbarra .sbb{flex:0 1 34px;width:34px;min-width:0;height:34px;margin:0;border:0;border-radius:9px;padding:0;background:transparent;color:var(--ink);display:grid;place-items:center;cursor:pointer;line-height:0;box-shadow:none}
 .edv .prev .selbarra .sbb svg{width:18px;height:18px;display:block}
 .edv .prev .selbarra .sbb.mais{position:relative;margin-left:5px}
 .edv .prev .selbarra .sbb.mais::before{content:'';position:absolute;left:-4px;top:8px;bottom:8px;width:1px;background:var(--line-strong)}
 .edv .prev .selbarra .sbb:hover{background:color-mix(in srgb,var(--accent) 22%,transparent)}
 .edv .prev .selbarra .sbb.rem:hover{background:#e5484d;color:#fff}
 body.movendomidia .edv .prev .selbarra,body.redimmidia .edv .prev .selbarra,body.girando .edv .prev .selbarra{display:none}
-/* Minhas mídias: cabeçalho (título, grade/lista e Enviar mídias em destaque) */
-.edv .pooltopo{display:flex;align-items:center;gap:8px;flex:none;padding-bottom:10px;border-bottom:1px solid var(--line)}
-.edv .pooltopo h2{flex:1;min-width:0;margin:0;font-size:15px;font-weight:700;color:var(--ink);letter-spacing:0;text-transform:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-/* tamanho dos ícones (− e +) e a grade com a largura escolhida */
-.edv .pooltam{display:flex;gap:2px;padding:2px;border:1px solid var(--line-strong);border-radius:9px;background:var(--sunk);flex:none}
-.edv .pooltam button{width:24px;height:26px;margin:0;padding:0;border:0;border-radius:7px;background:none;color:var(--muted);font-size:16px;font-weight:600;line-height:1;display:grid;place-items:center;cursor:pointer;box-shadow:none}
-.edv .pooltam button:hover:not(:disabled){color:var(--ink);background:var(--panel)}
-.edv .pooltam button:disabled{opacity:.35;cursor:default}
-.edv .poolgrade:not(.lista){grid-template-columns:repeat(auto-fill,var(--pmtam,112px));justify-content:start}
-.edv .poolgrade.pequenos:not(.lista) .pmid .nm{padding:3px 5px;font-size:9.5px}
-.edv .poolgrade.pequenos:not(.lista) .pmid .th u,.edv .poolgrade.pequenos:not(.lista) .pmid .th em{font-size:8.5px;padding:0 4px}
-.edv .poolgrade.pequenos:not(.lista) .pmid .pmins{padding:2px 6px;font-size:9.5px}
-.edv .poolmodo{display:flex;gap:2px;padding:2px;border:1px solid var(--line-strong);border-radius:9px;background:var(--sunk);flex:none}
-.edv .poolmodo button{width:28px;height:26px;margin:0;padding:0;border:0;border-radius:7px;background:none;color:var(--muted);display:grid;place-items:center;cursor:pointer;box-shadow:none}
-.edv .poolmodo button svg{width:16px;height:16px;display:block}
-.edv .poolmodo button:hover{color:var(--ink)}
-.edv .poolmodo button.on{background:color-mix(in srgb,var(--accent) 22%,transparent);color:var(--ink)}
-.edv .pooltopo .poolenviar{flex:none;margin:0;display:inline-flex;align-items:center;gap:7px;border:0;border-radius:9px;padding:7px 14px;background:var(--accent);color:#fff;font:inherit;font-size:13px;font-weight:700;white-space:nowrap;cursor:pointer;box-shadow:0 4px 14px color-mix(in srgb,var(--accent) 40%,transparent);transition:filter .15s,transform .15s}
-.edv .pooltopo .poolenviar svg{width:16px;height:16px;display:block}
-.edv .pooltopo .poolenviar:hover{filter:brightness(1.12);transform:translateY(-1px)}
-.edv .poolhead .poolacoes{flex:1;justify-content:flex-end;min-width:140px}
-.edv .poolhead .poolbusca{width:100%;max-width:220px}
-/* lista: uma mídia por linha */
-.edv .poolgrade.lista{grid-template-columns:minmax(0,1fr);gap:4px}
-.edv .pmid.linha{display:grid;grid-template-columns:64px minmax(0,1fr) auto auto;align-items:center;gap:10px;padding:5px 8px 5px 5px;border-radius:9px}
-.edv .pmid.linha:hover{border-color:var(--line-strong);background:color-mix(in srgb,var(--accent) 7%,var(--sunk))}
-.edv .pmid.linha .th{width:64px;aspect-ratio:16/10;border-radius:6px;overflow:hidden}
-.edv .pmid.linha:hover .th img{filter:none}
-.edv .pmid.linha .pminfo{min-width:0;display:flex;flex-direction:column;gap:2px}
-.edv .pmid.linha .nm{padding:0;font-size:12.5px;color:var(--ink)}
-.edv .pmid.linha .pmmeta{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.edv .pmid.linha .pmmeta b{color:var(--accent);font-weight:600}
-.edv .pmid.linha .pmins{position:static;transform:none;opacity:.55;margin:0;box-shadow:none}
-.edv .pmid.linha:hover .pmins,.edv .pmid.linha .pmins:focus-visible{opacity:1;transform:none}
-.edv .pmid.linha .pmrem{position:static;display:grid;place-items:center;margin:0;padding:0;width:24px;height:24px;background:none;color:var(--muted);visibility:hidden}
-.edv .pmid.linha:hover .pmrem{visibility:visible}
-.edv .pmid.linha .pmrem:hover{background:#e5484d;color:#fff}
-.edv .pmid.linha .pmbaixa{position:static;display:grid;place-items:center;margin:0;padding:0;width:24px;height:24px;background:none;color:var(--muted);visibility:hidden}
-.edv .pmid.linha:hover .pmbaixa{visibility:visible}
-.edv .pmid.linha .pmbaixa:hover{background:var(--accent);color:#fff}
-/* dica do pool: sem as setas, a caixa ocupa a largura toda; "arraste" com o ícone da mão */
-.edv .pooldica .txt{flex:1}
-.edv .pooldica .mao{white-space:nowrap}
-.edv .pooldica .mao img{display:inline-block;width:18px;height:18px;margin-right:4px;vertical-align:-4px}
-/* Minhas mídias como explorador: caminho no topo, pastas junto com as mídias */
-.edv .poolhead{flex-wrap:nowrap}
-.edv .pooltrilha{flex:1;min-width:0;display:flex;align-items:center;flex-wrap:nowrap;overflow:hidden;font-size:13px}
-.edv .pooltrilha .degrau{flex:0 1 auto;min-width:0;margin:0;padding:4px 7px;border:0;border-radius:7px;background:none;color:var(--muted);font:inherit;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;box-shadow:none}
-.edv .pooltrilha .degrau:first-child{flex:none}
-.edv .pooltrilha .degrau+.degrau::before{content:'›';margin-right:7px;color:var(--faint,var(--muted))}
-.edv .pooltrilha .degrau:hover{color:var(--ink);background:color-mix(in srgb,var(--accent) 10%,transparent)}
-.edv .pooltrilha .degrau.atual{color:var(--ink);font-weight:600}
-.edv .pooltrilha .degrau.alvo{background:color-mix(in srgb,var(--accent) 22%,transparent);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--accent)}
-.edv .poolhead .poolacoes{flex:none;min-width:0;gap:6px}
-.edv .poolhead .poolbusca{width:130px}
-.edv .poolnova{display:inline-flex;align-items:center;gap:5px;margin:0;border:1px dashed var(--line-strong);background:none;color:var(--accent);border-radius:8px;padding:5px 10px;font:inherit;font-size:12px;font-weight:600;white-space:nowrap;cursor:pointer;box-shadow:none}
-.edv .poolnova svg{width:15px;height:15px;display:block}
-.edv .poolnova:hover{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,transparent)}
-.edv .poolnova:disabled{opacity:.45;cursor:default}
-/* pasta na grade */
-.edv .pmid.ppasta{cursor:pointer;background:color-mix(in srgb,var(--accent) 6%,var(--sunk))}
-.edv .pmid.ppasta .th{background:color-mix(in srgb,var(--accent) 10%,#16142c);color:var(--accent)}
-.edv .pmid.ppasta .th>svg{width:44%;height:auto;display:block}
-.edv .pmid.ppasta:hover{border-color:var(--line-strong)}
-.edv .pmid.ppasta.alvo{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent);background:color-mix(in srgb,var(--accent) 18%,var(--sunk))}
-.edv .pmid.ppasta .nm{color:var(--ink);font-weight:600}
-.edv .pmid.ppasta .ppacoes{position:absolute;right:5px;top:5px;display:none;gap:4px}
-.edv .pmid.ppasta:hover .ppacoes{display:flex}
-.edv .pmid.ppasta .ppacoes .pmrem{position:static;display:grid;place-items:center}
-.edv .pmid.ppasta .ppren{width:22px;height:22px;margin:0;padding:0;border:0;border-radius:6px;background:rgba(0,0,0,.7);color:#fff;display:grid;place-items:center;cursor:pointer;box-shadow:none}
-.edv .pmid.ppasta .ppren svg{width:13px;height:13px;display:block}
-.edv .pmid.ppasta .ppren:hover{background:var(--accent)}
-.edv .pmid.ppasta .ppacoes .pmrem:hover{background:#e5484d}
-.edv .pmid .campopasta{display:block;width:calc(100% - 8px);margin:4px;padding:3px 6px;border:1px solid var(--accent);border-radius:6px;background:var(--panel);color:var(--ink);font:inherit;font-size:12px;outline:0}
-/* pasta na lista */
-.edv .pmid.ppasta.linha .th{display:grid;place-items:center}
-.edv .pmid.ppasta.linha .th>svg{width:26px}
-.edv .pmid.ppasta.linha .ppacoes{position:static;display:flex;visibility:hidden;grid-column:3/5}
-.edv .pmid.ppasta.linha:hover .ppacoes{visibility:visible}
-.edv .pmid.ppasta.linha .ppren,.edv .pmid.ppasta.linha .ppacoes .pmrem{width:24px;height:24px;background:none;color:var(--muted)}
-.edv .pmid.ppasta.linha .ppren:hover{background:var(--accent);color:#fff}
-.edv .pmid.ppasta.linha .ppacoes .pmrem:hover{color:#fff}
-.edv .pmid.ppasta.linha .pminfo .campopasta{width:100%;margin:0}
-.edv .pmid.nova.linha{grid-template-columns:64px minmax(0,1fr)}
-.edv .pmid.carregando.linha .th{font-size:10px}
-/* o título é o caminho: "Minhas mídias › Pasta › Subpasta" */
-.edv .pooltopo .pooltrilha{font-size:15px}
-.edv .pooltopo .pooltrilha .degrau{font-size:15px;font-weight:700;padding:3px 6px;color:var(--muted)}
-.edv .pooltopo .pooltrilha .degrau:first-child{margin-left:-6px}
-.edv .pooltopo .pooltrilha .degrau.atual{color:var(--ink);font-weight:700}
-.edv .pooltopo .pooltrilha .degrau+.degrau::before{margin-right:6px;font-weight:400}
-.edv .poolhead .poolacoes{flex:1;justify-content:space-between}
-.edv .poolhead .poolbusca{flex:1;width:auto;max-width:240px;min-width:90px}
-/* pasta amarela (estilo Windows 11): fundo neutro em vez do roxo */
-.edv .pmid.ppasta{background:var(--sunk)}
-.edv .pmid.ppasta .th{background:color-mix(in srgb,var(--ink) 4%,var(--sunk))}
-.edv .pmid.ppasta .th>svg.pastaam{width:46%;height:auto;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
-.edv .pmid.ppasta.linha .th{background:none}
-.edv .pmid.ppasta.linha .th>svg.pastaam{width:34px}
-.edv .pmid.ppasta.alvo .th>svg.pastaam{transform:scale(1.08);transition:transform .12s}
-/* pasta como alvo do arraste: acende e diz para onde vai ("Mover para" / "Enviar para") */
-.edv .pmid.ppasta.alvo{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent),0 6px 20px color-mix(in srgb,var(--accent) 35%,transparent);background:color-mix(in srgb,var(--accent) 16%,var(--sunk))}
-.edv .pmid.ppasta.alvo .ppacoes{display:none!important}
-.edv .pmid.ppasta .ppsoltar{position:absolute;z-index:3;left:50%;top:6px;transform:translateX(-50%);max-width:calc(100% - 12px);padding:3px 9px;border-radius:999px;background:var(--accent);color:#fff;font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;box-shadow:0 3px 10px rgba(0,0,0,.35)}
-.edv .pmid.ppasta .ppsoltar b{font-weight:800}
-.edv .pmid.ppasta.linha .ppsoltar{left:auto;right:10px;top:50%;transform:translateY(-50%);font-size:12px;padding:5px 12px}
-.edv .pmid.ppasta *{pointer-events:auto}
-.edv .pmid.ppasta.alvo *{pointer-events:none}
-.edv .pmid.ppasta.alvo .th>svg.pastaam{transform:scale(1.12) translateY(-2px)}
-.edv .pmid.ppasta:not(.linha) .ppsoltar{left:0;right:0;top:0;transform:none;max-width:none;aspect-ratio:16/10;border-radius:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:4px 8px;background:color-mix(in srgb,var(--accent) 78%,transparent);font-size:11px;font-weight:500;white-space:normal;text-align:center;box-shadow:none}
-.edv .pmid.ppasta:not(.linha) .ppsoltar b{display:block;max-width:100%;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-/* Nova pasta: botão neutro com ícone de pasta com +; a pasta nova entra no começo, com o nome selecionado */
-.edv .poolnova{gap:6px;border:1px solid var(--line-strong);border-style:solid;background:var(--sunk);color:var(--ink);font-weight:600;padding:6px 12px 6px 10px;border-radius:9px}
-.edv .poolnova svg{width:17px;height:17px;color:var(--accent)}
-.edv .poolnova:hover:not(:disabled){border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--sunk))}
-.edv .pmid.ppasta.nova{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);cursor:default;animation:pastanova .18s ease-out}
-@keyframes pastanova{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}
-.edv .campopasta-box{padding:5px;display:flex;flex-direction:column;gap:3px;min-width:0}
-.edv .campopasta-linha{display:flex;align-items:center;gap:3px;min-width:0}
-.edv .campopasta-box .campopasta{flex:1;min-width:0;width:auto;margin:0;padding:4px 7px;font-size:12px}
-.edv .campopasta-box button{flex:none;width:24px;height:24px;margin:0;padding:0;border:0;border-radius:6px;display:grid;place-items:center;cursor:pointer;box-shadow:none;font-size:16px;line-height:1}
-.edv .campopasta-box button svg{width:15px;height:15px;display:block}
-.edv .campopasta-box .cpok{background:var(--accent);color:#fff}
-.edv .campopasta-box .cpok:hover{filter:brightness(1.12)}
-.edv .campopasta-box .cpnao{background:none;color:var(--muted)}
-.edv .campopasta-box .cpnao:hover{background:color-mix(in srgb,var(--ink) 10%,transparent);color:var(--ink)}
-.edv .campopasta-dica{font-size:10.5px;color:var(--muted);padding-left:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.edv .pmid.ppasta.nova.linha{grid-template-columns:64px minmax(0,1fr)}
-.edv .pmid.ppasta.nova.linha .campopasta-box{padding:2px 0;flex-direction:row;align-items:center;gap:10px}
-.edv .pmid.ppasta.nova.linha .campopasta-linha{flex:1;max-width:320px}
-.edv .pmid.ppasta.nova.linha .campopasta-dica{flex:none}
-/* na grade o cartão é estreito: o nome na largura toda; embaixo, a dica e os botões */
-.edv .pmid.ppasta.nova:not(.linha) .campopasta-box{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:4px 3px}
-.edv .pmid.ppasta.nova:not(.linha) .campopasta-linha{display:contents}
-.edv .pmid.ppasta.nova:not(.linha) .campopasta{grid-column:1/-1;grid-row:1}
-.edv .pmid.ppasta.nova:not(.linha) .cpok{grid-column:2;grid-row:2;width:22px;height:22px}
-.edv .pmid.ppasta.nova:not(.linha) .cpnao{grid-column:3;grid-row:2;width:22px;height:22px}
-.edv .pmid.ppasta.nova:not(.linha) .campopasta-dica{grid-column:1;grid-row:2}
-/* lista em árvore (como os bins do Premiere): o conteúdo da pasta aberta vem embaixo, com recuo e uma linha-guia */
-.edv .arvfilhos{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;margin-left:13px;padding-left:14px;border-left:1px solid var(--line-strong)}
-.edv .arvvazia{padding:8px 10px;font-size:11.5px;color:var(--muted);font-style:italic}
-.edv .pmid.ppasta.linha.arv .th{width:64px;display:flex;align-items:center;justify-content:flex-start;gap:4px;padding-left:2px}
-.edv .pmid.ppasta.linha.arv .th>svg.pastaam{width:34px}
-.edv .pmid.ppasta.arv .seta{flex:none;width:16px;height:16px;color:var(--muted);transition:transform .15s}
-.edv .pmid.ppasta.arv .seta.aberta{transform:rotate(90deg);color:var(--ink)}
-.edv .pmid.ppasta.arv:hover .seta{color:var(--ink)}
-.edv .pmid.ppasta.sel:not(.alvo){border-color:color-mix(in srgb,var(--accent) 55%,transparent);background:color-mix(in srgb,var(--accent) 10%,var(--sunk))}
-/* grade dentro de uma pasta: botão ← no topo, cartão "Voltar" e a área com fundo próprio */
-.edv .pooltrilha .poolvoltar{flex:none;width:28px;height:28px;margin:0 6px 0 -4px;padding:0;border:1px solid var(--line-strong);border-radius:8px;background:var(--sunk);color:var(--ink);display:grid;place-items:center;cursor:pointer;box-shadow:none}
-.edv .pooltrilha .poolvoltar svg{width:16px;height:16px;display:block}
-.edv .pooltrilha .poolvoltar:hover{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--sunk))}
-.edv .pooltrilha .poolvoltar.alvo{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 28%,var(--sunk));box-shadow:0 0 0 2px var(--accent)}
-.edv .pooltrilha .poolvoltar+.degrau{margin-left:0}
-.edv .poolgrade.dentro{background:color-mix(in srgb,var(--ink) 3%,transparent);border:1px solid var(--line);border-radius:10px;padding:8px}
-.edv .pmid.pvoltar{border-style:dashed;border-color:var(--line-strong);background:none}
-.edv .pmid.pvoltar .th{background:none;color:var(--muted)}
-.edv .pmid.pvoltar .th>svg{width:30%;height:auto;display:block}
-.edv .pmid.pvoltar:hover{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,transparent)}
-.edv .pmid.pvoltar:hover .th{color:var(--accent)}
-.edv .pmid.pvoltar .nm{color:var(--ink);font-weight:600}
-.edv .pmid.pvoltar .nm span{font-weight:400;color:var(--muted)}
-.edv .poolgrade.dentro{border-color:var(--line-strong)}
-.edv .pmid.pvoltar .nm{white-space:normal;line-height:1.25}
-.edv .pmid.pvoltar .nm span{display:block;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-/* o ← do topo não fica cortado; o cartão Voltar com a seta de retorno num círculo */
-.edv .pooltrilha .poolvoltar{margin:0 8px 0 0}
-.edv .pmid.pvoltar{border:1px solid var(--line-strong);background:color-mix(in srgb,var(--accent) 5%,var(--sunk))}
-.edv .pmid.pvoltar .th{display:grid;place-items:center}
-.edv .pmid.pvoltar .pvcirc{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--accent);transition:transform .15s,background .15s}
-.edv .pmid.pvoltar .pvcirc svg{width:22px;height:22px;display:block}
-.edv .pmid.pvoltar:hover{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--sunk))}
-.edv .pmid.pvoltar:hover .pvcirc{background:var(--accent);color:#fff;transform:translateX(-2px)}
-.edv .pmid.pvoltar .pvcirc{color:#fff}
-/* Editar mídia (editor de imagem) */
-.dlg.dlged{width:min(1400px,calc(100vw - 32px));height:min(860px,calc(100vh - 32px));max-width:none;max-height:none;padding:16px 18px;display:flex;flex-direction:column}
-.dlg.dlged[open]{display:flex}
-.dlged .dlghead{gap:12px;flex:none}
-.dlged .dlghead>b{font-size:16px;white-space:nowrap}
-.dlged .ednome{flex:1;min-width:0;color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.dlged .edcorpo{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:18px}
-.dlged .edesq{min-width:0;min-height:0;display:flex;flex-direction:column;gap:10px}
-.dlged .edpalco{position:relative;flex:1;min-height:0;border-radius:12px;overflow:hidden;display:grid;place-items:center;background-color:#2a2838;background-image:linear-gradient(45deg,#353345 25%,transparent 25%,transparent 75%,#353345 75%),linear-gradient(45deg,#353345 25%,transparent 25%,transparent 75%,#353345 75%);background-size:22px 22px;background-position:0 0,11px 11px}
-.dlged .edimg{position:relative;flex:none}
-.dlged .edimg canvas{display:block}
-.dlged .edcarregando,.dlged .ederro{position:absolute;inset:auto;color:var(--ink);background:rgba(0,0,0,.55);padding:8px 14px;border-radius:10px;font-size:13px}
-.dlged .ederro{background:#e5484d;color:#fff}
-.dlged .edselo{position:absolute;left:10px;top:10px;background:rgba(0,0,0,.7);color:#fff;font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;pointer-events:none}
-/* corte */
-.dlged .edcorte{position:absolute;box-shadow:0 0 0 9999px rgba(0,0,0,.55);outline:1.5px solid #fff;cursor:move;touch-action:none}
-.dlged .edterco{position:absolute;background:rgba(255,255,255,.35);pointer-events:none}
-.dlged .edterco.v1,.dlged .edterco.v2{top:0;bottom:0;width:1px}
-.dlged .edterco.v1{left:33.33%}
-.dlged .edterco.v2{left:66.66%}
-.dlged .edterco.h1,.dlged .edterco.h2{left:0;right:0;height:1px}
-.dlged .edterco.h1{top:33.33%}
-.dlged .edterco.h2{top:66.66%}
-.dlged .edalca{position:absolute;display:block;width:16px;height:16px;padding:0;margin:0;gap:0;border:3px solid #fff;border-radius:0;background:none;touch-action:none}
-.dlged .edalca.nw{left:-4px;top:-4px;border-right:0;border-bottom:0;cursor:nwse-resize}
-.dlged .edalca.ne{right:-4px;top:-4px;border-left:0;border-bottom:0;cursor:nesw-resize}
-.dlged .edalca.sw{left:-4px;bottom:-4px;border-right:0;border-top:0;cursor:nesw-resize}
-.dlged .edalca.se{right:-4px;bottom:-4px;border-left:0;border-top:0;cursor:nwse-resize}
-/* barra embaixo da imagem */
-.dlged .edbarra{flex:none;display:flex;align-items:center;gap:6px}
-.dlged .edbarra button{margin:0;display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 10px;border:1px solid var(--line-strong);border-radius:9px;background:var(--sunk);color:var(--ink);font:inherit;font-size:12.5px;cursor:pointer;box-shadow:none}
-.dlged .edbarra button svg{width:17px;height:17px;display:block}
-.dlged .edbarra button:hover:not(:disabled){border-color:var(--accent)}
-.dlged .edbarra button:disabled{opacity:.4;cursor:default}
-.dlged .edbarra .edcomparar.on{background:var(--accent);border-color:var(--accent);color:#fff}
-.dlged .edsep{width:1px;height:22px;background:var(--line-strong);margin:0 4px}
-.dlged .edtam{margin-left:auto;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
-/* coluna da direita */
-.dlged .eddir{min-height:0;display:flex;flex-direction:column;gap:12px}
-.dlged .edabas{flex:none;display:grid;grid-template-columns:repeat(4,auto);gap:2px;padding:3px;border:1px solid var(--line-strong);border-radius:11px;background:var(--sunk)}
-.dlged .edabas button{margin:0;padding:7px 4px;border:0;border-radius:8px;background:none;color:var(--muted);font:inherit;font-size:12px;font-weight:600;white-space:nowrap;cursor:pointer;box-shadow:none}
-.dlged .edabas button:hover{color:var(--ink)}
-.dlged .edabas button.on{background:var(--accent);color:#fff}
-.dlged .edpainel{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:12px;padding-right:4px;scrollbar-width:thin}
-.dlged .edslider{display:flex;flex-direction:column;gap:5px;cursor:default}
-.dlged .edslider>span{display:flex;justify-content:space-between;font-size:12.5px;color:var(--ink)}
-.dlged .edslider>span b{font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
-.dlged .edslider input[type=range]{width:100%;margin:0;accent-color:var(--accent)}
-.dlged .edrot{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-top:4px}
-.dlged .edlink{align-self:flex-start;margin:0;padding:4px 0;border:0;background:none;color:var(--accent);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;box-shadow:none}
-.dlged .edlink:hover:not(:disabled){text-decoration:underline}
-.dlged .edlink:disabled{color:var(--muted);opacity:.5;cursor:default}
-.dlged .edfiltros{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.dlged .edfiltros button{margin:0;padding:0 0 6px;border:2px solid transparent;border-radius:10px;background:var(--sunk);color:var(--ink);font:inherit;font-size:11.5px;display:flex;flex-direction:column;gap:5px;overflow:hidden;cursor:pointer;box-shadow:none}
-.dlged .edfiltros button img,.dlged .edfiltros .edmini{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:#22202f}
-.dlged .edfiltros button:hover{border-color:var(--line-strong)}
-.dlged .edfiltros button.on{border-color:var(--accent)}
-.dlged .edchips{display:flex;flex-wrap:wrap;gap:6px}
-.dlged .edchips button{margin:0;padding:6px 11px;border:1px solid var(--line-strong);border-radius:999px;background:var(--sunk);color:var(--ink);font:inherit;font-size:12px;cursor:pointer;box-shadow:none}
-.dlged .edchips button.on{background:var(--accent);border-color:var(--accent);color:#fff}
-.dlged .edicones{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.dlged .edicones button{margin:0;display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line-strong);border-radius:9px;background:var(--sunk);color:var(--ink);font:inherit;font-size:12.5px;cursor:pointer;box-shadow:none}
-.dlged .edicones button svg{width:18px;height:18px;flex:none}
-.dlged .edicones button:hover{border-color:var(--accent)}
-.dlged .edicones button.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,var(--sunk))}
-.dlged .edcores{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.dlged .edcores button{margin:0;width:28px;height:28px;padding:0;border-radius:50%;border:2px solid var(--line-strong);cursor:pointer;box-shadow:none}
-.dlged .edcores button.on{box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--accent)}
-.dlged .edcorlivre{width:28px;height:28px;border-radius:50%;overflow:hidden;border:2px dashed var(--line-strong);display:grid;place-items:center;cursor:pointer;background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red)}
-.dlged .edcorlivre input{opacity:0;width:100%;height:100%;cursor:pointer}
-.dlged .eddir .tsub{margin:0;font-size:12px}
-.dlged .edrodape{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:12px;border-top:1px solid var(--line)}
-.dlged .edaplicar{margin:0;padding:11px 22px;font-size:14px;font-weight:600;border-radius:11px}
-.dlged .edaplicar:disabled{opacity:.5}
 
 /* grade de composição (terços) na prévia: só visual, não entra no vídeo */
 .edv .prevgrade{position:absolute;inset:0;z-index:5;pointer-events:none}
 .edv .prevgrade i{position:absolute;background:rgba(255,255,255,.55);box-shadow:0 0 0 .5px rgba(0,0,0,.35)}
 .edv .prevgrade i.v{top:0;bottom:0;width:1px;transform:translateX(-.5px)}
 .edv .prevgrade i.h{left:0;right:0;height:1px;transform:translateY(-.5px)}
-.edv .prevbarra .tbtn.texp.tgrade.on{background:color-mix(in srgb,var(--accent) 22%,var(--sunk));border-color:var(--accent);color:var(--accent-ink,var(--ink))}
-
-/* cor do contorno em hexadecimal */
-.dlged .edhex{display:flex;align-items:center;gap:8px;margin-top:10px}
-.dlged .edhex .amostra{width:28px;height:28px;border-radius:8px;border:2px solid var(--line-strong);flex:none}
-.dlged .edhex label{display:flex;align-items:center;flex:1;max-width:150px;height:34px;padding:0 10px;border:1px solid var(--line-strong);border-radius:8px;background:var(--sunk);font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:13px;color:var(--muted)}
-.dlged .edhex label:focus-within{border-color:var(--accent)}
-.dlged .edhex label.erro{border-color:var(--bad,#e5484d)}
-.dlged .edhex input{flex:1;min-width:0;margin:0;padding:0 0 0 2px;border:0;outline:0;background:none;box-shadow:none;font:inherit;color:var(--ink);text-transform:uppercase}
-.dlged .edhex small{font-size:11.5px;color:var(--faint)}
-
-/* Editar mídia em vídeo: tocar/escolher o quadro e o progresso da geração */
-.dlged .edtempo{flex:none;display:flex;align-items:center;gap:10px}
-.dlged .edplay{margin:0;flex:none;width:34px;height:34px;padding:0;display:grid;place-items:center;border:1px solid var(--line-strong);border-radius:50%;background:var(--accent);border-color:var(--accent);color:#fff;cursor:pointer;box-shadow:none}
-.dlged .edplay svg{width:15px;height:15px}
-.dlged .edplay:disabled{opacity:.5;cursor:default}
-.dlged .edtempo input[type=range]{flex:1;min-width:0;margin:0;accent-color:var(--accent)}
-.dlged .edtempotxt{flex:none;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;min-width:74px;text-align:right}
-.dlged .edgerando{gap:14px}
-.dlged .edprog{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:var(--ink)}
-.dlged.ocupado .edpainel,.dlged.ocupado .edabas,.dlged.ocupado .edbarra,.dlged.ocupado .edtempo,.dlged.ocupado .edcorte{pointer-events:none;opacity:.55}
-.dlged .edbarra .edsom{width:34px;padding:0;justify-content:center;flex:none}
-.dlged .edbarra .edsom svg{width:17px;height:17px}
-/* som ligado: o mesmo verde do áudio ativo da linha do tempo */
-.dlged .edbarra .edsom.on{background:#2fb872;border-color:#2fb872;color:#fff}
-.dlged .edbarra .edsom.on:hover{background:#38cc80;border-color:#38cc80}
 
 /* mudar a mídia de camada arrastando: fantasma na camada de destino (vermelho quando sobreporia outra mídia) */
 .edv .inslane .ifant.mov{z-index:5;border-color:var(--accent);background:color-mix(in srgb,var(--accent) 30%,transparent)}
@@ -1582,30 +550,7 @@ body.movendomidia .edv .prev .selbarra,body.redimmidia .edv .prev .selbarra,body
 .edv .colpool .colsug{position:absolute;top:0;border:1.5px dashed var(--accent);border-radius:9px;background:color-mix(in srgb,var(--accent) 8%,transparent);pointer-events:none}
 .edv .colpool .colsug span{position:sticky;top:6px;display:block;margin:6px auto 0;width:max-content;max-width:100%;padding:2px 6px;border-radius:6px;background:var(--accent);color:#fff;font-size:10px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
-/* menu da grade (acima do botão) */
-.mmenu.mgrade{width:220px}
-.mmenu.mgrade .mgdica{margin-left:auto;font-size:11px;opacity:.6;font-variant-numeric:tabular-nums}
-.mmenu.mgrade .mgnota{margin:4px 10px 6px;font-size:11px;line-height:1.35;color:var(--muted,#9a94b8)}
-/* botão da grade com a setinha colada (o botão liga/desliga; a setinha escolhe o tipo) */
-.edv .prevbarra .pbsplit{display:flex;align-items:stretch}
-.edv .prevbarra .pbsplit .tgrade{border-top-right-radius:0;border-bottom-right-radius:0}
-.edv .prevbarra .pbsplit .tbtn.texp.tgradeseta{width:16px;border-top-left-radius:0;border-bottom-left-radius:0;border-left-width:0;padding:0}
-.edv .prevbarra .pbsplit .tbtn.texp.tgradeseta svg{width:10px;height:24px}
-.edv .prevbarra .pbsplit.on .tbtn.texp.tgradeseta{border-color:var(--accent);color:var(--accent-ink,var(--ink))}
-.edv .prevbarra .pbsplit .tbtn.texp.tgradeseta.aberto{background:color-mix(in srgb,var(--accent) 16%,var(--sunk))}
-
-/* dica do pool: a fonte cresce com a largura para ocupar 2 linhas; sem mídia no pool, fica apagadinha */
-.edv .pooldica .txt,.edv.compool:not(.vertical) .pooldica .txt{white-space:normal;overflow:visible;text-overflow:clip;font-size:clamp(10px,calc(4.1cqi - 1px),22px);line-height:1.35;padding:10px 12px;text-wrap:balance;transition:opacity .25s,filter .25s}
-.edv .pooldica .mao img{width:1.15em;height:1.15em;vertical-align:-.22em}
-.edv .pooldica.apagada .txt{opacity:.4;filter:grayscale(.6)}
-.edv .pooldica.apagada svg{animation:none;opacity:.15}
-/* faixa de baixo (Upload; Decupagem; Tratamento de Áudio): "Linha do Tempo" vira uma faixa de cabeçalho
-   na largura do cartão, com o zoom à direita; embaixo, o transporte à esquerda e a linha do tempo */
 @media (min-width:1101px){
-  .edv:is(.uptl,.vertical.modo-cortes,.modo-audio,.tlbaixo) .vstrip{grid-template-rows:auto auto;padding-top:0}
-  .edv:is(.uptl,.vertical.modo-cortes,.modo-audio,.tlbaixo) .vstrip>.tlhead{grid-column:1/-1;grid-row:1;margin:0 -14px 12px;padding:10px 14px;border-radius:13px 13px 0 0;border-bottom:1px solid var(--line);background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 12%,transparent),color-mix(in srgb,var(--accent) 3%,transparent))}
-  .edv:is(.uptl,.vertical.modo-cortes,.modo-audio,.tlbaixo) .vstrip>.transport{grid-row:2;align-self:center;margin:0}
-  .edv:is(.uptl,.vertical.modo-cortes,.modo-audio,.tlbaixo) .vstrip>.tscroll{grid-row:2}
   /* Decupagem do vídeo vertical: prévia | roteiro para comparar e ordem das partes | falas. As colunas são as da Inserção de
      Mídias; as falas ficam com a largura do texto de lá (sem a coluna das caixinhas, --semcx) e o meio fica com a sobra */
   .edv.comroteiro.vertical{--semcx:clamp(0px,calc(50vw - 750px),172px)}
@@ -1617,42 +562,13 @@ body.movendomidia .edv .prev .selbarra,body.redimmidia .edv .prev .selbarra,body
   .edv.edv.edv.comroteiro.vertical.expandido .left .prev{height:calc(100% - 42px);width:auto;aspect-ratio:9/16;max-width:none;flex:none;margin:0}
   .edv.comroteiro.vertical .left>.card:first-child>.prevbarra{align-self:stretch;flex:none}
   /* cabeçalho e faixa de baixo com a altura dos da Inserção de Mídias (a prévia ocupa o que sobra entre os dois) */
-  .edv.comroteiro.vertical>.mhead .hstats{margin:-2px 0}
-  :is(.edv.comroteiro.vertical,.ulay.vertical .uptl) .vstrip{min-height:clamp(181px,calc(100vh - 738px),270px);grid-template-rows:auto 1fr}
-  :is(.edv.comroteiro.vertical,.ulay.vertical .uptl) .vstrip>.tscroll{align-self:center}
-  :is(.edv.comroteiro.vertical,.ulay.vertical .uptl) .vstrip .tline .tl{height:clamp(40px,calc(100vh - 900px),108px)}
-  .edv.comroteiro.vertical>.mhead .mhrow{gap:12px}
+  .edv:is(.comroteiro.vertical,.tlbaixo)>.mhead .mhrow{gap:12px}
 }
 /* coluna do meio da Decupagem (vídeo vertical): o roteiro para comparar com a gravação e, embaixo, a ordem das partes */
 .edv .meio{display:flex;flex-direction:column;gap:14px;min-width:0;min-height:0}
-.edv .meio>.comprot{flex:1 1 auto}
-.edv .meio>.partes{flex:none;margin:0;max-height:none;overflow:visible;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
-.edv .meio>.partes .ptiles{grid-template-columns:repeat(auto-fit,minmax(118px,1fr))}
-.edv .meio>.partes .ptile{background:var(--sunk)}
-.edv .meio>.partes .ptile b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.edv .comprot{display:flex;flex-direction:column;gap:12px;min-width:0;min-height:0;overflow:auto;scrollbar-width:thin;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);font-size:13px;transition:border-color .15s}
-.edv .comprot.over{border-color:var(--accent)}
-.edv .comprot .iarotico svg,.edv .comprot .iarotarq>svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.edv .comprot .iarotsolta{min-height:150px;flex:1 1 auto}
-.edv .comprot textarea{flex:1 1 160px;min-height:120px;width:100%;resize:none;padding:12px 14px;border:1px solid var(--line-strong);border-radius:12px;background:var(--sunk);color:var(--ink);font:inherit;line-height:1.55;scrollbar-width:thin}
-.edv .comprot textarea:focus{outline:none;border-color:var(--accent)}
-.edv .comprot .comprotcola{align-self:center;padding:4px 10px;border:0;background:none;color:var(--muted);font-size:12.5px;text-decoration:underline;text-underline-offset:3px}
-.edv .comprot .comprotcola:hover{color:var(--accent-ink)}
-.edv .comprot .comprotpe{display:flex;flex-direction:column;gap:8px}
-.edv .comprot .comprotpe .btnp{width:100%;padding:11px 18px;font-weight:600}
-.edv .comprot .vbar{margin:0}
-.edv .comprot .valsum .lab{display:none}
-.edv .comprot .valsum .csg{margin-top:0}
-@media (max-height:1000px) and (min-width:1101px){.edv.comroteiro.vertical .rhead .rtit ul{display:none}}
-/* tela baixa (notebook): a lista das falas tem prioridade; as dicas do cabeçalho saem e o meio fica mais compacto */
+/* tela baixa (notebook): o meio fica mais compacto */
 @media (max-height:900px) and (min-width:1101px){
   .edv .meio{gap:10px}
-  .edv .meio>.partes{padding:8px 10px}
-  .edv .meio>.partes .ptile{grid-template-columns:30px minmax(0,1fr);column-gap:5px}
-  .edv .meio>.partes .ptile .pth{width:30px}
-  .edv .meio>.partes .ptiles{max-height:78px;grid-template-columns:repeat(auto-fit,minmax(80px,1fr))}
-  .edv .comprot{padding:12px 14px;gap:8px}
-  .edv .comprot .iarotsolta{min-height:76px;padding:6px 10px}
 }
 @media (max-width:1100px){.edv .meio{grid-column:1/-1;grid-row:2}}
 /* borda esquerda do roteiro: arrastar muda a largura dele (--larg é a do texto, sem a coluna das caixinhas) */
@@ -1663,7 +579,7 @@ body.ajustandorot,body.ajustandorot *{cursor:col-resize!important;user-select:no
   .edv.comroteiro.vertical .divrot{margin-left:calc(var(--semcx) - 20px)}
   .edv .divrot::before{content:'';width:4px;height:44px;border-radius:4px;background:var(--line-strong);transition:height .2s ease,background .2s ease}
   .edv .divrot:is(:hover,:focus-visible)::before,.edv .divrot.arr::before{height:96px;background:var(--accent)}
-  /* na largura de sempre (ímã): a alça fica verde e mais longa */
+  /* na largura de sempre (ímã): a alça fica azul e mais longa */
   .edv .divrot.arr.ima::before{height:140px;background:var(--ok);box-shadow:0 0 12px color-mix(in srgb,var(--ok) 60%,transparent)}
   .edv.comlarg.comroteiro.vertical{--semcx:0px}
   .edv.edv.comlarg.comroteiro.vertical .main{grid-template-columns:auto minmax(clamp(260px,14vw,340px),1fr) minmax(0,var(--larg))}
@@ -1686,33 +602,20 @@ body.ajustandorot,body.ajustandorot *{cursor:col-resize!important;user-select:no
   .edv.edv.edv.edv.tlbaixo .left .prev{width:min(100cqw,calc((100cqh - 42px)*16/9));max-width:none;flex:none;margin:0}
   .edv.edv.tlbaixo .left>.card:first-child>.prevbarra{align-self:stretch;flex:none}
   .edv.edv.tlbaixo .right{grid-column:2;grid-row:1;min-height:0}
-  .edv.edv.tlbaixo .vstrip{grid-row:2}
-  .edv.edv.tlbaixo .vstrip .tline .tl{height:clamp(52px,calc(100vh - 880px),120px)}
-  /* Upload (vídeo horizontal): a linha do tempo com a mesma altura das outras etapas */
-  .ulay:not(.vertical) .edv.uptl .vstrip .tline .tl{height:clamp(52px,calc(100vh - 880px),120px)}
-  /* os dois botões sempre lado a lado (o texto quebra antes de um ir para baixo do outro) */
-  .edv.edv.tlbaixo .vside .cutacoes{flex-wrap:nowrap;justify-content:flex-end}
-  .edv.edv.tlbaixo .vside .cutacoes>:is(button,#valida){flex:0 1 auto;min-width:0;white-space:normal;line-height:1.25}
 }
-/* tela baixa: as dicas do cabeçalho do roteiro saem para as falas terem espaço */
-@media (max-height:900px) and (min-width:1101px){.edv.tlbaixo .rhead .rtit ul{display:none}}
 /* borda entre a prévia e a coluna do meio (Tratamento de Áudio e Inserção de Mídias, vídeo horizontal): com a largura
    escolhida, o meio fica com ela, a prévia cede e o roteiro fica com a largura de sempre (a mesma conta das colunas em fr) */
 @media (min-width:1101px){
   .edv .divrot.divmeio{grid-column:2}
-  .edv.edv.edv.edv.edv.commeio.modo-audio:not(.vertical) .main{grid-template-columns:minmax(clamp(300px,22vw,420px),1fr) minmax(0,var(--lmeio)) max(360px,calc((100% - 32px)*.3))}
+  .edv.edv.edv.edv.edv.commeio.modo-audio:not(.vertical) .main{grid-template-columns:minmax(clamp(300px,22vw,420px),1fr) minmax(0,var(--lmeio)) max(360px,min((100% - 32px)*.3,(100% - 32px - var(--mconf))*.4186))}
   .edv.edv.edv.edv.edv.commeio.comlarg.modo-audio:not(.vertical) .main{grid-template-columns:minmax(clamp(300px,22vw,420px),1fr) minmax(0,var(--lmeio)) minmax(0,var(--larg))}
   .edv.edv.edv.edv.edv.commeio.compool:not(.vertical) .main{grid-template-columns:minmax(clamp(300px,22vw,420px),1fr) minmax(0,var(--lmeio)) max(360px,calc((100% - 32px)*.3247))}
   .edv.edv.edv.edv.edv.commeio.comlarg.compool:not(.vertical) .main{grid-template-columns:minmax(clamp(300px,22vw,420px),1fr) minmax(0,var(--lmeio)) minmax(0,calc(var(--larg) + var(--vcol)))}
 }
-/* roteiro bem estreito: os botões do cabeçalho vão para baixo do título, na largura toda */
-@container (max-width:460px){.edv .rhead .rhbts{grid-column:1/-1;grid-row:3;margin-top:4px}.edv .rhead>div>.rtit:has(+.rhbts)>b{grid-column:1/-1}}
 /* medidor de pico (MedidorAudio), em todas as etapas: no canto direito da linha do tempo, ao lado da faixa.
-   As barras vão do verde (som bom) ao vermelho (perto de estourar): −18 dB, −6 dB e 0 dB marcam as trocas de cor */
+   As barras vão do azul (som bom) ao vermelho (perto de estourar): −18 dB, −6 dB e 0 dB marcam as trocas de cor */
 .edv .mdpico{display:none}
 @media (min-width:1101px){
-  .edv .vstrip:has(>.mdpico){grid-template-columns:150px minmax(0,1fr) auto}
-  .edv .vstrip>.mdpico{grid-column:3;grid-row:2}
   .edv .mdpico{display:flex;flex-direction:column;gap:5px;align-self:stretch;width:var(--mdl,125px);contain:size;position:relative;isolation:isolate;padding:7px 10px 5px;border:1px solid transparent;border-radius:14px;
     background:linear-gradient(color-mix(in srgb,var(--sunk) 92%,var(--accent)),var(--sunk)) padding-box,linear-gradient(to bottom,transparent,color-mix(in srgb,var(--accent) 60%,transparent) 22%,color-mix(in srgb,#d946ef 50%,transparent) 70%,transparent) border-box}
   /* brilho suave atrás, que some nas bordas (a mesma ideia das janelas em foco) */
@@ -1728,8 +631,8 @@ body.ajustandorot,body.ajustandorot *{cursor:col-resize!important;user-select:no
   .edv .mdcorpo{flex:1;min-height:0;position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 30px;gap:5px;margin-block:4px 6px}
   .edv .mdcanal{position:relative;border-radius:5px;background:linear-gradient(to top,color-mix(in srgb,var(--ink) 5%,transparent),color-mix(in srgb,var(--ink) 9%,transparent));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 6%,transparent)}
   .edv .mdcanal em{position:absolute;inset:0;border-radius:5px;clip-path:inset(100% 0 0 0 round 4px);will-change:clip-path;
-    background:linear-gradient(to top,#0fb98a 0%,#3fe6a6 22.5%,#7cf0a0 37.5%,#d9f15a 50%,#ffb340 75%,#ff7a45 87.5%,#ff4d6d 100%)}
-  .edv .mdcanal u{position:absolute;left:-2px;right:-2px;bottom:0;height:2px;border-radius:2px;background:#7cf0c0;box-shadow:0 0 6px #7cf0c0;opacity:0;transform:translateY(50%);transition:opacity .25s}
+    background:linear-gradient(to top,#1274ff 0%,#17a6ff 22.5%,#6fd8ff 40%,#fff1c9 56%,#ffb340 75%,#ff7a45 87.5%,#ff4d6d 100%)}
+  .edv .mdcanal u{position:absolute;left:-2px;right:-2px;bottom:0;height:2px;border-radius:2px;background:#9fe4ff;box-shadow:0 0 6px #45c8ff;opacity:0;transform:translateY(50%);transition:opacity .25s}
   .edv .mdcanal u.alto{background:#ffb340;box-shadow:0 0 6px #ffb340}
   .edv .mdescala{position:relative;list-style:none;margin:0;padding:0}
   /* o teto do limitador de pico: uma linha tracejada nas duas barras */
@@ -1743,7 +646,7 @@ body.ajustandorot,body.ajustandorot *{cursor:col-resize!important;user-select:no
   .edv .mdalca::after{content:'';position:absolute;left:5px;top:50%;width:4px;height:34px;border-radius:99px;transform:translateY(-50%);background:color-mix(in srgb,var(--ink) 22%,transparent);opacity:0;transition:opacity .15s,background .15s,height .15s}
   .edv .mdpico:hover .mdalca::after,.edv .mdalca:focus-visible::after{opacity:1}
   .edv .mdalca:is(:hover,.arr)::after{opacity:1;height:56px;background:var(--accent)}
-  .edv .mdalca.arr.ima::after{background:#3fe6a6;box-shadow:0 0 10px #3fe6a6}
+  .edv .mdalca.arr.ima::after{background:var(--ok);box-shadow:0 0 10px var(--ok)}
   /* a borda de cima da linha do tempo (Inserção de Mídias e Motion): arrastar para cima aumenta a altura; o que cresce é a
      faixa das mídias (e as camadas dela) */
   .edv .card:has(>.tlalca){position:relative}
@@ -1751,9 +654,7 @@ body.ajustandorot,body.ajustandorot *{cursor:col-resize!important;user-select:no
   .edv .tlalca::after{content:'';position:absolute;left:50%;top:5px;width:44px;height:4px;border-radius:99px;transform:translateX(-50%);background:color-mix(in srgb,var(--ink) 22%,transparent);opacity:0;transition:opacity .15s,background .15s,width .15s}
   .edv .card:hover>.tlalca::after,.edv .tlalca:focus-visible::after{opacity:1}
   .edv .tlalca:is(:hover,.arr)::after{opacity:1;width:72px;background:var(--accent)}
-  .edv .tlalca.arr.ima::after{background:#3fe6a6;box-shadow:0 0 10px #3fe6a6}
-  .edv.compool .vstrip .tline .tl{margin-top:calc(128px + var(--tlenc,0px) + var(--tlalt,0px))}
-  .edv.compool .inslane{top:calc(-122px - var(--tlenc,0px) - var(--tlalt,0px));height:calc(112px + var(--tlenc,0px) + var(--tlalt,0px))}
+  .edv .tlalca.arr.ima::after{background:var(--ok);box-shadow:0 0 10px var(--ok)}
   /* Motion: a faixa dos motions e a das mídias dividem o que cresce */
   .edv.modo-motion .tline .tl{margin-top:calc(100px + var(--tlalt,0px))}
   .edv.modo-motion .molane{top:calc(-96px - var(--tlalt,0px));height:calc(48px + var(--tlalt,0px) / 2)}
@@ -1768,72 +669,8 @@ body.ajustandorot,body.ajustandorot *{cursor:col-resize!important;user-select:no
   /* a alça de altura fica na borda de cima da linha do tempo (o título), não no alto do cartão */
   .edv.modo-motion:not(.vertical) .left>.card:first-child>.tlalca{grid-row:3;grid-column:1/-1;top:-11px}
 }
-/* menu da mídia: Efeitos (zoom lento) — o escolhido fica marcado; clicar de novo tira */
-.mmenu.mmsub.mmefs{width:240px}
-.mmenu.mmsub .mmef{flex-direction:row;align-items:center;gap:10px}
-.mmenu .mmef small{font-size:11px;opacity:.6;white-space:nowrap}
-.mmenu .mmef.on{background:color-mix(in srgb,var(--accent) 16%,transparent)}
-.mmenu .mmcheck{margin-left:auto;color:var(--accent);font-weight:700}
-.mmenu .mmefon{margin-left:auto;font-size:10.5px;font-weight:600;padding:1px 7px;border-radius:6px;background:color-mix(in srgb,var(--accent) 22%,transparent);color:var(--ink,#fff)}
-.mmenu .mmefon+.mmseta{margin-left:6px}
-/* miniatura vertical em Minhas mídias (e no Mídias com IA): em pé no meio, sobre uma cópia desfocada */
-.edv .pmid .th img.thfundo,.iamthumb img.thfundo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(9px) brightness(.45) saturate(1.2);transform:scale(1.25)}
-.edv .pmid .th img.thvert,.iamthumb img.thvert{position:absolute;top:0;bottom:0;left:50%;right:auto;width:auto;height:100%;max-width:100%;object-fit:contain;transform:translateX(-50%);box-shadow:0 0 0 1px rgba(255,255,255,.14),0 4px 14px rgba(0,0,0,.45)}
-.mmenu .mmef .mmtrtx{display:flex;flex-direction:column;gap:1px;min-width:0;white-space:nowrap;text-align:left}
-
-/* Minhas mídias: só os ⋯ no canto (menu com inserir, regenerar, baixar e tirar) e o + Inserir no meio da mídia */
-.edv .pmid .pmmais{position:absolute;right:5px;top:5px;z-index:3;display:grid;place-items:center;width:26px;height:20px;padding:0;margin:0;border:0;border-radius:7px;background:rgba(0,0,0,.72);color:#fff;cursor:pointer;opacity:0;transition:opacity .15s,background .15s;box-shadow:0 2px 8px rgba(0,0,0,.4)}
-.edv .pmid .pmmais svg{width:16px;height:16px}
-.edv .pmid:hover .pmmais,.edv .pmid .pmmais.on,.edv .pmid .pmmais:focus-visible{opacity:1}
-.edv .pmid .pmmais:hover,.edv .pmid .pmmais.on{background:var(--accent)}
-.edv .poolgrade .pmid:not(.linha) .th .pmins,.edv .poolgrade.pequenos:not(.lista) .pmid .th .pmins{left:50%;top:50%;bottom:auto;transform:translate(-50%,-50%)}
-.edv .poolgrade .pmid:not(.linha) .th .pmins:hover{transform:translate(-50%,-50%) scale(1.06);transform-origin:center}
-.edv .poolgrade.pequenos:not(.lista) .pmid .pmmais{right:4px;top:4px;width:22px;height:18px}
-.edv .pmid.linha .pmmais{position:static;opacity:.55;flex:none;background:transparent;color:var(--ink);box-shadow:none}
-.edv .pmid.linha:hover .pmmais,.edv .pmid.linha .pmmais.on{opacity:1}
-.edv .pmid.linha .pmmais:hover,.edv .pmid.linha .pmmais.on{background:var(--accent);color:#fff}
 
 /* linha do tempo: várias mídias selecionadas (caixa de seleção ou Ctrl + clique) */
 .edv .inslane .iscaixa{position:absolute;z-index:8;pointer-events:none;border:1px solid var(--accent);border-radius:4px;background:color-mix(in srgb,var(--accent) 16%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 30%,transparent) inset}
 .edv .inslane .ib.msel{box-shadow:0 0 0 2px var(--accent),0 0 14px -2px color-mix(in srgb,var(--accent) 70%,transparent)}
 .edv .inslane .ib.msel::after,.edv .inslane .ib.msel.comth::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(160deg,color-mix(in srgb,var(--accent) 70%,transparent),color-mix(in srgb,var(--accent) 35%,transparent))}
-.edv .poolgrade.pequenos:not(.lista) .pmid .selotipo{left:4px;bottom:4px;height:17px;padding:0 6px 0 4px;font-size:9px;gap:3px}
-.edv .poolgrade.pequenos:not(.lista) .pmid .selotipo svg{width:11px;height:11px}
-.edv .poolgrade.pequenos:not(.lista) .pmid .selotipo.img.curto{width:19px;padding:0}
-
-/* Minhas mídias: a instrução de marca d'água no fundo do bloco e a barra das selecionadas no rodapé */
-.edv .poolcorpo{flex:1;min-height:0;position:relative;display:flex;flex-direction:column;container-type:inline-size}
-.edv .poolcorpo>.poolgrade{flex:1;position:relative;z-index:1}
-.edv .poolmarca{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:0;width:min(86%,460px);pointer-events:none;text-align:center;text-wrap:balance;font-size:clamp(14px,4.2cqi,24px);font-weight:700;line-height:1.4;color:var(--ink);opacity:.13;-webkit-user-select:none;user-select:none}
-.edv .poolmarca .tag{display:inline-block;padding:0 .4em;border-radius:.35em;background:var(--ink);color:var(--panel);font-size:.9em}
-.edv .poolmarca .mao{white-space:nowrap}
-.edv .poolmarca .mao img{display:inline-block;width:1.1em;height:1.1em;margin-right:.2em;vertical-align:-.2em;filter:grayscale(1) brightness(2)}
-.edv .poolbarra{flex:none;display:flex;align-items:flex-start;justify-content:space-between;gap:8px 14px;flex-wrap:wrap;padding-top:9px;border-top:1px solid var(--line)}
-.edv .poolbarra .pbinfo{flex:1 1 100%;min-width:0;display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px}
-.edv .poolbarra .pbinfo>b{font-size:13px}
-.edv .poolbarra .pbinfo>small{font-size:11px;color:var(--muted);line-height:1.35}
-.edv .poolbarra .pbinfo .iaerro{color:var(--cut)}
-.edv .poolbarra .pbrot{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:4px 10px;border-radius:99px;border:1px dashed var(--line-strong);background:none;color:var(--muted);font:inherit;font-size:11.5px;cursor:pointer}
-.edv .poolbarra button.pbrot:hover:not(:disabled){border-color:var(--accent);color:var(--ink)}
-.edv .poolbarra .pbrot svg{width:14px;height:14px;flex:none}
-.edv .poolbarra .pbrot.tem{border-style:solid;border-color:color-mix(in srgb,var(--accent) 55%,transparent);background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--ink);cursor:default}
-.edv .poolbarra .pbrot.tem>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.edv .poolbarra .pbrot.tem button{border:0;background:none;color:var(--muted);font-size:15px;line-height:1;padding:0 2px;cursor:pointer}
-.edv .poolbarra .pbrot.tem button:hover{color:var(--ink)}
-.edv .poolbarra .pbbotoes{flex:none;display:flex;align-items:flex-start;gap:10px;margin-left:auto}
-.edv .poolbarra .iaexec{white-space:nowrap;padding:9px 16px;font-size:13px}
-.edv .poolbarra .pbinfo .iaerro{flex-basis:100%}
-.edv .poolbarra .pbbotoes{margin:0 auto}
-/* busca de Minhas mídias: uma lupa que abre a caixinha de texto */
-.edv .poolhead .poolacoes{justify-content:flex-start}
-.edv .poolhead .poolacoes .pooliabt{margin-left:auto}
-.edv .poollupa{position:relative;flex:0 0 32px;height:32px;min-width:32px;transition:flex-basis .28s cubic-bezier(.2,.8,.2,1)}
-.edv .poollupa.aberta{flex:0 1 220px;min-width:110px}
-.edv .poollupabt{position:absolute;left:0;top:0;z-index:1;width:32px;height:32px;display:grid;place-items:center;margin:0;padding:0;border:1px solid var(--line-strong);border-radius:9px;background:var(--sunk);color:var(--muted);cursor:pointer;transition:color .15s,border-color .15s,background .15s}
-.edv .poollupabt:hover{color:var(--ink);border-color:var(--accent)}
-.edv .poollupabt svg{width:15px;height:15px;display:block}
-.edv .poollupa.aberta .poollupabt{border-color:transparent;background:none;color:var(--accent);pointer-events:none}
-.edv .poolhead .poollupa .poolbusca{position:absolute;inset:0;width:100%;max-width:none;min-width:0;height:32px;box-sizing:border-box;margin:0;padding:0 10px 0 31px;border-radius:9px;opacity:0;pointer-events:none;transition:opacity .18s}
-.edv .poolhead .poollupa.aberta .poolbusca{opacity:1;pointer-events:auto}
-.edv .poolhead .poollupa .poolbusca:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent)}
-@media (prefers-reduced-motion:reduce){.edv .poollupa,.edv .poolhead .poollupa .poolbusca{transition:none}}

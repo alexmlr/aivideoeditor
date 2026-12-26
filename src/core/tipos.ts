@@ -40,6 +40,10 @@ export interface PalavraFala {
   s: number
   e: number
   cut: boolean
+  /** "Corrigir palavra": o som desta palavra é o regravado (qual deles: src/editor/palavraIA.ts). */
+  r?: string
+  /** É a palavra que mudou (as vizinhas que foram regravadas junto continuam com o mesmo texto). */
+  nova?: boolean
 }
 
 /**

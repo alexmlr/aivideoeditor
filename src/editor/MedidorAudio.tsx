@@ -27,6 +27,11 @@ const MARCAS = [
   [0, -3, -6, -9, -12, -15, -18, -21, -24, -30, -36, -42, -48],
   [0, -1, -2, -3, -4, -5, -6, -7, -8, -9, -10, -11, -12, -15, -18, -21, -24, -30, -36, -42, -48],
 ]
+/** Medidor baixo (janela pequena): só as marcas que não encostam. */
+const POUCAS = [
+  [0, -6, -12, -24, -48],
+  [0, -12, -48],
+]
 /** Distância mínima entre duas marcas da escala (px), para os números não encostarem. */
 const VAO = 12
 /** A partir daqui o pico conta como estouro. */
@@ -50,11 +55,10 @@ function fracao(db: number) {
 /** As marcas que cabem na altura das barras: a mais cheia em que nenhum par fica mais perto que VAO. A segunda lista só
  *  entra quando o medidor já cresceu bem (a pequena é a de sempre). */
 function marcasPara(h: number) {
+  const cabe = (lista: number[]) => Math.min(...lista.slice(1).map((m, i) => fracao(lista[i]) - fracao(m))) * h >= VAO
+  if (!cabe(MARCAS[0])) return POUCAS.find(cabe) ?? POUCAS[1]
   let escolha = MARCAS[0]
-  for (const lista of MARCAS.slice(1)) {
-    const vao = Math.min(...lista.slice(1).map((m, i) => fracao(lista[i]) - fracao(m))) * h
-    if (vao >= VAO && h >= 170) escolha = lista
-  }
+  if (h >= 170) for (const lista of MARCAS.slice(1)) if (cabe(lista)) escolha = lista
   return escolha
 }
 const fmtDb = (db: number) => (db <= PISO ? '−∞' : (db > 0.05 ? '+' : '') + db.toFixed(1).replace('.', ',').replace('-', '−'))
@@ -133,7 +137,9 @@ export function MedidorAudio({ origem = 'previa' }: { origem?: 'previa' | 'uploa
       }
       if (leitura.current) {
         const p = Math.max(pico[0], pico[1])
-        leitura.current.textContent = fmtDb(p)
+        const txt = fmtDb(p)
+        // (escrever o mesmo texto a cada quadro obrigaria o navegador a repintar, mesmo parado)
+        if (leitura.current.textContent !== txt) leitura.current.textContent = txt
         leitura.current.classList.toggle('alto', p > -6)
       }
     }

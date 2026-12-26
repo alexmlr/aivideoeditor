@@ -27,7 +27,7 @@ describe('resumoProcesso', () => {
     expect(resumoProcesso(p(['ok', '', '', ''], [100, 0, 0, 0]), 1, true).fazendo).toBe(null)
     expect(resumoProcesso(p(['ok', 'ok', 'ok', 'ok'], [100, 100, 100, 100]), 1, true).fazendo).toBe('Preparando a prévia…')
   })
-  it('a cópia leve mostra o próprio andamento, em verde', () => {
+  it('a cópia leve mostra o próprio andamento, em azul', () => {
     const r = resumoProcesso(p(['ok', 'ok', 'ok', 'ok'], [100, 100, 100, 100]), 1, 42)
     expect(r).toMatchObject({ pct: 42, tipo: 'local', fazendo: 'Preparando a prévia…' })
     expect(resumoProcesso(p(['ok', 'ok', 'ok', 'ok'], [100, 100, 100, 100]), 1, 0).fazendo).toBe('Preparando a prévia…')

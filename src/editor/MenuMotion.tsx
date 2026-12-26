@@ -8,6 +8,7 @@ import { MO_TPL, moTplAuto, moPedInfo } from '../core/motion'
 import type { Fala } from '../core/tipos'
 import { trechosAgora } from './agora'
 import { useAbaMeio } from './ColunaMeio'
+import { Traco } from './ControleVoz'
 import {
   acharMotion, criarDoRascunho, desmarcar, deslocarMotion, duplicarMotion, encaixarNaFala, inicioDaFalaDoMotion, moIr, mudarMotion, pedDe,
   removerMotion, selecionarMotion, useMotion, verRascunho,
@@ -167,10 +168,12 @@ export function MenuMotion() {
       </button>
       <div className="mmduo" role="group" aria-label="Mover o motion">
         <button type="button" role="menuitem" title="O motion começa 0,5 s antes" onClick={() => deslocarMotion(id, -0.5)}>
-          ◀ 0,5 s antes
+          <Traco d="M14 7l-5 5 5 5" />
+          0,5 s antes
         </button>
         <button type="button" role="menuitem" title="O motion começa 0,5 s depois" onClick={() => deslocarMotion(id, 0.5)}>
-          0,5 s depois ▶
+          0,5 s depois
+          <Traco d="M10 7l5 5-5 5" />
         </button>
       </div>
       <button type="button" role="menuitemcheckbox" aria-checked={som} onClick={() => mudarMotion(id, { som: som ? false : undefined })}>
@@ -194,7 +197,7 @@ export function MenuMotion() {
         onClick={faz(() => mudarMotion(id, { tx: undefined, xf: undefined }))}
       >
         <Ic d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4" />
-        Voltar texto e posição ao padrão
+        Restaurar texto e posição
       </button>
       <div className="mmsep" />
       <button type="button" role="menuitem" className="mmdel" onClick={faz(() => acharMotion(id) && removerMotion(id))}>

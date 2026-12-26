@@ -1,5 +1,6 @@
 // Estado do editor. Os arquivos (File) e o áudio ficam só na memória do navegador.
 import { ajustesPadrao, type AjustesAudio } from '../core/audio/ajustes'
+import type { SomExtra } from '../core/audio/sons'
 import type { PontoComparacao } from '../core/validacao'
 import { create } from 'zustand'
 import type { Decupagem } from '../core/montar'
@@ -112,6 +113,8 @@ export interface EstadoEditor {
   audioOk: boolean
   /** Ajustes do Tratamento de áudio. */
   audio: AjustesAudio
+  /** A trilha (no máximo uma) e os efeitos sonoros do vídeo. */
+  sons: SomExtra[]
   /** Clicou em "Ir para Motion": libera o Motion. */
   insertsOk: boolean
   /** Clicou em "Ir para a exportação": libera a Exportação. */
@@ -157,6 +160,7 @@ const inicial = () => ({
   cortesOk: false,
   audioOk: false,
   audio: ajustesPadrao(),
+  sons: [] as SomExtra[],
   insertsOk: false,
   motionOk: false,
   motions: [] as Motion[],

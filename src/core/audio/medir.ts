@@ -1,7 +1,7 @@
-// Medidas do som: volume percebido (LUFS, norma ITU-R BS.1770), ruído de fundo, ronco, "S", eco e a diferença entre as
-// falas. Roda na cópia do áudio que já fica no navegador (mono, 16 kHz).
+// Medidas do som: volume percebido (LUFS, norma ITU-R BS.1770), ruído de fundo, ronco, zumbido, "S", "P", brilho, eco e a
+// diferença entre as falas. Roda na cópia do áudio que já fica no navegador (mono, 16 kHz).
 import type { Coefs } from './ajustes'
-import { REF_LUFS, type PerfilParte } from './cadeia'
+import { MAX_ZUMB, REF_LUFS, type Harmonico, type PerfilParte } from './cadeia'
 import { FFT } from './fft'
 
 /** Filtro K da norma (agudos +4 dB e corte dos graves), em qualquer taxa. */
@@ -112,6 +112,61 @@ export interface Analise {
   eco: number
   /** Trechos estourados por minuto. */
   estouros: number
+  /** Zumbido da rede elétrica, em relação à voz (dB); −99 = nenhum. */
+  zumbido: number
+  /** Agudos da voz em relação aos médios (dB): quanto menor, mais abafada. */
+  brilho: number
+  /** Sopros de "P" no microfone, por minuto de fala. */
+  pops: number
+}
+
+/**
+ * Zumbido da tomada (50 ou 60 Hz) no som em que ninguém fala: os harmônicos que passam do som em volta, e a energia deles.
+ * Precisa de janelas longas (0,26 s) para separar as frequências.
+ */
+export function acharZumbido(x: Float32Array, sr: number, livres: [number, number][]): { h: Harmonico[]; energia: number } {
+  const N = 4096
+  const fft = new FFT(N)
+  const jan = Float32Array.from({ length: N }, (_, i) => 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / N))
+  const re = new Float32Array(N)
+  const im = new Float32Array(N)
+  const K = Math.round((620 * N) / sr)
+  const psd = new Float64Array(K + 20)
+  const onde: number[] = []
+  for (const [a, b] of livres) for (let i = Math.ceil(a * sr); i + N <= Math.min(x.length, b * sr); i += N / 2) onde.push(i)
+  // (até 200 janelas, espalhadas: bastam para o que não muda no vídeo inteiro)
+  const usa = onde.filter((_, i) => i % Math.max(1, Math.ceil(onde.length / 200)) === 0)
+  if (usa.length < 3) return { h: [], energia: 0 }
+  for (const i of usa) {
+    for (let k = 0; k < N; k++) {
+      re[k] = x[i + k] * jan[k]
+      im[k] = 0
+    }
+    fft.direta(re, im)
+    // (a energia de um tom na janela de Hann: 8/3 ÷ N² leva o pico à potência dele)
+    for (let k = 0; k < psd.length; k++) psd[k] += (re[k] * re[k] + im[k] * im[k]) / usa.length
+  }
+  const hz = sr / N
+  let melhor: { h: Harmonico[]; energia: number } = { h: [], energia: 0 }
+  for (const f0 of [60, 50]) {
+    const h: Harmonico[] = []
+    let energia = 0
+    for (let n = 1; n <= MAX_ZUMB; n++) {
+      const c = (f0 * n) / hz
+      const k0 = Math.round(c)
+      let pico = 0
+      for (let k = k0 - 1; k <= k0 + 1; k++) pico = Math.max(pico, psd[k])
+      const volta: number[] = []
+      for (let k = Math.max(2, k0 - 14); k <= k0 + 14; k++) if (Math.abs(k - c) >= 4) volta.push(psd[k])
+      const passa = emDb(pico) - emDb(pct(volta, 0.5))
+      if (passa < 8) continue
+      h.push({ f: f0 * n, db: Math.round(passa * 10) / 10 })
+      energia += (pico * 8) / (N * N)
+    }
+    // (um tom sozinho pode ser qualquer coisa: o zumbido da tomada vem com os harmônicos)
+    if (h.length > 1 && energia > melhor.energia) melhor = { h, energia }
+  }
+  return melhor
 }
 
 const pct = (v: number[], p: number) => (v.length ? v.slice().sort((a, b) => a - b)[Math.min(v.length - 1, Math.floor(p * v.length))] : 0)
@@ -132,6 +187,11 @@ export function analisar(partes: ParteMedir[]): Analise {
   let durTotal = 0
   let eRonco = 0
   let eVoz = 0
+  let eMedio = 0
+  let eAgudo = 0
+  let nPop = 0
+  let sFala = 0
+  let piorZumb = -99
   const out: AnaliseParte[] = []
   for (const { x, sr, falas: fs, palavras } of partes) {
     const K = N / 2 + 1
@@ -197,26 +257,51 @@ export function analisar(partes: ParteMedir[]): Analise {
     const comFala = [...nivel.keys()].filter((q) => fala[q])
     const amostra = comFala.filter((_, i) => i % Math.max(1, Math.ceil(comFala.length / 3000)) === 0)
     const ags: number[] = []
+    const gravs: number[] = []
     let soma = 0
     for (const q of amostra) {
       espectro(q)
       let gr = 0
       let meio = 0
       let ag = 0
+      let g130 = 0
       for (let k = 1; k < K; k++) {
         const f = k * passo
         const P = re[k] * re[k] + im[k] * im[k]
         if (f < 55) gr += P
         else if (f < 4500) meio += P
         else if (f < 7600) ag += P
+        if (f < 130) g130 += P
+        else if (f < 3500) eMedio += P
+        else if (f < 7600) eAgudo += P
       }
       eRonco += gr
       eVoz += meio
       soma += gr + meio + ag
       ags.push(emDb(ag))
+      gravs.push(emDb(g130))
     }
     const medio = emDb(soma / Math.max(1, amostra.length))
     for (const v of ags) sib.push(v - medio)
+    // ---- sopro do "P": os graves passam da voz inteira por um instante, e bem do normal deles ----
+    const gTip = pct(gravs, 0.5)
+    const cada = amostra.length ? comFala.length / amostra.length : 1
+    let ant = -9
+    amostra.forEach((q, i) => {
+      if (gravs[i] < medio + 2 || gravs[i] < gTip + 14) return
+      if (q - ant > 6) nPop += cada
+      ant = q
+    })
+    sFala += (comFala.length * hop) / sr
+    // ---- zumbido: onde ninguém fala ----
+    const livres: [number, number][] = []
+    let fimFala = 0
+    for (const w of [...palavras, { s: x.length / sr, e: x.length / sr }]) {
+      if (w.s - 0.1 - fimFala > 0.27) livres.push([fimFala, w.s - 0.1])
+      fimFala = Math.max(fimFala, w.e + 0.12)
+    }
+    const zumb = acharZumbido(x, sr, livres)
+    if (zumb.energia > 0 && isFinite(voz)) piorZumb = Math.max(piorZumb, paraLufs(zumb.energia) - voz)
     // ---- eco: as quedas mais rápidas do volume (numa sala seca a voz some depressa) ----
     const lis = new Float32Array(nq)
     for (let q = 0; q < nq; q++) lis[q] = emDb((nivel[Math.max(0, q - 1)] + nivel[q] + nivel[Math.min(nq - 1, q + 1)]) / 3)
@@ -229,7 +314,7 @@ export function analisar(partes: ParteMedir[]): Analise {
       if (seg >= 0.06 && cai >= 12) quedas.push(cai / seg)
       q = Math.max(q + 1, j)
     }
-    out.push({ psd, passo, voz, fundo: paraLufs(nivelFundo), entradaDb: isFinite(voz) ? Math.max(-24, Math.min(36, REF_LUFS - voz)) : 0 })
+    out.push({ psd, passo, zumb: zumb.h, voz, fundo: paraLufs(nivelFundo), entradaDb: isFinite(voz) ? Math.max(-24, Math.min(36, REF_LUFS - voz)) : 0 })
   }
   const dif = partes.flatMap((p, i) => p.falas.filter((f) => !f.cortada && f.e - f.s > 0.5 && isFinite(falas[f.uid])).map((f) => falas[f.uid] - out[i].voz))
   const med = pct(dif, 0.5)
@@ -246,5 +331,8 @@ export function analisar(partes: ParteMedir[]): Analise {
     sibilo: pct(sib, 0.95),
     eco: quedas.length >= 8 ? 60 / pct(quedas, 0.8) : 0,
     estouros: durTotal ? estouros / (durTotal / 60) : 0,
+    zumbido: piorZumb,
+    brilho: eMedio > 0 ? emDb(eAgudo) - emDb(eMedio) : 0,
+    pops: sFala > 1 ? nPop / (sFala / 60) : 0,
   }
 }

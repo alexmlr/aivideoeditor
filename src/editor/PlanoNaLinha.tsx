@@ -7,20 +7,20 @@ import { ed2src } from '../core/trechos'
 import { trechosAgora } from './agora'
 import { useAbaMeio } from './ColunaMeio'
 import { fmtT } from './enquadramento'
-import { duracaoEfetiva, mudarItemPlano, useGeracaoIA, type ItemPlano } from './geracaoIA'
-import { motorGuardado, motorHF } from './higgsfield'
+import { abrirGerar, duracaoEfetiva, mudarItemPlano, useGeracaoIA, useGerar, type ItemPlano } from './geracaoIA'
 import { IconeIA } from './IconeIA'
+import { Chave } from './PecasMeio'
+import './gerarMidias.css'
 import { ondeDaIA } from './insercaoPool'
+import { motorIA } from './motoresIA'
 import { previaAtual } from './previa'
-import { abrirPainelIA, useSkills } from './skillsIA'
 
 /** O tipo, o motor e a duração escolhidos no painel (os mesmos que a geração vai usar). */
 function useOpcoesGerar() {
-  const g = useSkills((s) => s.valores.gerar)
-  const tipo: 'imagem' | 'video' = g?.tipoHF === 'video' ? 'video' : 'imagem'
-  const motor = (g?.['motor-' + tipo] as string | undefined) ?? motorGuardado(tipo)
-  const dur = duracaoEfetiva({ motor, duracao: Number(g?.dur ?? 5) })
-  return { tipo, motor, dur }
+  const tipo = useGerar((s) => s.tipo)
+  const motor = useGerar((s) => s.motores[s.tipo])
+  const duracao = useGerar((s) => s.duracao)
+  return { tipo, motor, dur: duracaoEfetiva({ motor, duracao }) }
 }
 
 /** Os fantasmas do plano na Camada 1 (dentro da faixa dela). */
@@ -130,44 +130,44 @@ function PlanoPop({
   segura: () => void
   solta: () => void
 }) {
-  const painelAberto = useSkills((s) => s.aberto?.embutido && s.atual === 'gerar')
+  const painelAberto = useGerar((s) => s.aberto)
   const L = 340
   const x = Math.max(12, Math.min(window.innerWidth - L - 12, r.left + r.width / 2 - L / 2))
   return (
-    <div className="planopop" style={{ left: x, bottom: window.innerHeight - r.top + 14, width: L }} onPointerEnter={segura} onPointerLeave={solta}>
-      <div className="ppcab">
-        <span className="ppico" aria-hidden="true">
+    <div className="planopop pr-api" style={{ left: x, bottom: window.innerHeight - r.top + 14, width: L }} onPointerEnter={segura} onPointerLeave={solta}>
+      <header>
+        <span className="blic" aria-hidden="true">
           <IconeIA />
         </span>
         <div>
           <b>Mídia planejada pela IA</b>
           <small>
-            {fmtT(it.ini)} · {tipo === 'video' ? 'Vídeo de ' + dur + ' s' : 'Imagem'} · {motorHF(motor)?.nome ?? 'Higgsfield'}
+            {fmtT(it.ini)} · {tipo === 'video' ? 'Vídeo de ' + dur + ' s' : 'Imagem'} · {motorIA(motor)?.nome}
           </small>
         </div>
-      </div>
-      <q className="ppfala">{it.fala}</q>
-      <label className="pprot" htmlFor={'ppcena' + it.uid}>
-        O que a mídia vai mostrar
+      </header>
+      <q>{it.fala}</q>
+      <label className="mecampo">
+        <span>O que a mídia vai mostrar</span>
+        <textarea rows={3} maxLength={1500} value={it.cena_pt} disabled={!it.usar} onChange={(e) => mudarItemPlano(it.uid, { cena_pt: e.target.value })} />
       </label>
-      <textarea id={'ppcena' + it.uid} rows={3} maxLength={1500} value={it.cena_pt} disabled={!it.usar} onChange={(e) => mudarItemPlano(it.uid, { cena_pt: e.target.value })} />
-      <div className="pppe">
-        <label className="ppusar">
-          <input type="checkbox" checked={it.usar} onChange={(e) => mudarItemPlano(it.uid, { usar: e.target.checked })} />
+      <footer>
+        <Chave on={it.usar} mudar={(usar) => mudarItemPlano(it.uid, { usar })} rotulo="Gerar esta mídia">
           Gerar esta mídia
-        </label>
+        </Chave>
         {!painelAberto && (
           <button
             type="button"
+            className="mebt"
             onClick={() => {
               useAbaMeio.setState({ aba: 'midias' })
-              abrirPainelIA(['gerar'], 'Gerar com IA', 'Imagens e vídeos criados pela IA; entram na pasta Geradas com IA', 'gerar', true)
+              abrirGerar()
             }}
           >
             Abrir o plano
           </button>
         )}
-      </div>
+      </footer>
     </div>
   )
 }

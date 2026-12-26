@@ -74,6 +74,11 @@ export interface Motion extends Insert {
   som?: Som | null
 }
 
+/** A trilha ou um efeito sonoro do vídeo. */
+export interface SomNoVideo extends Som {
+  inicio: number
+}
+
 export interface PlanoXml {
   nome: string
   inicioConteudo: number
@@ -84,6 +89,8 @@ export interface PlanoXml {
   brollDissolveQuadros: number
   /** Camadas de mídia acima dos inserts (V3, V4…, na frente da V2); os motions sobem para a faixa seguinte. */
   brollCamadas?: Insert[][]
+  /** Os efeitos sonoros e a trilha: cada lista fica em faixas de áudio só dela. */
+  sons?: SomNoVideo[][]
   /** Tamanho da sequência. Sem ele: 1920×1080 (o da referência). */
   quadro?: { w: number; h: number }
 }
@@ -561,47 +568,52 @@ export function gerarXml(plano: PlanoXml, referencia: Referencia, uuid: string):
     }
   }
 
-  // efeitos sonoros dos motions: WAV estéreo em pares L/R novos depois da última faixa (clonados da A5/A6);
-  // sons que se sobrepõem vão para outro par
-  const pares: { L: Element; R: Element; idx: number; fim: number; n: number }[] = []
-  for (const m of motions.filter((x) => x.som)) {
-    const s = m.som!
-    const st = Q(m.inicio)
-    const durQ = Math.max(1, Q(s.duracao))
-    const en = st + durQ
-    let par = pares.find((p) => p.fim <= st)
-    if (!par) {
-      const tr2: Element[] = []
-      for (const k of [4, 5]) {
-        const nt = AT[k].cloneNode(true) as Element
-        for (const c of filhos(nt, 'clipitem', 'transitionitem', 'generatoritem')) nt.removeChild(c)
-        const ts = filhos(paiA, 'track')
-        paiA.insertBefore(nt, ts[ts.length - 1].nextSibling)
-        tr2.push(nt)
+  // sons em WAV estéreo: pares L/R novos depois da última faixa (clonados da A5/A6); os que se sobrepõem vão para outro par.
+  // `ate` = nada passa deste quadro
+  const faixasDeSom = (lista: SomNoVideo[], ate = Infinity) => {
+    const pares: { L: Element; R: Element; idx: number; fim: number; n: number }[] = []
+    for (const s of lista) {
+      const st = Q(s.inicio)
+      const durQ = Math.max(1, Q(s.duracao))
+      const en = Math.min(st + durQ, ate)
+      if (en <= st) continue
+      let par = pares.find((p) => p.fim <= st)
+      if (!par) {
+        const tr2: Element[] = []
+        for (const k of [4, 5]) {
+          const nt = AT[k].cloneNode(true) as Element
+          for (const c of filhos(nt, 'clipitem', 'transitionitem', 'generatoritem')) nt.removeChild(c)
+          const ts = filhos(paiA, 'track')
+          paiA.insertBefore(nt, ts[ts.length - 1].nextSibling)
+          tr2.push(nt)
+        }
+        par = { L: tr2[0], R: tr2[1], idx: filhos(paiA, 'track').length - 1, fim: 0, n: 0 }
+        pares.push(par)
       }
-      par = { L: tr2[0], R: tr2[1], idx: filhos(paiA, 'track').length - 1, fim: 0, n: 0 }
-      pares.push(par)
-    }
-    par.n++
-    par.fim = en
-    const idL = novoId()
-    const idR = novoId()
-    for (const lado of [1, 2]) {
-      const n = MOD.musica.cloneNode(true) as Element
-      base(n, lado === 1 ? idL : idR, s.nome, durQ, st, en, 0, durQ)
-      const a = arquivo(s.caminho, { tb: 24, ntsc: 'FALSE', durQ: Math.floor(s.duracao * 24) }, null)
-      preencheFile(n, a)
-      if (a.novo) {
-        const sr = caminho(n, 'file/media/audio/samplecharacteristics/samplerate')
-        if (sr) sr.textContent = '48000'
+      par.n++
+      par.fim = en
+      const idL = novoId()
+      const idR = novoId()
+      for (const lado of [1, 2]) {
+        const n = MOD.musica.cloneNode(true) as Element
+        base(n, lado === 1 ? idL : idR, s.nome, durQ, st, en, 0, en - st)
+        const a = arquivo(s.caminho, { tb: 24, ntsc: 'FALSE', durQ: Math.floor(s.duracao * 24) }, null)
+        preencheFile(n, a)
+        if (a.novo) {
+          const sr = caminho(n, 'file/media/audio/samplecharacteristics/samplerate')
+          if (sr) sr.textContent = '48000'
+        }
+        caminho(n, 'sourcetrack/trackindex')!.textContent = String(lado)
+        nivel(n, 1)
+        link(n, idL, 'audio', par.idx, par.n, true)
+        link(n, idR, 'audio', par.idx + 1, par.n, true)
+        insere(lado === 1 ? par.L : par.R, n)
       }
-      caminho(n, 'sourcetrack/trackindex')!.textContent = String(lado)
-      nivel(n, 1)
-      link(n, idL, 'audio', par.idx, par.n, true)
-      link(n, idR, 'audio', par.idx + 1, par.n, true)
-      insere(lado === 1 ? par.L : par.R, n)
     }
   }
+  // os efeitos sonoros dos motions e, em faixas só deles, os do vídeo e a trilha
+  faixasDeSom(motions.filter((m) => m.som).map((m) => ({ ...m.som!, inicio: m.inicio })))
+  for (const lista of plano.sons ?? []) faixasDeSom(lista, fimConteudoQ)
 
   // ---------- cabeçalho da sequência ----------
   definir(seq, 'name', plano.nome)

@@ -1,0 +1,18 @@
+/* Regenerar com IA (RegenerarIA): o iconezinho nas mídias geradas, o andamento por cima da miniatura e a janela. */
+.regenbt{display:inline-flex;align-items:center;justify-content:center;gap:4px;height:22px;min-width:22px;padding:0 5px;border:0;border-radius:99px;background:linear-gradient(135deg,var(--accent),#d946ef);color:#fff;font:inherit;font-size:10px;font-weight:700;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.4);transition:transform .15s,filter .15s;font-variant-numeric:tabular-nums}
+.regenbt svg{width:13px;height:13px;flex:none}
+.regenbt:hover{transform:scale(1.08);filter:brightness(1.12)}
+.regenbt.indo{cursor:progress}
+.regenbt.indo svg{animation:iagira 2.4s linear infinite}
+/* regenerando: a miniatura enche de roxo por baixo dos botões */
+.regenfaixa{position:absolute;inset:0;z-index:1;pointer-events:none;background:color-mix(in srgb,#05040a 45%,transparent)}
+.regenfaixa>i{position:absolute;left:0;top:0;bottom:0;opacity:.55;background:linear-gradient(100deg,var(--pa),var(--pb) 50%,var(--pa)) 0 0/200% 100%;animation:iaexecflui 1.8s linear infinite;transition:width .3s ease-out;box-shadow:4px 0 12px -3px var(--pb)}
+/* a janela: a mídia de agora ao lado do texto da cena */
+.regenjan{width:min(620px,100%)}
+.regencorpo{display:grid;grid-template-columns:210px minmax(0,1fr);gap:14px}
+.regenth{position:relative;align-self:start;aspect-ratio:16/10;border-radius:14px;overflow:hidden;background:var(--band);box-shadow:0 0 0 1px var(--line)}
+.regenth img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.regenth img.thfundo{filter:blur(9px) brightness(.45) saturate(1.2);transform:scale(1.25)}
+.regenth img.thvert{left:50%;right:auto;width:auto;max-width:100%;object-fit:contain;transform:translateX(-50%)}
+.regenjan .trpe{justify-content:space-between}
+@media (prefers-reduced-motion:reduce){.regenbt.indo svg,.regenfaixa>i{animation-duration:8s}}

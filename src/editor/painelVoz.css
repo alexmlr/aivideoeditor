@@ -1,0 +1,928 @@
+/* Coluna do meio do Tratamento de áudio (PainelAudio). Azul claro (.pr-local) = roda no computador do usuário; roxo (.pr-api) = a
+   tela da IA. --pa e --pb vêm dessas duas classes. No computador, tudo cabe na altura da coluna, sem barra de rolagem (ela só
+   aparece quando nem o formato mais apertado cabe). */
+.painelvz{--vzagua:color-mix(in srgb,var(--pa) 45%,var(--pb));--vzgrad:var(--grad-local);
+  position:relative;flex:1 1 auto;min-width:0;min-height:0;display:flex;overflow:hidden auto;scrollbar-width:thin;border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--ink);font-size:13px;container:vz/inline-size}
+/* --z = ampliação nas telas grandes (as janelas que abrem daqui voltam ao tamanho normal) */
+.vzin{--z:1;zoom:var(--z);flex:1;min-width:0;min-height:max-content;display:flex;flex-direction:column;gap:14px;padding:16px;position:relative;isolation:isolate}
+/* a luz atrás do anel: some no fundo, sem borda */
+.vzin::before{content:"";position:absolute;left:0;right:0;top:0;height:220px;z-index:-1;pointer-events:none;transition:--pa .5s,--pb .5s;
+  background:radial-gradient(58% 100% at 16% 18%,color-mix(in srgb,var(--pa) 20%,transparent),transparent 72%),radial-gradient(46% 80% at 88% 0%,color-mix(in srgb,var(--pb) 8%,transparent),transparent 72%)}
+.painelvz.comia .vzin::before{--pa:var(--accent);--pb:#d946ef}
+.vzin :is(button,textarea):focus-visible{outline-color:var(--pa)}
+.vzin dialog{zoom:calc(1/var(--z))}
+.vztraco{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.vzlink{padding:2px 6px;border:0;border-radius:6px;background:none;color:color-mix(in srgb,var(--pa) 70%,var(--ink));font-size:12px;font-weight:600}
+.vzlink:hover:not(:disabled){background:color-mix(in srgb,var(--pa) 14%,transparent)}
+.vzlink:disabled{opacity:.35}
+.vzerro{margin:0;font-size:12px;line-height:1.4;color:var(--cut);overflow-wrap:anywhere}
+@keyframes vzgira{to{transform:rotate(1turn)}}
+
+/* ---------- em cima: a nota, original ou tratado, e o que a gravação tem ---------- */
+.vztopo{flex:none;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:18px}
+.vzanel{position:relative;width:112px;height:112px;cursor:help}
+.vzanel canvas{display:block;width:100%;height:100%}
+.vzanel>span{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;pointer-events:none}
+.vzanel b{font-size:30px;line-height:1;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.vzanel b:empty{display:none}
+.vzanel small{font-size:11px;line-height:1.2;color:var(--muted);font-variant-numeric:tabular-nums}
+.vzanel small i{font-style:normal}
+/* anel pequeno: só "nota" */
+@container vz (max-height:474px) or (max-width:400px){.vzanel small i{display:none}}
+.vztopolado{min-width:0;display:flex;flex-direction:column;gap:12px}
+.vzab{position:relative;isolation:isolate;display:grid;grid-template-columns:1fr 1fr;padding:3px;border-radius:99px;background:var(--sunk);box-shadow:inset 0 0 0 1px var(--line)}
+.vzab::before,.vzab::after{content:"";position:absolute;z-index:-1;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:99px;transition:transform .32s cubic-bezier(.3,.9,.3,1),opacity .25s}
+.vzab::before{background:var(--panel);box-shadow:var(--sombra-p),inset 0 0 0 1px var(--line-strong)}
+.vzab::after{background:var(--vzgrad);opacity:0}
+.painelvz.comia .vzab::after{background:var(--grad-btn)}
+.vzab.trat::before,.vzab.trat::after{transform:translateX(100%)}
+.vzab.trat::after{opacity:1}
+.vzab button{display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;padding:7px 10px;border:0;border-radius:99px;background:none;font-size:13.5px;font-weight:600;color:var(--muted);transition:color .2s}
+.vzab button[aria-pressed=true]{color:var(--ink)}
+.vzab.trat button[aria-pressed=true]{color:#fff}
+.vzab button:hover:not(:disabled):not([aria-pressed=true]){color:var(--ink)}
+.vzgira{width:12px;height:12px;border-radius:50%;border:2px solid color-mix(in srgb,currentColor 30%,transparent);border-top-color:currentColor;animation:vzgira .8s linear infinite}
+/* os avisos e, no canto direito, o resetar: abaixo dos botões principais, mas sempre à vista */
+.vzlinha{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.vzlinha>:first-child{flex:1 1 0;min-width:0}
+.vzreset{flex:none;display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 12px 0 9px;border:0;border-radius:99px;background:color-mix(in srgb,var(--ink) 7%,transparent);box-shadow:inset 0 0 0 1px var(--line-strong);font-size:12px;font-weight:600;white-space:nowrap;color:var(--ink);transition:background .18s,box-shadow .18s,color .18s}
+.vzreset .vztraco{width:14px;height:14px;stroke-width:2.2;transition:transform .35s cubic-bezier(.3,.9,.3,1)}
+.vzreset i{font-style:normal}
+.vzreset:hover:not(:disabled){color:var(--cut);background:var(--cut-bg);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--cut) 55%,transparent)}
+.vzreset:hover:not(:disabled) .vztraco{transform:rotate(-70deg)}
+.vzreset:disabled{background:none;color:var(--muted);box-shadow:inset 0 0 0 1px var(--line);opacity:.85}
+.vzavisos{display:flex;flex-wrap:wrap;gap:6px;max-height:58px;overflow:hidden}
+.vzaviso{--c:var(--ok);display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 11px 0 9px;border:0;border-radius:99px;background:color-mix(in srgb,var(--c) 13%,transparent);font-size:12px;font-weight:600;white-space:nowrap;transition:background .2s,color .2s}
+.vzaviso i{width:7px;height:7px;border-radius:50%;background:var(--c);box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 22%,transparent)}
+.vzaviso .vztraco{width:14px;height:14px;stroke-width:2.6;color:var(--c)}
+.vzaviso.ruim{--c:var(--cut)}
+.vzaviso.medio{--c:var(--g4)}
+.vzaviso.ok{padding-left:8px;color:var(--muted)}
+button.vzaviso:hover{background:color-mix(in srgb,var(--c) 24%,transparent);color:var(--ink)}
+/* ainda lendo o áudio: o lugar dos avisos */
+.vzavisos.espera i{width:96px;height:26px;border-radius:99px;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--pb) 26%,transparent),transparent) 0 0/260px 100%,var(--trilha);opacity:.6;animation:bvonda 1.9s linear infinite}
+.vzavisos.espera i:nth-child(2){width:70px}
+.vzavisos.espera i:nth-child(3){width:118px}
+
+/* ---------- os dois jeitos de melhorar (e, em Minhas mídias, os dois jeitos de trazer mídias) ---------- */
+.vzmelhorar{flex:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.vzum,.vzcomia{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;gap:9px;min-height:54px;padding:8px 11px;border-radius:16px;text-align:left;transition:filter .18s,box-shadow .18s,border-color .18s,background .3s}
+.vzum>span,.vzcomia>span{min-width:0;flex:1;display:flex;flex-direction:column}
+:is(.painelvz,.pool,.tria) :is(.vzum,.vzcomia) b{overflow:hidden;font-size:13px;font-weight:700;line-height:1.3;white-space:nowrap;text-overflow:ellipsis}
+:is(.painelvz,.pool,.tria) :is(.vzum,.vzcomia) small{overflow:hidden;font-size:11.5px;line-height:1.35;white-space:nowrap;text-overflow:ellipsis;font-variant-numeric:tabular-nums;opacity:.82}
+.vzum{border:1px solid transparent;background:var(--vzgrad);color:#fff;box-shadow:0 8px 22px -10px color-mix(in srgb,var(--pa) 80%,transparent)}
+.vzum>.vztraco{width:22px;height:22px}
+.vzum:hover:not(:disabled){border-color:transparent;filter:brightness(1.09)}
+.vzum:disabled{opacity:.6}
+.vzum.indo:disabled{opacity:1;cursor:progress}
+/* já aplicado: o botão descansa */
+.vzum.feito{border-color:color-mix(in srgb,var(--pa) 42%,transparent);background:color-mix(in srgb,var(--pa) 13%,transparent);color:var(--ink);box-shadow:none}
+.vzum.feito>.vztraco{color:var(--ok);stroke-width:2.4}
+.vzum.feito:hover:not(:disabled){border-color:var(--pa);filter:none}
+.vzcomia{--pa:var(--accent);--pb:#d946ef;border:1px solid color-mix(in srgb,var(--accent) 42%,transparent);background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 20%,transparent),color-mix(in srgb,#d946ef 11%,transparent))}
+.vzcomia>svg:first-of-type{flex:none;width:30px;height:30px;padding:6px;border-radius:10px;color:#fff;background:var(--grad-btn)}
+.vzcomia>.vztraco{width:16px;height:16px;color:var(--muted);transition:transform .18s}
+.vzcomia:hover:not(:disabled){border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 16%,transparent)}
+.vzcomia:hover:not(:disabled)>.vztraco{transform:translateX(2px);color:var(--ink)}
+.vzcomia:disabled{opacity:.6}
+.vzcomia.on small{color:var(--roxo-ink,var(--accent-ink));opacity:1;font-weight:600}
+/* o andamento enche o botão por trás do texto */
+.vzenche,.vzgrad>i{position:absolute;left:0;top:0;bottom:0;z-index:-1;min-width:10px;transition:width .3s ease-out;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.28),transparent) 0 0/260px 100%,linear-gradient(90deg,color-mix(in srgb,var(--pa) 50%,transparent),color-mix(in srgb,var(--pb) 62%,transparent));animation:bvonda 1.9s linear infinite}
+
+/* ---------- os ajustes, em abas ---------- */
+.vzajustes{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:12px}
+.vzabas{position:relative;flex:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+/* a linha some nas pontas; o traço aceso acompanha a aba */
+.vzabas::before{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:linear-gradient(90deg,transparent,var(--line-strong) 12%,var(--line-strong) 88%,transparent)}
+.vzabas::after{content:"";position:absolute;left:0;bottom:-.5px;width:20%;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,var(--pa) 25%,var(--pb) 75%,transparent);transform:translateX(calc(var(--i)*100%));transition:transform .32s cubic-bezier(.3,.9,.3,1)}
+.vzabas button{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 2px 9px;border:0;border-radius:10px;background:none;font-size:12px;font-weight:600;color:var(--muted);transition:color .18s}
+.vzabas button:hover,.vzabas button[aria-selected=true]{color:var(--ink)}
+.vzabas button[aria-selected=true] .vztraco{color:var(--ok)}
+.vzabas button>i{position:absolute;left:calc(50% + 11px);top:3px;width:6px;height:6px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 2px var(--panel)}
+.vzcorpo{flex:1 1 auto;min-height:0;display:grid}
+
+/* ---------- os cartões que são o controle (Limpeza e Voz) ----------
+   --n = quanto entra (0 a 1); --fim = o que fica livre à direita para o número, quando ele divide a linha com a trilha;
+   --topo = de onde a linha de luz começa: no alto do cartão ou, com o valor perto do número, embaixo dele;
+   --luz = as cores da linha, de cima para baixo: quase some na altura do nome, para o texto ficar limpo */
+.vzgrade{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(84px,1fr);gap:8px;min-height:0}
+.vzc{--fim:0px;--topo:clamp(0px,(var(--n) - .66)*1000px,34px);--cor:color-mix(in srgb,var(--pa) 35%,var(--pb));--fraca:color-mix(in srgb,var(--cor) 16%,transparent);--luz:transparent var(--topo),var(--cor) calc((var(--topo) + 100% - 44px)/2),var(--fraca) calc(100% - 42px),transparent;position:relative;isolation:isolate;overflow:hidden;min-width:0;display:grid;grid-template:"i v" auto "n n" 1fr "s s" auto/auto minmax(0,1fr);align-items:end;column-gap:8px;padding:10px 12px;border:0;border-radius:16px;background:var(--sunk);box-shadow:inset 0 0 0 1px var(--line);text-align:left;transition:box-shadow .18s,opacity .2s}
+/* o quanto entra: o fundo se enche até uma linha de luz, que some nas pontas */
+.vzc::before{content:"";position:absolute;z-index:-1;left:0;top:0;bottom:0;width:calc((100% - var(--fim))*var(--n));background:linear-gradient(90deg,color-mix(in srgb,var(--vzagua) 9%,transparent),color-mix(in srgb,var(--vzagua) 32%,transparent));transition:width .16s ease-out}
+.vzc::after{content:"";position:absolute;z-index:-1;top:0;bottom:0;left:calc((100% - var(--fim))*var(--n) - 1px);width:2px;background:linear-gradient(var(--luz));opacity:0;transition:left .16s ease-out,width .15s,opacity .18s;pointer-events:none}
+.vzc.on::after{opacity:.9}
+.vzc:hover{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 55%,var(--line))}
+.vzc.on:hover::after,.vzc:active::after{width:3px;opacity:1}
+.vzc:active::before,.vzc:active::after{transition-duration:0s}
+.vzc.on{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 34%,transparent)}
+.vzc:has(>input:focus-visible){box-shadow:inset 0 0 0 2px var(--pa)}
+.vzc>input{position:absolute;inset:0;z-index:1;width:100%;height:100%;margin:0;padding:0;border:0;opacity:0;appearance:none;background:none;cursor:pointer;touch-action:pan-y}
+.vzc.on>input{width:calc(100% - var(--fim));cursor:ew-resize}
+.vzc>input::-webkit-slider-thumb{appearance:none;width:2px;height:100px}
+.vzc.parado{opacity:.55}
+.vzc.parado>input{cursor:default}
+.vzci{grid-area:i;align-self:start;position:relative;z-index:2;display:grid;place-items:center;width:30px;height:30px;padding:0;border:0;border-radius:10px;background:var(--trilha);color:var(--muted);transition:background .2s,color .2s,transform .12s}
+.vzc>.vzci{color:var(--muted)}
+.vzc.on>.vzci{background:var(--vzgrad);color:#fff}
+button.vzci:hover:not(:disabled){transform:scale(1.08)}
+.vzc output{grid-area:v;align-self:start;justify-self:end;font-size:17px;font-weight:700;line-height:30px;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.vzc output small{margin-left:1px;font-size:11.5px;font-weight:600;letter-spacing:0;color:var(--muted)}
+/* desligado: o que um clique faz, só ao passar o mouse */
+.vzc output{white-space:nowrap}
+@container vzcartao (max-width:130px){.vzc output em{display:none}}
+.vzc output em{font-size:11.5px;font-style:normal;font-weight:600;letter-spacing:0;color:color-mix(in srgb,var(--pa) 70%,var(--ink));opacity:0;transition:opacity .15s}
+.vzc:hover:not(.parado) output em{opacity:1}
+.vzc>b{grid-area:n;overflow:hidden;font-size:13px;font-weight:600;line-height:1.3;white-space:nowrap;text-overflow:ellipsis}
+.vzc>span{grid-area:s;display:flex;align-items:center;gap:5px;overflow:hidden;font-size:11.5px;line-height:1.4;color:var(--muted);white-space:nowrap}
+.vzc>span>i{flex:none;width:6px;height:6px;border-radius:50%;background:var(--ok)}
+.vzc>span.g1>i{background:var(--g4)}
+.vzc>span.g2>i{background:var(--cut)}
+/* (faltou lugar: quem encolhe é o que era, não o que ficou) */
+.vzc>span s{min-width:0;overflow:hidden;text-overflow:ellipsis;opacity:.62}
+/* o desenho: a voz tratada até o valor e, dali em diante, com o defeito (na cor do diagnóstico quando a gravação tem ele).
+   Desligado, passar o mouse mostra a prévia do que o clique faz (--l). No cartão baixo ele vai para cima, por trás do ícone */
+.vzgrade>.vzc{container:vzcartao/size}
+.vztintas{position:absolute}
+.vzt-voz,.vzt-foi{--c1:var(--ink);--c2:var(--ink)}
+.vzt-limpa,.vzt-agora{--c1:color-mix(in srgb,var(--pb) 84%,var(--ink));--c2:color-mix(in srgb,var(--pa) 76%,var(--pb))}
+.vzt-medio{--c1:var(--g4);--c2:var(--g4)}
+.vzt-ruim{--c1:var(--cut);--c2:var(--cut)}
+[class^=vzt-] stop{stop-color:var(--c1)}
+[class^=vzt-] stop:nth-of-type(n+3){stop-color:var(--c2)}
+.vzdes{position:absolute;z-index:-1;left:0;right:var(--fim);top:38px;bottom:46px;max-height:124px;margin-block:auto;pointer-events:none}
+.vzdes svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;transition:clip-path .16s ease-out,opacity .16s}
+.vzc:not(.on) .vzdes svg{transition-duration:.38s}
+.vzc:active .vzdes svg{transition-duration:0s}
+.vzdes{--ate:var(--n)}
+.vzc:not(.on,.parado):hover .vzdes{--ate:var(--l)}
+.vzc:not(.on):hover .depois{opacity:.78}
+.vzdes .antes{clip-path:inset(-12px 0 -12px calc(100%*var(--ate)))}
+.vzdes .depois{clip-path:inset(-12px calc(100% - 100%*var(--ate)) -12px 0)}
+.vzdes path{fill:none;stroke-width:3px;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.vzdes .antes path{stroke:url(#vzt-voz)}
+.vzdes .antes .v{opacity:.32;transition:opacity .2s}
+.vzdes .s{stroke-width:2.4px;opacity:.44}
+.vzdes .s2{stroke-width:1.5px;opacity:.28}
+.vzc[data-g='1'] :is(.s,.s2){stroke:url(#vzt-medio);opacity:.95}
+.vzc[data-g='2'] :is(.s,.s2){stroke:url(#vzt-ruim);opacity:.95}
+.vzdes .depois path{stroke:url(#vzt-limpa)}
+.vzdes .t{stroke-width:1.5px}
+.vzdes .luz{stroke-width:9px;opacity:.13}
+.vzdes path.g{stroke:url(#vzt-voz);stroke-width:1px;stroke-dasharray:2 4;opacity:.24}
+.d-abafa .antes .v{stroke-width:4px;opacity:.12}
+.d-abafa .antes .t{stroke-width:8px;opacity:.09}
+.d-abafa .antes .s2{stroke-width:13px;opacity:.07}
+.vzc[data-g='1'] .d-abafa .s2,.vzc[data-g='2'] .d-abafa .s2{opacity:.3}
+.d-ruido .s{stroke-width:3px}
+.d-ruido .s2{stroke-width:2px}
+.vzc:hover:not(.parado) .antes .v{opacity:.48}
+.vzc:hover:not(.parado) .d-abafa .antes .v{opacity:.2}
+/* (as medidas do cartão aqui não contam a margem interna dele: 24 px na largura e 20 na altura; mais baixo que isso, o cartão
+   já é uma linha, sem desenho) */
+@container vz ((min-height:446.1px) and (min-width:559.1px)) or (min-height:512.1px){
+  @container vzcartao (max-height:108px) and (max-width:160px){.vzdes{visibility:hidden}}
+  @container vzcartao (max-height:108px) and (max-width:170px){.vzc>span s{display:none}}
+  @container vzcartao (max-height:108px) and (min-width:160.1px){
+    .vzdes{top:6px;bottom:auto;height:38px;margin:0}
+    .vzgrade .vzc:not(.on)>.vzci{background:color-mix(in srgb,var(--ink) 11%,var(--sunk))}
+    /* o valor desce para o lado do nome */
+    .vzc output,.vzgrade .vzliga>.vzchave{grid-row:2/4;grid-column:2;align-self:center;margin:0}
+    .vzc output{line-height:1.2}
+    .vzc.on>:is(b,span){margin-right:44px}
+    .vzc.on>span{letter-spacing:-.01em}
+    .vzc:not(.on) output{align-self:end;background:var(--sunk);box-shadow:-6px 0 6px var(--sunk);opacity:0}
+    .vzc:not(.on,.parado):hover output{opacity:1}
+  }
+}
+/* marquinha do valor que a gravação pede */
+.vzsug{position:absolute;bottom:0;left:calc((100% - var(--fim))*var(--s));z-index:2;width:16px;height:16px;margin-left:-8px;padding:0;border:0;background:none}
+.vzsug::before{content:"";position:absolute;left:7px;bottom:0;width:2px;height:7px;border-radius:2px 2px 0 0;background:var(--ok);transition:height .15s}
+.vzsug:hover::before{height:14px}
+@keyframes vzpisca{0%,100%{box-shadow:inset 0 0 0 1px var(--line)}30%,70%{box-shadow:inset 0 0 0 2px var(--pb),0 0 22px color-mix(in srgb,var(--pb) 45%,transparent)}50%{box-shadow:inset 0 0 0 1px var(--pa)}}
+.vzc.pisca{animation:vzpisca 1.5s ease-in-out 1}
+/* só liga e desliga */
+.vzliga{cursor:pointer}
+.vzliga::before{opacity:.6}
+.vzliga.vzliga::after{display:none}
+.vzchave{position:relative;flex:none;width:34px;height:20px;border-radius:99px;background:var(--trilha);transition:background .2s}
+.vzchave::after{content:"";position:absolute;left:3px;top:3px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35);transition:transform .22s cubic-bezier(.3,.9,.3,1)}
+[aria-checked=true]>.vzchave{background:var(--pa)}
+[aria-checked=true]>.vzchave::after{transform:translateX(14px)}
+.vzliga>.vzchave{grid-area:v;align-self:start;justify-self:end;margin-top:5px}
+
+/* ---------- estilos ---------- */
+.vzestilos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(58px,1fr);gap:8px;min-height:0}
+.vzest{position:relative;isolation:isolate;overflow:hidden;width:100%;height:100%;min-width:0;display:flex;flex-direction:column;justify-content:center;padding:5px 12px;border:0;border-radius:16px;background:var(--sunk);box-shadow:inset 0 0 0 1px var(--line);text-align:left;transition:box-shadow .18s,background .25s}
+/* a luz atrás da ilustração */
+.vzest::before{content:"";position:absolute;z-index:-1;inset:0;background:radial-gradient(64px 60px at calc(100% - 44px) 50%,color-mix(in srgb,var(--pb) 30%,transparent),transparent);opacity:.3;transition:opacity .25s}
+.vzest:hover:not(:disabled)::before{opacity:.75}
+.vzest.on::before{opacity:1}
+.vzilu{position:absolute;z-index:-1;right:12px;top:7px;bottom:7px;width:auto;height:calc(100% - 14px);max-height:52px;margin-block:auto;overflow:visible}
+.vzilu path{fill:none;stroke-width:2px;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;transition:stroke .25s,fill .25s}
+.vzilu stop{stop-color:color-mix(in srgb,var(--ink) 78%,transparent);transition:stop-color .25s}
+.vzilu stop+stop{stop-color:color-mix(in srgb,var(--ink) 46%,transparent)}
+.vzilu .f{fill:color-mix(in srgb,var(--vzagua) 13%,transparent);stroke:none}
+.vzilu .b{stroke:color-mix(in srgb,var(--pa) 84%,var(--ink))}
+.vzilu .c{fill:color-mix(in srgb,var(--pa) 84%,var(--ink));stroke:color-mix(in srgb,var(--pa) 84%,var(--ink));stroke-width:1px}
+.i-externa .c{stroke-width:2px}
+.i-nada .c{fill:color-mix(in srgb,var(--ink) 40%,transparent);stroke:none}
+.i-guardar .b{stroke:var(--faint);stroke-dasharray:5 6}
+:is(.vzest:hover:not(:disabled),.vzest.on) stop{stop-color:color-mix(in srgb,var(--pb) 86%,var(--ink))}
+:is(.vzest:hover:not(:disabled),.vzest.on) stop+stop{stop-color:var(--pa)}
+:is(.vzest:hover:not(:disabled),.vzest.on) .f{fill:color-mix(in srgb,var(--vzagua) 28%,transparent)}
+:is(.vzest:hover:not(:disabled),.vzest.on) .b{stroke:color-mix(in srgb,var(--pb) 72%,var(--ink))}
+:is(.vzest:hover:not(:disabled),.vzest.on) .c{fill:color-mix(in srgb,var(--pb) 72%,var(--ink));stroke:color-mix(in srgb,var(--pb) 72%,var(--ink))}
+.vzest b{font-size:13px;font-weight:600;line-height:1.3}
+.vzest :is(b,small){max-width:calc(100% - 62px)}
+.vzest small{overflow:hidden;font-size:11.5px;line-height:1.35;color:var(--muted);text-overflow:ellipsis}
+.vzest:hover:not(:disabled){box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 60%,var(--line))}
+.vzest.on{background:linear-gradient(160deg,color-mix(in srgb,var(--vzagua) 24%,var(--sunk)),color-mix(in srgb,var(--pb) 7%,var(--sunk)));box-shadow:inset 0 0 0 1.5px var(--pa)}
+.vzest:disabled{opacity:.55}
+.vzmeu{position:relative;min-width:0}
+.vzmeuacoes{position:absolute;right:7px;top:7px;display:flex;gap:4px;opacity:0;transition:opacity .15s}
+.vzmeu:hover .vzmeuacoes,.vzmeuacoes:focus-within{opacity:1}
+.vzmeuacoes button{display:grid;place-items:center;width:24px;height:24px;padding:0;border:0;border-radius:8px;background:color-mix(in srgb,var(--panel) 88%,transparent);color:var(--muted)}
+.vzmeuacoes button:hover{color:var(--ink)}
+.vzmeuacoes svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- timbre ---------- */
+.vztimbre{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;min-height:0}
+.vztimbre.parado{opacity:.55}
+.vzquadro{position:relative;isolation:isolate;overflow:hidden;min-height:190px;border-radius:20px;cursor:crosshair;touch-action:none;user-select:none;-webkit-user-select:none;
+  background:radial-gradient(circle,color-mix(in srgb,var(--ink) 16%,transparent) 1px,transparent 1.4px) 50% 50%/20px 20px,var(--sunk);box-shadow:inset 0 0 0 1px var(--line)}
+.vzquadro::before,.vzquadro::after{content:"";position:absolute;z-index:-1;pointer-events:none}
+.vzquadro::before{left:0;right:0;top:50%;height:1px;background:linear-gradient(90deg,transparent,var(--line-strong),transparent)}
+.vzquadro::after{top:0;bottom:0;left:50%;width:1px;background:linear-gradient(transparent,var(--line-strong),transparent)}
+.vzluz{position:absolute;z-index:-1;left:var(--x);top:var(--y);width:240px;height:240px;margin:-120px 0 0 -120px;border-radius:50%;pointer-events:none;background:radial-gradient(circle,color-mix(in srgb,var(--pb) 34%,transparent),color-mix(in srgb,var(--pa) 22%,transparent) 34%,transparent 68%);transition:left .18s ease-out,top .18s ease-out}
+.vzponto{position:absolute;left:clamp(13px,var(--x),calc(100% - 13px));top:clamp(13px,var(--y),calc(100% - 13px));width:22px;height:22px;margin:-11px 0 0 -11px;padding:0;border:3px solid #fff;border-radius:50%;background:var(--vzgrad);box-shadow:0 2px 10px rgba(0,0,0,.35),0 0 0 6px color-mix(in srgb,var(--pa) 26%,transparent);cursor:grab;transition:left .18s ease-out,top .18s ease-out,box-shadow .18s}
+.vzquadro.arr :is(.vzluz,.vzponto){transition-duration:0s,0s,.18s}
+.vzquadro.arr,.vzquadro.arr .vzponto{cursor:grabbing}
+.vzponto:hover,.vzquadro.arr .vzponto{border-color:#fff;box-shadow:0 2px 12px rgba(0,0,0,.4),0 0 0 10px color-mix(in srgb,var(--pa) 24%,transparent)}
+.vzquadro span{position:absolute;font-size:11.5px;font-weight:600;color:var(--muted);pointer-events:none}
+.vzquadro .c{top:9px;left:50%;transform:translateX(-50%)}
+.vzquadro .b{bottom:9px;left:50%;transform:translateX(-50%)}
+.vzquadro .e{left:11px;top:50%;transform:translateY(-50%)}
+.vzquadro .d{right:11px;top:50%;transform:translateY(-50%)}
+.vztimlado{min-width:0;display:flex;flex-direction:column;gap:8px}
+.vztimlado header{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:24px}
+.vztimlado header b{font-size:13.5px;line-height:1.3}
+.vzganhos{flex:1;display:flex;flex-direction:column;justify-content:space-evenly;gap:4px}
+.vzganhos label{display:grid;grid-template-columns:58px minmax(0,1fr) 36px;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+.vzganhos output{text-align:right;font-size:12.5px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+:is(.vzganhos,.treq) input{appearance:none;width:100%;height:20px;margin:0;padding:0;border:0;background:none;cursor:pointer}
+/* o ganho nasce no meio: para a direita sobe, para a esquerda desce */
+:is(.vzganhos,.treq) input::-webkit-slider-runnable-track{height:5px;border-radius:99px;background:linear-gradient(90deg,var(--trilha) min(50%,50% + var(--g)*50%),var(--pa) 0 max(50%,50% + var(--g)*50%),var(--trilha) 0)}
+:is(.vzganhos,.treq) input::-webkit-slider-thumb{appearance:none;width:14px;height:14px;margin-top:-4.5px;border-radius:50%;border:2px solid var(--pa);background:var(--panel);box-shadow:var(--sombra-p);transition:transform .12s}
+:is(.vzganhos,.treq) input:hover::-webkit-slider-thumb{transform:scale(1.15)}
+
+/* ---------- volume final ---------- */
+.vzvolume{display:flex;flex-direction:column;justify-content:space-between;gap:10px;min-height:0}
+.vzalvos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.vzalvos button{min-width:0;display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px 4px;border:0;border-radius:14px;background:var(--sunk);box-shadow:inset 0 0 0 1px var(--line);transition:box-shadow .18s,background .25s}
+.vzalvos b{max-width:100%;overflow:hidden;font-size:12.5px;font-weight:600;white-space:nowrap;text-overflow:ellipsis}
+.vzalvos small{font-size:11px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.vzalvos .vztraco{width:22px;height:22px;margin:2px 0 5px;color:var(--muted);transition:color .2s}
+.vzalvos button.on .vztraco{color:var(--pa)}
+.vzalvos button:hover:not(:disabled){box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 60%,var(--line))}
+.vzalvos button.on{background:linear-gradient(160deg,color-mix(in srgb,var(--vzagua) 24%,var(--sunk)),color-mix(in srgb,var(--pb) 7%,var(--sunk)));box-shadow:inset 0 0 0 1.5px var(--pa)}
+/* a voz no volume de agora, cortada onde o limitador segura (a mesma linha âmbar do medidor); cinza = a gravação */
+.vzonda{flex:1 1 0;min-height:0;display:grid;container:vzonda/size}
+.vzonda>div{position:relative;width:100%;height:100%;max-height:190px;margin:auto}
+@container vzonda (max-height:55px){.vzonda>div{visibility:hidden}}
+.vzonda svg{position:absolute;inset:0;width:100%;height:100%}
+.vzonda path{fill:none;stroke-width:3px;stroke-linecap:round;vector-effect:non-scaling-stroke;transform-box:view-box;transform-origin:50% 50%;transition:transform .5s cubic-bezier(.3,.9,.3,1)}
+.vzonda .foi{opacity:0;transition:opacity .3s}
+.vzonda .mudou .foi{opacity:1}
+.vzonda .foi path{stroke:url(#vzt-foi);stroke-width:2px;opacity:.3;transform:scaleY(var(--foi))}
+.vzonda .agora{clip-path:inset(calc(50% - 50%*var(--t)) 0);transition:clip-path .16s ease-out}
+.vzonda .agora path{stroke:url(#vzt-agora);transform:scaleY(var(--v))}
+.vzonda .lim::before,.vzonda .lim::after{content:"";position:absolute;left:3%;right:3%;z-index:1;border-top:1.5px dashed color-mix(in srgb,#ffb340 85%,transparent);transition:top .16s ease-out,bottom .16s ease-out}
+.vzonda .lim::before{top:calc(50% - 50%*var(--t) - 1px)}
+.vzonda .lim::after{bottom:calc(50% - 50%*var(--t) - 1px)}
+.vzregua{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px;padding:19px 4px}
+.vzregua>span{font-size:11.5px;color:var(--faint)}
+.vztrilho{position:relative;height:8px;border-radius:99px;background:linear-gradient(90deg,var(--trilha),color-mix(in srgb,var(--pa) 26%,var(--trilha)) 78%,color-mix(in srgb,var(--cut) 34%,var(--trilha)))}
+.vzfaixa{position:absolute;top:0;bottom:0;border-radius:99px;background:linear-gradient(90deg,color-mix(in srgb,var(--pa) 30%,transparent),var(--pa) 55%,var(--pb));transition:left .5s cubic-bezier(.3,.9,.3,1),width .5s cubic-bezier(.3,.9,.3,1)}
+.vzalvo{position:absolute;top:-5px;bottom:-5px;width:2px;margin-left:-1px;border-radius:2px;background:var(--ink);opacity:.55;transition:left .35s}
+.vzmarca{position:absolute;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;border:3px solid var(--panel);background:var(--faint);transition:left .5s cubic-bezier(.3,.9,.3,1)}
+.vzmarca.agora{width:18px;height:18px;margin:-9px 0 0 -9px;background:var(--pa);box-shadow:0 0 12px color-mix(in srgb,var(--pb) 60%,transparent)}
+.vzmarca.so{background:var(--ink)}
+.vzmarca em{position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);font-size:11.5px;font-style:normal;color:var(--muted);white-space:nowrap}
+.vzmarca.foi em{bottom:auto;top:calc(100% + 5px)}
+.vzmarca em b{color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums}
+.vzc.larga{--fim:92px;--luz:transparent,var(--cor) 26% 72%,transparent;grid-template:"i n v" auto "i s v" auto/auto minmax(0,1fr) auto;align-items:center;column-gap:12px;padding:11px 16px 11px 12px}
+.vzc.larga>.vzci{align-self:center;width:34px;height:34px}
+.vzc.larga output{align-self:center}
+
+/* ---------- o que a IA pode fazer ---------- */
+.vzia{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:12px}
+.vzia>header{flex:none;display:flex;align-items:center;gap:10px;min-height:28px}
+.vzia>header>b{font-size:13.5px}
+.vzvolta{display:inline-flex;align-items:center;gap:3px;padding:4px 12px 4px 6px;border:0;border-radius:99px;background:var(--sunk);box-shadow:inset 0 0 0 1px var(--line);font-size:12.5px;font-weight:600}
+.vzvolta .vztraco{width:16px;height:16px}
+.vzvolta:hover{box-shadow:inset 0 0 0 1px var(--accent)}
+.vzopcoes{flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.vzopcoes button{position:relative;min-width:0;display:flex;align-items:center;gap:8px;min-height:46px;padding:6px 10px;border:0;border-radius:14px;background:var(--sunk);box-shadow:inset 0 0 0 1px var(--line);text-align:left;transition:box-shadow .18s,background .25s}
+.vzopcoes .vztraco{color:var(--accent-ink)}
+.vzopcoes span{min-width:0;display:flex;flex-direction:column}
+.vzopcoes b{font-size:12.5px;font-weight:600;line-height:1.25}
+.vzopcoes small{font-size:11px;line-height:1.3;color:var(--muted)}
+.vzopcoes .breve :is(b,.vztraco){color:var(--muted)}
+.vzopcoes button:hover{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 60%,var(--line))}
+.vzopcoes button.on{background:linear-gradient(160deg,color-mix(in srgb,var(--accent) 26%,var(--sunk)),color-mix(in srgb,#d946ef 10%,var(--sunk)));box-shadow:inset 0 0 0 1.5px var(--accent)}
+.vzopcoes button.on b{color:var(--ink)}
+.vzacesa{position:absolute;right:9px;top:9px;width:7px;height:7px;border-radius:50%;background:var(--pb);box-shadow:0 0 8px var(--pb)}
+.vzacesa.indo{animation:vzpulsa 1s ease-in-out infinite}
+@keyframes vzpulsa{50%{opacity:.3}}
+.vzdet{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;justify-content:space-between;gap:12px;padding:14px 16px;border-radius:20px;background:linear-gradient(160deg,color-mix(in srgb,var(--accent) 12%,transparent),color-mix(in srgb,#d946ef 5%,transparent) 60%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 20%,transparent)}
+.vzdettxt{display:flex;flex-direction:column;gap:5px}
+.vzdettxt>b{font-size:14.5px}
+.vzdettxt>b small{margin-left:6px;padding:2px 8px;border-radius:99px;background:color-mix(in srgb,var(--accent) 20%,transparent);color:var(--accent-ink);font-size:11px;font-weight:600}
+.vzdettxt p{margin:0;font-size:12.5px;line-height:1.5;color:var(--muted)}
+.vzdettxt .ex{color:var(--ink)}
+.vzdettxt .vzerro{color:var(--cut)}
+/* a cena: o som como está, a IA no meio e o que ela devolve; some quando não sobra altura (a margem negativa tira o vão dela,
+   para não ocupar nada nessa hora) */
+.vzcena{position:relative;flex:1 1 0;min-height:0;margin-top:-12px;container:vzcena/size}
+.vzcena svg{position:absolute;inset:12px 0 0;width:100%;height:calc(100% - 12px);max-height:176px;margin:auto;overflow:visible}
+@container vzcena (max-height:61px){.vzcena svg{visibility:hidden}}
+.vzcena path{fill:none;stroke-width:3px;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.vzcena stop{stop-color:color-mix(in srgb,var(--pa) 78%,#fff)}
+.vzcena linearGradient stop+stop{stop-color:var(--pb)}
+.vzcena radialGradient stop{stop-color:var(--pa)}
+.vzcena .halo{fill:url(#vzcena-luz);opacity:.6}
+.vzcena .v{stroke:color-mix(in srgb,var(--ink) 36%,transparent)}
+.vzcena .n{stroke:color-mix(in srgb,var(--ink) 34%,transparent);stroke-width:2px}
+.vzcena .some{opacity:.6}
+.vzcena .e{stroke:var(--cut)}
+.vzcena .roda{stroke-width:1.6px;stroke-dasharray:4 6}
+.vzcena .roda:not(.e){stroke:color-mix(in srgb,var(--ink) 26%,transparent)}
+.vzcena .longe .v{stroke-width:7px;opacity:.5}
+.vzcena .f{fill:color-mix(in srgb,var(--ink) 6%,transparent);stroke:color-mix(in srgb,var(--ink) 20%,transparent);stroke-width:1.4px;vector-effect:non-scaling-stroke}
+.vzcena :is(.p,.bola){stroke:url(#vzcena-cor)}
+.vzcena .bola{fill:var(--panel)}
+.vzcena .cheio{fill:url(#vzcena-cor)}
+.vzcena .no{fill:var(--pa)}
+.vzcena .ia{fill:#fff}
+.vzcena .fluxo{stroke:color-mix(in srgb,var(--pa) 72%,var(--ink));stroke-dasharray:.1 7}
+.vzcena.indo .fluxo{animation:vzflui .7s linear infinite}
+@keyframes vzflui{to{stroke-dashoffset:-7.1px}}
+.vzcena text{fill:var(--muted);font:600 15px var(--ui);text-anchor:middle}
+.vzcena text.on{fill:#fff}
+.vzdet>.vzfalta{margin:0;padding:8px 12px;border-radius:12px;background:color-mix(in srgb,var(--accent) 12%,transparent);font-size:12px;color:var(--accent-ink)}
+.vzacao{display:flex;flex-direction:column;align-items:center;gap:7px}
+.vzacao .custoest{margin:0}
+.vzacao .vzerro{text-align:center;text-wrap:balance}
+.vzgrad{position:relative;isolation:isolate;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:210px;min-height:40px;padding:9px 24px;border:0;border-radius:99px;background:var(--grad-btn);color:#fff;font-size:13.5px;font-weight:600;box-shadow:0 8px 22px -8px color-mix(in srgb,var(--accent) 80%,transparent);transition:filter .15s,opacity .15s}
+.vzgrad svg{width:17px;height:17px;flex:none}
+.vzgrad span{font-variant-numeric:tabular-nums}
+:is(.vzgrad,.vzoutra) em{font-style:normal}
+.vzgrad:hover:not(:disabled){filter:brightness(1.1)}
+.vzgrad:disabled{opacity:.45;box-shadow:none}
+.vzgrad.indo:disabled{opacity:1;cursor:progress;background:color-mix(in srgb,var(--accent) 30%,var(--panel))}
+/* o que roda no computador do usuário */
+.vzgrad.local{background:var(--grad-local);box-shadow:0 8px 22px -8px color-mix(in srgb,#1c74fd 80%,transparent)}
+.vzgrad.local:disabled{box-shadow:none}
+.vzgrad.local.indo:disabled{background:color-mix(in srgb,#1c74fd 26%,var(--panel))}
+.vzpronta{display:flex;flex-direction:column;gap:12px}
+.vzliga2{display:flex;align-items:center;gap:12px;padding:0;border:0;background:none;text-align:left}
+.vzliga2 span{display:flex;flex-direction:column}
+.vzliga2 b{font-size:13px}
+.vzliga2 small{font-size:11.5px;color:var(--muted)}
+.vzforca{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;font-size:12.5px;font-weight:600}
+.vzforca output{font-variant-numeric:tabular-nums}
+.vzforca input{grid-column:1/-1;appearance:none;width:100%;height:20px;margin:0;padding:0;border:0;background:none;cursor:pointer}
+.vzforca input:disabled{opacity:.4;cursor:default}
+.vzforca input::-webkit-slider-runnable-track{height:6px;border-radius:99px;background:linear-gradient(90deg,var(--pa),var(--pb)) 0 0/var(--p) 100% no-repeat,var(--trilha)}
+.vzforca input::-webkit-slider-thumb{appearance:none;width:16px;height:16px;margin-top:-5px;border-radius:50%;border:2px solid var(--pa);background:var(--panel)}
+.vzpedido{flex:none;display:flex;flex-direction:column;gap:9px;min-height:0}
+.vzpedido textarea{resize:none;scrollbar-width:none;width:100%;padding:10px 13px;border-radius:14px;border:1px solid var(--line-strong);background:color-mix(in srgb,var(--panel) 70%,transparent);font-size:13px;line-height:1.45}
+.vzpedido textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent)}
+.vzexemplos{display:flex;flex-wrap:wrap;gap:6px}
+.vzexemplos button{padding:4px 11px;border:0;border-radius:99px;background:color-mix(in srgb,var(--accent) 13%,transparent);font-size:12px;color:var(--ink)}
+.vzexemplos button:hover:not(:disabled){background:color-mix(in srgb,var(--accent) 26%,transparent)}
+.vzresp{display:flex;flex-direction:column;gap:4px;padding:9px 13px;border-radius:14px;background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.vzresp p{margin:0;font-size:12.5px;line-height:1.45}
+.vzresp em{font-style:normal;color:var(--muted)}
+.vzresp span{display:flex;gap:6px;margin-left:-6px}
+.vzia .vzlink{color:var(--accent-ink)}
+/* corrigir palavra: a errada (com a procura no roteiro) e a certa, lado a lado quando cabe */
+.vzcorrige{flex:none;display:grid;gap:7px}
+.vzcorrige>.vztraco{display:none;align-self:center;color:var(--muted)}
+.vzcampo{min-width:0;display:flex;align-items:center;gap:8px;min-height:42px;padding:0 6px 0 12px;border-radius:14px;border:1px solid var(--line-strong);background:color-mix(in srgb,var(--panel) 70%,transparent);transition:border-color .15s,box-shadow .15s;cursor:text}
+.vzcampo:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent)}
+.vzcampo>.vztraco{flex:none;width:17px;height:17px;color:var(--accent-ink)}
+.vzcampo input{appearance:none;flex:1 1 0;min-width:0;height:38px;padding:0;border:0;border-radius:0;background:none;font-size:14px;font-weight:600;text-overflow:ellipsis}
+.vzcampo input:focus-visible{outline:none}
+.vzcampo input::placeholder{color:var(--muted);font-weight:400;opacity:1}
+.vzcampo input::-webkit-search-cancel-button{display:none}
+.vzcampo output{flex:none;font-size:12px;white-space:nowrap;color:var(--muted);font-variant-numeric:tabular-nums}
+.vzcampo.nada output{padding-right:6px;color:var(--cut)}
+.vzcampo button{flex:none;display:grid;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:10px;background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--accent-ink);transition:background .15s}
+.vzcampo button+button{margin-left:-4px}
+.vzcampo button:hover{background:color-mix(in srgb,var(--accent) 34%,transparent)}
+.vzcampo button .vztraco{width:17px;height:17px}
+/* a primeira vez: a voz é de quem? */
+.vzautorizo{display:flex;align-items:center;gap:12px;max-width:390px;font-size:12px;line-height:1.4;color:var(--muted);cursor:pointer}
+.vzautorizo input{appearance:none;flex:none;display:grid;place-items:center;box-sizing:border-box;width:22px;height:22px;margin:0;padding:0;border:0;border-radius:8px;background:color-mix(in srgb,var(--panel) 70%,transparent);box-shadow:inset 0 0 0 1.5px var(--line-strong);cursor:pointer;transition:background .15s,box-shadow .15s}
+.vzautorizo:hover input{box-shadow:inset 0 0 0 1.5px var(--pa)}
+.vzautorizo input::after{content:"";width:14px;height:14px;background:#fff;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.6 7.4l3 3 5.8-6.6'/%3E%3C/svg%3E") center/contain no-repeat;transform:scale(.3);opacity:0;transition:transform .22s var(--mola),opacity .12s}
+.vzautorizo input:checked{background:linear-gradient(135deg,var(--pa),var(--pb));box-shadow:none}
+.vzautorizo input:checked::after{opacity:1;transform:none}
+.vzautorizo input:focus-visible{outline:2px solid color-mix(in srgb,var(--pa) 60%,var(--ink));outline-offset:2px}
+/* pronta: a frase com a palavra e um cartão para cada som (clicar escolhe e toca) */
+.vzfeito{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;gap:10px;animation:vzentra .35s ease-out}
+@keyframes vzentra{from{opacity:0;transform:translateY(6px)}}
+.vzfrase{margin:0;font-size:14.5px;line-height:1.75;text-align:center;color:var(--ink);text-wrap:balance}
+.vzfrase s{color:var(--muted);text-decoration-color:var(--cut);text-decoration-thickness:1.5px}
+.vzfrase u{text-decoration-color:color-mix(in srgb,var(--pb) 75%,transparent);text-decoration-thickness:1.5px;text-underline-offset:4px}
+.vzfrase :is(b,em){padding:2px 9px;border-radius:99px;font-style:normal;font-weight:600;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.vzfrase b{background:linear-gradient(120deg,var(--roxo),#b425d0);color:#fff}
+.vzfrase em{background:color-mix(in srgb,var(--ink) 12%,transparent)}
+.vzversoes{align-self:stretch;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+/* cartões de som (as versões da palavra, os climas, os efeitos): o escolhido em roxo; .era = o vídeo sem a IA */
+.vzcartoes button{position:relative;min-width:0;min-height:0;display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:6px;padding:9px 8px 7px;border:0;border-radius:14px;background:color-mix(in srgb,var(--panel) 62%,transparent);box-shadow:inset 0 0 0 1px var(--line);color:var(--muted);font-size:12px;font-weight:600;transition:box-shadow .18s,background .25s,color .15s}
+.vzcartoes button:hover:not(:disabled){color:var(--ink);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 60%,var(--line))}
+.vzcartoes button[aria-pressed=true]{color:var(--ink);background:linear-gradient(160deg,color-mix(in srgb,var(--accent) 28%,var(--sunk)),color-mix(in srgb,#d946ef 12%,var(--sunk)));box-shadow:inset 0 0 0 1.5px var(--accent)}
+.vzcartoes button:disabled:not([aria-pressed=true]){opacity:.5}
+.vzcartoes .era[aria-pressed=true]{background:color-mix(in srgb,var(--ink) 9%,var(--sunk));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--ink) 45%,transparent)}
+.vzcartoes b{overflow:hidden;font-weight:600;line-height:1.35;text-align:center;white-space:nowrap;text-overflow:ellipsis}
+.vzcartoes svg{width:100%;height:34px}
+.vzcartoes path{fill:none;stroke:color-mix(in srgb,var(--pa) 62%,var(--muted));stroke-width:2.6px;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;opacity:.75}
+.vzcartoes button[aria-pressed=true] path{stroke:color-mix(in srgb,var(--pb) 55%,var(--accent-ink));opacity:1}
+.vzcartoes .era path{stroke:color-mix(in srgb,var(--ink) 42%,transparent)}
+.vzcartoes .era[aria-pressed=true] path{stroke:color-mix(in srgb,var(--ink) 72%,transparent)}
+.vzcartoes .toca path{animation:vztoca .9s ease-in-out infinite}
+@keyframes vztoca{50%{opacity:.35}}
+.vzcartoes span{min-width:0;display:flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap}
+.vzcartoes span>i{flex:none;width:0;height:0;border:4.5px solid transparent;border-left:7px solid currentColor;border-right:0}
+.vzcartoes .toca span>i{width:8px;height:9px;border:solid currentColor;border-width:0 2.5px}
+.vzcartoes .vztraco{width:22px;height:22px;align-self:center}
+.vzcartoes .vztraco path{stroke-width:1.8px}
+.vznota{margin:-2px 0 0;font-size:11.5px;color:var(--muted);text-align:center}
+.vzoutra{display:inline-flex;align-items:center;gap:3px;min-height:34px;padding:6px 12px 6px 16px;border:0;border-radius:99px;background:color-mix(in srgb,var(--accent) 20%,transparent);color:var(--accent-ink);font-size:12.5px;font-weight:600;transition:background .15s}
+.vzoutra:hover{background:color-mix(in srgb,var(--accent) 36%,transparent)}
+.vzoutra .vztraco{width:16px;height:16px}
+/* trilha e efeitos: criar (um clima ou um efeito pronto, um texto e o botão) ou ajustar o que já está no vídeo */
+.vzduas{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.vzpar{display:grid;grid-template-columns:1fr 1fr;padding:3px;border-radius:99px;background:color-mix(in srgb,var(--panel) 62%,transparent);box-shadow:inset 0 0 0 1px var(--line)}
+.vzpar button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:28px;padding:2px 16px;border:0;border-radius:99px;background:none;color:var(--muted);font-size:12.5px;font-weight:600;transition:background .2s,color .2s}
+.vzpar button:hover{color:var(--ink)}
+.vzpar button[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 34%,var(--panel));color:var(--ink)}
+.vzpar small{min-width:17px;padding:0 5px;border-radius:99px;background:color-mix(in srgb,var(--ink) 15%,transparent);font-size:10.5px;line-height:17px;text-align:center;font-variant-numeric:tabular-nums}
+.vzduas .vzoutra{min-height:30px;padding:3px 14px 3px 9px}
+.vzduas .vzoutra:not(:has(svg)){padding-inline:14px}
+.vzclimas,.vzefeitos{flex:1 1 auto;min-height:0;display:grid;gap:7px}
+.vzclimas{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(56px,1fr);max-height:216px}
+.vzclimas svg{flex:1 1 0;min-height:0;max-height:58px}
+.vzefeitos{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(54px,1fr);max-height:176px}
+/* já criado neste vídeo: usar de novo não custa */
+.vzefeitos button>i{position:absolute;right:8px;top:8px;width:7px;height:7px;border-radius:50%;background:var(--pb)}
+.vzduas~.vzcampo input{font-size:13px;font-weight:500}
+.vzsegs{flex:none;display:flex;gap:3px}
+.vzsegs.vzsegs button{width:auto;height:26px;padding:0 9px;border-radius:99px;font-size:12px;font-weight:600;white-space:nowrap}
+.vzsegs button+button{margin-left:0}
+.vzsegs button[aria-pressed=true]{background:var(--accent);color:#fff}
+.vzoutra.grande{min-height:40px;padding:8px 26px;font-size:13.5px}
+.vzsons{flex:1 1 0;min-height:46px;max-height:112px;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(calc(25% - 6px),190px);justify-content:safe center;gap:7px;overflow-x:auto;scrollbar-width:none;border-radius:14px}
+/* (cinco ou mais: um pedaço do próximo mostra que a fila continua) */
+.vzsons:has(>:nth-child(5)){grid-auto-columns:calc(22.5% - 6px)}
+/* e a ponta em que há mais some no degradê (sem nada para rolar, a animação não vale) */
+@property --fe{syntax:'<length>';inherits:false;initial-value:0px}
+@property --fd{syntax:'<length>';inherits:false;initial-value:0px}
+@supports (animation-timeline:scroll()){
+  .vzsons{scroll-padding-inline:28px;-webkit-mask:linear-gradient(90deg,transparent,#000 var(--fe),#000 calc(100% - var(--fd)),transparent);mask:linear-gradient(90deg,transparent,#000 var(--fe),#000 calc(100% - var(--fd)),transparent);animation:vzfila linear;animation-timeline:scroll(self inline)}
+}
+@keyframes vzfila{0%{--fd:28px}12%,88%{--fe:28px;--fd:28px}100%{--fe:28px;--fd:0px}}
+.vzsons button{padding-inline:10px}
+.vzsons svg:not(.vztraco){flex:1 1 0;min-height:14px;max-height:52px}
+.vzsons small{flex:none;font-size:11px;font-variant-numeric:tabular-nums;color:var(--muted)}
+.vzajusta{flex:none;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px 24px}
+.vzajusta .vzforca small{font-size:11.5px;font-weight:500;color:var(--muted)}
+.vzajusta>.vzforca:only-child{grid-column:1/-1}
+.vzbotoes{display:flex;align-items:center;gap:7px}
+.vzbotoes .vzoutra{gap:.3em;padding-inline:16px}
+.vztira{display:inline-flex;align-items:center;gap:5px;min-height:34px;padding:6px 14px 6px 11px;border:0;border-radius:99px;background:color-mix(in srgb,var(--ink) 8%,transparent);font-size:12.5px;font-weight:600;transition:background .15s,color .15s}
+.vztira .vztraco{width:16px;height:16px}
+.vztira:hover{background:var(--cut-bg);color:var(--cut)}
+@media (prefers-reduced-motion:reduce){.vzfeito,.vzcartoes .toca path{animation:none}}
+
+/* painel largo: cartões maiores, com a curva em cima */
+@container vz (min-width:560px){
+  .vztopo{gap:24px}
+  .vzgrade{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .vzestilos{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(96px,1fr)}
+  .vzest{justify-content:flex-end;padding:12px 11px}
+  .vzest b{letter-spacing:-.01em}
+  .vzest::before{background:radial-gradient(70% 60% at 50% 34%,color-mix(in srgb,var(--pb) 26%,transparent),transparent)}
+  .vzilu{left:11px;right:11px;top:12px;bottom:auto;width:calc(100% - 22px);height:calc(100% - 82px);max-height:none}
+  .vzilu path{stroke-width:2.4px}
+  .vzest :is(b,small){max-width:none}
+  /* (lugar para duas linhas em todos: os nomes ficam na mesma altura) */
+  .vzest small{min-height:2.7em}
+  .vztimbre{gap:22px}
+  .vzum,.vzcomia{padding:8px 16px;gap:12px}
+  .painelvz :is(.vzum,.vzcomia) b{font-size:14px}
+}
+@container vz (min-width:600px){
+  .vzcorrige{grid-template-columns:minmax(0,1.35fr) auto minmax(0,1fr);gap:10px}
+  .vzcorrige>.vztraco{display:block}
+}
+/* tela grande: o bloco cresce junto com o roteiro ao lado, em vez de sobrar vazio nos cartões */
+@container vz (min-width:640px) and (min-height:680px){
+  .vzin{--z:1.1;gap:18px;padding:18px}
+  .vzanel{width:128px;height:128px}
+  .vzanel b{font-size:35px}
+  .vzanel small{font-size:11.5px}
+  .vzab button{padding-block:9px}
+  .vzum,.vzcomia{min-height:62px}
+  .vzajustes{gap:16px}
+  .vzgrade,.vzestilos{gap:10px}
+  .vzilu path{stroke-width:2.8px}
+}
+@container vz (min-width:820px) and (min-height:740px){.vzin{--z:1.16}}
+/* daqui em diante toda descrição de estilo cabe numa linha: o lugar da segunda fica para a ilustração */
+@container vz (min-width:920px){
+  .vzest small{min-height:0}
+  .vzilu{height:calc(100% - 68px)}
+}
+/* coluna no mínimo: o nome de cada opção da IA numa linha só */
+@container vz (max-width:559px){
+  .vzreset i{display:none}
+  .painelvz :is(.vzum,.vzcomia) small{letter-spacing:-.015em}
+  .vzopcoes{gap:7px}
+  .vzopcoes button{gap:6px;padding-inline:8px}
+  .vzopcoes .vztraco{width:16px;height:16px}
+  .vzopcoes b{font-size:12px;letter-spacing:-.015em}
+  .vzopcoes .vzacesa{right:6px;top:6px}
+}
+@container vz (max-width:430px) and (min-height:447px){
+  .vzest{padding-inline:10px}
+  .vzest b{letter-spacing:-.02em}
+  .vzest :is(b,small){max-width:calc(100% - 50px)}
+  .vzilu{right:8px;max-height:42px}
+}
+@container vz (max-width:399px) and (min-height:447px){.vzest small{display:none}}
+/* tela baixa: o mesmo conteúdo em menos altura (com dois cartões por linha são três linhas, e aperta antes) */
+@container vz (max-height:566px) or ((max-height:592px) and (max-width:559px)){
+  .vzin{gap:10px;padding:12px 14px 10px}
+  .vzanel{width:88px;height:88px}
+  .vzanel b{font-size:24px}
+  .vzanel small{font-size:10px}
+  .vztopolado{gap:8px}
+  .vzum,.vzcomia{min-height:46px;padding-block:5px}
+  .vzajustes{gap:10px}
+  .vzabas button{flex-direction:row;justify-content:center;gap:5px;padding:4px 2px 9px}
+  .vzabas .vztraco{width:15px;height:15px}
+  .vzabas button>i{position:static;align-self:flex-start;width:5px;height:5px;margin:2px -4px 0 -2px;box-shadow:none}
+  .vzalvos .vztraco{display:none}
+  .vzia{gap:10px}
+  .vzopcoes button{min-height:40px;padding-block:4px}
+  .vzdet{gap:8px;padding:10px 14px}
+  .vzgrad{min-height:36px;padding-block:7px}
+  .vzcampo{min-height:36px}
+  .vzcampo input{height:34px}
+  .vzcampo button{width:26px;height:26px}
+}
+/* mais baixa ainda: cada cartão vira uma linha */
+@container vz ((max-height:512px) and (max-width:559px)) or (max-height:446px){
+  .vzgrade{grid-auto-rows:minmax(46px,1fr)}
+  .vzdes{display:none}
+  .vzc:not(.larga){--fim:50px;--luz:var(--cor),var(--fraca) 32% 68%,var(--cor);grid-template:"i n v" auto "i s v" auto/auto minmax(0,1fr) auto;align-items:center;align-content:center;column-gap:7px;padding:4px 10px 4px 8px}
+  .vzc:not(.larga)>.vzci{align-self:center;width:26px;height:26px}
+  .vzci .vztraco{width:16px;height:16px}
+  .vzc>b{font-size:12.5px}
+  .vzc output,.vzliga>.vzchave{align-self:center;margin:0}
+  .vzc output{font-size:15px}
+  .vzc output em{display:none}
+  .vzestilos{grid-auto-rows:minmax(42px,1fr)}
+  .vzest{padding:4px 12px}
+  .vzest small{min-height:0;font-size:11px;letter-spacing:-.015em;white-space:nowrap}
+  .vzquadro{min-height:140px}
+  .vzganhos{gap:0}
+}
+@container vz (max-height:512px) or (max-width:430px){.vzexemplos{max-height:26px;overflow:hidden}}
+/* com a voz da IA pronta, a explicação já serviu: o lugar dela fica para a cena */
+@container vz (max-height:660px){.vzdet:has(>.vzpronta) .vzdettxt p{display:none}}
+/* na tela da IA, os avisos ficam numa linha */
+@container vz (max-height:540px){.vzin:has(>.vzia) .vzavisos{max-height:26px}}
+/* bem baixo, só as quatro opções que funcionam, numa fila; com uma resposta ou um erro na tela, um pouco antes */
+@container vz (max-height:379px){
+  .vzopcoes{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .vzopcoes .breve{display:none}
+}
+@container vz (max-height:512px){
+  .vzia:has(.vzresp,.vzerro)>.vzopcoes{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .vzia:has(.vzresp,.vzerro) .breve{display:none}
+}
+@container vz (max-height:379px) and (max-width:619px){
+  .vzopcoes button{justify-content:center;padding-inline:4px;text-align:center}
+  .vzopcoes .vztraco{display:none}
+  .vzopcoes .vzacesa{right:3px;top:3px}
+}
+@container vz (max-height:512px) and (max-width:619px){
+  .vzia:has(.vzresp,.vzerro)>.vzopcoes button{justify-content:center;padding-inline:4px;text-align:center}
+  .vzia:has(.vzresp,.vzerro)>.vzopcoes .vztraco{display:none}
+}
+/* linha por cartão numa coluna estreita: em vez de cortar o texto, sai o que o título do cartão já conta */
+@container vz (max-height:512px) and (max-width:509px){
+  .vzest small{display:none}
+  .vzc>span s{display:none}
+}
+@container vz (min-height:485px) and (max-height:512px) and (min-width:400px) and (max-width:509px){
+  .vzest small{display:block;white-space:normal}
+}
+@container vz (max-height:512px) and (max-width:459px){
+  .vzc:not(.larga){column-gap:6px;padding-inline:7px 8px}
+  .vzc:not(.larga)>.vzci{width:24px;height:24px}
+  .vzc:not(.larga)>b{font-size:12px;letter-spacing:-.015em}
+  .vzc>span{font-size:11px;letter-spacing:-.015em}
+  .vzliga>.vzchave{width:30px;height:18px}
+  .vzliga>.vzchave::after{width:12px;height:12px}
+  [aria-checked=true]>.vzchave::after{transform:translateX(12px)}
+}
+@container vz (min-height:447px) and (max-height:474px){
+  .vzin{gap:8px}
+  .vzanel{width:78px;height:78px}
+  .vzanel b{font-size:22px}
+  .vzresp{padding-block:7px}
+}
+/* notebook com a tela em 125%: tudo bem junto, para ainda caber sem rolagem */
+@container vz (max-height:446px){
+  .vzin{gap:8px;padding:10px 12px 8px}
+  .vztopo{gap:14px}
+  .vzanel{width:66px;height:66px}
+  .vzanel b{font-size:19px}
+  .vzanel small{font-size:9px}
+  .vztopolado{gap:6px}
+  .vzab button{padding-block:4px}
+  .vzavisos{max-height:24px}
+  .vzaviso,.vzreset,.vzavisos.espera i{height:24px}
+  .vzum,.vzcomia{min-height:40px;padding-block:2px}
+  .vzajustes{gap:8px}
+  .vzabas button{padding:2px 2px 7px}
+  .vzgrade{grid-auto-rows:minmax(36px,1fr);gap:5px}
+  .vzc:not(.larga){padding-block:1px}
+  .vzc>span{line-height:1.25}
+  .vzquadro{min-height:104px}
+  .vzquadro span{font-size:11px}
+  .vztimlado{gap:3px}
+  .vztimlado header{min-height:20px}
+  .vzganhos input{height:15px}
+  .vztimlado .aueqbt{padding-block:2px}
+  .vztimlado .aueqbt>svg{width:24px;height:24px;padding:4px}
+  .vztimlado .aueqbt small{display:none}
+  .vzvolume{gap:5px}
+  .vzalvos button{padding-block:3px}
+  .vzregua{padding-block:12px}
+  .vzc.larga{padding-block:1px}
+  .vzc.larga>.vzci{width:26px;height:26px}
+  .vzc.larga>span{display:none}
+  .vzc.larga>b{grid-row:1/3}
+  .vzia{gap:8px}
+  .vzia>header{min-height:24px}
+  .vzopcoes{gap:5px}
+  .vzopcoes button{min-height:34px;padding-block:1px}
+}
+/* mais baixo ainda, a volta fica na fila das opções */
+@container vz (max-height:345px){
+  .vzia{display:grid;grid-template:auto minmax(0,1fr)/auto minmax(0,1fr);column-gap:5px}
+  .vzia>header>b{display:none}
+  .vzvolta{min-height:34px;padding:0 8px;font-size:0}
+  .vzdet{grid-column:1/-1}
+}
+@container vz (max-height:446px) and (max-width:709px){.vzgrade{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@container vz (max-height:446px) and (min-width:340px){
+  .vzestilos{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(50px,1fr);gap:6px}
+  .vzest{justify-content:flex-end;padding:6px 9px}
+  .vzest::before{background:radial-gradient(48px 40px at 24px 18px,color-mix(in srgb,var(--pb) 30%,transparent),transparent)}
+  .vzilu{left:9px;right:auto;top:6px;bottom:auto;width:auto;height:calc(100% - 28px);max-height:56px}
+  .vzilu path{stroke-width:1.5px}
+  .vzest b{max-width:none;overflow:hidden;font-size:12px;white-space:nowrap;text-overflow:ellipsis}
+  .vzest small{display:none}
+}
+@container vz (max-height:446px) and (min-width:376px){
+  .vzdet{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:14px;padding:8px 12px}
+  .vzdettxt>b{display:none}
+  .vzdettxt p{font-size:12px;line-height:1.4}
+  .vzcena{display:none}
+  .vzdet>.vzfalta{grid-column:1/-1}
+  .vzdet:has(>.vzdettxt~.vzacao>.indo,>.vzpronta){grid-template-columns:minmax(0,1fr)}
+  .vzdet:has(>.vzacao>.indo,>.vzpronta)>.vzdettxt{display:none}
+  .vzpedido{gap:6px}
+  .vzpedido textarea{padding:7px 11px}
+  .vzgrad{min-width:0;padding-inline:16px}
+}
+/* pedir por texto: a resposta na linha toda, embaixo do campo e do botão */
+@container vz (max-height:446px) and (min-width:340px){
+  .vzdet:has(.vzresp){display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:center;align-items:center;gap:6px 10px}
+  .vzdet:has(.vzresp)>:is(.vzpedido,.vzacao){display:contents}
+  .vzdet:has(.vzresp)>.vzcena{display:none}
+  .vzdet:has(.vzresp) .vzgrad{min-width:0;padding-inline:16px}
+  .vzpedido:has(.vzresp) textarea{padding:7px 11px}
+  .vzdet .vzresp{order:2;grid-column:1/-1}
+  .vzdet:has(.vzresp) .custoest{order:3;grid-column:1/-1;justify-self:end}
+}
+/* corrigir palavra: os campos e o botão na mesma linha; embaixo, o custo e a confirmação ou, com a palavra pronta, a frase e
+   os cartões */
+@container vz (max-height:462px){
+  .vzdet:has(>.vzcorrige){display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:center;gap:7px 10px;padding-block:7px}
+  .vzdet:has(>.vzcorrige)>.vzcena{display:none}
+  .vzdet:has(>.vzcorrige)>.vzacao,.vzfeito{display:contents}
+  .vzacao>.vzgrad,.vzoutra{order:1}
+  .vzautorizo{order:2;max-width:none}
+  .vzacao>:not(.vzgrad,.vzautorizo){order:3;grid-column:2}
+  .vzacao>.vzerro.vzerro{grid-column:1/-1}
+  .vzfrase,.vzversoes{order:2;grid-column:1/-1}
+  .vzfrase{font-size:13.5px;line-height:1.6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .vzfrase :is(b,em){padding:1px 8px}
+  .vzversoes button{gap:3px;padding:5px 7px 4px;border-radius:12px;font-size:11.5px}
+  .vzversoes svg{height:22px}
+  .vznota{display:none}
+  .vzoutra{min-height:36px}
+}
+/* estreita também: a procura na linha inteira e, embaixo, a palavra certa ao lado do botão */
+@container vz (max-height:462px) and (max-width:749px){
+  .vzcorrige{display:contents}
+  .vzcorrige>.vztraco{display:none}
+  .vzdet:has(>.vzacao) .vzcampo:first-child,.vzautorizo,.vzacao>:not(.vzgrad){grid-column:1/-1}
+  .vzacao>.custoest{justify-self:end}
+  .vzautorizo{order:4}
+}
+/* com a palavra pronta, a frase já mostra a certa: o campo dela dá o lugar */
+@container vz ((max-width:559px) and (max-height:540px)) or ((max-width:749px) and (max-height:462px)) or ((max-width:459px) and (max-height:640px)){
+  .vzdet:has(>.vzfeito) .vzcampo:last-child{display:none}
+}
+@container vz (max-width:559px) and (max-height:540px){.vznota{display:none}}
+@container vz (max-width:559px) and (min-height:463px) and (max-height:540px){
+  .vzfeito{gap:6px}
+  .vzfrase{font-size:13.5px;line-height:1.55}
+  .vzversoes button{gap:4px;padding:6px 7px 5px}
+}
+/* na primeira vez a confirmação ocupa o lugar do desenho */
+@container vz (max-width:559px) and (max-height:640px){
+  .vzdet:has(.vzautorizo){justify-content:space-evenly}
+  .vzdet:has(.vzautorizo)>.vzcena{display:none}
+}
+/* trilha e efeitos: no painel largo, uma fila só, com lugar para o desenho; no estreito, duas filas baixas (o desenho do clima
+   vai para trás do nome) */
+@container vz (min-width:560px) and (max-height:799px){
+  .vzclimas{grid-template-columns:repeat(6,minmax(0,1fr));max-height:130px}
+  .vzefeitos{grid-template-columns:repeat(8,minmax(0,1fr));max-height:104px}
+  .vzclimas button{padding-inline:5px}
+  .vzefeitos button{padding-inline:2px;letter-spacing:-.02em}
+}
+@container vz (min-width:560px) and (max-width:629px) and (max-height:799px){
+  .vzclimas,.vzefeitos{gap:5px}
+  :is(.vzclimas,.vzefeitos) button{padding-inline:2px;font-size:11px;letter-spacing:-.02em}
+}
+@container vz (max-width:559px) and (max-height:640px){
+  .vzclimas,.vzefeitos{grid-auto-rows:minmax(33px,1fr)}
+  :is(.vzclimas,.vzefeitos) button{flex-direction:row;align-items:center;gap:5px;padding:4px}
+  .vzclimas svg{position:absolute;inset:5px 8px;width:calc(100% - 16px);height:calc(100% - 10px);max-height:none;opacity:.42}
+  .vzclimas b{position:relative;text-shadow:0 0 5px var(--panel),0 0 5px var(--panel)}
+  .vzefeitos .vztraco{width:16px;height:16px}
+  .vzefeitos button>i{right:5px;top:5px;width:5px;height:5px}
+}
+@container vz (max-width:479px){
+  .vzajusta{grid-template-columns:minmax(0,1fr)}
+  .vzbotoes{justify-content:center}
+}
+@container vz (max-width:479px) and (max-height:640px){.vzefeitos .vztraco{display:none}}
+@container vz (max-width:479px) and (max-height:566px){
+  .vzajusta{grid-template-columns:minmax(0,1fr) auto;gap:12px 14px}
+  .vzajusta .vzliga2 small,.vzbotoes .vzoutra em{display:none}
+  .vzajusta .vzliga2{gap:8px}
+  .vztira{width:34px;padding:0;justify-content:center;font-size:0}
+}
+/* baixo: o campo e o botão na mesma linha, com o custo embaixo do botão */
+@container vz (max-height:492px){
+  .vzdet:has(>.vzsons){display:flex;align-items:stretch;gap:7px}
+  .vzdet:has(>.vzduas~.vzacao){display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr);align-items:center;gap:6px 10px}
+  .vzdet:has(>.vzduas)>.vzacao{display:contents}
+  .vzdet>:is(.vzduas,.vzclimas,.vzefeitos){grid-column:1/-1}
+  .vzclimas,.vzefeitos{align-self:stretch}
+  .vzduas~.vzacao>:not(.vzgrad,.grande){grid-column:1/-1;justify-self:end;order:3}
+  .vzduas~.vzacao>.vzerro{justify-self:center}
+  .vzduas~.vzacao>.grande{grid-column:2}
+  .vzduas~.vzacao>.vzgrad{min-width:0;padding-inline:16px}
+  .vzduas~.vzacao em{display:none}
+  .vzoutra.grande{min-height:36px;padding:6px 18px}
+  .vzpar button{min-height:24px}
+  .vzduas .vzoutra{min-height:28px}
+  .vzclimas button,.vzefeitos button{gap:3px;padding-block:5px 4px}
+  .vzsons button{gap:4px;padding-block:6px 5px}
+  .vzajusta .vzforca input{height:16px}
+}
+@container vz (max-height:446px){
+  .vzclimas,.vzefeitos{grid-auto-rows:minmax(40px,1fr)}
+  .vzpar button{min-height:22px}
+  .vzduas .vzoutra{min-height:26px}
+}
+@container vz (max-height:446px) and (max-width:559px){.vzclimas,.vzefeitos{grid-auto-rows:minmax(26px,1fr);gap:5px}}
+/* o que deu errado ocupa duas linhas: os cartões cedem o lugar (o texto inteiro fica no title) */
+@container vz (min-height:447px) and (max-height:660px){.vzdet:has(.vzerro)>:is(.vzclimas,.vzefeitos){grid-auto-rows:minmax(28px,1fr)}}
+@container vz (max-height:379px){.vzcorrige~.vzacao>.vzerro{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:11.5px;line-height:1.3;letter-spacing:-.01em}}
+@container vz (max-width:559px) and (min-height:641px) and (max-height:690px){
+  .vzdet:has(.vzerro)>.vzefeitos button{gap:2px;padding-block:5px 4px}
+  .vzdet:has(.vzerro)>.vzefeitos .vztraco{width:17px;height:17px}
+}
+@container vz (max-width:559px) and (max-height:690px){.vzduas~.vzacao>.vzerro{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:11.5px;line-height:1.3;letter-spacing:-.01em}}
+@container vz (max-width:559px) and (max-height:446px){
+  .vzdet:has(>.vzduas~.vzacao>.vzerro){row-gap:4px;padding-block:5px}
+  .vzdet:has(.vzerro)>:is(.vzclimas,.vzefeitos){grid-auto-rows:minmax(23px,1fr)}
+  .vzduas~.vzacao>.vzgrad,.vzduas~.vzcampo{min-height:34px;padding-block:0}
+  .vzduas~.vzcampo input{height:32px}
+}
+/* o efeito que já existe: "Pôr na agulha" e "Criar outra versão" lado a lado */
+@container vz (min-height:493px) and (max-height:540px){.vzacao:has(>.grande){flex-flow:row;justify-content:center;gap:10px}}
+@container vz (max-width:400px){.vzajusta .vzforca small{display:none}}
+@container vz (max-width:400px){
+  .vzversoes{gap:5px}
+  .vzversoes button{padding-inline:5px;font-size:11px;letter-spacing:-.02em}
+  .vzversoes i{display:none}
+}
+@container vz (max-height:446px) and (min-width:340px) and (max-width:499px){
+  .vzest{padding-inline:6px}
+  .vzest b{font-size:11px;letter-spacing:-.02em}
+}
+@container vz (max-height:446px) and (min-width:340px) and (max-width:429px){
+  .vzest b{font-size:10.5px;line-height:1.15;white-space:normal}
+  .vzilu{height:calc(100% - 38px)}
+}
+@container vz (max-height:446px) and (max-width:499px){
+  .vzdet{padding-block:6px}
+  .vzdet:has(>.vzfalta) .ex{display:none}
+}
+/* No computador, o bloco fica solto por cima da coluna, e não dentro da grade: na grade, o navegador mede a coluna duas vezes
+   e, como o conteúdo depende do tamanho dela, refaz tudo a cada número que muda na tela (25 ms em vez de 1) */
+@media (min-width:1101px){
+  .aumeio{position:relative}
+  .painelvz{position:absolute;inset:0;container-type:size}
+}
+/* janela estreita: a página é que rola, e os desenhos têm a altura deles */
+@media (max-width:1100px){
+  .vzgrade{grid-auto-rows:150px}
+  .vzcena{flex-basis:180px}
+  .vzonda{flex-basis:150px}
+  @container vz (min-width:560px){.vzestilos{grid-auto-rows:minmax(158px,1fr)}}
+}
+/* painel estreito: a seta sai antes; mais estreito ainda, sem o ícone o nome cabe inteiro */
+@container vz (max-width:440px){
+  .vzcomia>.vztraco{display:none}
+  .vzum,.vzcomia{gap:6px;padding-inline:9px}
+  .vzum>.vztraco{width:18px;height:18px}
+  .painelvz :is(.vzum,.vzcomia) b{letter-spacing:-.015em}
+}
+@container vz (max-width:440px) and (min-height:592.1px){.vzin{padding-inline:14px}}
+@container vz (max-width:400px) and (min-height:593px){
+  .vzanel{width:92px;height:92px}
+  .vztopo{gap:12px}
+}
+@container vz (max-width:400px){
+  :is(.vzum,.vzcomia)>svg{display:none}
+  .painelvz :is(.vzum,.vzcomia) :is(b,small){line-height:1.25;white-space:normal}
+  .vzopcoes .vztraco,.vztimlado .aueqbt>svg:first-child{display:none}
+}
+@container vz (max-width:430px){
+  .vzlinha{gap:6px}
+  .vzavisos{gap:5px}
+  .vzaviso{gap:5px;padding:0 8px 0 7px;font-size:11.5px;letter-spacing:-.015em}
+  .vzreset{width:28px;padding:0;justify-content:center}
+  .vzreset span{display:none}
+  .vzopcoes button{gap:5px;padding-inline:6px}
+  .vzopcoes .vztraco{width:14px;height:14px}
+  .vzalvos{gap:6px}
+  .vzalvos b{font-size:11.5px;letter-spacing:-.02em}
+}
+@container vz (max-width:400px) and (max-height:512px){
+  .vzc:not(.larga)>b{line-height:1.15;white-space:normal}
+  .vzc:not(.larga)>span{display:none}
+}
+@media (max-width:1100px){
+  @container vz (max-width:400px){
+    .vzanel{width:92px;height:92px}
+    .vztopo{gap:12px}
+    .vzalvos,.vzopcoes{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .vztimbre{grid-template-columns:minmax(0,1fr)}
+  }
+}
+@container vz (max-width:400px) and (max-height:592px){.vzabas .vztraco{display:none}}
+/* o mais estreito que a borda do roteiro deixa */
+@container vz (max-width:360px){
+  .painelvz :is(.vzum,.vzcomia) small,.vzc.larga>span,.vzalvos .vztraco{display:none}
+  .vzc.larga{--fim:78px;column-gap:8px;padding-inline:8px 12px}
+  .vzc.larga>b{grid-row:1/3}
+  .vzc>b{font-size:12px;letter-spacing:-.02em}
+  .vzc>span{letter-spacing:-.015em}
+  .vzest b{max-width:calc(100% - 28px)}
+  .vzilu{max-height:24px}
+  .vzquadro .e{top:40%}
+  .vzquadro .d{top:60%}
+  .vzalvos{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@container vz (max-width:360px) and (max-height:592px){.vzavisos{max-height:26px}}
+@media (prefers-reduced-motion:reduce){
+  .vzgira,.vzenche,.vzgrad>i,.vzavisos.espera i,.vzcena.indo .fluxo{animation-duration:6s}
+}

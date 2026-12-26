@@ -1,0 +1,134 @@
+/* Linha do tempo: a faixa de baixo, com o mesmo desenho em todas as etapas (a prévia das etapas e o Upload). No cabeçalho, o
+   título e os ajustes da vista; embaixo, o tocador | a régua e a faixa | o medidor de pico. */
+.edv .vstrip{position:relative;isolation:isolate;border-radius:16px;background:var(--panel)}
+.edv .vstrip::before{content:"";position:absolute;inset:0 0 auto;height:150px;z-index:-1;pointer-events:none;border-radius:inherit;background:radial-gradient(34% 100% at 7% 0%,color-mix(in srgb,var(--accent) 21%,transparent),transparent 72%),radial-gradient(28% 80% at 97% 0%,color-mix(in srgb,#1c74fd 12%,transparent),transparent 72%)}
+
+/* ---------- cabeçalho: as pílulas das camadas, das legendas e do zoom ---------- */
+.edv .tlhead{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0 8px}
+.edv .tltit{display:inline-flex;align-items:center;gap:11px;margin-right:auto;font-size:16px;font-weight:700;letter-spacing:-.01em;white-space:nowrap}
+.edv :is(.moleg,.tzoombar,.camctl){flex:none;display:flex;align-items:center;height:34px;border:0;border-radius:99px;background:var(--sunk);box-shadow:var(--anel);font-size:12.5px;font-weight:600;white-space:nowrap}
+.edv .tzoombar{gap:7px;padding:0 13px 0 14px}
+.edv .tzoombar label,.edv .camctl>span{color:var(--muted)}
+.edv .tzoombar b,.edv .camctl b{min-width:32px;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.edv :is(.tzoombar,.camctl) button{flex:none;display:grid;place-items:center;width:24px;height:24px;padding:0;border:0;border-radius:50%;background:var(--trilha);transition:background .16s,color .16s}
+.edv :is(.tzoombar,.camctl) button:hover:not(:disabled){background:var(--grad-btn);color:#fff}
+.edv :is(.tzoombar,.camctl) button:disabled{opacity:.35;cursor:default}
+.edv :is(.tzoombar,.camctl) .vztraco{width:13px;height:13px;stroke-width:2.4}
+.edv .tzoombar input{appearance:none;flex:none;width:118px;height:24px;margin:0;padding:0;border:0;background:none;cursor:pointer}
+.edv .tzoombar input::-webkit-slider-runnable-track{height:4px;border-radius:99px;background:linear-gradient(90deg,var(--accent),#3f8bff) 0 0/calc(7px + (100% - 14px)*var(--p)) 100% no-repeat,var(--trilha)}
+.edv .tzoombar input::-webkit-slider-thumb{appearance:none;width:14px;height:14px;margin-top:-5px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px var(--accent),0 2px 6px rgba(0,0,0,.4);transition:transform .12s}
+.edv .tzoombar input:hover::-webkit-slider-thumb{transform:scale(1.15)}
+.edv .tzoombar input::-moz-range-track{height:4px;border-radius:99px;background:var(--trilha)}
+.edv .tzoombar input::-moz-range-progress{height:4px;border-radius:99px;background:var(--accent)}
+.edv .tzoombar input::-moz-range-thumb{width:14px;height:14px;border:0;border-radius:50%;background:#fff;box-shadow:0 0 0 2px var(--accent)}
+.edv .camctl{gap:7px;padding:0 6px 0 14px}
+.edv .camctl b{min-width:14px;text-align:center}
+/* ligar e desligar */
+.edv .moleg{gap:10px;padding:0 8px 0 14px;cursor:pointer;transition:box-shadow .18s}
+.edv .moleg:hover{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ok) 60%,var(--line))}
+.edv .moleg i{position:relative;flex:none;width:34px;height:20px;border-radius:99px;background:var(--trilha);transition:background .2s}
+.edv .moleg i::after{content:"";position:absolute;left:3px;top:3px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35);transition:transform .24s var(--mola)}
+.edv .moleg[aria-checked=true] i{background:var(--grad-local)}
+.edv .moleg[aria-checked=true] i::after{transform:translateX(14px)}
+
+/* ---------- o tocador: tocar com o anel do quanto já passou, do começo na beira dele e o tempo embaixo ----------
+   --td: o tamanho do disco, que acompanha a altura da linha do tempo; --p: quanto do vídeo já passou (0 a 1) */
+.edv .transport{--td:96px;display:flex;flex-direction:column;align-items:center;gap:9px}
+.edv .ttime{line-height:1;white-space:nowrap;font-variant-numeric:tabular-nums}
+.edv .ttime b{font-size:23px;font-weight:700;letter-spacing:-.025em}
+.edv .ttime i{font-style:normal;font-size:12.5px;font-weight:500;color:var(--muted)}
+.edv .tdisco{--p:0;position:relative;isolation:isolate;flex:none;width:var(--td);height:var(--td)}
+/* o brilho por trás: apagado quando parado; tocando, ele respira */
+.edv .tdisco::before{content:"";position:absolute;inset:4%;z-index:-1;border-radius:50%;background:conic-gradient(from 210deg,#45c0ff,#7c5cff,#d06bff,#7c5cff,#45c0ff);filter:blur(16px);opacity:.26;transition:opacity .5s}
+.edv .tdisco.ativo::before{opacity:.62;animation:trespira 2.8s ease-in-out infinite alternate}
+@keyframes trespira{from{transform:scale(.93)}to{transform:scale(1.1)}}
+.edv .tanel{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.edv .tanel circle{fill:none}
+.edv .tanel .trilho{stroke:var(--trilha);stroke-width:4}
+.edv .tanel .andou{stroke:url(#tanelcor);stroke-width:4;stroke-linecap:round;stroke-dasharray:var(--p) 2;transform:rotate(-90deg);transform-origin:60px 60px}
+.edv .tanel .ponto{fill:#fff;stroke:#7c5cff;stroke-width:2;transform:rotate(calc(var(--p)*360deg));transform-origin:60px 60px}
+.edv .tplay{position:absolute;inset:9.5%;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:radial-gradient(95% 72% at 50% -4%,rgba(255,255,255,.36),transparent 68%),var(--grad-btn);color:#fff;box-shadow:0 16px 30px -14px color-mix(in srgb,var(--accent) 95%,transparent),inset 0 1px 0 rgba(255,255,255,.34),inset 0 -10px 18px -12px rgba(10,6,40,.55);transition:filter .16s,transform .28s var(--mola)}
+.edv .tplay .itocar{width:52%;height:52%;filter:drop-shadow(0 2px 5px rgba(20,8,70,.35))}
+.edv .tplay:hover:not(:disabled){filter:brightness(1.09);transform:scale(1.035)}
+.edv .tplay:focus-visible,.edv .tcomeco:focus-visible{outline:2px solid #fff;outline-offset:-5px}
+.edv :is(.tplay,.tcomeco):active:not(:disabled){transform:scale(.95)}
+.edv .tdisco:has(.tplay:disabled){opacity:.45}
+.edv :is(.tplay,.tcomeco):disabled{cursor:default}
+/* do começo: encaixado na beira do disco (a borda da cor do painel recorta o anel em volta dele) */
+.edv .tcomeco{--tc:max(34px,calc(var(--td)*.33));position:absolute;right:calc(var(--td)*.15 - var(--tc)/2);bottom:calc(var(--td)*.15 - var(--tc)/2);display:grid;place-items:center;width:var(--tc);height:var(--tc);padding:0;border:0;border-radius:50%;background:linear-gradient(var(--trilha),var(--trilha)),var(--panel);box-shadow:0 0 0 4px var(--panel),inset 0 0 0 1px var(--line-strong);transition:transform .28s var(--mola),box-shadow .18s,background .18s}
+.edv .tcomeco .vztraco{width:58%;height:58%;stroke-width:2}
+.edv .tcomeco .gira{transform-origin:12px 12px;transition:transform .5s var(--mola)}
+.edv .tcomeco .cheio{fill:currentColor;stroke:none}
+.edv .tcomeco:hover:not(:disabled){transform:scale(1.08);background:var(--grad-btn);color:#fff;box-shadow:0 0 0 4px var(--panel),0 8px 18px -8px color-mix(in srgb,var(--accent) 90%,transparent)}
+.edv .tcomeco:hover:not(:disabled) .gira{transform:rotate(-360deg)}
+@media (prefers-reduced-motion:reduce){.edv .tdisco.ativo::before{animation:none}.edv .tcomeco:hover:not(:disabled) .gira{transform:none}}
+
+/* ---------- a régua e a agulha ---------- */
+/* a folga dos lados deixa a cabeça da agulha inteira no começo e no fim */
+.edv .tscroll{padding:0 9px 10px;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent}
+/* com zoom, a barra de rolagem fica no lugar da folga de baixo: a etapa não sai do lugar */
+.edv .tscroll.rolando{padding-bottom:0}
+.edv .tline{position:relative;overflow:clip;overflow-clip-margin:9px;cursor:ew-resize;touch-action:none;user-select:none;outline:none}
+.edv .truler{position:relative;height:40px;border-radius:11px 11px 4px 4px;background:linear-gradient(to bottom,color-mix(in srgb,var(--ink) 3%,transparent),color-mix(in srgb,var(--ink) 9%,transparent));transition:background .15s}
+.edv .tline:is(:hover,.arrastando) .truler{background:linear-gradient(to bottom,color-mix(in srgb,var(--accent) 5%,transparent),color-mix(in srgb,var(--accent) 22%,transparent))}
+.edv .truler i{position:absolute;bottom:0;width:1px;height:5px;background:var(--faint)}
+.edv .truler i.mj{height:9px;background:var(--muted)}
+.edv .truler b{position:absolute;bottom:10px;padding-left:5px;font-size:11px;font-weight:500;line-height:1;color:var(--muted)}
+/* a linha da agulha tem sempre 1 px; grudada no começo de uma fala, ela acende em azul */
+.edv .tneedle{position:absolute;top:14px;bottom:-8px;left:0;z-index:3;width:1px;margin-left:-.5px;pointer-events:none}
+.edv .tneedle::before{content:"";position:absolute;inset:0;background:var(--ink)}
+.edv .tneedle.ima::before{background:#2f8cff;transform:scaleX(2);box-shadow:0 0 10px 1px rgba(47,140,255,.75)}
+.edv .thead{position:absolute;top:-10px;left:50%;width:16px;height:16px;margin-left:-8px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:linear-gradient(90deg,#9a7bff,#4f8dff);box-shadow:0 0 0 2px var(--panel),0 2px 8px rgba(0,0,0,.45)}
+.edv .ttip{position:absolute;top:-12px;left:14px;padding:1px 10px;border-radius:99px;background:var(--grad-btn);color:#fff;font-size:12px;font-weight:700;line-height:19px;white-space:nowrap;font-variant-numeric:tabular-nums;box-shadow:0 6px 14px -6px color-mix(in srgb,var(--accent) 90%,transparent)}
+.edv .tneedle.borda-dir .ttip{left:auto;right:14px}
+/* o tempo sob o mouse: some enquanto a agulha é arrastada */
+.edv .thover{position:absolute;top:38px;bottom:-8px;left:0;z-index:2;width:1px;margin-left:-.5px;background:color-mix(in srgb,var(--ink) 38%,transparent);pointer-events:none}
+.edv .thover[hidden],.edv .tline.arrastando .thover{display:none}
+.edv .thovtip{position:absolute;top:-36px;left:50%;transform:translateX(-50%);padding:1px 10px;border-radius:99px;background:rgba(10,8,20,.92);color:#fff;font-size:12px;font-weight:600;line-height:19px;white-space:nowrap;font-variant-numeric:tabular-nums;box-shadow:0 0 0 1px var(--line-strong),0 2px 8px rgba(0,0,0,.35)}
+.edv .thover.borda-esq .thovtip{transform:translateX(-6px)}
+.edv .thover.borda-dir .thovtip{transform:translateX(calc(-100% + 6px))}
+
+/* ---------- a faixa do vídeo ---------- */
+.edv .tline .tl{position:relative;height:46px;margin-top:6px;border-radius:10px;cursor:pointer}
+.edv .tline:focus-visible .tl{box-shadow:0 0 0 2px var(--accent)}
+/* Upload e Decupagem: um bloco por parte ou por trecho mantido */
+.edv .tline .tl .tseg{position:absolute;top:0;bottom:0}
+.edv .tline .tl .tseg.ap{border-radius:9px;background:linear-gradient(180deg,#b6a5ff,#8b72ee);box-shadow:inset 0 1px 0 rgba(255,255,255,.42)}
+.edv .tline .tl .tseg.ap:nth-child(even){background:linear-gradient(180deg,#a7b0ff,#7681ee)}
+.edv .tline .tl .tseg.ins{background:color-mix(in srgb,var(--ok) 72%,#ffffff)}
+.edv .tline .tl .tseg.ins:nth-child(even){background:color-mix(in srgb,var(--ok) 62%,#ffffff)}
+/* onde algo foi removido: um traço no vão entre os blocos (a área de passar o mouse é maior que ele) */
+.edv .tline .tl .tmk{position:absolute;z-index:1;top:7px;bottom:7px;width:3px;margin-left:-1.5px;border-radius:3px;background:color-mix(in srgb,var(--cortado-ac) 75%,transparent);box-shadow:0 0 0 2.5px var(--panel);cursor:help;transition:background .15s}
+.edv .tline .tl .tmk.grande{width:5px;margin-left:-2.5px}
+.edv .tline .tl .tmk::before{content:"";position:absolute;inset:-9px -5px}
+.edv .tline .tl .tmk:hover{background:var(--ink)}
+/* depois da validação: uma faixa só, com um vão fino em cada corte */
+.edv .tline .tl.validado{background:linear-gradient(180deg,#ad9bff,#806ae8);box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+.edv .tline .tl .tcorte{position:absolute;z-index:1;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--panel);cursor:help}
+/* Tratamento de áudio: a onda ocupa a faixa */
+.edv.modo-audio .tline .tl.validado{background:var(--sunk);box-shadow:var(--anel)}
+.edv.modo-audio .tline .tl .tcorte{width:1px;margin-left:-.5px;background:var(--line-strong)}
+
+/* ---------- Mídias: por cima da faixa do vídeo, a das mídias (com as camadas) e a dos motions ----------
+   --tlenc: com 3 camadas ou mais, a do vídeo afina e a das mídias cresce o mesmo tanto (PainelPrevia);
+   --tlalt: o que a borda de cima da linha do tempo aumentou (AlcasLinha) */
+.edv :is(.inslane,.molane){position:absolute;left:0;right:0;border-radius:10px;background:var(--sunk);box-shadow:var(--anel)}
+.edv .inslane.alvo{background:color-mix(in srgb,var(--accent) 15%,var(--sunk));box-shadow:inset 0 0 0 1.5px var(--accent)}
+.edv.compool .tline{--famid:calc(max(56px,var(--tlh,236px) - 180px) + var(--tlenc,0px) + var(--tlalt,0px))}
+.edv.compool .tline .tl{height:calc(26px - var(--tlenc,0px));margin-top:calc(var(--famid) + 38px);border-radius:calc(8px - var(--tlenc,0px)/4)}
+.edv.compool .inslane{top:calc(-6px - var(--famid));height:var(--famid)}
+.edv.compool .molane{top:calc(-33px - var(--famid));height:22px}
+.edv .molane:empty::after,.edv .inslane .insfx:only-child:empty::after{content:"Motion graphics";position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:11px;font-weight:600;color:var(--faint);pointer-events:none}
+.edv .inslane .insfx:only-child:empty::after{content:"Mídias"}
+
+/* ---------- janela larga: a faixa de baixo, com a mesma altura em todas as etapas (280 px em Full HD) ---------- */
+@media (min-width:1101px){
+  .edv .vstrip{--tlh:clamp(190px,calc(100vh - 690px),280px);grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:150px minmax(0,1fr);grid-template-rows:auto 1fr;column-gap:12px;min-height:var(--tlh);padding:0 14px 10px}
+  .edv .vstrip:has(>.mdpico){grid-template-columns:150px minmax(0,1fr) auto}
+  .edv .vstrip>.tlhead{grid-column:1/-1;grid-row:1;position:relative;flex-wrap:nowrap;height:46px;margin:0 0 8px}
+  .edv .vstrip>.tlhead::after{content:"";position:absolute;inset:auto -14px 0;height:1px;background:var(--linha-x)}
+  .edv .vstrip>.transport{--td:clamp(86px,calc(var(--tlh) - 150px),130px);grid-column:1;grid-row:2;align-self:center}
+  .edv .vstrip>.tscroll{grid-column:2;grid-row:2;align-self:center}
+  .edv .vstrip>.mdpico{grid-column:3;grid-row:2}
+  .edv:not(.compool) .vstrip .tl{height:min(128px,var(--tlh) - 126px)}
+}

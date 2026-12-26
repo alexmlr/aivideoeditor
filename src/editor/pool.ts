@@ -25,7 +25,7 @@ export interface MidiaPool {
   ia?: GeradaIA
 }
 
-/** O pedido que gerou uma mídia com IA (Higgsfield). */
+/** O pedido que gerou uma mídia com IA. */
 export interface GeradaIA {
   /** a cena que foi para o gerador (em inglês, ou o texto do usuário) */
   cena: string

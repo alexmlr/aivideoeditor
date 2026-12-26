@@ -42,7 +42,7 @@ it('Lettering: uma palavra só', () => {
 
 describe.each(casos.map((c, n) => ({ n, c })))('caso $n', ({ c }) => {
   const fps = c.vid.fps
-  const { ranges, edDur } = calcRanges(c.items, c.fontes, fps)
+  const { ranges, edDur } = calcRanges(c.items, c.fontes, fps, true)
   const fala = (i: number) => c.items[i] as Fala
 
   it('campos padrão e a partir do texto', () => {

@@ -3,13 +3,16 @@
 // linha do tempo (mesmo trecho, transições e efeito). A antiga continua em Minhas mídias.
 import { useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { BotaoFechar } from './BotaoFechar'
+import { BotaoIA } from './BotaoIA'
 import { CustoEstimado, useEhAdmin } from './CustoEstimado'
 import { somar } from './estimativaIA'
 import { abrirRegenerar, duracaoEfetiva, fecharRegenerar, regenerarMidia, useRegenerar } from './geracaoIA'
-import { motorHF, usdMotor } from './higgsfield'
 import { IconeIA } from './IconeIA'
 import { MiniaturaMidia } from './MiniaturaMidia'
+import { motorIA, usdMotor } from './motoresIA'
 import { usePool, type MidiaPool } from './pool'
+import './regenerar.css'
 
 /** O iconezinho de IA na mídia gerada: abre a janela de regenerar. Regenerando, mostra o andamento. */
 export function BotaoRegenerarIA({ m, className = '' }: { m: MidiaPool; className?: string }) {
@@ -63,7 +66,7 @@ function Janela({ m }: { m: MidiaPool & { ia: NonNullable<MidiaPool['ia']> } }) 
   const erro = useRegenerar((s) => (s.erro?.id === m.id ? s.erro.txt : null))
   const admin = useEhAdmin()
   const indo = pct != null
-  const motor = motorHF(m.ia.motor)
+  const motor = motorIA(m.ia.motor)
   const custo = admin && motor ? somar({ nome: '1 × ' + motor.nome + (m.ia.tipo === 'video' ? ' (' + duracaoEfetiva(m.ia) + ' s)' : ''), usd: usdMotor(motor, m.ia.duracao) }) : null
 
   useLayoutEffect(() => {
@@ -103,49 +106,34 @@ function Janela({ m }: { m: MidiaPool & { ia: NonNullable<MidiaPool['ia']> } }) 
       }}
       onClick={(e) => e.target === e.currentTarget && fechar()}
     >
-      <div className="trjan rotjan iasobrejan regenjan">
+      <div className="trjan rotjan regenjan pr-api">
         <header className="trtopo">
-          <span className="iajanico" aria-hidden="true">
+          <span className="blic" aria-hidden="true">
             <IconeIA />
           </span>
           <div>
             <b>Regenerar com IA</b>
             <span>Mude o texto da cena, se quiser, e gere outra. A nova toma o lugar desta na linha do tempo; esta continua em Minhas mídias.</span>
           </div>
-          <button type="button" className="trx" aria-label="Fechar" onClick={fechar}>
-            ×
-          </button>
+          <BotaoFechar aoClicar={fechar} />
         </header>
         <div className="regencorpo">
           <div className="regenth">{m.thumb ? <MiniaturaMidia src={m.thumb} w={m.w} h={m.h} /> : <i />}</div>
-          <div className="rotin">
-            <textarea
-              ref={texto}
-              rows={5}
-              maxLength={1400}
-              aria-label="Texto da cena"
-              value={txt}
-              disabled={indo}
-              onChange={(e) => setTxt(e.target.value)}
-            />
-            <div className="rotact">
-              <span className="tsub">
-                {(m.ia.tipo === 'video' ? 'Vídeo de ' + duracaoEfetiva(m.ia) + ' s' : 'Imagem') + ' · ' + (motor?.nome ?? m.ia.motor) + ' · Ctrl + Enter regenera'}
-              </span>
-            </div>
-          </div>
+          <label className="mecampo">
+            <span>O que a mídia vai mostrar</span>
+            <textarea ref={texto} rows={5} maxLength={1400} value={txt} disabled={indo} onChange={(e) => setTxt(e.target.value)} />
+            <small>{(m.ia.tipo === 'video' ? 'Vídeo de ' + duracaoEfetiva(m.ia) + ' s' : 'Imagem') + ' · ' + (motor?.nome ?? m.ia.motor) + ' · Ctrl + Enter regenera'}</small>
+          </label>
         </div>
-        {erro && <div className="iaerro regenerro">{erro}</div>}
+        {erro && <p className="vzerro">{erro}</p>}
         <footer className="trpe">
-          <button type="button" className="trremover" disabled={indo || txt === m.ia.cena_pt} onClick={() => setTxt(m.ia.cena_pt)}>
+          <button type="button" className="vzlink" disabled={indo || txt === m.ia.cena_pt} onClick={() => setTxt(m.ia.cena_pt)}>
             Voltar ao texto original
           </button>
-          <div className="iaexecw">
-            <button type="button" className={'iaexec ia' + (indo ? ' processando anelvivo pr-api' : '')} disabled={indo || !txt.trim()} onClick={regenerar}>
-              {indo && <i className="iaexecfill" style={{ width: pct * 100 + '%' }} aria-hidden="true" />}
-              {indo ? <span className="iagira" aria-hidden="true" /> : <IconeIA />}
+          <div className="vzacao">
+            <BotaoIA pct={indo ? pct : null} off={!txt.trim()} aoClicar={regenerar}>
               {indo ? 'Regenerando… ' + Math.round(pct * 100) + '%' : 'Regenerar'}
-            </button>
+            </BotaoIA>
             <CustoEstimado est={custo} rotulo="Custo estimado" />
           </div>
         </footer>

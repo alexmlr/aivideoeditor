@@ -1,12 +1,13 @@
 // Desenho da onda do som: na linha do tempo da etapa (o vídeo inteiro) e em cada fala do roteiro. Em cinza, sem
-// tratamento (ou com "Original" escolhido); verde, com o tratamento feito no computador do usuário; outro verde
-// (--trecho), nos trechos com tratamento próprio; roxo só onde a voz da IA está ligada.
+// tratamento (ou com "Original" escolhido); azul claro, com o tratamento feito no computador do usuário; outro azul
+// (--trecho), nos trechos com tratamento próprio; roxo só onde a voz da IA está ligada e nas palavras regravadas.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { PASSO_ONDA } from '../core/audio/agenda'
 import { src2ed } from '../core/trechos'
 import { useTema } from '../lib/tema'
 import { useTrechos } from './agora'
 import { useJanelaTrecho } from './JanelaTrecho'
+import { palavrasNovas } from './palavrasNovas'
 import { useEditor } from './store'
 import { tratamentoGeral } from './tratamento'
 import { useVoz } from './vozEstado'
@@ -29,18 +30,23 @@ export function OndaVoz({ de, ate, className = '', barra = 2, vao = 1 }: Props) 
   const vol = useVoz((s) => s.volume)
   const original = useVoz((s) => s.original)
   const ligado = useEditor((s) => s.audio.ligado) && !original
-  const audio = useEditor((s) => s.audio)
+  // só o que muda a cor: mexer num controle já ligado não redesenha a onda de cada fala
+  const temGeral = useEditor((s) => tratamentoGeral(s.audio))
+  const ia = useEditor((s) => s.audio.ia)
+  const trechos = useEditor((s) => s.audio.trechos)
   // com a janela do trecho aberta, o trecho dela ainda é rascunho: coloridos são só os de antes
   const janela = useJanelaTrecho((s) => (s.t ? s.antes : null))
-  const { ranges, edDur } = useTrechos()
-  const geral = ligado && tratamentoGeral(audio)
-  const ia = audio.ia
+  const { items, ranges, edDur } = useTrechos()
+  const novas = palavrasNovas(items)
+  const geral = ligado && temGeral
   const proprios = useMemo(() => {
-    if (!ligado || !edDur) return []
-    const out: { a: number; b: number; ia: boolean }[] = []
-    for (const t of janela ?? audio.trechos) for (const [s, e] of t.t) out.push({ a: src2ed(ranges, edDur, s), b: src2ed(ranges, edDur, e), ia: !!t.ia })
+    if (!edDur) return []
+    const pos = (s: number, e: number, ia: boolean, palavra = false) => ({ a: src2ed(ranges, edDur, s), b: src2ed(ranges, edDur, e), ia, palavra })
+    // (as palavras regravadas valem com ou sem o tratamento)
+    const out = novas.map((w) => pos(w.s, w.e, true, true))
+    if (ligado) for (const t of janela ?? trechos) for (const [s, e] of t.t) out.push(pos(s, e, !!t.ia))
     return out
-  }, [ligado, janela, audio.trechos, ranges, edDur])
+  }, [ligado, janela, trechos, novas, ranges, edDur])
   const [tema] = useTema()
   const [larg, setLarg] = useState(0)
   useEffect(() => {
@@ -77,8 +83,10 @@ export function OndaVoz({ de, ate, className = '', barra = 2, vao = 1 }: Props) 
     // cada barra: se cai num trecho com tratamento próprio, qual
     const proprio = (k: number) => {
       if (!proprios.length) return undefined
-      const t = de + ((ate - de) * (k + 0.5)) / n
-      return proprios.find((x) => t >= x.a && t < x.b)
+      const passo = (ate - de) / n
+      const t = de + passo * (k + 0.5)
+      // (uma palavra pode ser mais curta que uma barra: basta encostar nela)
+      return proprios.find((x) => (x.palavra ? t + passo / 2 > x.a && t - passo / 2 < x.b : t >= x.a && t < x.b))
     }
     const pinta = (x: Float32Array, cor: string | CanvasGradient, alfa: number, qual: (k: number) => boolean) => {
       c.fillStyle = cor
@@ -102,7 +110,7 @@ export function OndaVoz({ de, ate, className = '', barra = 2, vao = 1 }: Props) 
     const resto = (k: number) => !proprio(k)
     // o cinza some onde o tratamento está aplicado
     if (!geral) pinta(ligado ? vol.depois : vol.antes, v('--faint'), 0.9, resto)
-    else pinta(vol.depois, ia ? grad(v('--g1'), v('--g3')) : grad(v('--ok'), `color-mix(in srgb,${v('--ok')} 35%,#12d6a3)`), 0.95, resto)
+    else pinta(vol.depois, ia ? grad(v('--g1'), v('--g3')) : grad(v('--ok'), `color-mix(in srgb,${v('--ok')} 30%,#1c74fd)`), 0.95, resto)
     if (proprios.length) {
       pinta(vol.depois, v('--trecho'), 0.95, (k) => proprio(k)?.ia === false)
       pinta(vol.depois, v('--accent-ink'), 0.95, (k) => !!proprio(k)?.ia)

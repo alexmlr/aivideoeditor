@@ -1,26 +1,31 @@
-// Coluna do meio de "Mídias e Motion Graphics": duas abas, Minhas mídias e Motion graphics (os templates animados, com
-// categorias, estilos e sons). Com um motion selecionado (na prévia, na faixa ou na etiqueta da fala), a coluna mostra
-// o editor dele; "Concluir" volta para a aba.
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+// Coluna do meio de "Mídias e Motion Graphics", em quatro abas: Minhas mídias, Motion graphics (as funções de IA e os
+// templates animados, com estilo e sons), Legendas animadas e Intro. Com um motion selecionado (na prévia, na faixa ou na
+// etiqueta da fala), a coluna mostra o editor dele; "Concluir" volta para a aba.
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { create } from 'zustand'
 import { MO_CATS, MO_IDS, MO_TPL } from '../core/motion'
 import { MO_EST, carregarFontes, moDesenha, moFundo, type EstiloId } from './motionDesenho'
 import { alternarSom, definirCategoria, definirEstilo, mudarPedido, useMotion, verRascunho, verTemplate } from './motionEstado'
+import { fecharGerar, useGerar } from './geracaoIA'
+import { GerarMidias } from './GerarMidias'
 import { MotionComIA } from './MotionComIA'
 import { AbaIntro } from './IntroVinhetas'
 import { AbaLegendas } from './LegendasAnimadas'
 import { useLegendas } from './legendas'
+import { Traco } from './ControleVoz'
+import { Escolha } from './PecasMeio'
 import { EditorMotion, PainelPedido } from './MotionRoteiro'
 import { usePool } from './pool'
-import { PainelSkillsIA } from './PainelSkillsIA'
 import { PoolMidias } from './PoolMidias'
 import { soltarNoPool } from './pastasPool'
-import { fecharPainelIA, useSkills } from './skillsIA'
 import { useEditor } from './store'
+import maoArrastar from './img/mao-arrastar.png'
 import './midiasMotion.css'
+import './pool.css'
 
-/** sub = a parte da aba Motion graphics: ia (Motion com IA, a que abre) ou tpl (a sub-seção Templates). */
+/** sub = a parte da aba Motion graphics: ia (o que a IA faz, a que abre) ou tpl (os templates prontos). */
 export type AbaMeio = 'midias' | 'motion' | 'legendas' | 'intro'
+const ABAS: AbaMeio[] = ['midias', 'motion', 'legendas', 'intro']
 export const useAbaMeio = create<{ aba: AbaMeio; sub: 'ia' | 'tpl' }>(() => ({ aba: 'midias', sub: 'ia' }))
 
 export function ColunaMeio() {
@@ -30,12 +35,14 @@ export function ColunaMeio() {
   // a fala marcada por último (no roteiro, na coluna dos motions ou soltando um template): o painel dela fica aqui,
   // em cima dos templates
   const pedFoco = useMotion((s) => s.pedFoco)
-  // Mídias com IA: o painel abre aqui dentro, no lugar de Minhas mídias
-  const iaEmbutido = useSkills((s) => !!s.aberto?.embutido)
+  // Gerar mídias com IA: abre aqui dentro, no lugar de Minhas mídias
+  const gerar = useGerar((s) => s.aberto)
   const ped = useEditor((s) => (pedFoco != null ? s.moPeds.find((p) => p.uid === pedFoco) : undefined))
   const fala = useEditor((s) => (ped ? s.items.find((x) => x.uid === ped.uid) : undefined))
   useEffect(() => {
     carregarFontes()
+    // ao sair da etapa, o painel de gerar fecha
+    return fecharGerar
   }, [])
   // marcou uma fala: a coluna vai para a aba Motion graphics
   useEffect(() => {
@@ -44,7 +51,7 @@ export function ColunaMeio() {
   const abas = <Abas editando={!!m} />
   if (m)
     return (
-      <section className="pool moedcol" aria-label="Editar motion">
+      <section className="pool moedcol pr-local" aria-label="Editar motion">
         {abas}
         <EditorMotion m={m} />
       </section>
@@ -52,18 +59,18 @@ export function ColunaMeio() {
   const painel = ped && fala && fala.type === 'row' ? <PainelPedido it={fala} p={ped} fechar={() => useMotion.setState({ pedFoco: null })} /> : null
   if (aba === 'legendas') return <AbaLegendas abas={abas} />
   if (aba === 'intro') return <AbaIntro abas={abas} />
-  if (aba === 'midias' && iaEmbutido) return <IaEmbutido abas={abas} />
+  if (aba === 'midias' && gerar) return <AbaGerar abas={abas} />
   return aba === 'motion' ? <AbaMotion abas={abas} painel={painel} ped={ped?.uid ?? null} tplPed={ped?.tpl ?? null} /> : <PoolMidias abas={abas} />
 }
 
-/** Mídias com IA aberto no meio: arquivos do computador soltos aqui vão para Minhas mídias (como no próprio pool). */
-function IaEmbutido({ abas }: { abas: ReactNode }) {
+/** Gerar mídias com IA aberto no meio: arquivos do computador soltos aqui vão para Minhas mídias (como no próprio pool). */
+function AbaGerar({ abas }: { abas: ReactNode }) {
   const [soltando, setSoltando] = useState(false)
   const temArquivos = (e: React.DragEvent) => [...e.dataTransfer.types].includes('Files')
   return (
     <section
-      className={'pool iaembpool' + (soltando ? ' soltando' : '')}
-      aria-label="Mídias com IA"
+      className={'pool' + (soltando ? ' soltando' : '')}
+      aria-label="Gerar mídias com IA"
       onDragOver={(e) => {
         if (!temArquivos(e)) return
         e.preventDefault()
@@ -80,14 +87,13 @@ function IaEmbutido({ abas }: { abas: ReactNode }) {
       }}
     >
       {abas}
-      <PainelSkillsIA embutido />
+      <GerarMidias />
       {soltando && (
-        <div className="iasoltar" aria-hidden="true">
-          <svg viewBox="0 0 24 24">
-            <path d="M12 16V4M7 9l5-5 5 5M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-          <b>Solte para enviar para Minhas mídias</b>
-          <span>Imagens, vídeos e pastas</span>
+        <div className="poolsolta" aria-hidden="true">
+          <Traco d="M12 16V4M7 9l5-5 5 5M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15" />
+          <span>
+            Solte para enviar para <b>Minhas mídias</b>
+          </span>
         </div>
       )}
     </section>
@@ -100,27 +106,29 @@ function Abas({ editando }: { editando: boolean }) {
   const nMotions = useEditor((s) => s.motions.length)
   const legOn = useLegendas((s) => s.on)
   const ir = (a: AbaMeio) => {
-    // trocar de aba fecha o Mídias com IA (o plano da IA continua guardado)
-    if (a !== 'midias' && useSkills.getState().aberto?.embutido) fecharPainelIA()
+    // trocar de aba fecha o Gerar mídias com IA (o plano da IA continua guardado)
+    if (a !== 'midias') fecharGerar()
     useAbaMeio.setState({ aba: a })
     useMotion.setState({ sel: null })
   }
-  const bt = (a: AbaMeio, nome: string, n: ReactNode, ico: ReactNode) => {
-    const on = aba === a && !editando
-    return (
-      <button type="button" role="tab" aria-selected={on} className={on ? 'on' : ''} onClick={() => ir(a)}>
-        {ico}
-        {nome}
-        {n != null && <span>{n}</span>}
-      </button>
-    )
-  }
+  const bt = (a: AbaMeio, nome: string, n: ReactNode, ico: ReactNode) => (
+    <button type="button" role="tab" aria-selected={aba === a && !editando} onClick={() => ir(a)}>
+      {ico}
+      {nome}
+      {n}
+    </button>
+  )
   return (
-    <div className="meioabas" role="tablist" aria-label="Mídias e motion graphics">
+    <div
+      className={'meioabas pr-local' + (editando ? ' nenhuma' : '')}
+      role="tablist"
+      aria-label="Mídias e motion graphics"
+      style={{ '--i': ABAS.indexOf(aba) } as CSSProperties}
+    >
       {bt(
         'midias',
         'Minhas mídias',
-        nMidias,
+        nMidias > 0 && <em>{nMidias}</em>,
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <rect x="3" y="5" width="18" height="14" rx="2.5" />
           <circle cx="8.5" cy="10" r="1.6" />
@@ -130,7 +138,7 @@ function Abas({ editando }: { editando: boolean }) {
       {bt(
         'motion',
         'Motion graphics',
-        nMotions,
+        nMotions > 0 && <em>{nMotions}</em>,
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M4 17.5c3-1 5-4 6.5-8.5M10.5 9C12 13 15 15.5 20 16" />
           <rect x="3" y="4" width="8" height="5" rx="1.5" />
@@ -140,7 +148,7 @@ function Abas({ editando }: { editando: boolean }) {
       {bt(
         'legendas',
         'Legendas animadas',
-        legOn ? <i className="meioon" title="Legendas ligadas no vídeo" /> : null,
+        legOn && <i title="Legendas ligadas no vídeo" />,
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <rect x="3" y="5" width="18" height="14" rx="2.5" />
           <path d="M7 15h4M13 15h4M7 11.5h10" />
@@ -159,8 +167,10 @@ function Abas({ editando }: { editando: boolean }) {
   )
 }
 
-/** Aba Motion graphics: estilo e sons em cima; Motion com IA (os cartões) ou a sub-seção Templates (categorias e a grade). */
-/** painel = o da fala marcada (em cima); com ele aberto, clicar num template escolhe o template dessa fala. */
+/**
+ * Aba Motion graphics: as funções de IA ou os templates (categorias e a grade), com o estilo e os sons em cima. painel = o da
+ * fala marcada; com ele aberto, clicar num template escolhe o template dessa fala.
+ */
 function AbaMotion({ abas, painel, ped, tplPed }: { abas: ReactNode; painel: ReactNode; ped: number | null; tplPed: string | null }) {
   const cat = useMotion((s) => s.cat)
   const estilo = useMotion((s) => s.estilo)
@@ -207,87 +217,95 @@ function AbaMotion({ abas, painel, ped, tplPed }: { abas: ReactNode; painel: Rea
   }, [cat])
 
   const chip = (id: string, nome: string, n: number, title?: string) => (
-    <button key={id} type="button" className={cat === id ? 'on' : ''} aria-pressed={cat === id} title={title} onClick={() => definirCategoria(id)}>
-      {nome} <span>{n}</span>
+    <button key={id} type="button" aria-pressed={cat === id} title={title} onClick={() => definirCategoria(id)}>
+      {nome}
+      <small>{n}</small>
     </button>
   )
   return (
-    <section className="pool mopool" aria-label="Motion graphics">
+    <section className="pool mopool pr-local" aria-label="Motion graphics">
       {abas}
       {painel}
-      <div className="mocab">
-        <div className="moestilos" role="group" aria-label="Estilo dos motions">
-          {(Object.keys(MO_EST) as EstiloId[]).map((k) => (
-            <button key={k} type="button" className={k === estilo ? 'on' : ''} aria-pressed={k === estilo} onClick={() => definirEstilo(k)}>
-              {MO_EST[k].n}
-            </button>
-          ))}
-        </div>
+      <div className="mebarra">
+        <Escolha
+          rotulo="Criar motions"
+          atual={sub}
+          escolher={(s) => useAbaMeio.setState({ sub: s })}
+          opcoes={[
+            { id: 'ia', n: 'Com IA', ia: true },
+            {
+              id: 'tpl',
+              n: (
+                <>
+                  Templates<small>{MO_IDS.length}</small>
+                </>
+              ),
+            },
+          ]}
+        />
         <button
           type="button"
-          className={'mosom' + (somOn ? ' on' : '')}
+          className="mesom"
           aria-pressed={somOn}
+          aria-label="Sons dos motions"
           title={somOn ? 'Efeitos sonoros ligados: tocam na prévia e vão para a exportação' : 'Efeitos sonoros desligados'}
           onClick={alternarSom}
         >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M4 10v4h3l5 4V6L7 10z" />
-            {somOn ? <path d="M16 9a4 4 0 0 1 0 6M18.8 6.5a7.5 7.5 0 0 1 0 11" /> : <path d="M16 9.5l5 5M21 9.5l-5 5" />}
-          </svg>
-          Sons
+          <Traco d={'M4 10v4h3l5 4V6l-5 4z' + (somOn ? 'M16 9a4 4 0 0 1 0 6M18.8 6.5a7.5 7.5 0 0 1 0 11' : 'M16 9.5l5 5M21 9.5l-5 5')} />
+          <span>Sons</span>
         </button>
       </div>
+      <div className="meestilos" role="radiogroup" aria-label="Estilo dos motions">
+        {(Object.keys(MO_EST) as EstiloId[]).map((k) => (
+          <button key={k} type="button" role="radio" aria-checked={k === estilo} title={'Estilo dos motions: ' + MO_EST[k].n} style={{ '--bg': MO_EST[k].bg, '--tx': MO_EST[k].tx, '--ac': MO_EST[k].ac } as CSSProperties} onClick={() => definirEstilo(k)}>
+            <i aria-hidden="true">Aa</i>
+            <span>{MO_EST[k].n}</span>
+          </button>
+        ))}
+      </div>
       {sub === 'ia' ? (
-        <MotionComIA
-          tpl={
-            <button type="button" className="motplbt" onClick={() => useAbaMeio.setState({ sub: 'tpl' })}>
-              <span>
-                <b>Templates prontos</b>
-                <small>Escolha um e arraste até uma fala do roteiro</small>
-              </span>
-              <em>{MO_IDS.length}</em>
-              <i aria-hidden="true">›</i>
-            </button>
-          }
-        />
+        <MotionComIA />
       ) : (
         <>
-          <div className="motplcab">
-            <button type="button" onClick={() => useAbaMeio.setState({ sub: 'ia' })}>
-              ‹ Motion com IA
-            </button>
-            <b>Templates</b>
-          </div>
-          <div className="mocats" role="group" aria-label="Categorias de motion">
+          {/* na coluna estreita as categorias ficam numa linha só: a roda do mouse anda por elas */}
+          <div className="mecats" role="group" aria-label="Categorias de motion" onWheel={(e) => (e.currentTarget.scrollLeft += e.deltaY)}>
             {chip('todos', 'Todos', MO_IDS.length)}
             {MO_CATS.map(([id, n, ks]) => chip(id, n, ks.length, ks.map((k) => MO_TPL[k].n).join(', ')))}
           </div>
-          <div className="mogrid" ref={gridRef}>
-            {ks.map((k) => (
-              <button
-                key={k}
-                type="button"
-                className={'moth' + ((ped != null ? k === tplPed : k === tplSel) ? ' on' : '')}
-                draggable
-                title={MO_TPL[k].n + ' · ' + MO_TPL[k].uso}
-                onClick={() => {
-                  if (ped == null) return verTemplate(k)
-                  mudarPedido(ped, { tpl: k })
-                  verRascunho(ped)
-                }}
-                onDragStart={(e) => {
-                  e.dataTransfer.setData('text/x-motion', k)
-                  e.dataTransfer.effectAllowed = 'copy'
-                }}
-              >
-                <canvas data-k={k} width={320} height={180} />
-                <span>
+          <div className="merol" ref={gridRef}>
+            <div className="metpls">
+              {ks.map((k) => (
+                <button
+                  key={k}
+                  type="button"
+                  aria-pressed={ped != null ? k === tplPed : k === tplSel}
+                  draggable
+                  title={MO_TPL[k].n + ' · ' + MO_TPL[k].uso + '\n' + (ped != null ? 'Clique para usar na fala marcada' : 'Clique para ver na prévia') + ' ou arraste até uma fala'}
+                  onClick={() => {
+                    if (ped == null) return verTemplate(k)
+                    mudarPedido(ped, { tpl: k })
+                    verRascunho(ped)
+                  }}
+                  onDragStart={(e) => {
+                    e.dataTransfer.setData('text/x-motion', k)
+                    e.dataTransfer.effectAllowed = 'copy'
+                  }}
+                >
+                  <canvas data-k={k} width={320} height={180} />
                   <b>{MO_TPL[k].n}</b>
-                </span>
-              </button>
-            ))}
+                </button>
+              ))}
+            </div>
+            <div className="poolmarca" aria-hidden="true">
+              <p>
+                <span className="mao">
+                  <img src={maoArrastar} alt="" width={18} height={18} draggable={false} />
+                  Arraste
+                </span>{' '}
+                um template até uma fala do roteiro
+              </p>
+            </div>
           </div>
-          <p className="modica">{ped != null ? 'Clique num template para usar na fala marcada · ou arraste até outra fala' : 'Clique para ver na prévia · arraste até uma fala do roteiro para criar o motion ali'}</p>
         </>
       )}
     </section>

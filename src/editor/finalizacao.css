@@ -1,0 +1,75 @@
+/* Finalização: 1. a miniatura (miniatura.css) | 2. a pasta e 3. o que exportar, lado a lado | o que foi gravado | 4. para publicar
+   (paraPublicar.css). Azul (.pr-local) = no computador do usuário; roxo (.pr-api) = IA. */
+.upv.expv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.75fr);grid-template-rows:auto minmax(max-content,1fr);grid-auto-rows:max-content;gap:14px 20px;padding-bottom:20px}
+.expv>*{grid-column:1/-1}
+.expv>.exppasta{grid-column:1}
+.expv>.expsaidas{grid-column:2}
+.expv>.mhead{padding:10px 0 0}
+.expv>.mhead h1{font-size:18px}
+.expv .pr-local>.blcab>.blic{background:var(--grad-local);box-shadow:0 8px 18px -8px color-mix(in srgb,#1c74fd 85%,transparent)}
+/* a ordem das partes, num selo no canto do ícone */
+.blic[data-n]{position:relative}
+.blic[data-n]::after{content:attr(data-n);position:absolute;right:-5px;bottom:-4px;display:grid;place-items:center;width:16px;height:16px;border-radius:50%;background:var(--panel);box-shadow:0 0 0 1px var(--line-strong);color:var(--ink);font-size:10px;font-weight:800;line-height:1}
+/* um recado de uma linha: certo, atenção ou erro */
+.expnota{--c:var(--muted);display:flex;align-items:flex-start;gap:7px;margin:0;font-size:12px;line-height:1.45;color:color-mix(in srgb,var(--c) 78%,var(--ink));overflow-wrap:anywhere}
+.expnota .vztraco{width:15px;height:15px;margin-top:1px;padding:1px;border-radius:50%;background:color-mix(in srgb,var(--c) 20%,transparent);color:var(--c);stroke-width:3}
+.expnota.ok{--c:var(--ok)}
+.expnota.atencao{--c:var(--warn)}
+.expnota.erro{--c:var(--cut)}
+
+/* ---------- 2. a pasta do projeto ---------- */
+.expnome,.expescolhe{display:flex;align-items:center;gap:14px;min-width:0;padding:11px 14px;border-radius:18px}
+.expnome{background:linear-gradient(150deg,color-mix(in srgb,var(--pa) 14%,var(--sunk)),var(--sunk) 62%);box-shadow:var(--anel);transition:box-shadow .16s}
+.expnome:focus-within{box-shadow:inset 0 0 0 1.5px var(--pa)}
+.expnome>.pasta{width:58px}
+.expescolhe>.pasta{width:74px;margin-inline:6px 4px}
+.expnome>div{flex:1;min-width:0;display:grid;gap:1px}
+.expnome b{overflow:hidden;font-size:15px;font-weight:700;letter-spacing:-.01em;line-height:1.35;white-space:nowrap;text-overflow:ellipsis}
+.expnome small{font-size:12px;color:var(--muted)}
+.expnome input{width:100%;min-width:0;padding:1px 0;border:0;border-radius:0;background:none;color:var(--muted);font:500 12px/1.5 var(--mono,ui-monospace,monospace);letter-spacing:-.02em;text-overflow:ellipsis}
+.expnome input:hover{color:var(--ink)}
+.expnome input:focus-visible{outline:0;color:var(--ink)}
+.expescolhe{flex:1;width:100%;max-height:112px;border:1.5px dashed color-mix(in srgb,var(--pa) 45%,var(--line-strong));background:radial-gradient(60% 120% at 14% 0%,color-mix(in srgb,var(--pa) 18%,transparent),transparent 80%),var(--sunk);color:var(--ink);text-align:left;transition:border-color .2s}
+.expescolhe:hover:not(:disabled){border-color:var(--pa)}
+.expescolhe:hover:not(:disabled) .pasta>span{transform:rotateX(-32deg)}
+.expescolhe>span:last-child{display:grid;gap:2px}
+.expescolhe b{font-size:15px}
+.expescolhe small{font-size:12px;color:var(--muted)}
+.expdica{margin:auto 0 0;font-size:12px;line-height:1.5;color:var(--muted)}
+.expdica b{font-weight:600;color:var(--ink)}
+
+/* ---------- 3. o que exportar: o cartão inteiro liga e desliga ---------- */
+.expopcoes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.expsaida{display:flex;align-items:center;gap:13px;min-width:0;padding:11px 15px 11px 13px;border:0;border-radius:18px;background:var(--sunk);box-shadow:var(--anel);color:var(--ink);text-align:left;transition:background .2s,box-shadow .2s}
+.expsaida>span{flex:1;min-width:0;display:grid;gap:3px}
+.expsaida b{font-size:14px;font-weight:700;line-height:1.35}
+.expsaida small{font-size:12px;line-height:1.45;color:var(--muted)}
+.expsaida:hover:not(:disabled){box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 55%,var(--line))}
+.expsaida[aria-checked=true]{background:linear-gradient(150deg,color-mix(in srgb,var(--pa) 20%,var(--sunk)),color-mix(in srgb,var(--pb) 5%,var(--sunk)) 72%);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--pa) 62%,transparent)}
+.expsaida:not([aria-checked=true]) :is(.ilu,b){opacity:.55}
+.expsaida:disabled{cursor:default}
+.expacao{margin-top:auto;display:flex;flex-direction:column;align-items:center;gap:7px}
+.expacao .vzgrad{width:100%;min-height:46px;border-radius:15px;font-size:14.5px;font-weight:700}
+.expacao>p{display:flex;align-items:center;gap:8px;min-height:20px;margin:0;font-size:12px;line-height:1.45;color:var(--muted)}
+.expacao>.vzerro{color:var(--cut)}
+
+/* ---------- o que foi gravado ---------- */
+.expfim{scroll-margin:20px;animation:vzentra .3s ease-out}
+.expfeitos{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:12px}
+.expfeitos>article{display:flex;align-items:center;gap:13px;min-width:0;padding:9px 14px 9px 12px;border-radius:18px;background:linear-gradient(150deg,color-mix(in srgb,var(--pa) 14%,var(--sunk)),var(--sunk) 65%);box-shadow:var(--anel)}
+.expfeitos div{flex:1;min-width:0;display:grid;gap:2px}
+.expfeitos b{overflow:hidden;font-size:14px;white-space:nowrap;text-overflow:ellipsis}
+.expfeitos small{font-size:12px;color:var(--muted)}
+.expfeitos .mebt{flex:none;color:var(--ink);text-decoration:none}
+.expyt{display:grid;gap:9px;padding:12px 15px;border-radius:16px;background:var(--sunk);box-shadow:var(--anel);font-size:12.5px;line-height:1.45}
+.expyt :is(p,ul){margin:0;padding:0}
+.expyt ul{display:grid;gap:7px;list-style:none}
+.expyt li{display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 12px;color:var(--muted)}
+.expyt a{color:var(--ok)}
+.expyt code{color:var(--ink);font-size:12px}
+
+@media (max-width:1100px){
+  .upv.expv{grid-template-columns:minmax(0,1fr)}
+  .expv>:is(.exppasta,.expsaidas){grid-column:1}
+  .expopcoes{grid-template-columns:minmax(0,1fr)}
+}

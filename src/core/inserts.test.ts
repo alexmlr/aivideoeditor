@@ -22,7 +22,7 @@ const casos = gab.casos as unknown as Caso[]
 
 describe.each(casos.map((c, n) => ({ n, c })))('caso $n', ({ c }) => {
   const fps = c.vid.fps
-  const { ranges, edDur } = calcRanges(c.items, c.fontes, fps)
+  const { ranges, edDur } = calcRanges(c.items, c.fontes, fps, true)
   it('falas: seleção, trecho do insert, termo e texto mantido', () => {
     for (const f of c.falas) {
       const it = c.items[f.i] as Fala

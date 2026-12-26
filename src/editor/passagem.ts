@@ -1,0 +1,38 @@
+// Tocar só uma passagem do vídeo na prévia (a palavra corrigida, um efeito no lugar dele) e saber quando ela para.
+import { previaAtual } from './previa'
+
+/** O vídeo está tocando. */
+export const tocandoAgora = () => !!previaAtual.p && (!previaAtual.p.paused || previaAtual.p.tocando)
+/** Marca a prévia de agora: depois, diz se ela ainda é a da tela (trocar de etapa cria outra). */
+export function marcarPrevia(): () => boolean {
+  const { p } = previaAtual
+  return () => !!p && previaAtual.p === p
+}
+
+let vigia: ReturnType<typeof setInterval> | undefined
+let parouAnterior: (() => void) | null = null
+
+/**
+ * Toca de `ini` a `fim` (tempo T; os cortes são pulados). `parou` é chamado uma vez, quando ela acaba ou é interrompida. Indo
+ * até o fim, a agulha vai para `volta`. Sem prévia pronta, devolve false.
+ */
+export function tocarPassagem(ini: number, fim: number, volta: number, parou: () => void): boolean {
+  const { p } = previaAtual
+  if (!p) return false
+  clearInterval(vigia)
+  parouAnterior?.()
+  parouAnterior = parou
+  p.tocarAte(ini, fim)
+  const desde = performance.now()
+  vigia = setInterval(() => {
+    if (performance.now() - desde < 400) return
+    const t = p.currentTime
+    const viva = previaAtual.p === p
+    if (viva && (!p.paused || p.tocando) && t < fim + 0.4 && t > ini - 0.6) return
+    clearInterval(vigia)
+    parouAnterior = null
+    parou()
+    if (viva && p.paused && !p.tocando && Math.abs(t - fim) < 0.25) p.irPara(volta)
+  }, 90)
+  return true
+}

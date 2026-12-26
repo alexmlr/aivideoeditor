@@ -330,21 +330,21 @@ export function resumoProcesso(p: EstadoEditorProc, nFontes: number, copiando: b
   const iErr = st.indexOf('err')
   const iRun = st.indexOf('run')
   if (iErr >= 0) {
-    txt = ETAPAS_PROC[iErr].t + ': erro · veja os detalhes abaixo'
+    txt = ETAPAS_PROC[iErr].t + ': erro'
     cls = 'erro'
   } else if (iRun >= 0) {
     fazendo = iRun ? FAZENDO[iRun] : lendo
     txt = iRun ? 'Processando…' : lendo
   } else if (st.every((s) => s === 'ok')) {
-    txt = '✓ Pronto: pode ir para a Decupagem'
+    txt = 'Pronto: pode ir para a Decupagem'
     cls = 'ok'
     pct = 100
   } else {
-    txt = '✓ ' + (nFontes > 1 ? 'Vídeos lidos' : 'Vídeo lido') + ' · confira e clique em Decupar vídeo com IA'
+    txt = (nFontes > 1 ? 'Vídeos lidos' : 'Vídeo lido') + ': já pode decupar'
     cls = 'ok'
   }
   // a cópia leve da prévia também conta como processamento
-  // (é feita no navegador: verde)
+  // (é feita no navegador: azul)
   const copia = copiando !== false && cls === 'ok' && fase === 'decupar'
   if (copia) {
     txt = 'Processando…'

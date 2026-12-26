@@ -1,11 +1,15 @@
 // MP4 final renderizado no navegador (WebCodecs, pela Mediabunny): o mesmo plano do XML — o vídeo decupado com o
 // enquadramento de cada parte, os inserts por cima (com o dissolve de 12 quadros do XML), os motions e, no áudio, a voz
-// original com os efeitos sonoros dos motions. Nada sai do computador: o arquivo é gravado direto na pasta do projeto.
+// com os efeitos sonoros dos motions, a trilha e os efeitos. Nada sai do computador: o arquivo é gravado direto na pasta do
+// projeto.
 import { Tratador } from '../core/audio/agenda'
+import { Limitador } from '../core/audio/cadeia'
+import { misturar } from '../core/audio/sons'
 import { slideDx, slideFora, zoomEfeito, type Efeito } from '../core/inserts'
 import { MO_H, MO_W, type Motion } from '../core/motion'
 import type { Corte } from '../xml/gerarXml'
 import { moDesenha, prepararFontesMo, type EstiloId } from '../editor/motionDesenho'
+import type { SonsExportar } from '../editor/sonsVideo'
 import type { VozExportar } from '../editor/vozEstado'
 
 const FPS = 30000 / 1001
@@ -56,6 +60,8 @@ export interface EntradaMp4 {
   estilo: EstiloId
   /** Tratamento de áudio da voz (null = o som da câmera como está). */
   voz?: VozExportar | null
+  /** A trilha e os efeitos sonoros do vídeo. */
+  sons?: SonsExportar | null
   destino: WritableStream
   prog: (p: number) => void
   /** Cancelado pelo usuário. */
@@ -221,11 +227,11 @@ export async function renderizarMp4(e: EntradaMp4): Promise<{ avisos: string[] }
   out.addAudioTrack(as)
   await out.start()
 
-  // ---- áudio em blocos de 10 s: a voz dos cortes + os sons dos motions ----
+  // ---- áudio em blocos de 10 s: a voz dos cortes + os sons dos motions + a trilha e os efeitos ----
   const sinksAudio = cams.map((x) => (x.a ? new Mb.AudioBufferSink(x.a) : null))
   const BLOCO = 10
   let audioAte = 0
-  const trat = e.voz ? new Tratador(SR, e.voz.perfis, e.voz.ajustes, e.voz.agenda, e.voz.extras, e.voz.ia) : null
+  const trat = e.voz ? new Tratador(SR, e.voz.perfis, e.voz.ajustes, e.voz.agenda, e.voz.extras, e.voz.ia, e.voz.ligada) : null
   /** Voz tratada: até onde a câmera já entrou na cadeia (amostras). A cadeia atrasa o som: entra sempre um pouco adiante. */
   let vozAte = 0
   /** Liga a voz dos cortes entre a e b (s) num contexto que começa em a. */
@@ -291,6 +297,28 @@ export async function renderizarMp4(e: EntradaMp4): Promise<{ avisos: string[] }
     buf.copyToChannel(r.subarray(n - (ate - de)), 1)
     return buf
   }
+  const { sons } = e
+  const lim = sons ? new Limitador(SR, sons.teto) : null
+  /** Soma a trilha e os efeitos ao bloco que começa na amostra `de` e segura os picos (o atraso do limitador sai da conta). */
+  const comSons = (b: AudioBuffer, de: number, acabou: boolean) => {
+    if (!sons || !lim) return b
+    const l = b.getChannelData(0)
+    const r = b.getChannelData(1)
+    misturar(sons.mix, SR, de, l, r)
+    const pula = de ? 0 : lim.atraso
+    const n = b.length + (acabou ? lim.atraso : 0)
+    const L = new Float32Array(n)
+    const R = new Float32Array(n)
+    for (let i = 0; i < n; i++) {
+      lim.passar(l[i] ?? 0, r[i] ?? 0)
+      L[i] = lim.saiL
+      R[i] = lim.saiR
+    }
+    const y = new AudioBuffer({ numberOfChannels: 2, length: n - pula, sampleRate: SR })
+    y.copyToChannel(L.subarray(pula), 0)
+    y.copyToChannel(R.subarray(pula), 1)
+    return y
+  }
   const proximoAudio = async () => {
     const a = audioAte
     const b = Math.min(dur, a + BLOCO)
@@ -329,7 +357,7 @@ export async function renderizarMp4(e: EntradaMp4): Promise<{ avisos: string[] }
       if (mo.inicio >= a) src.start(mo.inicio - a)
       else src.start(0, a - mo.inicio)
     }
-    await as.add(await ctx.startRendering())
+    await as.add(comSons(await ctx.startRendering(), Math.round(a * SR), b >= dur))
     audioAte = b
   }
 

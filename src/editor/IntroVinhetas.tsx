@@ -1,9 +1,11 @@
 // Aba "Intro" da coluna do meio: as vinhetas de abertura e de encerramento do vídeo. Para cada lado: ligar, o modelo
-// (miniaturas animadas), os textos, a duração; o logo e a cor valem para os dois. Embaixo, as funções com IA.
+// (miniaturas animadas), os textos e a duração; o logo e a cor valem para os dois. A terceira parte é o que a IA vai fazer.
 // Por enquanto é a montagem da tela: a vinheta ainda não entra na prévia nem na exportação.
 import type { CSSProperties, ReactNode } from 'react'
 import { create } from 'zustand'
-import { CartaoIA, icone } from './CartaoIA'
+import { CENAS_INTRO } from './CenasBreve'
+import { Traco } from './ControleVoz'
+import { Chave, Cores, EmBreve, Escolha, Regua, type FuncaoBreve } from './PecasMeio'
 import './introVinhetas.css'
 
 type Lado = 'abre' | 'fecha'
@@ -16,6 +18,8 @@ interface Vinheta {
 }
 interface EstadoIntro {
   lado: Lado
+  /** A parte "Com IA" aberta, no lugar das vinhetas. */
+  ia: boolean
   abre: Vinheta
   fecha: Vinheta
   logo: string | null
@@ -38,10 +42,63 @@ const MODELOS: Record<Lado, { id: string; n: string }[]> = {
     { id: 'logofim', n: 'Logo de saída' },
   ],
 }
-const CORES = ['#6d5ff0', '#2f8cff', '#3fe6a6', '#ffd84d', '#ff7a45', '#e64980']
+const CORES = ['#6d5ff0', '#2f8cff', '#3fe6a6', '#ffd84d', '#ff7a45', '#e64980'].map((c) => ({ c, dica: c }))
+
+const IC_DUR = 'M12 7.5V12l3 2M20.5 12a8.5 8.5 0 1 1-17 0 8.5 8.5 0 0 1 17 0z'
+const IC_FOTO = 'M12 16V5M7.5 9.5L12 5l4.5 4.5M5 19h14'
+const IC_X = 'M7 7l10 10M17 7L7 17'
+
+const BREVE: FuncaoBreve[] = [
+  {
+    id: 'titulo',
+    n: 'Títulos',
+    nome: 'Título e subtítulo com IA',
+    desc: 'Lê a transcrição e sugere títulos curtos e chamativos para a abertura, no tom do vídeo. Você escolhe um.',
+    tipo: 'ia',
+    api: 'Claude',
+    d: 'M5 6h14M12 6v13M8.5 19h7',
+  },
+  {
+    id: 'gancho',
+    n: 'Gancho de abertura',
+    nome: 'Gancho de abertura',
+    desc: 'Acha as 2 ou 3 frases mais fortes do vídeo e monta uma prévia de 5 a 8 s antes da vinheta, para prender quem assiste.',
+    tipo: 'ia',
+    api: 'Claude',
+    d: 'M13 3L5 13.5h6L10 21l8-10.5h-6z',
+  },
+  {
+    id: 'chamada',
+    n: 'Chamada final',
+    nome: 'Encerramento com chamada',
+    desc: 'Escreve a chamada final a partir do assunto do vídeo (inscrever, comentar, ver o próximo) e preenche o encerramento.',
+    tipo: 'ia',
+    api: 'Claude',
+    d: 'M4 12h12M12 7l5 5-5 5M20 5v14',
+  },
+  {
+    id: 'trilha',
+    n: 'Trilha da vinheta',
+    nome: 'Trilha da vinheta',
+    desc: 'Cria uma trilha curta sob medida, do tamanho da vinheta, com a batida no momento em que o título entra.',
+    tipo: 'ia',
+    api: 'ElevenLabs',
+    d: 'M9 18V6l11-2v12M9 18a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM20 16a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z',
+  },
+  {
+    id: 'logo',
+    n: 'Logo animado',
+    nome: 'Logo animado',
+    desc: 'Separa o logo do fundo e cria uma animação de entrada e de saída para ele nas duas vinhetas.',
+    tipo: 'ia',
+    api: 'geração de imagens',
+    d: 'M12 3l2.3 5.6 5.7.4-4.4 3.7 1.4 5.8L12 15.4 7 18.5l1.4-5.8L4 9l5.7-.4z',
+  },
+]
 
 const useIntro = create<EstadoIntro>(() => ({
   lado: 'abre',
+  ia: false,
   abre: { on: false, tpl: 'revela', titulo: '', sub: '', dur: 4 },
   fecha: { on: false, tpl: 'inscreva', titulo: 'Inscreva-se', sub: 'e ative o sininho', dur: 6 },
   logo: null,
@@ -86,166 +143,88 @@ function DemoVinheta({ tpl, titulo, sub, logo, grande }: { tpl: string; titulo: 
 
 export function AbaIntro({ abas }: { abas: ReactNode }) {
   const s = useIntro()
-  const v = s[s.lado]
-  const modelos = MODELOS[s.lado]
-  const nome = (t: string) => modelos.find((m) => m.id === t)?.n || ''
-  const titulo = v.titulo || (s.lado === 'abre' ? 'Título do vídeo' : 'Obrigado!')
-  const estilo = { '--vc': s.cor } as CSSProperties
-
   return (
-    <section className="pool mopool intpool" aria-label="Intro e encerramento" style={estilo}>
+    <section className="pool mopool intpool pr-local" aria-label="Intro e encerramento" style={{ '--vc': s.cor } as CSSProperties}>
       {abas}
-      <div className="legrol">
-        <div className="legcab">
-          <div>
-            <b>Intro e encerramento</b>
-            <small>Vinhetas de abertura e de fechamento do vídeo.</small>
-          </div>
-        </div>
-        <div className="intlados" role="tablist" aria-label="Vinheta">
-          {(
-            [
-              ['abre', 'Abertura'],
-              ['fecha', 'Encerramento'],
-            ] as const
-          ).map(([l, n]) => (
-            <button key={l} type="button" role="tab" aria-selected={s.lado === l} className={s.lado === l ? 'on' : ''} onClick={() => useIntro.setState({ lado: l })}>
-              {n}
-              <em className={s[l].on ? 'liga' : ''}>{s[l].on ? nome(s[l].tpl) || 'Ligada' : 'Desligada'}</em>
-            </button>
-          ))}
-        </div>
-
-        <div className="intprev">
-          <DemoVinheta tpl={v.tpl} titulo={titulo} sub={v.sub} logo={s.logo} grande />
-          <div className="intprevpe">
-            <span>
-              {nome(v.tpl)} · {v.dur.toLocaleString('pt-BR')} s
-            </span>
-            <button type="button" className={'legsw' + (v.on ? ' on' : '')} role="switch" aria-checked={v.on} onClick={() => mudar(s.lado, { on: !v.on })}>
-              <span>{v.on ? (s.lado === 'abre' ? 'Abre o vídeo' : 'Fecha o vídeo') : 'Desligada'}</span>
-              <i aria-hidden="true" />
-            </button>
-          </div>
-        </div>
-
-        <div className="intgrade" role="radiogroup" aria-label="Modelo da vinheta">
-          {modelos.map((m) => (
-            <button key={m.id} type="button" role="radio" aria-checked={v.tpl === m.id} className={'intc' + (v.tpl === m.id ? ' on' : '')} onClick={() => mudar(s.lado, { tpl: m.id, on: true })}>
-              <DemoVinheta tpl={m.id} titulo={titulo} sub="" logo={s.logo} />
-              <b>{m.n}</b>
-            </button>
-          ))}
-        </div>
-
-        <div className="legaj">
-          <label className="intcampo">
-            <span className="legrot">{s.lado === 'abre' ? 'Título' : 'Chamada'}</span>
-            <input type="text" value={v.titulo} placeholder={s.lado === 'abre' ? 'Título do vídeo' : 'Obrigado!'} onChange={(e) => mudar(s.lado, { titulo: e.target.value })} />
-          </label>
-          <label className="intcampo">
-            <span className="legrot">{s.lado === 'abre' ? 'Subtítulo' : 'Texto menor'}</span>
-            <input type="text" value={v.sub} placeholder={s.lado === 'abre' ? 'Nome do canal ou do episódio' : '@seucanal'} onChange={(e) => mudar(s.lado, { sub: e.target.value })} />
-          </label>
-          <label className="leglin">
-            <span className="legrot">Duração</span>
-            <input type="range" min={2} max={10} step={0.5} value={v.dur} onChange={(e) => mudar(s.lado, { dur: +e.target.value })} />
-            <b className="legval">{v.dur.toLocaleString('pt-BR')} s</b>
-          </label>
-          <div className="leglin">
-            <span className="legrot">Logo</span>
-            <label className="intlogo">
-              {s.logo ? <img src={s.logo} alt="Logo" /> : <span>Enviar imagem</span>}
-              <input
-                type="file"
-                accept="image/*"
-                onChange={(e) => {
-                  const f = e.target.files?.[0]
-                  if (!f) return
-                  // o logo vira um endereço local (não sobe para lugar nenhum)
-                  if (s.logo) URL.revokeObjectURL(s.logo)
-                  useIntro.setState({ logo: URL.createObjectURL(f) })
-                }}
-              />
-            </label>
-            {s.logo && (
-              <button
-                type="button"
-                className="mtxzera"
-                onClick={() => {
-                  URL.revokeObjectURL(s.logo!)
-                  useIntro.setState({ logo: null })
-                }}
-              >
-                Tirar
-              </button>
-            )}
-          </div>
-          <div className="leglin">
-            <span className="legrot">Cor</span>
-            <div className="mtxsw" role="radiogroup" aria-label="Cor da vinheta">
-              {CORES.map((c) => (
-                <button key={c} type="button" role="radio" aria-checked={s.cor === c} className={s.cor === c ? 'on' : ''} title={c} style={{ '--c': c } as CSSProperties} onClick={() => useIntro.setState({ cor: c })} />
-              ))}
-              <label className="mtxpick" title="Outra cor">
-                <input type="color" value={s.cor} onChange={(e) => useIntro.setState({ cor: e.target.value })} />
-              </label>
-            </div>
-          </div>
-        </div>
-
-        <div className="moiacab">
-          <b>Vinhetas com IA</b>
-          <small>Só o texto da transcrição vai para a IA; o vídeo não sai do seu computador.</small>
-        </div>
-        <div className="leglista">
-          <CartaoIA
-            tipo="ia"
-            api="Claude"
-            nome="Título e subtítulo com IA"
-            desc="Lê a transcrição e sugere títulos curtos e chamativos para a abertura, no tom do vídeo. Você escolhe um."
-            ico={icone(<path d="M5 6h14M12 6v13M8.5 19h7" />)}
-          />
-          <CartaoIA
-            tipo="ia"
-            api="Claude"
-            nome="Gancho de abertura"
-            desc="Acha as 2 ou 3 frases mais fortes do vídeo e monta uma prévia de 5 a 8 s antes da vinheta, para prender quem assiste."
-            ico={icone(<path d="M13 3L5 13.5h6L10 21l8-10.5h-6z" />)}
-          />
-          <CartaoIA
-            tipo="ia"
-            api="Claude"
-            nome="Encerramento com chamada"
-            desc="Escreve a chamada final a partir do assunto do vídeo (inscrever, comentar, ver o próximo) e preenche o encerramento."
-            ico={icone(<path d="M4 12h12M12 7l5 5-5 5M20 5v14" />)}
-          />
-          <CartaoIA
-            tipo="ia"
-            api="ElevenLabs"
-            nome="Trilha da vinheta"
-            desc="Cria uma trilha curta sob medida, do tamanho da vinheta, com a batida no momento em que o título entra."
-            ico={icone(
-              <>
-                <path d="M9 18V6l11-2v12" />
-                <circle cx="6.5" cy="18" r="2.5" />
-                <circle cx="17.5" cy="16" r="2.5" />
-              </>,
-            )}
-          />
-          <CartaoIA
-            tipo="ia"
-            api="imagem com IA"
-            nome="Logo animado"
-            desc="Separa o logo do fundo e cria uma animação de entrada e de saída para ele nas duas vinhetas."
-            ico={icone(
-              <>
-                <path d="M12 3l2.3 5.6 5.7.4-4.4 3.7 1.4 5.8L12 15.4 7 18.5l1.4-5.8L4 9l5.7-.4z" />
-              </>,
-            )}
-          />
-        </div>
+      <div className="mebarra">
+        <Escolha
+          rotulo="Vinheta"
+          atual={s.ia ? 'ia' : s.lado}
+          escolher={(p) => useIntro.setState(p === 'ia' ? { ia: true } : { ia: false, lado: p })}
+          opcoes={[
+            { id: 'abre', n: 'Abertura', acesa: s.abre.on, dica: s.abre.on ? 'Ligada' : 'Desligada' },
+            { id: 'fecha', n: 'Encerramento', acesa: s.fecha.on, dica: s.fecha.on ? 'Ligado' : 'Desligado' },
+            { id: 'ia', n: 'Com IA', ia: true },
+          ]}
+        />
+      </div>
+      <div className="merol" key={s.ia ? 'ia' : s.lado}>
+        {s.ia ? <EmBreve lista={BREVE} cenas={CENAS_INTRO} /> : <Vinhetas />}
       </div>
     </section>
+  )
+}
+
+function Vinhetas() {
+  const s = useIntro()
+  const v = s[s.lado]
+  const abre = s.lado === 'abre'
+  const modelos = MODELOS[s.lado]
+  const titulo = v.titulo || (abre ? 'Título do vídeo' : 'Obrigado!')
+  const tirarLogo = () => {
+    if (s.logo) URL.revokeObjectURL(s.logo)
+    useIntro.setState({ logo: null })
+  }
+  return (
+    <div className="intcorpo">
+      <div className="intprev">
+        <DemoVinheta tpl={v.tpl} titulo={titulo} sub={v.sub} logo={s.logo} grande />
+        <div className="intpe">
+          <Chave on={v.on} rotulo={(abre ? 'Vinheta de abertura ' : 'Vinheta de encerramento ') + (v.on ? 'ligada' : 'desligada')} mudar={(on) => mudar(s.lado, { on })}>
+            {v.on ? (abre ? 'Abre o vídeo' : 'Fecha o vídeo') : 'Desligada'}
+          </Chave>
+          <label className="intlogo" title="O logo fica só no seu computador">
+            {s.logo ? <img src={s.logo} alt="Logo" /> : <Traco d={IC_FOTO} />}
+            <span>{s.logo ? 'Trocar' : 'Enviar logo'}</span>
+            <input
+              type="file"
+              accept="image/*"
+              onChange={(e) => {
+                const f = e.target.files?.[0]
+                if (!f) return
+                // o logo vira um endereço local (não sobe para lugar nenhum)
+                if (s.logo) URL.revokeObjectURL(s.logo)
+                useIntro.setState({ logo: URL.createObjectURL(f) })
+              }}
+            />
+          </label>
+          {s.logo && (
+            <button type="button" className="mebt tira" aria-label="Tirar o logo" title="Tirar o logo" onClick={tirarLogo}>
+              <Traco d={IC_X} />
+            </button>
+          )}
+        </div>
+      </div>
+      <div className="megrade intgrade" role="radiogroup" aria-label="Modelo da vinheta">
+        {modelos.map((m) => (
+          <button key={m.id} type="button" role="radio" aria-checked={v.tpl === m.id} onClick={() => mudar(s.lado, { tpl: m.id, on: true })}>
+            <DemoVinheta tpl={m.id} titulo={titulo} sub="" logo={s.logo} />
+            <b>{m.n}</b>
+          </button>
+        ))}
+      </div>
+      <div className="intcampos">
+        <label className="mecampo">
+          <span>{abre ? 'Título' : 'Chamada'}</span>
+          <input type="text" value={v.titulo} placeholder={abre ? 'Título do vídeo' : 'Obrigado!'} onChange={(e) => mudar(s.lado, { titulo: e.target.value })} />
+        </label>
+        <label className="mecampo">
+          <span>{abre ? 'Subtítulo' : 'Texto menor'}</span>
+          <input type="text" value={v.sub} placeholder={abre ? 'Nome do canal ou do episódio' : '@seucanal'} onChange={(e) => mudar(s.lado, { sub: e.target.value })} />
+        </label>
+        <Regua d={IC_DUR} nome="Duração" txt={v.dur.toLocaleString('pt-BR') + ' s'} v={v.dur} min={2} max={10} step={0.5} mudar={(dur) => mudar(s.lado, { dur })} />
+        <Cores nome="Cor" amostras={CORES} atual={s.cor} escolher={(a) => useIntro.setState({ cor: a.c })} livre={(cor) => useIntro.setState({ cor })} />
+      </div>
+    </div>
   )
 }

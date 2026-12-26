@@ -1,19 +1,21 @@
-// Finalização → "Miniatura do vídeo": escolher um quadro do vídeo editado (opcional), o texto da capa, o formato e o
-// estilo, e montar aqui no navegador (grátis: recorte da pessoa + texto com as fontes do app) ou gerar com a IA
-// (Higgsfield, Muse Image 2.0). As prontas ficam ao lado para baixar ou gravar na pasta.
+// Finalização → 1. Miniatura do vídeo: um quadro do vídeo editado (opcional), o texto da capa, o formato e o estilo, e a IA
+// cria a capa com o motor escolhido. As prontas ficam ao lado: uma em tamanho grande, para baixar ou gravar na pasta, e as outras na fita.
 import { useEffect, useRef, useState } from 'react'
 import { permitir } from '../exportar/pasta'
 import { useTrechos } from './agora'
-import { BarraViva } from './BarraViva'
+import { AmostraCapa } from './AmostraCapa'
+import { BotaoIA, BotaoLocal } from './BotaoIA'
+import { Traco } from './ControleVoz'
 import { CustoEstimado } from './CustoEstimado'
-import { somar } from './estimativaIA'
 import { fmtT } from './enquadramento'
-import { IconeIA } from './IconeIA'
-import { guardarMotor, motorGuardado, motorHF, usdMotor } from './higgsfield'
-import { capturarQuadro, ESTILOS_MINI, gerarMiniatura, guardar, nomeMiniatura, quadroNoTempo, salvarNaPasta, useMiniaturas, type EstiloMini, type FormatoMini, type Miniatura } from './miniatura'
+import { somar } from './estimativaIA'
+import { Ilustra } from './Ilustra'
+import { capturarQuadro, criarMiniatura, ESTILOS_MINI, gerarMiniatura, guardar, nomeMiniatura, quadroNoTempo, salvarNaPasta, useMiniaturas, type EstiloMini, type FormatoMini, type Miniatura } from './miniatura'
 import { JEITO_MONTAGEM, montarMiniatura } from './montagemMiniatura'
 import { SeletorFonte, SeletorPeso } from './MotionTexto'
-import { SeletorMotorHF } from './SeletorMotorHF'
+import { esperaDoMotor, guardarMotor, MOTOR_PADRAO, motorGuardado, motorIA, usdMotor } from './motoresIA'
+import { Chave, Cores, Escolha, Regua } from './PecasMeio'
+import { SeletorMotorIA } from './SeletorMotorIA'
 import { ehVertical } from './store'
 import './miniatura.css'
 
@@ -23,23 +25,30 @@ import './miniatura.css'
  */
 const MONTAGEM_LOCAL = false
 /** As cores de destaque da montagem. */
-const CORES_AC = ['#ffd84d', '#3fe6a6', '#ff4d4d', '#4da3ff', '#a78bfa', '#ff8a3d', '#ffffff']
+const CORES_AC = [
+  { c: '#ffd84d', dica: 'Amarelo' },
+  { c: '#3fe6a6', dica: 'Verde' },
+  { c: '#ff4d4d', dica: 'Vermelho' },
+  { c: '#4da3ff', dica: 'Azul' },
+  { c: '#a78bfa', dica: 'Lilás' },
+  { c: '#ff8a3d', dica: 'Laranja' },
+  { c: '#ffffff', dica: 'Branco' },
+]
 
-/** As estrelinhas da montagem local (verde): uma moldura com o texto. */
-function IconeMontar() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <rect x="3" y="5" width="18" height="14" rx="2.5" fill="none" stroke="currentColor" strokeWidth="2" />
-      <path d="M6.5 10h6M6.5 13.5h4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-      <circle cx="16.5" cy="13" r="2.4" fill="currentColor" />
-    </svg>
-  )
-}
+const IC_CAPA = 'M5.5 5h13A2.5 2.5 0 0 1 21 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16.5v-9A2.5 2.5 0 0 1 5.5 5zM6.5 9.5h5M6.5 13h3M11.5 19c.4-3 2-4.6 4.3-4.6s3.9 1.6 4.3 4.6M15.8 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4z'
+const IC_DEITADO = 'M5 7h14a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z'
+const IC_EM_PE = 'M9 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z'
+const IC_MOMENTO = 'M12 20.5a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17zM12 7.5V12l3 2.2'
+const IC_BAIXAR = 'M12 4.5v11.1M7.7 11.4l4.3 4.3 4.3-4.3M5 19.5h14'
+const IC_GRAVAR = 'M5.5 6h4l2 2.3h7A2.5 2.5 0 0 1 21 10.8v6.2a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17V8.5A2.5 2.5 0 0 1 5.5 6zM12 11.3v4.7M9.8 13.9l2.2 2.2 2.2-2.2'
+
+const telaCheia = (el: Element) => void (document.fullscreenElement ? document.exitFullscreen() : el.requestFullscreen()).catch(() => {})
 
 export function MiniaturaIA({ pasta }: { pasta: FileSystemDirectoryHandle | null }) {
   const { fontes, ranges, edDur } = useTrechos()
   const vertical = ehVertical(fontes)
   const [formato, setFormato] = useState<FormatoMini>(vertical ? '9:16' : '16:9')
+  const [modo, setModo] = useState<Miniatura['origem']>('ia')
   const [usarQuadro, setUsarQuadro] = useState(true)
   const [x, setX] = useState(() => Math.min(edDur * 0.2, 8))
   const [quadro, setQuadro] = useState<{ blob: Blob; url: string } | null>(null)
@@ -52,29 +61,26 @@ export function MiniaturaIA({ pasta }: { pasta: FileSystemDirectoryHandle | null
     guardarMotor('miniatura', id)
   }
   // com o quadro ligado, só os motores que editam a partir dele
-  const motorOk = motorHF(motor)
+  const motorOk = motorIA(motor)
   useEffect(() => {
-    if (usarQuadro && motorOk && !motorOk.edita) setMotorEstado('muse-image')
+    if (usarQuadro && motorOk && !motorOk.edita) setMotorEstado(MOTOR_PADRAO.miniatura)
   }, [usarQuadro, motorOk])
-  const custo = motorOk ? somar({ nome: 'Miniatura (Higgsfield · ' + motorOk.nome + ')', usd: usdMotor(motorOk) }) : null
+  const custo = motorOk ? somar({ nome: 'Miniatura (' + motorOk.nome + ')', usd: usdMotor(motorOk) }) : null
+  // só na montagem no navegador
   const [fonte, setFonte] = useState<string | null>(null)
   const [peso, setPeso] = useState<number | null>(null)
-  const [ac, setAc] = useState(CORES_AC[0])
+  const [ac, setAc] = useState(CORES_AC[0].c)
   const [lado, setLado] = useState<'esq' | 'dir'>('esq')
-  const [gerando, setGerando] = useState<'' | 'ia' | 'local'>('')
-  const [erro, setErro] = useState('')
-  const [aviso, setAviso] = useState('')
-  const [grande, setGrande] = useState<Miniatura | null>(null)
-  const lista = useMiniaturas((s) => s.lista)
-  // Esc fecha a miniatura grande
-  useEffect(() => {
-    if (!grande) return
-    const f = (e: KeyboardEvent) => e.key === 'Escape' && setGrande(null)
-    addEventListener('keydown', f)
-    return () => removeEventListener('keydown', f)
-  }, [grande])
+  const jeito = JEITO_MONTAGEM[estilo]
 
-  // o quadro escolhido (capturado aqui; só sobe se "usar o quadro" estiver ligado)
+  const { lista, indo, erro } = useMiniaturas()
+  // a que aparece em tamanho grande: a que está sendo criada (null), a escolhida na fita ou a mais nova
+  const [vista, setVista] = useState<number | null>(null)
+  const atual = indo && vista == null ? null : (lista.find((m) => m.id === vista) ?? lista[0] ?? null)
+  const emPe = (atual?.formato ?? formato) === '9:16' ? ' em-pe' : ''
+  const [aviso, setAviso] = useState<{ ok: boolean; txt: string } | null>(null)
+
+  // o quadro escolhido (capturado aqui; só sobe se "usar um quadro" estiver ligado)
   const pedido = useRef(0)
   useEffect(() => {
     if (!usarQuadro || !edDur) return
@@ -97,44 +103,17 @@ export function MiniaturaIA({ pasta }: { pasta: FileSystemDirectoryHandle | null
     return () => clearTimeout(id)
   }, [x, usarQuadro, fontes, ranges, edDur])
 
-  const gerar = async (como: 'ia' | 'local') => {
-    setErro('')
-    setAviso('')
-    setGerando(como)
-    try {
-      const t = titulo.trim()
-      const m =
-        como === 'local'
-          ? guardar(
-              await montarMiniatura(quadro!.blob, {
-                formato,
-                estilo,
-                titulo: t,
-                fonte,
-                peso,
-                ac,
-                lado,
-              }),
-              formato,
-              t,
-              'local',
-            )
-          : await gerarMiniatura({
-              titulo: t.replace(/\*/g, ''),
-              estilo,
-              extra: extra.trim(),
-              formato,
-              quadro: usarQuadro ? (quadro?.blob ?? null) : null,
-              motor,
-            })
-      setGrande(m)
-    } catch (e) {
-      setErro(String((e as Error).message || e))
-    } finally {
-      setGerando('')
-    }
+  const criar = async () => {
+    setAviso(null)
+    setVista(null)
+    const t = titulo.trim()
+    const m = await criarMiniatura(modo, modo === 'ia' ? esperaDoMotor(motor) : 3, async () =>
+      modo === 'local'
+        ? guardar(await montarMiniatura(quadro!.blob, { formato, estilo, titulo: t, fonte, peso, ac, lado }), formato, t, 'local')
+        : await gerarMiniatura({ titulo: t.replace(/\*/g, ''), estilo, extra: extra.trim(), formato, quadro: usarQuadro ? (quadro?.blob ?? null) : null, motor }),
+    )
+    if (m) setVista(m.id)
   }
-  const jeito = JEITO_MONTAGEM[estilo]
   const baixar = (m: Miniatura) => {
     const a = document.createElement('a')
     a.href = m.url
@@ -145,216 +124,206 @@ export function MiniaturaIA({ pasta }: { pasta: FileSystemDirectoryHandle | null
     if (!pasta) return
     try {
       if (!(await permitir(pasta, true))) throw new Error('O navegador não deu permissão para gravar na pasta.')
-      setAviso('✓ Gravada em ' + pasta.name + '/' + (await salvarNaPasta(pasta, m)))
+      setAviso({ ok: true, txt: 'Gravada em ' + pasta.name + '/' + (await salvarNaPasta(pasta, m)) })
     } catch (e) {
-      setAviso('Não deu para gravar: ' + ((e as Error).message || e))
+      setAviso({ ok: false, txt: 'Não deu para gravar: ' + ((e as Error).message || e) })
     }
   }
 
-  // a descrição para a IA e o botão (no modo só IA, ficam soltos na coluna dos ajustes)
-  const camposIA = (
-    <>
-      <SeletorMotorHF tipo="imagem" valor={motor} escolher={setMotor} comQuadro={usarQuadro} />
-      <label className="minicampo">
-        <span className="minirot">
-          Detalhes para a IA <i>(opcional)</i>
-        </span>
-        <textarea className="minitx" rows={3} maxLength={600} value={extra} placeholder="Ex.: fundo azul, eu apontando para o texto, uma seta vermelha" onChange={(e) => setExtra(e.target.value)} />
-      </label>
-      <div className="miniacao">
-        <div className="comcusto">
-          <button type="button" className="btnp btnia minibt" disabled={!!gerando || (usarQuadro && !quadro)} onClick={() => gerar('ia')}>
-            {gerando === 'ia' ? <span className="iagira" aria-hidden="true" /> : <IconeIA />}
-            {gerando === 'ia' ? 'Gerando com IA…' : 'Gerar miniatura com IA'}
-          </button>
-          <CustoEstimado est={custo} />
-        </div>
-        {gerando === 'ia' && <BarraViva pct={60} tipo="api" estado="viva" />}
-      </div>
-    </>
-  )
-
   return (
-    <section className="card expcard minicard" aria-label="Miniatura do vídeo">
-      <div className="minicab">
-        <div className="lab">1. Miniatura do vídeo <span className="miniop">(opcional)</span></div>
-        <span className="minitags">
-          {MONTAGEM_LOCAL && <span className="minitag local">Grátis no navegador</span>}
-          <span className="minitag">IA · Higgsfield{motorOk ? ' · ' + motorOk.nome : ''}</span>
+    <section className="bloco minicard pr-api" aria-label="Miniatura do vídeo">
+      <header className="blcab">
+        <span className="blic" data-n="1" aria-hidden="true">
+          <Traco d={IC_CAPA} />
         </span>
-      </div>
-      <div className="minigrid">
-        <div className="miniqcol">
-          <div className="minicolcab">
-            <span className="minirot">Quadro de base</span>
-            <label className="minisw">
-              <input type="checkbox" checked={usarQuadro} onChange={(e) => setUsarQuadro(e.target.checked)} />
-              <span>Usar um quadro do vídeo</span>
-            </label>
-          </div>
-          {usarQuadro ? (
-            <>
-              <div className={'miniqimg' + (vertical ? ' em-pe' : '')}>{quadro ? <img src={quadro.url} alt="Quadro escolhido" /> : <span>Carregando o quadro…</span>}</div>
-              <div className="miniqt">
-                <input type="range" min={0} max={Math.max(0.1, edDur - 0.1)} step={0.1} value={x} aria-label="Instante do quadro" onChange={(e) => setX(+e.target.value)} />
-                <b>{fmtT(x)}</b>
+        <div>
+          <b>Miniatura do vídeo</b>
+          <small>Opcional: a IA cria a capa</small>
+        </div>
+        <Escolha
+          rotulo="Formato da miniatura"
+          atual={formato}
+          escolher={setFormato}
+          opcoes={[
+            { id: '16:9', n: 'YouTube (16:9)', d: IC_DEITADO },
+            { id: '9:16', n: 'Shorts e Reels (9:16)', d: IC_EM_PE },
+          ]}
+        />
+      </header>
+
+      <div className={'minigrid' + (vertical ? ' em-pe' : '')}>
+        <div className="minibase">
+          <div className="miniarea">
+            {usarQuadro ? (
+              <div className={'minimold cheia' + (vertical ? ' em-pe' : '')}>{quadro ? <img src={quadro.url} alt="Quadro escolhido" /> : <span>Carregando o quadro…</span>}</div>
+            ) : (
+              <div className={'minimold' + (vertical ? ' em-pe' : '')}>
+                <Ilustra k="capa" />
+                <span>Sem quadro: a IA cria a capa só pelo texto e pelo estilo</span>
               </div>
-              <small>
-                {MONTAGEM_LOCAL
-                  ? 'Na montagem, o quadro não sai do computador. Na IA, só ele é enviado, e é apagado de lá assim que a miniatura volta.'
-                  : 'Arraste para escolher o momento (você, o cenário). Só este quadro vai para a IA, e é apagado de lá assim que a miniatura volta.'}
-              </small>
-            </>
-          ) : (
-            <div className={'miniqimg vazio' + (vertical ? ' em-pe' : '')}>
-              <span>Sem quadro: a IA cria a capa só pelo texto e pelo estilo.</span>
-            </div>
-          )}
+            )}
+          </div>
+          <div className="minictl">
+            <Regua
+              d={IC_MOMENTO}
+              nome={
+                <span>
+                  Momento<span className="edlongo"> do vídeo</span>
+                </span>
+              }
+              aria-label="Momento do vídeo"
+              txt={fmtT(x)}
+              v={x}
+              min={0}
+              max={Math.max(0.1, edDur - 0.1)}
+              step={0.1}
+              disabled={!usarQuadro}
+              mudar={setX}
+            />
+            <Chave on={usarQuadro} mudar={setUsarQuadro} rotulo="Usar um quadro do vídeo na miniatura">
+              Usar um quadro<span className="edlongo"> do vídeo</span>
+            </Chave>
+            {usarQuadro && modo === 'ia' && <small>{motorOk?.google ? 'Só este quadro vai para a IA do Google.' : 'Só este quadro vai para a IA, e é apagado de lá em seguida.'}</small>}
+          </div>
         </div>
 
         <div className="minicfg">
-          <div className="minicampo">
-            <span className="minirot">Formato</span>
-            <div className="mtxseg" role="radiogroup" aria-label="Formato da miniatura">
-              {(
-                [
-                  ['16:9', 'YouTube (16:9)'],
-                  ['9:16', 'Shorts e Reels (9:16)'],
-                ] as const
-              ).map(([f, n]) => (
-                <button key={f} type="button" role="radio" aria-checked={formato === f} className={formato === f ? 'on' : ''} onClick={() => setFormato(f)}>
-                  {n}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <label className="minicampo">
-            <span className="minirot">Texto da capa</span>
-            <input className="minitx" type="text" maxLength={120} value={titulo} placeholder={MONTAGEM_LOCAL ? 'Ex.: 3 erros que te fazem ser *ignorado*' : 'Ex.: 3 erros que te fazem ser ignorado'} onChange={(e) => setTitulo(e.target.value)} />
-            {MONTAGEM_LOCAL && <small>Palavras entre *asteriscos* ficam na cor de destaque (na montagem).</small>}
+          {MONTAGEM_LOCAL && (
+            <Escolha
+              rotulo="Como criar a miniatura"
+              atual={modo}
+              escolher={setModo}
+              opcoes={[
+                { id: 'ia', n: 'Criar com IA', ia: true },
+                { id: 'local', n: 'Montar no navegador (grátis)', d: IC_CAPA },
+              ]}
+            />
+          )}
+          <label className="mecampo">
+            <span>Texto da capa</span>
+            <input
+              type="text"
+              maxLength={120}
+              value={titulo}
+              placeholder={modo === 'local' ? 'Ex.: 3 erros que te fazem ser *ignorado*' : 'Ex.: 3 erros que te fazem ser ignorado'}
+              title={modo === 'local' ? 'Palavras entre *asteriscos* ficam na cor de destaque' : undefined}
+              onChange={(e) => setTitulo(e.target.value)}
+            />
           </label>
-
-          <div className="minicampo">
-            <span className="minirot">Estilo</span>
-            <div className="miniest" role="radiogroup" aria-label="Estilo da miniatura">
-              {ESTILOS_MINI.map((s) => (
-                <button key={s.id} type="button" role="radio" aria-checked={estilo === s.id} className={estilo === s.id ? 'on' : ''} title={s.d} onClick={() => setEstilo(s.id)}>
-                  {s.nome}
-                </button>
-              ))}
-            </div>
+          <div className="megrade minicapas" role="radiogroup" aria-label="Estilo da miniatura">
+            {ESTILOS_MINI.map((s) => (
+              <button key={s.id} type="button" role="radio" aria-checked={estilo === s.id} title={s.d} onClick={() => setEstilo(s.id)}>
+                <AmostraCapa id={s.id} />
+                <b>{s.nome}</b>
+              </button>
+            ))}
           </div>
-
-          {MONTAGEM_LOCAL ? (
-            <div className="minimodos">
-              <div className="minimodo local">
-                <div className="minimcab">
-                  <b>Montar no navegador</b>
-                  <small>Grátis, na hora e sem enviar nada: recorta você do quadro e põe o texto com as fontes do app.</small>
-                </div>
-                <div className="minilin">
-                  <span className="minirot">Fonte</span>
-                  <span className="minifonte">
-                    <SeletorFonte atual={fonte ?? jeito.fonte} escolher={(id) => setFonte(id)} />
-                    <SeletorPeso fonte={fonte ?? jeito.fonte} atual={peso} padrao={jeito.peso} escolher={setPeso} />
-                  </span>
-                </div>
-                <div className="minilin">
-                  <span className="minirot">Destaque</span>
-                  <span className="minicores" role="radiogroup" aria-label="Cor de destaque">
-                    {CORES_AC.map((c) => (
-                      <button key={c} type="button" role="radio" aria-checked={ac === c} aria-label={'Cor ' + c} className={ac === c ? 'on' : ''} style={{ background: c }} onClick={() => setAc(c)} />
-                    ))}
-                  </span>
-                </div>
-                {formato === '16:9' && (
-                  <div className="minilin">
-                    <span className="minirot">Texto à</span>
-                    <div className="mtxseg" role="radiogroup" aria-label="Lado do texto">
-                      {(
-                        [
-                          ['esq', 'Esquerda'],
-                          ['dir', 'Direita'],
-                        ] as const
-                      ).map(([v, n]) => (
-                        <button key={v} type="button" role="radio" aria-checked={lado === v} className={lado === v ? 'on' : ''} onClick={() => setLado(v)}>
-                          {n}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-                <div className="miniacao">
-                  <button
-                    type="button"
-                    className="btnp minibt minilocal"
-                    disabled={!!gerando || !usarQuadro || !quadro}
-                    title={!usarQuadro ? 'Ligue "Usar um quadro do vídeo" para montar' : undefined}
-                    onClick={() => gerar('local')}
-                  >
-                    {gerando === 'local' ? <span className="iagira" aria-hidden="true" /> : <IconeMontar />}
-                    {gerando === 'local' ? 'Montando…' : 'Montar no navegador (grátis)'}
-                  </button>
-                  {gerando === 'local' && <BarraViva pct={60} tipo="local" estado="viva" />}
-                </div>
-              </div>
-              <div className="minimodo ia">
-                <div className="minimcab">
-                  <b>Gerar com IA</b>
-                  <small>Uma capa mais elaborada, criada pela IA do Higgsfield (cada uma tem custo).</small>
-                </div>
-                {camposIA}
-              </div>
-            </div>
-          ) : (
-            camposIA
-          )}
-          {erro && (
-            <div className="expaviso" role="alert">
-              {erro}
-            </div>
-          )}
-        </div>
-
-        <div className="minires" aria-live="polite">
-          {!lista.length ? (
-            <div className="minivazio">
-              <IconeIA />
-              <span>As miniaturas aparecem aqui, para baixar ou gravar na pasta do projeto.</span>
-            </div>
+          {modo === 'ia' ? (
+            <>
+              <label className="mecampo">
+                <span>Detalhes para a IA (opcional)</span>
+                <textarea rows={1} maxLength={600} value={extra} placeholder="Ex.: fundo azul, uma seta vermelha" onChange={(e) => setExtra(e.target.value)} />
+              </label>
+              <SeletorMotorIA tipo="imagem" valor={motor} escolher={setMotor} comQuadro={usarQuadro} />
+            </>
           ) : (
             <>
-              <div className="minilista">
-                {lista.map((m) => (
-                  <div key={m.id} className={'miniitem' + (m.formato === '9:16' ? ' em-pe' : '') + (grande?.id === m.id ? ' on' : '')}>
-                    <button type="button" className="miniver" onClick={() => setGrande(m)} aria-label={'Ver a miniatura ' + m.id}>
-                      <img src={m.url} alt={m.titulo ? 'Miniatura: ' + m.titulo : 'Miniatura ' + m.id} />
-                      <span className={'miniorig ' + m.origem}>{m.origem === 'ia' ? 'IA' : 'Grátis'}</span>
-                    </button>
-                    <div className="minibts">
-                      <button type="button" onClick={() => baixar(m)}>
-                        Baixar
-                      </button>
-                      <button type="button" disabled={!pasta} title={pasta ? 'Grava em ' + pasta.name + '/miniaturas' : 'Escolha a pasta do projeto (passo 2)'} onClick={() => gravar(m)}>
-                        Gravar na pasta
-                      </button>
-                    </div>
-                  </div>
-                ))}
+              <div className="minifonte">
+                <SeletorFonte atual={fonte ?? jeito.fonte} escolher={(id) => setFonte(id)} />
+                <SeletorPeso fonte={fonte ?? jeito.fonte} atual={peso} padrao={jeito.peso} escolher={setPeso} />
               </div>
-              {aviso && <div className="tsub">{aviso}</div>}
+              <Cores nome="Destaque" amostras={CORES_AC} atual={ac} escolher={(a) => setAc(a.c)} livre={setAc} />
+              {formato === '16:9' && (
+                <Escolha
+                  rotulo="Lado do texto"
+                  atual={lado}
+                  escolher={setLado}
+                  opcoes={[
+                    { id: 'esq', n: 'Texto à esquerda' },
+                    { id: 'dir', n: 'Texto à direita' },
+                  ]}
+                />
+              )}
             </>
+          )}
+          <div className="vzacao">
+            {modo === 'ia' ? (
+              <>
+                <BotaoIA pct={indo?.como === 'ia' ? indo.pct : null} off={!!indo || (usarQuadro && !quadro)} aoClicar={criar}>
+                  {indo?.como === 'ia' ? 'Criando a miniatura…' : lista.length ? 'Gerar outra miniatura' : 'Gerar miniatura com IA'}
+                </BotaoIA>
+                <CustoEstimado est={custo} />
+              </>
+            ) : (
+              <BotaoLocal d={IC_CAPA} pct={indo?.como === 'local' ? indo.pct : null} off={!!indo || !usarQuadro || !quadro} aoClicar={criar}>
+                {indo?.como === 'local' ? 'Montando…' : 'Montar no navegador (grátis)'}
+              </BotaoLocal>
+            )}
+            {erro && (
+              <p className="vzerro" role="alert">
+                {erro}
+              </p>
+            )}
+          </div>
+        </div>
+
+        <div className={'minires' + emPe} aria-live="polite">
+          <div className="miniarea">
+            {atual ? (
+              <button type="button" className={'minimold cheia' + emPe} title="Ver em tela cheia (Esc para sair)" onClick={(e) => telaCheia(e.currentTarget)}>
+                <img src={atual.url} alt={atual.titulo ? 'Miniatura: ' + atual.titulo : 'Miniatura ' + atual.id} />
+              </button>
+            ) : indo ? (
+              <div className={'minimold indo anelvivo ' + (indo.como === 'ia' ? 'pr-api' : 'pr-local') + emPe}>
+                <Ilustra k="capa" />
+                <b>{Math.round(indo.pct * 100)}%</b>
+                <span>Criando a miniatura…</span>
+              </div>
+            ) : (
+              <div className={'minimold' + emPe}>
+                <Ilustra k="capa" />
+                <span>A miniatura aparece aqui</span>
+              </div>
+            )}
+          </div>
+          {lista.length > 0 && (
+            <div className="miniao">
+              {lista.length + (indo ? 1 : 0) > 1 && (
+                <div className="minifita" role="radiogroup" aria-label="Miniaturas criadas">
+                  {indo && (
+                    <button type="button" role="radio" aria-checked={!atual} className={formato === '9:16' ? 'indo em-pe' : 'indo'} aria-label="A que está sendo criada" onClick={() => setVista(null)}>
+                      {Math.round(indo.pct * 100)}%
+                    </button>
+                  )}
+                  {lista.map((m) => (
+                    <button key={m.id} type="button" role="radio" aria-checked={m === atual} aria-label={'Miniatura ' + m.id} onClick={() => (setVista(m.id), setAviso(null))}>
+                      <img src={m.url} alt="" />
+                    </button>
+                  ))}
+                </div>
+              )}
+              {atual && (
+                <div className="minibts">
+                  <button type="button" className="mebt" onClick={() => baixar(atual)}>
+                    <Traco d={IC_BAIXAR} />
+                    Baixar
+                  </button>
+                  <button type="button" className="mebt" disabled={!pasta} title={pasta ? 'Grava em ' + pasta.name + '/miniaturas' : 'Escolha a pasta do projeto (passo 2)'} onClick={() => gravar(atual)}>
+                    <Traco d={IC_GRAVAR} />
+                    Gravar na pasta
+                  </button>
+                </div>
+              )}
+              {aviso && (
+                <p className={'expnota ' + (aviso.ok ? 'ok' : 'erro')} role="status">
+                  <Traco d={aviso.ok ? 'M6 12.5l4 4 8-9' : 'M12 7v6M12 16.8v.2'} />
+                  {aviso.txt}
+                </p>
+              )}
+            </div>
           )}
         </div>
       </div>
-
-      {grande && (
-        <div className="minigrande" role="dialog" aria-label="Miniatura em tamanho grande" onClick={() => setGrande(null)}>
-          <img src={grande.url} alt="Miniatura em tamanho grande" />
-          <span>Clique para fechar</span>
-        </div>
-      )}
     </section>
   )
 }

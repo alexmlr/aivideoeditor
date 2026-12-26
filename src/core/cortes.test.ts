@@ -45,7 +45,7 @@ describe('edições dos cortes (iguais ao protótipo)', () => {
       expect(json(items)).toEqual(c.final)
       // as funções não alteram a lista recebida
       expect(JSON.stringify(c.inicial)).toBe(antes)
-      const { ranges } = calcRanges(items, c.fontes, c.fps)
+      const { ranges } = calcRanges(items, c.fontes, c.fps, true)
       expect(ranges).toEqual(c.ranges)
       expect(c.janelas.map(([a, b]) => removidoEntre(items, a, b))).toEqual(c.removidos)
       expect(items.map((it) => (it.type === 'row' ? inicioFala(it, c.fontes, ranges, c.fps) : null))).toEqual(c.inicios)

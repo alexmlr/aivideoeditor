@@ -1,10 +1,16 @@
 // O plano da exportação precisa sair igual ao do exportar() original do protótipo
-// (gabaritos gerados por scripts/gerar-gabaritos-plano.mjs).
-import { describe, expect, it } from 'vitest'
+// (gabaritos gerados por scripts/gerar-gabaritos-plano.mjs). Os cortes entram na conta do protótipo: o respiro antes de cada
+// corte, que é novo, tem os testes dele em trechos.test.ts.
+import { describe, expect, it, vi } from 'vitest'
 import gab from './__gabaritos__/plano.json'
 import type { Motion } from './motion'
 import { montarPlano, type ArquivoBanco, type FontePlano } from './plano'
 import type { Fala, ItemRoteiro } from './tipos'
+
+vi.mock('./trechos', async (original) => {
+  const m = await original<typeof import('./trechos')>()
+  return { ...m, calcRanges: (...[items, fontes, fps]: Parameters<typeof m.calcRanges>) => m.calcRanges(items, fontes, fps, true) }
+})
 
 type V = Record<string, any>
 type MotionProto = Motion & { _arq?: { nome: string; tamanho: number; caminho: string; chave: string }; _som?: { nome: string; caminho: string; tamanho: number; duracao: number } }

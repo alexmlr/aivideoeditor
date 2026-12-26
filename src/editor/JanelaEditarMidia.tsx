@@ -1,17 +1,21 @@
 // "Editar mídia": editor básico para a imagem ou o vídeo de um insert (aberto pelo menu da mídia). Ajustes de cor e luz,
 // filtros prontos, corte com proporção, girar/espelhar e cantos/contorno, com desfazer/refazer e "segure para comparar".
 // "Aplicar" gera o arquivo editado e troca o do insert (imagem: edicaoImagem.ts; vídeo: videoEditado.ts, recodificado
-// no navegador com barra de progresso); fechar no ✕ ou com Esc descarta.
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+// no navegador, com o andamento no próprio botão); fechar no ✕ ou com Esc descarta.
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { create } from 'zustand'
 import { insDe } from '../core/inserts'
 import type { Fala } from '../core/tipos'
-import { BarraViva } from './BarraViva'
+import { BotaoFechar } from './BotaoFechar'
+import { BotaoLocal } from './BotaoIA'
 import { trocarArquivoInsert, type Insert } from './buscaInserts'
+import { Traco } from './ControleVoz'
 import {
   canvasParaArquivo, corteNaProporcao, dimsGiradas, edicaoPadrao, ehPadrao, espelhar, FILTROS, girar90, nomeEditado,
   normalizarHex, precisaPng, razaoDe, renderizarEdicao, tamanhoSaida, type Corte, type EdicaoImagem, type Proporcao,
 } from './edicaoImagem'
+import './editarMidia.css'
+import { Cores, Regua, type Amostra } from './PecasMeio'
 import { previaAtual } from './previa'
 import { useEditor } from './store'
 import { edicaoParaVideo, gerarVideoEditado, miniaturaEditada, tamanhoVideo, type Geracao } from './videoEditado'
@@ -34,22 +38,38 @@ export function JanelaEditarMidia() {
 }
 
 type Aba = 'ajustes' | 'filtros' | 'cortar' | 'bordas'
-const ABAS: [Aba, string][] = [
-  ['ajustes', 'Ajustes'],
-  ['filtros', 'Filtros'],
-  ['cortar', 'Cortar e girar'],
-  ['bordas', 'Bordas'],
+const ABAS: { k: Aba; nome: string; d: string }[] = [
+  { k: 'ajustes', nome: 'Ajustes', d: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 3v1.8M12 19.2V21M3 12h1.8M19.2 12H21M5.6 5.6l1.3 1.3M17.1 17.1l1.3 1.3M5.6 18.4l1.3-1.3M17.1 6.9l1.3-1.3' },
+  { k: 'filtros', nome: 'Filtros', d: 'M12 4a5 5 0 1 0 0 10 5 5 0 0 0 0-10M8 10a5 5 0 1 0 5.4 7.3M16 10a5 5 0 1 1-5.4 7.3' },
+  { k: 'cortar', nome: 'Cortar', d: 'M7 3v12a2 2 0 0 0 2 2h12M3 7h12a2 2 0 0 1 2 2v12' },
+  { k: 'bordas', nome: 'Bordas', d: 'M4 9V7a3 3 0 0 1 3-3h2M15 4h2a3 3 0 0 1 3 3v2M20 15v2a3 3 0 0 1-3 3h-2M9 20H7a3 3 0 0 1-3-3v-2' },
 ]
+const VOLTAR = 'M4 12a8 8 0 1 0 2.4-5.7M4 4v4.6h4.6'
 type ChaveAjuste = 'brilho' | 'contraste' | 'saturacao' | 'temperatura' | 'matiz' | 'nitidez' | 'desfoque' | 'vinheta'
-const AJUSTES: { k: ChaveAjuste; nome: string; min: number }[] = [
-  { k: 'brilho', nome: 'Brilho', min: -100 },
-  { k: 'contraste', nome: 'Contraste', min: -100 },
-  { k: 'saturacao', nome: 'Saturação', min: -100 },
-  { k: 'temperatura', nome: 'Temperatura', min: -100 },
-  { k: 'matiz', nome: 'Matiz', min: -100 },
-  { k: 'nitidez', nome: 'Nitidez', min: 0 },
-  { k: 'desfoque', nome: 'Desfoque', min: 0 },
-  { k: 'vinheta', nome: 'Vinheta', min: 0 },
+const AJUSTES: { nome: string; itens: { k: ChaveAjuste; nome: string; min: number; d: string }[] }[] = [
+  {
+    nome: 'Luz',
+    itens: [
+      { k: 'brilho', nome: 'Brilho', min: -100, d: ABAS[0].d },
+      { k: 'contraste', nome: 'Contraste', min: -100, d: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16M12 4v16M12 8h6.9M12 12h8M12 16h6.9' },
+    ],
+  },
+  {
+    nome: 'Cor',
+    itens: [
+      { k: 'saturacao', nome: 'Saturação', min: -100, d: 'M12 3.5c3.6 4.2 6 7.3 6 10.5a6 6 0 0 1-12 0c0-3.2 2.4-6.3 6-10.5' },
+      { k: 'temperatura', nome: 'Temperatura', min: -100, d: 'M10 13.6V5.5a2 2 0 0 1 4 0v8.1a4 4 0 1 1-4 0M12 9v7' },
+      { k: 'matiz', nome: 'Matiz', min: -100, d: 'M12 4a8 8 0 1 0 0 16c1.2 0 1.8-.9 1.8-1.8 0-1.3-.9-1.6-.9-2.6 0-.9.7-1.6 1.7-1.6h1.9A3.5 3.5 0 0 0 20 10.6C19.6 6.9 16.2 4 12 4M8 11h.01M11 7.8h.01M15.5 8.8h.01' },
+    ],
+  },
+  {
+    nome: 'Detalhe',
+    itens: [
+      { k: 'nitidez', nome: 'Nitidez', min: 0, d: 'M12 4.5l8 14.5H4zM12 4.5V19' },
+      { k: 'desfoque', nome: 'Desfoque', min: 0, d: 'M12 12h.01M8.5 8.5h.01M15.5 8.5h.01M8.5 15.5h.01M15.5 15.5h.01M12 5h.01M12 19h.01M5 12h.01M19 12h.01' },
+      { k: 'vinheta', nome: 'Vinheta', min: 0, d: 'M4.5 7.5a3 3 0 0 1 3-3h9a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-9a3 3 0 0 1-3-3zM12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6' },
+    ],
+  },
 ]
 const PROPORCOES: [Proporcao, string][] = [
   ['livre', 'Livre'],
@@ -60,7 +80,15 @@ const PROPORCOES: [Proporcao, string][] = [
   ['16:9', '16:9'],
   ['9:16', '9:16'],
 ]
-const CORES = ['#ffffff', '#000000', '#7c5cff', '#ffc43a', '#ff5a5f', '#2fd18b']
+const CORES: Amostra[] = [
+  { c: '#ffffff', dica: 'Branco' },
+  { c: '#000000', dica: 'Preto' },
+  { c: '#7c5cff', dica: 'Roxo' },
+  { c: '#1c9bff', dica: 'Azul' },
+  { c: '#ffc43a', dica: 'Amarelo' },
+  { c: '#ff5a5f', dica: 'Vermelho' },
+  { c: '#2fd18b', dica: 'Verde' },
+]
 /** Maior lado da imagem final (limita memória e tamanho do arquivo). */
 const MAX_FINAL = 4096
 const MAX_PREVIA = 1200
@@ -376,40 +404,45 @@ function Janela({ uid, camada, v }: { uid: number; camada: number; v: Insert }) 
   const editado = !ehPadrao(e)
   const nFinal = img ? (ehVideo ? tamanhoVideo(img.w, img.h, e) : tamanhoSaida(img.w, img.h, e, MAX_FINAL)) : null
 
+  const zerados = AJUSTES.every((g) => g.itens.every((a) => !e[a.k]))
+  const semCorte = e.proporcao === 'livre' && e.corte.join() === '0,0,1,1'
+  const contorno = (corBorda: string, chave?: string) => mudar({ ...e, corBorda, borda: e.borda || 2 }, chave)
+
   return (
     <dialog
       ref={ref}
-      className={'dlg dlged' + (progresso != null ? ' ocupado' : '')}
+      className={'dlged pr-local' + (progresso != null ? ' ocupado' : '')}
       aria-label="Editar mídia"
       onCancel={(ev) => {
         ev.preventDefault()
         fechar()
       }}
     >
-      <div className="dlghead">
-        <b>Editar mídia</b>
-        <span className="ednome" title={nomeOrig}>
-          {nomeOrig}
+      <header className="blcab">
+        <span className="blic">
+          <Traco d="M4 7h7M17 7h3M4 17h3M13 17h7M14 4.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M10 14.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5" />
         </span>
-        <button type="button" className="dlgx" aria-label="Fechar sem aplicar" title="Fechar sem aplicar (Esc)" onClick={fechar}>
-          ✕
-        </button>
-      </div>
+        <div>
+          <b>Editar mídia</b>
+          <small title={nomeOrig}>{nomeOrig}</small>
+        </div>
+        <BotaoFechar aoClicar={fechar} dica="Fechar sem aplicar (Esc)" />
+      </header>
       <div className="edcorpo">
-        <div className="edesq">
+        <section>
           <div ref={palco} className="edpalco">
-            {erro && <div className="ederro">{erro}</div>}
-            {!img && !erro && <div className="edcarregando">{ehVideo ? 'Abrindo o vídeo…' : 'Abrindo a imagem…'}</div>}
+            {erro && <div className="edaviso erro">{erro}</div>}
+            {!img && !erro && <div className="edaviso">{ehVideo ? 'Abrindo o vídeo…' : 'Abrindo a imagem…'}</div>}
             <div className="edimg" style={{ width: disp.w, height: disp.h }}>
               <canvas ref={tela} style={{ width: disp.w, height: disp.h }} />
               {cortando && img && (
                 <div className="edcorte" onPointerDown={(ev) => arrastaCorte(ev, 'mover')} style={estiloCorte(e.corte)}>
-                  <span className="edterco v1" />
-                  <span className="edterco v2" />
-                  <span className="edterco h1" />
-                  <span className="edterco h2" />
+                  <i />
+                  <i />
+                  <i />
+                  <i />
                   {(['nw', 'ne', 'sw', 'se'] as const).map((a) => (
-                    <span key={a} className={'edalca ' + a} onPointerDown={(ev) => arrastaCorte(ev, a)} />
+                    <span key={a} className={a} onPointerDown={(ev) => arrastaCorte(ev, a)} />
                   ))}
                 </div>
               )}
@@ -418,16 +451,10 @@ function Janela({ uid, camada, v }: { uid: number; camada: number; v: Insert }) 
           </div>
           {ehVideo && (
             <div className="edtempo">
-              <button type="button" className="edplay" onClick={tocarPausar} disabled={!img} aria-label={tempo.tocando ? 'Pausar' : 'Tocar'} title={tempo.tocando ? 'Pausar' : som ? 'Tocar' : 'Tocar (sem som)'}>
-                {tempo.tocando ? (
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M8 5v14M16 5v14" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
-                  </svg>
-                ) : (
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M7 4.5v15l12.5-7.5z" fill="currentColor" />
-                  </svg>
-                )}
+              <button type="button" onClick={tocarPausar} disabled={!img} aria-label={tempo.tocando ? 'Pausar' : 'Tocar'} title={tempo.tocando ? 'Pausar' : som ? 'Tocar' : 'Tocar (sem som)'}>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  {tempo.tocando ? <path d="M8 5v14M16 5v14" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" /> : <path d="M8 5.2v13.6a1 1 0 0 0 1.5.9l10.7-6.8a1 1 0 0 0 0-1.7L9.5 4.4A1 1 0 0 0 8 5.2z" fill="currentColor" />}
+                </svg>
               </button>
               <input
                 type="range"
@@ -435,235 +462,201 @@ function Janela({ uid, camada, v }: { uid: number; camada: number; v: Insert }) 
                 max={tempo.dur || 1}
                 step={0.01}
                 value={Math.min(tempo.t, tempo.dur || 1)}
+                style={{ '--v': Math.min(1, tempo.t / (tempo.dur || 1)) } as CSSProperties}
                 disabled={!img}
                 aria-label="Quadro do vídeo"
                 onChange={(ev) => irParaTempo(+ev.target.value)}
               />
-              <span className="edtempotxt">
+              <span>
                 {fmtTempo(tempo.t)} / {fmtTempo(tempo.dur)}
               </span>
+              {temSom && (
+                <button type="button" className="mesom" aria-pressed={som} aria-label={som ? 'Desativar o som' : 'Ativar o som'} title={(som ? 'Desativar o som' : 'Ativar o som') + ' (só neste preview)'} onClick={() => setSom((x) => !x)}>
+                  <Traco d={'M4 9.5h3.5L12 5.5v13l-4.5-4H4z' + (som ? 'M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11' : 'M16 9.5l5 5M21 9.5l-5 5')} />
+                </button>
+              )}
             </div>
           )}
           <div className="edbarra">
-            <button type="button" onClick={desfazer} disabled={hist.i === 0} title="Desfazer (Ctrl+Z)" aria-label="Desfazer">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M9 14L4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            </button>
-            <button type="button" onClick={refazer} disabled={hist.i >= hist.lista.length - 1} title="Refazer (Ctrl+Shift+Z)" aria-label="Refazer">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M15 14l5-5-5-5M20 9H9.5a5.5 5.5 0 0 0 0 11H13" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            </button>
-            <span className="edsep" />
+            <div className="hist" role="group" aria-label="Histórico da edição">
+              <button type="button" onClick={desfazer} disabled={hist.i === 0} title="Desfazer (Ctrl+Z)">
+                <Traco d="M9 14L4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+                Desfazer
+              </button>
+              <button type="button" onClick={refazer} disabled={hist.i >= hist.lista.length - 1} title="Refazer (Ctrl+Shift+Z)">
+                <Traco d="M15 14l5-5-5-5M20 9H9.5a5.5 5.5 0 0 0 0 11H13" />
+                Refazer
+              </button>
+            </div>
             <button
               type="button"
-              className={'edcomparar' + (comparar ? ' on' : '')}
+              className={'mebt' + (comparar ? ' on' : '')}
               disabled={!editado}
               title="Segure para ver o original"
               onPointerDown={() => setComparar(true)}
               onPointerUp={() => setComparar(false)}
               onPointerLeave={() => setComparar(false)}
             >
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M12 3v18M5 5h5v14H5zM14 5h5v14h-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeDasharray="0" />
-              </svg>
+              <Traco d="M12 3v18M9 6H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h3M15 6h3a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-3" />
               Segure para comparar
             </button>
             {nFinal && (
-              <span className="edtam" title={ehVideo ? 'Tamanho do vídeo final' : 'Tamanho da imagem final'}>
+              <small title={ehVideo ? 'Tamanho do vídeo final' : 'Tamanho da imagem final'}>
                 {nFinal.w} × {nFinal.h}
-              </span>
-            )}
-            {temSom && (
-              <button
-                type="button"
-                className={'edsom' + (som ? ' on' : '')}
-                aria-pressed={som}
-                aria-label={som ? 'Desativar o som' : 'Ativar o som'}
-                title={(som ? 'Desativar o som' : 'Ativar o som') + ' (só neste preview)'}
-                onClick={() => setSom((x) => !x)}
-              >
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
-                  {som ? (
-                    <path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" />
-                  ) : (
-                    <path d="M16 9.5l5 5M21 9.5l-5 5" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" />
-                  )}
-                </svg>
-              </button>
+              </small>
             )}
           </div>
-        </div>
-        <div className="eddir">
-          <div className="edabas" role="tablist">
-            {ABAS.map(([k, nome]) => (
-              <button key={k} type="button" role="tab" aria-selected={aba === k} className={aba === k ? 'on' : ''} onClick={() => setAba(k)}>
-                {nome}
+        </section>
+        <section>
+          <div className="meioabas" role="tablist" aria-label="O que editar" style={{ '--i': ABAS.findIndex((a) => a.k === aba) } as CSSProperties}>
+            {ABAS.map((a) => (
+              <button key={a.k} type="button" role="tab" aria-selected={aba === a.k} onClick={() => setAba(a.k)}>
+                <Traco d={a.d} />
+                {a.nome}
               </button>
             ))}
           </div>
-          <div className="edpainel">
+          <div className="edpainel" key={aba}>
             {aba === 'ajustes' && (
               <>
-                {AJUSTES.map(({ k, nome, min }) => (
-                  <label key={k} className="edslider" onDoubleClick={() => mudar({ ...e, [k]: 0 })} title="Clique duas vezes para zerar">
-                    <span>
-                      {nome}
-                      <b>{e[k] > 0 && min < 0 ? '+' + e[k] : e[k]}</b>
-                    </span>
-                    <input
-                      type="range"
-                      min={min}
-                      max={100}
-                      step={1}
-                      value={e[k]}
-                      className={min < 0 ? 'centro' : ''}
-                      onChange={(ev) => mudar({ ...e, [k]: +ev.target.value }, k)}
-                    />
-                  </label>
+                {AJUSTES.map((g) => (
+                  <Fragment key={g.nome}>
+                    <h4 className="metit">{g.nome}</h4>
+                    {g.itens.map(({ k, nome, min, d }) => (
+                      <Regua
+                        key={k}
+                        d={d}
+                        nome={nome}
+                        txt={(e[k] > 0 && min < 0 ? '+' : '') + e[k]}
+                        v={e[k]}
+                        min={min}
+                        max={100}
+                        step={1}
+                        title="Clique duas vezes para zerar"
+                        tom={k === 'temperatura' && e[k] > 0 ? 'quente' : undefined}
+                        mudar={(n) => mudar({ ...e, [k]: n }, k)}
+                        onDoubleClick={() => mudar({ ...e, [k]: 0 })}
+                      />
+                    ))}
+                  </Fragment>
                 ))}
-                <button
-                  type="button"
-                  className="edlink"
-                  onClick={() => mudar({ ...e, ...Object.fromEntries(AJUSTES.map((a) => [a.k, 0])) } as EdicaoImagem)}
-                >
+                <button type="button" className="mebt" disabled={zerados} onClick={() => mudar({ ...e, ...Object.fromEntries(AJUSTES.flatMap((g) => g.itens.map((a) => [a.k, 0]))) } as EdicaoImagem)}>
+                  <Traco d={VOLTAR} />
                   Zerar ajustes
                 </button>
               </>
             )}
             {aba === 'filtros' && (
               <>
-                <div className="edfiltros">
+                <div className="edfiltros" role="group" aria-label="Filtros">
                   {FILTROS.map((f) => (
                     <button
                       key={f.id}
                       type="button"
-                      className={e.filtro === f.id ? 'on' : ''}
+                      aria-pressed={e.filtro === f.id}
+                      style={miniaturas[f.id] ? { backgroundImage: 'url("' + miniaturas[f.id] + '")' } : undefined}
                       onClick={() => mudar({ ...e, filtro: f.id, intensidade: e.filtro === f.id ? e.intensidade : 100 })}
                     >
-                      {miniaturas[f.id] ? <img alt="" src={miniaturas[f.id]} /> : <span className="edmini" />}
                       <span>{f.nome}</span>
+                      {e.filtro === f.id && <Traco d="M5 12.5l4.5 4.5L19 7.5" />}
                     </button>
                   ))}
                 </div>
-                {e.filtro !== 'nenhum' && (
-                  <label className="edslider">
-                    <span>
-                      Intensidade<b>{e.intensidade}%</b>
-                    </span>
-                    <input type="range" min={0} max={100} value={e.intensidade} onChange={(ev) => mudar({ ...e, intensidade: +ev.target.value }, 'intensidade')} />
-                  </label>
-                )}
+                <Regua
+                  d="M4 18L20 6v12z"
+                  nome="Intensidade"
+                  txt={e.filtro === 'nenhum' ? '–' : e.intensidade + '%'}
+                  v={e.filtro === 'nenhum' ? 0 : e.intensidade}
+                  min={0}
+                  max={100}
+                  disabled={e.filtro === 'nenhum'}
+                  title={e.filtro === 'nenhum' ? 'Escolha um filtro' : undefined}
+                  mudar={(n) => mudar({ ...e, intensidade: n }, 'intensidade')}
+                />
               </>
             )}
             {aba === 'cortar' && (
               <>
-                <div className="edrot">Proporção</div>
-                <div className="edchips">
+                <h4 className="metit">Proporção</h4>
+                <div className="edformas" role="group" aria-label="Proporção">
                   {PROPORCOES.map(([p, nome]) => (
-                    <button key={p} type="button" className={e.proporcao === p ? 'on' : ''} onClick={() => escolherProporcao(p)}>
+                    <button key={p} type="button" aria-pressed={e.proporcao === p} onClick={() => escolherProporcao(p)}>
+                      <i className={p === 'livre' ? 'livre' : undefined} style={formaDe(p, W / H)} aria-hidden="true" />
                       {nome}
                     </button>
                   ))}
                 </div>
-                <div className="tsub">Arraste o retângulo para mover e os cantos para mudar o tamanho.</div>
-                <div className="edrot">Girar e espelhar</div>
-                <div className="edicones">
+                <h4 className="metit">Girar e espelhar</h4>
+                <div className="edformas" role="group" aria-label="Girar e espelhar">
                   <button type="button" title="Girar 90° para a esquerda" onClick={() => mudar(girar90(e, -1))}>
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                      <path d="M4 4v5h5M4.6 9A8 8 0 1 1 6 16.5" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
-                    Girar ←
+                    <Traco d="M4 4v5h5M4.6 9A8 8 0 1 1 6 16.5" />
+                    Esquerda
                   </button>
                   <button type="button" title="Girar 90° para a direita" onClick={() => mudar(girar90(e, 1))}>
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                      <path d="M20 4v5h-5M19.4 9A8 8 0 1 0 18 16.5" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
-                    Girar →
+                    <Traco d="M20 4v5h-5M19.4 9A8 8 0 1 0 18 16.5" />
+                    Direita
                   </button>
-                  <button type="button" className={e.espH ? 'on' : ''} title="Espelhar na horizontal" onClick={() => mudar(espelhar(e, 'h'))}>
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                      <path d="M12 3v18M9 7L3 17h6zM15 7l6 10h-6z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
-                    </svg>
-                    Espelhar ↔
+                  <button type="button" aria-pressed={e.espH} title="Espelhar na horizontal" onClick={() => mudar(espelhar(e, 'h'))}>
+                    <Traco d="M12 3v18M9 7L3 17h6zM15 7l6 10h-6z" />
+                    Horizontal
                   </button>
-                  <button type="button" className={e.espV ? 'on' : ''} title="Espelhar na vertical" onClick={() => mudar(espelhar(e, 'v'))}>
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                      <path d="M3 12h18M7 9L17 3v6zM7 15l10 6v-6z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
-                    </svg>
-                    Espelhar ↕
+                  <button type="button" aria-pressed={e.espV} title="Espelhar na vertical" onClick={() => mudar(espelhar(e, 'v'))}>
+                    <Traco d="M3 12h18M7 9L17 3v6zM7 15l10 6v-6z" />
+                    Vertical
                   </button>
                 </div>
-                <button type="button" className="edlink" onClick={() => mudar({ ...e, corte: [0, 0, 1, 1], proporcao: 'livre' })}>
+                <button type="button" className="mebt" disabled={semCorte} onClick={() => mudar({ ...e, corte: [0, 0, 1, 1], proporcao: 'livre' })}>
+                  <Traco d={VOLTAR} />
                   Desfazer o corte
                 </button>
+                <p className="edfim">Arraste o quadro ou os cantos dele na mídia</p>
               </>
             )}
             {aba === 'bordas' && (
               <>
-                {ehVideo ? (
-                  <div className="tsub">Em vídeos não há cantos arredondados: o MP4 não tem transparência. O contorno funciona normalmente.</div>
-                ) : (
-                  <label className="edslider">
-                    <span>
-                      Cantos arredondados<b>{e.cantos}%</b>
-                    </span>
-                    <input type="range" min={0} max={50} value={e.cantos} onChange={(ev) => mudar({ ...e, cantos: +ev.target.value }, 'cantos')} />
-                  </label>
-                )}
-                <label className="edslider">
-                  <span>
-                    Contorno<b>{e.borda}%</b>
-                  </span>
-                  <input type="range" min={0} max={10} step={0.5} value={e.borda} onChange={(ev) => mudar({ ...e, borda: +ev.target.value }, 'borda')} />
-                </label>
-                <div className="edrot">Cor do contorno</div>
-                <div className="edcores">
-                  {CORES.map((c) => (
-                    <button
-                      key={c}
-                      type="button"
-                      className={e.corBorda.toLowerCase() === c ? 'on' : ''}
-                      style={{ background: c }}
-                      aria-label={'Cor ' + c}
-                      onClick={() => mudar({ ...e, corBorda: c, borda: e.borda || 2 })}
-                    />
-                  ))}
-                  <label className="edcorlivre" title="Outra cor">
-                    <input type="color" value={e.corBorda} onChange={(ev) => mudar({ ...e, corBorda: ev.target.value, borda: e.borda || 2 }, 'cor')} />
-                  </label>
-                </div>
-                <CampoHex cor={e.corBorda} aoMudar={(c) => mudar({ ...e, corBorda: c, borda: e.borda || 2 }, 'cor')} />
-                {!ehVideo && e.cantos > 0 && <div className="tsub">Com cantos arredondados, a imagem é salva em PNG (com fundo transparente).</div>}
+                <Regua
+                  d="M4 20v-8a8 8 0 0 1 8-8h8"
+                  nome="Cantos arredondados"
+                  nota={ehVideo ? 'Só em imagens: o MP4 não tem transparência' : e.cantos > 0 ? 'Salva em PNG, com o fundo transparente' : undefined}
+                  txt={e.cantos + '%'}
+                  v={e.cantos}
+                  min={0}
+                  max={50}
+                  disabled={ehVideo}
+                  mudar={(n) => mudar({ ...e, cantos: n }, 'cantos')}
+                />
+                <Regua d="M6.5 4h11A2.5 2.5 0 0 1 20 6.5v11a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5v-11A2.5 2.5 0 0 1 6.5 4M8.5 8.5h7v7h-7z" nome="Contorno" txt={e.borda.toLocaleString('pt-BR') + '%'} v={e.borda} min={0} max={10} step={0.5} mudar={(n) => mudar({ ...e, borda: n }, 'borda')} />
+                <Cores nome="Cor" amostras={CORES} atual={e.corBorda.toLowerCase()} escolher={(a) => contorno(a.c)} livre={(c) => contorno(c, 'cor')} />
+                <CampoHex cor={e.corBorda} aoMudar={(c) => contorno(c, 'cor')} />
               </>
             )}
           </div>
-          {progresso != null ? (
-            <div className="edrodape edgerando" role="status">
-              <div className="edprog">
-                <span>Gerando o vídeo editado… {Math.round(progresso * 100)}%</span>
-                <BarraViva pct={progresso * 100} tipo="local" estado="viva" />
-              </div>
-              <button type="button" className="edlink" onClick={cancelarGeracao}>
+          <footer className="edpe">
+            {progresso != null ? (
+              <button type="button" className="mebt" onClick={cancelarGeracao}>
                 Cancelar
               </button>
-            </div>
-          ) : (
-            <div className="edrodape">
-              <button type="button" className="edlink" disabled={!editado} onClick={() => mudar(edicaoPadrao())}>
+            ) : (
+              <button type="button" className="mebt" disabled={!editado} onClick={() => mudar(edicaoPadrao())}>
                 Voltar ao original
               </button>
-              <button type="button" className="btnp edaplicar" disabled={!img || aplicando || (!editado && !v.orig)} onClick={aplicar}>
-                {aplicando ? 'Aplicando…' : 'Aplicar edição'}
-              </button>
-            </div>
-          )}
-        </div>
+            )}
+            <BotaoLocal d="M5 12.5l4.5 4.5L19 7.5" pct={progresso} off={!img || aplicando || (!editado && !v.orig)} aoClicar={aplicar}>
+              {progresso != null ? 'Gerando o vídeo · ' + Math.round(progresso * 100) + '%' : aplicando ? 'Aplicando…' : 'Aplicar edição'}
+            </BotaoLocal>
+          </footer>
+        </section>
       </div>
     </dialog>
   )
+}
+
+/** O retângulo com a forma da proporção (a original usa a da mídia). */
+function formaDe(p: Proporcao, original: number): CSSProperties {
+  const [a, b] = p.includes(':') ? p.split(':').map(Number) : [p === 'original' ? original : 1.25, 1]
+  const r = a / b
+  const L = r >= 1.15 ? 30 : 24
+  return r >= L / 26 ? { width: L, height: Math.max(8, L / r) } : { width: Math.max(8, 26 * r), height: 26 }
 }
 
 const pct = (n: number) => n * 100 + '%'
@@ -684,46 +677,43 @@ function CampoHex({ cor, aoMudar }: { cor: string; aoMudar: (c: string) => void 
   }, [cor, focado])
   const valida = normalizarHex(txt)
   return (
-    <div className="edhex">
-      <span className="amostra" style={{ background: valida || cor }} aria-hidden="true" />
-      <label className={txt && !valida ? 'erro' : ''} title="Código da cor em hexadecimal (ex.: #7C5CFF)">
-        #
-        <input
-          value={txt}
-          maxLength={7}
-          spellCheck={false}
-          aria-label="Cor do contorno em hexadecimal"
-          onFocus={(ev) => {
-            setFocado(true)
-            ev.currentTarget.select()
-          }}
-          onChange={(ev) => {
-            const t = ev.target.value.replace(/^#/, '').replace(/[^0-9a-fA-F]/g, '').slice(0, 6)
-            setTxt(t)
-            const c = normalizarHex(t)
-            // 3 dígitos só valem ao sair do campo (senão "7c5" viraria a cor antes de terminar "7c5cff")
-            if (c && t.length === 6 && c !== cor.toLowerCase()) aoMudar(c)
-          }}
-          onBlur={() => {
-            setFocado(false)
-            const c = cancelado.current ? null : normalizarHex(txt)
-            cancelado.current = false
-            if (c && c !== cor.toLowerCase()) aoMudar(c)
-            else setTxt(cor.replace('#', ''))
-          }}
-          onKeyDown={(ev) => {
-            if (ev.key === 'Enter') ev.currentTarget.blur()
-            if (ev.key === 'Escape') {
-              // Esc aqui só desiste do que foi digitado: não fecha a janela
-              ev.preventDefault()
-              cancelado.current = true
-              ev.currentTarget.blur()
-            }
-            ev.stopPropagation()
-          }}
-        />
-      </label>
-      <small>Hexadecimal</small>
-    </div>
+    <label className={'mecampo edhex' + (txt && !valida ? ' erro' : '')} title="Código da cor em hexadecimal (ex.: #7C5CFF)">
+      <span>Código da cor</span>
+      <input
+        value={txt}
+        maxLength={7}
+        spellCheck={false}
+        aria-label="Cor do contorno em hexadecimal"
+        onFocus={(ev) => {
+          setFocado(true)
+          ev.currentTarget.select()
+        }}
+        onChange={(ev) => {
+          const t = ev.target.value.replace(/^#/, '').replace(/[^0-9a-fA-F]/g, '').slice(0, 6)
+          setTxt(t)
+          const c = normalizarHex(t)
+          // 3 dígitos só valem ao sair do campo (senão "7c5" viraria a cor antes de terminar "7c5cff")
+          if (c && t.length === 6 && c !== cor.toLowerCase()) aoMudar(c)
+        }}
+        onBlur={() => {
+          setFocado(false)
+          const c = cancelado.current ? null : normalizarHex(txt)
+          cancelado.current = false
+          if (c && c !== cor.toLowerCase()) aoMudar(c)
+          else setTxt(cor.replace('#', ''))
+        }}
+        onKeyDown={(ev) => {
+          if (ev.key === 'Enter') ev.currentTarget.blur()
+          if (ev.key === 'Escape') {
+            // Esc aqui só desiste do que foi digitado: não fecha a janela
+            ev.preventDefault()
+            cancelado.current = true
+            ev.currentTarget.blur()
+          }
+          ev.stopPropagation()
+        }}
+      />
+      <i style={{ background: valida || cor }} aria-hidden="true" />
+    </label>
   )
 }

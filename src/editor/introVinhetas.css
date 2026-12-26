@@ -1,29 +1,11 @@
 /* Aba Intro: abertura e encerramento. --vc = a cor da vinheta. As miniaturas (.vdemo) são só CSS, em loop. */
-.edv .intpool .intlados{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:11px;background:var(--sunk);border:1px solid var(--line)}
-.edv .intpool .intlados button{display:grid;gap:1px;justify-items:center;padding:6px 8px;border:0;border-radius:8px;background:none;color:var(--muted);font-size:12.5px;font-weight:600;cursor:pointer}
-.edv .intpool .intlados button.on{background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.18),0 0 0 1px var(--line-strong)}
-.edv .intpool .intlados em{font-style:normal;font-size:10.5px;font-weight:500;color:var(--muted);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.edv .intpool .intlados em.liga{color:var(--ok)}
-.edv .intpool .intprev{display:grid;gap:8px}
-.edv .intpool .intprevpe{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--muted)}
-.edv .intpool .intgrade{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:7px}
-.edv .intpool .intc{display:grid;gap:5px;padding:5px 5px 6px;border:1px solid var(--line-strong);border-radius:11px;background:var(--sunk);color:var(--muted);cursor:pointer;transition:border-color .15s,box-shadow .15s}
-.edv .intpool .intc:hover{border-color:color-mix(in srgb,var(--accent) 60%,transparent)}
-.edv .intpool .intc.on{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent);color:var(--ink)}
-.edv .intpool .intc>b{font-size:11.5px;font-weight:600;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.edv .intpool .intcampo{display:grid;grid-template-columns:76px minmax(0,1fr);align-items:center;gap:10px}
-.edv .intpool .intcampo input{min-width:0;padding:7px 10px;border:1px solid var(--line-strong);border-radius:8px;background:var(--panel);color:var(--ink);font:500 13px var(--ui,inherit)}
-.edv .intpool .intcampo input:focus{outline:0;border-color:var(--accent)}
-.edv .intpool .intlogo{position:relative;grid-column:2;justify-self:start;display:grid;place-items:center;min-width:96px;height:34px;padding:0 10px;border:1px dashed var(--line-strong);border-radius:8px;background:var(--sunk);color:var(--muted);font-size:11.5px;cursor:pointer;overflow:hidden}
-.edv .intpool .intlogo:hover{border-color:var(--accent);color:var(--ink)}
-.edv .intpool .intlogo img{max-height:26px;max-width:120px}
-.edv .intpool .intlogo input{position:absolute;inset:0;opacity:0;cursor:pointer}
 
 /* ---------- miniaturas ---------- */
 .vdemo{--vc:#6d5ff0;position:relative;display:grid;place-items:center;align-content:center;gap:.25em;aspect-ratio:16/9;border-radius:7px;overflow:hidden;background:radial-gradient(130% 100% at 20% 10%,color-mix(in srgb,var(--vc) 35%,#14121d),#0c0b12 70%);color:#fff;font-size:9px;font-family:"Poppins","Segoe UI",sans-serif;text-align:center;padding:0 8%}
 .intpool .vdemo{--vc:inherit}
 .intpool{--vc:#6d5ff0}
-.vdemo.grande{font-size:22px;border-radius:12px;border:1px solid var(--line-strong)}
+.vdemo.grande{font-size:clamp(15px,6.2cqi,22px);border-radius:14px}
+.megrade .vdemo{border-radius:0}
 .vdemo .vtit{font-weight:800;font-size:1.35em;line-height:1.1;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .vdemo .vsub{font-size:.7em;opacity:.8;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .vdemo .vlogo{width:2.6em;height:2.6em;border-radius:.6em;object-fit:contain}

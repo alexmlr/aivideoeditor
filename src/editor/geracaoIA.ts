@@ -1,4 +1,4 @@
-// "Gerar com IA" (aba Minhas mídias): imagens e vídeos curtos criados pelo Higgsfield, com o motor escolhido.
+// "Gerar com IA" (aba Minhas mídias): imagens e vídeos curtos criados pelo motor escolhido (gerarIA.ts).
 //  - Manual: o usuário descreve a cena (ou puxa a fala onde está a agulha); a mídia entra em Minhas mídias, na pasta
 //    "Geradas com IA", para arrastar.
 //  - Automático, em duas fases: a IA (Claude) escolhe até n falas sem mídia que valem uma imagem e escreve a cena de
@@ -11,8 +11,9 @@ import { src2ed } from '../core/trechos'
 import type { Fala } from '../core/tipos'
 import { trechosAgora } from './agora'
 import { falasMantidas } from './cobertura'
-import { duracaoDoMotor, ErroHF, gerarHF, motorHF } from './higgsfield'
+import { ErroGeracao, gerarMidia, type PedidoIA } from './gerarIA'
 import { soltarDaIA } from './insercaoPool'
+import { duracaoDoMotor, esperaDoMotor, guardarMotor, motorGuardado, motorIA } from './motoresIA'
 import { planejarCenas } from './planejarMidias'
 import { trocarMidiaGerada } from './buscaInserts'
 import { criarPasta, enviarParaPool, midiaPorId, usePool, type GeradaIA } from './pool'
@@ -44,6 +45,35 @@ export interface OpcoesGeracao {
   motor: string
   estilo: string
   duracao: number
+}
+
+/** O painel "Gerar mídias com IA" (GerarMidias, na coluna do meio) e as escolhas dele, que ficam enquanto o app está aberto. */
+export const useGerar = create<{
+  aberto: boolean
+  tipo: 'imagem' | 'video'
+  /** o motor de cada tipo (o último usado fica guardado entre sessões) */
+  motores: Record<'imagem' | 'video', string>
+  estilo: string
+  duracao: number
+  /** até quantas mídias a IA planeja */
+  n: number
+  /** o que o criador contou sobre o vídeo */
+  sobre: string
+}>(() => ({
+  aberto: false,
+  tipo: 'imagem',
+  motores: { imagem: motorGuardado('imagem'), video: motorGuardado('video') },
+  estilo: 'realista',
+  duracao: 5,
+  n: 4,
+  sobre: '',
+}))
+export const abrirGerar = () => useGerar.setState({ aberto: true })
+export const fecharGerar = () => useGerar.setState({ aberto: false })
+export function escolherMotor(id: string) {
+  const { tipo, motores } = useGerar.getState()
+  useGerar.setState({ motores: { ...motores, [tipo]: id } })
+  guardarMotor(tipo, id)
 }
 
 /** O formato das mídias: o do vídeo. */
@@ -124,7 +154,7 @@ export interface ItemGerando {
   ini: number
   cena_pt: string
   estado: 'fila' | 'gerando'
-  /** andamento estimado (0 a 1): o Higgsfield não diz quanto falta, então vai pelo tempo esperado */
+  /** andamento estimado (0 a 1): os motores não dizem quanto falta, então vai pelo tempo esperado */
   pct: number
   t0: number
 }
@@ -194,22 +224,21 @@ export const mudarItemPlano = (uid: number, p: Partial<Pick<ItemPlano, 'usar' | 
   }))
 export const descartarPlano = () => useGeracaoIA.setState({ plano: null, erro: null })
 
-/** Uma geração; se o motor falhar (o Higgsfield não cobra), tenta mais uma vez. */
 /** Pedido extra quando o filtro de segurança barra o resultado: sem rosto nem corpo em destaque. */
 const SUAVIZAR =
   ' No close-ups of faces or bodies: show people only from behind, from far away or out of focus, or just their hands; keep the focus on the screen, the object or the setting.'
 
 /** Falhou: tenta de novo igual. Recusou (filtro de conteúdo): tenta uma vez com a cena suavizada (a recusa não é cobrada). */
-async function gerarComNovaTentativa(p: Parameters<typeof gerarHF>[0]): Promise<Blob> {
+async function gerarComNovaTentativa(p: PedidoIA): Promise<Blob> {
   try {
-    return await gerarHF(p)
+    return await gerarMidia(p)
   } catch (e) {
-    if (!(e instanceof ErroHF) || (e.codigo !== 'falhou' && e.codigo !== 'recusou')) throw e
-    if (e.codigo === 'falhou') return await gerarHF(p)
+    if (!(e instanceof ErroGeracao) || (e.codigo !== 'falhou' && e.codigo !== 'recusou')) throw e
+    if (e.codigo === 'falhou') return await gerarMidia(p)
     try {
-      return await gerarHF({ ...p, cena: (p.cena || '').slice(0, 1490 - SUAVIZAR.length).replace(/[\s.]*$/, '.') + SUAVIZAR })
+      return await gerarMidia({ ...p, cena: (p.cena || '').slice(0, 1490 - SUAVIZAR.length).replace(/[\s.]*$/, '.') + SUAVIZAR })
     } catch (e2) {
-      if (e2 instanceof ErroHF && e2.codigo === 'recusou') throw new ErroHF(e2.motivo.replace(/\.$/, '') + ', mesmo com a cena suavizada. Tente outra descrição.', 'recusou')
+      if (e2 instanceof ErroGeracao && e2.codigo === 'recusou') throw new ErroGeracao(e2.motivo.replace(/\.$/, '') + ', mesmo com a cena suavizada. Tente outra descrição.', 'recusou', !e2.semCobranca)
       throw e2
     }
   }
@@ -233,8 +262,7 @@ export async function gerarPlano(o: OpcoesGeracao) {
   let falhas = 0
   let semCobranca = 0
   let ultimoErro = ''
-  // o tempo esperado de uma geração (segundos): imagem ~15 s; vídeo cresce com a duração
-  const esperado = o.tipo === 'video' ? 45 + duracaoEfetiva(o) * 8 : 15
+  const esperado = esperaDoMotor(o.motor, o.duracao)
   const andamento = (t0: number) => 0.95 * (1 - Math.exp((-2 * (performance.now() - t0)) / 1000 / esperado))
   const mudaItem = (uid: number, p: Partial<ItemGerando> | null) =>
     useGeracaoIA.setState((s) => ({ gerando: s.gerando ? (p ? s.gerando.map((g) => (g.uid === uid ? { ...g, ...p } : g)) : s.gerando.filter((g) => g.uid !== uid)) : null }))
@@ -267,8 +295,8 @@ export async function gerarPlano(o: OpcoesGeracao) {
         } catch (e) {
           mudaItem(c.uid, null)
           falhas++
-          if (e instanceof ErroHF && e.semCobranca) semCobranca++
-          ultimoErro = e instanceof ErroHF ? e.motivo : (e as Error).message
+          if (e instanceof ErroGeracao && e.semCobranca) semCobranca++
+          ultimoErro = e instanceof ErroGeracao ? e.motivo : (e as Error).message
         }
         atualiza()
       }
@@ -333,7 +361,7 @@ export async function regenerarMidia(id: string, textoPt: string) {
       else indo[id] = p
       return { indo }
     })
-  const esperado = ia.tipo === 'video' ? 45 + duracaoEfetiva(ia) * 8 : 15
+  const esperado = esperaDoMotor(ia.motor, ia.duracao)
   const t0 = performance.now()
   muda(0.02)
   const tique = window.setInterval(() => muda(Math.max(0.02, 0.95 * (1 - Math.exp((-2 * (performance.now() - t0)) / 1000 / esperado)))), 250)
@@ -344,7 +372,7 @@ export async function regenerarMidia(id: string, textoPt: string) {
     const n = novo ? midiaPorId(novo) : null
     if (n) for (const u of usosDaMidia(id)) trocarMidiaGerada(u.uid, u.camada, n.arquivo, { pool: n.id, video: n.video, thumb: n.thumb, dur: n.dur, w: n.w, h: n.h })
   } catch (e) {
-    useRegenerar.setState({ erro: { id, txt: e instanceof ErroHF ? e.message : (e as Error).message } })
+    useRegenerar.setState({ erro: { id, txt: (e as Error).message } })
   } finally {
     window.clearInterval(tique)
     muda(null)
@@ -360,6 +388,6 @@ function avisoSemCobranca(falhas: number, sem: number): string {
 
 /** A duração que vai ser usada (a do motor mais perto da escolhida). */
 export const duracaoEfetiva = (o: Pick<OpcoesGeracao, 'motor' | 'duracao'>) => {
-  const m = motorHF(o.motor)
+  const m = motorIA(o.motor)
   return m ? duracaoDoMotor(m, o.duracao) : o.duracao
 }

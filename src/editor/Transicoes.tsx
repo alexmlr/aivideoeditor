@@ -8,14 +8,18 @@ import { insDe, insRange, quadrosEmS, slideDx, slideFora, zoomEfeito, TRANSICAO_
 import { src2ed } from '../core/trechos'
 import type { Fala, ItemRoteiro } from '../core/tipos'
 import { trechosAgora } from './agora'
+import { BotaoFechar } from './BotaoFechar'
 import { definirTransicao, hitAtual, insRotulo, type Insert } from './buscaInserts'
+import { Traco } from './ControleVoz'
 import { selecionarMidia } from './insercaoPool'
 import { JUNTA } from './juntas'
+import { Regua } from './PecasMeio'
 import { useEditor } from './store'
+import './transicoes.css'
 
-export const TRANSICOES: { id: TipoTransicao; nome: string }[] = [
-  { id: 'dissolve', nome: 'Dissolução Cruzada' },
-  { id: 'slide', nome: 'Slide para a direita' },
+export const TRANSICOES: { id: TipoTransicao; nome: string; dica: string }[] = [
+  { id: 'dissolve', nome: 'Dissolução Cruzada', dica: 'Uma vira a outra' },
+  { id: 'slide', nome: 'Slide para a direita', dica: 'Entra deslizando' },
 ]
 const PADRAO: Transicao = { tipo: 'dissolve', quadros: TRANSICAO_PADRAO }
 const nomeDe = (t: TipoTransicao) => TRANSICOES.find((x) => x.id === t)?.nome || t
@@ -249,6 +253,38 @@ function AnimTransicao({ tipo, a, b }: { tipo: TipoTransicao | null; a: string |
   )
 }
 
+/** Uma mídia (ou o vídeo) na passagem. topo = a que aparece por cima: é ela que surge ou some aos poucos. */
+interface Lateral {
+  src: string | null
+  nome: string
+  topo?: boolean
+}
+
+/** As mídias que a transição liga, lado a lado; entre elas, o trecho em que uma vira a outra, do tamanho da duração.
+ *  trs = a transição de cada encontro. */
+function Passagem({ partes, trs }: { partes: Lateral[]; trs: (Transicao | undefined)[] }) {
+  const marcos = partes.length === 3 ? [0, 29, 71, 100] : [0, 50, 100]
+  const largura = (i: number) => (trs[i] ? 16 + (trs[i].quadros / Q_MAX) * 108 : 0) + 'px'
+  const lugar = (i: number) => ({ '--l': marcos[i] + '%', '--r': marcos[i + 1] + '%', '--zl': i ? largura(i - 1) : '0px', '--zr': i < trs.length ? largura(i) : '0px' }) as CSSProperties
+  return (
+    <div className="trjunta" aria-hidden="true">
+      {partes.map((p, i) => (
+        <i key={i} className={'trclip' + (p.topo ? ' topo' : '')} style={{ ...lugar(i), ...(p.src && { backgroundImage: 'url("' + p.src + '")' }) }} />
+      ))}
+      {partes.map((p, i) => (
+        <span key={i} className="trnome" style={lugar(i)}>
+          <small>{p.nome}</small>
+        </span>
+      ))}
+      {trs.map((t, i) => (
+        <span key={i} className={'trsimb' + (t ? ' tem' : '')} style={{ left: marcos[i + 1] + '%' }}>
+          <SimboloTransicao />
+        </span>
+      ))}
+    </div>
+  )
+}
+
 /** Painel das transições (um por tela; fica no body para não ser cortado pela faixa): prévias, duração e remover. */
 export function MenuTransicao() {
   const m = useMenuTr()
@@ -287,102 +323,65 @@ export function MenuTransicao() {
   }
   // quem aparece nas prévias: na junção, a mídia de antes e esta; na entrada, o vídeo e esta; na saída, esta e o vídeo
   const anterior = m.junta ? midiaAntes(m.uid, m.camada) : undefined
-  const capa = capaDe(v)
   // o vídeo do apresentador (a miniatura da parte)
-  const video = useEditor.getState().fontes[0]?.thumb || null
-  const [ca, cb] = m.junta ? [capaDe(anterior), capa] : m.lado === 'd' ? [capa, video] : [video, capa]
+  const video: Lateral = { src: useEditor.getState().fontes[0]?.thumb || null, nome: 'Vídeo' }
+  const esta: Lateral = { src: capaDe(v), nome: insRotulo(v), topo: true }
+  const antes: Lateral = m.junta ? { src: capaDe(anterior), nome: anterior ? insRotulo(anterior) : 'Mídia de antes' } : video
+  const partes = m.lado === 'ed' ? [video, esta, video] : m.lado === 'd' ? [esta, video] : [antes, esta]
+  const [ca, cb] = [partes[0].src, partes[1].src]
   const titulo = m.junta ? 'Transição entre as mídias' : m.lado === 'e' ? 'Transição de entrada' : m.lado === 'd' ? 'Transição de saída' : 'Transição de entrada e saída'
   const quadros = atual?.quadros ?? TRANSICAO_PADRAO
-  const W = 460
+  const W = 484
   const x = Math.min(Math.max(8, m.x - W / 2), innerWidth - W - 8)
-  const Mini = ({ src, rot }: { src: string | null; rot: string }) => (
-    <span className="trclip">
-      <i style={src ? { backgroundImage: 'url("' + src + '")' } : undefined} />
-      <small>{rot}</small>
-    </span>
-  )
+  const cartao = (tipo: TipoTransicao | null, nome: string, dica: string) => {
+    const on = tipo ? atual?.tipo === tipo : atual === undefined
+    return (
+      <button key={nome} type="button" role="radio" aria-checked={on} className={'trcartao' + (on ? ' on' : '')} onClick={() => escolhe(tipo && { tipo, quadros })}>
+        <AnimTransicao tipo={tipo} a={ca} b={cb} />
+        <b>{nome}</b>
+        <small>{dica}</small>
+      </button>
+    )
+  }
   return createPortal(
-    <div ref={ref} className="trpainel" role="dialog" aria-label={titulo} style={{ left: x, top: m.y, width: W }}>
+    <div ref={ref} className="trpainel pr-local" role="dialog" aria-label={titulo} style={{ left: x, top: m.y, width: W }}>
       <div className="trtopo">
         <b>{titulo}</b>
-        <button type="button" className="trx" aria-label="Fechar" title="Fechar (Esc)" onClick={fechar}>
-          ✕
-        </button>
+        <BotaoFechar aoClicar={fechar} />
       </div>
-      <div className="trjunta">
-        {m.junta ? (
-          <>
-            <Mini src={ca} rot={anterior ? insRotulo(anterior) : 'Mídia de antes'} />
-            <span className="trlosango" aria-hidden="true">
-              <SimboloTransicao />
-            </span>
-            <Mini src={cb} rot={insRotulo(v)} />
-          </>
-        ) : m.lado === 'd' ? (
-          <>
-            <Mini src={capa} rot={insRotulo(v)} />
-            <span className="trlosango" aria-hidden="true">
-              <SimboloTransicao />
-            </span>
-            <Mini src={video} rot="Vídeo" />
-          </>
-        ) : (
-          <>
-            <Mini src={video} rot="Vídeo" />
-            <span className="trlosango" aria-hidden="true">
-              <SimboloTransicao />
-            </span>
-            <Mini src={capa} rot={insRotulo(v)} />
-          </>
-        )}
-      </div>
+      <Passagem partes={partes} trs={m.lado === 'ed' ? [v.tr?.e, v.tr?.d] : [v.tr?.[m.lado]]} />
       <div className="trcartoes" role="radiogroup" aria-label="Tipo de transição">
-        {TRANSICOES.map((t) => {
-          const on = atual?.tipo === t.id
-          return (
-            <button key={t.id} type="button" role="radio" aria-checked={on} className={'trcartao' + (on ? ' on' : '')} onClick={() => escolhe({ tipo: t.id, quadros })}>
-              <AnimTransicao tipo={t.id} a={ca} b={cb} />
-              <span>{t.nome}</span>
-            </button>
-          )
-        })}
-        <button type="button" role="radio" aria-checked={atual === undefined} className={'trcartao' + (atual === undefined ? ' on' : '')} onClick={() => escolhe(null)}>
-          <AnimTransicao tipo={null} a={ca} b={cb} />
-          <span>Nenhuma (corte seco)</span>
-        </button>
+        {TRANSICOES.map((t) => cartao(t.id, t.nome, t.dica))}
+        {cartao(null, 'Nenhuma', 'Corte seco')}
       </div>
-      <div className={'trdura' + (atual ? '' : ' off')}>
-        <span>Duração</span>
-        <input
-          type="range"
+      {atual === null && <p className="trnota">A entrada e a saída estão diferentes: escolher aqui deixa as duas iguais.</p>}
+      <div className="trdura">
+        <Regua
+          d="M12 7.5V12l3 2M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17"
+          nome="Duração"
+          txt={fmtDurTr(quadros)}
+          v={quadros}
           min={Q_MIN}
           max={Q_MAX}
           step={1}
-          value={quadros}
           disabled={!atual}
-          style={{ ['--v' as string]: (quadros - Q_MIN) / (Q_MAX - Q_MIN) }}
-          aria-label="Duração da transição"
-          aria-valuetext={fmtDurTr(quadros)}
-          onChange={(e) => atual && escolhe({ ...atual, quadros: Number(e.currentTarget.value) })}
+          mudar={(q) => atual && escolhe({ ...atual, quadros: q })}
         />
-        <b>{fmtDurTr(quadros)}</b>
-        <div className="trpresets" role="group" aria-label="Durações prontas">
-          {TRANSICAO_DURACOES.map((q) => (
-            <button key={q} type="button" disabled={!atual} className={atual?.quadros === q ? 'on' : ''} onClick={() => atual && escolhe({ ...atual, quadros: q })}>
-              {fmtDurTr(q)}
-            </button>
-          ))}
-        </div>
+        {TRANSICAO_DURACOES.map((q) => (
+          <button key={q} type="button" disabled={!atual} aria-pressed={atual?.quadros === q} className={atual?.quadros === q ? 'on' : ''} onClick={() => atual && escolhe({ ...atual, quadros: q })}>
+            {fmtDurTr(q)}
+          </button>
+        ))}
       </div>
-      {atual === null && <p className="traviso">A entrada e a saída estão diferentes: escolher aqui deixa as duas iguais.</p>}
-      <div className="trrodape">
-        <button type="button" className="trrem" disabled={!atual && atual !== null} onClick={() => escolhe(null)}>
+      <footer className="trpe">
+        <button type="button" className="trremover" disabled={!atual && atual !== null} onClick={() => escolhe(null)}>
+          <Traco d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" />
           Remover transição
         </button>
-        <button type="button" className="primary trok" onClick={fechar}>
+        <button type="button" className="trok" onClick={fechar}>
           Pronto
         </button>
-      </div>
+      </footer>
     </div>,
     document.body,
   )

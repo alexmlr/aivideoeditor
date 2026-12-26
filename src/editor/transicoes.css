@@ -1,0 +1,51 @@
+/* Painel da transição (MenuTransicao): a passagem desenhada no alto, os tipos com a prévia animada, a duração e remover.
+   O fundo e a entrada são os dos menus (menu.css); a régua é a de abasMeio.css; o rodapé, o das janelas (audio.css). */
+.trpainel{--trcor:#5fdcff;z-index:1000;display:grid;gap:12px;padding:13px 16px 15px;border-radius:22px}
+.trpainel>.trtopo{margin:0 -6px -3px 2px}
+.trpainel>.trtopo b{flex:1;font-size:14.5px}
+
+/* a passagem: as mídias lado a lado e, entre elas, o trecho em que uma vira a outra, do tamanho da duração */
+@property --zl{syntax:'<length>';inherits:false;initial-value:0px}
+@property --zr{syntax:'<length>';inherits:false;initial-value:0px}
+.trjunta{position:relative;height:66px;overflow:hidden;border-radius:14px;background:var(--sunk)}
+.trclip{position:absolute;inset:0 calc(100% - var(--r) - var(--zr)/2) 0 calc(var(--l) - var(--zl)/2);background:linear-gradient(135deg,#3a3560,#22203a) center/cover;transition:--zl .3s var(--mola),--zr .3s var(--mola)}
+.trclip.topo{z-index:1;mask:linear-gradient(90deg,transparent,#000 var(--zl)),linear-gradient(270deg,transparent,#000 var(--zr));mask-composite:intersect}
+.trnome{position:absolute;z-index:2;bottom:6px;left:calc(var(--l) + 7px);right:calc(100% - var(--r) + 7px);display:flex;pointer-events:none}
+.trnome:nth-last-child(1 of .trnome){justify-content:flex-end}
+.trnome:not(:nth-last-child(1 of .trnome)):not(:nth-child(1 of .trnome)){justify-content:center;padding-inline:12px}
+.trnome small{overflow:hidden;max-width:82%;padding:2px 9px;border-radius:99px;background:rgba(12,10,24,.68);color:#fff;font-size:11px;font-weight:600;white-space:nowrap;text-overflow:ellipsis}
+/* o mesmo símbolo das bordas da mídia na linha do tempo: com transição, a borda gira na cor dela */
+.trsimb{position:absolute;z-index:3;top:50%;display:grid;place-items:center;width:28px;height:28px;margin:-14px 0 0 -14px;border:1.5px solid transparent;border-radius:9px;background:linear-gradient(#17142a,#17142a) padding-box,linear-gradient(rgba(255,255,255,.28),rgba(255,255,255,.28)) border-box;color:rgba(255,255,255,.6);box-shadow:0 2px 10px rgba(0,0,0,.45);transition:color .2s}
+.trsimb svg{width:15px;height:15px}
+.trsimb.tem{color:var(--trcor);background:linear-gradient(#17263a,#17263a) padding-box,conic-gradient(from var(--trang),var(--trcor),#7c6cff 35%,color-mix(in srgb,var(--trcor) 10%,transparent) 62%,var(--trcor)) border-box;box-shadow:0 0 14px color-mix(in srgb,var(--trcor) 45%,transparent);animation:trgira 2.4s linear infinite}
+
+/* os tipos: parada, a prévia mostra o meio da transição; com o mouse em cima (ou escolhida) ela anda em loop */
+.trcartoes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.trcartao{display:grid;gap:1px;min-width:0;padding:6px 6px 9px;border:0;border-radius:16px;background:var(--sunk);box-shadow:var(--anel);color:var(--ink);line-height:1.3;text-align:center;transition:background .18s,box-shadow .18s}
+.trcartao:hover{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 55%,var(--line))}
+.trcartao.on{background:color-mix(in srgb,var(--pa) 15%,var(--sunk));box-shadow:inset 0 0 0 1.5px var(--pa)}
+.trcartao :is(b,small){overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.trcartao b{font-size:12.5px;font-weight:600}
+.trcartao small{font-size:11px;color:var(--muted)}
+.tranim{position:relative;display:block;aspect-ratio:16/9;margin-bottom:7px;overflow:hidden;border-radius:11px;background:#111}
+.tranim i{position:absolute;inset:0;background-size:cover;background-position:center}
+.tranim.dissolve .tb{opacity:.5}
+.tranim.slide .tb{transform:translateX(-50%)}
+.tranim.nenhuma .tb{clip-path:inset(0 0 0 50%)}
+.trcartao:is(:hover,.on) .dissolve .tb{animation:trdis 1.8s ease-in-out infinite}
+.trcartao:is(:hover,.on) .slide .tb{animation:trsli 1.8s ease-in-out infinite}
+.trcartao:is(:hover,.on) .nenhuma .tb{animation:trcor 1.8s steps(1) infinite}
+@keyframes trdis{0%,15%{opacity:0}55%,85%{opacity:1}100%{opacity:0}}
+@keyframes trsli{0%,15%{transform:translateX(-100%)}55%,85%{transform:translateX(0)}100%{transform:translateX(-100%)}}
+@keyframes trcor{0%{clip-path:inset(0 0 0 100%)}50%{clip-path:inset(0 0 0 0)}}
+
+/* a duração: a régua e as prontas */
+.trdura{display:flex;align-items:center;gap:7px}
+.trdura>.meregua{flex:1}
+.trdura>button{flex:none;min-width:48px;height:46px;padding:0 9px;border:0;border-radius:14px;background:var(--sunk);box-shadow:var(--anel);color:var(--muted);font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums;transition:background .18s,box-shadow .18s,color .18s}
+.trdura>button:hover:not(:disabled){color:var(--ink);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 55%,var(--line))}
+.trdura>button.on{background:color-mix(in srgb,var(--pa) 18%,var(--sunk));color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--pa)}
+.trdura>button:disabled{opacity:.5}
+.trpainel>.trpe{padding-top:0}
+
+@media (prefers-reduced-motion:reduce){.trsimb.tem,.trcartao .tranim .tb{animation:none}}
