@@ -49,9 +49,41 @@ describe('resumoCompra', () => {
     expect(resumoCompra(usd, 'anual', eu({ tipo: 'corporativo' }), 'USD').bloqueio).toMatch(/anual/)
     expect(resumoCompra(corp, 'mensal', eu({ tipo: 'corporativo' }), 'USD').bloqueio).toMatch(/fora do Brasil/)
   })
-  it('assinatura paga online não muda de plano por aqui', () => {
-    const online = { ...ass('p2', 3000), gateway: 'asaas' as const }
-    expect(resumoCompra(ind, 'mensal', eu({ assinatura: online })).bloqueio).toMatch(/paga online/)
+  describe('troca de assinatura paga online', () => {
+    // mensal, pago até 1/fev, hoje no meio do período (31 dias)
+    const agora = Date.parse('2027-01-16T12:00:00Z')
+    const paga = (id: string, creditos: number, extra = {}) =>
+      ({ ...ass(id, creditos), gateway: 'asaas' as const, valor_moeda: 9990, pago_ate: '2027-02-01T00:00:00Z', ...extra })
+
+    it('upgrade: paga agora com o desconto dos dias não usados', () => {
+      const r = resumoCompra(ind2, 'mensal', eu({ assinatura: paga('p1', 1000) }), 'BRL', agora)
+      expect(r).toMatchObject({ acao: 'upgrade', bloqueio: null, inicia: null, creditosAgora: 3000 })
+      expect(r.desconto).toBe(Math.floor(9990 * (15.5 / 31)))
+      expect(r.aPagar).toBe(r.preco - r.desconto)
+    })
+    it('o desconto deixa ao menos o mínimo do gateway', () => {
+      const r = resumoCompra(ind2, 'mensal', eu({ assinatura: paga('p1', 1000, { valor_moeda: 999999 }) }), 'BRL', agora)
+      expect(r.aPagar).toBe(500)
+    })
+    it('plano menor vale no fim do período, sem cobrança agora', () => {
+      const r = resumoCompra(ind, 'mensal', eu({ assinatura: paga('p2', 3000) }), 'BRL', agora)
+      expect(r).toMatchObject({ acao: 'agendar', desconto: 0, aPagar: 0, inicia: '2027-02-01T00:00:00Z', creditosAgora: 0 })
+    })
+    it('anual para mensal também espera o fim do período', () => {
+      const r = resumoCompra(ind2, 'mensal', eu({ assinatura: paga('p1', 1000, { ciclo: 'anual' }) }), 'BRL', agora)
+      expect(r.acao).toBe('agendar')
+    })
+    it('cancelada: o plano atual pode ser reativado', () => {
+      const r = resumoCompra(ind, 'mensal', eu({ assinatura: paga('p1', 1000, { cancelar_em: '2027-02-01T00:00:00Z' }) }), 'BRL', agora)
+      expect(r).toMatchObject({ acao: 'reativar', bloqueio: null, aPagar: 0 })
+    })
+    it('bloqueia o plano já agendado, outra moeda e troca já paga', () => {
+      const troca = { id: 't', plano_id: 'p1', plano: 'Solo', ciclo: 'mensal' as const, moeda: 'BRL' as const, valor: 4990, url: null, inicia_em: '2027-02-01', pago: false }
+      const a = paga('p2', 3000)
+      expect(resumoCompra(ind, 'mensal', eu({ assinatura: a, troca }), 'BRL', agora).bloqueio).toMatch(/agendada/)
+      expect(resumoCompra({ ...ind, preco_mensal_usd: 900 }, 'mensal', eu({ assinatura: a }), 'USD', agora).bloqueio).toMatch(/reais/)
+      expect(resumoCompra(ind, 'mensal', eu({ assinatura: a, troca: { ...troca, pago: true } }), 'BRL', agora).bloqueio).toMatch(/paga aguardando/)
+    })
   })
 })
 

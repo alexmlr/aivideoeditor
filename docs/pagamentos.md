@@ -3,28 +3,19 @@
 Asaas atende quem está no Brasil (reais; Pix, boleto ou cartão). Stripe atende os demais (dólar; cartão).
 Comece sempre pelo ambiente de teste.
 
-## Secrets (painel do Supabase → Edge Functions → Secrets)
-Cadastre direto no painel. Não cole chaves no chat nem no código.
+## Conectar os gateways
+Em Admin → Chaves das APIs → **Gateways de pagamento** (só admin, com 2 fatores):
 
-| Secret | O que é |
-|---|---|
-| `ASAAS_API_KEY` | chave de API do Asaas (no sandbox começa com `$aact_hmlg_`) |
-| `ASAAS_AMBIENTE` | vazio ou `sandbox` para teste; `producao` para cobrar de verdade |
-| `ASAAS_WEBHOOK_TOKEN` | senha longa (32 a 255 caracteres, sem espaços) inventada por você |
-| `STRIPE_SECRET_KEY` | `sk_test_…` no teste, `sk_live_…` na produção |
-| `STRIPE_WEBHOOK_SECRET` | o `whsec_…` mostrado ao criar o webhook no Stripe |
+1. Escolha **Teste** ou **Produção** e cole a chave secreta.
+   - Asaas: Integrações → Chaves de API (`$aact_hmlg_…` no teste, `$aact_prod_…` na produção).
+   - Stripe: Developers → API keys → Secret key (`sk_test_…` ou `sk_live_…`).
+2. Clique em **Conectar**. A função `gateways` confere a chave, cadastra o webhook no gateway e guarda a chave e o
+   segredo do webhook criptografados no Vault. Não há secrets nem webhook para cadastrar à mão.
 
-## Webhooks
-**Asaas** (Integrações → Webhooks)
-- URL: `https://yfwzdfrisdunmrcfakvu.supabase.co/functions/v1/asaas-webhook`
-- Token de autenticação: o mesmo de `ASAAS_WEBHOOK_TOKEN`; versão da API 3; envio sequencial.
-- Eventos: `PAYMENT_CREATED`, `PAYMENT_UPDATED`, `PAYMENT_CONFIRMED`, `PAYMENT_RECEIVED`, `PAYMENT_OVERDUE`,
-  `PAYMENT_DELETED`, `PAYMENT_RESTORED`, `PAYMENT_REFUNDED`, `SUBSCRIPTION_DELETED`, `SUBSCRIPTION_INACTIVATED`.
-
-**Stripe** (Developers → Webhooks)
-- URL: `https://yfwzdfrisdunmrcfakvu.supabase.co/functions/v1/stripe-webhook`
-- Eventos: `checkout.session.completed`, `checkout.session.expired`, `invoice.paid`, `invoice.payment_failed`,
-  `customer.subscription.deleted`.
+- Conectar de novo substitui a chave e o webhook.
+- Trocar de conta ou de ambiente refaz o cadastro dos clientes na próxima cobrança.
+- **Desconectar** com assinaturas ativas faz a plataforma parar de receber os pagamentos delas.
+- Não cole chaves no chat nem no código.
 
 ## Planos
 Em Admin → Planos, marque o plano como "à venda". Para vender fora do Brasil, preencha também o preço em dólar.
@@ -40,3 +31,13 @@ Em Admin → Planos, marque o plano como "à venda". Para vender fora do Brasil,
 - Trocar de plano numa assinatura paga online (a tela manda falar com a equipe).
 - Cancelar sozinho após estorno ou contestação: o estorno fica registrado, e a decisão é manual no painel do gateway.
 - Compra de créditos avulsos.
+
+## Troca de plano (assinatura paga online)
+
+- **Upgrade** (mais créditos, ou o mesmo plano passando a anual): cobra agora, com desconto dos dias não usados, e começa no pagamento.
+- **Plano menor, anual para mensal e reativação:** valem no fim do período pago, sem cobrança agora. A tela mostra a troca agendada, com "Desfazer" enquanto não for paga.
+- No upgrade, o que sobrou dos créditos do plano anterior é encerrado e entram os do plano novo. Bônus e créditos
+  avulsos continuam.
+- Toda troca é uma assinatura nova no gateway; a anterior é cancelada lá. Se o cancelamento falhar, o log da função mostra
+  "ASSINATURA ANTIGA NÃO CANCELADA NO GATEWAY": cancele pelo painel do gateway.
+- No Stripe, a troca agendada exige ao menos 48 horas até a primeira cobrança.

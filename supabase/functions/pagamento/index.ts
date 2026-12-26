@@ -1,13 +1,18 @@
 // Pagamento online das assinaturas. Asaas para clientes do Brasil (reais) e Stripe para os de fora (dólar).
 //   { acao: 'checkout', organizacao, plano, ciclo, pais, documento? } → { url }: abre a cobrança e devolve para onde
 //       mandar o cliente. No Brasil, o CPF ou CNPJ é obrigatório (o Asaas exige).
+//       Com assinatura em vigor, é troca de plano: upgrade cobra agora com desconto; plano menor e reativação valem no
+//       fim do período pago, e então a resposta traz { agendado } (no Asaas, sem precisar sair da tela).
 //   { acao: 'cancelar', organizacao } → { encerra_em }: cancela no gateway; a assinatura vale até o fim do período pago.
+//   { acao: 'desfazer', organizacao } → { ok }: desiste de uma troca agendada que ainda não foi paga.
 // A assinatura só nasce quando o gateway avisa que o pagamento foi confirmado (asaas-webhook e stripe-webhook).
 // Regras e valores ficam no banco (checkout_criar, pagamento_cancelamento), não aqui.
 import { createClient } from 'npm:@supabase/supabase-js@2'
-import { asaas, asaasConfigurado, dataBrasilia } from '../_shared/asaas.ts'
+import { clienteAsaas, dataBrasilia } from '../_shared/asaas.ts'
 import { documentoValido } from '../_shared/documento.ts'
-import { stripe, stripeConfigurado } from '../_shared/stripe.ts'
+import { credenciais } from '../_shared/gateways.ts'
+import { clienteStripe } from '../_shared/stripe.ts'
+import { encerrarNoGateway, type Substituida } from '../_shared/troca.ts'
 
 const ORIGENS = ['https://aivideoeditor-two.vercel.app', 'http://localhost:5173']
 const URL_SB = Deno.env.get('SUPABASE_URL')!
@@ -50,6 +55,15 @@ Deno.serve(async (req) => {
     return resposta(req, 400, { erro: 'Corpo inválido.' })
   }
   const organizacao = String(corpo.organizacao ?? '')
+  // null = gateway não conectado na tela "Chaves das APIs"
+  const abrirAsaas = async () => {
+    const c = await credenciais(servico, 'asaas')
+    return c ? clienteAsaas(c) : null
+  }
+  const abrirStripe = async () => {
+    const c = await credenciais(servico, 'stripe')
+    return c ? clienteStripe(c.chave) : null
+  }
   // volta do checkout para a mesma origem que chamou (site ou ambiente local)
   const origem = ORIGENS.includes(req.headers.get('Origin') ?? '') ? req.headers.get('Origin')! : ORIGENS[0]
 
@@ -57,7 +71,9 @@ Deno.serve(async (req) => {
     const brasil = corpo.pais === 'BR'
     const documento = brasil ? documentoValido(corpo.documento) : null
     if (brasil && !documento) return resposta(req, 400, { erro: 'Informe um CPF ou CNPJ válido.' })
-    if (brasil ? !asaasConfigurado() : !stripeConfigurado()) return resposta(req, 503, SEM_GATEWAY)
+    const asaas = await abrirAsaas()
+    const stripe = await abrirStripe()
+    if (brasil ? !asaas : !stripe) return resposta(req, 503, SEM_GATEWAY)
 
     const { data: chk, error } = await servico.rpc('checkout_criar', {
       p_usuario: usuario.user.id,
@@ -69,26 +85,28 @@ Deno.serve(async (req) => {
     if (error) return resposta(req, 400, { erro: error.message })
     const c = chk as {
       id: string; plano: string; ciclo: 'mensal' | 'anual'; valor: number; organizacao_nome: string | null
-      organizacao_tipo: string; anteriores: { gateway: string; gateway_id: string | null; gateway_assinatura: string | null }[]
+      organizacao_tipo: string; desconto: number; inicia_em: string | null; anteriores: { gateway: string; gateway_id: string | null; gateway_assinatura: string | null }[]
     }
 
     // pedidos anteriores em aberto: fecha no gateway também (o banco já os marcou como cancelados)
     for (const a of c.anteriores) {
       try {
-        if (a.gateway === 'asaas' && a.gateway_assinatura) await asaas(`/subscriptions/${a.gateway_assinatura}`, 'DELETE')
-        if (a.gateway === 'stripe' && a.gateway_id) await stripe.checkout.sessions.expire(a.gateway_id)
+        if (a.gateway === 'asaas' && a.gateway_assinatura) await asaas?.(`/subscriptions/${a.gateway_assinatura}`, 'DELETE')
+        if (a.gateway === 'stripe' && a.gateway_id) await stripe?.checkout.sessions.expire(a.gateway_id)
       } catch (e) {
         console.warn('pedido anterior não fechado no gateway', a, String(e))
       }
     }
 
+    // assinatura criada no gateway por este pedido, para desfazer se algo falhar depois
+    let criada: string | null = null
     try {
       const { data: cliente } = await servico.from('pagamento_clientes').select('cliente_id, documento')
         .eq('organizacao_id', organizacao).eq('gateway', brasil ? 'asaas' : 'stripe').maybeSingle()
       const nome = (c.organizacao_tipo === 'corporativo' && c.organizacao_nome) || perfil.nome || usuario.user.email || 'Cliente'
       const descricao = `${c.plano} (${c.ciclo})`
 
-      if (brasil) {
+      if (brasil && asaas) {
         let clienteId = cliente?.documento === documento ? cliente?.cliente_id : null
         if (!clienteId) {
           const novo = await asaas<{ id: string }>('/customers', 'POST', {
@@ -99,28 +117,50 @@ Deno.serve(async (req) => {
         }
         // Pix, boleto ou cartão: o cliente escolhe na fatura. A primeira vence amanhã; vencida sem pagamento, o
         // asaas-webhook cancela a assinatura.
-        const sub = await asaas<{ id: string; paymentLink?: string }>('/subscriptions', 'POST', {
+        // troca agendada: a primeira cobrança vence no fim do período já pago
+        const inicio = c.inicia_em ? new Date(c.inicia_em).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }) : ''
+        const vencimento = inicio > dataBrasilia() ? inicio : dataBrasilia(1)
+        const sub = await asaas<{ id: string }>('/subscriptions', 'POST', {
           customer: clienteId,
           billingType: 'UNDEFINED',
           value: c.valor / 100,
-          nextDueDate: dataBrasilia(1),
+          nextDueDate: vencimento,
           cycle: c.ciclo === 'anual' ? 'YEARLY' : 'MONTHLY',
           description: descricao,
           externalReference: c.id,
         })
+        criada = sub.id
         await servico.from('checkouts').update({ gateway_assinatura: sub.id }).eq('id', c.id)
         let url: string | null = null
+        let primeira = ''
         for (let i = 0; i < 3 && !url; i++) {
           if (i) await new Promise((r) => setTimeout(r, 1000))
-          const lista = await asaas<{ data: { invoiceUrl?: string }[] }>(`/subscriptions/${sub.id}/payments`)
+          const lista = await asaas<{ data: { id: string; invoiceUrl?: string }[] }>(`/subscriptions/${sub.id}/payments`)
           url = lista.data?.[0]?.invoiceUrl ?? null
+          primeira = lista.data?.[0]?.id ?? ''
         }
         if (!url) throw new Error('Asaas não devolveu a fatura da assinatura ' + sub.id)
+        // upgrade: só a primeira cobrança tem o desconto dos dias não usados
+        if (c.desconto > 0) {
+          await asaas(`/payments/${primeira}`, 'PUT', { billingType: 'UNDEFINED', value: (c.valor - c.desconto) / 100, dueDate: vencimento })
+        }
         await servico.from('checkouts').update({ url }).eq('id', c.id)
+        if (c.inicia_em) {
+          const { data: ag, error: erroAg } = await servico.rpc('pagamento_agendar', { p_checkout: c.id, p_assinatura_gw: sub.id })
+          if (erroAg) throw new Error(erroAg.message)
+          await encerrarNoGateway(servico, (ag as { substituidas: Substituida[] }).substituidas)
+          return resposta(req, 200, { agendado: c.inicia_em })
+        }
         return resposta(req, 200, { url })
       }
 
-      const sessao = await stripe.checkout.sessions.create({
+      const cupom = c.desconto > 0
+        ? await stripe!.coupons.create({ amount_off: c.desconto, currency: 'usd', duration: 'once', name: 'Dias não usados do plano anterior' })
+        : null
+      // troca agendada: o cartão é informado agora e a cobrança acontece no fim do período pago (o Stripe exige ao
+      // menos 48 horas de espera)
+      const espera = c.inicia_em ? Math.max(Math.floor(new Date(c.inicia_em).getTime() / 1000), Math.floor(Date.now() / 1000) + 49 * 3600) : null
+      const sessao = await stripe!.checkout.sessions.create({
         mode: 'subscription',
         line_items: [{
           quantity: 1,
@@ -134,7 +174,8 @@ Deno.serve(async (req) => {
         ...(cliente?.cliente_id ? { customer: cliente.cliente_id } : { customer_email: usuario.user.email }),
         client_reference_id: c.id,
         metadata: { checkout_id: c.id, organizacao },
-        subscription_data: { metadata: { checkout_id: c.id, organizacao } },
+        subscription_data: { metadata: { checkout_id: c.id, organizacao }, ...(espera ? { trial_end: espera } : {}) },
+        ...(cupom ? { discounts: [{ coupon: cupom.id }] } : {}),
         success_url: `${origem}/assinatura?pagamento=ok`,
         cancel_url: `${origem}/assinatura?pagamento=cancelado`,
       })
@@ -142,9 +183,31 @@ Deno.serve(async (req) => {
       return resposta(req, 200, { url: sessao.url })
     } catch (e) {
       console.error('checkout', c.id, String(e))
+      if (criada) await encerrarNoGateway(servico, [{ gateway: 'asaas', gateway_assinatura: criada }])
       await servico.from('checkouts').update({ situacao: 'cancelado', concluido_em: new Date().toISOString() }).eq('id', c.id)
       return resposta(req, 502, { erro: 'Não foi possível abrir o pagamento agora. Tente de novo em alguns minutos.' })
     }
+  }
+
+  if (corpo.acao === 'desfazer') {
+    const { data: gestor } = await servico.from('organizacao_membros').select('papel')
+      .eq('organizacao_id', organizacao).eq('usuario_id', usuario.user.id).maybeSingle()
+    if (gestor?.papel !== 'gestor') return resposta(req, 403, { erro: 'Só o gestor pode mudar o plano.' })
+    const { data: t } = await servico.from('checkouts').select('id, gateway, gateway_assinatura, cobre_agendado')
+      .eq('organizacao_id', organizacao).eq('situacao', 'agendado').maybeSingle()
+    if (!t) return resposta(req, 400, { erro: 'Não há troca agendada.' })
+    if (t.cobre_agendado) return resposta(req, 400, { erro: 'Essa troca já foi paga. Fale com a gente para desfazer.' })
+    try {
+      const gw = t.gateway === 'asaas' ? await abrirAsaas() : await abrirStripe()
+      if (!gw) throw new Error('gateway desconectado')
+      if (typeof gw === 'function') await gw(`/subscriptions/${t.gateway_assinatura}`, 'DELETE')
+      else await gw.subscriptions.cancel(t.gateway_assinatura)
+    } catch (e) {
+      console.error('desfazer', t, String(e))
+      return resposta(req, 502, { erro: 'Não foi possível desfazer agora. Tente de novo em alguns minutos.' })
+    }
+    await servico.from('checkouts').update({ situacao: 'cancelado', concluido_em: new Date().toISOString() }).eq('id', t.id)
+    return resposta(req, 200, { ok: true })
   }
 
   if (corpo.acao === 'cancelar') {
@@ -156,8 +219,10 @@ Deno.serve(async (req) => {
     if (!ass?.gateway) return resposta(req, 400, { erro: 'Não há assinatura paga online para cancelar.' })
     if (ass.cancelar_em) return resposta(req, 200, { encerra_em: ass.cancelar_em })
     try {
-      if (ass.gateway === 'asaas') await asaas(`/subscriptions/${ass.gateway_id}`, 'DELETE')
-      else await stripe.subscriptions.cancel(ass.gateway_id)
+      const gw = ass.gateway === 'asaas' ? await abrirAsaas() : await abrirStripe()
+      if (!gw) throw new Error('gateway desconectado')
+      if (typeof gw === 'function') await gw(`/subscriptions/${ass.gateway_id}`, 'DELETE')
+      else await gw.subscriptions.cancel(ass.gateway_id)
     } catch (e) {
       console.error('cancelar', ass, String(e))
       return resposta(req, 502, { erro: 'Não foi possível cancelar agora. Tente de novo em alguns minutos.' })

@@ -36,6 +36,11 @@ export interface OrgAssinatura {
     /** Cancelada: termina nesta data. */
     cancelar_em: string | null
   } | null
+  /** Troca de plano que vale no fim do período pago. */
+  troca?: {
+    id: string; plano_id: string; plano: string; ciclo: Ciclo; moeda: Moeda; valor: number; url: string | null
+    inicia_em: string; pago: boolean
+  } | null
   /** Pagamento aberto e ainda não confirmado. */
   pedido: { id: string; plano: string; ciclo: Ciclo; moeda: Moeda; valor: number; url: string; criado_em: string } | null
 }
@@ -67,8 +72,18 @@ export async function lerMinhasAssinaturas(): Promise<OrgAssinatura[]> {
 
 export type Situacao = 'atual' | 'nova' | 'mais' | 'menos' | 'igual'
 
+/** O que o botão do plano faz. */
+export type Acao = 'assinar' | 'mudar' | 'upgrade' | 'agendar' | 'reativar'
+
 export interface Resumo {
   situacao: Situacao
+  acao: Acao
+  /** Upgrade: desconto dos dias pagos e não usados do plano de hoje. */
+  desconto: number
+  /** Cobrado agora (0 quando a troca fica agendada). */
+  aPagar: number
+  /** Quando a troca agendada passa a valer; null = assim que o pagamento confirmar. */
+  inicia: string | null
   /** Por que não dá para escolher este plano; null = pode. */
   bloqueio: string | null
   /** Usuários cobrados: as pessoas da equipe hoje, no mínimo as vagas do plano (no individual, 1). */
@@ -83,7 +98,7 @@ export interface Resumo {
   bonus: number
 }
 
-export function resumoCompra(p: PlanoVenda, ciclo: Ciclo, org: OrgAssinatura, moeda: Moeda = 'BRL'): Resumo {
+export function resumoCompra(p: PlanoVenda, ciclo: Ciclo, org: OrgAssinatura, moeda: Moeda = 'BRL', agora = Date.now()): Resumo {
   const a = org.assinatura
   const usuarios = p.tipo === 'corporativo' ? Math.max(org.usuarios, p.vagas) : 1
   const precos = precosEm({ ...p, a_venda: true }, moeda)
@@ -95,13 +110,40 @@ export function resumoCompra(p: PlanoVenda, ciclo: Ciclo, org: OrgAssinatura, mo
     if (a.plano_id === p.id && a.ciclo === ciclo) situacao = 'atual'
     else situacao = p.creditos > a.creditos ? 'mais' : p.creditos < a.creditos ? 'menos' : 'igual'
   }
+  // Assinatura paga online: upgrade (mais créditos, ou o mesmo plano passando a anual) começa agora, com desconto dos
+  // dias não usados; o resto vale no fim do período pago. Igual a checkout_criar (banco).
+  const online = !!a?.gateway
+  const reativar = online && situacao === 'atual' && !!a.cancelar_em
+  let acao: Acao = a ? 'mudar' : 'assinar'
+  let desconto = 0
+  let inicia: string | null = null
+  if (online) {
+    const upgrade = !(a.ciclo === 'anual' && ciclo === 'mensal')
+      && (p.creditos > a.creditos || (p.id === a.plano_id && a.ciclo === 'mensal' && ciclo === 'anual'))
+    acao = reativar ? 'reativar' : upgrade ? 'upgrade' : 'agendar'
+    const fim = a.pago_ate ? new Date(a.pago_ate).getTime() : 0
+    if (fim > agora) {
+      if (acao === 'upgrade') {
+        const antes = new Date(fim)
+        if (a.ciclo === 'anual') antes.setUTCFullYear(antes.getUTCFullYear() - 1)
+        else antes.setUTCMonth(antes.getUTCMonth() - 1)
+        const cheio = Math.floor((a.valor_moeda ?? 0) * Math.min(1, (fim - agora) / (fim - antes.getTime())))
+        desconto = Math.max(0, Math.min(cheio, preco - (moeda === 'BRL' ? 500 : 100)))
+      } else inicia = a.pago_ate
+    }
+  }
+  const aPagar = inicia ? 0 : preco - desconto
   const bonus = situacao === 'nova' && org.tem_bonus && preco > 0 ? p.bonus_creditos : 0
-  const creditosAgora = situacao === 'nova' ? p.creditos + bonus : situacao === 'mais' ? p.creditos - (a?.creditos ?? 0) : 0
+  // troca online é uma assinatura nova: entram os créditos do plano inteiro (o que sobrou do anterior é encerrado)
+  const creditosAgora = inicia ? 0 : online ? p.creditos : situacao === 'nova' ? p.creditos + bonus : situacao === 'mais' ? p.creditos - (a?.creditos ?? 0) : 0
 
   let bloqueio: string | null = null
-  if (situacao === 'atual') bloqueio = 'É o seu plano atual.'
+  const agendado = org.troca && org.troca.plano_id === p.id && org.troca.ciclo === ciclo
+  if (situacao === 'atual' && !reativar) bloqueio = 'É o seu plano atual.'
   else if (org.papel !== 'gestor') bloqueio = 'Só o gestor da empresa pode mudar o plano.'
-  else if (a?.gateway) bloqueio = 'Sua assinatura é paga online. Para mudar de plano, fale com a gente.'
+  else if (org.troca?.pago) bloqueio = 'Já há uma troca paga aguardando a data. Fale com a gente para mudar.'
+  else if (agendado) bloqueio = 'Esta troca já está agendada.'
+  else if (online && a.moeda !== moeda) bloqueio = `A sua assinatura é cobrada em ${a.moeda === 'BRL' ? 'reais' : 'dólar'}.`
   else if (precos.mensal == null) bloqueio = 'Este plano ainda não está à venda fora do Brasil.'
   else if (p.tipo !== org.tipo) {
     bloqueio = p.tipo === 'corporativo'
@@ -113,7 +155,7 @@ export function resumoCompra(p: PlanoVenda, ciclo: Ciclo, org: OrgAssinatura, mo
     bloqueio = 'Este plano não tem opção anual.'
   }
 
-  return { situacao, bloqueio, usuarios, preco, porMes, creditosMes: p.creditos, creditosAgora, bonus }
+  return { situacao, acao, bloqueio, usuarios, preco, porMes, desconto, aPagar, inicia, creditosMes: p.creditos, creditosAgora, bonus }
 }
 
 /** Maior desconto do anual entre os planos, em % inteira. */
@@ -149,12 +191,17 @@ async function chamarPagamento<T>(corpo: Record<string, unknown>): Promise<T> {
   return data as T
 }
 
-/** Abre o pagamento e devolve o endereço para onde mandar o cliente. No Brasil, documento = CPF ou CNPJ. */
+/** Abre o pagamento: devolve o endereço para onde mandar o cliente, ou { agendado } quando a troca já ficou marcada
+ *  sem sair da tela. No Brasil, documento = CPF ou CNPJ. */
 export async function abrirPagamento(organizacao: string, plano: string, ciclo: Ciclo, moeda: Moeda, documento?: string) {
-  const r = await chamarPagamento<{ url: string }>({
+  return chamarPagamento<{ url?: string; agendado?: string }>({
     acao: 'checkout', organizacao, plano, ciclo, pais: moeda === 'BRL' ? 'BR' : 'XX', documento,
   })
-  return r.url
+}
+
+/** Desiste da troca agendada (enquanto não foi paga). */
+export async function desfazerTroca(organizacao: string) {
+  await chamarPagamento({ acao: 'desfazer', organizacao })
 }
 
 /** Cancela a assinatura paga online; devolve até quando ela continua valendo. */
