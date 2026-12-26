@@ -3,7 +3,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Icone } from '../../components/Icone'
 import { Modal } from '../../components/Modal'
-import { descontoAnual, paraCampo, paraCentavos, reais, type Plano } from '../../lib/planos'
+import { descontoAnual, dolares, paraCampo, paraCentavos, reais, type Plano } from '../../lib/planos'
 import { supabase } from '../../lib/supabase'
 import { CobrancaIA, margemPlano, type ConfigCobranca } from './CobrancaIA'
 
@@ -40,6 +40,7 @@ function CartaoPlano({ p, cfg, aoEditar }: { p: Plano; cfg: ConfigCobranca | nul
             <div><dt>Usuário extra, por mês</dt><dd>{p.preco_vaga_extra == null ? '—' : reais(p.preco_vaga_extra)}</dd></div>
           </>
         )}
+        <div><dt>Fora do Brasil</dt><dd>{p.preco_mensal_usd == null ? 'Não vendido' : `${dolares(p.preco_mensal_usd)}/mês`}</dd></div>
         <div><dt>Preço por crédito</dt><dd>{reais(p.preco_mensal / p.creditos)}</dd></div>
         {cfg && p.preco_mensal > 0 && (
           <div><dt>Margem sobre o custo da IA</dt><dd>{margemPlano(p, cfg).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}×</dd></div>
@@ -69,6 +70,9 @@ function Formulario({ plano, ocupado, erro, aoSalvar, aoExcluir, aoFechar }: {
   const [bonus, setBonus] = useState(String(plano?.bonus_creditos || ''))
   const [vagas, setVagas] = useState(String(plano?.tipo === 'corporativo' ? plano.vagas : 5))
   const [extra, setExtra] = useState(paraCampo(plano?.preco_vaga_extra ?? null))
+  const [mensalUsd, setMensalUsd] = useState(paraCampo(plano?.preco_mensal_usd ?? null))
+  const [anualUsd, setAnualUsd] = useState(paraCampo(plano?.preco_anual_usd ?? null))
+  const [extraUsd, setExtraUsd] = useState(paraCampo(plano?.preco_vaga_extra_usd ?? null))
   const [aVenda, setAVenda] = useState(plano?.a_venda ?? false)
   const [invalido, setInvalido] = useState('')
   const [confirmar, setConfirmar] = useState(false)
@@ -84,6 +88,13 @@ function Formulario({ plano, ocupado, erro, aoSalvar, aoExcluir, aoFechar }: {
     if (cMensal == null) return setInvalido('Preço mensal inválido. Use o formato 49,90.')
     if (anual.trim() && cAnual == null) return setInvalido('Preço anual inválido. Use o formato 499,00 ou deixe vazio.')
     if (empresa && extra.trim() && cExtra == null) return setInvalido('Preço do usuário extra inválido. Use o formato 29,90 ou deixe vazio.')
+    const uMensal = paraCentavos(mensalUsd)
+    const uAnual = paraCentavos(anualUsd)
+    const uExtra = paraCentavos(extraUsd)
+    if (mensalUsd.trim() && uMensal == null) return setInvalido('Preço mensal em dólar inválido. Use o formato 9,90 ou deixe vazio.')
+    if (!mensalUsd.trim() && (anualUsd.trim() || extraUsd.trim())) return setInvalido('Para vender fora do Brasil, preencha primeiro o preço mensal em dólar.')
+    if (anualUsd.trim() && uAnual == null) return setInvalido('Preço anual em dólar inválido. Use o formato 99,00 ou deixe vazio.')
+    if (empresa && extraUsd.trim() && uExtra == null) return setInvalido('Preço do usuário extra em dólar inválido. Use o formato 4,90 ou deixe vazio.')
     setInvalido('')
     aoSalvar({
       tipo,
@@ -95,6 +106,9 @@ function Formulario({ plano, ocupado, erro, aoSalvar, aoExcluir, aoFechar }: {
       bonus_creditos: Number(bonus || 0),
       vagas: empresa ? Number(vagas) : 1,
       preco_vaga_extra: empresa && extra.trim() ? cExtra : null,
+      preco_mensal_usd: mensalUsd.trim() ? uMensal : null,
+      preco_anual_usd: mensalUsd.trim() && anualUsd.trim() ? uAnual : null,
+      preco_vaga_extra_usd: empresa && mensalUsd.trim() && extraUsd.trim() ? uExtra : null,
       a_venda: aVenda,
     })
   }
@@ -157,6 +171,26 @@ function Formulario({ plano, ocupado, erro, aoSalvar, aoExcluir, aoFechar }: {
             <p className="dica">Os créditos são da empresa toda, divididos entre os usuários.</p>
           </>
         )}
+        <fieldset className="plano-usd">
+          <legend>Fora do Brasil, em dólar (opcional)</legend>
+          <div className="plano-campos">
+            <label className="field">
+              <span>Por mês (US$)</span>
+              <input inputMode="decimal" placeholder="não vende" value={mensalUsd} onChange={(e) => setMensalUsd(e.target.value)} />
+            </label>
+            <label className="field">
+              <span>Por ano (US$)</span>
+              <input inputMode="decimal" placeholder="sem anual" value={anualUsd} onChange={(e) => setAnualUsd(e.target.value)} />
+            </label>
+          </div>
+          {empresa && (
+            <label className="field">
+              <span>Usuário extra por mês (US$)</span>
+              <input inputMode="decimal" placeholder="não vende" value={extraUsd} onChange={(e) => setExtraUsd(e.target.value)} />
+            </label>
+          )}
+          <p className="dica">Clientes de fora pagam no cartão, pelo Stripe. Sem preço em dólar, o plano só é vendido no Brasil (Asaas).</p>
+        </fieldset>
         <label className="plano-venda">
           <input type="checkbox" checked={aVenda} onChange={(e) => setAVenda(e.target.checked)} />
           <span>À venda</span>

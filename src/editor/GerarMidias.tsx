@@ -9,7 +9,7 @@ import { AmostraEstilo } from './AmostraEstilo'
 import { BotaoIA } from './BotaoIA'
 import { BotaoSobreVideo } from './BotaoSobreVideo'
 import { Traco } from './ControleVoz'
-import { CustoEstimado, useEhAdmin } from './CustoEstimado'
+import { CustoEstimado } from './CustoEstimado'
 import { estimarPlanoCenas, somar } from './estimativaIA'
 import {
   descartarPlano,
@@ -57,7 +57,6 @@ export function GerarMidias() {
   const { tipo, motores, estilo, duracao, n, sobre } = useGerar()
   const { ocupado, planejando, planPct, plano, tema, gerando, barra, erro } = useGeracaoIA()
   const { items, ranges, edDur } = useTrechos()
-  const admin = useEhAdmin()
   const [ajustes, setAjustes] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
   const motor = motores[tipo]
@@ -71,12 +70,12 @@ export function GerarMidias() {
 
   // primeiro só o plano (Claude); com ele conferido, as mídias marcadas
   const custo = useMemo(() => {
-    if (!admin || !m || ocupado) return null
+    if (!m || ocupado) return null
     if (plano) return marcadas ? somar({ nome: marcadas + ' × ' + m.nome + (video ? ' (' + duracaoEfetiva({ motor, duracao }) + ' s)' : ''), usd: usdMotor(m, duracao) * marcadas }) : null
     return livres.length
       ? somar({ nome: 'Plano das cenas (Claude)', usd: estimarPlanoCenas(roteiroMantido().length + sobre.length + livres.reduce((a, f) => a + f.texto.length + 10, 0), n) })
       : null
-  }, [admin, m, motor, ocupado, plano, marcadas, video, duracao, livres, sobre, n])
+  }, [m, motor, ocupado, plano, marcadas, video, duracao, livres, sobre, n])
 
   const pct = ocupado ? (barra?.pct ?? 0) : planejando ? planPct : null
   const rotulo = ocupado

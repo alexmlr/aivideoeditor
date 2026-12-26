@@ -1,4 +1,4 @@
-# Créditos no editor: o que já está pronto e o que falta ligar
+# Créditos no editor: como funciona
 
 Decisão (20/12/2026): o crédito é cobrado pelo **custo real da IA × 3**, e 1 crédito vale R$ 0,10 para o cliente.
 Com os valores iniciais, R$ 1 de custo real desconta 30 créditos. O fator, o valor do crédito e o câmbio ficam em
@@ -19,30 +19,14 @@ Com os valores iniciais, R$ 1 de custo real desconta 30 créditos. O fator, o va
 - **A etapa `audio` passou a ser aceita em `consumo_ia`.** Antes o banco recusava, e o consumo da `isolar-voz` não era
   gravado.
 
-## Falta ligar (editor)
+## Ligado no editor e nas funções (26/12/2026)
 
-1. **Estimativa em créditos nos botões, para quem não é admin.** O admin continua vendo em R$.
-   - No navegador, `supabase.rpc('creditos_disponiveis')` devolve
-     `{ organizacao, saldo, creditos_por_dolar }`.
-   - A estimativa em créditos é `custo estimado em US$ × creditos_por_dolar`, com o custo estimado já calculado em
-     `src/editor/estimativaIA.ts`.
-   - Para o usuário, mostre o valor arredondado para cima.
-2. **Bloquear antes de gastar.** Se o saldo for menor que a estimativa, o botão avisa e não chama a IA.
-   - A mensagem sugerida é "Créditos insuficientes", com um link para `/assinatura`.
-3. **Conferir também no servidor, para ninguém burlar.** Nas Edge Functions, antes de chamar a IA:
-   ```ts
-   const { data } = await servico.rpc('creditos_conferir', { p_usuario: usuario, p_custo_usd: estimativaUsd })
-   if (!data?.ok) return erro(402, 'Créditos insuficientes.')
-   ```
-   - `creditos_conferir` só pode ser chamada com a chave de serviço (service_role).
-   - Ela devolve `{ organizacao, saldo, precisa, ok }`.
-4. **Transcrição.** Hoje o navegador fala direto com a ElevenLabs e só depois registra o consumo
-   (`consumo_transcricao`).
-   - A `transcricao-token` deveria chamar `creditos_conferir` com a estimativa (duração × US$ 0,20/h) antes de
-     liberar o token.
-   - Sem isso, quem não tiver saldo ainda consegue transcrever.
-5. **Medidor de saldo.** Depois de cada uso, chame `recarregarSaldo()` (de `src/lib/creditos.ts`) para o medidor do
-   menu atualizar.
+- **Estimativa nos botões.** Quem não é admin vê "~N créditos", com aviso de saldo baixo e o link "Ver planos"
+  (`src/editor/CustoEstimado.tsx` e `src/lib/creditosIA.ts`). O admin continua vendo em R$.
+- **Sem saldo, a IA não é chamada.** As 12 funções de IA usam `conferirSaldo` (`_shared/saldo.ts`) e respondem 402 com
+  `codigo: 'sem_saldo'`. Inclui a `transcricao-token`. Admin não é bloqueado; se a conferência falhar, o pedido segue.
+- A conferência exige apenas saldo, não a estimativa do pedido: o custo real só se sabe depois da resposta.
+- **Função de IA nova** precisa chamar `conferirSaldo` depois de validar a conta.
 
 ## Qual organização paga
 

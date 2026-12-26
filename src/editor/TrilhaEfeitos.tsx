@@ -6,7 +6,7 @@ import { ondeEntra, VOL_SOM, type SomExtra } from '../core/audio/sons'
 import { useTrechos } from './agora'
 import { BotaoIA } from './BotaoIA'
 import { Traco } from './ControleVoz'
-import { CustoEstimado, useEhAdmin } from './CustoEstimado'
+import { CustoEstimado } from './CustoEstimado'
 import { ALT_CLIMA, DESENHO_CLIMA, IC_EFEITO, LARG_CLIMA } from './desenhosSom'
 import { barra } from './desenhosVoz'
 import { estimarSom, somar } from './estimativaIA'
@@ -54,9 +54,8 @@ export function TrilhaEfeitos() {
 /** O botão que chama a IA, com o custo (ou o que deu errado) logo embaixo. */
 function Criar({ tipo, segundos, off, aoClicar, children }: { tipo: SomExtra['tipo']; segundos: number; off?: boolean; aoClicar: () => void; children: React.ReactNode }) {
   const { criando, pct, erro } = useSonsIA()
-  const admin = useEhAdmin()
   const indo = criando === tipo
-  const custo = admin ? somar({ nome: (tipo === 'trilha' ? 'Música' : 'Efeito') + ' de ' + segundos.toLocaleString('pt-BR') + ' s (ElevenLabs)', usd: estimarSom(tipo, segundos) }) : null
+  const custo = somar({ nome: (tipo === 'trilha' ? 'Música' : 'Efeito') + ' de ' + segundos.toLocaleString('pt-BR') + ' s (ElevenLabs)', usd: estimarSom(tipo, segundos) })
   return (
     <div className="vzacao">
       <BotaoIA pct={indo ? pct : null} off={off || !!criando} aoClicar={aoClicar}>

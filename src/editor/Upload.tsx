@@ -97,7 +97,7 @@ export function Upload() {
   const r = resumoProcesso(ed.proc, N, andamentoCopia(ed.fontes))
   const transcritoAntes = ed.motorInfo.startsWith('A transcrição atual')
   // embaixo do Decupar vídeo com IA, sempre: quanto custa em média decupar este vídeo (ou o que falta, se parou no meio)
-  const custo = admin ? estimativaEnvio(ed, ed.enviado && !parou) : null
+  const custo = estimativaEnvio(ed, ed.enviado && !parou)
 
   const barraQuadro = (parada: boolean) => (
     <BarraPrevia

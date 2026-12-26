@@ -10,6 +10,7 @@
 //     cobrado: o Google cobrou algo mesmo sem entregar a imagem (os outros casos não são cobrados: ver COBRADOS)
 // O vídeo bruto nunca sobe. A chave fica no Vault (public.chave_servidor).
 import { createClient } from 'npm:@supabase/supabase-js@2'
+import { conferirSaldo } from '../_shared/saldo.ts'
 
 const ORIGENS = ['https://aivideoeditor-two.vercel.app', 'http://localhost:5173']
 const URL_SB = Deno.env.get('SUPABASE_URL')!
@@ -195,6 +196,9 @@ Deno.serve(async (req) => {
   const servico = createClient(URL_SB, CHAVE_SERVICO, { auth: { persistSession: false } })
   const { data: perfil } = await servico.from('profiles').select('ativo, role').eq('id', usuario.user.id).maybeSingle()
   if (!perfil?.ativo) return resposta(req, 403, { erro: 'Sua conta não está liberada.' })
+  // sem créditos, a IA não é chamada (o desconto é feito pelo banco ao gravar o uso: _shared/saldo.ts)
+  const semSaldo = await conferirSaldo(servico, usuario.user.id, perfil.role)
+  if (semSaldo) return resposta(req, 402, semSaldo)
 
   try {
     const d = await req.json().catch(() => ({}))

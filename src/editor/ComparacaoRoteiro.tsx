@@ -8,7 +8,7 @@ import { lerRoteiro } from '../lib/roteiro'
 import { BotaoFechar } from './BotaoFechar'
 import { BotaoIA } from './BotaoIA'
 import { Traco } from './ControleVoz'
-import { CustoEstimado, useEhAdmin } from './CustoEstimado'
+import { CustoEstimado } from './CustoEstimado'
 import { comparacaoExemplo, decupar, montarPedido } from './decupagem'
 import { estimarDecupagem, somar } from './estimativaIA'
 import { andamento } from './funcaoIA'
@@ -183,14 +183,13 @@ async function comparar(): Promise<boolean> {
   }
 }
 
-/** Custo estimado da comparação (só o admin vê). */
+/** Custo estimado da comparação (em R$ para o admin, em créditos para os demais). */
 function CustoComparacao() {
   const roteiro = useEditor((s) => s.roteiro)
   const segs = useEditor((s) => s.segs)
   const decExemplo = useEditor((s) => s.decExemplo)
   const ocupado = useComparando((s) => s.pct != null)
-  const admin = useEhAdmin()
-  if (!admin || ocupado || decExemplo || !segs || !roteiro.trim()) return null
+  if (ocupado || decExemplo || !segs || !roteiro.trim()) return null
   const ed = useEditor.getState()
   const chars = montarPedido(segs, { fontes: ed.fontes, idioma: ed.idioma, falantes: ed.falantes, roteiro: roteiro.trim() }).length
   return <CustoEstimado est={somar({ nome: 'Comparação com o roteiro (Claude)', usd: estimarDecupagem(chars) })} />

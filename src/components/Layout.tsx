@@ -2,11 +2,14 @@
 // o tamanho das janelas do editor. Só o visual e o menu do usuário são novos.
 import { NavLink, Outlet } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
+import { useRegistroUso } from '../editor/registroUso'
 import { Logo } from './Logo'
 import { MenuUsuario } from './MenuUsuario'
 
 export function EditorLayout() {
   const { perfil } = useAuth()
+  // registro de uso: até que etapa a pessoa chega em cada vídeo
+  useRegistroUso()
   return (
     <>
       <header className="top">

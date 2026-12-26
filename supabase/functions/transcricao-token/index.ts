@@ -3,6 +3,7 @@
 // (fica no Vault, lida com public.chave_servidor) e o áudio não passa pelo Supabase.
 // Quem chama precisa estar logado com uma conta ativa.
 import { createClient } from 'npm:@supabase/supabase-js@2'
+import { conferirSaldo } from '../_shared/saldo.ts'
 
 const ORIGENS = ['https://aivideoeditor-two.vercel.app', 'http://localhost:5173']
 const URL_SB = Deno.env.get('SUPABASE_URL')!
@@ -33,8 +34,11 @@ Deno.serve(async (req) => {
   if (erroUsuario || !usuario.user) return resposta(req, 401, { erro: 'Entre na sua conta de novo.' })
 
   const servico = createClient(URL_SB, CHAVE_SERVICO, { auth: { persistSession: false } })
-  const { data: perfil } = await servico.from('profiles').select('ativo').eq('id', usuario.user.id).maybeSingle()
+  const { data: perfil } = await servico.from('profiles').select('ativo, role').eq('id', usuario.user.id).maybeSingle()
   if (!perfil?.ativo) return resposta(req, 403, { erro: 'Sua conta não está liberada.' })
+  // sem créditos, a IA não é chamada (o desconto é feito pelo banco ao gravar o uso: _shared/saldo.ts)
+  const semSaldo = await conferirSaldo(servico, usuario.user.id, perfil.role)
+  if (semSaldo) return resposta(req, 402, semSaldo)
 
   const { data: chave, error: erroChave } = await servico.rpc('chave_servidor', { p_servico: 'elevenlabs' })
   if (erroChave) return resposta(req, 500, { erro: 'Não deu para ler a chave da ElevenLabs.' })

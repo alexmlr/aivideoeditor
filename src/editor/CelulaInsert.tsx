@@ -10,7 +10,7 @@ import {
 } from './buscaInserts'
 import { ACCEPT_MIDIAS, converterMidia } from '../media/converter'
 import { trechosAgora } from './agora'
-import { CustoEstimado, useEhAdmin } from './CustoEstimado'
+import { CustoEstimado } from './CustoEstimado'
 import { estimarTermoInsert, somar } from './estimativaIA'
 import { previaAtual } from './previa'
 import { sobreposicaoAtual } from './sobreposicao'
@@ -48,8 +48,7 @@ export function CelulaInsert({ it }: { it: Fala }) {
   const [menu, setMenu] = useState(false)
   const arqRef = useRef<HTMLInputElement>(null)
   const stx = selTexto(it)
-  const admin = useEhAdmin()
-  const custo = admin && stx && !termoEmCache(it) ? somar({ nome: 'Termo da busca (Claude)', usd: estimarTermoInsert(textoMantido(it).length) }) : null
+  const custo = stx && !termoEmCache(it) ? somar({ nome: 'Termo da busca (Claude)', usd: estimarTermoInsert(textoMantido(it).length) }) : null
 
   // busca pendente: o banco (Pixabay) ou o YouTube são consultados quando a célula mostra um termo ainda sem resultado
   useEffect(() => {

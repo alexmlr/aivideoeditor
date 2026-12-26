@@ -2,7 +2,7 @@
 // foi mandado fica guardado: ligar e desligar não custa. O do vídeo todo fica na tela da IA do painel (VozComIA.tsx), que
 // usa as mesmas contas (useSepararVoz).
 import { USD_MINUTO_IA, faltaIA, melhorarComIA, cancelarIA, segundosDe, segundosPagos, useVozIA } from './vozIA'
-import { CustoEstimado, useEhAdmin } from './CustoEstimado'
+import { CustoEstimado } from './CustoEstimado'
 import { IconeIA } from './IconeIA'
 import { somar } from './estimativaIA'
 
@@ -16,16 +16,15 @@ interface Props {
   aoLigar: (on: boolean) => void
 }
 
-/** O que falta mandar para a IA cobrir `quer`, o andamento e o custo (só para o administrador). */
+/** O que falta mandar para a IA cobrir `quer`, o andamento e o custo. */
 export function useSepararVoz(quer: [number, number][], aoLigar: (on: boolean) => void) {
   const { fase, pct, erro } = useVozIA()
   useVozIA((s) => s.versao)
-  const admin = useEhAdmin()
   const falta = faltaIA(quer)
   const seg = segundosDe(falta)
   const pronta = !falta.length && quer.length > 0
   const enviando = fase === 'enviando'
-  const custo = admin && seg > 0 && !enviando ? somar({ nome: 'Voz separada pela IA (ElevenLabs, ' + fmtMin(seg) + ')', usd: (segundosPagos(falta) / 60) * USD_MINUTO_IA }) : null
+  const custo = seg > 0 && !enviando ? somar({ nome: 'Voz separada pela IA (ElevenLabs, ' + fmtMin(seg) + ')', usd: (segundosPagos(falta) / 60) * USD_MINUTO_IA }) : null
   const mandar = () => {
     void melhorarComIA(quer)
       .then((voltou) => voltou && aoLigar(true))

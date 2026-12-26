@@ -11,6 +11,7 @@
 // O custo vem do próprio Higgsfield (POST /estimate/{endpoint}); sem ele, da tabela abaixo. O vídeo bruto nunca sobe:
 // só o quadro que o usuário escolheu, apagado de lá assim que a imagem volta. Chave no Vault: chave_servidor('higgsfield').
 import { createClient } from 'npm:@supabase/supabase-js@2'
+import { conferirSaldo } from '../_shared/saldo.ts'
 
 const ORIGENS = ['https://aivideoeditor-two.vercel.app', 'http://localhost:5173']
 const URL_SB = Deno.env.get('SUPABASE_URL')!
@@ -339,6 +340,12 @@ Deno.serve(async (req) => {
     if (error) throw new Falha(500, 'Não deu para ler a chave do ' + nome + '.')
     if (!data) throw new Falha(503, 'A chave do ' + nome + ' ainda não foi configurada. Um administrador precisa colocá-la em Chaves das APIs.', 'sem_chave')
     return String(data).trim()
+  }
+
+  // sem créditos, a geração não é enviada (o desconto é feito pelo banco ao gravar o uso: _shared/saldo.ts)
+  if (corpo.acao === 'enviar') {
+    const semSaldo = await conferirSaldo(servico, usuario.user.id, perfil.role)
+    if (semSaldo) return resposta(req, 402, semSaldo)
   }
 
   try {
