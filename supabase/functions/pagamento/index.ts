@@ -5,6 +5,7 @@
 //       fim do período pago, e então a resposta traz { agendado } (no Asaas, sem precisar sair da tela).
 //   { acao: 'cancelar', organizacao } → { encerra_em }: cancela no gateway; a assinatura vale até o fim do período pago.
 //   { acao: 'desfazer', organizacao } → { ok }: desiste de uma troca agendada que ainda não foi paga.
+//   { acao: 'creditos', organizacao, valor, pais, documento? } → { url }: compra de créditos avulsos (valor em centavos).
 // A assinatura só nasce quando o gateway avisa que o pagamento foi confirmado (asaas-webhook e stripe-webhook).
 // Regras e valores ficam no banco (checkout_criar, pagamento_cancelamento), não aqui.
 import { createClient } from 'npm:@supabase/supabase-js@2'
@@ -185,6 +186,60 @@ Deno.serve(async (req) => {
       console.error('checkout', c.id, String(e))
       if (criada) await encerrarNoGateway(servico, [{ gateway: 'asaas', gateway_assinatura: criada }])
       await servico.from('checkouts').update({ situacao: 'cancelado', concluido_em: new Date().toISOString() }).eq('id', c.id)
+      return resposta(req, 502, { erro: 'Não foi possível abrir o pagamento agora. Tente de novo em alguns minutos.' })
+    }
+  }
+
+  if (corpo.acao === 'creditos') {
+    const brasil = corpo.pais === 'BR'
+    const documento = brasil ? documentoValido(corpo.documento) : null
+    if (brasil && !documento) return resposta(req, 400, { erro: 'Informe um CPF ou CNPJ válido.' })
+    const asaas = brasil ? await abrirAsaas() : null
+    const stripe = brasil ? null : await abrirStripe()
+    if (!asaas && !stripe) return resposta(req, 503, SEM_GATEWAY)
+    const { data: pedido, error } = await servico.rpc('creditos_compra_criar', {
+      p_usuario: usuario.user.id,
+      p_organizacao: organizacao,
+      p_valor: Math.round(Number(corpo.valor)),
+      p_moeda: brasil ? 'BRL' : 'USD',
+    })
+    if (error) return resposta(req, 400, { erro: error.message })
+    const c = pedido as { id: string; valor: number; creditos: number; organizacao_nome: string | null; organizacao_tipo: string }
+    const descricao = `${c.creditos} créditos avulsos`
+    try {
+      const { data: cliente } = await servico.from('pagamento_clientes').select('cliente_id, documento')
+        .eq('organizacao_id', organizacao).eq('gateway', brasil ? 'asaas' : 'stripe').maybeSingle()
+      if (asaas) {
+        let clienteId = cliente?.documento === documento ? cliente?.cliente_id : null
+        if (!clienteId) {
+          const nome = (c.organizacao_tipo === 'corporativo' && c.organizacao_nome) || perfil.nome || usuario.user.email || 'Cliente'
+          const novo = await asaas<{ id: string }>('/customers', 'POST', {
+            name: nome, cpfCnpj: documento, email: usuario.user.email, externalReference: organizacao,
+          })
+          clienteId = novo.id
+          await servico.from('pagamento_clientes').upsert({ organizacao_id: organizacao, gateway: 'asaas', cliente_id: clienteId, documento })
+        }
+        const pag = await asaas<{ id: string; invoiceUrl: string }>('/payments', 'POST', {
+          customer: clienteId, billingType: 'UNDEFINED', value: c.valor / 100, dueDate: dataBrasilia(1),
+          description: descricao, externalReference: c.id,
+        })
+        await servico.from('creditos_compras').update({ gateway_id: pag.id, url: pag.invoiceUrl }).eq('id', c.id)
+        return resposta(req, 200, { url: pag.invoiceUrl })
+      }
+      const sessao = await stripe!.checkout.sessions.create({
+        mode: 'payment',
+        line_items: [{ quantity: 1, price_data: { currency: 'usd', unit_amount: c.valor, product_data: { name: descricao } } }],
+        ...(cliente?.cliente_id ? { customer: cliente.cliente_id } : { customer_email: usuario.user.email }),
+        client_reference_id: c.id,
+        metadata: { compra_id: c.id, organizacao },
+        success_url: `${origem}/assinatura?pagamento=creditos`,
+        cancel_url: `${origem}/assinatura?pagamento=cancelado`,
+      })
+      await servico.from('creditos_compras').update({ gateway_id: sessao.id, url: sessao.url }).eq('id', c.id)
+      return resposta(req, 200, { url: sessao.url })
+    } catch (e) {
+      console.error('creditos', c.id, String(e))
+      await servico.from('creditos_compras').update({ situacao: 'cancelado' }).eq('id', c.id)
       return resposta(req, 502, { erro: 'Não foi possível abrir o pagamento agora. Tente de novo em alguns minutos.' })
     }
   }

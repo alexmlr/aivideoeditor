@@ -393,3 +393,28 @@ button.perigo:hover{border-color:transparent;filter:brightness(1.06)}
 .gw-form small{font-size:12px;color:var(--muted)}
 .gw-botoes{display:flex;gap:8px;flex-wrap:wrap}
 .gw .msg.err{margin:0}
+/* Aviso de créditos acabando */
+.aviso-saldo{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px;padding:12px 16px;border-radius:16px;font-size:13px;background:var(--warn-bg);color:var(--warn)}
+.aviso-saldo.zero{background:var(--cut-bg);color:var(--cut)}
+.aviso-saldo>span{flex:1 1 220px}
+.aviso-saldo .btn-grad{text-decoration:none;white-space:nowrap}
+.aviso-saldo button{border:0;background:none;color:inherit;font-size:20px;line-height:1;padding:0 6px;min-height:32px}
+.mu-alerta{position:absolute;top:-1px;right:-1px;width:10px;height:10px;border-radius:50%;background:var(--warn);border:2px solid var(--panel)}
+.mu-alerta.zero{background:var(--cut)}
+.mu-caixa a.mu-aviso{margin:4px 4px 0;width:auto;font-size:12.5px;font-weight:600;background:var(--warn-bg);color:var(--warn)}
+.mu-caixa a.mu-aviso.zero{background:var(--cut-bg);color:var(--cut)}
+/* Créditos avulsos */
+.avulsos{margin-top:22px}
+.avulsos-form{display:flex;flex-direction:column;gap:12px;margin:10px 0}
+.avulsos-botoes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(130px,100%),1fr));gap:10px}
+.avulsos-botoes button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px;border-radius:14px}
+.avulsos-botoes button b{font-size:18px}
+.avulsos-botoes button span{font-size:12px;color:var(--muted)}
+.avulsos-botoes button.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset;background:var(--accent-bg)}
+.avulsos-campos{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}
+.avulsos-campos .field{flex:1 1 180px;margin:0}
+.avulsos-campos .btn-grad{min-height:40px;white-space:nowrap}
+.avulsos-lista{margin-top:8px}
+.venda-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:12px;align-items:end;margin:12px 0 8px}
+.venda-form button{min-height:40px}
+.venda-ativo{grid-column:1/-1;display:flex;align-items:center;gap:8px;font-size:13px}

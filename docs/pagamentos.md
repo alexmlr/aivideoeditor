@@ -41,3 +41,11 @@ Em Admin → Planos, marque o plano como "à venda". Para vender fora do Brasil,
 - Toda troca é uma assinatura nova no gateway; a anterior é cancelada lá. Se o cancelamento falhar, o log da função mostra
   "ASSINATURA ANTIGA NÃO CANCELADA NO GATEWAY": cancele pelo painel do gateway.
 - No Stripe, a troca agendada exige ao menos 48 horas até a primeira cobrança.
+
+## Créditos avulsos
+
+- O gestor compra por um valor digitado ou por um botão pronto (tela Assinatura). Créditos = valor ÷ preço do crédito.
+- Preço, botões, mínimo, máximo e validade: admin, tela Planos. Sem preço em dólar, não vende fora do Brasil.
+- Os créditos entram quando o gateway confirma o pagamento; no estorno pelo Asaas, sai o que não foi usado.
+- Estorno feito no Stripe ainda não chega sozinho: retire os créditos pela tela Organizações.
+- Vendas: Analytics, aba Créditos.

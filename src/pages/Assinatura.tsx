@@ -4,12 +4,13 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
+import { CompraCreditos } from '../components/CompraCreditos'
 import { Modal } from '../components/Modal'
 import {
   abrirPagamento, cancelarAssinatura, desfazerTroca, lerMinhasAssinaturas, lerPagamentos, lerPlanosAVenda, maiorDescontoAnual,
   moedaProvavel, resumoCompra, type OrgAssinatura, type Pagamento, type PlanoVenda,
 } from '../lib/compra'
-import { dataCurta, numero, useSaldosOrgs } from '../lib/creditos'
+import { dataCurta, numero, recarregarSaldo, useSaldosOrgs } from '../lib/creditos'
 import { documentoValido, formatarDocumento } from '../lib/documento'
 import { precosEm, valorEm, type Ciclo, type Moeda } from '../lib/planos'
 
@@ -291,9 +292,10 @@ export function Assinatura() {
   const [ciclo, setCiclo] = useState<Ciclo>('mensal')
   const [moeda, setMoeda] = useState<Moeda>(moedaProvavel)
   const [escolhido, setEscolhido] = useState<PlanoVenda | null>(null)
-  // volta do gateway: ?pagamento=ok ou ?pagamento=cancelado
+  // volta do gateway: ?pagamento=ok, ?pagamento=creditos ou ?pagamento=cancelado
   const [retorno] = useState(() => busca.get('pagamento'))
   const [ativou, setAtivou] = useState(false)
+  const [versao, setVersao] = useState(0)
 
   const recarregar = () => lerMinhasAssinaturas().then(setOrgs).catch((e) => setErro(e.message))
 
@@ -316,6 +318,8 @@ export function Assinatura() {
       if (!e.persisted) return
       setEscolhido(null)
       recarregar()
+      recarregarSaldo()
+      setVersao((v) => v + 1)
     }
     window.addEventListener('pageshow', voltar)
     return () => window.removeEventListener('pageshow', voltar)
@@ -359,6 +363,7 @@ export function Assinatura() {
       {retorno === 'ok' && (ativou
         ? <div className="msg ok" role="status">Pagamento confirmado. Sua assinatura já está ativa.</div>
         : <div className="msg info" role="status">Recebemos o seu pedido. A assinatura começa assim que o pagamento for confirmado: no cartão e no Pix, em instantes; no boleto, em até 3 dias úteis.</div>)}
+      {retorno === 'creditos' && <div className="msg info" role="status">Recebemos o seu pedido. Os créditos entram assim que o pagamento for confirmado.</div>}
       {retorno === 'cancelado' && <div className="msg info" role="status">O pagamento não foi concluído. Você pode tentar de novo quando quiser.</div>}
       {erro && <div className="msg err" role="alert">{erro}</div>}
       {!orgs && !erro && <p className="nota">Carregando…</p>}
@@ -410,6 +415,8 @@ export function Assinatura() {
           )}
         </section>
       )}
+
+      {org && org.papel === 'gestor' && <CompraCreditos key={org.id} organizacao={org.id} moeda={moedaTela} atualizar={versao} />}
 
       {org && <Historico org={org} />}
 

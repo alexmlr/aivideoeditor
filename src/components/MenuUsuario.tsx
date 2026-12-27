@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
-import { dataCurta, pctRestante, useSaldo } from '../lib/creditos'
+import { dataCurta, pctRestante, useAvisoSaldo, useSaldo } from '../lib/creditos'
 import { useTema } from '../lib/tema'
 import { Avatar } from './Avatar'
 import { Medidor } from './Medidor'
@@ -16,6 +16,8 @@ export function MenuUsuario({ tam = 36 }: { tam?: number }) {
   const [tema, setTema] = useTema()
   const saldo = useSaldo()
   const pct = pctRestante(saldo)
+  const aviso = useAvisoSaldo()
+  const textoAviso = aviso && (aviso.nivel === 'zero' ? 'Seus créditos acabaram' : 'Seus créditos estão acabando')
   const caixa = useRef<HTMLDivElement>(null)
   const botao = useRef<HTMLButtonElement>(null)
 
@@ -51,7 +53,7 @@ export function MenuUsuario({ tam = 36 }: { tam?: number }) {
         ref={botao}
         className={'mu-botao' + (medidor ? ' mostra-medidor' : '')}
         style={{ width: tam, height: tam }}
-        aria-label={`Menu da conta (${nome})` + (pct == null ? '' : `, ${pct}% dos créditos restantes`)}
+        aria-label={`Menu da conta (${nome})` + (pct == null ? '' : `, ${pct}% dos créditos restantes`) + (textoAviso ? `. ${textoAviso}` : '')}
         aria-haspopup="menu"
         aria-expanded={aberto}
         onClick={() => setAberto((a) => !a)}
@@ -62,6 +64,7 @@ export function MenuUsuario({ tam = 36 }: { tam?: number }) {
       >
         <Avatar caminho={perfil?.avatar} nome={perfil?.nome} email={email} tam={tam} className="mu-foto" />
         <Medidor pct={pct} tam={tam} className="mu-medidor" />
+        {aviso && <i className={'mu-alerta ' + aviso.nivel} aria-hidden="true" />}
       </button>
 
       {aberto && (
@@ -88,6 +91,10 @@ export function MenuUsuario({ tam = 36 }: { tam?: number }) {
             </div>
           ) : (
             <p className="mu-nota">Sem créditos no momento. Eles entram com um plano ativo.</p>
+          )}
+
+          {aviso && (
+            <Link to="/assinatura" role="menuitem" className={'mu-aviso ' + aviso.nivel} onClick={fechar}>{textoAviso}. Adicionar créditos</Link>
           )}
 
           <div className="mu-sep" />

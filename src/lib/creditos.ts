@@ -37,13 +37,13 @@ export interface Movimento {
   id: number
   criado_em: string
   tipo: 'entrada' | 'uso' | 'expiracao' | 'ajuste'
-  origem: 'plano' | 'bonus' | 'manual' | null
+  origem: 'plano' | 'bonus' | 'manual' | 'compra' | null
   quantidade: number
   descricao: string | null
   autor_id: string | null
 }
 
-export const ORIGENS = { plano: 'Plano', bonus: 'Bônus', manual: 'Lançamento do admin' } as const
+export const ORIGENS = { plano: 'Plano', bonus: 'Bônus', manual: 'Lançamento do admin', compra: 'Compra avulsa' } as const
 
 export async function lerSaldos(organizacao?: string): Promise<SaldoOrg[]> {
   const { data, error } = await supabase.rpc('creditos_saldo', organizacao ? { p_organizacao: organizacao } : {})
@@ -89,6 +89,27 @@ export function useSaldo(): (Saldo & { org: SaldoOrg }) | null {
   const org = principal(useSaldosOrgs() ?? [])
   if (!org || org.total <= 0) return null
   return { restante: org.restante, total: org.total, org }
+}
+
+/** Abaixo desta parte dos créditos do mês, o app avisa que o saldo está acabando. */
+export const SALDO_BAIXO = 0.2
+
+/** 'zero' = sem créditos para usar a IA; 'baixo' = acabando; null = sem aviso. Sem assinatura, a base é o que entrou
+ *  e ainda vale. */
+export function nivelSaldo(s: Pick<SaldoOrg, 'restante' | 'total' | 'creditos_mes'> | null): 'zero' | 'baixo' | null {
+  if (!s) return null
+  if (s.restante <= 0) return 'zero'
+  const base = s.creditos_mes || s.total
+  return s.restante < base * SALDO_BAIXO ? 'baixo' : null
+}
+
+/** Aviso de saldo da organização que paga o uso de IA. O admin não é bloqueado: sem plano nem créditos, não vê aviso. */
+export function useAvisoSaldo() {
+  const { perfil } = useAuth()
+  const org = principal(useSaldosOrgs() ?? [])
+  if (!org || (perfil?.role === 'admin' && !org.creditos_mes && org.total <= 0)) return null
+  const nivel = nivelSaldo(org)
+  return nivel ? { nivel, org } : null
 }
 
 /** Porcentagem restante de 0 a 100, ou null sem saldo. */

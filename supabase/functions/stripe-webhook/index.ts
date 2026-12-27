@@ -49,6 +49,18 @@ Deno.serve(async (req) => {
   try {
     switch (ev.type) {
       case 'checkout.session.completed': {
+        // compra de créditos avulsos (pagamento único)
+        if (o.mode === 'payment') {
+          const compra = uuid((o.metadata as Obj | undefined)?.compra_id)
+          if (!compra || o.payment_status !== 'paid') break
+          const { error } = await servico.rpc('creditos_compra_registrar', {
+            p_compra: compra, p_gateway: 'stripe', p_situacao: 'pago', p_gateway_id: String(o.id), p_meio: 'cartao',
+            p_pago_em: new Date().toISOString(),
+          })
+          if (error) throw new Error(error.message)
+          await marcar('processado')
+          return json(200, { ok: true })
+        }
         const checkout = uuid(o.client_reference_id) ?? uuid((o.metadata as Obj | undefined)?.checkout_id)
         if (o.mode !== 'subscription' || !checkout) break
         const sub = idDe(o.subscription)
@@ -72,6 +84,7 @@ Deno.serve(async (req) => {
         if (!checkout) break
         await servico.from('checkouts').update({ situacao: 'expirado', concluido_em: new Date().toISOString() })
           .eq('id', checkout).eq('situacao', 'aberto')
+        await servico.from('creditos_compras').update({ situacao: 'cancelado' }).eq('id', checkout).eq('situacao', 'aberto')
         await marcar('processado')
         return json(200, { ok: true })
       }
