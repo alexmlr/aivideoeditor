@@ -1,4 +1,4 @@
-// Analytics: cinco abas com o mesmo filtro de período. Só administradores (as tabelas e funções do banco também exigem).
+// Analytics: sete abas com o mesmo filtro de período. Só administradores (as tabelas e funções do banco também exigem).
 import { useEffect, useMemo, useState } from 'react'
 import { Navigate, NavLink, useParams } from 'react-router-dom'
 import { diaBrasilia, intervaloDe, intervaloValido, PERIODOS, type AnalyticsIA, type Intervalo, type Periodo } from '../../../lib/analytics'
@@ -6,16 +6,20 @@ import type { Evento } from '../../../lib/metricas'
 import type { Plano } from '../../../lib/planos'
 import { supabase } from '../../../lib/supabase'
 import { Clientes } from './Clientes'
+import { Creditos } from './Creditos'
 import { montar, type AnalyticsClientes } from './comum'
 import { Custos } from './Custos'
 import { PlanosVendidos } from './PlanosVendidos'
+import { Recebimentos } from './Recebimentos'
 import { Receita } from './Receita'
 import { VisaoGeral } from './VisaoGeral'
 
 const ABAS = [
   { id: '', nome: 'Visão geral', sub: 'Como está o negócio e o que mudou no período.', Tela: VisaoGeral },
   { id: 'receita', nome: 'Receita', sub: 'Estamos crescendo? De onde vem cada aumento e cada queda.', Tela: Receita },
+  { id: 'recebimentos', nome: 'Recebimentos', sub: 'O dinheiro que de fato entrou, o que está atrasado e o que foi devolvido.', Tela: Recebimentos },
   { id: 'planos', nome: 'Planos', sub: 'O que vende mais e o que rende mais.', Tela: PlanosVendidos },
+  { id: 'creditos', nome: 'Créditos', sub: 'Venda de créditos avulsos: quanto, o que e para quem.', Tela: Creditos },
   { id: 'clientes', nome: 'Clientes', sub: 'Eles ficam? Eles usam?', Tela: Clientes },
   { id: 'custos', nome: 'Custos de IA', sub: 'Quanto gastamos com IA e quanto sobra por cliente.', Tela: Custos },
 ]

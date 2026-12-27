@@ -1,6 +1,7 @@
 // Estrutura das telas da plataforma (início, perfil, admin): menu lateral em vidro e barra do topo.
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
+import { AvisoSaldo } from './AvisoSaldo'
 import { useMinhasEmpresas } from '../lib/empresas'
 import { Icone } from './Icone'
 import { Logo } from './Logo'
@@ -62,6 +63,7 @@ export function PlataformaLayout() {
           <MenuUsuario />
         </header>
         <main className="plat-conteudo">
+          <AvisoSaldo />
           <Outlet context={empresas} />
         </main>
       </div>

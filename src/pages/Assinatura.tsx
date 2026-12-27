@@ -4,12 +4,13 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
+import { CompraCreditos } from '../components/CompraCreditos'
 import { Modal } from '../components/Modal'
 import {
-  abrirPagamento, cancelarAssinatura, lerMinhasAssinaturas, lerPagamentos, lerPlanosAVenda, maiorDescontoAnual,
+  abrirPagamento, cancelarAssinatura, desfazerTroca, lerMinhasAssinaturas, lerPagamentos, lerPlanosAVenda, maiorDescontoAnual,
   moedaProvavel, resumoCompra, type OrgAssinatura, type Pagamento, type PlanoVenda,
 } from '../lib/compra'
-import { dataCurta, numero, useSaldosOrgs } from '../lib/creditos'
+import { dataCurta, numero, recarregarSaldo, useSaldosOrgs } from '../lib/creditos'
 import { documentoValido, formatarDocumento } from '../lib/documento'
 import { precosEm, valorEm, type Ciclo, type Moeda } from '../lib/planos'
 
@@ -27,6 +28,21 @@ function PlanoAtual({ org, aoMudar }: { org: OrgAssinatura; aoMudar: () => void 
   const [confirmar, setConfirmar] = useState(false)
   const [ocupado, setOcupado] = useState(false)
   const [erro, setErro] = useState('')
+
+  const troca = org.troca
+  const reativacao = troca && a && troca.plano_id === a.plano_id && troca.ciclo === a.ciclo
+
+  async function desfazer() {
+    setOcupado(true)
+    setErro('')
+    try {
+      await desfazerTroca(org.id)
+      aoMudar()
+    } catch (e) {
+      setErro((e as Error).message)
+    }
+    setOcupado(false)
+  }
 
   async function cancelar() {
     setOcupado(true)
@@ -53,15 +69,31 @@ function PlanoAtual({ org, aoMudar }: { org: OrgAssinatura; aoMudar: () => void 
             <div><dt>Créditos por mês</dt><dd>{numero(a.creditos)}</dd></div>
             {org.tipo === 'corporativo' && <div><dt>Usuários</dt><dd>{numero(org.usuarios)} de {numero(a.usuarios)}</dd></div>}
             {saldo && <div><dt>Saldo agora</dt><dd>{numero(saldo.restante)}</dd></div>}
-            {a.cancelar_em ? (
+            {a.cancelar_em && !troca ? (
               <div><dt>Cancelada</dt><dd>Vale até {dataCurta(a.cancelar_em)}</dd></div>
-            ) : a.gateway && a.pago_ate ? (
+            ) : a.gateway && a.pago_ate && !a.cancelar_em ? (
               <div><dt>Próxima cobrança</dt><dd>{dataCurta(a.pago_ate)}</dd></div>
             ) : (
-              saldo?.renova_em && <div><dt>Renova em</dt><dd>{dataCurta(saldo.renova_em)}</dd></div>
+              !a.cancelar_em && saldo?.renova_em && <div><dt>Renova em</dt><dd>{dataCurta(saldo.renova_em)}</dd></div>
             )}
           </dl>
-          {a.gateway && (
+          {troca && (
+            <div className="msg info assin-pedido" role="status">
+              <span>
+                {reativacao
+                  ? <>Reativação agendada: a cobrança de {valorEm(troca.moeda, troca.valor)} volta em <b>{dataCurta(troca.inicia_em)}</b>.</>
+                  : <>Em <b>{dataCurta(troca.inicia_em)}</b> o plano muda para <b>{troca.plano}</b> ({troca.ciclo}), {valorEm(troca.moeda, troca.valor)} {porCiclo(troca.ciclo)}.</>}
+                {troca.pago && ' Já está paga.'}
+              </span>
+              {!troca.pago && org.papel === 'gestor' && (
+                <span className="assin-acoes">
+                  {troca.url && <a href={troca.url} target="_blank" rel="noreferrer">Ver fatura</a>}
+                  <button type="button" disabled={ocupado} onClick={desfazer}>{ocupado ? 'Desfazendo…' : 'Desfazer'}</button>
+                </span>
+              )}
+            </div>
+          )}
+          {a.gateway && !troca && (
             <p className="nota">
               Pagamento online pelo {GATEWAY[a.gateway]}.
               {a.cancelar_em
@@ -93,11 +125,11 @@ function PlanoAtual({ org, aoMudar }: { org: OrgAssinatura; aoMudar: () => void 
 
 function PedidoAberto({ org }: { org: OrgAssinatura }) {
   const p = org.pedido
-  if (!p || org.assinatura?.gateway) return null
+  if (!p) return null
   return (
     <div className="msg info assin-pedido" role="status">
       <span>
-        Pagamento em aberto: <b>{p.plano}</b> ({p.ciclo}), {valorEm(p.moeda, p.valor)}. A assinatura começa assim que o pagamento for confirmado.
+        Pedido em aberto: <b>{p.plano}</b> ({p.ciclo}), {valorEm(p.moeda, p.valor)}. {org.assinatura ? 'A troca é feita' : 'A assinatura começa'} assim que o pagamento for confirmado.
       </span>
       <a className="btn-grad" href={p.url}>Pagar agora</a>
     </div>
@@ -128,15 +160,20 @@ function Historico({ org }: { org: OrgAssinatura }) {
   )
 }
 
-function Confirmar({ plano, ciclo, moeda, org, aoFechar }: {
-  plano: PlanoVenda; ciclo: Ciclo; moeda: Moeda; org: OrgAssinatura; aoFechar: () => void
+function Confirmar({ plano, ciclo, moeda, org, aoFechar, aoAgendar }: {
+  plano: PlanoVenda; ciclo: Ciclo; moeda: Moeda; org: OrgAssinatura; aoFechar: () => void; aoAgendar: () => void
 }) {
   const r = resumoCompra(plano, ciclo, org, moeda)
   const [documento, setDocumento] = useState('')
   const [erro, setErro] = useState('')
   const [indo, setIndo] = useState(false)
   const brasil = moeda === 'BRL'
-  const quando = {
+  const online = !!org.assinatura?.gateway
+  const quando = r.inicia
+    ? `Nada é cobrado agora. A primeira cobrança é em ${dataCurta(r.inicia)}, quando ${r.acao === 'reativar' ? 'a assinatura volta a renovar' : 'o plano novo começa'}.`
+    : online
+      ? `${numero(r.creditosAgora)} créditos entram assim que o pagamento for confirmado, e substituem o que sobrou do plano de hoje. Bônus e créditos avulsos continuam.`
+      : {
     nova: `${numero(r.creditosAgora)} créditos entram assim que o pagamento for confirmado${r.bonus ? `, com ${numero(r.bonus)} de bônus que não vencem` : ''}.`,
     mais: `Os ${numero(r.creditosMes)} créditos por mês começam assim que o pagamento for confirmado.`,
     menos: `Os ${numero(r.creditosMes)} créditos por mês começam assim que o pagamento for confirmado.`,
@@ -150,7 +187,9 @@ function Confirmar({ plano, ciclo, moeda, org, aoFechar }: {
     if (brasil && !documentoValido(documento)) return setErro('Informe um CPF ou CNPJ válido.')
     setIndo(true)
     try {
-      window.location.href = await abrirPagamento(org.id, plano.id, ciclo, moeda, brasil ? documento : undefined)
+      const resp = await abrirPagamento(org.id, plano.id, ciclo, moeda, brasil ? documento : undefined)
+      if (resp.url) window.location.href = resp.url
+      else aoAgendar()
     } catch (e) {
       setErro((e as Error).message)
       setIndo(false)
@@ -158,18 +197,26 @@ function Confirmar({ plano, ciclo, moeda, org, aoFechar }: {
   }
 
   return (
-    <Modal titulo={org.assinatura ? 'Mudar de plano' : 'Assinar'} sub={org.tipo === 'corporativo' ? nomeOrg(org) : undefined} aoFechar={aoFechar}>
+    <Modal titulo={{ assinar: 'Assinar', mudar: 'Mudar de plano', upgrade: 'Fazer upgrade', agendar: 'Mudar de plano', reativar: 'Reativar plano' }[r.acao]} sub={org.tipo === 'corporativo' ? nomeOrg(org) : undefined} aoFechar={aoFechar}>
       <form className="modal-form" onSubmit={pagar}>
         <dl className="assin-dados">
           <div><dt>Plano</dt><dd>{plano.nome} <span className="tag">{ciclo}</span></dd></div>
           {org.assinatura && <div><dt>Plano de hoje</dt><dd>{org.assinatura.plano} ({org.assinatura.ciclo})</dd></div>}
           {plano.tipo === 'corporativo' && <div><dt>Usuários</dt><dd>{numero(r.usuarios)}{r.usuarios > plano.vagas ? ` (${numero(r.usuarios - plano.vagas)} além dos ${numero(plano.vagas)} do plano)` : ''}</dd></div>}
           <div><dt>Créditos por mês</dt><dd>{numero(r.creditosMes)}</dd></div>
-          <div className="assin-total"><dt>Valor</dt><dd>{valorEm(moeda, r.preco)} {porCiclo(ciclo)}</dd></div>
+          {r.desconto > 0 ? (
+            <>
+              <div><dt>Valor do plano</dt><dd>{valorEm(moeda, r.preco)} {porCiclo(ciclo)}</dd></div>
+              <div><dt>Desconto dos dias não usados</dt><dd>− {valorEm(moeda, r.desconto)}</dd></div>
+              <div className="assin-total"><dt>Você paga agora</dt><dd>{valorEm(moeda, r.aPagar)}</dd></div>
+            </>
+          ) : (
+            <div className="assin-total"><dt>{r.inicia ? `A partir de ${dataCurta(r.inicia)}` : 'Valor'}</dt><dd>{valorEm(moeda, r.preco)} {porCiclo(ciclo)}</dd></div>
+          )}
         </dl>
         <p className="nota">
           {quando}{ciclo === 'anual' ? ' Os créditos do plano renovam todo mês, e o pagamento é um só por ano.' : ''}
-          {org.assinatura ? ' O plano de hoje termina quando o novo começar.' : ''}
+          {org.assinatura && !r.inicia && !online ? ' O plano de hoje termina quando o novo começar.' : ''}
         </p>
         {brasil && (
           <label className="field">
@@ -186,7 +233,7 @@ function Confirmar({ plano, ciclo, moeda, org, aoFechar }: {
         {erro && <div className="msg err" role="alert">{erro}</div>}
         <div className="modal-acoes">
           <button type="button" onClick={aoFechar}>Fechar</button>
-          <button type="submit" className="btn-grad" disabled={indo}>{indo ? 'Abrindo…' : 'Ir para o pagamento'}</button>
+          <button type="submit" className="btn-grad" disabled={indo}>{indo ? 'Abrindo…' : r.inicia && brasil ? 'Confirmar' : 'Ir para o pagamento'}</button>
         </div>
       </form>
     </Modal>
@@ -200,7 +247,10 @@ function CartaoVenda({ p, ciclo, moeda, org, aoEscolher }: {
   const pr = precosEm({ ...p, a_venda: true }, moeda)
   const semAnual = ciclo === 'anual' && pr.anual == null
   const desconto = pr.anual != null && pr.mensal ? Math.round((1 - pr.anual / (pr.mensal * 12)) * 100) : 0
-  const rotulo = { atual: 'Plano atual', nova: 'Assinar', mais: 'Mudar para este', menos: 'Mudar para este', igual: 'Mudar para este' }[r.situacao]
+  const agendado = org.troca?.plano_id === p.id && org.troca.ciclo === ciclo
+  const rotulo = agendado ? 'Agendado'
+    : r.situacao === 'atual' && r.acao !== 'reativar' ? 'Plano atual'
+    : { assinar: 'Assinar', mudar: 'Mudar para este', upgrade: 'Fazer upgrade', agendar: 'Mudar no fim do período', reativar: 'Reativar plano' }[r.acao]
   return (
     <li className={'plano' + (r.situacao === 'atual' ? ' assin-este' : '')}>
       <div className="plano-topo">
@@ -226,7 +276,7 @@ function CartaoVenda({ p, ciclo, moeda, org, aoEscolher }: {
           </>
         )}
       </dl>
-      {r.bloqueio && r.situacao !== 'atual' && <p className="nota">{r.bloqueio}</p>}
+      {r.bloqueio && r.situacao !== 'atual' && !agendado && <p className="nota">{r.bloqueio}</p>}
       <button type="button" className={r.bloqueio ? '' : 'btn-grad'} disabled={!!r.bloqueio} onClick={aoEscolher}>{rotulo}</button>
     </li>
   )
@@ -242,9 +292,10 @@ export function Assinatura() {
   const [ciclo, setCiclo] = useState<Ciclo>('mensal')
   const [moeda, setMoeda] = useState<Moeda>(moedaProvavel)
   const [escolhido, setEscolhido] = useState<PlanoVenda | null>(null)
-  // volta do gateway: ?pagamento=ok ou ?pagamento=cancelado
+  // volta do gateway: ?pagamento=ok, ?pagamento=creditos ou ?pagamento=cancelado
   const [retorno] = useState(() => busca.get('pagamento'))
   const [ativou, setAtivou] = useState(false)
+  const [versao, setVersao] = useState(0)
 
   const recarregar = () => lerMinhasAssinaturas().then(setOrgs).catch((e) => setErro(e.message))
 
@@ -259,6 +310,19 @@ export function Assinatura() {
       })
       .catch((e) => setErro(e.message))
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  // voltando do pagamento pelo botão do navegador, a página pode reaparecer como estava antes: busca tudo de novo
+  useEffect(() => {
+    const voltar = (e: PageTransitionEvent) => {
+      if (!e.persisted) return
+      setEscolhido(null)
+      recarregar()
+      recarregarSaldo()
+      setVersao((v) => v + 1)
+    }
+    window.addEventListener('pageshow', voltar)
+    return () => window.removeEventListener('pageshow', voltar)
   }, [])
 
   // depois de pagar, a confirmação chega pelo gateway: confere a cada 5 s por até 3 minutos
@@ -279,7 +343,9 @@ export function Assinatura() {
   const lista = planos?.filter((p) => p.tipo === org?.tipo) ?? []
   const outros = planos?.filter((p) => p.tipo !== org?.tipo) ?? []
   const vendeFora = lista.some((p) => p.preco_mensal_usd != null)
-  const moedaTela: Moeda = vendeFora ? moeda : 'BRL'
+  // assinatura paga online continua na mesma moeda
+  const moedaFixa = org?.assinatura?.gateway ? org.assinatura.moeda : null
+  const moedaTela: Moeda = moedaFixa ?? (vendeFora ? moeda : 'BRL')
   const desconto = maiorDescontoAnual(lista.map((p) => {
     const pr = precosEm({ ...p, a_venda: true }, moedaTela)
     return { preco_mensal: pr.mensal ?? 0, preco_anual: pr.anual }
@@ -297,6 +363,7 @@ export function Assinatura() {
       {retorno === 'ok' && (ativou
         ? <div className="msg ok" role="status">Pagamento confirmado. Sua assinatura já está ativa.</div>
         : <div className="msg info" role="status">Recebemos o seu pedido. A assinatura começa assim que o pagamento for confirmado: no cartão e no Pix, em instantes; no boleto, em até 3 dias úteis.</div>)}
+      {retorno === 'creditos' && <div className="msg info" role="status">Recebemos o seu pedido. Os créditos entram assim que o pagamento for confirmado.</div>}
       {retorno === 'cancelado' && <div className="msg info" role="status">O pagamento não foi concluído. Você pode tentar de novo quando quiser.</div>}
       {erro && <div className="msg err" role="alert">{erro}</div>}
       {!orgs && !erro && <p className="nota">Carregando…</p>}
@@ -317,7 +384,7 @@ export function Assinatura() {
           <div className="assin-topo">
             <h2 className="equipe-secao">{org.assinatura ? 'Mudar de plano' : 'Escolha um plano'}</h2>
             <div className="assin-opcoes">
-              {vendeFora && (
+              {vendeFora && !moedaFixa && (
                 <div className="seg assin-seg" role="group" aria-label="Onde você está">
                   <button type="button" className={moeda === 'BRL' ? 'on' : ''} aria-pressed={moeda === 'BRL'} onClick={() => setMoeda('BRL')}>Brasil (R$)</button>
                   <button type="button" className={moeda === 'USD' ? 'on' : ''} aria-pressed={moeda === 'USD'} onClick={() => setMoeda('USD')}>Outro país (US$)</button>
@@ -349,9 +416,11 @@ export function Assinatura() {
         </section>
       )}
 
+      {org && org.papel === 'gestor' && <CompraCreditos key={org.id} organizacao={org.id} moeda={moedaTela} atualizar={versao} />}
+
       {org && <Historico org={org} />}
 
-      {escolhido && org && <Confirmar plano={escolhido} ciclo={ciclo} moeda={moedaTela} org={org} aoFechar={() => setEscolhido(null)} />}
+      {escolhido && org && <Confirmar plano={escolhido} ciclo={ciclo} moeda={moedaTela} org={org} aoFechar={() => setEscolhido(null)} aoAgendar={() => { setEscolhido(null); recarregar() }} />}
     </div>
   )
 }

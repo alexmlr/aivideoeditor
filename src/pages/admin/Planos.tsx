@@ -6,6 +6,7 @@ import { Modal } from '../../components/Modal'
 import { descontoAnual, dolares, paraCampo, paraCentavos, reais, type Plano } from '../../lib/planos'
 import { supabase } from '../../lib/supabase'
 import { CobrancaIA, margemPlano, type ConfigCobranca } from './CobrancaIA'
+import { VendaCreditos } from './VendaCreditos'
 
 const num = (v: number) => v.toLocaleString('pt-BR')
 const GRUPOS = [
@@ -299,6 +300,8 @@ export function Planos() {
         )
       })}
       {!planos && !erro && <p className="nota">Carregando…</p>}
+      <VendaCreditos />
+
       <CobrancaIA aoCarregar={setCfg} />
       <p className="nota">
         Os planos à venda aparecem para os clientes na tela Assinatura. Os créditos do plano expiram a cada renovação mensal; os de bônus, não.
