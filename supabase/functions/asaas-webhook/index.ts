@@ -59,9 +59,25 @@ Deno.serve(async (req) => {
   try {
     if (tipo.startsWith('PAYMENT_')) {
       const p = (ev.payment ?? {}) as Obj
-      // só as cobranças de assinatura são da plataforma
+      // cobrança avulsa (sem assinatura): é da plataforma só se for uma compra de créditos
       if (!p.subscription) {
-        await marcar('ignorado')
+        const compra = typeof p.externalReference === 'string' && UUID.test(p.externalReference) ? p.externalReference : null
+        // vencida continua podendo ser paga
+        const mudou =
+          tipo === 'PAYMENT_CONFIRMED' || tipo === 'PAYMENT_RECEIVED' ? 'pago'
+          : tipo === 'PAYMENT_DELETED' ? 'cancelado'
+          : tipo === 'PAYMENT_REFUNDED' ? 'estornado'
+          : null
+        if (!compra || !mudou) {
+          await marcar('ignorado')
+          return json(200, { ok: true })
+        }
+        const { data: r, error } = await servico.rpc('creditos_compra_registrar', {
+          p_compra: compra, p_gateway: 'asaas', p_situacao: mudou, p_gateway_id: String(p.id), p_meio: meioAsaas(p.billingType),
+          p_pago_em: mudou === 'pago' ? dataAsaasParaIso(p.confirmedDate ?? p.paymentDate ?? p.clientPaymentDate) ?? new Date().toISOString() : null,
+        })
+        if (error) throw new Error(error.message)
+        await marcar((r as { ignorado?: boolean }).ignorado ? 'ignorado' : 'processado')
         return json(200, { ok: true })
       }
       const situacao =
