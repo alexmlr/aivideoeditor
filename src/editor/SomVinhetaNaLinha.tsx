@@ -1,14 +1,16 @@
 // O som da abertura e o do encerramento na faixa da trilha sonora, em Mídias: o desenho de cada um no lugar dele e a troca com a
-// trilha, com a alça que muda quanto ela dura. Clicar abre a parte Som da aba Abertura.
+// trilha, com a alça que muda quanto ela dura. Clicar abre a parte Som da aba Aberturas.
 import { useMemo, useState } from 'react'
 import { trocaDe, type EfeitoNoVideo, type Mistura } from '../core/audio/sons'
 import type { Intervalo } from '../core/tipos'
 import { trechoVinheta, type LadoVinheta, type Vinheta } from '../core/vinheta'
 import { AlcaTroca, CurvasTroca, emS1 } from './AlcaTroca'
+import { useLugar } from './arrasteAbertura'
+import { useMeusSons } from './meusSons'
 import { SR_SONS } from './sonsVideo'
 import { useEditor } from './store'
 import { abrirIntro } from './VinhetaNaLinha'
-import { barrasDe, useMeusSons } from './vinhetaSom'
+import { barrasDe } from './vinhetaSom'
 import { useSelVinheta } from './vinhetas'
 
 const LADOS: LadoVinheta[] = ['abre', 'fecha']
@@ -36,6 +38,9 @@ const N = 110
 function Som({ e, edDur, troca }: { e: EfeitoNoVideo; edDur: number; troca?: [number, number] }) {
   const lado = e.vinheta!
   const on = useSelVinheta((s) => s.lado === lado)
+  // (um som arrastado também pode cair aqui, em cima do som dela)
+  const lugar = useLugar(lado, () => abrirIntro(lado, 'som'))
+  const vem = lugar.x?.o === 'som'
   const ia = useMeusSons((s) => !!s.lista.find((x) => x.id === e.som)?.pedido)
   const dur = e.ate! - e.t
   const d = useMemo(() => {
@@ -48,7 +53,8 @@ function Som({ e, edDur, troca }: { e: EfeitoNoVideo; edDur: number; troca?: [nu
   return (
     <button
       type="button"
-      className={'tsvin' + (on ? ' on' : '') + (ia ? ' ia' : '')}
+      className={'tsvin' + (on ? ' on' : '') + (ia ? ' ia' : '') + (vem ? ' alvo' : '') + (vem && lugar.em ? ' em' : '')}
+      {...(vem && lugar.alvo)}
       style={{ left: (e.t / edDur) * 100 + '%', width: (dur / edDur) * 100 + '%' }}
       title={(lado === 'abre' ? 'Som da abertura' : 'Som do encerramento') + ': clique para ajustar'}
       onPointerDown={(ev) => ev.stopPropagation()}

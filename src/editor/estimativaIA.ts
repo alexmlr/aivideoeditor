@@ -20,12 +20,16 @@ export const PRECOS = {
 const FAIXA = { min: 0.7, max: 1.5 }
 /** Caracteres por token (português). */
 const CPT = 3.5
+/** O mesmo, medido numa chamada de verdade (estimarIdeias, 26/12/2026). */
+const CPT_MEDIDO = 2.5
 /** Tokens que a API acrescenta com o formato JSON (structured outputs). */
 const EXTRA_FORMATO = 300
 /** Instruções fixas de cada função (caracteres, medidos em supabase/functions). */
-const FIXO = { decupar: 5950, inserts: 1300, motionPedidos: 2700, motionAuto: 3300, inserirIA: 1900, cenas: 2700, ajustarAudio: 3900 }
+const FIXO = { decupar: 5950, inserts: 1300, motion: 2700, kit: 18900, inserirIA: 1900, cenas: 2700, ajustarAudio: 3900 }
 /** Tokens de uma imagem enviada à IA (lado maior de 768 px: no máximo ~790). */
 const TOK_IMAGEM = 800
+/** A do arquivo que serve de modelo para um template (lado maior de 1.024 px). */
+const TOK_IMAGEM_KIT = 1400
 /** Texto do pedido da decupagem por minuto de fala (~150 palavras + tempo e falante de cada trecho). */
 const CHARS_POR_MINUTO = 1050
 
@@ -76,7 +80,7 @@ export function estimarPlanoCenas(charsTexto: number, nCenas: number): number {
  * As ideias de abertura (aba Abertura): a transcrição e o que o criador escreveu (caracteres). Medido numa chamada de verdade
  * (26/12/2026, vídeo de 4 min com 3.389 letras de fala): 3.517 tokens de entrada e 644 de saída, com folga na saída.
  */
-export const estimarIdeias = (charsTexto: number): number => (charsTexto > 0 ? claude(2150 + Math.min(charsTexto, 17500) / 2.5, 900) : 0)
+export const estimarIdeias = (charsTexto: number): number => (charsTexto > 0 ? claude(2150 + Math.min(charsTexto, 17500) / CPT_MEDIDO, 900) : 0)
 
 /** "Pedir por texto" (Tratamento de áudio): o pedido, as medidas da gravação e os ajustes. Esforço baixo, resposta curta. */
 export function estimarAjusteAudio(charsPedido: number): number {
@@ -91,13 +95,18 @@ export function estimarPalavra(letras: number, versoes: number): number {
 /** "Trilha e efeitos": a IA cobra pela duração do som. */
 export const estimarSom = (tipo: 'trilha' | 'efeito', segundos: number) => (Math.max(0, segundos) / 60) * PRECOS.somMin[tipo]
 
-/** "Gerar motions com a IA": com falas marcadas (pedidos) ou lendo o roteiro inteiro (auto). */
-export function estimarMotion(charsTexto: number, acao: 'pedidos' | 'auto', nPedidos = 0): number {
+/** Motions com a IA: o texto enviado (o roteiro ou as falas marcadas, mais a lista dos tipos) e quantos motions voltam. */
+export function estimarMotion(charsTexto: number, motions: number): number {
   if (charsTexto <= 0) return 0
-  const fixo = acao === 'pedidos' ? FIXO.motionPedidos : FIXO.motionAuto
-  const ent = tok(fixo + charsTexto) + EXTRA_FORMATO
-  const sai = acao === 'pedidos' ? Math.min(6000, 600 + 250 * nPedidos) : Math.min(8000, 1200 + 0.4 * tok(charsTexto))
-  return claude(ent, sai)
+  return claude((FIXO.motion + charsTexto) / CPT_MEDIDO + EXTRA_FORMATO, Math.min(16000, 900 + 190 * motions))
+}
+/**
+ * Um template novo a partir das imagens do arquivo da pessoa: as opções (também no formato da resposta) e a lista de fontes. Medido numa
+ * chamada de verdade (26/12/2026, uma imagem, com 816 letras de opções e 2.682 de guia): 6.106 tokens de entrada e 312 de saída. Hoje são
+ * 2.208 e 8.263: perto de 9.300 de entrada, com folga na saída.
+ */
+export function estimarKit(imagens: number): number {
+  return imagens > 0 ? claude(FIXO.kit / CPT_MEDIDO + TOK_IMAGEM_KIT * imagens + EXTRA_FORMATO, 800) : 0
 }
 
 /**
@@ -109,6 +118,19 @@ export function estimarInserirIA(charsRoteiro: number, nMidias: number): number 
   const ent = tok(FIXO.inserirIA + charsRoteiro + 120 * nMidias) + TOK_IMAGEM * nMidias + EXTRA_FORMATO
   const sai = Math.min(16000, 1500 + 350 * nMidias)
   return claude(ent, sai)
+}
+
+/**
+ * "Editar o vídeo todo com IA", em tokens: as instruções com o catálogo e o formato da resposta, a imagem com os quadros do vídeo de modelo
+ * e a resposta. Medido numa conversa de verdade (27/12/2026): 10.220 de instruções e 1.746 de resposta.
+ */
+const CONVERSA = { fixo: 10400, imagem: 1900, saida: 1750 }
+/** Ler as instruções que a IA já tem na memória dela custa bem menos; guardá-las, na primeira vez, um pouco mais. */
+const CACHE = { le: 0.05, guarda: 1.25 }
+/** Cada resposta do chat: as letras que mudam (a conversa, o vídeo e a fala). `quente` = perguntou há pouco (a memória dela dura 5 min). */
+export function estimarConversa(chars: number, imagens = 0, quente = false): number {
+  const fixo = CONVERSA.fixo * (quente ? CACHE.le : CACHE.guarda)
+  return claude(fixo + Math.max(0, chars) / CPT_MEDIDO + CONVERSA.imagem * imagens + EXTRA_FORMATO, CONVERSA.saida)
 }
 
 /** Junta as partes (ignora as que não custam nada). */

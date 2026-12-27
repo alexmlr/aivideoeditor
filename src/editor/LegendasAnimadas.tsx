@@ -3,11 +3,11 @@
 // vídeo e fica sempre à vista.
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { create } from 'zustand'
-import { src2ed } from '../core/trechos'
 import { useTrechos } from './agora'
 import { CENAS_LEGENDA } from './CenasBreve'
 import { Traco } from './ControleVoz'
-import { aplicarJeito, baixarArquivo, blocosLegenda, ESTILOS_LEG, PESO_ESTILO, LARG_MAX, LARG_MIN, largLegenda, LEG_PADRAO, letrasPorLinha, limitesLegenda, montarLegenda, mostrarEspacoLeg, mudarLegendas, multEstilo, pontoLegenda, textoLegendas, useLegendas, type EstiloLeg, type PalLeg } from './legendas'
+import { aplicarJeito, ESTILOS_LEG, PESO_ESTILO, LARG_MAX, LARG_MIN, largLegenda, LEG_PADRAO, letrasPorLinha, montarLegenda, mostrarEspacoLeg, mudarLegendas, multEstilo, pontoLegenda, useLarguraLetra, useLegendas, type CfgLeg, type EstiloLeg, type PalLeg } from './legendas'
+import { baixarLegendas } from './legendasArquivo'
 import { SeletorFonte, SeletorPeso } from './MotionTexto'
 import { Chave, Cores, EmBreve, Escolha, Regua, type Amostra, type FuncaoBreve } from './PecasMeio'
 import { ehVertical } from './store'
@@ -77,14 +77,6 @@ const BREVE: FuncaoBreve[] = [
     api: 'Claude',
     d: 'M4 7h16M4 12h10M4 17h7M17 12v5h-3M15.5 15.5L14 17l1.5 1.5',
   },
-  {
-    id: 'mp4',
-    n: 'Gravada no MP4',
-    nome: 'Legenda gravada no MP4',
-    desc: 'A legenda sai desenhada no MP4 final, no estilo e nas cores escolhidos aqui.',
-    tipo: 'local',
-    d: 'M5.5 5h13A2.5 2.5 0 0 1 21 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16.5v-9A2.5 2.5 0 0 1 5.5 5zM7 15h4M13 15h4M7 11.5h10',
-  },
 ]
 
 type Parte = 'estilo' | 'ajustes' | 'ia'
@@ -121,28 +113,35 @@ export function AbaLegendas({ abas }: { abas: ReactNode }) {
 
 // ---------- estilo ----------
 
-function DemoLeg({ estilo, k }: { estilo: EstiloLeg; k: number }) {
-  const cfg = useLegendas()
+/** O instante das miniaturas: uma palavra por vez, em loop. */
+export function useRelogioLeg() {
+  const [k, setK] = useState(0)
+  useEffect(() => {
+    const id = setInterval(() => setK((x) => (x + 1) % (N_DEMO + 2)), 480)
+    return () => clearInterval(id)
+  }, [])
+  return k
+}
+/** Um estilo em ação, com a fonte e as cores da legenda do vídeo ou de outra (jeito) e a frase de sempre ou uma palavra (texto). */
+export function DemoLeg({ estilo, k, jeito, texto }: { estilo: EstiloLeg; k: number; jeito?: CfgLeg; texto?: string }) {
+  const dela = useLegendas()
+  const cfg = jeito ?? dela
   const ref = useRef<HTMLDivElement>(null)
+  // depois da última palavra, um respiro com tudo dito (e recomeça)
+  const n = texto ? 0 : Math.min(k, N_DEMO - 1)
   useEffect(() => {
     const el = ref.current
     if (!el) return
     aplicarJeito(el, { ...cfg, estilo }, 'legdemo')
-    // depois da última palavra, um respiro com tudo dito (e recomeça)
-    montarLegenda(el, DEMO, Math.min(k, N_DEMO - 1), estilo)
-  }, [cfg, estilo, k])
+    montarLegenda(el, texto ? [[{ t: texto, s: 0, e: 1 }]] : DEMO, n, estilo)
+  }, [cfg, estilo, n, texto])
   return <div ref={ref} aria-hidden="true" />
 }
 
 function Estilos() {
   const on = useLegendas((s) => s.on)
   const estilo = useLegendas((s) => s.estilo)
-  // o relógio das miniaturas
-  const [k, setK] = useState(0)
-  useEffect(() => {
-    const id = setInterval(() => setK((x) => (x + 1) % (N_DEMO + 2)), 480)
-    return () => clearInterval(id)
-  }, [])
+  const k = useRelogioLeg()
   return (
     <div className={'megrade legest' + (on ? '' : ' off')} role="radiogroup" aria-label="Estilo da legenda">
       {ESTILOS_LEG.map((e) => (
@@ -219,17 +218,13 @@ function Posicao({ vertical, larg, thumb }: { vertical: boolean; larg: number; t
 
 function Ajustes() {
   const cfg = useLegendas()
-  const { items, ranges, edDur, fontes } = useTrechos()
+  const { items, fontes } = useTrechos()
   const vertical = ehVertical(fontes)
   const larg = largLegenda(cfg, vertical)
   const porPalavra = cfg.estilo === 'palavra'
   const temFalas = items.some((x) => x.type === 'row' && !x.cut && x.words?.length)
-  const baixar = (formato: 'srt' | 'vtt') => {
-    const bl = blocosLegenda(items, cfg.linhas, limitesLegenda(cfg, vertical).bloco)
-    baixarArquivo('legendas.' + formato, textoLegendas(bl, (t) => src2ed(ranges, edDur, t), formato))
-  }
   const padrao = Object.entries(LEG_PADRAO).every(([c, v]) => cfg[c as keyof typeof cfg] === v)
-  const letras = letrasPorLinha(cfg, vertical)
+  const letras = letrasPorLinha(cfg, vertical, useLarguraLetra(cfg).em)
   return (
     <div className={'legaj' + (vertical ? ' pe' : '')}>
       <Posicao vertical={vertical} larg={larg} thumb={fontes[0]?.thumb || null} />
@@ -283,10 +278,10 @@ function Ajustes() {
           <span>
             Baixar<em> a legenda</em>
           </span>
-          <button type="button" disabled={!temFalas} title="Para YouTube, Premiere e DaVinci" onClick={() => baixar('srt')}>
+          <button type="button" disabled={!temFalas} title="Para YouTube, Premiere e DaVinci" onClick={() => baixarLegendas('srt')}>
             .srt
           </button>
-          <button type="button" disabled={!temFalas} title="Para sites" onClick={() => baixar('vtt')}>
+          <button type="button" disabled={!temFalas} title="Para sites" onClick={() => baixarLegendas('vtt')}>
             .vtt
           </button>
         </div>

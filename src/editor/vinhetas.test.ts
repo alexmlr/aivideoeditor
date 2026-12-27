@@ -12,7 +12,7 @@ vi.mock('../lib/supabase', () => ({
 const { useEditor } = await import('./store')
 const { trechosAgora, trechosDaGravacao, trechosDoVideo } = await import('./agora')
 const { usePool } = await import('./pool')
-const { modeloDe } = await import('./vinhetaDesenho')
+const { botaoDe, modeloDe } = await import('./vinhetaDesenho')
 const V = await import('./vinhetas')
 
 const fala = (uid: number, start: number, end: number) => ({ type: 'row', uid, start, end, cut: false, t: 'oi', words: [{ t: 'oi', s: start, e: end, type: 'word' }] }) as unknown as ItemRoteiro
@@ -91,6 +91,11 @@ describe('os textos', () => {
     V.usarMidia('fecha', V.daPool('clipe')!)
     expect(V.textoDeExemplo(V.vinhetaAtual('fecha'))).toBe('')
   })
+})
+
+describe('o botão do encerramento', () => {
+  it.each(['Siga o perfil para mais dicas', 'Me segue aqui', 'Gostou? Quer seguir?', 'SIGA PARA MAIS', 'Mais dicas no meu perfil'])('"%s": o botão é o de seguir', (t) => expect(botaoDe(t)).toEqual(['Seguir', 'Seguindo']))
+  it.each(['Inscreva-se no canal', 'Se inscreve e siga o canal', 'Obrigado por assistir!', 'Você consegue', 'Consiga mais clientes', ''])('"%s": o de inscrição', (t) => expect(botaoDe(t)[0]).toBe('Inscrever-se'))
 })
 
 describe('as cores', () => {

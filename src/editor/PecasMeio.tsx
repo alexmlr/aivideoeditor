@@ -1,6 +1,6 @@
-// Peças das abas Motion graphics, Legendas animadas e Abertura (coluna do meio) e do editor do motion: a escolha que desliza, o
-// interruptor, a régua (o cartão inteiro é o controle, como no Tratamento de áudio), as cores e as funções que vão chegar.
-import { useState, type CSSProperties, type InputHTMLAttributes, type ReactNode } from 'react'
+// Peças das abas da coluna do meio e do editor do motion: a escolha que desliza, o interruptor, a régua (o cartão inteiro é o
+// controle, como no Tratamento de áudio), as cores, a lupa da busca e as funções que vão chegar.
+import { useRef, useState, type CSSProperties, type InputHTMLAttributes, type ReactNode } from 'react'
 import { Cena } from './CenaIA'
 import { Traco } from './ControleVoz'
 import { IconeIA } from './IconeIA'
@@ -40,6 +40,39 @@ export function Chave({ on, mudar, rotulo, children }: { on: boolean; mudar: (on
       {children && <span>{children}</span>}
       <i className="vzchave" aria-hidden="true" />
     </button>
+  )
+}
+
+/** A busca: uma lupa que se abre na caixinha de texto. Esc apaga o que foi escrito e fecha. */
+export function Lupa({ rotulo, valor, mudar }: { rotulo: string; valor: string; mudar: (v: string) => void }) {
+  const [aberta, setAberta] = useState(false)
+  const campo = useRef<HTMLInputElement>(null)
+  const on = aberta || !!valor
+  return (
+    <div className={'poollupa' + (on ? ' aberta' : '')}>
+      <button type="button" className="poollupabt" aria-label={rotulo} title="Buscar" aria-expanded={on} tabIndex={on ? -1 : 0} onClick={() => (setAberta(true), requestAnimationFrame(() => campo.current?.focus()))}>
+        <Traco d="M17.5 11a6.5 6.5 0 1 1-13 0a6.5 6.5 0 0 1 13 0zM16 16l4 4" />
+      </button>
+      <input
+        ref={campo}
+        className="poolbusca"
+        type="search"
+        placeholder="Buscar…"
+        aria-label={rotulo}
+        tabIndex={on ? 0 : -1}
+        value={valor}
+        onChange={(e) => mudar(e.target.value)}
+        onBlur={(e) => !e.currentTarget.value && setAberta(false)}
+        onKeyDown={(e) => {
+          if (e.key !== 'Escape') return
+          e.preventDefault()
+          e.stopPropagation()
+          mudar('')
+          setAberta(false)
+          e.currentTarget.blur()
+        }}
+      />
+    </div>
   )
 }
 

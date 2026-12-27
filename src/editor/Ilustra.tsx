@@ -37,6 +37,9 @@ const DESENHOS = {
   capa: { f: FOTO, a: FOTO + 'M43 66c1-11 6-17 13.5-17S69 55 71 62M56.5 44a6.5 6.5 0 1 0 0-13a6.5 6.5 0 0 0 0 13z', b: 'M24 31h17M24 40h11', c: SELO, s: 'M74 55.5l2 5.5 5.5 2-5.5 2-2 5.5-2-5.5-5.5-2 5.5-2z' },
   xml: { f: FAIXAS, a: FAIXAS, b: 'M52 9v65M47 7h10l-5 6z' },
   mp4: { f: FILME, a: FILME + 'M27 17v48M69 17v48M14 33h13M14 49h13M69 33h13M69 49h13', b: 'M42.5 32.5v17l14.5-8.5z' },
+  // o vídeo já editado, que serve de modelo
+  modelo: { f: FOTO, a: FOTO + 'M27 12h47a10 10 0 0 1 10 10v28M23 56.5h19M48 56.5h12', b: 'M36.5 27.5v19l16-9.5z', c: SELO, s: 'M74 55l2.1 5.9 5.9 2.1-5.9 2.1-2.1 5.9-2.1-5.9-5.9-2.1 5.9-2.1z' },
+  legenda: { f: FILME, a: FILME, b: 'M25 44h17M49 44h22M33 54h30' },
 } satisfies Record<string, Partes>
 
 export type NomeIlustra = keyof typeof DESENHOS

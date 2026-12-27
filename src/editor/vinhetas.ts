@@ -1,4 +1,4 @@
-// A abertura e o encerramento do vídeo (aba Abertura): pôr no vídeo, mudar, tirar e escolher na linha do tempo.
+// A abertura e o encerramento do vídeo (aba Aberturas): pôr no vídeo, mudar, tirar e escolher na linha do tempo.
 // Fora do vídeo, o que a pessoa arruma na aba fica num rascunho; tirando a vinheta, ela volta para lá do jeito que estava.
 import { useMemo } from 'react'
 import { create } from 'zustand'
@@ -58,6 +58,7 @@ const cabeDur = (v: Vinheta, s: number) => {
 /** O som que acompanha o visual: o do modelo ou, num vídeo da pessoa, o do próprio vídeo. */
 const SOM_AUTO: SomVinheta = { id: 'auto', nome: 'Do modelo', vol: VOL_SOM.vinheta.padrao }
 const SOM_VIDEO: SomVinheta = { ...SOM_AUTO, id: 'video', nome: 'Do vídeo' }
+export const somDeFabrica = (v: Vinheta) => (v.midia?.video ? SOM_VIDEO : SOM_AUTO)
 /** Quanto dura a troca com a trilha, até a pessoa mudar, e o máximo (s). */
 export const TROCA_S = 1.2
 export const TROCA_MAX = 4
@@ -156,9 +157,13 @@ export function daPool(id: string): MidiaVinheta | null {
 
 // ---------- o arquivo da pessoa ----------
 /** As aberturas da pessoa ficam nesta pasta de Minhas mídias: no próximo vídeo, já estão lá. */
-export const PASTA_INTROS = 'Intros'
-export const pastaIntros = () => usePool.getState().pastas.find((x) => !x.pai && x.nome === PASTA_INTROS)?.id ?? null
-/** Põe os arquivos em Minhas mídias › Intros (o formato é convertido, se precisar). */
+export const PASTA_INTROS = 'Aberturas'
+/** (quem já tem a pasta com o nome antigo continua com ela) */
+export const pastaIntros = () => {
+  const raiz = usePool.getState().pastas.filter((x) => !x.pai)
+  return (raiz.find((x) => x.nome === PASTA_INTROS) ?? raiz.find((x) => x.nome === 'Intros'))?.id ?? null
+}
+/** Põe os arquivos em Minhas mídias › Aberturas (o formato é convertido, se precisar). */
 export async function guardarNasIntros(files: File[]): Promise<MidiaPool[]> {
   return enviarParaPool(files, pastaIntros() ?? (await criarPasta(PASTA_INTROS, null))?.id ?? null)
 }
@@ -185,13 +190,14 @@ export function removerVinheta(lado: LadoVinheta) {
   if (useSelVinheta.getState().lado === lado) selecionarVinheta(null)
 }
 
+/** Toca a vinheta; ainda fora do vídeo, antes a põe nele. */
+export const porOuVer = (lado: LadoVinheta) => (noVideo(lado) ? verVinheta(lado) : inserirVinheta(lado))
 /** Usa uma mídia de Minhas mídias como a abertura (ou o encerramento); ainda fora do vídeo, já a põe nele. */
 export function usarNaVinheta(lado: LadoVinheta, id: string) {
   const m = daPool(id)
   if (!m) return
   usarMidia(lado, m)
-  if (noVideo(lado)) verVinheta(lado)
-  else inserirVinheta(lado)
+  porOuVer(lado)
   useIntro.setState({ fonte: null })
 }
 
@@ -324,6 +330,6 @@ export function selecionarVinheta(lado: LadoVinheta | null) {
 // ---------- a aba ----------
 export type ParteIntro = 'visual' | 'passagem' | 'som'
 export type FonteIntro = 'modelo' | 'arquivo' | 'ia'
-/** O que a aba Abertura mostra: a abertura ou o encerramento, a parte dela e de onde vem a imagem (null = o que ela já é). */
+/** O que a aba Aberturas mostra: a abertura ou o encerramento, a parte dela e de onde vem a imagem (null = o que ela já é). */
 export const useIntro = create<{ lado: LadoVinheta; parte: ParteIntro; fonte: FonteIntro | null }>(() => ({ lado: 'abre', parte: 'visual', fonte: null }))
 export const irParaLado = (lado: LadoVinheta) => useIntro.getState().lado !== lado && useIntro.setState({ lado, fonte: null })

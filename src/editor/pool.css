@@ -342,11 +342,11 @@ button.pbrot:disabled{opacity:.6}
 @media (max-height:820px) and (min-width:1101px){
   /* (a barra de rolagem fica na folga da direita: os cartões não perdem largura) */
   .edv .pool{padding-right:3px;overflow:hidden auto;scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent;overscroll-behavior:contain}
-  .edv .pool :is(.poolcorpo,.poolgrade,.gemid,.medit,.merol,.inttudo){flex:1 0 auto}
+  .edv .pool :is(.poolcorpo,.poolgrade,.gemid,.medit,.merol,.inttudo,.crmo,.crtipos,.crconv){flex:1 0 auto}
   .edv .pool :is(.poolgrade,.merol,.inttudo){overflow:visible}
   .edv .pool .inttudo{margin:0;padding:0}
   /* o pé: a bandeja das mídias, os botões da IA e os do motion */
-  .edv .pool :is(.poolbarra,.gemid>footer,.medit>footer,.intpe){position:sticky;bottom:-13px;z-index:4;margin:0 -3px -13px -13px;padding:9px 3px 13px 13px;background:var(--linha-x) 0 0/100% 1px no-repeat,var(--panel)}
+  .edv .pool :is(.poolbarra,.gemid>footer,.medit>footer,.crmo>footer,.intpe){position:sticky;bottom:-13px;z-index:4;margin:0 -3px -13px -13px;padding:9px 3px 13px 13px;background:var(--linha-x) 0 0/100% 1px no-repeat,var(--panel);box-shadow:0 2px 0 var(--panel)}
   /* os botões entram com a primeira mídia escolhida */
   .poolbarra:not(:has(.pbfotos)) .pbbotoes{display:none}
 }

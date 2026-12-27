@@ -1,9 +1,10 @@
-// O som da abertura e do encerramento: feito para o modelo, da biblioteca, do próprio vídeo da pessoa, de um arquivo dela ou criado
-// com IA. O áudio fica na memória; qual deles toca e com que volume está na vinheta. Quem mistura (sonsVideo.ts) pergunta aqui, e o
-// que ainda não existe começa a ser feito na hora.
+// O som da abertura e do encerramento: feito para o modelo, da biblioteca, do próprio vídeo da pessoa ou um dos guardados dela
+// (meusSons.ts). Aqui fica o áudio pronto para tocar; qual deles toca e com que volume está na vinheta. Quem mistura (sonsVideo.ts)
+// pergunta aqui, e o que ainda não existe começa a ser feito na hora.
 import { create } from 'zustand'
 import { prepararSom, type SomPronto, type VinhetaNaMistura } from '../core/audio/sons'
 import type { LadoVinheta, MidiaVinheta, Vinheta } from '../core/vinheta'
+import { audioDoSom, guardarSom, repetido, useMeusSons, type MeuSom } from './meusSons'
 import { partitura, tocarPartitura } from './vinhetaSintese'
 
 const SR = 48000
@@ -20,18 +21,6 @@ const GUARDA = 14
 /** Muda a cada som que fica pronto: a tela e a mistura perguntam de novo. */
 export const useSomVinheta = create<{ v: number }>(() => ({ v: 0 }))
 
-/** Um som da pessoa (do computador ou da IA): fica na lista para usar de novo. */
-export interface MeuSom extends FichaSom {
-  id: string
-  nome: string
-  /** O pedido que o criou na IA. */
-  pedido?: string
-  /** O arquivo de onde ele veio: escolhendo o mesmo de novo, ele já está pronto. */
-  origem?: string
-}
-export const useMeusSons = create<{ lista: MeuSom[] }>(() => ({ lista: [] }))
-export const guardarMeuSom = (s: MeuSom) => useMeusSons.setState((x) => ({ lista: [...x.lista, s] }))
-
 /** O desenho do som: a força de cada pedaço dele. */
 export function barrasDe({ l, r }: Pick<SomPronto, 'l' | 'r'>, n = 32, de = 0, ate = l.length): number[] {
   const hs = Array.from({ length: n }, (_, k) => {
@@ -45,6 +34,13 @@ export function barrasDe({ l, r }: Pick<SomPronto, 'l' | 'r'>, n = 32, de = 0, a
   return hs.map((h) => h / max)
 }
 const ficha = (som: SomPronto): FichaSom => ({ som, barras: barrasDe(som) })
+/** Guarda um som novo da pessoa: ele já toca, sem ser lido de volta. */
+export function guardarMeuSom(s: Pick<MeuSom, 'nome' | 'pedido' | 'origem'>, som: SomPronto, dados: Blob): MeuSom {
+  const f = ficha(som)
+  const m = guardarSom({ ...s, barras: f.barras }, som, dados)
+  fichas.set(m.id, f)
+  return m
+}
 
 // ---------- de onde vem ----------
 /** Do vídeo da pessoa, o áudio é lido em pedaços: este tanto a cada vez, com folga para a vinheta mais longa (s). */
@@ -78,11 +74,11 @@ interface Pedido {
   faz: () => Promise<SomPronto | null>
 }
 // (a vinheta é imutável: a mesma tem sempre o mesmo pedido, e a prévia pergunta a cada quadro)
-const pedidos = new WeakMap<Vinheta, Pedido | MeuSom | null>()
-function pedidoDe(v: Vinheta): Pedido | MeuSom | null {
+const pedidos = new WeakMap<Vinheta, Pedido | null>()
+function pedidoDe(v: Vinheta): Pedido | null {
   const ja = pedidos.get(v)
   if (ja !== undefined) return ja
-  const novo = (): Pedido | MeuSom | null => {
+  const novo = (): Pedido | null => {
     const id = v.som?.id
     if (!id) return null
     if (id === 'video') {
@@ -92,8 +88,18 @@ function pedidoDe(v: Vinheta): Pedido | MeuSom | null {
       const p = Math.floor(mi / PEDACO) * PEDACO
       return { chave: 'video|' + m.url + '|' + p, de: mi - p, faz: () => somDoVideo(m, p) }
     }
-    const meu = useMeusSons.getState().lista.find((s) => s.id === id)
-    if (meu) return meu
+    if (id.startsWith('meu:')) {
+      const meu = useMeusSons.getState().lista.find((s) => s.id === id)
+      // o da IA repete quando a vinheta é maior que ele
+      const ate = meu?.pedido && v.dur > meu.dur + 0.2 ? Math.ceil(v.dur) : 0
+      return {
+        chave: id + (ate ? '|' + ate : ''),
+        faz: async () => {
+          const som = await audioDoSom(id)
+          return som && ate ? repetido(som, ate) : som
+        },
+      }
+    }
     const notas = partitura(id, v.midia ? null : v.modelo, v.dur)
     return {
       chave: JSON.stringify([v.dur, notas]),
@@ -134,7 +140,6 @@ function fazer({ chave, faz }: Pedido): Promise<void> {
 export function somDaVinheta(v: Vinheta): Ficha | null {
   const p = pedidoDe(v)
   if (!p) return null
-  if ('som' in p) return p
   const f = fichas.get(p.chave)
   const q = quer[v.lado]
   if (f !== undefined && f !== 'faz') {
@@ -154,7 +159,7 @@ export function somDaVinheta(v: Vinheta): Ficha | null {
 /** O som desta vinheta, se ele já está pronto (perguntar não manda fazer). */
 export function fichaPronta(v: Vinheta): FichaSom | null {
   const p = pedidoDe(v)
-  const f = !p || 'som' in p ? p : fichas.get(p.chave)
+  const f = p && fichas.get(p.chave)
   return f && f !== 'faz' && f !== 'mudo' ? f : null
 }
 
@@ -175,7 +180,7 @@ export function vinhetasNaMistura(vs: Vinheta[]): VinhetaNaMistura[] {
     const p = pedidoDe(v)!
     if (f !== 'faz') ultimos[v.lado] = { id: qual(v), audio: f.som }
     const u = ultimos[v.lado]
-    return { lado: v.lado, trilha: v.trilha, som: u?.id === qual(v) ? { id, nome, vol, audio: u.audio, de: 'faz' in p ? p.de : undefined } : undefined }
+    return { lado: v.lado, trilha: v.trilha, som: u?.id === qual(v) ? { id, nome, vol, audio: u.audio, de: p.de } : undefined }
   })
   if (lista.length === ult.length && lista.every((x, i) => mesma(x, ult[i]))) return ult
   return (ult = lista)
@@ -185,7 +190,7 @@ export async function sonsDasVinhetas(vs: Vinheta[]): Promise<void> {
   await Promise.all(
     vs.map(async (v) => {
       const p = pedidoDe(v)
-      if (p && 'faz' in p && (fichas.get(p.chave) ?? 'faz') === 'faz') await fazer(p)
+      if (p && (fichas.get(p.chave) ?? 'faz') === 'faz') await fazer(p)
     }),
   )
 }

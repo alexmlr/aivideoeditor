@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Logo } from '../components/Logo'
 import { BarraViva } from './BarraViva'
+import { VoltarConversa } from './ChatEdicao'
 import { useEhAdmin } from './CustoEstimado'
 import { formatarBRL } from './estimativaIA'
 import { exportando, useExporta } from './exportaEstado'
@@ -134,6 +135,7 @@ export function EditorShell({ etapa, children, lateral }: { etapa: Etapa; childr
               <b>{formatarBRL(custoIA)}</b>
             </div>
           )}
+          <VoltarConversa />
           {lateral}
         </aside>
         <section className="mainc">

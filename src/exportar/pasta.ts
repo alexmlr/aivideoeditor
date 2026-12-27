@@ -178,6 +178,30 @@ export async function gravar(h: Pasta, rel: string, dados: Blob | Uint8Array | s
   await w.close()
   return typeof dados === 'string' ? new Blob([dados]).size : dados instanceof Blob ? dados.size : dados.byteLength
 }
+/** Abre um arquivo para ser gravado aos poucos: ele só fica no lugar quando é fechado. */
+export async function abrirParaGravar(h: Pasta, rel: string): Promise<FileSystemWritableFileStream> {
+  const partes = rel.split('/')
+  const nome = partes.pop()!
+  return (await (await subpasta(h, partes, true)).getFileHandle(nome, { create: true })).createWritable()
+}
+/** Os arquivos de uma subpasta (nenhum, se ela não existe). */
+export async function arquivosDe(h: Pasta, rel: string): Promise<File[]> {
+  try {
+    const l: File[] = []
+    for await (const e of (await subpasta(h, rel.split('/'), false)).values()) if (e.kind === 'file') l.push(await (e as FileSystemFileHandle).getFile())
+    return l
+  } catch {
+    return []
+  }
+}
+/** Tira da pasta um arquivo gravado pelo app (um que ficou pela metade, por exemplo). */
+export async function apagar(h: Pasta, rel: string) {
+  const partes = rel.split('/')
+  const nome = partes.pop()!
+  await subpasta(h, partes, false)
+    .then((d) => d.removeEntry(nome))
+    .catch(() => undefined)
+}
 /** O arquivo em rel, se existir (com o tamanho certo, quando informado). */
 export async function lerArquivo(h: Pasta, rel: string, tamanho?: number): Promise<File | null> {
   try {

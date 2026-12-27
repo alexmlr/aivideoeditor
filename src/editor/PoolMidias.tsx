@@ -32,6 +32,7 @@ import { ACCEPT_MIDIAS } from '../media/converter'
 import { soltarNoPool } from './pastasPool'
 import { MiniaturaMidia, SeloTipo } from './MiniaturaMidia'
 import { Pasta } from './Pasta'
+import { Lupa } from './PecasMeio'
 import { BarraPool } from './BarraPool'
 import { BotaoRegenerarIA, RegenerandoNaMidia } from './RegenerarIA'
 import './pool.css'
@@ -50,8 +51,6 @@ export function PoolMidias({ abas }: { abas?: ReactNode } = {}) {
   }
   const [novaPasta, setNovaPasta] = useState(false)
   // a busca fica recolhida numa lupa; abre ao clicar (e fica aberta enquanto tiver texto)
-  const [buscaAberta, setBuscaAberta] = useState(false)
-  const buscaRef = useRef<HTMLInputElement>(null)
   // caixa de seleção (arrastando no fundo da grade), em coordenadas da grade com a rolagem
   const gradeRef = useRef<HTMLDivElement>(null)
   const [marq, setMarq] = useState<Caixa | null>(null)
@@ -280,38 +279,7 @@ export function PoolMidias({ abas }: { abas?: ReactNode } = {}) {
             </button>
           </div>
         )}
-        <div className={'poollupa' + (buscaAberta || busca ? ' aberta' : '')}>
-          <button
-            type="button"
-            className="poollupabt"
-            aria-label="Buscar em Minhas mídias"
-            title="Buscar"
-            aria-expanded={buscaAberta || !!busca}
-            tabIndex={buscaAberta || busca ? -1 : 0}
-            onClick={() => (setBuscaAberta(true), requestAnimationFrame(() => buscaRef.current?.focus()))}
-          >
-            <Traco d="M17.5 11a6.5 6.5 0 1 1-13 0a6.5 6.5 0 0 1 13 0zM16 16l4 4" />
-          </button>
-          <input
-            ref={buscaRef}
-            className="poolbusca"
-            type="search"
-            placeholder="Buscar…"
-            aria-label="Buscar em Minhas mídias"
-            tabIndex={buscaAberta || busca ? 0 : -1}
-            value={busca}
-            onChange={(e) => usePool.setState({ busca: e.target.value })}
-            onBlur={(e) => !e.currentTarget.value && setBuscaAberta(false)}
-            onKeyDown={(e) => {
-              if (e.key !== 'Escape') return
-              e.preventDefault()
-              e.stopPropagation()
-              usePool.setState({ busca: '' })
-              setBuscaAberta(false)
-              e.currentTarget.blur()
-            }}
-          />
-        </div>
+        <Lupa rotulo="Buscar em Minhas mídias" valor={busca} mudar={(v) => usePool.setState({ busca: v })} />
         <div className={'poolmodo' + (emLista ? ' lista' : '')} role="group" aria-label="Exibição">
           <button type="button" aria-pressed={!emLista} title="Ver em grade" aria-label="Ver em grade" onClick={() => trocarModo('grade')}>
             <Traco d="M4.5 4.5H10V10H4.5zM14 4.5h5.5V10H14zM4.5 14H10v5.5H4.5zM14 14h5.5v5.5H14z" />

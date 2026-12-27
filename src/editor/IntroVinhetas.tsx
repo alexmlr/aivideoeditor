@@ -1,17 +1,17 @@
-// Aba "Abertura" da coluna do meio: a abertura e o encerramento do vídeo. Primeiro se põe no vídeo, com um clique (a fala anda para
-// depois da abertura); depois se ajusta o que for preciso, em três partes: Visual, Passagem e Som. Tudo aparece na prévia na hora.
-import { useLayoutEffect, useMemo, useRef, type ReactNode } from 'react'
-import { textoMantido } from '../core/inserts'
-import type { Fala } from '../core/tipos'
+// Aba "Aberturas" da coluna do meio: a abertura e o encerramento do vídeo. Primeiro se põe no vídeo, com um clique ou arrastando para a
+// linha do tempo (a fala anda para depois da abertura); depois se ajusta o que for preciso, em três partes: Visual, Transição e Som.
+// Tudo aparece na prévia na hora.
+import { useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react'
 import type { LadoVinheta, Vinheta } from '../core/vinheta'
 import { useTrechos } from './agora'
-import { falasMantidas } from './cobertura'
 import { Traco } from './ControleVoz'
 import { IconeTocar } from './IconeTocar'
 import { IntroPassagem } from './IntroPassagem'
 import { IntroSom } from './IntroSom'
 import { segundos } from './IntroCampos'
 import { IntroVisual } from './IntroVisual'
+import { falasDeGancho, nomeDoLugar } from './lugarAbertura'
+import { carregarSons } from './meusSons'
 import { MiniVinheta } from './MiniVinheta'
 import { Escolha } from './PecasMeio'
 import { IconeLixeira } from './PoolMidias'
@@ -33,6 +33,7 @@ export function AbaIntro({ abas }: { abas: ReactNode }) {
   useLayoutEffect(() => {
     tudo.current!.scrollTop = tudo.current!.parentElement!.scrollTop = 0
   }, [lado, dentro])
+  useEffect(() => void carregarSons(), [])
   return (
     <section className="pool mopool intpool pr-local" aria-label="Abertura e encerramento">
       {abas}
@@ -78,7 +79,7 @@ function NoVideo({ lado, v }: { lado: LadoVinheta; v: Vinheta }) {
           escolher={(x) => useIntro.setState({ parte: x })}
           opcoes={[
             { id: 'visual', n: 'Visual', d: IC_VISUAL },
-            { id: 'passagem', n: 'Passagem', d: IC_PASSAGEM },
+            { id: 'passagem', n: 'Transição', d: IC_PASSAGEM },
             { id: 'som', n: 'Som', d: IC_SOM },
           ]}
         />
@@ -88,24 +89,14 @@ function NoVideo({ lado, v }: { lado: LadoVinheta; v: Vinheta }) {
   )
 }
 
-/** Quantas das primeiras falas podem vir antes da abertura. */
-const GANCHOS = 6
-/** Onde a abertura entra: no começo ou depois de uma fala (o gancho: a fala prende quem assiste, e a abertura vem em seguida). */
+/** Onde a abertura entra (na linha do tempo, arrastar o bloco dela faz o mesmo). */
 function OndeEntra({ v, p }: { v: Vinheta; p: Previsao }) {
   const { items, fontes, fps } = useTrechos()
-  const falas = useMemo(
-    () =>
-      falasMantidas(items, fontes, fps)
-        // (depois da última não sobra vídeo)
-        .slice(0, -1)
-        .slice(0, GANCHOS)
-        .map((f) => ({ uid: f.uid, txt: textoMantido(items[f.i] as Fala).trim() })),
-    [items, fontes, fps],
-  )
+  const falas = useMemo(() => falasDeGancho(items, fontes, fps), [items, fontes, fps])
   const n = falas.findIndex((f) => f.uid === v.depois) + 1
   return (
     <label className="intonde" title="Onde a abertura entra">
-      <span>{n ? 'Depois da ' + n + 'ª fala · aos ' + segundos(p.entra) : 'No começo · fala aos ' + segundos(p.fala)}</span>
+      <span>{nomeDoLugar(n) + (n ? ' · aos ' + segundos(p.entra) : ' · fala aos ' + segundos(p.fala))}</span>
       <Traco d="M7 10l5 5 5-5" />
       <select
         aria-label="Onde a abertura entra"

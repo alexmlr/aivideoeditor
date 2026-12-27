@@ -23,6 +23,18 @@ export const DESENHO_CLIMA: Record<Clima, string> = {
   emocionante: barras((i) => 1.5 + 16 * Math.sin((Math.PI * (i + 0.5)) / 12) ** 2),
   // degraus de sinal digital
   tecnologia: 'M4 29H14V11H24V22H34V7H46V33H56V17H66V26H76V9H86V29H92',
+  // três batidas grandes, cada uma com o seu eco
+  epica: barras((i) => [18, 9, 5, 3][i % 4]),
+  // o grave e os pratos, sempre se alternando
+  urbana: barras((i) => [17, 3, 8, 3][i % 4]),
+  // baixinha e quase igual, um pouco fora do lugar
+  lofi: barras((i) => [6, 8, 5, 9, 6, 7][i % 6]),
+  // uma fita que ondula
+  elegante: linha((x) => 20 + 10 * Math.sin(x / 11), 2, 4, 92) + linha((x) => 20 + 10 * Math.sin(x / 11 + 0.55), 2, 4, 92),
+  // notas que pulam
+  divertida: 'M6 30l10-18 10 18 10-22 10 22 10-14 10 14 10-20 10 20',
+  // quase nada e, de repente, um susto
+  suspense: barras((i) => [2, 2, 3, 2, 2, 13, 2, 2, 3, 2, 2, 18][i]),
 }
 
 export const IC_EFEITO: Record<Efeito, string> = {

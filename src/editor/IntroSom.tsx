@@ -1,11 +1,12 @@
-// Aba Abertura › Som: o som da abertura (ou do encerramento), o volume dele e o encontro com a trilha sonora do vídeo. Escolher um som já
-// o toca com a imagem; puxar a troca, no desenho ou na linha do tempo, muda quanto ela dura.
+// Aba Aberturas › Som: o som da abertura (ou do encerramento), os da pessoa guardados, o volume e o encontro com a trilha sonora do vídeo.
+// Escolher um som já o toca com a imagem; puxar a troca, no desenho ou na linha do tempo, muda quanto ela dura.
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 import { naVolta, trocaDe, VOL_SOM, type Mistura } from '../core/audio/sons'
 import type { Intervalo } from '../core/tipos'
 import { trechoVinheta, type LadoVinheta, type Vinheta } from '../core/vinheta'
 import { useTrechos } from './agora'
 import { AlcaTroca, CurvasTroca, emS1 } from './AlcaTroca'
+import { arrastavel } from './arrasteAbertura'
 import { Traco } from './ControleVoz'
 import { IconeIA } from './IconeIA'
 import { IconeTocar } from './IconeTocar'
@@ -13,13 +14,15 @@ import { usarMeuSom, usarSom, useSomIntro } from './somIntro'
 import { segundos } from './IntroCampos'
 import { abrirJanelaSom } from './JanelaSom'
 import { abrirSomIA, JanelaSomIntro } from './JanelaSomIntro'
+import { useMeusSons } from './meusSons'
+import { abrirMenuSom, MenuSom } from './MenuSom'
 import { Escolha, Regua } from './PecasMeio'
 import { previaAtual } from './previa'
 import { TIPOS_MUSICA, usarMinhaMusica, useSonsIA } from './sonsIA'
 import { SR_SONS, useMistura } from './sonsVideo'
 import { BIBLIOTECA } from './vinhetaSintese'
-import { fichaPronta, somDaVinheta, useMeusSons, useSomVinheta } from './vinhetaSom'
-import { limitesDur, mostrarVinheta, mudarSomDela, mudarTroca, mudarVinheta, ouvirTroca, TROCA_MAX } from './vinhetas'
+import { fichaPronta, somDaVinheta, useSomVinheta } from './vinhetaSom'
+import { escolherSom, limitesDur, mostrarVinheta, mudarSomDela, mudarTroca, mudarVinheta, ouvirTroca, porOuVer, TROCA_MAX } from './vinhetas'
 import './introSom.css'
 
 const IC_VOL = 'M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11'
@@ -66,6 +69,15 @@ export function IntroSom({ lado, v }: { lado: LadoVinheta; v: Vinheta }) {
       aria-checked={id === x.id}
       title={x.dica}
       className={(x.ia ? 'pr-api' : '') + (id === x.id && ficha === 'faz' ? ' faz' : '')}
+      {...arrastavel({
+        o: 'som',
+        // (o som do próprio vídeo é só deste lado)
+        lado: x.id === 'video' ? lado : undefined,
+        soltar: (l) => {
+          escolherSom(l, x.id ? { id: x.id, nome: x.n } : null)
+          porOuVer(l)
+        },
+      })}
       onClick={() => {
         useSomIntro.setState({ erroArq: '' })
         usarSom(lado, x.id ? { id: x.id, nome: x.n } : null)
@@ -75,48 +87,82 @@ export function IntroSom({ lado, v }: { lado: LadoVinheta; v: Vinheta }) {
       <b>{x.n}</b>
     </button>
   )
+  const menu = (e: MouseEvent, id: string) => {
+    e.preventDefault()
+    abrirMenuSom(id, e.clientX, e.clientY)
+  }
   const real = (de: string) => {
     const f = fichaPronta({ ...v, som: { id: de, nome: '', vol: 0 } })
     return f?.barras
   }
   const meu = meus.find((s) => s.id === id)
+  // a lista aberta é a do som escolhido, até a pessoa abrir a outra
+  const [aberta, setAberta] = useState({ id, meus: false })
+  const nosMeus = meus.length > 0 && (aberta.id === id ? aberta.meus : !!meu)
   const dela = abre ? 'da abertura' : 'do encerramento'
   return (
     <div className="merol introl">
-      <div className="intsons" role="radiogroup" aria-label={'Som ' + dela}>
-        {midia?.video && cartao({ id: 'video', n: mudo && id === 'video' ? 'Sem áudio' : 'Do vídeo', dica: mudo && id === 'video' ? 'Este vídeo não tem áudio: escolha um som ao lado' : 'O som do próprio vídeo', hs: mudo && id === 'video' ? undefined : (real('video') ?? ONDA_MODELO) })}
-        {!midia && cartao({ id: 'auto', n: 'Do modelo', dica: 'Feito para o modelo escolhido: cada som cai junto com a imagem', hs: real('auto') ?? ONDA_MODELO })}
-        {BIBLIOTECA.map((s) => cartao({ id: 'lib:' + s.id, n: s.n, dica: s.dica, hs: daTexto(s.onda) }))}
-        {meus.map((s) => cartao({ id: s.id, n: s.nome, dica: s.pedido ? s.nome + ' (criado com IA)' : s.nome, hs: s.barras, ia: !!s.pedido }))}
-        {cartao({ id: '', n: 'Sem som', dica: abre ? 'A abertura fica muda; a trilha sonora toca desde o começo' : 'O encerramento fica mudo; a trilha sonora vai até o fim' })}
-      </div>
-      <div className="somde mais">
-        <button type="button" className="pr-local" disabled={lendo} onClick={() => arq.current!.click()}>
-          <Traco d={IC_ARQ} />
-          <b>{lendo ? 'Lendo o som…' : 'Usar meu som'}</b>
-        </button>
-        <button type="button" className="pr-api" disabled={lendo || criando} onClick={(e) => abrirSomIA(lado, e.currentTarget)}>
-          <IconeIA />
-          <b>{criando ? 'Criando o som…' : 'Criar com IA'}</b>
-        </button>
-        <input
-          ref={arq}
-          type="file"
-          accept={TIPOS_MUSICA}
-          hidden
-          onChange={(e) => {
-            const a = e.target.files?.[0]
-            e.target.value = ''
-            if (a) void usarMeuSom(lado, a)
-          }}
-        />
+      <div className="intde">
+        {meus.length > 0 && (
+          <div className="mecats intfontes" role="radiogroup" aria-label="Quais sons mostrar">
+            {[false, true].map((m) => (
+              <button key={+m} type="button" role="radio" aria-checked={nosMeus === m} onClick={() => setAberta({ id, meus: m })}>
+                {m ? 'Meus sons' : 'Prontos'}
+                {m && <small>{meus.length}</small>}
+              </button>
+            ))}
+          </div>
+        )}
+        <div className="somde mais">
+          <button type="button" className="pr-local" disabled={lendo} title="Um arquivo do seu computador (não sai dele)" onClick={() => arq.current!.click()}>
+            <Traco d={IC_ARQ} />
+            <b>{lendo ? 'Lendo o som…' : 'Usar meu som'}</b>
+          </button>
+          <button type="button" className="pr-api" disabled={lendo || criando} onClick={(e) => abrirSomIA(lado, e.currentTarget)}>
+            <IconeIA />
+            <b>{criando ? 'Criando o som…' : 'Criar com IA'}</b>
+          </button>
+          <input
+            ref={arq}
+            type="file"
+            accept={TIPOS_MUSICA}
+            hidden
+            onChange={(e) => {
+              const a = e.target.files?.[0]
+              e.target.value = ''
+              if (a) void usarMeuSom(lado, a)
+            }}
+          />
+        </div>
       </div>
       {erroArq && (
         <p className="vzerro" role="alert">
           {erroArq}
         </p>
       )}
-      {meu && <MesmoTamanho lado={lado} v={v} dura={meu.som.l.length / SR_SONS} />}
+      {nosMeus ? (
+        <div className="intsons" role="radiogroup" aria-label="Meus sons">
+          {meus.toReversed().map((s) => (
+            <span key={s.id} className="intmeu" onContextMenu={(e) => menu(e, s.id)}>
+              {cartao({ id: s.id, n: s.nome, dica: s.pedido ? s.nome + ' (criado com IA)' : s.nome, hs: s.barras, ia: !!s.pedido })}
+              <button type="button" className="intdots" title="Renomear ou apagar" aria-label={'Opções de ' + s.nome} onClick={(e) => menu(e, s.id)}>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M5.5 12h.01M12 12h.01M18.5 12h.01" />
+                </svg>
+              </button>
+            </span>
+          ))}
+        </div>
+      ) : (
+        <div className="intsons" role="radiogroup" aria-label={'Som ' + dela}>
+          {midia?.video && cartao({ id: 'video', n: mudo && id === 'video' ? 'Sem áudio' : 'Do vídeo', dica: mudo && id === 'video' ? 'Este vídeo não tem áudio: escolha um som ao lado' : 'O som do próprio vídeo', hs: mudo && id === 'video' ? undefined : (real('video') ?? ONDA_MODELO) })}
+          {!midia && cartao({ id: 'auto', n: 'Do modelo', dica: 'Feito para o modelo escolhido: cada som cai junto com a imagem', hs: real('auto') ?? ONDA_MODELO })}
+          {BIBLIOTECA.map((s) => cartao({ id: 'lib:' + s.id, n: s.n, dica: s.dica, hs: daTexto(s.onda) }))}
+          {cartao({ id: '', n: 'Sem som', dica: abre ? 'A abertura fica muda; a trilha sonora toca desde o começo' : 'O encerramento fica mudo; a trilha sonora vai até o fim' })}
+        </div>
+      )}
+      {/* (o que a IA criou repete sem emenda: serve em qualquer tamanho) */}
+      {meu && !meu.pedido && <MesmoTamanho lado={lado} v={v} dura={meu.dur} />}
       <Regua
         d={som ? IC_VOL : IC_MUDO}
         nome="Volume"
@@ -131,6 +177,7 @@ export function IntroSom({ lado, v }: { lado: LadoVinheta; v: Vinheta }) {
       />
       {m?.trilha && r ? <Encontro v={v} m={m} r={r} edDur={edDur} /> : <SemTrilha abre={abre} />}
       <JanelaSomIntro />
+      <MenuSom />
     </div>
   )
 }

@@ -1,12 +1,8 @@
 // Miniatura do vídeo (Finalização): pega um quadro do vídeo editado aqui no navegador e pede a capa ao motor escolhido
 // (gerarIA.ts). Só o quadro escolhido sobe, e só se o usuário quiser usá-lo; o vídeo, nunca.
 import { create } from 'zustand'
-import type { Intervalo } from '../core/tipos'
-import { ed2src } from '../core/trechos'
-import { fonteDe } from '../core/partes'
-import { quadroEm } from '../media/ler'
+import { abrirVideo, fecharVideo, quadroEm } from '../media/ler'
 import { gerarMidia } from './gerarIA'
-import type { FonteVideo } from './store'
 
 export type FormatoMini = '16:9' | '9:16'
 export const ESTILOS_MINI = [
@@ -59,25 +55,10 @@ export async function criarMiniatura(como: Miniatura['origem'], esperado: number
   }
 }
 
-/** O arquivo de vídeo e o tempo dentro dele de um instante da gravação editada. */
-export function quadroNoTempo(fontes: FonteVideo[], ranges: Intervalo[], x: number): { k: number; t: number } {
-  const T = ed2src(ranges, x)
-  const k = fonteDe(fontes, T)
-  const f = fontes[k]
-  return { k, t: Math.max(0, Math.min((f?.dur || 0) - 0.05, T - (f?.off || 0))) }
-}
-
 /** Um quadro do arquivo, em JPEG (lado maior de até `maxLado` px). */
 export async function capturarQuadro(url: string, t: number, maxLado = 1280): Promise<Blob> {
-  const v = document.createElement('video')
-  v.muted = true
-  v.preload = 'auto'
-  v.src = url
+  const v = await abrirVideo(url)
   try {
-    await new Promise<void>((ok, erro) => {
-      v.onloadeddata = () => ok()
-      v.onerror = () => erro(new Error('Não deu para abrir o vídeo.'))
-    })
     await quadroEm(v, t)
     const esc = Math.min(1, maxLado / Math.max(v.videoWidth, v.videoHeight))
     const c = document.createElement('canvas')
@@ -86,8 +67,7 @@ export async function capturarQuadro(url: string, t: number, maxLado = 1280): Pr
     c.getContext('2d')!.drawImage(v, 0, 0, c.width, c.height)
     return await new Promise<Blob>((ok, erro) => c.toBlob((b) => (b ? ok(b) : erro(new Error('Não deu para ler o quadro.'))), 'image/jpeg', 0.9))
   } finally {
-    v.removeAttribute('src')
-    v.load()
+    fecharVideo(v)
   }
 }
 

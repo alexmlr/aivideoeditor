@@ -317,6 +317,9 @@ export function andamentoCopia(fontes: FonteVideo[]): number | false {
 }
 
 /** copiando: false, true ou o andamento (0–100) da cópia leve, que dá o número da barra. */
+/** O que as janelas de escolher vídeo mostram. */
+export const ACEITA_VIDEO = 'video/*,.mxf,.mts,.m2ts,.mkv'
+
 export function resumoProcesso(p: EstadoEditorProc, nFontes: number, copiando: boolean | number) {
   const lendo = nFontes > 1 ? 'Lendo os vídeos…' : FAZENDO[0]
   if (!p) return { txt: lendo, pct: 0, cls: '', fazendo: nFontes ? lendo : null, fase: 'ler', tipo: 'local' as TipoProc }

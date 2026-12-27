@@ -1,6 +1,6 @@
-// Etapa Mídias e Motion Graphics: na coluna do meio, Minhas mídias (com pastas) e os templates de motion graphics. As
+// Etapa Mídias e Motion Graphics: na coluna do meio, Minhas mídias (com pastas), as aberturas, os motions e as legendas. As
 // mídias vão para a linha do tempo (entram no ponto onde são soltas) ou para a caixa de uma fala; os motions entram
-// arrastando um template até a fala, marcando palavras no roteiro ou pela IA (painel "Inserir mídias com IA").
+// arrastando um deles do template até a fala, marcando palavras no roteiro ou pela IA.
 // Mídias e motions aparecem por cima da prévia e têm faixas próprias na linha do tempo.
 import { useEffect } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
@@ -29,7 +29,7 @@ export function Inserts() {
       etapa="ed"
       modo="ed"
       titulo="Mídias e Motion Graphics"
-      texto="Arraste suas mídias para a linha do tempo ou para a caixa de uma fala. Para um motion, arraste um template até a fala ou marque as palavras no roteiro; a IA também cria os dois para você."
+      texto="Arraste suas mídias para a linha do tempo ou para a caixa de uma fala. Para um motion, abra um dos templates e arraste até a fala ou marque as palavras no roteiro; a IA também cria os dois para você."
       centro={<ColunaMeio />}
       cartao={
         <div className="card cutcard inscard">

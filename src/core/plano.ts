@@ -155,6 +155,8 @@ export interface EntradaPlano {
   /** Os trechos do vídeo com a abertura e o encerramento no lugar deles. Sem o campo: só a gravação. */
   trechos?: Trechos
   vinhetas?: VinhetaPronta[]
+  /** As legendas animadas: um .mov com alfa do tamanho do vídeo todo (quadros = quantos ele tem). */
+  legenda?: { nome: string; tamanho: number; caminho: string; quadros: number } | null
 }
 
 export interface ResultadoPlano {
@@ -327,7 +329,8 @@ export function montarPlano(e: EntradaPlano): ResultadoPlano {
   while (camadas.length && !camadas[camadas.length - 1].length) camadas.pop()
   if (camadas.length) plano.brollCamadas = camadas.map((l) => l.sort((x, y) => x.inicio - y.inicio))
   juntarColados([broll, ...camadas])
-  // motions: .mov com alfa na V3, sem dissolve, escala 100; o som vai numa faixa de áudio própria
+  // motions: .mov com alfa na V3, sem dissolve, no formato do vídeo (deitado ou em pé); o som vai numa faixa de áudio própria
+  const [mw, mh] = QH > QW ? [MO_H, MO_W] : [MO_W, MO_H]
   plano.motions = (e.motions || [])
     .slice()
     .sort((a, b) => a.m.srcT - b.m.srcT)
@@ -336,7 +339,7 @@ export function montarPlano(e: EntradaPlano): ResultadoPlano {
       const fr = Math.max(1, Math.round(m.dur * MO_FPS))
       const du = r3(fr / MO_FPS)
       const o: MotionXml & { tamanho: number; nota: string } = {
-        nome: arq.nome, tamanho: arq.tamanho, caminho: arq.caminho, largura: MO_W, altura: MO_H, inicio: ini, fim: r3(Math.min(ini + du, OFF + edDur)),
+        nome: arq.nome, tamanho: arq.tamanho, caminho: arq.caminho, largura: mw, altura: mh, inicio: ini, fim: r3(Math.min(ini + du, OFF + edDur)),
         duracao: du, fps: 29.97,
         nota: MO_TPL[m.tpl].n + ' · ' + Object.entries(m.campos).filter(([k]) => k !== 'pos').map(([, v]) => String(v).replace(/\n/g, ' / ')).join(' — ').slice(0, 90),
       }
@@ -345,6 +348,12 @@ export function montarPlano(e: EntradaPlano): ResultadoPlano {
     })
   const vinhetas = faixasDasVinhetas(e.vinhetas ?? [], { ranges, edDur }, QW / QH)
   if (vinhetas.length) plano.vinhetas = vinhetas
+  if (e.legenda) {
+    const { nome, tamanho, caminho, quadros } = e.legenda
+    // (o meio quadro a mais: a conta da duração arredonda para baixo)
+    const clipe: Insert & { tamanho: number; nota: string } = { nome, tamanho, caminho, largura: QW, altura: QH, inicio: OFF, fim: r3(OFF + edDur), duracao: ((quadros + 0.5) * 1001) / 30000, fps: 29.97, nota: 'Legendas animadas' }
+    plano.legenda = clipe
+  }
   return { plano, pendentes, creditosYoutube, nFalas: keep.length }
 }
 

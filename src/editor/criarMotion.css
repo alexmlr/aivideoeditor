@@ -1,0 +1,113 @@
+/* Criar um motion à mão (CriarMotion.tsx) e trocar o tipo e o visual de um que já existe (EditorMotion.tsx), na coluna do meio de Mídias e
+   Motion Graphics. Seguem as outras abas (abasMeio.css): azul (.pr-local) = no computador da pessoa. */
+
+/* ---------- o criador ---------- */
+.crmo{flex:1 1 0;min-height:0;display:flex;flex-direction:column;gap:12px;animation:vzentra .28s ease-out}
+.crmo>:is(header,section,footer){flex:none}
+.crmo>header{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:8px}
+.crmo>header>b{overflow:hidden;font-size:15px;white-space:nowrap;text-overflow:ellipsis}
+.crmo .cria{flex:none;color:var(--accent-ink)}
+.crmo .cria svg{width:16px;height:16px}
+.crmo>section{display:grid;gap:8px;min-width:0}
+.crlin{display:flex;align-items:baseline;gap:7px;min-width:0;font-size:12.5px}
+.crlin>span{color:var(--muted);font-weight:600}
+.crlin>b{flex:1;min-width:0;overflow:hidden;font-weight:650;white-space:nowrap;text-overflow:ellipsis}
+.crlin small{font-size:10.5px;opacity:.75;font-variant-numeric:tabular-nums}
+.crmo .miarola{padding-left:0;box-shadow:none}
+.crmo .miakit{width:88px}
+.crmo .miakit b{display:none}
+.crmo .miakit canvas{border-radius:10px}
+.crmo .miaseta{top:14px}
+.crmo>footer{display:flex;gap:8px;padding-top:12px;background:var(--linha-x) 0 0/100% 1px no-repeat}
+.crmo>footer>.mebt{min-height:40px}
+.crver{flex:0 1 auto}
+@container pool (max-width:440px){
+  .crmo{gap:10px}
+  .crmo .cria>span,.crver>span{display:none}
+  .crmo .cria,.crver{flex:none;width:34px;padding:0}
+  .crver{width:40px}
+  .crmo>footer .cheio .vztraco{display:none}
+}
+/* coluna estreita: a duração encolhe e, no mínimo dela, o botão diz só "Criar" */
+@container pool (max-width:330px){
+  .crmo>footer{gap:6px}
+  .crmo>footer>.crseg{flex-basis:100px;grid-template-columns:28px minmax(0,1fr) 28px}
+  .crmo>footer>.cheio{padding-inline:8px}
+}
+@container pool (max-width:258px){.crmo>footer .cheio span span{display:none}}
+
+/* os tipos: os que combinam primeiro */
+.crtipos{flex:1 1 0;min-height:0;display:flex;flex-direction:column;gap:9px}
+.crtipos>.mecats .vztraco{width:14px;height:14px;margin-left:-3px}
+.crtipos>.mecats button:first-child:not([aria-pressed=true]) .vztraco{color:var(--ok)}
+/* (sempre numa linha: a altura é dos cartões) */
+.crtipos>.mecats{flex-wrap:nowrap}
+.megrade.crgrade{grid-template-columns:repeat(auto-fill,minmax(clamp(120px,23cqi,190px),1fr));gap:9px}
+@container pool (max-width:260px){
+  .megrade.crgrade{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  .megrade.crgrade b{margin-block:auto;white-space:normal;text-wrap:balance;line-height:1.2}
+}
+.crgrade canvas{display:block;width:100%;aspect-ratio:16/10;background:#1b2030}
+.crgrade i{position:absolute;right:7px;top:7px;display:grid;place-items:center;width:21px;height:21px;border-radius:50%;background:var(--grad-local);color:#fff;box-shadow:0 3px 10px -2px rgba(0,0,0,.6);opacity:0;transform:scale(.5);transition:opacity .16s,transform .24s var(--mola)}
+.crgrade i .vztraco{width:12px;height:12px;stroke-width:3}
+.crgrade [aria-checked=true] i{opacity:1;transform:none}
+.crgrade button:active{transform:scale(.98)}
+
+/* os segundos: − o número + */
+.crseg{flex:0 0 122px;display:grid;grid-template-columns:32px minmax(0,1fr) 32px;align-items:stretch;min-height:34px;border-radius:99px;background:var(--sunk);box-shadow:var(--anel);transition:box-shadow .16s}
+.crseg:hover{box-shadow:var(--anel-forte)}
+.crseg:has(input:focus){box-shadow:inset 0 0 0 1.5px var(--pa)}
+.crseg button{display:grid;place-items:center;padding:0;border:0;border-radius:99px;background:none;color:var(--muted);transition:background .16s,color .16s}
+.crseg button:hover:not(:disabled){background:color-mix(in srgb,var(--pa) 24%,transparent);color:var(--ink)}
+.crseg button:disabled{opacity:.35}
+.crseg .vztraco{width:14px;height:14px;stroke-width:2.4}
+.crseg label{display:flex;align-items:center;justify-content:center;gap:3px;min-width:0;cursor:text}
+.crseg input{field-sizing:content;min-width:1ch;max-width:5ch;padding:0;border:0;background:none;color:var(--ink);font:700 14px/1 var(--ui,inherit);font-variant-numeric:tabular-nums;text-align:right}
+.crseg input:focus-visible{outline:0}
+.crseg span{font-size:12px;font-weight:600;color:var(--muted)}
+.medit .crseg{min-height:38px}
+
+/* ---------- falta marcar: a caneta passa em algumas palavras da própria fala ---------- */
+.crconv{flex:1 1 0;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:6px 4px 18px;text-align:center;animation:vzentra .28s ease-out}
+.crconv p{width:100%;max-width:440px;margin:0 0 4px;padding:26px 20px;border-radius:20px;background:radial-gradient(80% 120% at 50% 0%,color-mix(in srgb,var(--pb) 15%,transparent),transparent 75%),var(--sunk);box-shadow:var(--anel);color:var(--muted);font-size:16px;line-height:1.9;text-wrap:balance}
+.crconv mark{position:relative;display:inline-block;padding:0 4px;border-radius:5px;background:linear-gradient(color-mix(in srgb,#2fc3ff 42%,transparent) 0 0) left 55%/0% 84% no-repeat;color:var(--ink);line-height:1.5;white-space:nowrap;animation:crtinta 3.4s cubic-bezier(.45,.05,.35,1) infinite}
+.crconv mark i{position:absolute;left:0;bottom:.1em;animation:crcaneta 3.4s cubic-bezier(.45,.05,.35,1) infinite}
+.crconv mark .vztraco{display:block;width:26px;height:26px;margin-left:-4px;color:var(--pb);fill:var(--panel);stroke-width:1.7;filter:drop-shadow(0 3px 5px rgba(0,0,0,.45))}
+@keyframes crtinta{0%,14%{background-size:0% 84%}52%,86%{background-size:100% 84%;opacity:1}96%,100%{background-size:100% 84%;background-color:transparent}}
+@keyframes crcaneta{0%{left:0;opacity:0;transform:translate(-8px,-8px)}14%{left:0;opacity:1;transform:none}52%{left:100%;opacity:1;transform:none}66%,100%{left:100%;opacity:0;transform:translate(10px,-10px)}}
+.crconv>b{font-size:17px;font-weight:700;letter-spacing:-.01em;line-height:1.3;text-wrap:balance}
+.crconv>div{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.crconv .mebt{flex:none;min-height:40px;padding-inline:18px}
+@container pool (max-width:360px){
+  .crconv p{padding:20px 14px;font-size:15px}
+  .crconv>b{font-size:15.5px}
+}
+/* tela baixa (a coluna rola inteira: pool.css): os tipos sobem (os visuais ficam em "Ver todos"), e a demonstração encolhe para o convite
+   caber sem rolar */
+@media (max-height:820px) and (min-width:1101px){
+  .crmo>section>.miarola{display:none}
+  .crconv{gap:11px;padding:2px 2px 6px}
+  .crconv p{margin:0;padding:11px 14px;border-radius:16px;font-size:14.5px;line-height:1.75}
+  .crconv>b{font-size:15.5px}
+  .crconv .mebt{min-height:36px;padding-inline:14px}
+}
+@media (prefers-reduced-motion:reduce){
+  .crmo,.crconv,.crconv mark,.crconv mark i{animation:none}
+  .crconv mark{background-size:100% 84%}
+  .crconv mark i{left:100%}
+}
+
+/* ---------- no editor de um motion: o tipo e o template dele ---------- */
+.crdois{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.crdois button{position:relative;display:flex;align-items:center;gap:12px;min-width:0;padding:7px;border:0;border-radius:16px;background:var(--sunk);box-shadow:var(--anel);text-align:left;transition:background .18s,box-shadow .18s}
+.crdois button:hover{background:color-mix(in srgb,var(--pa) 13%,var(--sunk));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--pa) 65%,transparent)}
+.crdois canvas{flex:none;display:block;width:92px;aspect-ratio:16/10;border-radius:10px;background:#1b2030}
+.crdois span{flex:1;min-width:0;display:grid;gap:1px}
+.crdois small{font-size:11px;font-weight:600;color:var(--muted)}
+.crdois b{overflow:hidden;font-size:13.5px;font-weight:650;line-height:1.3;white-space:nowrap;text-overflow:ellipsis}
+@container pool (max-width:479.9px){
+  .crdois button{flex-direction:column;align-items:stretch;gap:5px;padding:5px 5px 8px}
+  .crdois canvas{width:100%}
+  .crdois span{padding:0 6px}
+  .crdois b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal}
+}

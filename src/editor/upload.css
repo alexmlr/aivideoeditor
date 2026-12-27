@@ -99,17 +99,21 @@
 /* ---------- as opções da transcrição ---------- */
 .uopts{grid-area:o;overflow:hidden auto;scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent}
 .uopts>*{flex:none}
-/* o cartão inteiro é a lista de idiomas */
-.ulingua{position:relative;display:flex;align-items:flex-start;gap:11px;height:50px;padding:7px 13px 0 12px;border-radius:14px;background:var(--sunk);box-shadow:var(--anel);transition:box-shadow .16s}
+/* o idioma e quantas pessoas falam, lado a lado */
+.uduo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:9px}
+.uduo>*{min-width:0;display:grid;gap:5px}
+.uduo small{padding-left:4px;font-size:12px;font-weight:600;line-height:1.35;color:var(--muted)}
+.uduo .meseg button{min-height:32px;gap:5px;padding-inline:4px}
+/* a pílula inteira é a lista de idiomas */
+.ulingua{position:relative;display:flex;align-items:center;justify-content:space-between;height:38px;padding:0 12px 0 11px;border-radius:99px;background:var(--sunk);box-shadow:var(--anel);transition:box-shadow .16s}
 .ulingua:hover{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 55%,var(--line))}
-.ulingua>.vztraco{align-self:center;margin-top:-7px;color:var(--accent-ink)}
-.ulingua>.vztraco:last-child{width:16px;height:16px;margin-left:auto;stroke-width:2.2;color:var(--muted);pointer-events:none}
-.ulingua small{font-size:11px;font-weight:500;color:var(--muted)}
-.ulingua select{appearance:none;position:absolute;inset:0;width:100%;height:100%;padding:19px 40px 0 41px;border:0;border-radius:14px;background:none;font-size:13px;font-weight:600;cursor:pointer}
+.ulingua>.vztraco{flex:none;width:18px;height:18px;color:var(--accent-ink);pointer-events:none}
+.ulingua>.vztraco:last-child{width:14px;height:14px;stroke-width:2.3;color:var(--muted)}
+.ulingua select{appearance:none;position:absolute;inset:0;width:100%;height:100%;padding:0 30px 0 36px;border:0;border-radius:99px;background:none;font-size:12.5px;font-weight:600;text-overflow:ellipsis;cursor:pointer}
 .ulingua option{background:var(--panel);color:var(--ink);font-weight:500}
-.upessoas{display:grid;gap:7px}
-.upessoas>span{padding-left:3px;font-size:12px;font-weight:600;color:var(--muted)}
-.upessoas .meseg button{min-height:34px}
+/* o roteiro, opcional, numa linha */
+.uopts>.rotbt{min-height:40px;padding-block:4px;border-radius:99px}
+.uopts>.rotbt>span{display:flex;align-items:baseline;gap:8px}
 .uopts>.mechave{justify-content:space-between;min-height:40px}
 .uexemplo{display:grid;gap:9px;padding:11px 13px 12px;border-radius:14px;background:var(--warn-bg);color:color-mix(in srgb,var(--warn) 80%,var(--ink));font-size:12px;line-height:1.45}
 .uexemplo p{margin:0}
@@ -160,7 +164,7 @@
   .uenqbts .mebt{min-height:32px}
   .uajustes>.vzgrad{min-height:38px}
   .uopts{gap:8px}
-  .upessoas{gap:4px}
+  .uduo>*{gap:3px}
   .upact{gap:7px;padding-top:10px}
   .upact :is(.vzgrad,.export){min-height:42px}
 }

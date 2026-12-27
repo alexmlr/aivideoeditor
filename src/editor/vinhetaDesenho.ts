@@ -1,7 +1,8 @@
 // Os modelos de abertura e de encerramento (aba Abertura): Canvas 2D, como função do tempo. A mesma função desenha a miniatura do
 // painel, a prévia e os quadros da exportação. As contas são num quadro de 1920×1080 (em pé, 1080×1920); o destino só muda a escala.
+import { contraste, legivel } from '../core/kits'
 import type { LadoVinheta, ModeloVinheta, Vinheta } from '../core/vinheta'
-import { fonteMo, ligarFonte } from './motionDesenho'
+import { fonteMo, ligarFonte } from './fontesMo'
 
 type C = CanvasRenderingContext2D
 /** As imagens da pessoa já carregadas. */
@@ -70,6 +71,10 @@ export function tempoContagem(D: number) {
 }
 /** Inscreva-se: em que ponto da duração vem o clique. */
 export const CLICA_INSCREVA = 0.46
+/** O botão dela, antes e depois do clique: "Seguir", quando o texto convida a seguir o perfil. */
+export const botaoDe = (texto: string): [string, string] => (!/inscrev/i.test(texto) && /\b(siga|sigam|segue|seguir|perfil)\b/i.test(texto) ? ['Seguir', 'Seguindo'] : ['Inscrever-se', 'Inscrito'])
+/** A cor dele depois do clique. */
+const CLICADO = '#f3f2f8'
 
 // ---------- cores ----------
 const rgb = (h: string): [number, number, number] => {
@@ -88,6 +93,8 @@ const sobre = (h: string) => {
   return 0.299 * r + 0.587 * g + 0.114 * b > 165 ? '#14121d' : '#ffffff'
 }
 const NOITE = '#08070f'
+/** A cor clareada para um texto em cima do escuro. Uma escura (o preto de uma marca) clareia mais, até se ler. */
+const letreiro = (h: string, k: number) => legivel(mistura(h, '#ffffff', k), NOITE, 7)
 
 // ---------- texto ----------
 interface Letra {
@@ -403,7 +410,7 @@ export const MODELOS: Modelo[] = [
         poeLogo(c, logo, cx, y0 + 75, 420, 150, 0.9 + 0.1 * chega(pr(e, 0, 0.8)))
         c.globalAlpha = 1
       }
-      escreve(c, T, SORA, cx, y1, degrade(c, cx - T.w / 2, 0, cx + T.w / 2, 0, '#ffffff', mistura(m.c2, '#ffffff', 0.7)), { sobe: (i) => freia(pr(e, 0.2 + i * 0.08, 1)) })
+      escreve(c, T, SORA, cx, y1, degrade(c, cx - T.w / 2, 0, cx + T.w / 2, 0, '#ffffff', letreiro(m.c2, 0.7)), { sobe: (i) => freia(pr(e, 0.2 + i * 0.08, 1)) })
       if (S) {
         c.globalAlpha = 0.86 * chega(pr(e, 0.85, 0.7))
         escreve(c, S, SORA_LEVE, cx, y2 + 26 * (1 - chega(pr(e, 0.85, 0.8))), '#ffffff')
@@ -550,12 +557,16 @@ export const MODELOS: Modelo[] = [
         poeLogo(c, logo, cx, y1 + 52, 380, 105, 0.7 + 0.3 * mola(pr(e, 0.35, 0.7)))
         y1 += 150
       }
-      c.shadowColor = alfa(NOITE, 0.35)
-      c.shadowBlur = 18
-      escreve(c, T, JAKARTA, cx, y1, '#ffffff', { sobe: (i) => freia(pr(e, 0.35 + i * 0.07, 0.9)) })
+      // (o vidro clareia as cores de trás: com duas claras, o texto é escuro e sem sombra)
+      const tinta = foto ? '#ffffff' : sobre(mistura(mistura(mistura(m.c1, m.c2, 0.5), '#ffffff', 0.23), NOITE, 0.12))
+      if (tinta === '#ffffff') {
+        c.shadowColor = alfa(NOITE, 0.35)
+        c.shadowBlur = 18
+      }
+      escreve(c, T, JAKARTA, cx, y1, tinta, { sobe: (i) => freia(pr(e, 0.35 + i * 0.07, 0.9)) })
       if (S) {
         c.globalAlpha *= 0.94 * chega(pr(e, 0.95, 0.6))
-        escreve(c, S, JAKARTA_LEVE, cx, y1 + T.alt + 26, '#ffffff')
+        escreve(c, S, JAKARTA_LEVE, cx, y1 + T.alt + 26, tinta)
       }
       c.restore()
     },
@@ -695,7 +706,7 @@ export const MODELOS: Modelo[] = [
       c.restore()
       if (S) {
         c.globalAlpha = 0.9 * chega(pr(e, 1.35, 0.5))
-        escreve(c, S, OUTFIT_LEVE, cx, y0 + hl + T.alt + 18, mistura(m.c2, '#ffffff', 0.45))
+        escreve(c, S, OUTFIT_LEVE, cx, y0 + hl + T.alt + 18, letreiro(m.c2, 0.45))
         c.globalAlpha = 1
       }
     },
@@ -758,7 +769,7 @@ export const MODELOS: Modelo[] = [
         usar(c, MONO, S.px)
         const inteira = c.measureText(cs.join('')).width
         const s = cs.slice(0, quantas).join('')
-        c.fillStyle = mistura(m.c2, '#ffffff', 0.3)
+        c.fillStyle = letreiro(m.c2, 0.3)
         c.fillText(s, cx - inteira / 2, y2 + S.px)
         if (e > 0.8 && Math.floor(t * 2.4) % 2 === 0) c.fillRect(cx - inteira / 2 + c.measureText(s).width + 8, y2 + S.px * 0.22, S.px * 0.5, S.px * 0.92)
       }
@@ -896,7 +907,8 @@ export const MODELOS: Modelo[] = [
       const { n, passo } = tempoContagem(D)
       const i = Math.min(n - 1, Math.floor(t / passo))
       const p = (t - i * passo) / passo
-      const [fundo, tinta] = i % 2 ? [m.c2, m.c1] : [m.c1, m.c2]
+      const [fundo, cor] = i % 2 ? [m.c2, m.c1] : [m.c1, m.c2]
+      const tinta = contraste(cor, fundo) >= 2.5 ? cor : sobre(fundo)
       if (foto) deFoto(q, 0.5)
       else cheio(q, fundo)
       const tom = foto ? '#ffffff' : tinta
@@ -937,7 +949,7 @@ export const MODELOS: Modelo[] = [
     id: 'inscreva',
     n: 'Inscreva-se',
     lado: 'fecha',
-    dica: 'O botão de inscrição é clicado e o sininho toca',
+    dica: 'O botão de inscrição (ou de seguir, se for esse o convite) é clicado e o sininho toca',
     fontes: [JAKARTA, JAKARTA_BOTAO, JAKARTA_LEVE],
     cores: ['#ff2d46', '#ffb703'],
     desenha(q) {
@@ -959,10 +971,11 @@ export const MODELOS: Modelo[] = [
       const k = pr(t, clica, 0.32)
       const foi = t >= clica + 0.12
       const F = JAKARTA_BOTAO
-      const B = texto(c, foi ? 'Inscrito' : 'Inscrever-se', F, L * 0.6, 1, v ? 62 : 58, 1)
+      const [antes, depois] = botaoDe(m.titulo + ' ' + m.sub)
+      const B = texto(c, foi ? depois : antes, F, L * 0.6, 1, v ? 62 : 58, 1)
       const largura = (x: number) => x + (v ? 170 : 160)
-      const w0 = largura(texto(c, 'Inscrever-se', F, L * 0.6, 1, v ? 62 : 58, 1).w)
-      const w1 = largura(texto(c, 'Inscrito', F, L * 0.6, 1, v ? 62 : 58, 1).w) + 76
+      const w0 = largura(texto(c, antes, F, L * 0.6, 1, v ? 62 : 58, 1).w)
+      const w1 = largura(texto(c, depois, F, L * 0.6, 1, v ? 62 : 58, 1).w) + 76
       const w = w0 + (w1 - w0) * vai(pr(t, clica + 0.1, 0.35))
       const p = mola(pr(e, 0.4, 0.7))
       const y = yb + bh / 2
@@ -974,7 +987,7 @@ export const MODELOS: Modelo[] = [
       c.shadowBlur = 60
       c.shadowOffsetY = 16
       caixa(c, -w / 2, -bh / 2, w, bh, bh / 2)
-      c.fillStyle = foi ? '#f3f2f8' : degrade(c, -w / 2, 0, w / 2, 0, m.c1, mistura(m.c1, '#ffffff', 0.12))
+      c.fillStyle = foi ? CLICADO : degrade(c, -w / 2, 0, w / 2, 0, m.c1, mistura(m.c1, '#ffffff', 0.12))
       c.fill()
       c.shadowColor = 'transparent'
       const cor = foi ? '#191726' : sobre(m.c1)
@@ -986,9 +999,8 @@ export const MODELOS: Modelo[] = [
         c.translate(0, -26)
         c.rotate(s)
         c.translate(0, 26)
-        c.fillStyle = m.c2
-        c.strokeStyle = m.c2
-        // o sininho
+        // o sininho (numa cor que apareça no botão claro)
+        c.fillStyle = [m.c2, m.c1].find((x) => contraste(x, CLICADO) >= 1.25) ?? cor
         c.beginPath()
         c.moveTo(-27, 18)
         c.quadraticCurveTo(-18, 8, -18, -6)
@@ -1148,7 +1160,7 @@ export const MODELOS: Modelo[] = [
       const S = m.sub ? texto(c, m.sub, SORA_MEIO, L * 0.7, 1, 46, 1.2) : null
       const [yl, y1, y2] = coluna(q, [logo ? 150 : 0, T.alt, S ? S.alt + 52 : 0], 44)
       if (logo) poeLogo(c, logo, cx, yl + 75, 420, 150, mola(pr(e, 0, 0.6)))
-      escreve(c, T, SORA, cx, y1, degrade(c, cx - T.w / 2, 0, cx + T.w / 2, 0, '#ffffff', mistura(m.c2, '#ffffff', 0.35)), { sobe: (i) => freia(pr(e, 0.1 + i * 0.08, 0.9)) })
+      escreve(c, T, SORA, cx, y1, degrade(c, cx - T.w / 2, 0, cx + T.w / 2, 0, '#ffffff', letreiro(m.c2, 0.35)), { sobe: (i) => freia(pr(e, 0.1 + i * 0.08, 0.9)) })
       if (S) {
         const p = mola(pr(e, 0.65, 0.6))
         c.save()
@@ -1232,7 +1244,7 @@ function marca(q: Quadro) {
     c.shadowColor = 'transparent'
     const ini = m.titulo.trim().split(/\s+/).filter((x) => x.length > 2 || /^\p{Lu}/u.test(x)).slice(0, 2).map((x) => x[0]).join('').toLocaleUpperCase('pt-BR')
     const I = texto(c, ini || '★', SORA_FORTE, k * 0.8, 1, k * 0.44, 1)
-    escreve(c, I, SORA_FORTE, 0, -I.alt / 2, '#ffffff')
+    escreve(c, I, SORA_FORTE, 0, -I.alt / 2, sobre(mistura(m.c1, m.c2, 0.5)))
     // o reflexo que passa
     c.save()
     caixa(c, -k / 2, -k / 2, k, k, k * 0.27)

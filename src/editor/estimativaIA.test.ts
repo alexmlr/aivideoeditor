@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  PRECOS, charsPedidoPorDuracao, detalhe, estimarAjusteAudio, estimarDecupagem, estimarIdeias, estimarMotion, estimarPalavra, estimarPlanoCenas, estimarSom, estimarTermoInsert, estimarTranscricao, formatarBRL, somar,
+  PRECOS, charsPedidoPorDuracao, detalhe, estimarAjusteAudio, estimarConversa, estimarDecupagem, estimarIdeias, estimarKit, estimarMotion, estimarPalavra, estimarPlanoCenas, estimarSom, estimarTermoInsert, estimarTranscricao, formatarBRL, somar,
 } from './estimativaIA'
 
 describe('estimativa de custo da IA', () => {
@@ -55,10 +55,21 @@ describe('estimativa de custo da IA', () => {
     expect(charsPedidoPorDuracao(600, 90000)).toBe(charsPedidoPorDuracao(600) + 60000)
   })
 
-  it('busca de insert e motions custam centavos', () => {
+  it('busca de insert custa centavos', () => {
     expect(estimarTermoInsert(300)).toBeLessThan(0.05)
-    expect(estimarMotion(2000, 'pedidos', 2)).toBeGreaterThan(0)
-    expect(estimarMotion(0, 'auto')).toBe(0)
+  })
+
+  it('motions: crescem com o texto enviado e com o número de motions', () => {
+    expect(estimarMotion(0, 4)).toBe(0)
+    expect(estimarMotion(9000, 4)).toBeGreaterThan(estimarMotion(6000, 4))
+    expect(estimarMotion(9000, 12)).toBeGreaterThan(estimarMotion(9000, 4))
+    expect(estimarMotion(9000, 12)).toBeLessThan(0.15)
+  })
+
+  it('kit a partir de um arquivo: cresce com as imagens (três, num vídeo)', () => {
+    expect(estimarKit(0)).toBe(0)
+    expect(estimarKit(3)).toBeGreaterThan(estimarKit(1))
+    expect(estimarKit(1)).toBeLessThan(0.08)
   })
 
   it('o plano das cenas cresce com a transcrição e com o número de cenas', () => {
@@ -66,6 +77,15 @@ describe('estimativa de custo da IA', () => {
     expect(estimarPlanoCenas(8000, 4)).toBeGreaterThan(estimarPlanoCenas(2000, 4))
     expect(estimarPlanoCenas(2000, 10)).toBeGreaterThan(estimarPlanoCenas(2000, 2))
     expect(estimarPlanoCenas(8000, 6)).toBeLessThan(0.3)
+  })
+
+  it('a conversa: a primeira resposta custa o que custou de verdade; as seguintes, bem menos', () => {
+    // (medida em 27/12/2026: US$ 0,0869)
+    expect(estimarConversa(900)).toBeGreaterThan(0.08)
+    expect(estimarConversa(900)).toBeLessThan(0.1)
+    expect(estimarConversa(900, 0, true)).toBeLessThan(estimarConversa(900) * 0.6)
+    expect(estimarConversa(900, 1)).toBeGreaterThan(estimarConversa(900))
+    expect(estimarConversa(9000)).toBeGreaterThan(estimarConversa(900))
   })
 
   it('soma ignora partes sem custo e formata em reais', () => {

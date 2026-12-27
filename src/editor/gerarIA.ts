@@ -5,7 +5,8 @@
 //    arquivo ficar pronto (vídeo leva minutos).
 import { SUPABASE_CHAVE_PUBLICA, SUPABASE_URL, supabase } from '../lib/supabase'
 import { projetoAtual, somarCustoIA } from './consumo'
-import { motorIA, type TarefaIA } from './motoresIA'
+import { motorIA, motorNaoAtende, motorReserva, porqueNaoAtende, type TarefaIA } from './motoresIA'
+import { pausa } from './relogio'
 import { SemChave } from './transcricao'
 
 /**
@@ -17,7 +18,9 @@ export class ErroGeracao extends Error {
   constructor(
     public motivo: string,
     public codigo?: string,
-    cobrado = false,
+    readonly cobrado = false,
+    /** A resposta do servidor (0 = não veio dele). */
+    readonly status = 0,
   ) {
     const sem = !cobrado && (codigo === 'recusou' || codigo === 'falhou')
     super(sem ? motivo + ' Não houve cobrança por esta mídia.' : motivo)
@@ -39,7 +42,7 @@ async function chamar(funcao: 'gerar-imagem' | 'higgsfield', corpo: Record<strin
     const j: { erro?: string; codigo?: string; cobrado?: boolean } = await r.json().catch(() => ({}))
     const msg = j.erro || 'A IA respondeu ' + r.status + '.'
     if (j.codigo === 'sem_chave') throw new SemChave(msg)
-    throw new ErroGeracao(msg, j.codigo, j.cobrado)
+    throw new ErroGeracao(msg, j.codigo, j.cobrado, r.status)
   }
   return r
 }
@@ -66,8 +69,6 @@ export interface PedidoIA {
   duracao?: number
 }
 
-const dormir = (ms: number) => new Promise((ok) => setTimeout(ok, ms))
-
 /** Gera (gasta crédito do Google ou do Higgsfield) e devolve o arquivo; o custo já entra no total do editor (administradores). */
 export async function gerarMidia(p: PedidoIA): Promise<Blob> {
   const { quadro, ...resto } = p
@@ -78,13 +79,41 @@ export async function gerarMidia(p: PedidoIA): Promise<Blob> {
   return p.tarefa === 'video' ? blob : await leve(blob)
 }
 
+/** O motor recusou, falhou ou não atende esta chave, e nada foi cobrado. (com o servidor sem resposta ou o motor demorando demais, não dá para saber) */
+const foiOMotor = (e: unknown) => e instanceof SemChave || (e instanceof ErroGeracao && !e.cobrado && [422, 502, 503].includes(e.status))
+/**
+ * Faz com o motor pedido e, se ele não atender e nada tiver sido cobrado, com o reserva dele. Um que não atende esta chave (sem faturamento,
+ * no limite…) sai da vez nas próximas. `aoTrocar` recebe o reserva e o motivo. Se o reserva também não atender, vale o erro do pedido.
+ */
+export async function comReserva<T>(motor: string, t: TarefaIA, f: (motor: string) => Promise<T>, aoTrocar: (reserva: string, motivo: string) => void): Promise<T> {
+  const outro = motorReserva(motor, t)
+  if (!outro) return f(motor)
+  let porque = porqueNaoAtende(motor) ?? ''
+  let erro: unknown = new ErroGeracao(porque)
+  if (!porque) {
+    try {
+      return await f(motor)
+    } catch (e) {
+      if (!foiOMotor(e)) throw e
+      erro = e
+      porque = e instanceof ErroGeracao ? e.motivo : (e as Error).message
+      if (!(e instanceof ErroGeracao) || !e.codigo) motorNaoAtende(motor, porque)
+    }
+  }
+  const r = await f(outro).catch((e: unknown) => {
+    throw foiOMotor(e) ? erro : e
+  })
+  aoTrocar(outro, porque)
+  return r
+}
+
 async function peloHiggsfield(video: boolean, corpo: Record<string, unknown>): Promise<Response> {
   const { ficha }: { ficha: string } = await (await chamar('higgsfield', { acao: 'enviar', ...corpo })).json()
   const t0 = Date.now()
   let espera = video ? 6000 : 2500
   // vídeo: até 15 min; imagem: até 4 min
   while (Date.now() - t0 < (video ? 15 : 4) * 60_000) {
-    await dormir(espera)
+    await pausa(espera)
     espera = Math.min(video ? 12_000 : 6000, espera * 1.3)
     const r = await chamar('higgsfield', { acao: 'ver', ficha })
     // JSON: ainda na fila ou gerando

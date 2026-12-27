@@ -1,7 +1,8 @@
-// Aba Abertura › Visual: a imagem da abertura (ou do encerramento). Um modelo pronto com os textos, as cores e as fotos da pessoa, o
+// Aba Aberturas › Visual: a imagem da abertura (ou do encerramento). Um modelo pronto com os textos, as cores e as fotos da pessoa, o
 // arquivo dela (um vídeo ou uma imagem) ou o que a IA cria. Fora do vídeo, a amostra anda em cima e o botão embaixo dela põe no vídeo.
 import { memo, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import type { LadoVinheta, ModeloVinheta, Vinheta } from '../core/vinheta'
+import { arrastavel } from './arrasteAbertura'
 import { Traco } from './ControleVoz'
 import { Fila } from './FilaCartoes'
 import { IconeIA } from './IconeIA'
@@ -15,7 +16,7 @@ import { carregarPool, usePool, type MidiaPool } from './pool'
 import { ehVertical, useEditor } from './store'
 import { MODELOS } from './vinhetaDesenho'
 import { usePrevisao } from './vinhetaPrevisao'
-import { emOutroModelo, guardarNasIntros, inserirVinheta, pastaIntros, trocarModelo, useIntro, usarNaVinheta, verVinheta, type FonteIntro } from './vinhetas'
+import { emOutroModelo, guardarNasIntros, inserirVinheta, pastaIntros, porOuVer, trocarModelo, useIntro, usarNaVinheta, verVinheta, type FonteIntro } from './vinhetas'
 
 const IC_MAIS = 'M12 5v14M5 12h14'
 const IC_ENVIAR = 'M12 16V4M7 9l5-5 5 5M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15'
@@ -106,6 +107,14 @@ function Modelos({ lado, v, dentro }: { lado: LadoVinheta; v: Vinheta; dentro: b
           role="radio"
           aria-checked={!v.midia && v.modelo.id === m.id}
           title={m.dica}
+          {...arrastavel({
+            o: 'imagem',
+            lado,
+            soltar: () => {
+              trocarModelo(lado, m.id)
+              porOuVer(lado)
+            },
+          })}
           onPointerEnter={() => setFoco(m.id)}
           onPointerLeave={() => setFoco('')}
           onClick={() => {
@@ -216,7 +225,7 @@ function Arquivo({ lado, v, dentro }: { lado: LadoVinheta; v: Vinheta; dentro: b
 const CartaoMidia = memo(
   function CartaoMidia({ m, on, usar }: { m: MidiaPool; on: boolean; usar: () => void }) {
     return (
-      <button type="button" role="radio" aria-checked={on} title={m.nome} onClick={usar}>
+      <button type="button" role="radio" aria-checked={on} title={m.nome} {...arrastavel({ o: 'imagem', soltar: (lado) => usarNaVinheta(lado, m.id) })} onClick={usar}>
         <span className="intth">
           {m.thumb && <MiniaturaMidia src={m.thumb} w={m.w} h={m.h} />}
           <SeloTipo video={m.video} dur={m.dur} curto />

@@ -1,0 +1,280 @@
+import { describe, expect, it } from 'vitest'
+import { MO_SAI, chaveDito, moAplicarAuto, moAplicarPedidos, moPedidosIA, semMarca, type Campos, type Motion, type TplId } from './motion'
+import { acertarNaFala, acertarNovos, acompanha, ditoDoMotion } from './motionFala'
+import { src2ed } from './trechos'
+import type { Fala, Intervalo } from './tipos'
+
+/** Um roteiro falado a uma palavra por meio segundo; entre as falas, 1 s de pausa. "[...]" = palavra cortada. */
+function falado(...falas: string[]) {
+  let t = 10
+  const items: Fala[] = falas.map((txt, uid) => {
+    const words = txt.split(' ').map((p) => {
+      const cut = /^\[.*\]$/.test(p)
+      const w = { t: p.replace(/[[\]]/g, ''), s: t, e: t + 0.4, cut }
+      t += 0.5
+      return w
+    })
+    t += 1
+    return { type: 'row', uid, cut: false, words, start: words[0].s, end: words[words.length - 1].e, t: txt.replace(/[[\]]/g, '') }
+  })
+  // só ficam as palavras mantidas
+  const ranges: Intervalo[] = []
+  let acc = 0
+  for (const it of items) {
+    let r: Intervalo | null = null
+    for (const w of it.words!) {
+      if (w.cut) r = null
+      else if (r) {
+        acc += w.s + 0.5 - r.e
+        r.e = w.s + 0.5
+      } else {
+        ranges.push((r = { s: w.s, e: w.s + 0.5, he: false, acc }))
+        acc += 0.5
+      }
+    }
+  }
+  return { items, ranges, edDur: acc }
+}
+const mo = (tpl: TplId, campos: Campos, srcT = 10, dur = 12, mais: Partial<Motion> = {}): Motion => ({ id: 'm', tpl, campos, srcT, dur, ...mais })
+/** A hora da primeira palavra de cada linha. */
+const horas = (m: Motion, f: ReturnType<typeof falado>) => {
+  const d = ditoDoMotion(m, f)
+  return (linha: string) => d?.[chaveDito(linha)]?.[0]
+}
+
+describe('cada linha entra quando é dita', () => {
+  const f = falado('Antes de gravar você precisa testar o áudio, depois limpar a lente e por fim escrever o roteiro inteiro')
+  it('uma lista: o título com o motion e cada item na hora dele', () => {
+    const h = horas(mo('ls', { titulo: 'Antes de gravar', itens: 'Teste o áudio\nLimpe a lente\nEscreva o roteiro' }), f)
+    expect(h('Antes de gravar')).toBe(0)
+    // testar é dito em 2,5 s, limpar em 4,5 s e escrever em 7,5 s; com 0,08 s de folga
+    expect(h('Teste o áudio')).toBeCloseTo(2.42, 2)
+    expect(h('Limpe a lente')).toBeCloseTo(4.42, 2)
+    expect(h('Escreva o roteiro')).toBeCloseTo(7.42, 2)
+  })
+  it('cada palavra da frase na hora dela', () => {
+    const d = ditoDoMotion(mo('hl', { texto: 'Você precisa *testar* o áudio' }, 11.5), f)!
+    expect(d['Você precisa testar o áudio']).toEqual([0, 0.42, 0.92, 1.42, 1.92])
+  })
+  it('um item que a pessoa disse com outras palavras fica entre os vizinhos', () => {
+    const h = horas(mo('ls', { titulo: 'x', itens: 'Teste o áudio\nCuide da câmera\nEscreva o roteiro' }), f)
+    const [a, b, c] = ['Teste o áudio', 'Cuide da câmera', 'Escreva o roteiro'].map((l) => h(l)!)
+    expect(a).toBeLessThan(b)
+    expect(b).toBeLessThan(c)
+    expect(b).toBeCloseTo((a + c) / 2, 1)
+  })
+  it('o que vem embaixo nunca entra antes do que vem em cima, a não ser no ranking', () => {
+    const g = falado('Em terceiro lugar entrevistas, em segundo os tutoriais e em primeiro os bastidores de cada gravação')
+    const itens = 'Bastidores\nTutoriais\nEntrevistas'
+    const l = horas(mo('ls', { titulo: '', itens }), g)
+    expect(l('Bastidores')!).toBeLessThanOrEqual(l('Tutoriais')!)
+    expect(l('Tutoriais')!).toBeLessThanOrEqual(l('Entrevistas')!)
+    const r = horas(mo('rk', { titulo: 'Os mais vistos', itens }), g)
+    expect(r('Entrevistas')!).toBeLessThan(r('Tutoriais')!)
+    expect(r('Tutoriais')!).toBeLessThan(r('Bastidores')!)
+  })
+  it('na comparação, o segundo lado só entra quando é dito', () => {
+    const g = falado('Antes era postar sem plano nenhum e hoje depois de tudo é um tema por semana')
+    const h = horas(mo('vs', { rotulo: 'Antes', texto: 'Postar sem plano', rotulo2: 'Depois', texto2: 'Um tema por semana' }), g)
+    expect(h('Antes')).toBe(0)
+    expect(h('Postar sem plano')).toBeCloseTo(0.92, 2)
+    expect(h('Depois')!).toBeGreaterThan(3)
+    expect(h('Depois')!).toBeLessThanOrEqual(h('Um tema por semana')!)
+  })
+  it('as duas partes de "2019: Primeiro vídeo" e a mensagem sem o ">"', () => {
+    const g = falado('Em dois mil e dezenove saiu o primeiro vídeo, e em 2022 chegaram cem mil inscritos')
+    const d = ditoDoMotion(mo('lt', { titulo: '', itens: '2019: Primeiro vídeo\n2022: 100 mil inscritos' }), g)!
+    expect(d['2019'][0]).toBeCloseTo(0.42, 2)
+    expect(d['Primeiro vídeo'][0]).toBeCloseTo(3.42, 2)
+    expect(d['100 mil inscritos'][0]).toBeCloseTo(6.42, 2)
+    const c = ditoDoMotion(mo('ch', { itens: '> Quanto custa\nTe mando agora' }, 11), falado('A pessoa perguntou quanto custa e eu disse te mando agora mesmo'))!
+    expect(c['Quanto custa'][0]).toBeCloseTo(0.42, 2)
+  })
+})
+
+describe('os números', () => {
+  const casos: [string, string][] = [
+    ['85%', 'oitenta e cinco por cento'],
+    ['R$ 97', 'noventa e sete reais'],
+    ['12 mil', 'doze mil'],
+    ['1.500', 'mil e quinhentos'],
+    ['2,5 milhões', '2,5 milhões'],
+    ['2019', 'dois mil e dezenove'],
+    ['50%', 'metade'],
+    ['3x', 'três'],
+  ]
+  it.each(casos)('%s é achado em "%s"', (numero, dito) => {
+    const f = falado('Olha só que coisa boa ' + dito + ' disso tudo aqui')
+    const d = ditoDoMotion(mo('nb', { numero, legenda: '' }, 12, 9), f)
+    expect(d?.[numero]?.at(-1)).toBeCloseTo(0.42, 2)
+  })
+  it('números vizinhos não se somam', () => {
+    const d = ditoDoMotion(mo('gb', { titulo: '', itens: 'Loja: 2\nSite: 3\nRedes: 40' }), falado('A loja fez dois, três foram do site e quarenta das redes'))!
+    expect(d['2'][0]).toBeCloseTo(1.42, 2)
+    expect(d['40'][0]).toBeGreaterThan(3)
+  })
+})
+
+describe('os números que contam e os preços', () => {
+  it('o número que sobe contando chega ao valor antes de o motion sair', () => {
+    const f = falado('Nas vendas a loja da praia fez 40 e a do centro fez 85')
+    // a loja do centro é dita em 5 s, e o motion acaba em 5,5 s
+    const campos = { titulo: 'Vendas', itens: 'Praia: 40\nCentro: 85' }
+    const lista = horas(mo('ls', campos, 10, 5.5), f)('Centro: 85')!
+    const barras = horas(mo('gb', campos, 10, 5.5), f)('Centro: 85')!
+    expect(barras).toBeLessThan(lista)
+    expect(barras).toBeLessThan(5.5 - MO_SAI - 1)
+  })
+  it('o preço de hoje não espera pelo antigo, dito depois dele', () => {
+    const f = falado('Hoje ele sai por 97 reais e antes custava 197 reais na loja')
+    const h = horas(mo('pr', { rotulo: 'Oferta', texto: 'R$ 197', numero: 'R$ 97', legenda: '' }), f)
+    expect(h('R$ 97')).toBeLessThan(3)
+    expect(h('R$ 197')).toBeGreaterThan(4)
+  })
+})
+
+describe('quando ele entra de uma vez', () => {
+  const f = falado('A primeira coisa é a clareza de quem fala', 'E a segunda é a constância de quem publica toda semana')
+  it('a pessoa pediu, o tipo não acompanha, nada dele é dito ali ou tudo já foi dito', () => {
+    const m = mo('hl', { texto: 'A constância de quem publica' }, 17, 6)
+    expect(ditoDoMotion(m, f)).not.toBeNull()
+    expect(ditoDoMotion({ ...m, naFala: false }, f)).toBeNull()
+    expect(ditoDoMotion({ ...m, tpl: 'let', campos: { texto: 'Constância' } }, f)).toBeNull()
+    expect(ditoDoMotion({ ...m, campos: { texto: 'Obrigado por assistir' } }, f)).toBeNull()
+    expect(ditoDoMotion({ ...m, campos: { texto: 'A primeira coisa' }, srcT: 13.5 }, f)).toBeNull()
+    expect([acompanha('let'), acompanha('bt'), acompanha('ct'), acompanha('ls')]).toEqual([false, false, false, true])
+  })
+  it('sem palavras com tempo, também', () => {
+    expect(ditoDoMotion(mo('hl', { texto: 'A constância' }), { ...f, items: f.items.map((i) => ({ ...i, words: undefined })) })).toBeNull()
+  })
+  it('puxado para bem antes da fala, a primeira linha não deixa a tela vazia', () => {
+    const h = horas(mo('ls', { titulo: '', itens: 'Constância\nPublica toda semana' }, 10, 14), f)
+    expect(h('Constância')).toBe(0)
+    expect(h('Publica toda semana')!).toBeGreaterThan(5)
+  })
+})
+
+describe('o corte e a duração', () => {
+  it('a hora é a do vídeo editado, e a palavra cortada não conta', () => {
+    const f = falado('O áudio [ruim] [é] [áudio] ruim espanta quem assiste')
+    const d = ditoDoMotion(mo('hl', { texto: 'Áudio ruim espanta' }, 10, 6), f)!
+    expect(d['Áudio ruim espanta']).toEqual([0.42, 0.92, 1.42])
+  })
+  it('tudo já está na tela antes de o motion sair', () => {
+    const f = falado('Primeiro a ideia e depois de um tempo o roteiro e bem mais tarde a gravação e só no fim a edição')
+    const m = mo('et', { titulo: 'Do zero ao vídeo', itens: 'Ideia\nRoteiro\nGravação\nEdição' }, 10, 5)
+    const d = ditoDoMotion(m, f)!
+    expect(d['Edição'][0]).toBeCloseTo(5 - MO_SAI - 0.55, 2)
+    for (const l of Object.values(d)) for (const t of l) expect(t).toBeLessThanOrEqual(5 - MO_SAI - 0.54)
+  })
+})
+
+describe('as marcas da IA', () => {
+  const f = falado('Eu sempre falo que a gente retorna em um dia no máximo e que o preço é o mesmo para todo mundo')
+  it('separam o texto da tela das palavras da fala; o @ de um perfil fica', () => {
+    expect(semMarca('Responda em 1 dia @ a gente retorna')).toEqual({ s: 'Responda em 1 dia', onde: 'a gente retorna' })
+    expect(semMarca('@ana.lima @ sou a Ana')).toEqual({ s: '@ana.lima', onde: 'sou a Ana' })
+    expect(semMarca('Loja @')).toEqual({ s: 'Loja', onde: '' })
+    expect(semMarca('@ana.lima')).toEqual({ s: '@ana.lima', onde: '' })
+  })
+  const resposta = { fala: 0, trecho: 'a gente retorna', template: 'ck', titulo: 'Combinados', itens: 'Agilidade @ a gente retorna em\nTransparência @ o preço é o' }
+  let n = 0
+  const aplicar = (r: Record<string, unknown>) => moAplicarAuto(f.items, [], [r], f.ranges, f.edDur, () => 'm' + n++)[0]
+  it('saem do texto e valem onde a pessoa disse outra coisa', () => {
+    const m = aplicar(resposta)
+    expect(m.campos).toEqual({ titulo: 'Combinados', itens: 'Agilidade\nTransparência' })
+    // "a gente retorna" é dito em 12 s e "o preço", em 17 s
+    expect(m.diz).toEqual({ Agilidade: 12, Transparência: 17 })
+    const h = horas({ ...m, dur: 9 }, f)
+    expect(h('Agilidade')).toBe(0)
+    expect(h('Transparência')).toBeCloseTo(4.92, 2)
+  })
+  // o problema 10,5 · gravam 13 · pouco 13,5 · "é que no fim" 14 · esquecem 17,5 · revisar 18,5
+  const g = falado('O problema não é que elas gravam pouco é que no fim das contas elas esquecem de revisar o texto')
+  const comparar = (texto: string, texto2: string) =>
+    moAplicarAuto(g.items, [], [{ fala: 0, trecho: 'O problema não é', template: 'vs', rotulo: 'Parece', texto, rotulo2: 'Na verdade', texto2 }], g.ranges, g.edDur, () => 'v')[0]
+  it('a primeira palavra da linha também espera a hora dela, mesmo com a marca bem antes', () => {
+    const m = comparar('Gravar pouco @ O problema não é', 'Esquecer de revisar @ é que no fim')
+    expect(m.diz).toEqual({ 'Gravar pouco': 10, 'Esquecer de revisar': 14 })
+    const d = ditoDoMotion({ ...m, dur: 12 }, g)!
+    expect(d['Gravar pouco']).toEqual([2.92, 3.42])
+    expect(d['Esquecer de revisar']).toEqual([7.42, 7.92, 8.42])
+  })
+  it('a que a pessoa não diz entra na marca, sem esperar pelas outras', () => {
+    const d = ditoDoMotion({ ...comparar('Gravar pouco @ O problema não é', 'Priorize revisar @ é que no fim'), dur: 12 }, g)!
+    expect(d['Priorize revisar']).toEqual([3.92, 8.42])
+  })
+  it('o nome do segundo lado, que ninguém diz, entra quando a pessoa começa a falar dele', () => {
+    const h = horas({ ...comparar('Gravar pouco @ O problema não é', 'Esquecer de revisar @ é que no fim'), dur: 12 }, g)
+    expect(h('Parece')).toBe(0)
+    expect(h('Na verdade')).toBeCloseTo(3.92, 2)
+    // sem a marca, só com o que vem embaixo dele
+    expect(horas({ ...comparar('Gravar pouco', 'Esquecer de revisar'), dur: 12 }, g)('Na verdade')).toBeCloseTo(7.42, 2)
+  })
+  it('também nos motions das falas marcadas', () => {
+    const peds = moPedidosIA(f.items, [{ uid: 0, sel: [4, 5, 6, 7, 8, 9], dur: null, tpl: 'hl' }], f.ranges, f.edDur)
+    const [m] = moAplicarPedidos(f.items, peds, [{ pedido: 0, texto: 'Resposta rápida @ retorna em um dia', destaque: 'rápida' }], () => 'x')
+    expect(m).toMatchObject({ campos: { texto: 'Resposta rápida', destaque: 'rápida' }, diz: { 'Resposta rápida': 13 } })
+  })
+  it('sem marca nenhuma, nada muda', () => {
+    const m = aplicar({ ...resposta, itens: 'Agilidade\nTransparência' })
+    expect(m).not.toHaveProperty('diz')
+    expect(m.campos.itens).toBe('Agilidade\nTransparência')
+  })
+  it('a que não está na fala é ignorada', () => {
+    const m = aplicar({ ...resposta, itens: 'Agilidade @ isso ninguém falou\nTransparência @ o preço é' })
+    expect(m.diz).toEqual({ Transparência: 17 })
+  })
+})
+
+describe('o motion novo no lugar exato', () => {
+  const f = falado('Aí vem um erro muito comum que é tentar falar sobre tudo ao mesmo tempo sem escolher um assunto', 'Escolha um tema e fique nele')
+  const x = (T: number) => src2ed(f.ranges, f.edDur, T)
+  it('começa quando o que ele mostra começa a ser dito, mesmo um pouco antes do ponto citado', () => {
+    // a IA citou "tentar falar sobre tudo" (14 s), mas o título é dito antes ("erro", 11,5 s)
+    const a = acertarNaFala(mo('al', { titulo: 'Erro comum', texto: 'Tentar falar sobre tudo' }, 14, 4.5), f, 0, f.edDur)
+    expect(a.srcT).toBeCloseTo(11.5, 1)
+    // e fica até a última palavra ser dita e lida
+    expect(a.dur).toBeGreaterThan(5)
+    // sem espaço antes dele, o começo fica
+    expect(acertarNaFala(mo('al', { titulo: 'Erro comum', texto: 'Tentar falar sobre tudo' }, 14, 4.5), f, 4, f.edDur).srcT).toBe(14)
+  })
+  it('espera a introdução passar, e o título que não é dito entra um pouco antes', () => {
+    const m = mo('hl', { texto: 'Falar sobre tudo' }, 10, 8)
+    expect(acertarNaFala(m, f, 0, f.edDur).srcT).toBeCloseTo(14.5, 1)
+    const c = acertarNaFala({ ...m, tpl: 'cx', campos: { titulo: 'Cuidado', texto: 'Falar sobre tudo' } }, f, 0, f.edDur)
+    expect(c.srcT).toBeCloseTo(14, 1)
+  })
+  it('o Lettering entra na palavra dele', () => {
+    expect(acertarNaFala(mo('let', { texto: 'Assunto' }, 14, 6), f, 0, f.edDur).srcT).toBeCloseTo(19, 1)
+  })
+  it('não passa do limite, e o item que não caberia sai da lista', () => {
+    const m = mo('ck', { titulo: 'Erros', itens: 'Falar sobre tudo\nAo mesmo tempo\nSem escolher um assunto' }, 14, 4)
+    const inteiro = acertarNaFala(m, f, 0, f.edDur)
+    expect(inteiro.campos.itens.split('\n')).toHaveLength(3)
+    const curto = acertarNaFala(m, f, 0, x(17.2))
+    expect(x(curto.srcT) + curto.dur).toBeLessThanOrEqual(x(17.2) + 0.01)
+    expect(curto.campos.itens).toBe('Falar sobre tudo\nAo mesmo tempo')
+  })
+  it('uma leva não se sobrepõe, nem passa por cima dos que já estavam', () => {
+    const novos = [mo('al', { titulo: 'Erro comum', texto: 'Tentar falar sobre tudo' }, 14, 4.5, { id: 'a' }), mo('hl', { texto: 'Escolha um tema' }, 20.5, 3, { id: 'b' })]
+    const velho = mo('let', { texto: 'x' }, 24, 1, { id: 'v' })
+    const [a, b] = acertarNovos(novos, [velho], f)
+    expect([a.id, b.id]).toEqual(['a', 'b'])
+    expect(x(a.srcT) + a.dur).toBeLessThanOrEqual(x(b.srcT) - 0.29)
+    expect(a.srcT).toBeCloseTo(11.5, 1)
+  })
+  it('com o começo escolhido pela pessoa, só a duração muda', () => {
+    const m = mo('al', { titulo: 'Erro comum', texto: 'Tentar falar sobre tudo' }, 14, 2)
+    const a = acertarNaFala(m, f, 0, f.edDur, true)
+    expect(a.srcT).toBe(14)
+    expect(a.dur).toBeGreaterThan(3)
+    const [b] = acertarNovos([{ ...m, tpl: 'let', campos: { texto: 'Assunto' } }], [], f, true)
+    expect(b).toMatchObject({ srcT: 14, dur: 2 })
+  })
+  it('o que entra de uma vez ou não é dito fica como veio', () => {
+    const m = mo('hl', { texto: 'Obrigado por assistir' }, 12, 4)
+    expect(acertarNaFala(m, f, 0, f.edDur)).toEqual({ srcT: 12, dur: 4, campos: m.campos })
+    expect(acertarNaFala({ ...m, campos: { texto: 'Falar sobre tudo' }, naFala: false }, f, 0, f.edDur)).toMatchObject({ srcT: 12, dur: 4 })
+  })
+})

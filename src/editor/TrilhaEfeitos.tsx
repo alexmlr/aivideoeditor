@@ -23,8 +23,13 @@ const LIXEIRA = 'M5 7.5h14M10 7.5V5h4v2.5M7 7.5l.8 11.5h8.4L17 7.5M10.5 11v4.8M1
 const fmtT = (s: number) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0')
 const mudar = useSonsIA.setState
 
+const IDS_CLIMA = Object.keys(CLIMAS) as Clima[]
+/** Quantos climas cabem de uma vez no painel. */
+const POR_VEZ = 6
+
 export function TrilhaEfeitos() {
-  const { aba, outro } = useSonsIA()
+  const { aba, outro, clima } = useSonsIA()
+  const [parte, setParte] = useState(Math.floor(IDS_CLIMA.indexOf(clima) / POR_VEZ))
   const efeitos = useEditor((s) => s.sons.filter((x) => x.tipo === 'efeito').length)
   const temTrilha = useCriados((s) => s.lista.some((c) => c.tipo === 'trilha'))
   const tem = aba === 'trilha' ? temTrilha : efeitos > 0
@@ -40,6 +45,12 @@ export function TrilhaEfeitos() {
             </button>
           ))}
         </div>
+        {aba === 'trilha' && criar && (
+          <button type="button" className="vzoutra vzmais" title="Ver os outros climas" onClick={() => setParte(1 - parte)}>
+            <Traco d={parte ? 'M14 6.5L8.5 12l5.5 5.5' : 'M10 6.5l5.5 5.5-5.5 5.5'} />
+            <span>{parte ? 'Os primeiros' : 'Mais climas'}</span>
+          </button>
+        )}
         {tem && (
           <button type="button" className="vzoutra" onClick={() => mudar({ outro: !outro, erro: '' })}>
             {!outro && <Traco d="M12 6v12M6 12h12" />}
@@ -47,7 +58,7 @@ export function TrilhaEfeitos() {
           </button>
         )}
       </div>
-      {aba === 'trilha' ? criar ? <CriarTrilha /> : <Trilhas /> : criar ? <CriarEfeito /> : <Efeitos />}
+      {aba === 'trilha' ? criar ? <CriarTrilha parte={parte} /> : <Trilhas /> : criar ? <CriarEfeito /> : <Efeitos />}
     </>
   )
 }
@@ -67,18 +78,19 @@ function Criar({ tipo, segundos, off, aoClicar, children }: { tipo: SomExtra['ti
   )
 }
 
-export function CriarTrilha() {
+/** parte = só seis dos climas (os primeiros ou os outros). */
+export function CriarTrilha({ parte }: { parte?: number }) {
   const { clima, quer, criando } = useSonsIA()
   const { edDur } = useTrechos()
   return (
     <>
       <div className="vzcartoes vzclimas" role="group" aria-label="Clima da música">
-        {(Object.keys(CLIMAS) as Clima[]).map((k) => (
-          <button key={k} type="button" aria-pressed={k === clima} disabled={!!criando} onClick={() => mudar({ clima: k })}>
+        {(parte == null ? IDS_CLIMA : IDS_CLIMA.slice(parte * POR_VEZ, (parte + 1) * POR_VEZ)).map((k) => (
+          <button key={k} type="button" aria-pressed={k === clima} disabled={!!criando} title={CLIMAS[k].d} onClick={() => mudar({ clima: k })}>
             <svg viewBox={`0 0 ${LARG_CLIMA} ${ALT_CLIMA}`} preserveAspectRatio="none" aria-hidden="true">
               <path d={DESENHO_CLIMA[k]} />
             </svg>
-            <b>{CLIMAS[k]}</b>
+            <b>{CLIMAS[k].n}</b>
           </button>
         ))}
       </div>

@@ -13,9 +13,8 @@ import { marcasRemovidas } from '../core/cortes'
 import { arrastarInsert, CAMADAS_MAX, insDe, insFaixas, insRange, limitesInsert, type FaixaInsert } from '../core/inserts'
 import { ed2src, keptGroups, rowKeepDur, src2ed } from '../core/trechos'
 import { tomados, type LadoVinheta } from '../core/vinheta'
-import { LEG_LIN } from '../core/validacao'
 import { acaoRoda, acumuladorRoda, PASSO_ZOOM_TECLA, teclaZoom } from './rodaLinha'
-import { aplicarJeito, blocosLegenda, largLegenda, LEG_FONTE, limitesLegenda, montarLegenda, multEstilo, mudarLegendas, palavraDaVez, pontoLegenda, posicionarLegenda, useLegendas, useEspacoLeg, type BlocoLeg } from './legendas'
+import { alturaLivre, aplicarJeito, blocosLegenda, encaixe, fontePx, largLegenda, limitesLegenda, montarLegenda, mudarLegendas, palavraDaVez, pontoLegenda, posicionarLegenda, useLarguraLetra, useLegendas, useEspacoLeg, type BlocoLeg } from './legendas'
 import type { Fala, Fonte, Intervalo, ItemRoteiro } from '../core/tipos'
 import { useAgora, useTrechos } from './agora'
 import { tamanhoDe } from './tamanhoCaixa'
@@ -38,6 +37,7 @@ import { FaixaCarregando } from './FaixaCarregando'
 import { useCargaVoz, useMoverCarga } from './cargaVoz'
 import { andou, falaAcesa } from './tocaFala'
 import { Previa, previaAtual, prontoPrevia, type Quadro } from './previa'
+import { guardarQuadro, segurarQuadro } from './quadroPreso'
 import { ehVertical, useEditor } from './store'
 import type { ModoRoteiro } from './Roteiro'
 import { Sobreposicao, sobreposicaoAtual } from './sobreposicao'
@@ -45,8 +45,9 @@ import { aplicarJuntas, type Rabo } from './juntas'
 import { FaixaMotions } from './MotionFaixa'
 import { FaixaSons } from './FaixaSons'
 import { abrirJanelaSom, JanelaSom } from './JanelaSom'
-import { MotionPrevia } from './motionPrevia'
+import { MotionPrevia, motionsNaTela } from './motionPrevia'
 import { VinhetaPrevia } from './vinhetaPrevia'
+import { useArquivosNoAr } from './arrasteAbertura'
 import { abrirIntro, abrirMenuVinheta, ConvitesVinheta, MenuVinheta, VinhetasNaLinha } from './VinhetaNaLinha'
 import { removerVinheta, selecionarVinheta, useSelVinheta } from './vinhetas'
 import { OndaVoz } from './OndaVoz'
@@ -120,7 +121,8 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
   const legRef = useRef<HTMLDivElement>(null)
   // as letras por linha seguem o espaço da legenda (largura), o tamanho e o estilo: mudou, refaz os blocos
   const vertical = ehVertical(fontes)
-  const legLim = limitesLegenda(leg, vertical)
+  const letra = useLarguraLetra(leg)
+  const legLim = limitesLegenda(leg, vertical, letra.em)
   const legBlocos = useMemo(() => blocosLegenda(items, leg.linhas, legLim.bloco), [items, leg.linhas, legLim.bloco])
   const verEspaco = useEspacoLeg() && leg.estilo !== 'palavra'
   // inserts que aparecem por cima da prévia (nos Inserts)
@@ -150,8 +152,8 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
   // Tratamento de áudio: arrastar na onda escolhe um trecho (p0 = onde começou, de 0 a 1)
   const selAu = useRef<{ p0: number; p1: number; ativo: boolean } | null>(null)
   const selRef = useRef<HTMLDivElement>(null)
-  const at = useRef({ items, ranges, edDur, fps, arrastando: false, posArraste: 0, ultAg: -1, fator: 1, leg: [] as BlocoLeg[], legLetra: 25, legTxt: '', ins: insAtivos.camadas, rabos: insAtivos.rabos as Rabo[][] })
-  at.current = { ...at.current, items, ranges, edDur, fps, leg: legBlocos, legLetra: legLim.letra, ins: insAtivos.camadas, rabos: insAtivos.rabos }
+  const at = useRef({ items, ranges, edDur, fps, arrastando: false, posArraste: 0, ultAg: -1, fator: 1, leg: [] as BlocoLeg[], legLetra: 25, legTxt: '', legY: leg.y, legPx: 0, legCabe: 1, legBloco: -1, comMotion, ins: insAtivos.camadas, rabos: insAtivos.rabos as Rabo[][] })
+  at.current = { ...at.current, items, ranges, edDur, fps, leg: legBlocos, legLetra: legLim.letra, comMotion, ins: insAtivos.camadas, rabos: insAtivos.rabos }
 
   const zoomMax = Math.max(1, (edDur || 0) / 5)
   const fator = Math.pow(zoomMax, zoom / 100)
@@ -167,17 +169,30 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
     const b = bi >= 0 ? c.leg[bi] : null
     const i = b ? palavraDaVez(b, t) : -1
     const txt = b ? bi + '|' + i + '|' + c.legLetra + cfg.estilo + cfg.x + ',' + cfg.y + cfg.caixa + cfg.fonte + cfg.peso + cfg.cor + cfg.ac : ''
-    if (txt !== c.legTxt) {
+    const movendo = el.classList.contains('movendo')
+    // (com um motion na tela, ela fica acima ou abaixo dele; aparecendo agora, já nasce no lugar, sem deslizar)
+    const y = b && c.comMotion ? alturaLivre(cfg, ehVertical(useEditor.getState().fontes), motionsNaTela(src2ed(c.ranges, c.edDur, t))) : cfg.y
+    if (y !== c.legY) el.style.setProperty('--leg-anda', el.childElementCount ? '.28s' : '0s')
+    const mudou = txt !== c.legTxt
+    if (mudou) {
       c.legTxt = txt
-      aplicarJeito(el, cfg, 'prevleg' + (el.classList.contains('movendo') ? ' movendo' : ''), !el.classList.contains('movendo'))
+      aplicarJeito(el, { ...cfg, y }, 'prevleg' + (movendo ? ' movendo' : ''), !movendo)
       if (b) montarLegenda(el, b.l, i, cfg.estilo, c.legLetra)
       else el.replaceChildren()
-    }
-    // a letra segue a altura do preview; no vídeo em pé também a largura, para a linha (42 caracteres) caber inteira
+    } else if (y !== c.legY && !movendo) posicionarLegenda(el, cfg.x, y)
+    c.legY = y
     const pv = prevRef.current ? tamanhoDe(prevRef.current) : null
-    const h = (pv?.h || 300) * LEG_FONTE
-    const w = ((pv?.w || 533) * 0.94) / (LEG_LIN * 0.55)
-    el.style.fontSize = Math.max(10, Math.round(Math.min(h, w) * (cfg.tam / 100) * multEstilo(cfg.estilo))) + 'px'
+    const w = pv?.w || 533
+    const px = fontePx(cfg, w, pv?.h || 300)
+    // (uma linha que passaria da borda encolhe até caber; dentro do mesmo bloco, o tamanho não muda de uma palavra para outra)
+    if (b && (mudou || px !== c.legPx)) {
+      el.style.fontSize = px.toFixed(1) + 'px'
+      const cabe = encaixe(el, cfg, w)
+      c.legCabe = c.legBloco === bi && px === c.legPx && cfg.estilo !== 'palavra' ? Math.min(c.legCabe, cabe) : cabe
+      c.legPx = px
+      c.legBloco = bi
+    }
+    el.style.fontSize = Math.max(5, px * c.legCabe).toFixed(1) + 'px'
   }, [])
   // arrastar a legenda na prévia muda o lugar dela (gruda no centro, com a linha-guia; Alt solta)
   const guiaXRef = useRef<HTMLElement>(null)
@@ -190,7 +205,9 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
     const pv = prevRef.current
     if (!pv) return
     const r = pv.getBoundingClientRect()
-    const { x: x0, y: y0 } = useLegendas.getState()
+    const { x: x0 } = useLegendas.getState()
+    // (com um motion na tela, ela pode não estar na altura escolhida)
+    const y0 = at.current.legY
     const px0 = e.clientX
     const py0 = e.clientY
     let pt = { x: x0, y: y0 }
@@ -218,9 +235,10 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
   // mudou o jeito da legenda (ou ligou): redesenha já, mesmo parado
   useEffect(() => {
     at.current.legTxt = '-'
+    at.current.legBloco = -1
     const p = previaAtual.p
     if (p) pintaLegenda(p.currentTime)
-  }, [leg, legBlocos, pintaLegenda])
+  }, [leg, legBlocos, letra.chegou, pintaLegenda])
 
   const pintaAgulha = useCallback((x: number, seguir: boolean) => {
     const n = agRef.current
@@ -281,6 +299,17 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
 
   // a prévia nasce quando todas as partes tocam no navegador e morre ao sair da etapa
   const chaveFontes = fontes.map((f) => f.url).join('|')
+  // trocar de etapa não pisca: o último quadro da etapa anterior fica na frente até esta ter imagem
+  useLayoutEffect(() => {
+    if (!pronto || !prevRef.current) return
+    const soltar = segurarQuadro(prevRef.current, fontes, () => previaAtual.p?.el)
+    return () => {
+      const v = previaAtual.p?.el
+      guardarQuadro(v, v?.dataset.src)
+      soltar()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pronto, chaveFontes])
   useEffect(() => {
     if (!pronto || !prevRef.current) return
     const p = new Previa(prevRef.current, fontes, aoQuadro)
@@ -503,7 +532,8 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
     // a abertura e o encerramento cobrem o quadro: o clique é neles
     const naVinheta = (e: MouseEvent) => (e.target as HTMLElement).closest?.<HTMLElement>('.vinov')?.dataset.lado as LadoVinheta | undefined
     const baixo = (e: PointerEvent) => {
-      if (e.button !== 0 || soMotion) return
+      // (a legenda tem o arrasto dela: a mídia que está por baixo não vai junto)
+      if (e.button !== 0 || soMotion || (e.target as HTMLElement).closest?.('.prevleg')) return
       const vin = naVinheta(e)
       if (vin) return abrirIntro(vin)
       const alca = (e.target as HTMLElement).closest?.('.selalca, .selgira') as HTMLElement | null
@@ -1005,7 +1035,7 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
           <i
             className="legespaco"
             aria-hidden="true"
-            style={{ left: leg.x + '%', top: leg.y + '%', width: largLegenda(leg, vertical) + '%', height: (parseFloat(legRef.current?.style.fontSize || '16') * 1.3 * (leg.estilo === 'letra' ? 2 : leg.linhas)) + 14 }}
+            style={{ left: leg.x + '%', top: at.current.legY + '%', width: largLegenda(leg, vertical) + '%', height: (parseFloat(legRef.current?.style.fontSize || '16') * 1.3 * (leg.estilo === 'letra' ? 2 : leg.linhas)) + 14 }}
           />
         )}
         {legOn && <i className="legguia gx" ref={guiaXRef} hidden />}
@@ -1108,6 +1138,7 @@ function FaixaInserts({ items, fontes, fps, ranges, edDur }: { items: ItemRoteir
   const presas = useMemo(() => tomados(ranges), [ranges])
   // quanto da faixa está livre no começo e no fim (os convites da abertura e do encerramento)
   const [largLn, setLargLn] = useState(0)
+  useArquivosNoAr()
   const pontas = useMemo((): [number, number] => {
     const fs = faixasC.flat()
     return [Math.min(edDur, ...fs.map((f) => f.a)) / edDur, 1 - Math.max(0, ...fs.map((f) => f.b)) / edDur]

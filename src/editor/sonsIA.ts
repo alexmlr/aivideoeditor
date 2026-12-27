@@ -12,9 +12,31 @@ import { previaAtual } from './previa'
 import { criado, SR_SONS, useCriados, type Criado } from './sonsVideo'
 import { useEditor } from './store'
 
-/** Os climas da trilha (a descrição de cada um, em inglês, fica no servidor). */
-export const CLIMAS = { calma: 'Calma', inspiradora: 'Inspiradora', animada: 'Animada', corporativa: 'Corporativa', emocionante: 'Emocionante', tecnologia: 'Tecnologia' }
+/** Os climas da trilha: o nome e, em poucas palavras, como ela soa. */
+export const CLIMAS = {
+  animada: { n: 'Animada', d: 'Guitarra, palmas e baixo dançante' },
+  inspiradora: { n: 'Inspiradora', d: 'Piano e cordas que crescem' },
+  emocionante: { n: 'Emocionante', d: 'Piano íntimo e cordas lentas' },
+  corporativa: { n: 'Corporativa', d: 'Batida leve e confiante' },
+  calma: { n: 'Calma', d: 'Piano suave, bem devagar' },
+  tecnologia: { n: 'Tecnologia', d: 'Sintetizadores e batida sutil' },
+  epica: { n: 'Épica', d: 'Tambores e metais de cinema' },
+  urbana: { n: 'Urbana', d: 'Trap com grave forte' },
+  lofi: { n: 'Lo-fi', d: 'Batida relaxada, com chiado de vinil' },
+  elegante: { n: 'Elegante', d: 'House macio e sofisticado' },
+  divertida: { n: 'Divertida', d: 'Ukulele e cordas saltitantes' },
+  suspense: { n: 'Suspense', d: 'Tensão que pulsa baixinho' },
+}
 export type Clima = keyof typeof CLIMAS
+/** A função "gerar-som" conhece os seis primeiros pelo nome. A descrição dos outros (o modelo entende melhor em inglês) vai no pedido. */
+const PEDE_CLIMA: Partial<Record<Clima, string>> = {
+  epica: 'epic cinematic mood, big taiko drums, low brass, driving strings, medium tempo',
+  urbana: 'urban trap mood, deep 808 bass, crisp hi-hats, dark minimal synth, medium tempo',
+  lofi: 'lo-fi hip hop mood, mellow electric piano chords, soft vinyl crackle, laid-back drums, slow tempo',
+  elegante: 'elegant deep house mood, warm electric piano, smooth bass, soft strings, medium tempo',
+  divertida: 'playful and funny mood, pizzicato strings, ukulele, glockenspiel, light bouncy percussion',
+  suspense: 'tense and mysterious mood, low pulsing synth, sparse piano notes, ticking percussion, slow tempo',
+}
 /** Efeitos prontos para pedir: o nome, o pedido (o modelo entende melhor em inglês) e a duração (s). */
 export const EFEITOS = {
   passagem: { n: 'Passagem', pede: 'Quick soft whoosh transition, airy swish passing by', seg: 1 },
@@ -28,6 +50,11 @@ export const EFEITOS = {
 }
 export type Efeito = keyof typeof EFEITOS
 export const MAX_TEXTO = 300
+/** O texto do pedido: o que a pessoa quer e a descrição do clima, se ele precisa dela (sempre inteira). */
+export function textoDaTrilha(clima: Clima, quer: string): string {
+  const desc = PEDE_CLIMA[clima]
+  return desc ? [quer.trim().slice(0, MAX_TEXTO - desc.length - 2), desc].filter(Boolean).join('. ') : quer.trim().slice(0, MAX_TEXTO)
+}
 
 interface Estado {
   /** A parte aberta do cartão. */
@@ -79,8 +106,8 @@ function desenhar({ l, r }: SomPronto, n = 22): number[] {
   return hs.map((h) => h / max)
 }
 
-/** Pede o som à IA e guarda (null = não deu: o motivo fica em `erro`). */
-async function criar(tipo: SomExtra['tipo'], nome: string, pedido: { clima?: Clima; texto: string; segundos: number }): Promise<Criado | null> {
+/** Pede o som à IA e guarda (null = não deu: o motivo fica em `erro`). quer = o que a pessoa pediu, se o texto levar mais do que isso. */
+async function criar(tipo: SomExtra['tipo'], nome: string, pedido: { clima?: Clima; texto: string; segundos: number }, quer = pedido.texto): Promise<Criado | null> {
   const { token } = useEditor.getState()
   useSonsIA.setState({ criando: tipo, pct: 0.03, erro: '' })
   const parar = andamento(tipo === 'trilha' ? 8 + pedido.segundos * 0.25 : 5, (pct) => useSonsIA.setState({ pct }))
@@ -93,7 +120,7 @@ async function criar(tipo: SomExtra['tipo'], nome: string, pedido: { clima?: Cli
     useSonsIA.setState({ pct: 1 })
     await new Promise((ok) => setTimeout(ok, 350))
     if (token !== useEditor.getState().token) return null
-    const c: Criado = { id: novoId(), tipo, nome, pedido: pedido.texto, som, barras: desenhar(som) }
+    const c: Criado = { id: novoId(), tipo, nome, pedido: quer, som, barras: desenhar(som) }
     useCriados.setState((s) => ({ lista: [...s.lista, c] }))
     useSonsIA.setState({ outro: false })
     return c
@@ -106,14 +133,16 @@ async function criar(tipo: SomExtra['tipo'], nome: string, pedido: { clima?: Cli
   }
 }
 
-/** Cria a música no clima escolhido e já a põe no vídeo. */
-export async function criarTrilha() {
+/** Cria a música no clima escolhido e já a põe no vídeo (falso = não deu: o motivo fica em `erro`). `toca`: em seguida, um pedaço dela. */
+export async function criarTrilha(toca = true): Promise<boolean> {
   const { clima, quer, criando } = useSonsIA.getState()
-  if (criando) return
-  const iguais = useCriados.getState().lista.filter((c) => c.tipo === 'trilha' && c.nome.startsWith(CLIMAS[clima])).length
+  if (criando) return false
+  const { n } = CLIMAS[clima]
+  const iguais = useCriados.getState().lista.filter((c) => c.tipo === 'trilha' && c.nome.startsWith(n)).length
   const naTela = marcarPrevia()
-  const c = await criar('trilha', CLIMAS[clima] + (iguais ? ' ' + (iguais + 1) : ''), { clima, texto: quer.trim(), segundos: segundosDaTrilha(trechosAgora().edDur) })
-  if (c) usarTrilha(c.id, naTela())
+  const c = await criar('trilha', n + (iguais ? ' ' + (iguais + 1) : ''), { clima, texto: textoDaTrilha(clima, quer), segundos: segundosDaTrilha(trechosAgora().edDur) }, quer.trim())
+  if (c) usarTrilha(c.id, toca && naTela())
+  return !!c
 }
 /** Quanto de uma música do usuário fica na memória (s), no mínimo: com o vídeo mais longo, ele inteiro e uma folga. */
 const MUSICA_MIN = 90

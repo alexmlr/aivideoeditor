@@ -4,6 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProp
 import { enqEstilo, enqIgual, enqLimpa, enqPadrao, quadroFinal, zoomMinimo } from './enquadramento'
 import { useEditor, type Enquadramento, type FonteVideo } from './store'
 import { pararEnq, useTocaEnq } from './tocaEnq'
+import { guardarQuadro, segurarQuadro } from './quadroPreso'
 import { LinhasGrade } from './BotaoGrade'
 import { ControlesEnq } from './ControlesEnq'
 import { ligarSomUpload } from './somUpload'
@@ -166,6 +167,17 @@ function VideoParado({ fonte: f, style }: { fonte: FonteVideo; style: React.CSSP
   const tocando = useTocaEnq((s) => s.tocando)
   const tocandoRef = useRef(tocando)
   tocandoRef.current = tocando
+  // sair do Upload (e voltar), ou passar de uma parte para a outra, não pisca: o último quadro fica até o novo chegar
+  useLayoutEffect(() => {
+    const v = ref.current
+    const caixa = v?.parentElement
+    if (!v || !caixa) return
+    const soltar = segurarQuadro(caixa, useEditor.getState().fontes, () => v)
+    return () => {
+      guardarQuadro(v, f.url)
+      soltar()
+    }
+  }, [f.url])
   useEffect(() => {
     const v = ref.current
     if (!v) return
@@ -186,7 +198,8 @@ function VideoParado({ fonte: f, style }: { fonte: FonteVideo; style: React.CSSP
       if (q.pend != null) {
         const t = q.pend
         q.pend = null
-        seek(t)
+        // (pedido repetido do mesmo quadro: ele já está na tela)
+        if (Math.abs(v.currentTime - t) > 1e-3) seek(t)
       }
     }
     if (v.readyState >= 1) seek(alvo)

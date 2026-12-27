@@ -230,6 +230,14 @@ export function src2ed(ranges: Intervalo[], edDur: number, t: number): number {
   return fim
 }
 
+/** O arquivo de vídeo e o tempo dentro dele de um instante do vídeo editado. */
+export function quadroNoTempo(fontes: Fonte[], ranges: Intervalo[], x: number): { k: number; t: number } {
+  const T = ed2src(ranges, x)
+  const k = fonteDe(fontes, T)
+  const f = fontes[k]
+  return { k, t: Math.max(0, Math.min((f?.dur || 0) - 0.05, T - (f?.off || 0))) }
+}
+
 /** Tempo no vídeo editado → tempo do original (T). */
 export function ed2src(ranges: Intervalo[], x: number): number {
   for (const r of ranges) {

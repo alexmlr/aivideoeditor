@@ -1,19 +1,37 @@
 /* ---------- Mídias e Motion Graphics: abas da coluna do meio, templates, editor do motion, roteiro e faixa ---------- */
 
-/* roteiro: marcar palavras para virar motion (clique ou arraste) */
-.edv.modo-edicao .tx .w{cursor:text;border-radius:3px}
-/* marcar palavras para motion: um marca-texto. Cada palavra marcada é "pintada" da esquerda para a direita (a faixa
-   cresce), o espaço entre duas marcadas também, e só as pontas do trecho são arredondadas: um traço contínuo */
+/* roteiro: marcar as palavras que viram motion (marcarPalavras.ts), como com um marca-texto. Cada palavra marcada é pintada da esquerda
+   para a direita, o espaço entre duas marcadas também, e só as pontas do trecho são arredondadas: um traço contínuo. Na palavra em que
+   o mouse está, a tinta vai só até ele (--tinta) */
+.edv.edv.modo-edicao .tx .w{cursor:text;border-radius:3px}
 .edv.edv.modo-edicao .tx :is(.w:not(.wnow),.wsp){--mk:color-mix(in srgb,#2fc3ff 36%,transparent);background-color:transparent;background-image:linear-gradient(var(--mk),var(--mk));background-repeat:no-repeat;background-position:left 55%;background-size:0% 82%;border-radius:0;transition:background-size .2s cubic-bezier(.3,.7,.3,1)}
-.edv.edv.modo-edicao .tx .w:not(.wnow).wmo,.edv.edv.modo-edicao .tx .wsp.on{background-size:100% 82%;color:var(--ink)}
+.edv.edv.modo-edicao .tx .w:not(.wnow).wmo,.edv.edv.modo-edicao .tx .wsp.on{background-size:var(--tinta,100%) 82%;color:var(--ink)}
 .edv.edv.modo-edicao .tx .w:not(.wnow).wmo.mi{border-radius:.32em 0 0 .32em;padding-left:2px;margin-left:-1px}
 .edv.edv.modo-edicao .tx .w:not(.wnow).wmo.mf{border-radius:0 .32em .32em 0;padding-right:2px;margin-right:-1px}
 .edv.edv.modo-edicao .tx .w:not(.wnow).wmo.mi.mf{border-radius:.32em}
-/* passando o mouse numa palavra ainda não marcada: o marca-texto mais claro, como prévia */
-.edv.edv.modo-edicao .row:not(.cut) .tx .w:not(.wnow):not(.wmo):hover{--mk:color-mix(in srgb,#2fc3ff 18%,transparent);background-size:100% 82%;border-radius:.32em}
+/* a palavra da agulha não quebra o traço: nele, ela é só mais acesa */
+.edv.edv.modo-edicao .tx .w.wnow.wmo{border-radius:0;background:linear-gradient(color-mix(in srgb,#2fc3ff 62%,transparent) 0 0) left 55%/100% 82% no-repeat;box-shadow:none;color:var(--ink)}
+.edv.edv.modo-edicao .tx .w.wnow.wmo.mi{border-radius:.32em 0 0 .32em}
+.edv.edv.modo-edicao .tx .w.wnow.wmo.mf{border-radius:0 .32em .32em 0}
+/* no arraste a tinta segue o mouse de perto; para trás, ela sai da direita */
+.edv.edv.modo-edicao .row[data-marca] .tx :is(.w,.wsp){transition-duration:.07s;transition-timing-function:linear}
+.edv.edv.modo-edicao .row[data-volta] .tx :is(.w,.wsp){background-position:right 55%}
+/* as alças do trecho, nas duas pontas: arrastar por elas estica ou encolhe */
+.edv.modo-edicao .tx .w.wmo:is(.mi,.mf){position:relative}
+.edv.modo-edicao .tx .wmo.mi::before,.edv.modo-edicao .tx .wmo.mf::after{content:"";position:absolute;z-index:2;top:.06em;bottom:-.02em;width:3px;border-radius:3px;background:var(--ok);box-shadow:0 0 0 1px color-mix(in srgb,var(--sunk) 80%,transparent);opacity:0;transform:scaleY(.6);transition:opacity .16s,transform .22s var(--mola);cursor:ew-resize}
+.edv.modo-edicao .tx .wmo.mi::before{left:-3px}
+.edv.modo-edicao .tx .wmo.mf::after{right:-3px}
+.edv.modo-edicao .row:is(:hover,.mo-foco) .tx .wmo.mi::before,.edv.modo-edicao .row:is(:hover,.mo-foco) .tx .wmo.mf::after{opacity:1;transform:none}
 .edv.modo-edicao .row.mo-sel>.ac{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--ok) 80%,transparent)}
+/* a fala que espera o marca-texto (caixinha "+"): só ela fica acesa, e o ponteiro é a caneta */
+.edv.modo-edicao .rot .row>.ac{transition:background .18s,box-shadow .18s,opacity .25s}
+.edv.modo-edicao .rot.marcando :is(.row:not(.mo-espera)>.ac,.colmo>:not(.cxespera,.cxmoped.on)){opacity:.34}
+.edv.modo-edicao .rot.marcando :is(.row:not(.mo-espera):hover>.ac,.colmo>:not(.cxespera,.cxmoped.on):hover){opacity:.8}
+.edv.edv.modo-edicao .row.row.mo-espera>.ac{background:color-mix(in srgb,var(--ok) 9%,var(--sunk));box-shadow:inset 0 0 0 2px var(--ok),0 10px 34px -12px color-mix(in srgb,var(--ok) 60%,transparent)}
+.edv.modo-edicao .row.mo-espera>.ac,.edv.edv.modo-edicao .row.mo-espera .tx .w,body.marcandotx,body.marcandotx .edv.edv.modo-edicao .tx :is(.w,.wsp),body.marcandotx .edv .ac{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32' stroke-linejoin='round'%3E%3Cpath d='M3.4 28.6l2.6-7.4 4.8 4.8zM6 21.2L20.6 6.6a3.4 3.4 0 0 1 4.8 0 3.4 3.4 0 0 1 0 4.8L10.8 26z' fill='none' stroke='%230a1230' stroke-opacity='.45' stroke-width='4.6'/%3E%3Cpath d='M3.4 28.6l2.6-7.4 4.8 4.8zM6 21.2L20.6 6.6a3.4 3.4 0 0 1 4.8 0 3.4 3.4 0 0 1 0 4.8L10.8 26z' fill='none' stroke='%23fff' stroke-width='3'/%3E%3Cpath d='M6 21.2L20.6 6.6a3.4 3.4 0 0 1 4.8 0 3.4 3.4 0 0 1 0 4.8L10.8 26z' fill='%231c74fd'/%3E%3Cpath d='M3.4 28.6l2.6-7.4 4.8 4.8z' fill='%232fc3ff'/%3E%3Cpath d='M9 21.6L22.4 8.2' stroke='%23fff' stroke-opacity='.55' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") 3 28,text}
+.edv.edv.modo-edicao .row.mo-espera .tx .w:not(.wnow):not(.wmo):hover{--mk:color-mix(in srgb,#2fc3ff 20%,transparent);background-size:100% 82%;border-radius:.32em}
+body.marcandotx{-webkit-user-select:none;user-select:none}
 .edv.modo-edicao .row.mo-alvo>.ac{background:color-mix(in srgb,var(--ok) 12%,var(--sunk));box-shadow:inset 0 0 0 1.5px var(--ok)}
-.edv.modo-edicao .mtag{cursor:pointer}
 
 .edv.modo-edicao .molane .mo{font-size:11px}
 
@@ -21,22 +39,33 @@
 /* a coluna dos motions é estreita (--vcol 124px no compool): as caixinhas ocupam a largura dela */
 .edv .colpool.colmo .cxfala{width:100%}
 .edv .colmo .cxmo{display:block;background:#0b0b10;border:1.5px solid color-mix(in srgb,var(--ok) 55%,transparent);box-shadow:0 4px 14px rgba(0,0,0,.3);transition:box-shadow .15s,border-color .15s}
-.edv .colmo .cxmo::after{background:linear-gradient(to bottom,transparent 35%,rgba(6,8,18,.82))}
+.edv .colpool.colmo .cxfala.cxmo::after{background:linear-gradient(to bottom,transparent 45%,rgba(6,8,18,.86))}
 /* a miniatura fica no tamanho dela (16:9, em cima); a caixa mais alta (motion longo) só mostra o fundo embaixo */
-.edv .colmo .cxmo canvas{position:absolute;left:0;top:0;width:100%;height:auto;max-height:100%;object-fit:cover;border-radius:7px 7px 0 0;pointer-events:none}
-.edv .colmo .cxmo .cxmorot{position:absolute;left:6px;right:6px;bottom:5px;z-index:2;display:flex;align-items:baseline;justify-content:space-between;gap:4px;color:#fff;font-size:10.5px;pointer-events:none}
-.edv .colmo .cxmo .cxmorot b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.edv .colmo :is(.cxmo,.cxmoped) canvas{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;border-radius:7px;pointer-events:none}
+.edv .colmo .cxmorot{position:absolute;left:6px;right:6px;bottom:5px;z-index:2;display:flex;align-items:baseline;justify-content:space-between;gap:4px;color:#fff;font-size:10.5px;pointer-events:none}
+.edv .colmo .cxmorot b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
 .edv .colmo .cxmo .cxmorot b::before{content:'✦ ';color:var(--ok)}
-.edv .colmo .cxmo .cxmorot small{flex:none;font-size:9.5px;opacity:.8;font-variant-numeric:tabular-nums}
+.edv .colmo .cxmorot small{flex:none;font-size:9.5px;opacity:.8;font-variant-numeric:tabular-nums}
 .edv .colmo .cxmo:hover{border-color:var(--ok)}
 .edv .colmo .cxmo.on{border-color:var(--ok);box-shadow:0 0 0 2px var(--ok),0 6px 18px color-mix(in srgb,var(--ok) 35%,transparent)}
 .edv .colmo .cxmo.arrastando{cursor:grabbing;opacity:.92}
 .edv .colmo .cxmo .cxh{border-color:var(--ok)}
 .edv .colmo .cxmo .cxh::after{border-color:var(--ok)}
-.edv .colmo .cxmoped{display:grid;place-items:center;border:1.5px dashed var(--ok);background:color-mix(in srgb,var(--ok) 8%,var(--sunk));color:var(--ok);font-size:11.5px;font-weight:600}
+/* o texto marcado, com a cara do motion que ele vai virar: tracejado até ser criado */
+.edv .colmo .cxmoped{display:block;border:1.5px dashed var(--ok);background:#0b0b10}
+.edv .colmo .cxmoped canvas{opacity:.72;transition:opacity .18s}
+.edv .colmo .cxmoped:is(:hover,.on) canvas{opacity:1}
+.edv .colmo .cxmoped::after{content:"";position:absolute;inset:0;border-radius:7px;background:linear-gradient(to bottom,transparent 45%,rgba(6,8,18,.86));pointer-events:none}
 .edv .colmo .cxmoalvo{position:absolute;left:-4px;right:-4px;z-index:1;border-radius:11px;background:color-mix(in srgb,var(--ok) 14%,transparent);box-shadow:inset 0 0 0 2px var(--ok);pointer-events:none}
 .edv .colmo .cxfala.vazia .mais{color:var(--ok)}
-.edv .colmo .cxfala.vazia:hover{border-color:var(--ok)}
+.edv .colmo .cxfala.vazia:is(:hover,:focus-visible){border-color:var(--ok);opacity:1;outline:0}
+.edv .colmo .cxdica{display:grid;justify-items:center;gap:4px}
+.edv .colmo .cxdica .vztraco{width:19px;height:19px;color:var(--ok)}
+/* a que espera o marca-texto */
+.edv .colmo .cxespera{align-content:center;gap:5px;padding:5px 12px;border:0;background:linear-gradient(160deg,color-mix(in srgb,var(--ok) 32%,var(--sunk)),color-mix(in srgb,#1c74fd 16%,var(--sunk)));box-shadow:inset 0 0 0 1.5px var(--ok);color:var(--ink);font-size:12px;font-weight:650;line-height:1.3;text-align:center;text-wrap:balance}
+.edv .colmo .cxespera .vztraco{width:20px;height:20px;color:var(--ok);animation:cxcaneta 1.1s ease-in-out infinite alternate}
+@keyframes cxcaneta{from{transform:translateX(-7px)}to{transform:translateX(9px)}}
+@media (prefers-reduced-motion:reduce){.edv .colmo .cxespera .vztraco{animation:none}}
 
 /* ímã dos motions (começo das falas): linha azul na faixa dos motions, na coluna do roteiro e na fala */
 .edv .molane .mosnapline{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;background:var(--ok);box-shadow:0 0 0 1px rgba(255,255,255,.4),0 0 12px 2px color-mix(in srgb,var(--ok) 80%,transparent);z-index:6;pointer-events:none;animation:snappulse .9s ease-in-out infinite alternate}
@@ -50,6 +79,15 @@
 .edv .colmo .momais{background:var(--ok);color:var(--ok-tx)}
 .edv .colmo .momais:hover,.edv .colmo .momais.on{background:color-mix(in srgb,var(--ok) 78%,#fff)}
 .edv .colmo .cxmo.on .momais{display:grid}
-.edv .colmo .cxmoped.on{border-style:solid;background:color-mix(in srgb,var(--ok) 16%,var(--sunk));box-shadow:0 0 0 2px color-mix(in srgb,var(--ok) 45%,transparent)}
+.edv .colmo .cxmoped.on{box-shadow:0 0 0 2px var(--ok),0 6px 18px color-mix(in srgb,var(--ok) 35%,transparent)}
 .edv .colmo .cxmoped.menu{box-shadow:0 0 0 2px color-mix(in srgb,var(--ok) 70%,transparent)}
-.edv .molane .mo.ped.on,.edv .molane .mo.ped.menu{border-style:solid;box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 45%,transparent)}
+/* na faixa, como na coluna do roteiro: azul, porque é a pessoa que faz (o roxo é da IA) */
+.edv .molane .mo.ped{border-color:var(--ok);color:var(--ok)}
+.edv .molane .mo.ped.on,.edv .molane .mo.ped.menu{border-style:solid;box-shadow:0 0 0 2px color-mix(in srgb,var(--ok) 45%,transparent)}
+.edv .molane .mo .mh,.edv .molane .mo .mh::after{border-color:var(--ok)}
+.edv .molane .mo.arrastando{box-shadow:0 0 0 2px var(--ok)}
+/* um tipo do kit no ar: a faixa inteira recebe, até a altura da voz, e a fala embaixo do ponteiro acende */
+.edv .molane.espera{z-index:30;background:color-mix(in srgb,var(--ok) 12%,var(--sunk));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--ok) 55%,transparent)}
+.edv .molane.espera::before{content:'';position:absolute;inset:-8px 0 calc(-33px - var(--famid,0px))}
+.edv .molane .mosolta{position:absolute;top:0;bottom:calc(-5px - var(--famid,0px));min-width:26px;border-radius:9px;background:color-mix(in srgb,var(--ok) 16%,transparent);box-shadow:inset 0 0 0 1.5px var(--ok),0 0 22px -4px color-mix(in srgb,var(--ok) 60%,transparent);pointer-events:none}
+.edv .molane .mosolta span{position:absolute;left:50%;top:50%;translate:-50% -50%;padding:5px 12px;border-radius:99px;background:var(--grad-local);color:#fff;font-size:12px;font-weight:700;white-space:nowrap}

@@ -1,0 +1,12 @@
+/* Os ícones de vidro (IconesVidro.tsx): a placa clara ou escura conforme o tema, tingida com a cor de cada um (--vc). */
+.icvidro{display:block;width:100%;height:100%;overflow:visible;--vb:color-mix(in srgb,var(--vc) 7%,#fff);--v1:rgba(255,255,255,.5);--v2:rgba(255,255,255,.1);--b1:#fff;--b2:rgba(120,96,220,.2);--b3:rgba(120,96,220,.42);--vt:#4a35b8}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .icvidro{--vb:color-mix(in srgb,var(--vc) 34%,#241d3e);--v1:rgba(255,255,255,.3);--v2:rgba(255,255,255,.05);--b1:rgba(255,255,255,.95);--b2:rgba(255,255,255,.16);--b3:rgba(255,255,255,.5);--vt:#fff}}
+:root[data-theme=dark] .icvidro{--vb:color-mix(in srgb,var(--vc) 34%,#241d3e);--v1:rgba(255,255,255,.3);--v2:rgba(255,255,255,.05);--b1:rgba(255,255,255,.95);--b2:rgba(255,255,255,.16);--b3:rgba(255,255,255,.5);--vt:#fff}
+.icvidro .base{fill:var(--vb)}
+.icvidro .v1{stop-color:var(--v1)}
+.icvidro .v2{stop-color:var(--v2)}
+.icvidro .b1{stop-color:var(--b1)}
+.icvidro .b2{stop-color:var(--b2)}
+.icvidro .b3{stop-color:var(--b3)}
+.icvidro .traco{fill:none;stroke:var(--vt);stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
+.icvidro .traco .c{fill:var(--vt);stroke-width:1.6}

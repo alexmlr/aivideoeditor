@@ -1,10 +1,11 @@
 // Tratamento de áudio: o que vale no vídeo todo é o que está no painel, na hora. "Original" e "Tratado", no alto da etapa,
 // escolhem o que sai (ver useVoz.original). Os trechos têm o próprio "Aplicar" (JanelaTrecho), e o volume de cada fala
 // vale na hora.
-import { ajustesPadrao, CONTROLES_AUDIO, type AjustesAudio, type ControleAudio, type TrechoAudio } from '../core/audio/ajustes'
+import { ajustesDaAnalise, consertosDaAnalise } from '../core/audio/agenda'
+import { ajustesPadrao, comEstilo, CONTROLES_AUDIO, type AjustesAudio, type ControleAudio, type EstiloPronto, type TrechoAudio } from '../core/audio/ajustes'
 import { limiteMudou } from './painelVoz'
 import { useEditor } from './store'
-import { mudarAudio, useVoz } from './vozEstado'
+import { calcularVoz, mudarAudio, prepararVoz, useVoz } from './vozEstado'
 
 const ZERADOS = Object.fromEntries(CONTROLES_AUDIO.map((k) => [k, 0])) as Record<ControleAudio, number>
 
@@ -51,6 +52,22 @@ export function ouvirTratado(): boolean {
   else if (temAjuste(a)) mudarAudio({}, true)
   else return false
   return true
+}
+
+/** "1 clique" (o estilo Automático): analisa a gravação e escolhe todos os ajustes. */
+export async function melhorarVoz() {
+  await prepararVoz()
+  const an = useVoz.getState().analise
+  if (!an) return
+  useEditor.setState((s) => ({ audio: { ...s.audio, ...ajustesDaAnalise(an), estilo: 'auto', ligado: true } }))
+  useVoz.setState({ original: false })
+  await calcularVoz()
+}
+/** Um estilo pronto, com os consertos que esta gravação pede. */
+export function usarEstilo(k: EstiloPronto) {
+  const an = useVoz.getState().analise
+  useEditor.setState((s) => ({ audio: comEstilo(s.audio, k, an ? consertosDaAnalise(an) : {}) }))
+  useVoz.setState({ original: false })
 }
 
 /** Há algo para resetar: algum ajuste do painel, a voz da IA, um trecho ou o volume de alguma fala. */

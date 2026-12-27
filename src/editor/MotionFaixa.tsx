@@ -1,13 +1,15 @@
 // Faixa dos motions na linha do tempo (pintaMotionLane do protótipo): um bloco por motion; clicar abre o editor dele e
 // leva a agulha até ele. O selecionado ganha alças nas pontas: a direita muda a duração, a esquerda muda o começo e
-// mantém o fim. As falas marcadas (ainda sem motion) aparecem tracejadas, com a duração que o motion vai ter.
-import { useRef } from 'react'
-import { MO_TPL, moArrastaDur, moFmt, moPedDur, moPedInfo, type Motion } from '../core/motion'
+// mantém o fim. As falas marcadas (ainda sem motion) aparecem tracejadas, com a duração que o motion vai ter. Um tipo do kit
+// arrastado até aqui vai para a fala que está embaixo do ponteiro, como no roteiro.
+import { useRef, useState } from 'react'
+import { ehTpl, MO_TPL, moArrastaDur, moFmt, type Motion } from '../core/motion'
 import { src2ed } from '../core/trechos'
 import type { Fala, Intervalo, ItemRoteiro } from '../core/tipos'
+import { useAbaMeio } from './ColunaMeio'
 import { imaMotion, largarImaMotion, useImaMotion } from './irFala'
 import { abrirMenuMotion, abrirMenuPedido, useMotionDoMenu, usePedidoDoMenu } from './MenuMotion'
-import { moIr, mudarMotion, selecionarMotion, useMotion } from './motionEstado'
+import { moIr, mudarMotion, rascunho, selecionarMotion, soltarTemplate, useMotion, verRascunho } from './motionEstado'
 import { useEditor } from './store'
 
 /** Rola o roteiro até a fala (a que contém o motion). */
@@ -24,6 +26,8 @@ export function FaixaMotions({ items, ranges, edDur }: { items: ItemRoteiro[]; r
   const noMenu = useMotionDoMenu()
   const pedMenu = usePedidoDoMenu()
   const pedFoco = useMotion((s) => s.pedFoco)
+  const levando = useMotion((s) => s.levando)
+  const [alvo, setAlvo] = useState<number | null>(null)
   const lnRef = useRef<HTMLDivElement>(null)
   const ed = (t: number) => src2ed(ranges, edDur, t)
   const pc = (s: number, d: number) => ({ left: (s / edDur) * 100 + '%', width: (Math.max(0, Math.min(d, edDur - s)) / edDur) * 100 + '%' })
@@ -57,8 +61,51 @@ export function FaixaMotions({ items, ranges, edDur }: { items: ItemRoteiro[]; r
     addEventListener('pointercancel', up)
   }
 
+  /** A fala embaixo do ponteiro (no vão da abertura ou do encerramento, a mais perto). */
+  const falaNoX = (x: number): Fala | null => {
+    const r = lnRef.current!.getBoundingClientRect()
+    const t = ((x - r.left) / Math.max(1, r.width)) * edDur
+    let perto: Fala | null = null
+    let dist = Infinity
+    for (const it of items) {
+      if (it.type !== 'row' || it.start == null || !it.words?.some((w) => !w.cut)) continue
+      const d = Math.max(ed(it.start) - t, t - ed(it.end), 0)
+      if (d < dist) [perto, dist] = [it, d]
+    }
+    return perto
+  }
+  const fAlvo = levando && alvo != null ? (items.find((x) => x.uid === alvo) as Fala | undefined) : undefined
+
   return (
-    <div className="molane" ref={lnRef} aria-label="Motions na linha do tempo">
+    <div
+      className={'molane' + (levando ? ' espera' : '')}
+      ref={lnRef}
+      aria-label="Motions na linha do tempo"
+      onDragOver={(e) => {
+        const f = e.dataTransfer.types.includes('text/x-motion') ? falaNoX(e.clientX) : null
+        if (!f) return
+        e.preventDefault()
+        e.stopPropagation()
+        e.dataTransfer.dropEffect = 'copy'
+        if (alvo !== f.uid) setAlvo(f.uid!)
+      }}
+      onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setAlvo(null)}
+      onDrop={(e) => {
+        const k = e.dataTransfer.getData('text/x-motion')
+        const f = ehTpl(k) ? falaNoX(e.clientX) : null
+        setAlvo(null)
+        if (!ehTpl(k) || !f) return
+        e.preventDefault()
+        e.stopPropagation()
+        soltarTemplate(f.uid!, k)
+        mostrarFala(items, f.start as number)
+      }}
+    >
+      {fAlvo && levando && (
+        <div className="mosolta" style={pc(ed(fAlvo.start as number), ed(fAlvo.end) - ed(fAlvo.start as number))}>
+          <span>{MO_TPL[levando].n}</span>
+        </div>
+      )}
       {imaT != null && edDur > 0 && <i className="mosnapline" style={{ left: (imaT / edDur) * 100 + '%' }} />}
       {motions.map((m) => {
         const s = ed(m.srcT)
@@ -91,26 +138,27 @@ export function FaixaMotions({ items, ranges, edDur }: { items: ItemRoteiro[]; r
       })}
       {peds.map((p) => {
         const it = items.find((x) => x.uid === p.uid) as Fala | undefined
-        const inf = it && it.type === 'row' ? moPedInfo(it, p.sel, ranges, edDur) : null
-        if (!inf) return null
-        const s = ed(inf.s)
-        const d = moPedDur(inf, p.dur)
+        const r = it && it.type === 'row' ? rascunho(it, p) : null
+        if (!r) return null
+        const nome = MO_TPL[r.tpl].n
         return (
           <div
             key={'p' + p.uid}
             className={'mo ped' + (pedFoco === p.uid ? ' on' : '') + (pedMenu === p.uid ? ' menu' : '')}
-            style={pc(s, d)}
-            title={'Marcado para motion · ' + moFmt(d) + ' s'}
+            style={pc(ed(r.srcT), r.dur)}
+            title={nome + ' · ' + moFmt(r.dur) + ' s · ainda não criado: clique para escolher o tipo e criar'}
             onPointerDown={(e) => {
               e.stopPropagation()
               e.preventDefault()
               if (e.button !== 0) return
-              moIr(inf.s)
-              mostrarFala(items, inf.s)
+              useMotion.setState({ sel: null })
+              useAbaMeio.setState({ aba: 'motion' })
+              verRascunho(p.uid)
+              mostrarFala(items, r.srcT)
             }}
             onContextMenu={(e) => abrirMenuPedido(e, p.uid)}
           >
-            <span>marcado</span>
+            <span>{nome}</span>
           </div>
         )
       })}

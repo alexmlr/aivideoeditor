@@ -1,6 +1,7 @@
 // "Editar mídia" em vídeo: recodifica o vídeo inteiro no navegador (Mediabunny/WebCodecs), passando cada quadro pela
 // mesma edição das imagens (renderizarEdicao). O som é mantido. O arquivo novo fica só na memória do navegador, como
 // as outras mídias enviadas; na exportação ele vai para a pasta do projeto como qualquer insert.
+import { aosPoucos } from '../media/ler'
 import { dimsPares, nomeEditadoExt, renderizarEdicao, tamanhoSaida, type EdicaoImagem } from './edicaoImagem'
 
 /** Maior lado do vídeo final (4K): mantém o tamanho dos vídeos comuns e limita o tempo de processamento. */
@@ -75,7 +76,7 @@ export function gerarVideoEditado(fonte: Blob, nomeOrig: string, edicao: EdicaoI
     if (!c.isValid) throw new Error('Este vídeo não pôde ser convertido: ' + c.discardedTracks.map((d) => d.reason).join(', '))
     conv = c
     if (cancelado) throw new Error('cancelado')
-    c.onProgress = aoProgredir
+    c.onProgress = aosPoucos(aoProgredir)
     await c.execute()
     if (cancelado) throw new Error('cancelado')
     const nome = nomeEditadoExt(nomeOrig, mp4 ? 'mp4' : 'webm')

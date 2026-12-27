@@ -1,10 +1,11 @@
 // Legendas animadas: o jeito da legenda (estilo, posição, tamanho, fonte, cores) e o desenho dela por cima da prévia.
 // Os blocos têm as palavras com o tempo de cada uma (tempo T do original): os estilos animados marcam a palavra falada.
 // O jeito fica guardado no navegador (vale para todos os projetos).
+import { useEffect, useState } from 'react'
 import { create } from 'zustand'
 import { LEG_LIN } from '../core/validacao'
 import type { ItemRoteiro } from '../core/tipos'
-import { fonteMo, ligarFonte, pesoPerto } from './motionDesenho'
+import { carregarFonte, fonteMo, ligarFonte, pesoPerto } from './fontesMo'
 import './legendas.css'
 
 export type EstiloLeg = 'classica' | 'karaoke' | 'destaque' | 'pop' | 'palavra' | 'letra' | 'maquina' | 'minimal' | 'neon'
@@ -22,6 +23,8 @@ export const ESTILOS_LEG: { id: EstiloLeg; n: string; d: string }[] = [
   { id: 'neon', n: 'Neon', d: 'Brilho na cor de destaque' },
   { id: 'classica', n: 'Clássica', d: 'Texto branco em faixa escura, como no YouTube' },
 ]
+/** Os estilos sem movimento: na exportação, eles saem em arquivo de texto (a pessoa pode trocar). */
+export const semAnimacao = (e: EstiloLeg) => e === 'classica' || e === 'minimal'
 
 export interface CfgLeg {
   on: boolean
@@ -51,15 +54,21 @@ export const PESO_ESTILO: Record<EstiloLeg, number> = { palavra: 900, letra: 800
 export const LEG_FONTE = 0.046
 /** Largura média de uma letra, em fração do tamanho da fonte. */
 const LETRA_EM = 0.55
+/** Quanto da largura do vídeo uma linha pode ocupar. */
+const LARG_LINHA = 0.94
 export const LARG_MIN = 20
 export const LARG_MAX = 100
 /** Quanto a letra cresce em cada estilo. */
 export const multEstilo = (e: EstiloLeg) => (e === 'palavra' ? 1.8 : e === 'letra' ? 1.4 : 1)
 /** O tamanho da letra em fração da largura do vídeo (o mesmo cálculo da prévia, que usa px). */
 function fonteRel(cfg: Pick<CfgLeg, 'estilo' | 'tam'>, vertical: boolean) {
-  const alturaPorLargura = vertical ? 16 / 9 : 9 / 16
-  return Math.min(alturaPorLargura * LEG_FONTE, 0.94 / (LEG_LIN * LETRA_EM)) * (cfg.tam / 100) * multEstilo(cfg.estilo)
+  return fontePx(cfg, 1, vertical ? 16 / 9 : 9 / 16)
 }
+/**
+ * O tamanho da letra num quadro de w × h (px): segue a altura dele e, no vídeo em pé, também a largura, para a linha (42 letras) caber
+ * inteira. Num quadro pequeno ela encolhe junto, como sai no vídeo.
+ */
+export const fontePx = (cfg: Pick<CfgLeg, 'estilo' | 'tam'>, w: number, h: number) => Math.min(h * LEG_FONTE, (w * LARG_LINHA) / (LEG_LIN * LETRA_EM)) * (cfg.tam / 100) * multEstilo(cfg.estilo)
 /** As letras por linha no padrão de cada estilo (com o tamanho em 100%). */
 const letrasPadrao = (cfg: Pick<CfgLeg, 'estilo' | 'linhas'>) => (cfg.estilo === 'letra' ? 25 : cfg.linhas === 1 ? 32 : LEG_LIN)
 /** A largura do espaço da legenda (% do vídeo): a escolhida, ou a do padrão do estilo. */
@@ -67,19 +76,122 @@ export function largLegenda(cfg: Pick<CfgLeg, 'estilo' | 'linhas' | 'larg'>, ver
   if (cfg.larg != null) return cfg.larg
   return Math.min(LARG_MAX, Math.round(letrasPadrao(cfg) * LETRA_EM * fonteRel({ estilo: cfg.estilo, tam: 100 }, vertical) * 100))
 }
-/** Quantas letras cabem numa linha: a largura do espaço dividida pela largura da letra (que cresce com o tamanho). */
-export function letrasPorLinha(cfg: Pick<CfgLeg, 'estilo' | 'linhas' | 'larg' | 'tam'>, vertical: boolean): number {
+/** Quantas letras cabem numa linha: a largura do espaço dividida pela largura da letra (que cresce com o tamanho). em = larguraLetra(). */
+export function letrasPorLinha(cfg: Pick<CfgLeg, 'estilo' | 'linhas' | 'larg' | 'tam'>, vertical: boolean, em = LETRA_EM): number {
   const larg = cfg.larg ?? letrasPadrao(cfg) * LETRA_EM * fonteRel({ estilo: cfg.estilo, tam: 100 }, vertical) * 100
-  return Math.max(8, Math.floor(larg / 100 / (LETRA_EM * fonteRel(cfg, vertical)) + 1e-6))
+  return Math.max(8, Math.floor(larg / 100 / (em * fonteRel(cfg, vertical)) + 1e-6))
 }
 /**
  * Os limites para montar a legenda: as letras por linha dos blocos e as da Letra a letra (que regrupa cada bloco em
  * linhas curtas; o bloco dela é proporcional). Palavra a palavra mostra uma palavra por vez: não usa a largura.
  */
-export function limitesLegenda(cfg: CfgLeg, vertical: boolean): { bloco: number; letra: number } {
+export function limitesLegenda(cfg: CfgLeg, vertical: boolean, em?: number): { bloco: number; letra: number } {
   if (cfg.estilo === 'palavra') return { bloco: cfg.linhas === 1 ? 32 : LEG_LIN, letra: 25 }
-  const n = letrasPorLinha(cfg, vertical)
+  const n = letrasPorLinha(cfg, vertical, em)
   return cfg.estilo === 'letra' ? { bloco: Math.round((n * LEG_LIN) / 25), letra: n } : { bloco: n, letra: 25 }
+}
+
+// ---------- a letra de verdade: numa fonte larga (ou em maiúsculas) cabem menos letras na mesma linha ----------
+
+type CfgLetra = Pick<CfgLeg, 'estilo' | 'fonte' | 'peso' | 'caixa'>
+/** A fonte da legenda na tela: a variação escolhida ou a do estilo, sempre uma que a fonte tem (sem negrito falso). */
+export function letraDe(cfg: CfgLetra) {
+  const f = fonteMo(cfg.fonte)
+  const peso = pesoPerto(f, cfg.peso ?? PESO_ESTILO[cfg.estilo])
+  return { f, peso, familia: '"' + f.fam + '","Roboto","Segoe UI",Arial,sans-serif', chave: f.id + peso + (cfg.caixa ? 'A' : '') }
+}
+/** Uma frase comum: a largura média das letras dela vale para a fala toda. */
+const AMOSTRA = 'Quando você fala com clareza, as pessoas entendem e voltam para ouvir mais'
+const medidas = new Map<string, number>()
+/**
+ * A largura média da letra desta legenda, em fração do tamanho da fonte (antes de a fonte chegar, a comum). Nunca menos que a comum: numa
+ * fonte estreita, a linha continua com até 42 letras, que é o que dá para ler de uma vez.
+ */
+export const larguraLetra = (cfg: CfgLetra) => medidas.get(letraDe(cfg).chave) ?? LETRA_EM
+/** Carrega a fonte da legenda e mede a letra dela (uma vez só). */
+export async function medirLetra(cfg: CfgLetra): Promise<void> {
+  const { f, peso, familia, chave } = letraDe(cfg)
+  if (medidas.has(chave) || typeof document === 'undefined') return
+  await carregarFonte(f, peso)
+  const c = document.createElement('canvas').getContext('2d')
+  if (!c) return
+  c.font = peso + ' 100px ' + familia
+  medidas.set(chave, Math.max(LETRA_EM, c.measureText(cfg.caixa ? AMOSTRA.toUpperCase() : AMOSTRA).width / 100 / AMOSTRA.length))
+}
+/** Na tela: a largura da letra, refeita quando a fonte chega. */
+export function useLarguraLetra(cfg: CfgLetra): { em: number; chegou: boolean } {
+  const { chave } = letraDe(cfg)
+  const [, refazer] = useState('')
+  useEffect(() => {
+    let vale = true
+    void medirLetra(cfg).then(() => vale && refazer(chave))
+    return () => {
+      vale = false
+    }
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [chave])
+  return { em: larguraLetra(cfg), chegou: medidas.has(chave) }
+}
+/**
+ * Quanto a letra precisa encolher para a linha mais larga caber no quadro (1 = já cabe): a média não prevê uma palavra comprida nem uma
+ * linha só de letras largas. w = a largura do quadro (px).
+ */
+export function encaixe(el: HTMLElement, cfg: Pick<CfgLeg, 'larg'>, w: number): number {
+  let tem = 0
+  for (const ln of el.querySelectorAll<HTMLElement>('.ln')) tem = Math.max(tem, ln.offsetWidth)
+  return encolher(tem, cfg, w)
+}
+/** O mesmo, com a largura da linha já medida (tem, em px). */
+export function encolher(tem: number, cfg: Pick<CfgLeg, 'larg'>, w: number): number {
+  const cabe = w * Math.min(0.99, Math.max(LARG_LINHA, (cfg.larg ?? 0) / 100))
+  return tem > cabe ? cabe / tem : 1
+}
+
+// ---------- a legenda e os motions: um não cobre o outro ----------
+
+/** Um retângulo do quadro, em % da largura e da altura dele. */
+export interface CaixaPct {
+  x0: number
+  y0: number
+  x1: number
+  y1: number
+}
+/** Letras de uma palavra comprida: na Palavra a palavra, é a largura que conta. */
+const LETRAS_PALAVRA = 14
+/** Quanto do quadro a legenda ocupa (% da largura e da altura). */
+export function tamanhoLegenda(cfg: CfgLeg, vertical: boolean): { w: number; h: number } {
+  const f = fonteRel(cfg, vertical)
+  const linhas = cfg.estilo === 'palavra' ? 1 : cfg.estilo === 'letra' ? 2 : cfg.linhas
+  return {
+    w: Math.min(100, cfg.estilo === 'palavra' ? LETRAS_PALAVRA * LETRA_EM * f * 100 : largLegenda(cfg, vertical)),
+    h: f * 1.3 * linhas * 100 * (vertical ? 9 / 16 : 16 / 9),
+  }
+}
+/** Um motion na tela, com os rostos que aparecem junto com ele (se já foram achados). */
+export type MotionPct = CaixaPct & { rostos?: CaixaPct[] }
+/** O espaço entre a legenda e o motion, até onde ela vai e onde costuma estar o rosto (% da altura). */
+const FOLGA_LEG = 1.6
+const AREA_LEG = { pe: { de: 9, ate: 87, rosto: [16, 43] }, deitado: { de: 5, ate: 96, rosto: [12, 48] } }
+/**
+ * A altura da legenda (% do quadro) com estes motions na tela: a escolhida ou, se ela ficaria em cima de um deles, logo acima ou logo
+ * abaixo, o que for mais perto sem cobrir o rosto de quem fala (o achado no vídeo; antes disso, onde ele costuma estar). Sem lugar livre,
+ * ela não sai do lugar.
+ */
+export function alturaLivre(cfg: CfgLeg, vertical: boolean, motions: MotionPct[]): number {
+  if (!motions.length) return cfg.y
+  const { w, h } = tamanhoLegenda(cfg, vertical)
+  const meia = h / 2 + FOLGA_LEG
+  const noCaminho = (m: CaixaPct) => m.x1 > cfg.x - w / 2 && m.x0 < cfg.x + w / 2
+  const lado = motions.filter(noCaminho)
+  const bate = (y: number) => lado.some((m) => y + meia > m.y0 && y - meia < m.y1)
+  if (!bate(cfg.y)) return cfg.y
+  const { de, ate, rosto } = vertical ? AREA_LEG.pe : AREA_LEG.deitado
+  const rostos = motions.flatMap((m) => m.rostos ?? [])
+  const cobre = (y: number) => (rostos.length ? rostos.some((r) => noCaminho(r) && y + h / 2 > r.y0 && y - h / 2 < r.y1) : y > rosto[0] && y < rosto[1])
+  const longe = (y: number) => Math.abs(y - cfg.y) + (cobre(y) ? 100 : 0)
+  // (a beirada conta como livre: por isso o tantinho a mais)
+  const vagas = [...lado, ...rostos.filter(noCaminho)].flatMap((m) => [m.y0 - meia - 0.01, m.y1 + meia + 0.01]).filter((y) => y - h / 2 >= de && y + h / 2 <= ate && !bate(y))
+  return vagas.length ? Math.round(vagas.reduce((a, b) => (longe(b) < longe(a) ? b : a)) * 10) / 10 : cfg.y
 }
 
 /** Mostra na prévia o espaço da legenda (enquanto a largura é ajustada). */
@@ -164,7 +276,7 @@ export function forcaCorte(ws: PalCorte[], j: number): number {
 /** Palavras que abrem um trecho novo da frase: bom quebrar antes delas. */
 const LIGA = /^(e|mas|que|se|porque|pois|quando|onde|como|para|pra|ou|então|porém|enquanto|embora|mesmo|até)$/
 /** Palavras que puxam a seguinte: ruim terminar a linha nelas. */
-const PRESA = /^(o|a|os|as|um|uma|uns|umas|de|do|da|dos|das|em|no|na|nos|nas|num|numa|ao|à|aos|às|por|pelo|pela|pelos|pelas|com|sem|e|ou|que|se|meu|minha|seu|sua|nosso|nossa|esse|essa|este|esta|isso|muito|mais|tão|bem)$/
+const PRESA = /^(o|a|os|as|um|uma|uns|umas|de|do|da|dos|das|em|no|na|nos|nas|num|numa|ao|à|aos|às|por|pelo|pela|pelos|pelas|com|sem|e|ou|que|se|meu|minha|seu|sua|nosso|nossa|esse|essa|este|esta|isso|muito|mais|tão|bem|todo|toda|todos|todas|cada|qualquer)$/
 const limpa = (t: string) => t.toLowerCase().replace(/^[^\p{L}\d]+|[^\p{L}\d]+$/gu, '')
 /** Sem pontuação nem pausa: +1 se a palavra seguinte abre um trecho, −1 se a linha terminaria numa palavra presa. */
 export function jeitoCorte(ws: PalCorte[], j: number): number {
@@ -174,19 +286,28 @@ export function jeitoCorte(ws: PalCorte[], j: number): number {
 }
 const tamanho = (xs: { t: string }[]) => xs.reduce((a, x, i) => a + x.t.length + (i ? 1 : 0), 0)
 
+/** Quanto uma linha pode passar do limite para a frase não ir para dois blocos (na tela, a letra encolhe esse tanto); e quando a palavra
+ *  que entra termina a ideia (com ponto, vírgula ou pausa), que não pode ficar para o bloco seguinte. */
+const FOLGA_LINHA = 1.07
+const FOLGA_FIM = 1.15
+/** Existe uma divisão em que as duas linhas têm até max letras? */
+const cabeEmDuas = (ws: { t: string }[], max: number) => tamanho(ws) <= max || ws.some((_, i) => i > 0 && tamanho(ws.slice(0, i)) <= max && tamanho(ws.slice(i)) <= max)
 /**
  * Quebra as palavras em 1 linha, ou em 2: entre as divisões em que as duas linhas cabem, a mais equilibrada, mas
  * preferindo quebrar depois de pontuação ou de uma pausa na fala, e sem deixar uma palavrinha sozinha embaixo.
  */
 export function emLinhas(ws: PalLeg[], max: number): PalLeg[][] {
-  if (tamanho(ws) <= max) return [ws]
-  let best: { c: number; i: number; cabe: boolean } | null = null
+  // (uma palavra só, mais comprida que a linha, não tem onde quebrar: na tela, a letra encolhe)
+  if (ws.length < 2 || tamanho(ws) <= max) return [ws]
+  let best: { c: number; i: number; cabe: number } | null = null
   for (let i = 1; i < ws.length; i++) {
     const a = tamanho(ws.slice(0, i))
     const b = tamanho(ws.slice(i))
-    const cabe = a <= max && b <= max
-    const c = Math.max(a, b) - 7 * forcaCorte(ws, i - 1) - 4 * jeitoCorte(ws, i - 1) + (b <= 3 || a <= 3 ? 6 : 0)
-    if (!best || (cabe && !best.cabe) || (cabe === best.cabe && c < best.c)) best = { c, i, cabe }
+    const maior = Math.max(a, b)
+    // 3 = cabe; 2 e 1 = só com as folgas; 0 = nem assim
+    const cabe = maior <= max ? 3 : maior <= max * FOLGA_LINHA ? 2 : maior <= max * FOLGA_FIM ? 1 : 0
+    const c = maior - 7 * forcaCorte(ws, i - 1) - 4 * jeitoCorte(ws, i - 1) + (b <= 3 || a <= 3 ? 6 : 0)
+    if (!best || cabe > best.cabe || (cabe === best.cabe && c < best.c)) best = { c, i, cabe }
   }
   return [ws.slice(0, best!.i), ws.slice(best!.i)]
 }
@@ -211,8 +332,14 @@ export function blocosLegenda(items: ItemRoteiro[], linhas: 1 | 2, lin: number =
     }
     const ws = it.words.filter((w) => !w.cut).map((w) => ({ t: w.t, s: w.s, e: w.e }))
     const lim = lin * linhas
+    const passa = (w: PalLeg, j: number) => {
+      const total = tamanho(cur) + 1 + w.t.length
+      if (linhas === 1) return total > lim
+      const fim = forcaCorte(ws, j) >= 1
+      return total > lim * (fim ? FOLGA_LINHA : 1) || !cabeEmDuas([...cur, w], lin * (fim ? FOLGA_FIM : FOLGA_LINHA))
+    }
     ws.forEach((w, j) => {
-      if (cur.length && tamanho(cur) + 1 + w.t.length > lim) {
+      if (cur.length && passa(w, j)) {
         // passou: o melhor corte depois de 45% do bloco: pontuação ou pausa; sem elas, antes de "que", "mas"...;
         // sem nada disso, a última palavra que não é presa ("de", "a", "se"...); senão fecha tudo
         let b = -1
@@ -272,11 +399,10 @@ export function aplicarJeito(el: HTMLElement, cfg: CfgLeg, base: string, noLugar
   if (noLugar) posicionarLegenda(el, cfg.x, cfg.y)
   el.style.setProperty('--leg-cor', cfg.cor)
   el.style.setProperty('--leg-ac', cfg.ac)
-  const f = fonteMo(cfg.fonte)
+  const { f, peso, familia } = letraDe(cfg)
   void ligarFonte(f)
-  el.style.fontFamily = '"' + f.fam + '","Roboto","Segoe UI",Arial,sans-serif'
-  // a variação escolhida, ou a do estilo; sempre uma que a fonte tem (sem negrito falso)
-  el.style.fontWeight = String(pesoPerto(f, cfg.peso ?? PESO_ESTILO[cfg.estilo]))
+  el.style.fontFamily = familia
+  el.style.fontWeight = String(peso)
 }
 
 /** Põe o centro da legenda no ponto (em % do vídeo). */
@@ -345,11 +471,12 @@ export function gruposLetra(ws: PalCorte[], letras = LETRA_CARACTERES): number[]
   return gs
 }
 
-/** As letras de uma palavra, cada uma entrando depois da outra (no tempo da palavra). */
+/** Letra a letra: quanto cada letra espera pela anterior (s), no tempo da palavra. */
+export const passoLetra = (w: PalLeg) => Math.min(0.07, Math.max(0.025, (w.e - w.s) / Math.max(1, [...w.t].length)))
+/** As letras de uma palavra, cada uma entrando depois da outra. */
 function letras(x: HTMLElement, w: PalLeg) {
-  const ls = [...w.t]
-  const passo = Math.min(0.07, Math.max(0.025, (w.e - w.s) / Math.max(1, ls.length)))
-  ls.forEach((c, k) => {
+  const passo = passoLetra(w)
+  ;[...w.t].forEach((c, k) => {
     const sp = document.createElement('span')
     sp.className = 'lt'
     sp.textContent = c
@@ -358,62 +485,41 @@ function letras(x: HTMLElement, w: PalLeg) {
   })
 }
 
-/** Monta as palavras: dita (já falada), agora (a da vez) e vem (ainda não). i = a da vez no bloco (-1 = nenhuma). */
-export function montarLegenda(el: HTMLElement, l: PalLeg[][], i: number, estilo: EstiloLeg, porLinha?: number) {
+/** Uma palavra na tela: dita (já falada), agora (a da vez) ou vem (ainda não). */
+export interface NaTela {
+  w: PalLeg
+  est: 'dita' | 'agora' | 'vem'
+}
+/** O que aparece, linha por linha. i = a palavra da vez no bloco (-1 = nenhuma). A prévia e o vídeo exportado (legendaDesenho.ts) usam esta conta. */
+export function linhasDaVez(l: PalLeg[][], i: number, estilo: EstiloLeg, porLinha?: number): NaTela[][] {
+  const todas = l.flat()
+  const da = (j: number, k: number): NaTela => ({ w: todas[j], est: j < k ? 'dita' : j === k ? 'agora' : 'vem' })
+  const k = Math.max(0, i)
+  // uma palavra por vez
+  if (estilo === 'palavra') return [todas[k] ? [da(k, k)] : []]
   // Letra a letra: grupos de até 2 linhas curtas; a da vez entra letra por letra, as anteriores ficam paradas e as
   // seguintes guardam o lugar (escondidas), para o grupo não pular
-  if (estilo === 'letra') {
-    const todas = l.flat()
-    const k = Math.max(0, i)
-    const g = gruposLetra(todas, porLinha).find((x) => x.some((ln) => ln.includes(k))) || []
-    const filhos: Node[] = []
-    for (const ln of g) {
-      if (filhos.length) filhos.push(document.createElement('br'))
-      const sp = document.createElement('span')
-      sp.className = 'ln'
-      ln.forEach((j, n) => {
-        const w = todas[j]
-        if (n) sp.append(' ')
-        const x = document.createElement('span')
-        x.className = 'w ' + (j < k ? 'dita' : j === k ? 'agora' : 'vem')
-        if (j === k) letras(x, w)
-        else x.textContent = w.t
-        sp.append(x)
-      })
-      filhos.push(sp)
-    }
-    el.replaceChildren(...filhos)
-    return
-  }
-  // uma palavra por vez
-  if (estilo === 'palavra') {
-    const todas = l.flat()
-    const w = todas[Math.max(0, i)]
-    const sp = document.createElement('span')
-    sp.className = 'ln'
-    const x = document.createElement('span')
-    x.className = 'w agora'
-    x.textContent = w ? w.t : ''
-    sp.append(x)
-    el.replaceChildren(sp)
-    return
-  }
-  let k = 0
+  if (estilo === 'letra') return (gruposLetra(todas, porLinha).find((g) => g.some((ln) => ln.includes(k))) ?? []).map((ln) => ln.map((j) => da(j, k)))
+  let j = 0
+  return l.map((ln) => ln.map(() => da(j++, i)))
+}
+/** Monta a legenda na tela. */
+export function montarLegenda(el: HTMLElement, l: PalLeg[][], i: number, estilo: EstiloLeg, porLinha?: number) {
   const filhos: Node[] = []
-  l.forEach((ln, n) => {
-    if (n) filhos.push(document.createElement('br'))
+  for (const ln of linhasDaVez(l, i, estilo, porLinha)) {
+    if (filhos.length) filhos.push(document.createElement('br'))
     const sp = document.createElement('span')
     sp.className = 'ln'
-    ln.forEach((w, j) => {
-      if (j) sp.append(' ')
+    ln.forEach(({ w, est }, n) => {
+      if (n) sp.append(' ')
       const x = document.createElement('span')
-      x.className = 'w ' + (k < i ? 'dita' : k === i ? 'agora' : 'vem')
-      x.textContent = w.t
+      x.className = 'w ' + est
+      if (estilo === 'letra' && est === 'agora') letras(x, w)
+      else x.textContent = w.t
       sp.append(x)
-      k++
     })
     filhos.push(sp)
-  })
+  }
   el.replaceChildren(...filhos)
 }
 

@@ -1,16 +1,20 @@
 // A abertura e o encerramento na linha do tempo: um bloco na altura toda da faixa das mídias, com os quadros dela em fila, a alça que
-// muda os segundos (a fala anda junto) e o símbolo da passagem na emenda. Na faixa da fala, a fala só ocupa o que é dela.
+// muda os segundos (a fala anda junto) e o símbolo da transição na emenda. Arrastando a abertura, ela vai para depois de uma das primeiras
+// falas; e o que se arrasta até ela (arrasteAbertura.ts) troca a imagem, a transição ou o som. Na faixa da fala, a fala só ocupa o que é dela.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { create } from 'zustand'
 import type { Intervalo } from '../core/tipos'
 import { soDela, ZONA, type LadoVinheta, type Vinheta } from '../core/vinheta'
-import { ed2src } from '../core/trechos'
+import { ed2src, src2ed } from '../core/trechos'
+import { trechosAgora } from './agora'
+import { useLevado, useLugar, type Levado } from './arrasteAbertura'
 import { useAbaMeio } from './ColunaMeio'
 import { Traco } from './ControleVoz'
 import { useIntroIA } from './iaIntro'
 import { IconeIA } from './IconeIA'
 import { definirSelVarias, selecionarMidia } from './insercaoPool'
+import { falasDeGancho, nomeDoLugar } from './lugarAbertura'
 import { useMotion } from './motionEstado'
 import { usePool } from './pool'
 import { IconeLixeira } from './PoolMidias'
@@ -20,12 +24,12 @@ import { ehVertical, useEditor } from './store'
 import { SimboloTransicao, topoAcima } from './Transicoes'
 import { desenharModelo, fontesDoModelo, instanteBom } from './vinhetaDesenho'
 import { imagensDo } from './vinhetaPrevia'
-import { inserirVinheta, irNaVinheta, irParaLado, limitesDur, mudarVinheta, NOME_LADO, noVideo, removerVinheta, selecionarVinheta, useIntro, useSelVinheta, verVinheta, type ParteIntro } from './vinhetas'
+import { inserirVinheta, irNaVinheta, irParaLado, limitesDur, mudarVinheta, NOME_LADO, noVideo, removerVinheta, selecionarVinheta, useIntro, useSelVinheta, verPassagem, verVinheta, type ParteIntro } from './vinhetas'
 import './vinheta.css'
 
 const segundos = (s: number) => s.toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' s'
 
-/** Escolhe a vinheta e abre a aba Abertura nela. */
+/** Escolhe a vinheta e abre a aba Aberturas nela. */
 export function abrirIntro(lado: LadoVinheta, parte: ParteIntro = useIntro.getState().parte) {
   selecionarMidia(null)
   definirSelVarias([])
@@ -37,16 +41,22 @@ export function abrirIntro(lado: LadoVinheta, parte: ParteIntro = useIntro.getSt
   useAbaMeio.setState({ aba: 'intro' })
 }
 
-/** O convite nas pontas da faixa das mídias, no lugar em que ela entraria: um clique põe a abertura (ou o encerramento) no vídeo.
- *  `livre` = quantos px não têm mídia no começo e no fim da faixa. */
+const LADOS = ['abre', 'fecha'] as const
+/** A parte da aba que cuida do que foi solto. */
+const PARTE: Record<Levado['o'], ParteIntro> = { imagem: 'visual', transicao: 'passagem', som: 'som' }
+
+/** O convite nas pontas da faixa das mídias, no lugar em que ela entraria: um clique (ou soltar algo nele) põe a abertura (ou o
+ *  encerramento) no vídeo. `livre` = quantos px não têm mídia no começo e no fim da faixa. */
 export function ConvitesVinheta({ livre }: { livre: [number, number] }) {
   const tem = useEditor((s) => s.vinhetas.map((v) => v.lado).join())
-  // (arrastando uma mídia, a faixa é dela)
-  const levando = usePool((s) => !!s.arrastando)
-  if (levando) return null
-  return <>{(['abre', 'fecha'] as const).map((lado, i) => (tem.includes(lado) || livre[i] < 40 ? null : <Convite key={lado} lado={lado} curto={livre[i] < 136} />))}</>
+  const vem = useLevado((s) => !!s.x)
+  // (arrastando uma mídia, a faixa é dela: os convites sobem para cima da faixa)
+  const midia = usePool((s) => !!s.arrastando)
+  if (midia) return null
+  return <>{LADOS.map((lado, i) => (tem.includes(lado) || (!vem && livre[i] < 40) ? null : <Convite key={lado} lado={lado} curto={!vem && livre[i] < 136} />))}</>
 }
-function Convite({ lado, curto }: { lado: LadoVinheta; curto: boolean }) {
+function Convite({ lado, curto }: { lado: LadoVinheta; curto?: boolean }) {
+  const lugar = useLugar(lado, (o) => abrirIntro(lado, PARTE[o]))
   const cria = useIntroIA((s) => (s.indo?.lado === lado ? s.indo.pct : s.pensando?.lado === lado ? s.pensando.pct : null))
   const classe = 'tconv ' + lado + (curto ? ' curto' : '')
   // a IA está criando a que vai entrar aqui: o convite se enche de roxo com o andamento
@@ -61,7 +71,8 @@ function Convite({ lado, curto }: { lado: LadoVinheta; curto: boolean }) {
   return (
     <button
       type="button"
-      className={classe}
+      className={classe + (lugar.x ? ' alvo' : '') + (lugar.em ? ' em' : '') + (lugar.outro ? ' nao' : '')}
+      {...lugar.alvo}
       title={lado === 'abre' ? 'Pôr uma abertura antes da fala' : 'Pôr um encerramento depois da última fala'}
       aria-label={lado === 'abre' ? 'Pôr uma abertura' : 'Pôr um encerramento'}
       onPointerDown={(e) => e.stopPropagation()}
@@ -70,8 +81,11 @@ function Convite({ lado, curto }: { lado: LadoVinheta; curto: boolean }) {
         inserirVinheta(lado)
       }}
     >
-      <Traco d="M12 5v14M5 12h14" />
-      <span>{NOME_LADO[lado]}</span>
+      <Traco d={lugar.x ? 'M12 4v12M7 11.5l5 5 5-5M5 20h14' : 'M12 5v14M5 12h14'} />
+      <span>
+        {NOME_LADO[lado]}
+        {lugar.x && <small>solte aqui</small>}
+      </span>
     </button>
   )
 }
@@ -90,6 +104,7 @@ function Refazendo({ lado }: { lado: LadoVinheta }) {
 
 export function VinhetasNaLinha({ ranges, edDur }: { ranges: Intervalo[]; edDur: number }) {
   const vs = useEditor((s) => s.vinhetas)
+  const midia = usePool((s) => !!s.arrastando)
   // os pedaços da fala entre as vinhetas
   const falas: [number, number][] = []
   let a = 0
@@ -108,10 +123,14 @@ export function VinhetasNaLinha({ ranges, edDur }: { ranges: Intervalo[]; edDur:
         const v = r.vazio && vs.find((y) => y.lado === r.vazio)
         return v ? <Bloco key={v.lado} v={v} r={r} ranges={ranges} edDur={edDur} /> : null
       })}
+      {/* uma mídia de Minhas mídias vem vindo: os convites sobem, e a faixa fica livre para ela entrar como insert */}
+      {midia && <div className="vdocas">{LADOS.map((l) => (vs.some((v) => v.lado === l) ? <i key={l} /> : <Convite key={l} lado={l} />))}</div>}
     </>
   )
 }
 
+/** O que o bloco diz enquanto algo vem para ele. */
+const TROCA: Record<Levado['o'], string> = { imagem: 'Trocar a imagem', transicao: 'Trocar a transição', som: 'Trocar o som' }
 function Bloco({ v, r, ranges, edDur }: { v: Vinheta; r: Intervalo; ranges: Intervalo[]; edDur: number }) {
   const { lado } = v
   const abre = lado === 'abre'
@@ -119,6 +138,9 @@ function Bloco({ v, r, ranges, edDur }: { v: Vinheta; r: Intervalo; ranges: Inte
   const menu = useMenuVinheta((s) => s?.lado === lado)
   const ref = useRef<HTMLDivElement>(null)
   const [puxando, setPuxando] = useState(false)
+  const lugar = useLugar(lado, (o) => abrirIntro(lado, PARTE[o]))
+  // levando a abertura para outro lugar: quanto ela andou (px), depois de quantas falas entraria e em que ponto (s do vídeo editado)
+  const [indo, setIndo] = useState<{ dx: number; n: number; x: number } | null>(null)
   const len = r.e - r.s
   const pc = (x: number) => (x / edDur) * 100 + '%'
   // a emenda com a fala: a da abertura é no fim dela; a do encerramento, no começo
@@ -175,23 +197,59 @@ function Bloco({ v, r, ranges, edDur }: { v: Vinheta; r: Intervalo; ranges: Inte
     addEventListener('pointerup', up)
     addEventListener('pointercancel', up)
   }
+  // arrastar o bloco da abertura: ela vai para o começo ou para depois de uma das primeiras falas, a que estiver mais perto do ponteiro
+  const levar = (e: React.PointerEvent) => {
+    const { items, fontes, fps } = trechosAgora()
+    const lugares = [{ uid: undefined, x: 0 }, ...falasDeGancho(items, fontes, fps).map((f) => ({ uid: f.uid, x: src2ed(ranges, edDur, f.b) }))]
+    if (lugares.length < 2) return
+    const x0 = e.clientX
+    const era = Math.max(0, lugares.findIndex((l) => l.uid === v.depois))
+    let n = era
+    let foi = false
+    const mv = (ev: PointerEvent) => {
+      if (!foi && Math.abs(ev.clientX - x0) < 6) return
+      foi = true
+      const q = ref.current!.parentElement!.getBoundingClientRect()
+      const t = ((ev.clientX - q.left) / q.width) * edDur
+      // (onde ela já está, o lugar é o bloco inteiro)
+      const longe = (k: number) => (k === era ? Math.max(r.acc - t, t - r.acc - len, 0) : Math.abs(t - lugares[k].x))
+      n = lugares.reduce((m, _, k) => (longe(k) < longe(m) ? k : m), era)
+      setIndo({ dx: ev.clientX - x0, n, x: lugares[n].x })
+      document.body.classList.add('levandovin')
+    }
+    const fim = (ev: PointerEvent) => {
+      removeEventListener('pointermove', mv)
+      removeEventListener('pointerup', fim)
+      removeEventListener('pointercancel', fim)
+      document.body.classList.remove('levandovin')
+      setIndo(null)
+      if (!foi || n === era || ev.type !== 'pointerup') return
+      mudarVinheta('abre', { depois: lugares[n].uid })
+      verPassagem('abre')
+    }
+    addEventListener('pointermove', mv)
+    addEventListener('pointerup', fim)
+    addEventListener('pointercancel', fim)
+  }
   const nome = NOME_LADO[lado]
   return (
     <>
       <div
         ref={ref}
-        className={'vib ' + lado + (on || menu ? ' on' : '') + (puxando ? ' puxando' : '')}
-        style={{ left: pc(r.acc), width: pc(len), '--c1': v.modelo.c1, '--c2': v.modelo.c2 } as React.CSSProperties}
+        className={'vib ' + lado + (on || menu ? ' on' : '') + (puxando ? ' puxando' : '') + (indo ? ' indo' : '') + (lugar.x ? ' alvo' : '') + (lugar.em ? ' em' : '')}
+        style={{ left: pc(r.acc), width: pc(len), '--c1': v.modelo.c1, '--c2': v.modelo.c2, transform: indo ? 'translateX(' + indo.dx + 'px)' : undefined } as React.CSSProperties}
+        {...lugar.alvo}
         role="button"
         tabIndex={-1}
         aria-label={nome + ', ' + segundos(v.dur)}
-        title={nome + ' · ' + segundos(v.dur) + ' · clique para editar; puxe a borda para mudar os segundos'}
+        title={nome + ' · ' + segundos(v.dur) + ' · clique para editar; ' + (abre ? 'arraste para ela entrar depois de uma fala; ' : '') + 'puxe a borda para mudar os segundos'}
         onPointerDown={(e) => {
           e.stopPropagation()
           if (e.button !== 0 || document.body.classList.contains('enq-aberto')) return
           e.preventDefault()
           abrirIntro(lado)
           aoPonto(e.clientX)
+          if (abre) levar(e)
         }}
         onContextMenu={(e) => {
           e.preventDefault()
@@ -213,13 +271,24 @@ function Bloco({ v, r, ranges, edDur }: { v: Vinheta; r: Intervalo; ranges: Inte
         <Refazendo lado={lado} />
         <i className={'valca ' + (abre ? 'd' : 'e')} title={'Puxe para mudar os segundos (' + segundos(v.dur) + ')'} onPointerDown={puxar} />
       </div>
-      {temEmenda && !puxando && (
+      {indo && (
+        <i className={'vlugar' + (indo.x < 0.01 ? ' ini' : '')} style={{ left: pc(indo.x) }}>
+          <b>{nomeDoLugar(indo.n)}</b>
+        </i>
+      )}
+      {lugar.x && (
+        <span className={'vsolta ' + lado + (lugar.em ? ' em' : '')} style={abre ? { left: pc(r.acc) } : { right: pc(edDur - r.acc - len) }}>
+          {TROCA[lugar.x.o]}
+        </span>
+      )}
+      {temEmenda && !puxando && !indo && (
         <button
           type="button"
-          className={'trlos vemenda' + (v.passa.tipo !== 'corte' ? ' tem' : '')}
+          className={'trlos vemenda' + (v.passa.tipo !== 'corte' ? ' tem' : '') + (lugar.x?.o === 'transicao' ? ' alvo' : '')}
           style={{ left: pc(emenda) }}
+          {...lugar.alvo}
           data-rot={abre ? 'Como a abertura passa para o vídeo' : 'Como o vídeo passa para o encerramento'}
-          aria-label={'Passagem ' + (abre ? 'da abertura para o vídeo' : 'do vídeo para o encerramento')}
+          aria-label={'Transição ' + (abre ? 'da abertura para o vídeo' : 'do vídeo para o encerramento')}
           onPointerDown={(e) => e.stopPropagation()}
           onContextMenu={(e) => e.stopPropagation()}
           onClick={(e) => {
@@ -377,7 +446,7 @@ export function MenuVinheta() {
       {bt('Editar ' + (lado === 'abre' ? 'a abertura' : 'o encerramento'), 'M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4', () => abrirIntro(lado, 'visual'))}
       {bt('Ver no preview', 'M8 5.5v13l10.5-6.5z', () => verVinheta(lado))}
       <div className="mmsep" />
-      {bt('Passagem', 'M3.5 6.5h9v11h-9zM11.5 6.5h9v11h-9z', () => abrirIntro(lado, 'passagem'))}
+      {bt('Transição', 'M3.5 6.5h9v11h-9zM11.5 6.5h9v11h-9z', () => abrirIntro(lado, 'passagem'))}
       {bt('Som e trilha', 'M9 18V6l11-2v12M9 18a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM20 16a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z', () => abrirIntro(lado, 'som'))}
       <div className="mmsep" />
       <button

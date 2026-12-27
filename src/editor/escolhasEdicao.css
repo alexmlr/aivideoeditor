@@ -1,0 +1,319 @@
+/* "Editar o vídeo todo com IA": as galerias de estilo (EscolhasEdicao.tsx), a demonstração delas (PreviaEstilo.tsx), a primeira tela
+   (EstiloEdicao.tsx) e o plano (PlanoEdicao.tsx). --c1 e --c2 são as cores do que o cartão mostra; o resto é do tema. */
+
+/* ---------- as abas ---------- */
+.esabas{position:relative;isolation:isolate;flex:none;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));padding:5px;border-radius:22px;background:var(--sunk);box-shadow:var(--anel)}
+.esabas::before{content:"";position:absolute;z-index:-1;left:5px;top:5px;bottom:5px;width:calc((100% - 10px)/var(--n));border-radius:17px;background:linear-gradient(150deg,color-mix(in srgb,var(--pa) 30%,var(--panel)),color-mix(in srgb,var(--pb) 7%,var(--panel)) 78%);box-shadow:var(--sombra-p),inset 0 0 0 1px color-mix(in srgb,var(--pa) 48%,transparent);transform:translateX(calc(var(--i)*100%));transition:transform .38s var(--mola)}
+.esabas button{display:flex;align-items:center;gap:10px;min-width:0;min-height:50px;padding:6px 9px;border:0;border-radius:17px;background:none;color:var(--ink);text-align:left}
+.esabas i{position:relative;flex:none;width:35px;height:35px;transition:transform .3s var(--mola)}
+.esabas button:hover i{transform:translateY(-1px) scale(1.06)}
+.esabas i>.vztraco{position:absolute;right:-5px;bottom:-3px;width:16px;height:16px;padding:3px;border-radius:50%;background:var(--grad-local);box-shadow:0 0 0 2px var(--panel);color:#fff;stroke-width:4;animation:esbrota .3s var(--mola)}
+@keyframes esbrota{from{transform:scale(0)}}
+.esabas span{min-width:0;display:grid;gap:1px}
+.esabas b{font-size:13.5px;font-weight:650;line-height:1.3}
+.esabas small{overflow:hidden;font-size:11.5px;line-height:1.35;color:var(--muted);white-space:nowrap;text-overflow:ellipsis}
+.esabas .tem small{color:var(--accent-ink);font-weight:600}
+
+/* ---------- uma galeria ---------- */
+.esgal{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px}
+.esgal>header{flex:none;display:flex;align-items:center;gap:8px;min-height:34px}
+.esgal h3{flex:1;min-width:0;margin:0 0 0 5px;font-size:17px;font-weight:700;letter-spacing:-.015em;line-height:1.25}
+.espil{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 14px;border:0;border-radius:99px;background:var(--sunk);box-shadow:var(--anel);color:var(--muted);font-size:12.5px;font-weight:600;transition:background .2s,box-shadow .2s,color .2s}
+.espil:hover{color:var(--ink);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 55%,var(--line))}
+.espil[aria-pressed=true]{background:color-mix(in srgb,var(--ink) 86%,var(--pa));box-shadow:none;color:var(--panel)}
+.espil.ia[aria-pressed=true]{background:var(--grad-btn);color:#fff}
+.espil svg{width:15px;height:15px}
+.espil:disabled{opacity:.42}
+.espil.capa{padding-left:5px}
+.espil>img{width:23px;height:23px;border-radius:50%;object-fit:cover}
+.esgal>.megal .mecats button[aria-pressed=true]{background:var(--grad-btn)}
+.esrol{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;margin:0 -8px;padding:3px 8px;overflow:hidden auto;scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent;overscroll-behavior:contain}
+.esrol>*{flex:1 0 auto}
+.esgrade{display:grid;gap:12px;animation:esmostra .3s var(--mola)}
+/* (sem descer: a barra de rolagem não pisca) */
+@keyframes esmostra{from{opacity:0;transform:scale(.985)}}
+.esgrade.tipos{grid-template:repeat(2,minmax(148px,1fr))/repeat(4,minmax(0,1fr))}
+.esgrade.climas{grid-template:repeat(3,minmax(112px,1fr))/repeat(4,minmax(0,1fr))}
+.esgrade.legendas{grid-template:repeat(3,minmax(104px,1fr))/repeat(3,minmax(0,1fr))}
+.esgrade.imagens{grid-template:repeat(2,minmax(148px,1fr))/repeat(3,minmax(0,1fr))}
+.esgrade.cores{grid-template:repeat(4,minmax(104px,1fr))/repeat(4,minmax(0,1fr))}
+
+.esc{--c1:var(--pa);--c2:var(--pb);position:relative;isolation:isolate;display:flex;flex-direction:column;min-width:0;min-height:0;padding:0;border:0;border-radius:20px;overflow:hidden;background:var(--sunk);color:var(--ink);text-align:left;transition:transform .28s var(--mola),box-shadow .25s}
+.esc::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:var(--anel);pointer-events:none;transition:box-shadow .2s}
+.esc:hover{transform:translateY(-2px);box-shadow:0 16px 30px -22px color-mix(in srgb,var(--c2) 90%,transparent)}
+.esc:hover::after{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--c1) 70%,transparent)}
+.esc[aria-pressed=true]::after{box-shadow:inset 0 0 0 2.5px var(--pa)}
+.esc b{display:block;font-size:14px;font-weight:650;line-height:1.3}
+.esc small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:12px;line-height:1.35;color:var(--muted);text-wrap:pretty}
+.esselo{position:absolute;right:9px;top:9px;z-index:1;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--grad-btn);box-shadow:0 0 0 2px var(--panel);color:#fff;opacity:0;transform:scale(0);transition:transform .28s var(--mola),opacity .15s}
+[aria-pressed=true]>.esselo{opacity:1;transform:none}
+.esselo svg{width:14px;height:14px;stroke-width:3.2}
+.esselo.ia{opacity:1;transform:none;background:color-mix(in srgb,var(--accent) 24%,var(--panel));color:var(--accent-ink)}
+[aria-pressed=true]>.esselo.ia{background:var(--grad-btn);color:#fff}
+
+/* o tipo de vídeo: o ícone de vidro numa luz das cores dele */
+.tipos .esc{background:radial-gradient(86% 66% at 12% 0%,color-mix(in srgb,var(--c1) 24%,transparent),transparent 76%),radial-gradient(92% 70% at 100% 100%,color-mix(in srgb,var(--c2) 20%,transparent),transparent 78%),var(--sunk)}
+.tipos .esc[aria-pressed=true]{background:radial-gradient(96% 76% at 12% 0%,color-mix(in srgb,var(--c1) 40%,transparent),transparent 78%),radial-gradient(100% 82% at 100% 100%,color-mix(in srgb,var(--c2) 36%,transparent),transparent 80%),var(--sunk)}
+.tipos i{contain:size;flex:1;min-height:0;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;padding-top:10px}
+.tipos .icvidro{width:auto;height:min(128px,84%);aspect-ratio:1;transition:transform .35s var(--mola)}
+.tipos .esc:is(:hover,[aria-pressed=true]) .icvidro{transform:translateY(-3px) scale(1.07)}
+.tipos .esc>span{flex:none;display:grid;gap:2px;padding:4px 15px 14px}
+.tipos small{min-height:2.7em}
+
+/* a trilha: a onda anda com o mouse em cima e no que está marcado */
+.climas .esc{justify-content:space-between;gap:8px;padding:14px 15px 13px;background:radial-gradient(100% 90% at 0 0,color-mix(in srgb,var(--c1) 17%,transparent),transparent 74%),var(--sunk)}
+.climas .esc[aria-pressed=true]{background:radial-gradient(120% 110% at 0 0,color-mix(in srgb,var(--c1) 34%,transparent),transparent 80%),radial-gradient(90% 90% at 100% 100%,color-mix(in srgb,var(--c2) 24%,transparent),transparent 76%),var(--sunk)}
+.estopo{flex:none;display:flex;align-items:center;gap:13px}
+.estopo>i{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:14px;background:linear-gradient(140deg,var(--c1),var(--c2));box-shadow:0 10px 20px -10px color-mix(in srgb,var(--c2) 85%,transparent);color:#fff;transition:transform .3s var(--mola)}
+.climas .esc:hover .estopo>i{transform:rotate(-5deg) scale(1.05)}
+.estopo>i>.vztraco{width:22px;height:22px;stroke-width:1.9}
+.estopo .cronda{flex:1;width:auto;min-width:0;height:34px;opacity:.5;transition:opacity .2s,margin .2s}
+.climas .esc:is(:hover,.toca) .cronda{opacity:1}
+.climas .esc:hover .cronda i{animation-play-state:running}
+.climas :is([aria-pressed=true],.esc:has(>.esselo.ia)) .cronda{margin-right:24px}
+.climas .esc>span:nth-child(2){display:grid;gap:2px}
+.climas small{min-height:2.7em}
+
+/* as legendas, em ação por cima do quadro do vídeo */
+.legendas .legdemow{flex:1;min-height:0;background-size:cover;background-position:50% 28%}
+/* (embaixo, como no vídeo: o rosto fica livre) */
+.legendas .legdemow.quadro{place-items:end center;padding:0 8px clamp(9px,1.7vh,19px)}
+.legendas .legdemow .legdemo{font-size:clamp(17px,1.5vw,22px)}
+.legendas .legdemow .legtx.est-palavra{font-size:clamp(26px,2.2vw,33px)}
+:is(.legendas,.imagens,.cores) .esc>b{flex:none;padding:9px 15px 11px;font-size:13.5px}
+:is(.legendas,.imagens,.cores) .esc[aria-pressed=true]>b{background:linear-gradient(120deg,color-mix(in srgb,var(--pa) 30%,transparent),transparent)}
+
+/* as imagens: a mesma paisagem em cada estilo; em vídeo, ela se move */
+.imagens .esc>span{position:relative;flex:1;min-height:0;overflow:hidden}
+.imagens .geamostra{position:absolute;inset:0;width:100%;height:100%;transition:transform .5s var(--mola)}
+.imagens .esc:hover .geamostra{transform:scale(1.05)}
+.imagens.video .geamostra{animation:espasseia 7s ease-in-out infinite alternate}
+@keyframes espasseia{from{transform:scale(1.18) translateX(4%)}to{transform:scale(1.18) translateX(-4%)}}
+.imagens .esc>span>.vztraco{position:absolute;left:12px;bottom:11px;width:30px;height:30px;padding:6px;border-radius:50%;background:rgba(10,10,26,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);color:#fff;fill:currentColor}
+
+/* as cores: os dois tons chapados por cima da mistura deles; com o mouse em cima, eles se separam */
+.cores .esc>span,.esmini.duas{position:relative;background:radial-gradient(115% 135% at 0 0,var(--c1) 12%,transparent 74%),radial-gradient(115% 135% at 100% 100%,var(--c2) 12%,transparent 74%),color-mix(in oklab,var(--c1),var(--c2))}
+.cores .esc>span{flex:1;min-height:0}
+.cores .esc>span>i{position:absolute;left:14px;bottom:12px;width:32px;height:32px;border-radius:50%;background:var(--c1);box-shadow:0 0 0 2.5px rgba(255,255,255,.94),0 8px 18px -6px rgba(0,0,0,.55);transition:transform .32s var(--mola)}
+.cores .esc>span>i+i{background:var(--c2);transform:translateX(21px)}
+.cores .esc:is(:hover,[aria-pressed=true])>span>i+i{transform:translateX(38px)}
+.esmini.duas i{grid-area:1/1;width:42%;height:auto;aspect-ratio:1;border-radius:50%;background:var(--c1);box-shadow:0 0 0 2px rgba(255,255,255,.92);transform:translateX(-27%)}
+.esmini.duas i+i{background:var(--c2);transform:translateX(27%)}
+
+/* os templates (os cartões são os da galeria dos motions) */
+.motions .mekits{grid-template-columns:repeat(auto-fill,minmax(168px,1fr))}
+.motions .mekit small{-webkit-line-clamp:1;min-height:0}
+.motions .mekit em{background:var(--grad-btn)}
+.motions .mekit em.meu{background:color-mix(in srgb,var(--accent) 24%,var(--sunk))}
+.motions .mekit em.daia{background:color-mix(in srgb,var(--accent) 26%,var(--panel));color:var(--accent-ink)}
+.motions .mekit[aria-pressed=true] em.daia{background:var(--grad-btn);color:#fff}
+
+/* a barra de baixo */
+.esbarra{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px;min-height:48px;padding-top:12px;background:var(--linha-x) top/100% 1px no-repeat}
+.esbarra:empty{display:none}
+.escampo{display:flex;align-items:center;gap:10px;font-size:12.5px;font-weight:600;color:var(--muted)}
+.escampo .meseg{width:calc(var(--n)*94px + 6px)}
+.escampo .meseg button{min-height:30px}
+.escampo .meseg svg{display:none}
+.espede{flex:1 1 300px;max-width:520px;display:flex;align-items:center;gap:10px;height:38px;padding:0 15px;border-radius:99px;background:var(--sunk);box-shadow:var(--anel);transition:box-shadow .2s,opacity .2s}
+.espede:focus-within{box-shadow:inset 0 0 0 1.5px var(--accent),0 0 0 4px color-mix(in srgb,var(--accent) 13%,transparent)}
+.espede:has(:disabled){opacity:.45}
+.espede .vztraco{flex:none;width:17px;height:17px;color:var(--accent-ink)}
+.espede input{flex:1;min-width:0;height:100%;padding:0;border:0;outline:none;background:none;color:var(--ink);font-size:13px}
+.espede input::placeholder,.esconte textarea::placeholder{color:var(--muted);opacity:.85}
+.esmarca{display:flex;align-items:center;gap:10px}
+.escores{display:flex;gap:7px;animation:chchega .25s var(--mola)}
+.escores label{position:relative;overflow:hidden;width:26px;height:26px;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 1px rgba(140,140,165,.45),0 0 0 2px var(--panel),0 0 0 3px var(--line-strong);cursor:pointer;transition:transform .18s var(--mola)}
+.escores label:hover{transform:scale(1.12)}
+.escores.on label{box-shadow:inset 0 0 0 1px rgba(140,140,165,.45),0 0 0 2px var(--panel),0 0 0 4px var(--pa)}
+.esbarra>.mebt{flex:none;min-height:32px;padding-inline:13px 15px}
+.esbarra>small{font-size:12px;font-weight:600;color:color-mix(in srgb,var(--warn) 85%,var(--ink))}
+.escores input{position:absolute;inset:-6px;width:40px;height:40px;padding:0;border:0;opacity:0;cursor:pointer}
+.esconta{display:flex;align-items:center;gap:4px;padding:3px;border-radius:99px;background:var(--sunk);box-shadow:var(--anel)}
+.esconta button{display:grid;place-items:center;width:30px;height:30px;padding:0;border:0;border-radius:50%;background:none;color:var(--ink);transition:background .16s}
+.esconta button:hover:not(:disabled){background:color-mix(in srgb,var(--pa) 20%,transparent)}
+.esconta button:disabled{opacity:.3}
+.esconta .vztraco{width:15px;height:15px;stroke-width:2.4}
+.esconta output{min-width:22px;color:var(--ink);font-size:14px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums}
+.esproximo{display:inline-flex;align-items:center;gap:5px;min-height:36px;margin-left:auto;padding:0 9px 0 15px;border:0;border-radius:99px;background:none;color:var(--ink);font-size:13px;font-weight:650;transition:background .18s}
+.esproximo:hover{background:color-mix(in srgb,var(--pa) 14%,transparent)}
+.esproximo span{font-weight:500;color:var(--muted)}
+/* (as duas cores ocupam o lugar da palavra: a barra continua em uma linha) */
+.esbarra:has(.escores) .esproximo span{display:none}
+.esproximo .vztraco{width:16px;height:16px;stroke-width:2.4;transition:transform .2s var(--mola)}
+.esproximo:hover .vztraco{transform:translateX(2px)}
+
+/* ---------- a demonstração ---------- */
+.esprevia{--luz:.17;--escuro:rgba(44,28,104,.55);position:relative;isolation:isolate;flex:none;display:grid;place-items:center;min-width:0;min-height:0}
+/* a luz do vídeo em volta dele */
+.esluz{position:absolute;inset:-6%;z-index:-1;width:112%;height:112%;object-fit:cover;border-radius:40px;filter:blur(30px) saturate(1.6);opacity:var(--luz);pointer-events:none}
+.esquadro{position:relative;overflow:hidden;width:100%;aspect-ratio:16/9;border-radius:18px;background:#171a2e;box-shadow:0 0 0 1px rgba(255,255,255,.1),0 22px 44px -26px var(--escuro);container-type:size}
+:root[data-theme=dark] .esprevia{--luz:.42;--escuro:rgba(6,4,24,.9)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .esprevia{--luz:.42;--escuro:rgba(6,4,24,.9)}}
+.esprevia.pe .esquadro{width:auto;height:100%;aspect-ratio:9/16;border-radius:22px}
+.esrosto,.esmidia,.esquadro>canvas{position:absolute;inset:0;width:100%;height:100%}
+.esrosto{transform-origin:50% 38%}
+.esrosto>*,.esmidia>*{display:block;width:100%;height:100%;object-fit:cover}
+.esmidia{opacity:0}
+.esleg{position:absolute;transform:translate(-50%,-50%);pointer-events:none}
+.esexemplo{position:absolute;right:9px;top:9px;padding:5px 9px;border-radius:99px;background:rgba(12,10,30,.5);-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px);color:#fff;font-size:10.5px;font-weight:600;line-height:1;opacity:.85}
+@container (max-width:130px){.esexemplo{display:none}}
+/* embaixo dela, os nomes do que ela mostra */
+.esnomes{flex:none;display:flex;align-items:center;justify-content:center;gap:7px;min-width:0;margin:-3px 4px 0;font-size:11.5px;line-height:1.4;color:var(--muted);white-space:nowrap}
+.esnomes b{font-weight:650;color:color-mix(in srgb,var(--ink) 80%,transparent)}
+.esnomes>:last-child{overflow:hidden;text-overflow:ellipsis}
+.esnomes .cronda{--vao:2px;width:15px;height:12px}
+.esassiste{position:absolute;inset:0;margin:auto;display:grid;place-items:center;width:58px;height:58px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.94);box-shadow:0 14px 34px -8px rgba(0,0,0,.6);color:#1c1340;transition:transform .25s var(--mola)}
+.esassiste:hover{transform:scale(1.08)}
+.esassiste .vztraco{width:26px;height:26px;margin-left:3px;fill:currentColor}
+
+/* ---------- a primeira tela, do lado da demonstração ---------- */
+.chdir>.esprevia.pe{flex:1 1 0;min-height:200px}
+.esconte{flex:1 1 104px;min-height:104px;display:flex;flex-direction:column;border-radius:20px;background:var(--sunk);box-shadow:var(--anel);cursor:text;transition:box-shadow .2s}
+.chdir>.pe~.esconte{flex:0 0 122px}
+.esconte:focus-within{box-shadow:inset 0 0 0 1.5px var(--accent),0 0 0 4px color-mix(in srgb,var(--accent) 13%,transparent)}
+.esconte textarea{flex:1;min-height:0;padding:13px 16px 2px;border:0;outline:none;background:none;color:var(--ink);font-size:13.5px;line-height:1.5;resize:none;scrollbar-width:thin}
+.esconte>span{flex:none;display:flex;flex-wrap:wrap;gap:6px;height:42px;padding:7px 11px 0;overflow:hidden}
+.esconte button,.espedidos button{height:27px;padding:0 11px;border:0;border-radius:99px;background:color-mix(in srgb,var(--pa) 11%,transparent);color:color-mix(in srgb,var(--ink) 82%,transparent);font-size:11.5px;font-weight:600;white-space:nowrap;transition:background .16s,color .16s}
+:is(.esconte,.espedidos) button:hover{background:color-mix(in srgb,var(--pa) 24%,transparent);color:var(--ink)}
+.chdir>footer{flex:none;gap:6px}
+.chdir>footer>.vzgrad{width:100%;min-height:48px;border-radius:17px;font-size:15px;font-weight:700}
+.chdir>footer>small{font-size:11.5px;line-height:1.35;color:var(--muted)}
+.espronto{background:var(--grad-local)}
+
+/* ---------- o plano ---------- */
+.esplano{flex:1;min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:15px}
+.esheroi{display:grid;grid-template-columns:min(300px,42%) minmax(0,1fr);align-items:center;gap:22px;min-width:0;min-height:0}
+.esheroi>div:last-child{display:grid;justify-items:start;gap:7px;min-width:0}
+.esheroi>div>small{font-size:12px;font-weight:650;color:var(--accent-ink)}
+.esheroi h3{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;margin:0 0 4px;font-size:20px;font-weight:700;letter-spacing:-.018em;line-height:1.27;text-wrap:balance}
+.espartes{min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(52px,1fr);gap:8px;margin:0 -4px;padding:1px 4px;overflow:hidden auto;list-style:none;scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent}
+.espartes li,.especas button{position:relative;display:flex;align-items:center;gap:11px;min-width:0;padding:6px 12px 6px 7px;border-radius:17px;background:var(--sunk);box-shadow:var(--anel);transition:background .2s,box-shadow .2s}
+.espartes li{max-height:74px}
+.espartes li:has(.estroca):hover{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 50%,var(--line))}
+.esmini{flex:none;display:grid;place-items:center;width:58px;height:40px;overflow:hidden;border-radius:12px;background:#1a1d30;color:#fff;transition:filter .2s,opacity .2s}
+.esmini>:is(.geamostra,canvas,img){display:block;width:100%;height:100%;object-fit:cover}
+.esmini.ic{background:linear-gradient(140deg,color-mix(in srgb,var(--pa) 26%,transparent),color-mix(in srgb,var(--pb) 14%,transparent));color:color-mix(in srgb,var(--pa) 45%,var(--ink))}
+.esmini.clima{background:linear-gradient(140deg,var(--c1),var(--c2))}
+.esmini>svg{width:20px;height:20px}
+.esmini.leg{background:radial-gradient(90% 120% at 22% 0%,#33507f,transparent 70%),radial-gradient(80% 120% at 100% 100%,#43307a,transparent 72%),#141a2b}
+.esmini .legtx{font-size:17px;line-height:1.2}
+.estx{flex:1;min-width:0;display:grid;gap:1px}
+.estx b{display:flex;align-items:baseline;gap:7px;font-size:13.5px;font-weight:650;line-height:1.3}
+.estx b>span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.estx em{flex:none;font-size:11.5px;font-style:normal;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
+.estx small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:11.5px;line-height:1.3;color:var(--muted)}
+.estx small.aviso,.espe small.aviso,.chdir>footer>small.aviso{color:color-mix(in srgb,var(--warn) 85%,var(--ink))}
+.estroca{flex:none;min-height:30px;padding:0 12px;border:0;border-radius:99px;background:color-mix(in srgb,var(--accent) 17%,transparent);color:var(--accent-ink);font-size:12px;font-weight:650;transition:background .18s,color .18s}
+/* (o cartão inteiro abre) */
+.estroca::before{content:"";position:absolute;inset:0 52px 0 0;border-radius:inherit}
+:is(.espartes li:hover,:focus-visible)>.estroca{background:var(--grad-btn);color:#fff}
+.espartes li>.vztraco{flex:none;width:17px;height:17px;margin:0 9px;stroke-width:2.6;color:var(--ok)}
+.espartes .off{background:color-mix(in srgb,var(--sunk) 45%,transparent)}
+.espartes .off .esmini{filter:grayscale(.85);opacity:.5}
+.espartes .off b>span{color:var(--muted)}
+.espartes .muda{box-shadow:inset 0 0 0 1.5px var(--warn)}
+/* em pé: a demonstração ao lado das etapas */
+.esplano.pe{grid-template:minmax(0,1fr) auto/minmax(0,232px) minmax(0,1fr);column-gap:22px}
+.esplano.pe>.espe{grid-column:1/-1}
+.pe>.esheroi{display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:14px}
+.pe>.esheroi>.esprevia{flex:0 1 412px}
+.pe>.esheroi h3{font-size:16px;-webkit-line-clamp:4}
+.pe>.espartes{grid-template-columns:minmax(0,1fr);grid-auto-rows:minmax(44px,1fr);gap:6px}
+.pe>.espartes li{max-height:62px;padding-block:4px}
+.pe>.espartes small{-webkit-line-clamp:1}
+
+/* enquanto a IA monta */
+.montando .espartes{overflow:hidden}
+.montando .vaga{overflow:hidden}
+.montando:not(.indo) .vaga{opacity:.55}
+.montando.indo .vaga::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(100deg,transparent 30%,color-mix(in srgb,var(--pa) 20%,transparent) 50%,transparent 70%) 0 0/300% 100%;animation:esbrilho 1.8s linear infinite}
+.montando.indo .vaga:nth-child(3n+1)::after{animation-delay:-.5s}
+.montando.indo .vaga:nth-child(3n+2)::after{animation-delay:-1.1s}
+@keyframes esbrilho{from{background-position:120% 0}to{background-position:-20% 0}}
+.espe.sombra{align-items:stretch;gap:8px;height:95px;padding-top:41px;opacity:.55}
+.espe.sombra i{flex:1;border-radius:15px;background:var(--sunk);box-shadow:var(--anel)}
+.espe.sombra i:last-child{flex:0 0 222px;margin-left:10px;border-radius:17px}
+.montando .certa{background:linear-gradient(120deg,color-mix(in srgb,var(--pa) 17%,transparent),transparent 80%),var(--sunk)}
+
+/* quanto ela pode gastar e o botão */
+.espe{flex:none;display:flex;align-items:flex-end;gap:18px;padding-top:14px;background:var(--linha-x) top/100% 1px no-repeat}
+.espe.feito{justify-content:center;align-items:flex-start}
+.espe.feito>*{flex:0 1 330px}
+.espe>.vzacao{flex:none}
+.espe .vzgrad{width:100%;min-width:222px;min-height:48px;border-radius:17px;font-size:15px;font-weight:700}
+.espe small{font-size:11.5px;line-height:1.35}
+.esvalor{flex:1;min-width:0;display:grid;gap:8px}
+.esvalor>header{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px}
+.esvalor>header b{font-size:14px;font-weight:700}
+.esvalor>header small{color:var(--muted);font-variant-numeric:tabular-nums}
+.esvalor>p{margin:0;font-size:12px;color:var(--muted)}
+.esvalor>.mebt{justify-self:start}
+/* na troca: as partes do plano, com o custo de cada uma */
+.especas{flex:0 1 auto;min-height:0;display:flex;flex-direction:column;gap:7px;margin:0 -4px;padding:1px 4px;overflow:hidden auto;scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent}
+.especas button{flex:0 0 58px;padding-right:15px;border:0;color:var(--ink);text-align:left}
+.especas button:hover{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 55%,var(--line))}
+.especas [aria-current=true]{background:linear-gradient(120deg,color-mix(in srgb,var(--pa) 26%,var(--sunk)),color-mix(in srgb,var(--pb) 6%,var(--sunk)) 80%);box-shadow:inset 0 0 0 1.5px var(--pa)}
+.especas .off .esmini{filter:grayscale(.85);opacity:.5}
+.especas small{-webkit-line-clamp:1}
+.especas em{flex:none;font-size:12px;font-style:normal;font-weight:650;color:var(--muted);font-variant-numeric:tabular-nums}
+.chdir>.especas~footer{margin-top:auto}
+
+/* ---------- na conversa ---------- */
+.esmarcas{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;margin:0;padding:0;list-style:none}
+.esmarcas li{display:flex;align-items:center;gap:6px;min-width:0;padding:3px 11px 3px 5px;border-radius:99px;background:color-mix(in srgb,var(--panel) 55%,transparent);font-size:12px;font-weight:600;line-height:1.35}
+.esmarcas svg{flex:none;width:20px;height:20px}
+.esmarcas+p{margin-top:9px}
+.espedidos{display:flex;flex-wrap:wrap;gap:6px}
+
+/* tela alta: a demonstração, as etapas e os climas crescem com a janela */
+@media (min-height:1040px){
+  .estopo>i{width:48px;height:48px;border-radius:15px}
+  .estopo .cronda{height:clamp(38px,4vh,52px)}
+  .esheroi{grid-template-columns:min(32vh,430px,46%) minmax(0,1fr);gap:26px}
+  .esheroi h3{font-size:clamp(20px,1.9vh,25px)}
+  .espartes li{max-height:none}
+  .espartes .esmini{width:clamp(58px,6vh,78px);height:clamp(40px,4.2vh,54px)}
+  .espartes li,.especas button{padding-left:10px}
+  .espartes .estx{gap:2px}
+  .espartes .estx b{font-size:14.5px}
+  .espartes .estx small{font-size:12px}
+  .esplano.pe{grid-template-columns:minmax(0,24vh) minmax(0,1fr);column-gap:26px}
+  .pe>.esheroi>.esprevia{flex-basis:43vh}
+  .pe>.esheroi h3{font-size:17px}
+  .especas button{flex-basis:clamp(58px,5.6vh,72px)}
+}
+/* tela baixa (notebook) */
+@media (max-height:850px){
+  .esabas button{min-height:44px}
+  .esabas i{width:31px;height:31px}
+  .esgal{gap:10px}
+  .esgrade{gap:10px}
+  .esbarra{padding-top:10px;min-height:44px}
+  .tipos .esc>span{padding-bottom:12px}
+  .climas .esc{padding:11px 13px 10px}
+  .estopo>i{width:36px;height:36px;border-radius:12px}
+  .estopo .cronda{height:28px}
+  .esplano{gap:11px}
+  .esheroi{grid-template-columns:min(246px,38%) minmax(0,1fr)}
+  .esheroi h3{font-size:17px}
+  .espartes{gap:7px;grid-auto-rows:minmax(48px,1fr)}
+  .espe{padding-top:11px}
+  .chdir>footer>.vzgrad,.espe .vzgrad{min-height:44px}
+}
+@media (max-height:720px){
+  .tipos i{padding-top:6px}
+  .tipos .esc>span{padding:2px 13px 10px}
+  .esgrade.tipos{grid-template-rows:repeat(2,minmax(136px,1fr))}
+  .esgrade.climas{grid-template-rows:repeat(3,minmax(96px,1fr))}
+  .esgrade.legendas{grid-template-rows:repeat(3,minmax(92px,1fr))}
+  .climas .esc{gap:5px;padding:9px 12px 8px}
+  .estopo>i{width:31px;height:31px;border-radius:10px}
+  .estopo>i>.vztraco{width:18px;height:18px}
+  .estopo .cronda{height:22px}
+  .chdir>.esprevia.pe{min-height:150px}
+  .chdir>.pe~.esconte{flex-basis:104px}
+  .chdir>footer>small:not(.aviso){display:none}
+  .especas button{flex-basis:50px}
+}
+@media (prefers-reduced-motion:reduce){.imagens.video .geamostra,.montando.indo .vaga::after{animation:none}}

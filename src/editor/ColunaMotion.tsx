@@ -1,19 +1,21 @@
 // Linha do tempo do roteiro em Mídias e Motion Graphics: a coluna ao lado do texto recebe só os motions (as mídias ficam
 // na linha do tempo de baixo). É a linha do tempo deitada na vertical, como a das mídias: cada motion começa e termina
 // na altura do tempo dele. Arrastar a caixa muda o começo; as alças mudam o começo ou o fim. As caixinhas "+" das falas
-// recebem um template arrastado da aba Motion graphics; clicar numa delas marca a fala inteira para virar motion.
-import { useEffect, useRef, useState } from 'react'
-import { ehTpl, MO_TPL, moArrastaDur, moFmt, moPedDur, moPedInfo, type Motion } from '../core/motion'
+// recebem um motion arrastado de um kit; clicar numa delas deixa a fala pronta para o marca-texto (marcarPalavras.ts).
+import { useRef, useState } from 'react'
+import { ehTpl, MO_TPL, moArrastaDur, moFmt, type Motion } from '../core/motion'
 import { ed2src, src2ed } from '../core/trechos'
 import { foraDaVinheta } from '../core/vinheta'
 import type { Fala } from '../core/tipos'
 import { trechosAgora, useTrechos } from './agora'
 import { useAbaMeio } from './ColunaMeio'
+import { Traco } from './ControleVoz'
 import { tempoDoY, useLinhasRoteiro, yDoTempo, type Linha } from './ColunaPool'
 import { imaMotion, irParaFala, largarImaMotion, largarMira, mirarFala, useImaMotion } from './irFala'
 import { abrirMenuMotion, abrirMenuPedido, BotaoMaisMotion, useMotionDoMenu, usePedidoDoMenu } from './MenuMotion'
-import { moDesenha, moFundo } from './motionDesenho'
-import { alternarFalaMo, moIr, mudarMotion, selecionarMotion, soltarTemplate, useMotion, verRascunho } from './motionEstado'
+import { resolverKit, useKits } from './kits'
+import { MiniDoVideo } from './MiniMotion'
+import { esperarMarcacao, moIr, mudarMotion, rascunho, selecionarMotion, soltarTemplate, useMotion, verRascunho, type Rascunho } from './motionEstado'
 import { useEditor } from './store'
 
 const PAD = 6 // folga entre a caixa e a borda da linha
@@ -23,15 +25,16 @@ const MAIS_MIN = 40 // menor que isso, a caixinha "+" some
 const TIPO = 'text/x-motion'
 
 type Caixa = { m: Motion; a: number; b: number; top: number; bot: number }
-type Marcada = { uid: number; a: number; b: number; top: number; bot: number }
+type Marcada = { r: Rascunho; top: number; bot: number }
 
 export function ColunaMotion() {
   const { items, ranges, edDur } = useTrechos()
   const motions = useEditor((s) => s.motions)
   const peds = useEditor((s) => s.moPeds)
   const sel = useMotion((s) => s.sel)
-  const pedFoco = useMotion((s) => s.pedFoco)
+  const pedFoco = useMotion((s) => s.pedFoco ?? s.marcando)
   const pedMenu = usePedidoDoMenu()
+  useKits() // (o rascunho das falas marcadas é do template em uso)
   // ímã de um motion arrastado (aqui ou na faixa da linha do tempo): a linha azul no começo da fala
   const imaT = useImaMotion((s) => s.t)
   const ref = useRef<HTMLDivElement>(null)
@@ -50,16 +53,15 @@ export function ColunaMotion() {
     const top = Math.max(yDoTempo(g, a) + PAD, ant ? ant.bot + 4 : -Infinity)
     caixas.push({ m, a, b, top, bot: Math.max(top + MIN_H, yDoTempo(g, b) - PAD) })
   }
-  // as falas marcadas (ainda sem motion): tracejadas, com a duração que o motion vai ter
+  // as falas marcadas (ainda sem motion): o rascunho dele, tracejado, com a duração que ele vai ter
   const marcadas: Marcada[] = []
   for (const p of peds) {
     const it = items.find((x) => x.uid === p.uid) as Fala | undefined
-    const inf = it && it.type === 'row' ? moPedInfo(it, p.sel, ranges, edDur) : null
-    if (!inf) continue
-    const a = ed(inf.s)
-    const b = Math.min(edDur, a + moPedDur(inf, p.dur))
+    const r = it && it.type === 'row' ? rascunho(it, p) : null
+    if (!r) continue
+    const a = ed(r.srcT)
     const top = yDoTempo(g, a) + PAD
-    marcadas.push({ uid: p.uid, a, b, top, bot: Math.max(top + MIN_H, yDoTempo(g, b) - PAD) })
+    marcadas.push({ r, top, bot: Math.max(top + MIN_H, yDoTempo(g, Math.min(edDur, a + r.dur)) - PAD) })
   }
   // caixinha "+" de cada fala, no espaço da linha que sobra fora dos motions (em cima; senão, embaixo deles)
   const ocupadas = [...caixas, ...marcadas]
@@ -76,7 +78,7 @@ export function ColunaMotion() {
     if (h >= MAIS_MIN) mais.push({ uid: f.uid, i: f.i, top: ini, h })
   }
 
-  // template arrastado sobre a coluna: a fala na altura do ponteiro fica marcada como destino
+  // motion de um kit arrastado sobre a coluna: a fala na altura do ponteiro fica marcada como destino
   const falaNoY = (e: React.DragEvent) => {
     const rot = ref.current?.closest<HTMLElement>('.rot')
     if (!rot) return null
@@ -116,42 +118,44 @@ export function ColunaMotion() {
         <MaisMotion key={m.uid} uid={m.uid} i={m.i} top={m.top} h={m.h} />
       ))}
       {marcadas.map((c) => (
-        <div
-          key={'p' + c.uid}
-          className={'cxfala cxmoped' + (pedFoco === c.uid ? ' on' : '') + (pedMenu === c.uid ? ' menu' : '')}
-          onContextMenu={(e) => abrirMenuPedido(e, c.uid)}
-          style={{ top: c.top, height: c.bot - c.top }}
-          title="Marcado para virar motion: clique para escolher o template na coluna do meio, ou peça à IA"
-          onClick={() => {
-            // reabre o painel da fala marcada na coluna do meio
-            useMotion.setState({ sel: null })
-            useAbaMeio.setState({ aba: 'motion' })
-            verRascunho(c.uid)
-          }}
-        >
-          <span>marcado</span>
-          <BotaoMaisMotion ped={c.uid} />
-        </div>
+        <CaixaRascunho key={'p' + c.r.uid} c={c} larg={geo.w} on={pedFoco === c.r.uid} menu={pedMenu === c.r.uid} />
       ))}
       {caixas.map((c) => (
-        <CaixaMotion key={c.m.id} c={c} g={g} on={c.m.id === sel} />
+        <CaixaMotion key={c.m.id} c={c} g={g} larg={geo.w} on={c.m.id === sel} />
       ))}
     </div>
   )
 }
 
-/** Caixinha vazia da fala: recebe um template; o clique marca a fala inteira e abre a aba Motion graphics. */
+export const IC_MARCA = 'M9.5 15.5l-3.2-3.2 9.4-9a1.6 1.6 0 0 1 2.2 0l1.2 1.2a1.6 1.6 0 0 1 0 2.2zM6.3 12.3L5 15.6l1.4 1.4 3.1-1.5M5.7 16.3L4 18h3.4M11 20.5h9'
+/** Caixinha vazia da fala: recebe um motion de um kit. O clique deixa a fala esperando a pessoa passar o marca-texto nas palavras. */
 function MaisMotion({ uid, i, top, h }: { uid: number; i: number; top: number; h: number }) {
+  const espera = useMotion((s) => s.marcando === uid)
+  if (espera)
+    return (
+      <button type="button" className="cxfala cxespera" style={{ top, height: h }} title="Clique para desistir" onClick={() => esperarMarcacao(null)}>
+        <Traco d={IC_MARCA} />
+        Arraste nas palavras
+      </button>
+    )
+  const marcar = () => {
+    irParaFala(i)
+    esperarMarcacao(uid)
+    useAbaMeio.setState({ aba: 'motion' })
+  }
   return (
     <div
       className="cxfala vazia"
+      role="button"
+      tabIndex={0}
+      aria-label="Marcar o texto que vira motion"
       style={{ top, height: h }}
-      title="Clique para marcar a fala inteira, ou arraste um template até aqui"
-      onClick={() => {
-        irParaFala(i)
-        alternarFalaMo(uid)
-        useAbaMeio.setState({ aba: 'motion' })
-        useMotion.setState({ sel: null })
+      title="Clique e marque no texto o que vira motion, ou arraste um motion até aqui"
+      onClick={marcar}
+      onKeyDown={(e) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return
+        e.preventDefault()
+        marcar()
       }}
       onMouseMove={(e) => (e.movementX || e.movementY) && mirarFala(i)}
       onMouseLeave={largarMira}
@@ -159,31 +163,47 @@ function MaisMotion({ uid, i, top, h }: { uid: number; i: number; top: number; h
       <span className="mais" aria-hidden="true">
         +
       </span>
-      <span className="cxdica">Arraste um template ou clique para marcar a fala</span>
+      <span className="cxdica">
+        <Traco d={IC_MARCA} />
+        Marcar no texto
+      </span>
     </div>
   )
 }
 
+/** O trecho marcado, já com a cara do motion que ele vai virar. Clicar reabre os tipos na coluna do meio. */
+function CaixaRascunho({ c, larg, on, menu }: { c: Marcada; larg: number; on: boolean; menu: boolean }) {
+  const { r } = c
+  useKits() // (um ajuste no kit muda a miniatura)
+  return (
+    <div
+      className={'cxfala cxmoped' + (on ? ' on' : '') + (menu ? ' menu' : '')}
+      onContextMenu={(e) => abrirMenuPedido(e, r.uid)}
+      style={{ top: c.top, height: c.bot - c.top }}
+      title={MO_TPL[r.tpl].n + ' · ' + moFmt(r.dur) + ' s · ainda não criado: clique para escolher o tipo e criar'}
+      onClick={() => {
+        useMotion.setState({ sel: null })
+        useAbaMeio.setState({ aba: 'motion' })
+        verRascunho(r.uid)
+      }}
+    >
+      <MiniDoVideo m={r} kit={resolverKit(r.kit)} w={288} h={altoDaMini(c.bot - c.top, larg)} />
+      <span className="cxmorot">
+        <b>{MO_TPL[r.tpl].n}</b>
+        <small>{moFmt(r.dur)} s</small>
+      </span>
+      <BotaoMaisMotion ped={r.uid} />
+    </div>
+  )
+}
+/** A miniatura tem a proporção da caixa (em passos de 16 px, para não redesenhar a cada pixel do arrasto). */
+const altoDaMini = (alto: number, larg: number) => Math.round(Math.max(0.3, Math.min(2.2, alto / Math.max(40, larg))) * 18) * 16
+
 /** O motion na coluna: a miniatura dele, o nome e a duração. Clicar abre o editor (coluna do meio); arrastar move. */
-function CaixaMotion({ c, g, on }: { c: Caixa; g: Linha[]; on: boolean }) {
+function CaixaMotion({ c, g, larg, on }: { c: Caixa; g: Linha[]; larg: number; on: boolean }) {
   const { m } = c
-  const cv = useRef<HTMLCanvasElement>(null)
-  const thumb = useEditor((s) => s.fontes[0]?.thumb || null)
-  const estilo = useMotion((s) => s.estilo)
   const noMenu = useMotionDoMenu() === m.id
-  // a miniatura: um quadro do motion (já entrou) sobre a miniatura do vídeo
-  useEffect(() => {
-    const el = cv.current
-    if (!el) return
-    const cx = el.getContext('2d')!
-    cx.setTransform(el.width / 1920, 0, 0, el.width / 1920, 0, 0)
-    try {
-      moFundo(cx, thumb)
-      moDesenha(cx, { tpl: m.tpl, campos: m.campos, dur: m.dur, xf: m.xf, tx: m.tx }, Math.min(m.dur * 0.5, 1.4), estilo)
-    } catch (e) {
-      console.error(e)
-    }
-  }, [m.tpl, m.campos, m.dur, m.xf, m.tx, thumb, estilo])
+  useKits() // (um ajuste no kit muda a miniatura)
 
   // arrastar: o corpo muda o começo (mantém a duração); as alças mudam o começo ou o fim
   const arrastar = (e: React.PointerEvent, lado: 'e' | 'd' | null) => {
@@ -242,7 +262,7 @@ function CaixaMotion({ c, g, on }: { c: Caixa; g: Linha[]; on: boolean }) {
       onPointerDown={(e) => arrastar(e, null)}
       onContextMenu={(e) => abrirMenuMotion(e, m.id)}
     >
-      <canvas ref={cv} width={288} height={162} aria-hidden="true" />
+      <MiniDoVideo m={m} kit={resolverKit(m.kit)} w={288} h={altoDaMini(c.bot - c.top, larg)} />
       <span className="cxmorot">
         <b>{T.n}</b>
         <small>{moFmt(m.dur)} s</small>

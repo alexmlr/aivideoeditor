@@ -1,6 +1,6 @@
 // Menu do motion (botão direito ou ⋯ na caixa da coluna do roteiro e no bloco da faixa): editar, ver, duplicar,
 // encaixar no começo da fala, mover 0,5 s, efeito sonoro, voltar o texto ao padrão e apagar.
-// No trecho marcado (que ainda não virou motion): escolher o template, ver, criar agora e desmarcar.
+// No trecho marcado (que ainda não virou motion): escolher o tipo, ver, criar agora e desmarcar.
 import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { create } from 'zustand'
@@ -11,7 +11,7 @@ import { useAbaMeio } from './ColunaMeio'
 import { Traco } from './ControleVoz'
 import {
   acharMotion, criarDoRascunho, desmarcar, deslocarMotion, duplicarMotion, encaixarNaFala, inicioDaFalaDoMotion, moIr, mudarMotion, pedDe,
-  removerMotion, selecionarMotion, useMotion, verRascunho,
+  removerMotion, restaurarVisual, selecionarMotion, temAjustes, useMotion, verRascunho,
 } from './motionEstado'
 import { IconeLixeira } from './PoolMidias'
 import { useEditor } from './store'
@@ -192,9 +192,9 @@ export function MenuMotion() {
       <button
         type="button"
         role="menuitem"
-        disabled={!m.tx && !m.xf}
-        title={m.tx || m.xf ? 'Fonte, cores, tamanho e posição voltam aos do estilo' : 'O texto e a posição já estão no padrão'}
-        onClick={faz(() => mudarMotion(id, { tx: undefined, xf: undefined }))}
+        disabled={!temAjustes(m)}
+        title={temAjustes(m) ? 'Fonte, cores, tamanho e posição voltam aos do template' : 'O texto e a posição já são os do template'}
+        onClick={faz(() => restaurarVisual(id))}
       >
         <Ic d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4" />
         Restaurar texto e posição
@@ -235,7 +235,7 @@ function MenuPedido({ uid, fala, tpl, x, y, W, refEl }: { uid: number; fala: Fal
       </div>
       <button type="button" role="menuitem" onClick={faz(abrirPainel)}>
         <Ic d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" />
-        Escolher o template
+        Escolher o tipo
       </button>
       <button
         type="button"

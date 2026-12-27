@@ -53,6 +53,19 @@ describe('o que já estava no vídeo', () => {
   })
 })
 
+describe('as legendas animadas', () => {
+  const legenda = { nome: 'legendas_x.mov', tamanho: 9, caminho: 'C:/p/legendas/legendas_x.mov', quadros: 500 }
+  it('um arquivo do tamanho e da duração do vídeo; sem elas, o plano é o de antes', () => {
+    const { p, trechos } = plano([], [], { legenda, quadro: { w: 1080, h: 1920 } })
+    expect(p.legenda).toMatchObject({ nome: legenda.nome, caminho: legenda.caminho, largura: 1080, altura: 1920, inicio: p.inicioConteudo, fps: 29.97 })
+    expect(p.legenda!.fim).toBeCloseTo(p.inicioConteudo + trechos.edDur, 3)
+    // (o arquivo cobre os 500 quadros inteiros)
+    expect(Math.floor((p.legenda!.duracao! * 30000) / 1001)).toBe(500)
+    expect('legenda' in semNada).toBe(false)
+    expect('legenda' in plano([], [], { legenda: null }).p).toBe(false)
+  })
+})
+
 describe('as faixas delas', () => {
   it('dissolve: cada uma some (ou aparece) só do lado da fala', () => {
     const { p, trechos } = plano([abre(), fecha()], [{ v: abre(), camadas: [arq('abertura.mp4')] }, { v: fecha(), camadas: [arq('fim.mp4', { duracao: 4 })] }])

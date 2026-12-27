@@ -1,11 +1,19 @@
 // Editor do motion → "Texto e posição": fonte, peso, tamanho, espaço entre letras, maiúsculas, cores (texto, destaque
-// e fundo) e a posição na grade 3×3. Fica gravado no motion (tx e xf): vale na prévia, nas miniaturas e no export.
+// e fundo) e a posição (PosicaoMotion.tsx). Fica gravado no motion (tx e xf): vale na prévia, nas miniaturas e no export.
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
-import type { Motion, TextoMo } from '../core/motion'
-import { ligarFonte, ligarFontes, MO_EST, MO_FONTE_CATS, MO_FONTES, moBBox, moXfEf, moXfEm, NOMES_PESO, pesoPerto } from './motionDesenho'
-import { mudarMotion, useMotion } from './motionEstado'
+import { coresNoPar } from '../core/kits'
+import { MO_TPL, type Motion, type TextoMo } from '../core/motion'
+import { useTrechos } from './agora'
+import { ligarFonte, ligarFontes, MO_FONTE_CATS, MO_FONTES, NOMES_PESO, pesoPerto } from './fontesMo'
+import { useKits } from './kits'
+import { fichaDe, moBBox, moXfEf, quadroMo } from './motionDesenho'
+import { useVertical } from './MiniMotion'
+import { mudarMotion, restaurarVisual, temAjustes } from './motionEstado'
+import { situar } from './motionSituado'
 import { Cores, Escolha, Regua, type Amostra } from './PecasMeio'
+import { PosicaoMotion } from './PosicaoMotion'
+import { useRostos } from './rostos'
 
 const PESOS = [
   { id: '-200', n: 'Leve' },
@@ -15,28 +23,35 @@ const PESOS = [
 ]
 const IC_TAM = 'M3.5 18L8 7l4.5 11M5 14.5h6M14.5 18l3-7.5 3 7.5M15.5 15.5h4'
 const IC_ESP = 'M5 5v14M19 5v14M9 16l3-8 3 8M10.2 13.5h3.6'
+/** Além das do kit. */
 const CORES = {
-  cor: ['#ffffff', '#15151a', '#ffd84d', '#8fc6e8', '#3fe6a6', '#ff8f8f'],
-  ac: ['#2b86bd', '#6d5ff0', '#3fe6a6', '#ffd84d', '#ff7a45', '#e64980'],
-  bg: ['none', '#343c42', '#15151a', '#ffffff', '#6d5ff0', '#0f3d5c'],
+  cor: ['#ffffff', '#15151a', '#ffd84d', '#8fc6e8', '#3fe6a6'],
+  ac: ['#ffd84d', '#ff7a45', '#e64980', '#6d5ff0', '#3fe6a6'],
+  bg: ['#ffffff', '#15151a', '#6d5ff0', '#0f3d5c', '#ffe14a'],
 }
 const NOME_COR = { cor: 'Texto', ac: 'Destaque', bg: 'Fundo' } as const
-const H = ['esq', 'centro', 'dir'] as const
-const V = ['topo', 'meio', 'base'] as const
-const NOME_POS = { esq: 'esquerda', centro: 'centro', dir: 'direita', topo: 'em cima', meio: 'no meio', base: 'embaixo' }
 
 const familiaCss = (fam: string) => ({ fontFamily: '"' + fam + '",sans-serif' }) as CSSProperties
 
 /** Sem acento e em minúsculas, para a busca. */
 const simples = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 
-/** Lista suspensa das fontes, por categoria e com busca: cada nome aparece escrito na própria fonte. */
-export function SeletorFonte({ atual, escolher }: { atual: string; escolher: (id: string) => void }) {
+/**
+ * Lista suspensa das fontes, por categoria e com busca: cada nome aparece escrito na própria fonte. Com `padrao`, a primeira opção
+ * tem esse nome e vale por não escolher nenhuma (id vazio).
+ */
+export function SeletorFonte({ atual, escolher, padrao }: { atual: string; escolher: (id: string) => void; padrao?: string }) {
   const [pos, setPos] = useState<{ x: number; y: number; w: number; alt: number; cima: boolean } | null>(null)
   const [busca, setBusca] = useState('')
   const bt = useRef<HTMLButtonElement>(null)
   const lista = useRef<HTMLDivElement>(null)
+  const nenhuma = !!padrao && !atual
   const f = MO_FONTES.find((q) => q.id === atual) || MO_FONTES[0]
+  const pegar = (id: string) => {
+    escolher(id)
+    setPos(null)
+    bt.current?.focus()
+  }
   useEffect(() => {
     if (!pos) return
     const fecha = () => setPos(null)
@@ -94,7 +109,7 @@ export function SeletorFonte({ atual, escolher }: { atual: string; escolher: (id
   return (
     <>
       <button ref={bt} type="button" className={'mtxfsel' + (pos ? ' on' : '')} aria-haspopup="listbox" aria-expanded={!!pos} onClick={abrir}>
-        <span style={familiaCss(f.fam)}>{f.n}</span>
+        <span style={nenhuma ? undefined : familiaCss(f.fam)}>{nenhuma ? padrao : f.n}</span>
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M7 10l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
@@ -114,6 +129,11 @@ export function SeletorFonte({ atual, escolher }: { atual: string; escolher: (id
               <input type="text" placeholder={'Buscar entre ' + MO_FONTES.length + ' fontes'} value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar fonte" />
             </label>
             <div className="mtxflrol" role="listbox" aria-label="Fonte">
+              {padrao && !q && (
+                <button type="button" role="option" aria-selected={nenhuma} className={'mtxflop' + (nenhuma ? ' on' : '')} onClick={() => pegar('')}>
+                  <span>{padrao}</span>
+                </button>
+              )}
               {MO_FONTE_CATS.map(([c, nome]) => {
                 const fs = achadas.filter((x) => x.c === c)
                 if (!fs.length) return null
@@ -125,13 +145,9 @@ export function SeletorFonte({ atual, escolher }: { atual: string; escolher: (id
                         key={x.id}
                         type="button"
                         role="option"
-                        aria-selected={x.id === f.id}
-                        className={'mtxflop' + (x.id === f.id ? ' on' : '')}
-                        onClick={() => {
-                          escolher(x.id)
-                          setPos(null)
-                          bt.current?.focus()
-                        }}
+                        aria-selected={!nenhuma && x.id === f.id}
+                        className={'mtxflop' + (!nenhuma && x.id === f.id ? ' on' : '')}
+                        onClick={() => pegar(x.id)}
                       >
                         <span style={familiaCss(x.fam)}>{x.n}</span>
                         <small>{x.pesos.length > 1 ? x.pesos.length + ' variações' : '1 variação'}</small>
@@ -255,48 +271,49 @@ export function SeletorPeso({ fonte, atual, padrao, escolher }: { fonte: string;
 }
 
 export function TextoMotion({ m }: { m: Motion }) {
-  const est = useMotion((s) => s.estilo)
+  useKits() // (um ajuste no kit muda as cores e o tamanho daqui)
+  const kit = fichaDe(m.kit)
+  const Q = quadroMo(useVertical())
   const tx = m.tx || {}
-  const P = MO_EST[est]
+  const { marca } = tx
   const mudaTx = (p: Partial<TextoMo>) =>
     mudarMotion(m.id, (x) => {
       const n: TextoMo = { ...x.tx, ...p }
-      for (const k of Object.keys(n) as (keyof TextoMo)[]) if (n[k] == null || n[k] === '' || n[k] === 0 || n[k] === false) delete n[k]
+      for (const k of Object.keys(n) as (keyof TextoMo)[]) if (n[k] == null || n[k] === '' || n[k] === 0) delete n[k]
       return { tx: Object.keys(n).length ? n : undefined }
     })
-  const ef = moXfEf(m, est)
-  const s = ef?.s ?? 1
+  useRostos((e) => e.v) // (o lugar dele muda quando o rosto é achado)
+  const no = situar(m, useTrechos())
+  const { x, y, s } = moXfEf(no, Q) ?? { x: 0, y: 0, s: 1 }
   // tamanho: escala em volta do centro do motion (ele cresce no lugar)
   const mudaTam = (s2: number) => {
-    const e = moXfEf(m, est) || { x: 0, y: 0, s: 1 }
-    const b = moBBox(m, est)
-    const bx = (b.x0 + b.x1) / 2
-    const by = (b.y0 + b.y1) / 2
-    const cx = (e.x || 0) + bx * (e.s || 1)
-    const cy = (e.y || 0) + by * (e.s || 1)
-    mudarMotion(m.id, { xf: { x: Math.round(cx - bx * s2), y: Math.round(cy - by * s2), s: s2 } })
+    const { x1: w, y1: h } = moBBox(no, Q)
+    mudarMotion(m.id, { xf: { x: Math.round(x + (w * (s - s2)) / 2), y: Math.round(y + (h * (s - s2)) / 2), s: s2 } })
   }
-  const temPos = !!moXfEm(m, est, 'esq', 'topo')
-  const padraoCor = { cor: P.tx, ac: P.ac, bg: P.bg }
-
-  const cores = (k: 'cor' | 'ac' | 'bg'): Amostra[] => [
-    { c: padraoCor[k], dica: 'A do estilo', tipo: 'pad' },
-    ...CORES[k].map((c) => ({ c, dica: c === 'none' ? 'Sem fundo' : c, tipo: c === 'none' ? ('nada' as const) : undefined })),
-  ]
+  const caixa = tx.caixa ?? kit.caixa
+  // a do template (ou a da marca da pessoa), as outras cores dele e mais algumas
+  const { fundo, tinta, destaque, destaque2, extra } = marca ? coresNoPar(kit.cores, marca) : kit.cores
+  const dele = { cor: kit.cores.tinta, ac: kit.cores.destaque, bg: kit.cores.fundo }
+  const doKit = { cor: [tinta, fundo, destaque], ac: [destaque, destaque2, ...(marca ? [kit.cores.destaque, kit.cores.destaque2] : []), extra], bg: [fundo, dele.bg, tinta, destaque, destaque2] }
+  const cores = (k: 'cor' | 'ac' | 'bg'): Amostra[] => {
+    const [pad, ...outras] = doKit[k]
+    const cs = [...new Set([...outras, ...CORES[k]])].filter((c) => c !== pad).slice(0, k === 'bg' ? 5 : 6)
+    return [{ c: pad, dica: pad === dele[k] ? 'A do template' : 'A da sua marca', tipo: 'pad' }, ...(k === 'bg' ? [{ c: 'none', dica: 'Sem fundo', tipo: 'nada' as const }] : []), ...cs.map((c) => ({ c, dica: c }))]
+  }
 
   return (
     <section className="metxt" aria-label="Texto e posição">
       <header>
         <h3 className="metit">Texto e posição</h3>
-        {(m.tx || m.xf) && (
-          <button type="button" className="vzlink" onClick={() => mudarMotion(m.id, { tx: undefined, xf: undefined })}>
-            Voltar ao padrão
+        {temAjustes(m) && (
+          <button type="button" className="vzlink" title="Voltar à letra, às cores e à posição do template" onClick={() => restaurarVisual(m.id)}>
+            Restaurar
           </button>
         )}
       </header>
       <div className="meduo">
-        <SeletorFonte atual={tx.fonte || 'poppins'} escolher={(id) => mudaTx({ fonte: id === 'poppins' ? undefined : id })} />
-        <button type="button" className="meaa" aria-pressed={!!tx.caixa} title="Tudo em maiúsculas" onClick={() => mudaTx({ caixa: !tx.caixa })}>
+        <SeletorFonte atual={tx.fonte || ''} padrao="Fontes do template" escolher={(id) => mudaTx({ fonte: id || undefined })} />
+        <button type="button" className="meaa" aria-pressed={caixa} title="Títulos em maiúsculas" onClick={() => mudaTx({ caixa: !caixa === kit.caixa ? undefined : !caixa })}>
           AA
         </button>
       </div>
@@ -311,30 +328,7 @@ export function TextoMotion({ m }: { m: Motion }) {
             <Cores key={k} nome={NOME_COR[k]} amostras={cores(k)} atual={tx[k] || 'pad'} escolher={(a) => mudaTx({ [k]: a.tipo === 'pad' ? undefined : a.c })} livre={(c) => mudaTx({ [k]: c })} />
           ))}
         </div>
-        {temPos && (
-          // o quadro do vídeo em nove partes, com o apresentador no meio
-          <div className="meposg" role="group" aria-label="Posição no quadro">
-            <svg viewBox="0 0 96 54" aria-hidden="true">
-              <path d="M48 12a9.5 9.5 0 1 1 0 19 9.5 9.5 0 0 1 0-19zM24 54c1.5-13 10-19 24-19s22.5 6 24 19z" />
-            </svg>
-            {V.map((v) =>
-              H.map((h) => (
-                <button
-                  key={h + v}
-                  type="button"
-                  title={'Encostar ' + NOME_POS[v] + ', ' + NOME_POS[h]}
-                  aria-label={'Encostar ' + NOME_POS[v] + ', ' + NOME_POS[h]}
-                  onClick={() => {
-                    const x = moXfEm(m, est, h, v)
-                    if (x) mudarMotion(m.id, { xf: x })
-                  }}
-                >
-                  <i />
-                </button>
-              )),
-            )}
-          </div>
-        )}
+        {!MO_TPL[m.tpl].cheia && <PosicaoMotion m={m} Q={Q} />}
       </div>
     </section>
   )

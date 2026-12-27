@@ -1,7 +1,7 @@
 // Gera a sequência (FCP XML / xmeml) para Premiere e DaVinci a partir de um plano de edição.
 // Porta do Prototipo/Videos_CT/scripts/gerar_video_ct.ps1 no caminho usado pela plataforma ("somente vídeo"):
-// apresentador cortado (V1 + A1/A2 estéreo), inserts (V2, dissolve), motions (V3) e efeitos sonoros dos motions. A abertura e o
-// encerramento, que o protótipo não tinha, ficam nas faixas de cima.
+// apresentador cortado (V1 + A1/A2 estéreo), inserts (V2, dissolve), motions (V3) e efeitos sonoros dos motions. As legendas
+// animadas, a abertura e o encerramento, que o protótipo não tinha, ficam nas faixas de cima.
 // Os elementos são CLONADOS de um XML de referência exportado pelo Premiere: um XML escrito só pela especificação
 // importa vazio no Premiere. Ver Prototipo/Premiere_XML_guia.md.
 import { caminho, definir, descendentes, filho, filhoOnde, filhos, remover, texto } from './dom'
@@ -93,7 +93,9 @@ export interface PlanoXml {
   brollDissolveQuadros: number
   /** Camadas de mídia acima dos inserts (V3, V4…, na frente da V2); os motions sobem para a faixa seguinte. */
   brollCamadas?: Insert[][]
-  /** A abertura e o encerramento: cada lista é uma faixa, acima da dos motions. O vídeo só acaba depois deles. */
+  /** As legendas animadas: um .mov com alfa do tamanho do vídeo todo, numa faixa logo acima da dos motions. */
+  legenda?: Insert
+  /** A abertura e o encerramento: cada lista é uma faixa, acima da dos motions (e das legendas). O vídeo só acaba depois deles. */
   vinhetas?: Insert[][]
   /** O som da abertura e do encerramento, os efeitos sonoros e a trilha: cada lista fica em faixas de áudio só dela. */
   sons?: SomNoVideo[][]
@@ -426,7 +428,9 @@ export function gerarXml(plano: PlanoXml, referencia: Referencia, uuid: string):
   const paiV = filho(media, 'video')!
   const nCam = plano.brollCamadas?.length ?? 0
   const vinhetas = plano.vinhetas ?? []
-  for (let k = VT.length; k < Math.max(5, 3 + nCam + vinhetas.length); k++) {
+  /** A primeira faixa acima dos motions e, se houver, das legendas. */
+  const topo = 3 + nCam + (plano.legenda ? 1 : 0)
+  for (let k = VT.length; k < Math.max(5, topo + vinhetas.length); k++) {
     const nt = VT[3].cloneNode(true) as Element
     for (const c of filhos(nt, 'clipitem', 'transitionitem', 'generatoritem')) nt.removeChild(c)
     const ts = filhos(paiV, 'track')
@@ -542,16 +546,17 @@ export function gerarXml(plano: PlanoXml, referencia: Referencia, uuid: string):
   const VV = filhos(paiV, 'track') // com a V5 clonada
   ;(plano.brollCamadas ?? []).forEach((lista, k) => lista.forEach((b, i) => novoBroll(b, VV[2 + k], null, dq, lista[i + 1])))
 
-  // motions: .mov com alfa 1920×1080 na V3, sem dissolve, escala 100 (no vertical: encaixados numa faixa no meio)
+  // motions: .mov com alfa no formato do vídeo, na V3, sem dissolve, escala 100 (num formato diferente, encaixados no meio)
   const motions = plano.motions ?? []
   for (const m of motions) {
     const k = Math.min(QW / m.largura, QH / m.altura)
     novoBroll(m, VV[2 + nCam], Math.abs(k - 1) < 1e-9 ? '100' : textoDouble(roundEvenCasas(100 * k, 4)), 0)
   }
+  if (plano.legenda) novoBroll(plano.legenda, VV[topo - 1], '100', 0)
   // a abertura e o encerramento, por cima de tudo
   vinhetas.forEach((lista, k) => {
     for (const b of lista) {
-      novoBroll(b, VV[3 + nCam + k], null, dq)
+      novoBroll(b, VV[topo + k], null, dq)
       fimConteudoQ = Math.max(fimConteudoQ, Q(b.fim))
     }
   })

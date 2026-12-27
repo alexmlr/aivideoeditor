@@ -337,8 +337,8 @@ describe('gerarXml com a abertura e o encerramento', () => {
   const clipe = (nome: string, inicio: number, dur: number, o: Partial<PlanoXml['broll'][0]> = {}): PlanoXml['broll'][0] => ({
     nome, caminho: 'C:/v/abertura/' + nome, largura: 1920, altura: 1080, inicio, fim: inicio + dur, duracao: dur + 0.04, fps: 29.97, transicoes: { entrada: null, saida: null }, ...o,
   })
-  const montar = (vinhetas?: PlanoXml['vinhetas']) => {
-    const seq = filho(gerarXml({ ...base, vinhetas }, { doc: parse(REFERENCIA), lumetri: null }, 'teste').documentElement, 'sequence')!
+  const montar = (vinhetas?: PlanoXml['vinhetas'], legenda?: PlanoXml['legenda']) => {
+    const seq = filho(gerarXml({ ...base, vinhetas, legenda }, { doc: parse(REFERENCIA), lumetri: null }, 'teste').documentElement, 'sequence')!
     const faixas = filhos(filho(filho(seq, 'media')!, 'video')!, 'track')
     return { seq, faixas, nomes: faixas.map((t) => filhos(t, 'clipitem').map((c) => texto(filho(c, 'name')))) }
   }
@@ -356,6 +356,25 @@ describe('gerarXml com a abertura e o encerramento', () => {
     expect(cima[0][1]).toBeGreaterThan(motions)
     expect(cima[1][1]).toBe(cima[0][1])
     expect(cima[2][1]).toBe(cima[0][1] + 1)
+  })
+  it('as legendas ficam numa faixa só delas, por cima dos motions e por baixo da abertura', () => {
+    const leg = { ...clipe('legendas_x.mov', 0, fim), nota: 'Legendas animadas' }
+    const [sem, com, tudo] = [montar(), montar(undefined, leg), montar([[clipe('abertura.mp4', 0, 4)]], leg)]
+    const motions = sem.nomes.findLastIndex((l) => l.length)
+    for (const x of [com, tudo]) {
+      expect(x.nomes.slice(0, motions + 1)).toEqual(sem.nomes.slice(0, motions + 1))
+      expect(x.nomes[motions + 1]).toEqual(['legendas_x.mov'])
+    }
+    expect(tudo.nomes[motions + 2]).toEqual(['abertura.mp4'])
+    const c = filhos(com.faixas[motions + 1], 'clipitem')[0]
+    const num = (t: string) => Number(texto(filho(c, t)))
+    expect([num('start'), num('in')]).toEqual([0, 0])
+    expect(num('end') - num('start')).toBe(num('out') - num('in'))
+    expect(num('end')).toBe(Math.round(fim * 29.97))
+    // do tamanho do vídeo: sem ampliar nem mover
+    expect(filhos(filhos(c, 'filter').map((f) => filho(f, 'effect')!).find((e) => texto(filho(e, 'effectid')) === 'basic')!, 'parameter').find((p) => texto(filho(p, 'parameterid')) === 'scale')!.getElementsByTagName('value')[0].textContent).toBe('100')
+    // o resto da sequência é o mesmo
+    expect(texto(filho(com.seq, 'duration'))).toBe(texto(filho(sem.seq, 'duration')))
   })
   it('a sequência só acaba depois do encerramento', () => {
     const dura = (x: { seq: Element }) => Number(texto(filho(x.seq, 'duration')))

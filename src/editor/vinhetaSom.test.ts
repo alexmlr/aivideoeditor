@@ -19,7 +19,7 @@ afterAll(() => {
 })
 const { BIBLIOTECA, partitura } = await import('./vinhetaSintese')
 const { MODELOS } = await import('./vinhetaDesenho')
-const { barrasDe, fichaPronta, guardarMeuSom, sonsDasVinhetas, useSomVinheta, vinhetasNaMistura } = await import('./vinhetaSom')
+const { fichaPronta, guardarMeuSom, sonsDasVinhetas, useSomVinheta, vinhetasNaMistura } = await import('./vinhetaSom')
 
 const vinheta = (o: Partial<Vinheta> = {}): Vinheta => ({
   lado: 'abre', dur: 4, passa: { tipo: 'dissolve', quadros: 15 }, modelo: { id: 'neon', titulo: 'Meu título', sub: '', c1: '#112233', c2: '#445566' },
@@ -92,8 +92,8 @@ describe('para a mistura', () => {
   it('um som da pessoa entra na hora, sem ser feito de novo', () => {
     const x = new Float32Array(48000).fill(0.2)
     const som = { l: x, r: x, lufs: -14, pico: 0.2, cheia: 48000 }
-    guardarMeuSom({ id: 'meu:1', nome: 'Meu som', som, barras: barrasDe(som) })
-    expect(vinhetasNaMistura([vinheta({ som: { id: 'meu:1', nome: 'Meu som', vol: 0 } })])[0].som).toMatchObject({ id: 'meu:1', audio: som })
+    const { id } = guardarMeuSom({ nome: 'Meu som' }, som, new Blob([]))
+    expect(vinhetasNaMistura([vinheta({ som: { id, nome: 'Meu som', vol: 0 } })])[0].som).toMatchObject({ id, audio: som })
     expect(feitos.n).toBe(0)
   })
 })

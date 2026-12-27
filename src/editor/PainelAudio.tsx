@@ -14,23 +14,14 @@ import { useIaNoSom } from './iaNoSom'
 import { ABAS_VOZ, abaAtiva, abaDoAviso, avisosDaVoz, controlesDaAba, irPara, usePainelVoz, type AbaVoz, type Aviso } from './painelVoz'
 import { useEditor } from './store'
 import { TimbreVoz } from './TimbreVoz'
-import { ouvirTratado, resetarTratamento, temTratamento, tratamentoGeral } from './tratamento'
+import { melhorarVoz, ouvirTratado, resetarTratamento, temTratamento, tratamentoGeral } from './tratamento'
 import { VolumeVoz } from './VolumeVoz'
 import { VozComIA } from './VozComIA'
-import { calcularVoz, prepararVoz, useVoz } from './vozEstado'
+import { calcularVoz, useVoz } from './vozEstado'
 import './audio.css'
 import './painelVoz.css'
 
-/** Analisa a gravação e escolhe todos os ajustes. */
-async function melhorar() {
-  await prepararVoz()
-  const an = useVoz.getState().analise
-  if (!an) return
-  useEditor.setState((s) => ({ audio: { ...s.audio, ...ajustesDaAnalise(an), estilo: 'auto', ligado: true } }))
-  useVoz.setState({ original: false })
-  await calcularVoz()
-}
-const umClique = () => void comCarga(melhorar)
+const umClique = () => void comCarga(melhorarVoz)
 
 /**
  * A nota e o diagnóstico de antes e de agora (com o tratamento). O de agora é medido contra o destino escolhido para o
