@@ -1,6 +1,7 @@
 // Finalização → 1. Miniatura do vídeo: um quadro do vídeo editado (opcional), o texto da capa, o formato e o estilo, e a IA
 // cria a capa com o motor escolhido. As prontas ficam ao lado: uma em tamanho grande, para baixar ou gravar na pasta, e as outras na fita.
 import { useEffect, useRef, useState } from 'react'
+import { quadroNoTempo } from '../core/trechos'
 import { permitir } from '../exportar/pasta'
 import { trechosDaGravacao, useTrechos } from './agora'
 import { AmostraCapa } from './AmostraCapa'
@@ -10,7 +11,7 @@ import { CustoEstimado } from './CustoEstimado'
 import { fmtT } from './enquadramento'
 import { somar } from './estimativaIA'
 import { Ilustra } from './Ilustra'
-import { capturarQuadro, criarMiniatura, ESTILOS_MINI, gerarMiniatura, guardar, nomeMiniatura, quadroNoTempo, salvarNaPasta, useMiniaturas, type EstiloMini, type FormatoMini, type Miniatura } from './miniatura'
+import { capturarQuadro, criarMiniatura, ESTILOS_MINI, gerarMiniatura, guardar, nomeMiniatura, salvarNaPasta, useMiniaturas, type EstiloMini, type FormatoMini, type Miniatura } from './miniatura'
 import { JEITO_MONTAGEM, montarMiniatura } from './montagemMiniatura'
 import { SeletorFonte, SeletorPeso } from './MotionTexto'
 import { esperaDoMotor, guardarMotor, MOTOR_PADRAO, motorGuardado, motorIA, usdMotor } from './motoresIA'

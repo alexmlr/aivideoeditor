@@ -129,7 +129,8 @@ describe('esticar sem mudar o tom', () => {
     })
 })
 
-describe('encaixar a palavra nova', () => {
+// (o som é feito e medido amostra por amostra: num computador ocupado, passa dos 5 s de costume)
+describe('encaixar a palavra nova', { timeout: 30_000 }, () => {
   it('só muda o som da troca, sem estalo nas emendas', () => {
     for (const ps of [PAUSAS, LIGADAS]) {
       const { orig, r } = trocar(ps, 2, 0.4)

@@ -27,7 +27,8 @@ export const MOTORES_IA: MotorIA[] = [
   // em 2K a imagem custa US$ 0,0504; o resto é quase todo o raciocínio dele (medido em 26/12/2026: US$ 0,0658 com o quadro)
   { id: 'nano-banana-3', nome: 'Nano Banana 3', tipo: 'imagem', google: true, edita: true, usd: 0.066, d: 'Direto no Google, fiel ao quadro', selo: 'Padrão' },
   { id: 'muse-image', nome: 'Muse Image 2.0', tipo: 'imagem', edita: true, usd: 0.01, d: 'Rápido e barato, usa o quadro como base', selo: 'Econômico' },
-  { id: 'ideogram', nome: 'Ideogram 4.0', tipo: 'imagem', edita: true, usd: 0.03, d: 'O melhor para texto escrito na imagem', selo: 'Texto' },
+  // (medido em 27/12/2026, com o quadro)
+  { id: 'ideogram', nome: 'Ideogram 4.0', tipo: 'imagem', edita: true, usd: 0.042, d: 'O melhor para texto escrito na imagem', selo: 'Texto' },
   { id: 'grok-image', nome: 'Grok Image 2.0', tipo: 'imagem', edita: true, usd: 0.04, d: 'Criativo e fiel às referências' },
   { id: 'qwen-image', nome: 'Qwen Image 3', tipo: 'imagem', edita: true, usd: 0.04, d: 'Detalhista, bom com texto' },
   { id: 'marketing-image', nome: 'Marketing Studio Image', tipo: 'imagem', edita: true, usd: 0.0126, d: 'Visual de anúncio e de capa' },
@@ -67,6 +68,21 @@ export function guardarMotor(t: TarefaIA, id: string) {
     /* sem localStorage */
   }
 }
+
+/** O motor de outro serviço que faz a mesma tarefa, para quando um não atende: o que mais se parece com ele. */
+const RESERVA = { google: 'nano-banana-3', miniatura: 'ideogram', imagem: 'grok-image' }
+/** O reserva deste motor (nunca mais caro do que ele; null = não há). */
+export function motorReserva(id: string, t: TarefaIA): string | null {
+  const m = motorIA(id)
+  if (!m || t === 'video') return null
+  const r = motorIA(m.google ? RESERVA[t] : RESERVA.google)
+  return r && r.usd <= m.usd ? r.id : null
+}
+/** Os que não atendem esta conta (sem chave, sem faturamento…), e por quê: até a página ser recarregada, "Editar com IA" usa o reserva deles. */
+const fora = new Map<string, string>()
+export const motorNaoAtende = (id: string, porque: string) => void fora.set(id, porque)
+export const porqueNaoAtende = (id: string) => fora.get(id)
+export const motorQueAtende = (id: string, t: TarefaIA) => (fora.has(id) ? (motorReserva(id, t) ?? id) : id)
 
 /** A duração que o motor aceita mais perto da pedida (como na função). */
 export function duracaoDoMotor(m: MotorIA, d: number): number {

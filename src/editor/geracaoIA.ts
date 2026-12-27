@@ -11,12 +11,12 @@ import { src2ed } from '../core/trechos'
 import type { Fala } from '../core/tipos'
 import { trechosAgora, trechosDaGravacao } from './agora'
 import { falasMantidas } from './cobertura'
-import { ErroGeracao, gerarMidia, type PedidoIA } from './gerarIA'
+import { comReserva, ErroGeracao, gerarMidia, type PedidoIA } from './gerarIA'
 import { soltarDaIA } from './insercaoPool'
 import { duracaoDoMotor, esperaDoMotor, guardarMotor, motorGuardado, motorIA } from './motoresIA'
 import { planejarCenas } from './planejarMidias'
 import { trocarMidiaGerada } from './buscaInserts'
-import { criarPasta, enviarParaPool, midiaPorId, usePool, type GeradaIA } from './pool'
+import { carregarPool, criarPasta, enviarParaPool, midiaPorId, usePool, type GeradaIA, type PastaPool } from './pool'
 import { ehVertical, useEditor } from './store'
 import { trocarNasVinhetas } from './vinhetas'
 
@@ -46,6 +46,8 @@ export interface OpcoesGeracao {
   motor: string
   estilo: string
   duracao: number
+  /** Dado, uma mídia que o motor não atender é feita pelo reserva dele (gerarIA.ts), e isto diz qual foi e por quê. */
+  aoTrocar?: (reserva: string, motivo: string) => void
 }
 
 /** O painel "Gerar mídias com IA" (GerarMidias, na coluna do meio) e as escolhas dele, que ficam enquanto o app está aberto. */
@@ -80,11 +82,14 @@ export function escolherMotor(id: string, tipo = useGerar.getState().tipo) {
 /** O formato das mídias: o do vídeo. */
 export const formatoDoVideo = (): '16:9' | '9:16' => (ehVertical(useEditor.getState().fontes) ? '9:16' : '16:9')
 
-/** A pasta "Geradas com IA" (cria na raiz se ainda não existe). */
+let criando: Promise<PastaPool | null> | null = null
+/** A pasta "Geradas com IA" (cria na raiz se ainda não existe). Várias mídias ficam prontas ao mesmo tempo: ela é criada uma vez só. */
 async function pastaIA(): Promise<string | null> {
+  await carregarPool()
   const p = usePool.getState().pastas.find((x) => !x.pai && x.nome === PASTA_IA)
   if (p) return p.id
-  return (await criarPasta(PASTA_IA, null))?.id ?? null
+  criando ??= criarPasta(PASTA_IA, null).finally(() => (criando = null))
+  return (await criando)?.id ?? null
 }
 
 let num = 0
@@ -245,18 +250,30 @@ export async function gerarComNovaTentativa(p: PedidoIA): Promise<Blob> {
     try {
       return await gerarMidia({ ...p, cena: (p.cena || '').slice(0, 1490 - SUAVIZAR.length).replace(/[\s.]*$/, '.') + SUAVIZAR })
     } catch (e2) {
-      if (e2 instanceof ErroGeracao && e2.codigo === 'recusou') throw new ErroGeracao(e2.motivo.replace(/\.$/, '') + ', mesmo com a cena suavizada. Tente outra descrição.', 'recusou', !e2.semCobranca)
+      if (e2 instanceof ErroGeracao && e2.codigo === 'recusou') throw new ErroGeracao(e2.motivo.replace(/\.$/, '') + ', mesmo com a cena suavizada. Tente outra descrição.', 'recusou', !e2.semCobranca, e2.status)
       throw e2
     }
   }
 }
 
-/** Modo automático, fase 2: gera as cenas marcadas do plano e põe cada mídia na linha do tempo, no começo da fala. */
-export async function gerarPlano(o: OpcoesGeracao) {
+let parada = false
+/** O que já está sendo criado termina e entra no vídeo; o resto da fila não começa (e não custa). */
+export function pararGeracao() {
+  parada = true
+  useGeracaoIA.setState((s) => ({ gerando: s.gerando?.filter((g) => g.estado === 'gerando') ?? null }))
+}
+
+/**
+ * Modo automático, fase 2: gera as cenas marcadas do plano e põe cada mídia na linha do tempo, no começo da fala. Devolve as que entraram
+ * (os ids em Minhas mídias).
+ */
+export async function gerarPlano(o: OpcoesGeracao): Promise<string[]> {
   const plano = useGeracaoIA.getState().plano
-  if (useGeracaoIA.getState().ocupado || !plano) return
+  if (useGeracaoIA.getState().ocupado || !plano) return []
   const cenas = plano.filter((it) => it.usar && (it.editada ? it.cena_pt.trim() : it.cena))
-  if (!cenas.length) return
+  if (!cenas.length) return []
+  parada = false
+  const noVideo: string[] = []
   comeca('Gerando ' + nomeTipo(o, cenas.length) + ' com a IA…')
   const total = cenas.length
   useGeracaoIA.setState({
@@ -286,16 +303,18 @@ export async function gerarPlano(o: OpcoesGeracao) {
     // até JUNTAS ao mesmo tempo; cada uma entra na linha do tempo assim que fica pronta
     const fila = [...cenas]
     const trabalhar = async () => {
-      for (let c = fila.shift(); c; c = fila.shift()) {
+      for (let c = fila.shift(); c && !parada; c = fila.shift()) {
         mudaItem(c.uid, { estado: 'gerando', t0: performance.now(), pct: 0 })
         try {
           const cena = c.editada ? c.cena_pt.trim() : c.cena
-          const blob = await gerarComNovaTentativa({ tarefa: o.tipo, motor: o.motor, cena, estilo: o.estilo, formato: formatoDoVideo(), duracao: o.duracao })
+          let motor = o.motor
+          const criar = (m: string) => gerarComNovaTentativa({ tarefa: o.tipo, motor: m, cena, estilo: o.estilo, formato: formatoDoVideo(), duracao: o.duracao })
+          const blob = await (o.aoTrocar ? comReserva(motor, o.tipo, criar, (m, motivo) => o.aoTrocar!((motor = m), motivo)) : criar(motor))
           mudaItem(c.uid, { pct: 1 })
-          const id = await guardarNoPool(blob, { cena, cena_pt: c.cena_pt || c.cena, tipo: o.tipo, motor: o.motor, estilo: o.estilo, duracao: o.duracao })
+          const id = await guardarNoPool(blob, { cena, cena_pt: c.cena_pt || c.cena, tipo: o.tipo, motor, estilo: o.estilo, duracao: o.duracao })
           // a mídia entra no lugar do fantasma
           mudaItem(c.uid, null)
-          if (id) await soltarDaIA(naHora([c])[0].ini, id, 0)
+          if (id && (await soltarDaIA(naHora([c])[0].ini, id, 0))) noVideo.push(id)
           prontas++
         } catch (e) {
           mudaItem(c.uid, null)
@@ -322,6 +341,7 @@ export async function gerarPlano(o: OpcoesGeracao) {
     window.clearInterval(tique)
     useGeracaoIA.setState({ ocupado: false, barra: null, gerando: null })
   }
+  return noVideo
 }
 
 // ---------- Regenerar com IA ----------

@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { LadoVinheta, ModeloVinheta, Vinheta } from '../core/vinheta'
 import { AmostraEstilo, ESTILOS_MIDIA } from './AmostraEstilo'
+import { arrastavel } from './arrasteAbertura'
 import { BotaoIA } from './BotaoIA'
 import { BotaoSobreVideo } from './BotaoSobreVideo'
 import { ArteCena, CENAS_PRONTAS } from './cenasIntro'
@@ -127,6 +128,7 @@ function Ideias({ lado, v, dentro }: { lado: LadoVinheta; v: Vinheta; dentro: bo
                     title={x.modelo.titulo + (x.porque ? '\n' + x.porque : '')}
                     onPointerEnter={() => setFoco(k)}
                     onPointerLeave={() => setFoco(-1)}
+                    {...arrastavel({ o: 'imagem', lado, soltar: () => usarIdeia(lado, x) })}
                     onClick={() => usarIdeia(lado, x)}
                   >
                     <CartaoIdeia i={x} base={v.modelo} dur={v.midia ? 4 : v.dur} anda={foco === k || (foco < 0 && k === usada)} />

@@ -1,16 +1,17 @@
 // MP4 final renderizado no navegador (WebCodecs, pela Mediabunny): o mesmo plano do XML — o vídeo decupado com o
-// enquadramento de cada parte, os inserts por cima (com o dissolve de 12 quadros do XML), os motions, a abertura e o encerramento
-// por cima de tudo e, no áudio, a voz com os efeitos sonoros dos motions, a trilha e os efeitos. Nada sai do computador: o arquivo
-// é gravado direto na pasta do projeto.
+// enquadramento de cada parte, os inserts por cima (com o dissolve de 12 quadros do XML), os motions, as legendas, a abertura e o
+// encerramento por cima de tudo e, no áudio, a voz com os efeitos sonoros dos motions, a trilha e os efeitos. Nada sai do
+// computador: o arquivo é gravado direto na pasta do projeto.
 import { Tratador } from '../core/audio/agenda'
 import { Limitador } from '../core/audio/cadeia'
 import { misturar } from '../core/audio/sons'
 import { slideDx, slideFora, zoomEfeito, type Efeito } from '../core/inserts'
-import { MO_H, MO_W, type Motion } from '../core/motion'
+import type { Motion } from '../core/motion'
 import type { Intervalo } from '../core/tipos'
 import { COR_PASSA, pinturaEm, ZONA, ZOOM_IMAGEM, type Vinheta } from '../core/vinheta'
 import type { Corte } from '../xml/gerarXml'
-import { moDesenha, prepararFontesMo, type EstiloId } from '../editor/motionDesenho'
+import { moDesenha, prepararFontesMo, quadroMo } from '../editor/motionDesenho'
+import type { LegendaPronta } from '../editor/legendaDesenho'
 import type { SonsExportar } from '../editor/sonsVideo'
 import { desenharVinheta } from '../editor/vinhetaDesenho'
 import type { VozExportar } from '../editor/vozEstado'
@@ -65,7 +66,8 @@ export interface EntradaMp4 {
   cameras: CameraMp4[]
   inserts: InsertMp4[]
   motions: MotionMp4[]
-  estilo: EstiloId
+  /** As legendas gravadas na imagem (null = o vídeo sai sem elas). */
+  legenda?: LegendaPronta | null
   /** Tratamento de áudio da voz (null = o som da câmera como está). */
   voz?: VozExportar | null
   /** A trilha e os efeitos sonoros do vídeo. */
@@ -403,9 +405,11 @@ export async function renderizarMp4(e: EntradaMp4): Promise<{ avisos: string[] }
   }
 
   // ---- vídeo, quadro a quadro ----
-  const k = Math.min(W / MO_W, H / MO_H) // motions 16:9 (no vertical, numa faixa no meio)
-  const mx = (W - MO_W * k) / 2
-  const my = (H - MO_H * k) / 2
+  // os motions têm o formato do vídeo
+  const QM = quadroMo(H > W)
+  const k = Math.min(W / QM.w, H / QM.h)
+  const mx = (W - QM.w * k) / 2
+  const my = (H - QM.h * k) / 2
   try {
     for (let i = 0; i < N; i++) {
       if (e.parar?.()) throw new Error('Cancelado.')
@@ -456,9 +460,10 @@ export async function renderizarMp4(e: EntradaMp4): Promise<{ avisos: string[] }
         const lt = t - mo.inicio
         if (lt < 0 || lt > mo.m.dur) continue
         c.setTransform(k, 0, 0, k, mx, my)
-        moDesenha(c, mo.m, lt, e.estilo)
+        moDesenha(c, mo.m, lt, QM)
         c.setTransform(1, 0, 0, 1, 0, 0)
       }
+      e.legenda?.pintar(c, i)
       for (const x of vins) {
         const m = x.v.midia
         const dentro = i >= x.i0 && i < x.i1

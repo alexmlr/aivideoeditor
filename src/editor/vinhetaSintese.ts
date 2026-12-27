@@ -207,6 +207,28 @@ const SOM = {
     lp.connect(g)
     sai(x, g, 0.3, pan)
   },
+  /** Tecla de piano: o martelo e a corda, com os harmônicos de cima sumindo antes. */
+  piano(x: Mesa, t: number, v: number, { n = 60, d = 1.9, pan = 0 }: Jeito) {
+    const f = hz(n)
+    const g = new GainNode(x.c, { gain: v * 0.55 })
+    ;[1, 0.5, 0.3, 0.17, 0.1, 0.06].forEach((a, i) => {
+      const k = i + 1
+      const some = d / (1 + i * 0.6)
+      // (a corda é dura: os harmônicos sobem um pouquinho além da conta)
+      osc(x, 'sine', f * k * Math.sqrt(1 + 0.0004 * k * k), t, some + 0.05).connect(cai(x, t, 0.004, a, some)).connect(g)
+    })
+    const h = cai(x, t, 0.0008, v * 0.14, 0.03)
+    ruido(x, t, 0.05).connect(filtro(x, 'bandpass', 1500, 0.8)).connect(h)
+    sai(x, h, 0.1, pan)
+    sai(x, g, 0.4, pan)
+  },
+  /** O chip dos videogames antigos: uma onda quadrada, com o volume em degraus. */
+  chip(x: Mesa, t: number, v: number, { n = 72, d = 0.1, pan = 0 }: Jeito) {
+    const g = new GainNode(x.c, { gain: 0 })
+    passa(g.gain, [[t, 0], [t + 0.002, v * 0.3], [t + d * 0.45, v * 0.3], [t + d * 0.45 + 0.002, v * 0.17], [t + d - 0.004, v * 0.17], [t + d, 0]], false)
+    osc(x, 'square', hz(n), t, d).connect(filtro(x, 'lowpass', 9000)).connect(g)
+    sai(x, g, 0.05, pan)
+  },
   /** Sininho de vidro. */
   sino(x: Mesa, t: number, v: number, { n = 84, d = 1.5, pan = 0 }: Jeito) {
     const f = hz(n)
@@ -508,6 +530,11 @@ function cama(t0: number, D: number, acordes: number[][], v: number): Nota[] {
   ]
 }
 
+/** Os acordes do Elegante e os do Retrô, e as notas da melodia do Games. */
+const DEVAGAR = [DO, LA_M, FA, SOL]
+const NOITE = [LA_M, FA, DO, SOL]
+const PENTA = [72, 74, 76, 79, 81, 84, 86, 88, 91]
+
 /** Os sons que servem para qualquer vinheta. */
 export interface SomDaBiblioteca {
   id: string
@@ -603,12 +630,88 @@ export const BIBLIOTECA: SomDaBiblioteca[] = [
     ],
   },
   {
-    id: 'passagem', n: 'Passagem', onda: '0012379632111000000000000000', dica: 'Só um sopro que atravessa a tela',
+    id: 'passagem', n: 'Sopro', onda: '0012379632111000000000000000', dica: 'Só um sopro que atravessa a tela',
     faz: (D) => {
       const d = Math.min(1.6, D * 0.6)
       return [
         [0, 'sopro', 1, { d, de: 220, ate: 4200, k: 0.55, pan: -0.9, para: 0.9 }],
         [d * 0.55, 'boom', 0.6, { n: 31, d: 1.2 }],
+      ]
+    },
+  },
+  {
+    id: 'elegante', n: 'Elegante', onda: '9766454554546697654655545453', dica: 'Piano em arpejo, com cordas ao fundo',
+    faz: (D) => [
+      ...ritmo(0, D, 2, (i, t) => [[t, 'acorde', 0.2, { ns: DEVAGAR[i % 4], d: Math.min(2.4, D - t), a: 0.6, claro: 2600 }]]),
+      ...ritmo(0, D, 0.25, (i, t) => {
+        const ns = DEVAGAR[Math.floor(i / 8) % 4]
+        // sobe pelo acorde e desce de volta
+        const k = [1, 2, 3, 4, 5, 4, 3, 2][i % 8]
+        return [
+          i % 8 === 0 && [t, 'piano', 0.7, { n: ns[0], d: 2.6 }],
+          [t, 'piano', i % 8 ? 0.4 + 0.12 * acaso(i) : 0.6, { n: k === 5 ? ns[1] + 24 : ns[k] + 12, pan: -0.25 + k * 0.1 }],
+        ]
+      }),
+    ],
+  },
+  {
+    id: 'suspense', n: 'Suspense', onda: '6332224543222544333596432211', dica: 'Um coração batendo, até a tensão estourar',
+    faz: (D) => {
+      const h = D * 0.72
+      const sobe = Math.min(1.6, h)
+      return [
+        [0, 'acorde', 0.34, { ns: [26, 38, 45], d: D, a: Math.min(0.6, D * 0.2), claro: 900 }],
+        // duas notas vizinhas, uma arranhando a outra
+        [0.2, 'acorde', 0.17, { ns: [74, 75], d: D - 0.2, a: D * 0.5, claro: 3800 }],
+        ...ritmo(0, h, 1, (_, t) => [
+          [t, 'boom', 0.8, { n: 26, d: 0.5 }],
+          [t + 0.27, 'boom', 0.55, { n: 26, d: 0.42 }],
+        ]),
+        ...ritmo(0.5, h, 0.5, (i, t) => [[t, 'tique', 0.34, { k: i % 2 ? 0.8 : 1 }]]),
+        [h - sobe, 'subida', 0.42, { d: sobe, n: 38 }],
+        [h, 'boom', 1, { n: 26, d: 2 }],
+        [h, 'golpe', 0.9, { ns: [38, 50, 57, 62, 63], d: Math.min(2.6, D - h), claro: 1500, metal: true }],
+      ]
+    },
+  },
+  {
+    id: 'retro', n: 'Retrô', onda: '9548543845393428448653834282', dica: 'Sintetizador e bateria dos anos 80',
+    faz: (D) => {
+      const p = 0.136
+      return [
+        ...ritmo(0, D, p * 16, (i, t) => [[t, 'acorde', 0.24, { ns: NOITE[i % 4].slice(1), d: Math.min(p * 17, D - t), a: 0.06, claro: 2400 }]]),
+        ...ritmo(0, D, p, (i, t) => {
+          const ns = NOITE[Math.floor(i / 16) % 4]
+          return [
+            // o baixo pula de oitava
+            i % 2 === 0 && [t, 'nota', 0.6, { n: ns[0] + (i % 4 ? 12 : 0), d: 0.22, claro: 1500 }],
+            i % 4 === 0 && [t, 'bumbo', 0.85],
+            i % 8 === 4 && [t, 'palma', 0.8],
+            i % 4 === 2 && [t, 'chiado', 0.3],
+            [t, 'nota', 0.24, { n: ns[[1, 3, 4, 2, 3, 4, 2, 4][i % 8]] + 24, d: 0.17, claro: 5200, pan: i % 2 ? 0.55 : -0.55 }],
+          ]
+        }),
+      ]
+    },
+  },
+  {
+    id: 'games', n: 'Games', onda: '8997787788788698688698688581', dica: 'Musiquinha de videogame antigo',
+    faz: (D) => {
+      const p = 0.107
+      const ini = 0.34
+      return [
+        // "começou": quatro notas subindo
+        ...cada(4, (i): Nota => [i * 0.065, 'chip', 0.9, { n: [79, 84, 88, 91][i], d: i === 3 ? 0.15 : 0.06 }]),
+        ...ritmo(ini, D, p, (i, t) => {
+          const [baixo, a] = [[48, 0], [43, 1], [45, 2], [41, 3]][Math.floor(i / 16) % 4]
+          const k = [0, 2, 4, 2, 5, 4, 2, 4, 0, 2, 4, 6, 5, 4, 2, 1][i % 16]
+          return [
+            [t, 'chip', 0.62, { n: PENTA[(k + a) % PENTA.length], d: 0.085, pan: i % 2 ? 0.3 : -0.3 }],
+            i % 2 === 0 && [t, 'chip', 0.85, { n: baixo + (i % 4 ? 12 : 0), d: 0.1 }],
+            i % 4 === 0 && [t, 'bumbo', 0.55, { d: 0.12 }],
+            i % 4 === 2 && [t, 'chiado', 0.5, { d: 0.04, pan: 0 }],
+          ]
+        }),
       ]
     },
   },

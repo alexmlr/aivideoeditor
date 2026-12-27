@@ -52,19 +52,45 @@ Fluxo:
   - Pasta do projeto pela File System Access API (Chrome/Edge). O usuário cola o caminho da pasta uma vez para o XML montar os links.
   - O vídeo original é achado na pasta por nome + tamanho.
   - Motions em `.mov` ProRes 4444 com alfa pelo ffmpeg.wasm (`prores_aw`), em `motion/`, com os sons em WAV.
+  - **Legendas:** as sem animação (`semAnimacao`, em `legendas.ts`) saem num `.srt` e num `.vtt`, na pasta do projeto. As animadas saem num
+    `.mov` transparente do vídeo inteiro, em `legendas/`, numa faixa por cima dos motions e por baixo da abertura; no MP4, já na imagem.
+    A pessoa pode trocar uma forma pela outra (`SaidaLegendas.tsx`).
+    - Não vão como gráfico editável: o XML não descreve um texto animado que o Premiere e o DaVinci abram igual.
+    - O `.mov` é desenhado em canvas (`legendaDesenho.ts`), igual ao `legendas.css` da prévia. Mudou um estilo: mude nos dois e suba `VERSAO_LEG`.
   - Inserts do Pixabay e enviados em `inserts/`.
   - YouTube: o trecho entra no XML apontando para `inserts/<nome>`, e o `creditos_youtube.txt` diz o que baixar.
   - O MP4 final usa o mesmo plano do XML (Mediabunny/WebCodecs).
-- **Motions:** são 16:9. No vídeo vertical ficam numa faixa no meio do quadro.
-  - Versões 9:16 ficam para depois.
-  - O marcador gráfico é uma barra neutra (sem a marca do protótipo).
+- **Motions:** são templates gráficos (no código, `kit`). Cada template é uma ficha (cores, fontes, placa, letra, movimento e sons)
+  que veste todos os tipos de `MO_TPL` (`src/core/motion.ts`). O desenho é um só (`src/editor/motion*.ts`), para os 63 prontos
+  (`src/core/kitsProntos.ts`) e para os criados com IA a partir de um arquivo. As opções da ficha estão em `src/core/kits.ts`.
+  - Saem no formato do vídeo: 1920×1080 ou 1080×1920.
+  - Tipo ou opção nova entra no pedido (`src/core/motionIA.ts`), sem republicar a função `motion-kit`.
+  - **Na hora da fala:** cada palavra, item ou número entra quando a pessoa o diz, nunca antes. O pedido manda a IA escolher o trecho assim e
+    marcar em que ponto da fala cada texto é dito (`guiaFala`); a hora exata quem acha é o editor, pela transcrição (`src/core/motionFala.ts`).
+  - **Nunca em cima do rosto:** o editor acha o rosto no próprio vídeo (`src/media/rosto.ts`) e procura outra posição para o motion ou o encolhe
+    (`src/editor/motionLugar.ts`); a legenda também desvia. Tudo roda no computador da pessoa: a rede é a YuNet (licença MIT), em
+    `src/media/rosto.bin`, feita pelo `scripts/pesos-rosto.mjs`.
+  - Os templates e os sons da pessoa ("Meus templates", "Meus sons") ficam no navegador dela.
+- **Editar o vídeo todo com IA** (Upload): a pessoa escolhe o estilo em cartões e conta o que mais quiser, a IA monta o plano e a pessoa
+  escolhe quanto ela pode gastar. O editor faz as etapas chamando as mesmas funções dos botões (`src/editor/editarTudo.ts`).
+  - O que ela marca nos cartões (`src/editor/escolhasIA.ts`) vai por escrito no recado e também entra no plano por cima da resposta da IA
+    (`comEscolhas`, em `src/core/edicaoIA.ts`).
+  - O plano é só dados (`src/core/edicaoIA.ts`). O que a IA pode escolher vai no pedido (`src/editor/catalogoIA.ts`): opção nova do editor
+    entra ali, sem republicar a função `editar-video`.
+  - Nenhuma chamada paga sai sem caber no valor autorizado (`custoEdicao.ts` e `gastoEdicao.ts`).
+  - Se o motor de imagem não atende (sem chave, sem faturamento, recusa) e nada foi cobrado, entra o reserva dele, nunca mais caro
+    (`motoresIA.ts`), e o passo diz qual foi e por quê. Nos painéis em que a pessoa escolhe o motor, não há troca.
+  - Um vídeo já editado pode servir de modelo: "Com base num vídeo já editado" começa pela escolha dele (`ModeloEdicao.tsx`). Ele não sai do
+    computador: para a IA vão 12 quadros pequenos e as medidas de ritmo e cor. O que ela copia dele (ritmo, cores, legendas, motions e música)
+    a pessoa liga e desliga ou já define numa galeria (`PainelEscolha.tsx`): o que ela define vale mais que o modelo. Vai tudo por escrito no
+    recado (`seguirModelo.ts`), sem republicar a função.
+- **Trilha com IA:** clima novo entra em `CLIMAS` (`src/editor/sonsIA.ts`), com a descrição em inglês, sem republicar a função `gerar-som`.
+- **Sons da abertura:** os prontos são feitos pelo nosso código (`src/editor/vinhetaSintese.ts`). Som gerado na ElevenLabs não
+  pode virar biblioteca para todos os clientes (termos deles): só quem gerou o reutiliza.
 - **Projetos salvos** (a fazer, plataforma):
   - Salvamento automático, com nome editável.
   - O vídeo não sobe: só os dados da edição, e as mídias são religadas por nome + tamanho + assinatura.
-- **Pendências do editor:**
-  - validar o XML exportado no Premiere e no DaVinci;
-  - sequência do XML em vídeo vertical (hoje sai 1920×1080);
-  - motions 9:16.
+- **Pendência do editor:** validar o XML exportado no Premiere e no DaVinci.
 
 ## Regras
 - Responda em português do Brasil, de forma direta.

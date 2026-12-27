@@ -1,16 +1,16 @@
 // Roteiro. Na Decupagem: clicar numa palavra corta só ela, arrastar corta várias, a tesoura corta a fala inteira, e o lápis
 // abre os cortes finos (CortesFinos.tsx). Cada fala tem o botão de tocar (TocarFala.tsx). A fala que toca fica a 15% do topo
-// da lista; a que acabou de ser clicada, se o texto dela já aparece inteiro, não sai de baixo do mouse.
+// da lista; a que acabou de ser clicada (ou espera o marca-texto), se o texto dela já aparece inteiro, não sai de baixo do mouse.
 // Com as falas cortadas ocultas (cortadas.ts), fica só o texto mantido. O que a comparação com o roteiro ainda aponta
 // aparece nas falas.
-// Na Inserção de Mídias: só o texto mantido; clicar na fala leva a agulha ao começo dela, e a coluna ao lado tem as mídias.
-// No Motion: só o texto mantido; clicar ou arrastar sobre as palavras marca o que vira motion, clicar no espaço vazio
-// marca a fala inteira; soltar um template numa fala fixa o template dela. A etiqueta ✦ abre o editor do motion.
+// Em Mídias e Motion Graphics: só o texto mantido; clicar na fala leva a agulha ao começo dela, e a coluna ao lado tem os motions.
+// Arrastar sobre as palavras passa um marca-texto no que vira motion (marcarPalavras.ts); com a fala esperando por ele (a caixinha
+// "+"), um clique já marca uma palavra. Soltar um motion do kit numa fala fixa o tipo dela.
 import { Fragment, memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { alternarCorte, juntarComAbaixo, novoBloco, removerBloco, renomearBloco, setWord } from '../core/cortes'
 import { rowKeepDur } from '../core/trechos'
 import { avaliarComparacao, type PontoComparacao } from '../core/validacao'
-import { moFalaDe, ehTpl, type Motion, type Pedido } from '../core/motion'
+import { ehTpl, type Pedido } from '../core/motion'
 import { correcaoDe } from '../core/regravar'
 import type { Banda, Fala, ItemRoteiro, PalavraFala } from '../core/tipos'
 import { achadoAtual, lerMarcas, marcasDaFala, useAchar } from './acharPalavra'
@@ -21,8 +21,8 @@ import { IconeLapis } from './IconeLapis'
 import { useJanelaTrecho } from './JanelaTrecho'
 import { alternarAudioFala, FalaAudio, IconeOnda, ResumoAudio, useAudioAbertos } from './FalaAudio'
 import { ColunaMotion } from './ColunaMotion'
-import { alternarFalaMo, marcarPalavraMo, soltarMarcacao, soltarTemplate, useMotion } from './motionEstado'
-import { EditorMotion, EtiquetaMotion, PainelPedido } from './MotionRoteiro'
+import { comecarMarca } from './marcarPalavras'
+import { soltarTemplate, useMotion } from './motionEstado'
 import { irParaFala, largarMira, mirarFala, useImaFala } from './irFala'
 import { usePalavraIA } from './palavraIA'
 import { previaAtual } from './previa'
@@ -44,8 +44,6 @@ const editar = (fn: (items: ItemRoteiro[]) => ItemRoteiro[]) => {
 // arrastar sobre as palavras: o modo (cortar ou devolver) vem da 1ª palavra. Só conta como arraste se o mouse andou
 // (x, y = onde apertou): o texto que se ajeita depois do corte não corta a palavra que caiu embaixo do mouse.
 const arraste: { fala: number | null; cortar: boolean; x: number; y: number } = { fala: null, cortar: true, x: 0, y: 0 }
-// Motion: arrastar sobre as palavras marca (ou desmarca, conforme a 1ª palavra) o que vira motion
-const marcacao: { uid: number | null; liga: boolean } = { uid: null, liga: true }
 
 function aplicarPalavra(i: number, wi: number, cortar: boolean) {
   editar((items) => setWord(items, i, wi, cortar))
@@ -55,23 +53,10 @@ function aplicarPalavra(i: number, wi: number, cortar: boolean) {
 
 export type ModoRoteiro = 'cut' | 'au' | 'ed' | 'mo'
 
-/** Motion: os motions de cada fala (pela hora em que entram), a fala marcada e o motion aberto. */
-function useMotionsPorFala(modo: ModoRoteiro, items: ItemRoteiro[]) {
-  const motions = useEditor((s) => s.motions)
+/** Mídias e Motion Graphics: o que está marcado em cada fala. */
+function useMarcadas(modo: ModoRoteiro) {
   const peds = useEditor((s) => s.moPeds)
-  return useMemo(() => {
-    const porFala = new Map<number, Motion[]>()
-    const ped = new Map<number, Pedido>()
-    if (modo !== 'mo' && modo !== 'ed') return { porFala, ped }
-    for (const m of motions) {
-      const it = moFalaDe(items, m.srcT)
-      if (!it || it.uid == null) continue
-      porFala.set(it.uid, [...(porFala.get(it.uid) || []), m])
-    }
-    porFala.forEach((l) => l.sort((a, b) => a.srcT - b.srcT))
-    for (const p of peds) if (p.sel.length) ped.set(p.uid, p)
-    return { porFala, ped }
-  }, [modo, motions, peds, items])
+  return useMemo(() => new Map<number, Pedido>(modo === 'ed' ? peds.map((p) => [p.uid, p]) : []), [modo, peds])
 }
 
 /** Apontamentos da comparação que ainda estão pendentes, já arrumados por fala (estáveis enquanto nada muda). */
@@ -102,8 +87,8 @@ function useApontamentos(modo: ModoRoteiro, items: ItemRoteiro[]) {
 export function Roteiro({ modo = 'cut' }: { modo?: ModoRoteiro }) {
   const { items, fontes, fps } = useTrechos()
   const ap = useApontamentos(modo, items)
-  const mo = useMotionsPorFala(modo, items)
-  const moSel = useMotion((s) => s.sel)
+  const peds = useMarcadas(modo)
+  const marcando = useMotion((s) => modo === 'ed' && s.marcando != null)
   const [alvo, setAlvo] = useState<number | null>(null)
   const [editBl, setEditBl] = useState(false)
   const [focoBloco, setFocoBloco] = useState<number | null>(null)
@@ -112,11 +97,6 @@ export function Roteiro({ modo = 'cut' }: { modo?: ModoRoteiro }) {
   // soltar o mouse depois de cortar/devolver palavras: a agulha vai para o começo da fala (sem tocar)
   useEffect(() => {
     const solta = () => {
-      if (marcacao.uid != null) {
-        const u = marcacao.uid
-        marcacao.uid = null
-        soltarMarcacao(u)
-      }
       const i = arraste.fala
       arraste.fala = null
       if (i != null) irParaFala(i)
@@ -143,7 +123,8 @@ export function Roteiro({ modo = 'cut' }: { modo?: ModoRoteiro }) {
       const x = achadoAtual()
       const w = x?.i === fala ? el.querySelector('.w[data-w="' + x.ate + '"]') : null
       const fim = el.querySelector('.tx')?.getBoundingClientRect().bottom ?? e.bottom
-      if (!w && e.top >= r.top && fim <= r.bottom && el.matches(':hover')) return
+      const falaDela = useEditor.getState().items[fala]?.uid
+      if (!w && e.top >= r.top && fim <= r.bottom && (el.matches(':hover') || useMotion.getState().marcando === falaDela)) return
       let y = e.top - r.top - r.height * ALTURA_FALA
       if (w) y = Math.max(y, w.getBoundingClientRect().bottom - r.top - r.height * 0.75)
       rolarSuave(box, box.scrollTop + y)
@@ -153,6 +134,10 @@ export function Roteiro({ modo = 'cut' }: { modo?: ModoRoteiro }) {
     const sair = useAgora.subscribe((s, a) => s.fala !== a.fala && previaAtual.p?.currentTime !== andamento().t && mostrar(s.fala))
     // "Corrigir palavra": o roteiro vai até a vez escolhida
     const sairAchar = useAchar.subscribe((s, a) => s.ida !== a.ida && mostrar(achadoAtual(s)?.i ?? -1))
+    // caixinha "+": a fala que espera o marca-texto aparece inteira (e, se já aparece, não anda enquanto o mouse vai até ela)
+    const sairMarca = useMotion.subscribe((s, a) => {
+      if (s.marcando !== a.marcando && s.marcando != null) mostrar(useEditor.getState().items.findIndex((x) => x.uid === s.marcando))
+    })
     // a lista andou sozinha com o mouse parado: nada se abre nas falas que passam por baixo dele (rolarSuave)
     const box = rotRef.current
     const mexeu = (e: PointerEvent) => (e.movementX || e.movementY) && box?.classList.remove('andou')
@@ -160,6 +145,7 @@ export function Roteiro({ modo = 'cut' }: { modo?: ModoRoteiro }) {
     return () => {
       sair()
       sairAchar()
+      sairMarca()
       box?.removeEventListener('pointermove', mexeu)
       cancelAnimationFrame(rolagem)
       largarMira()
@@ -185,7 +171,7 @@ export function Roteiro({ modo = 'cut' }: { modo?: ModoRoteiro }) {
   let ultParte: number | null | undefined = null
 
   return (
-    <div className={'rot' + (editBl ? ' editando' : '')} ref={rotRef}>
+    <div className={'rot' + (editBl ? ' editando' : '') + (marcando ? ' marcando' : '')} ref={rotRef}>
       {ap.topo.map((c, k) => (
         <Apontamento key={'t' + k} c={c} fora />
       ))}
@@ -219,9 +205,7 @@ export function Roteiro({ modo = 'cut' }: { modo?: ModoRoteiro }) {
             setFoco={setFocoBloco}
             wdiv={marcas?.wdiv}
             caixas={marcas?.caixas}
-            motions={mo.porFala.get(it.uid!)}
-            ped={mo.ped.get(it.uid!)}
-            moSel={moSel}
+            ped={peds.get(it.uid!)}
             alvo={alvo === it.uid}
             setAlvo={setAlvo}
           />
@@ -344,10 +328,8 @@ interface PropsLinha {
   parte: number | null
   nomeParte: string
   setFoco: (uid: number | null) => void
-  /** Motion: os motions desta fala, a marcação dela, o motion aberto e se um template está sendo arrastado por cima. */
-  motions?: Motion[]
+  /** Mídias e Motion Graphics: o que está marcado nesta fala e se um motion do kit está sendo arrastado por cima. */
   ped?: Pedido
-  moSel?: string | null
   alvo?: boolean
   setAlvo?: (uid: number | null) => void
 }
@@ -389,7 +371,7 @@ function comMarcas(ws: PalavraFala[], marcas: string, palavra: (w: PalavraFala, 
   return out
 }
 
-const Linha = memo(function Linha({ it, i, modo, parte, nomeParte, setFoco, wdiv, caixas, motions, ped, moSel, alvo, setAlvo }: PropsLinha) {
+const Linha = memo(function Linha({ it, i, modo, parte, nomeParte, setFoco, wdiv, caixas, ped, alvo, setAlvo }: PropsLinha) {
   const corta = modo === 'cut'
   // -2 = não está tocando; -1 = tocando, sem palavra sob a agulha
   const agora = useAgora((s) => (s.fala === i ? s.palavra : -2))
@@ -424,11 +406,11 @@ const Linha = memo(function Linha({ it, i, modo, parte, nomeParte, setFoco, wdiv
   const feita = usePalavraIA((s) => (s.feita && modo === 'au' && it.words?.some((w) => correcaoDe(w) === s.feita) ? s.feita : ''))
   const acesa = useAchar((s) => !!feita && s.aberto)
   const ws = it.words
-  // motion: na etapa Mídias e Motion Graphics (e no Motion antigo) as palavras marcadas viram motion; o editor do motion
-  // aberto fica na coluna do meio
-  const moOn = modo === 'mo' || modo === 'ed'
+  // Mídias e Motion Graphics: as palavras marcadas viram motion (os tipos e o editor dele ficam na coluna do meio)
+  const moOn = modo === 'ed' && !it.cut
   const wmo = moOn && ped ? new Set(ped.sel) : null
-  const aberto = modo === 'mo' && motions ? motions.find((m) => m.id === moSel) : undefined
+  const espera = useMotion((s) => moOn && s.marcando === it.uid)
+  const criando = useMotion((s) => moOn && s.pedFoco === it.uid)
   const palavra = (w: PalavraFala, wi: number, espaco: boolean) => (
     <Fragment key={wi}>
       {/* marcando motion: o espaço entre duas palavras marcadas entra no traço do marca-texto */}
@@ -443,16 +425,16 @@ const Linha = memo(function Linha({ it, i, modo, parte, nomeParte, setFoco, wdiv
   const acima = useEditor((s) => (finos && !emTodas && s.items[i] === it && i > 0 && juntarComAbaixo(s.items, i - 1) ? s.items[i - 1].uid : undefined))
   const juntaCima = useRespiroEd((s) => acima != null && !s.abertos.has(acima))
   const comBotao = corta || modo === 'au'
-  const embaixo = auAberto || (modo === 'mo' && !!ped) || !!aberto || finos
+  const embaixo = auAberto || finos
   return (
     <div
-      className={'row' + (it.cut ? ' cut' : '') + (finos || auAberto ? ' aberta' : '') + (emTodas ? ' emtodas' : '') + (agora > -2 ? ' playing' : '') + (wmo ? ' mo-sel' : '') + (alvo ? ' mo-alvo' : '') + (noTrecho ? ' notrecho' : '') + (ima ? ' imafala' + (ima === 2 ? ' imamo' : '') : '')}
+      className={'row' + (it.cut ? ' cut' : '') + (finos || auAberto ? ' aberta' : '') + (emTodas ? ' emtodas' : '') + (agora > -2 ? ' playing' : '') + (wmo ? ' mo-sel' + (criando ? ' mo-foco' : '') : '') + (espera ? ' mo-espera' : '') + (alvo ? ' mo-alvo' : '') + (noTrecho ? ' notrecho' : '') + (ima ? ' imafala' + (ima === 2 ? ' imamo' : '') : '')}
       data-i={i}
       // (só com o mouse se mexendo: a lista rolando sozinha sob o ponteiro não conta)
       onMouseMove={vai && it.start != null && !it.cut ? (e) => (e.movementX || e.movementY) && mirarFala(i) : undefined}
       onMouseLeave={largarMira}
       onDragOver={
-        moOn && !it.cut
+        moOn
           ? (e) => {
               if (!e.dataTransfer.types.includes('text/x-motion')) return
               e.preventDefault()
@@ -467,7 +449,7 @@ const Linha = memo(function Linha({ it, i, modo, parte, nomeParte, setFoco, wdiv
           ? (e) => {
               const k = e.dataTransfer.getData('text/x-motion')
               setAlvo?.(null)
-              if (!ehTpl(k) || it.cut) return
+              if (!ehTpl(k)) return
               e.preventDefault()
               soltarTemplate(it.uid!, k)
             }
@@ -498,17 +480,7 @@ const Linha = memo(function Linha({ it, i, modo, parte, nomeParte, setFoco, wdiv
         role={vai ? 'button' : undefined}
         tabIndex={vai ? 0 : undefined}
         onClick={posicionar}
-        onMouseDown={
-          modo === 'mo'
-            ? (e) => {
-                // espaço vazio da fala: marca a fala inteira (ou desmarca)
-                if (e.button !== 0 || it.cut) return
-                if ((e.target as HTMLElement).closest('button,input,select,textarea,label,.medit,.mped,.mtag,.tx .w')) return
-                e.preventDefault()
-                alternarFalaMo(it.uid!)
-              }
-            : undefined
-        }
+        onMouseDown={moOn ? (e) => comecarMarca(e, it.uid!) : undefined}
         onKeyDown={(e) => {
           if (e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return
           e.preventDefault()
@@ -529,17 +501,7 @@ const Linha = memo(function Linha({ it, i, modo, parte, nomeParte, setFoco, wdiv
               className="tx"
               onMouseDown={(e) => {
                 const w = (e.target as HTMLElement).closest<HTMLElement>('.w')
-                if (!w || it.cut) return
-                if (moOn) {
-                  e.preventDefault()
-                  e.stopPropagation()
-                  const wi = +w.dataset.w!
-                  marcacao.liga = !(ped?.sel || []).includes(wi)
-                  marcacao.uid = it.uid!
-                  marcarPalavraMo(it.uid!, wi, marcacao.liga)
-                  return
-                }
-                if (!corta) return
+                if (!w || it.cut || !corta) return
                 e.preventDefault()
                 e.stopPropagation()
                 const wi = +w.dataset.w!
@@ -550,23 +512,17 @@ const Linha = memo(function Linha({ it, i, modo, parte, nomeParte, setFoco, wdiv
                 aplicarPalavra(i, wi, arraste.cortar)
               }}
               onMouseOver={(e) => {
-                if (moOn) {
-                  const w = (e.target as HTMLElement).closest<HTMLElement>('.w')
-                  if (w && marcacao.uid === it.uid) marcarPalavraMo(it.uid!, +w.dataset.w!, marcacao.liga)
-                  return
-                }
                 if (arraste.fala !== i || Math.hypot(e.clientX - arraste.x, e.clientY - arraste.y) < 4) return
                 const w = (e.target as HTMLElement).closest<HTMLElement>('.w')
                 if (w) aplicarPalavra(i, +w.dataset.w!, arraste.cortar)
               }}
               onClick={(e) => {
-                if (modo !== 'ed' && modo !== 'au' && (e.target as HTMLElement).closest('.w') && !it.cut) e.stopPropagation()
+                if (corta && (e.target as HTMLElement).closest('.w') && !it.cut) e.stopPropagation()
               }}
             >
               {ws && ws.length ? (achou ? comMarcas(ws, achou, palavra) : ws.map((w, wi) => palavra(w, wi, wi > 0))) : it.t}
             </span>
             {temAudio && !auAberto && <ResumoAudio it={it} />}
-            {modo === 'mo' && motions?.map((m) => <EtiquetaMotion key={m.id} m={m} on={m.id === moSel} />)}
             {it.tag && <span className={'tag ' + it.tag[1]}>{it.tag[0]}</span>}
             {caixas?.map((c, k) => (
               <Apontamento key={k} c={c} />
@@ -612,9 +568,6 @@ const Linha = memo(function Linha({ it, i, modo, parte, nomeParte, setFoco, wdiv
           {embaixo && (
             <div className="acbaixo">
               {auAberto && <FalaAudio it={it} />}
-              {/* em Mídias e Motion Graphics o painel da fala marcada fica na coluna do meio */}
-              {modo === 'mo' && ped && <PainelPedido it={it} p={ped} />}
-              {aberto && <EditorMotion m={aberto} />}
               {finos && <CortesFinos it={it} i={i} mirar={setNova} />}
             </div>
           )}

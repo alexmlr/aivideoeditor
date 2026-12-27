@@ -1,13 +1,15 @@
 // De onde vem um som novo para a abertura (ou o encerramento): um arquivo da pessoa, lido aqui mesmo, ou a ElevenLabs, que cria um a
-// partir de um clima e de um texto (Edge Function "gerar-som", a mesma dos efeitos sonoros). Os dois ficam na lista da parte Som.
+// partir de um clima e de um texto (Edge Function "gerar-som", a mesma dos efeitos sonoros). Os dois ficam guardados em Meus sons.
 import { create } from 'zustand'
 import { prepararSom } from '../core/audio/sons'
 import type { LadoVinheta } from '../core/vinheta'
 import { somarCustoIA } from './consumo'
 import { andamento, chamarIA } from './funcaoIA'
+import { wavEstereo } from '../core/audio/wav'
+import { apagarSom, renomearSom, useMeusSons } from './meusSons'
 import { ehMusica } from './sonsIA'
-import { barrasDe, guardarMeuSom, useMeusSons } from './vinhetaSom'
-import { escolherSom, noVideo, verVinheta, vinhetaAtual } from './vinhetas'
+import { guardarMeuSom } from './vinhetaSom'
+import { escolherSom, mudarVinheta, noVideo, somDeFabrica, verVinheta, vinhetaAtual } from './vinhetas'
 
 const SR = 48000
 
@@ -40,15 +42,38 @@ interface Estado {
 }
 export const useSomIntro = create<Estado>(() => ({ clima: 'epica', quer: '', criando: false, pct: 0, erro: '', lendo: false, erroArq: '' }))
 
-const novoId = () => 'meu:' + crypto.randomUUID().slice(0, 8)
-/** Escolhe o som e já o toca com a imagem. */
+/** Escolhe o som e já o toca com a imagem (fora do vídeo, ele fica esperando). */
 export function usarSom(lado: LadoVinheta, som: { id: string; nome: string } | null) {
   escolherSom(lado, som)
   if (noVideo(lado)) verVinheta(lado)
 }
 
+const LADOS: LadoVinheta[] = ['abre', 'fecha']
+const usa = (id: string) => LADOS.filter((l) => vinhetaAtual(l).som?.id === id)
+export function renomearMeuSom(id: string, nome: string) {
+  const n = nome.replace(/\s+/g, ' ').trim().slice(0, 40)
+  if (!n) return
+  void renomearSom(id, n)
+  for (const lado of usa(id)) mudarVinheta(lado, { som: { ...vinhetaAtual(lado).som!, nome: n } })
+}
+/** Apaga um som guardado; a vinheta que o usava volta para o som que vem com a imagem dela. */
+export function apagarMeuSom(id: string) {
+  for (const lado of usa(id)) escolherSom(lado, somDeFabrica(vinhetaAtual(lado)))
+  void apagarSom(id)
+}
+/** Um nome que ainda não está na lista: Elegante, Elegante 2… */
+function nomeLivre(n: string): string {
+  const ja = useMeusSons.getState().lista.map((s) => s.nome)
+  for (let k = 1; ; k++) {
+    const x = k > 1 ? n + ' ' + k : n
+    if (!ja.includes(x)) return x
+  }
+}
+
 const MAX_S = 60
 const MAX_MB = 100
+/** Até este tamanho, o arquivo é guardado como veio (bytes). */
+const GUARDA_COMO_VEIO = 12e6
 /** Um som do computador da pessoa (nada sobe e não custa). */
 export async function usarMeuSom(lado: LadoVinheta, arq: File) {
   if (useSomIntro.getState().lendo) return
@@ -65,9 +90,9 @@ export async function usarMeuSom(lado: LadoVinheta, arq: File) {
     const canal = (k: number) => b.getChannelData(Math.min(k, b.numberOfChannels - 1)).subarray(0, MAX_S * SR)
     const som = prepararSom(canal(0), canal(1), SR, 'efeito')
     const nome = arq.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim().slice(0, 40) || 'Meu som'
-    const s = { id: novoId(), nome, origem, som, barras: barrasDe(som) }
-    guardarMeuSom(s)
-    usarSom(lado, s)
+    // (de um arquivo comprido ou pesado, fica só o pedaço que se usa)
+    const inteiro = b.duration <= MAX_S && arq.size <= GUARDA_COMO_VEIO
+    usarSom(lado, guardarMeuSom({ nome, origem }, som, inteiro ? arq : wavEstereo(som.l, som.r, SR)))
   } catch (e) {
     useSomIntro.setState({ erroArq: (e as Error).message || String(e) })
   } finally {
@@ -94,16 +119,14 @@ export async function criarSomIntro(lado: LadoVinheta): Promise<boolean> {
     const pedido = pedidoDoSom(lado, clima, quer)
     const r = await chamarIA('gerar-som', { tipo: 'efeito', texto: pedido, segundos })
     somarCustoIA(Number(r.headers.get('x-custo')))
-    const b = await new OfflineAudioContext(2, 1, SR).decodeAudioData(await r.arrayBuffer())
+    const bytes = await r.arrayBuffer()
+    const dados = new Blob([bytes], { type: r.headers.get('content-type') || 'audio/mpeg' })
+    const b = await new OfflineAudioContext(2, 1, SR).decodeAudioData(bytes)
     const som = prepararSom(b.getChannelData(0), b.getChannelData(b.numberOfChannels > 1 ? 1 : 0), SR, 'efeito')
     parar()
     useSomIntro.setState({ pct: 1 })
     await new Promise((ok) => setTimeout(ok, 350))
-    const { n } = CLIMAS_INTRO[clima]
-    const iguais = useMeusSons.getState().lista.filter((s) => s.pedido && s.nome.startsWith(n)).length
-    const s = { id: novoId(), nome: n + (iguais ? ' ' + (iguais + 1) : ''), pedido, som, barras: barrasDe(som) }
-    guardarMeuSom(s)
-    usarSom(lado, s)
+    usarSom(lado, guardarMeuSom({ nome: nomeLivre(CLIMAS_INTRO[clima].n), pedido }, som, dados))
     return true
   } catch (e) {
     useSomIntro.setState({ erro: (e as Error).message || String(e) })

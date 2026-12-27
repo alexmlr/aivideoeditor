@@ -11,6 +11,7 @@ import { Logo } from './components/Logo'
 import { Login } from './pages/Login'
 import { Recuperar } from './pages/Recuperar'
 import { NovaSenha } from './pages/NovaSenha'
+import { ChatEdicao } from './editor/ChatEdicao'
 import { Upload } from './editor/Upload'
 import { Cortes } from './editor/Cortes'
 import { Audio } from './editor/Audio'
@@ -109,7 +110,7 @@ export function App() {
             <Route path="/admin/geral" element={<Protegido soAdmin><Geral /></Protegido>} />
           </Route>
           <Route path="/admin" element={<Navigate to="/admin/usuarios" replace />} />
-          <Route element={<Protegido><EditorLayout /></Protegido>}>
+          <Route element={<Protegido><EditorLayout /><ChatEdicao /></Protegido>}>
             <Route path="/editor" element={<Upload />} />
             <Route path="/cortes" element={<Cortes />} />
             <Route path="/audio" element={<Audio />} />

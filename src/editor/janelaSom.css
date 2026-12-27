@@ -5,7 +5,8 @@
 .trsom .vzsons>.era{display:none}
 .trsom .vzsons{flex:none;height:74px;grid-auto-columns:minmax(calc(25% - 6px),150px);justify-content:safe start}
 .trsom .vzsons:has(>:nth-child(6)){grid-auto-columns:calc(22.5% - 6px)}
-.trsom .vzclimas{flex:none;grid-auto-rows:62px}
+.trsom .vzclimas{flex:none;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:60px;max-height:none}
+.trsom .vzclimas button{padding-inline:4px;font-size:12px}
 /* de onde vem a música: dois cartões; já com uma no vídeo, eles viram uma linha fina */
 .somde{display:grid;grid-template-columns:1fr 1fr;gap:9px}
 .somde>button{display:grid;justify-items:center;gap:2px;min-width:0;padding:16px 10px 14px;border:0;border-radius:16px;background:radial-gradient(90% 80% at 50% 0%,color-mix(in srgb,var(--pa) 17%,transparent),transparent),var(--sunk);box-shadow:var(--anel);color:var(--ink);line-height:1.35;text-align:center;transition:box-shadow .18s,background .18s}

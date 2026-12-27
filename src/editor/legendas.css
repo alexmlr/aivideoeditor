@@ -1,13 +1,15 @@
 /* Legendas animadas: o texto da legenda na prévia (.prevleg) e nas miniaturas dos estilos (.legdemo). As classes vêm de
-   aplicarJeito: est-<estilo>, pos-<posição> e caixa. Cada palavra é .w (dita, agora ou vem); cada linha é .ln. */
+   aplicarJeito: est-<estilo>, pos-<posição> e caixa. Cada palavra é .w (dita, agora ou vem); cada linha é .ln.
+   O vídeo exportado tem o mesmo desenho, no canvas (legendaDesenho.ts): mudou um estilo aqui, muda lá. As medidas são em em, para
+   a legenda sair igual em qualquer tamanho. */
 .legtx{--leg-cor:#fff;--leg-ac:#ffd84d;color:var(--leg-cor);font-weight:600;line-height:1.3;text-align:center;white-space:nowrap}
 .legtx.caixa{text-transform:uppercase;letter-spacing:.01em}
 .legtx .ln{padding:.06em .3em;box-decoration-break:clone;-webkit-box-decoration-break:clone}
 .legtx .w{display:inline-block}
 /* na prévia: o centro da legenda fica no ponto escolhido (left/top); dá para arrastar */
-.edv .prev .prevleg{bottom:auto;top:86%;transform:translate(-50%,-50%);z-index:5;pointer-events:auto;cursor:grab;touch-action:none;border-radius:6px;outline:1.5px dashed transparent;outline-offset:5px;transition:outline-color .15s}
+.edv .prev .prevleg{bottom:auto;top:86%;max-width:none;transform:translate(-50%,-50%);z-index:5;pointer-events:auto;cursor:grab;touch-action:none;border-radius:6px;outline:1.5px dashed transparent;outline-offset:5px;transition:outline-color .15s,top var(--leg-anda,0s) ease}
 .edv .prev .prevleg:hover{outline-color:rgba(255,255,255,.55)}
-.edv .prev .prevleg.movendo{cursor:grabbing;outline-color:var(--accent)}
+.edv .prev .prevleg.movendo{cursor:grabbing;transition:none;outline-color:var(--accent)}
 .edv .prev .legguia{position:absolute;z-index:5;pointer-events:none;background:var(--accent);box-shadow:0 0 6px var(--accent)}
 .edv .prev .legguia.gx{left:50%;top:0;bottom:0;width:1px}
 .edv .prev .legguia.gy{top:50%;left:0;right:0;height:1px}
@@ -15,12 +17,12 @@
 .legtx.est-classica{font-weight:500}
 .legtx.est-classica .ln{background:rgba(8,8,8,.75)}
 /* karaokê: a palavra falada acende */
-.legtx.est-karaoke{font-weight:800;text-shadow:0 2px 6px rgba(0,0,0,.75),0 0 2px rgba(0,0,0,.9)}
+.legtx.est-karaoke{font-weight:800;text-shadow:0 .07em .2em rgba(0,0,0,.75),0 0 .07em rgba(0,0,0,.9)}
 .legtx.est-karaoke .w.vem{opacity:.6}
 .legtx.est-karaoke .w.agora{color:var(--leg-ac);animation:legacende .18s ease-out}
 @keyframes legacende{from{opacity:.6;transform:scale(.96)}}
 /* caixa na palavra */
-.legtx.est-destaque{font-weight:800;text-shadow:0 2px 6px rgba(0,0,0,.7)}
+.legtx.est-destaque{font-weight:800;text-shadow:0 .07em .2em rgba(0,0,0,.7)}
 .legtx.est-destaque .w.agora{background:var(--leg-ac);color:#111;text-shadow:none;border-radius:.2em;padding:0 .14em;margin:0 -.14em;animation:legcaixa .16s ease-out}
 @keyframes legcaixa{from{transform:scale(.85);opacity:.4}}
 /* pop: as palavras entram uma a uma */
@@ -37,7 +39,7 @@
 .legtx.est-letra .w.vem{visibility:hidden}
 .legtx.est-letra .w.agora{color:var(--leg-ac)}
 .legtx.est-letra .lt{display:inline-block;white-space:pre;animation:legletra .32s cubic-bezier(.2,1.5,.4,1) both}
-@keyframes legletra{0%{opacity:0;transform:translateY(.55em) scale(.3) rotate(-12deg);filter:blur(3px)}70%{opacity:1;transform:translateY(-.06em) scale(1.12);filter:none}100%{transform:none}}
+@keyframes legletra{0%{opacity:0;transform:translateY(.55em) scale(.3) rotate(-12deg);filter:blur(.07em)}70%{opacity:1;transform:translateY(-.06em) scale(1.12);filter:none}100%{transform:none}}
 /* máquina de escrever */
 .legtx.est-maquina{font-weight:500}
 .legtx.est-maquina .ln{background:rgba(8,8,8,.75)}
@@ -45,7 +47,7 @@
 .legtx.est-maquina .w.agora::after{content:'';display:inline-block;width:.08em;height:.9em;margin-left:.06em;vertical-align:-.1em;background:var(--leg-ac);animation:legcursor .7s steps(1) infinite}
 @keyframes legcursor{50%{opacity:0}}
 /* minimalista */
-.legtx.est-minimal{font-weight:500;text-shadow:0 1px 4px rgba(0,0,0,.85)}
+.legtx.est-minimal{font-weight:500;text-shadow:0 .035em .14em rgba(0,0,0,.85)}
 /* neon */
 .legtx.est-neon{font-weight:700;text-shadow:0 0 .08em #fff,0 0 .3em var(--leg-ac),0 0 .7em var(--leg-ac)}
 .legtx.est-neon .w.vem{opacity:.55;text-shadow:0 0 .25em var(--leg-ac)}

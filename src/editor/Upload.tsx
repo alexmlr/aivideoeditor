@@ -7,20 +7,20 @@ import { BotaoIA } from './BotaoIA'
 import { ligarGrade, useGrade } from './BotaoGrade'
 import { BotaoProxima } from './BotaoProxima'
 import { BotaoRoteiro } from './BotaoRoteiro'
+import { ChamadaEdicao } from './ChatEdicao'
 import { ControlesEnq } from './ControlesEnq'
 import { Traco } from './ControleVoz'
 import { CustoEstimado } from './CustoEstimado'
-import { montarPedido } from './decupagem'
+import { estimativaEnvio } from './custoEnvio'
 import { BarraProcesso, EditorShell } from './EditorShell'
 import { EnquadramentoEditor } from './EnquadramentoEditor'
-import { charsPedidoPorDuracao, estimarDecupagem, estimarTranscricao, somar, type Estimativa } from './estimativaIA'
 import { Ilustra } from './Ilustra'
 import { JanelaEnquadramento } from './JanelaEnquadramento'
 import { LinhaPartes } from './LinhaPartes'
 import { MotorTranscricao } from './MotorTranscricao'
 import { PartesVideo } from './PartesVideo'
 import { Chave, Escolha } from './PecasMeio'
-import { andamentoCopia, BLOCOS_AUTO_LIGADO, continuarSemIA, enviar, escolherVideos, resumoProcesso } from './processar'
+import { ACEITA_VIDEO, andamentoCopia, BLOCOS_AUTO_LIGADO, continuarSemIA, enviar, escolherVideos, resumoProcesso } from './processar'
 import { ehVertical, useEditor } from './store'
 import { pararEnq } from './tocaEnq'
 import { IDIOMAS, MOTORES, type Idioma } from './transcricao'
@@ -35,19 +35,6 @@ const IC_GLOBO = 'M20.5 12a8.5 8.5 0 1 1-17 0 8.5 8.5 0 0 1 17 0zM3.5 12h17M12 3
 const IC_UMA = 'M12 11.8a3.6 3.6 0 1 0 0-7.2 3.6 3.6 0 0 0 0 7.2zM5.5 19.5c.6-3.2 3.1-4.9 6.5-4.9s5.9 1.7 6.5 4.9'
 const IC_DUAS = 'M9 11.6a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM3.2 18.8c.5-2.9 2.8-4.4 5.8-4.4s5.3 1.5 5.8 4.4M15.4 5.5a3.1 3.1 0 0 1 0 6M17 14.7c2.1.5 3.5 1.9 3.9 4.1'
 const IC_TRES = 'M12 11.2a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6.8 18.8c.5-2.7 2.5-4.1 5.2-4.1s4.7 1.4 5.2 4.1M5.6 6.4a2.6 2.6 0 0 0 .6 4.9M3 16.6c.3-1.8 1.2-2.9 2.7-3.5M18.4 6.4a2.6 2.6 0 0 1-.6 4.9M21 16.6c-.3-1.8-1.2-2.9-2.7-3.5'
-
-/** Custo de "Decupar vídeo com IA" (e "Tentar de novo"): a transcrição das partes ainda sem texto e a decupagem.
- *  `tudo` = o vídeo inteiro, transcrição incluída (o custo médio de decupar este vídeo, mostrado também depois de feito). */
-function estimativaEnvio(ed: ReturnType<typeof useEditor.getState>, tudo = false): Estimativa | null {
-  if (!ed.fontes.length || ed.fontes.some((f) => !(f.dur && f.dur > 0))) return null
-  const semTexto = ed.fontes.filter((f) => tudo || !f.tr).reduce((a, f) => a + (f.dur || 0), 0)
-  const total = ed.fontes.reduce((a, f) => a + (f.dur || 0), 0)
-  const chars =
-    !semTexto && ed.segs?.length
-      ? montarPedido(ed.segs, { fontes: ed.fontes, idioma: ed.idioma, falantes: ed.falantes, roteiro: ed.roteiro }).length
-      : charsPedidoPorDuracao(total, ed.roteiro.trim().length)
-  return somar({ nome: 'Transcrição (ElevenLabs)', usd: estimarTranscricao(semTexto) }, { nome: 'Decupagem (Claude)', usd: estimarDecupagem(chars) })
-}
 
 export function Upload() {
   const ed = useEditor()
@@ -117,32 +104,37 @@ export function Upload() {
         </span>
         <b>Opções da transcrição</b>
       </header>
-      <label className="ulingua" title="O idioma falado no vídeo">
-        <Traco d={IC_GLOBO} />
-        <small>Idioma da fala</small>
-        <select value={ed.idioma} onChange={(ev) => ed.set({ idioma: ev.target.value as Idioma })}>
-          {Object.entries(IDIOMAS).map(([k, v]) => (
-            <option key={k} value={k}>
-              {v}
-            </option>
-          ))}
-        </select>
-        <Traco d="M6 9.5l6 6 6-6" />
-      </label>
-      <div className="upessoas" title="Ajuda a separar as vozes na transcrição">
-        <span>Pessoas falando</span>
-        <Escolha
-          rotulo="Pessoas falando"
-          atual={String(ed.falantes)}
-          escolher={(v) => ed.set({ falantes: +v })}
-          opcoes={[
-            { id: '1', n: '1', d: IC_UMA },
-            { id: '2', n: '2', d: IC_DUAS },
-            { id: '3', n: '3 ou mais', d: IC_TRES },
-          ]}
-        />
+      <div className="uduo">
+        <label title="O idioma falado no vídeo">
+          <small>Idioma da fala</small>
+          <span className="ulingua">
+            <Traco d={IC_GLOBO} />
+            <select value={ed.idioma} onChange={(ev) => ed.set({ idioma: ev.target.value as Idioma })}>
+              {Object.entries(IDIOMAS).map(([k, v]) => (
+                <option key={k} value={k}>
+                  {v}
+                </option>
+              ))}
+            </select>
+            <Traco d="M6 9.5l6 6 6-6" />
+          </span>
+        </label>
+        <div title="Ajuda a separar as vozes na transcrição">
+          <small>Pessoas falando</small>
+          <Escolha
+            rotulo="Pessoas falando"
+            atual={String(ed.falantes)}
+            escolher={(v) => ed.set({ falantes: +v })}
+            opcoes={[
+              { id: '1', n: '1', d: IC_UMA, dica: 'Uma pessoa' },
+              { id: '2', n: '2', d: IC_DUAS, dica: 'Duas pessoas' },
+              { id: '3', n: '3+', d: IC_TRES, dica: 'Três ou mais pessoas' },
+            ]}
+          />
+        </div>
       </div>
       <BotaoRoteiro />
+      <ChamadaEdicao />
       {BLOCOS_AUTO_LIGADO && (
         <Chave on={ed.blocosAuto} mudar={ed.setBlocosAuto} rotulo="Sugestão automática de separação em blocos. Desligada, tudo começa num bloco só">
           Sugerir a separação em blocos
@@ -218,7 +210,7 @@ export function Upload() {
           <input
             ref={inputRef}
             type="file"
-            accept="video/*,.mxf,.mts,.m2ts,.mkv"
+            accept={ACEITA_VIDEO}
             multiple
             hidden
             onChange={(ev) => {

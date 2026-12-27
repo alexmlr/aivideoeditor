@@ -1,11 +1,10 @@
 // Os estilos da voz: os prontos (cada um com a sua ilustração), o automático (o mesmo do 1 clique), o som como foi gravado e
 // o "Meu estilo", que guarda os ajustes de agora para os próximos vídeos.
-import { consertosDaAnalise } from '../core/audio/agenda'
-import { comEstilo, ESTILOS_AUDIO, type AjustesAudio, type EstiloPronto } from '../core/audio/ajustes'
+import { ESTILOS_AUDIO, type AjustesAudio, type EstiloPronto } from '../core/audio/ajustes'
 import { IlustraEstilo, type Ilustra } from './IlustraEstilo'
 import { guardarMeuEstilo, mesmaReceita, useMeuEstilo } from './painelVoz'
 import { useEditor } from './store'
-import { semTratamentoGeral, temAjuste, tratamentoGeral } from './tratamento'
+import { semTratamentoGeral, temAjuste, tratamentoGeral, usarEstilo } from './tratamento'
 import { useVoz } from './vozEstado'
 
 function Cartao({ n, d, on, ilu, eq, off, aoClicar, titulo }: { n: string; d: string; on: boolean; ilu: Ilustra; eq?: AjustesAudio['eq']; off?: boolean; aoClicar: () => void; titulo?: string }) {
@@ -39,10 +38,7 @@ export function EstilosVoz({ parado, umClique }: { parado: boolean; umClique: ()
           ilu={k}
           on={geral && a.estilo === k && !noMeu}
           off={parado}
-          aoClicar={() => {
-            const an = useVoz.getState().analise
-            usar(comEstilo(useEditor.getState().audio, k, an ? consertosDaAnalise(an) : {}))
-          }}
+          aoClicar={() => usarEstilo(k)}
         />
       ))}
       <div className="vzmeu">

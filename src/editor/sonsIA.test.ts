@@ -24,7 +24,7 @@ const { useEditor } = await import('./store')
 const { trechosAgora } = await import('./agora')
 const { previaAtual } = await import('./previa')
 const { misturaAgora, useCriados } = await import('./sonsVideo')
-const { criarEfeito, criarTrilha, moverEfeito, mudarSom, pedidoDeEfeito, porEfeito, segundosDaTrilha, tirarSom, trilhaDe, usarTrilha, useSonsIA } = await import('./sonsIA')
+const { CLIMAS, criarEfeito, criarTrilha, MAX_TEXTO, moverEfeito, mudarSom, pedidoDeEfeito, porEfeito, segundosDaTrilha, textoDaTrilha, tirarSom, trilhaDe, usarTrilha, useSonsIA } = await import('./sonsIA')
 
 const fala = (uid: number, start: number, end: number) => ({ type: 'row', uid, start, end, cut: false, t: 'oi', words: [{ t: 'oi', s: start, e: end, type: 'word' }] }) as unknown as ItemRoteiro
 let agulha = 0
@@ -161,5 +161,24 @@ describe('efeitos', () => {
     tirarSom(id)
     expect(sons()).toEqual([])
     expect(estado().sel).toBe('')
+  })
+})
+
+describe('os climas da trilha', () => {
+  const ids = Object.keys(CLIMAS) as (keyof typeof CLIMAS)[]
+  it('são doze, cada um com o nome e como soa', () => {
+    expect(ids).toHaveLength(12)
+    for (const c of Object.values(CLIMAS)) expect(c.n.length > 2 && c.d.length <= 40).toBe(true)
+  })
+  it('os que o servidor não conhece pelo nome levam a descrição junto, sempre inteira', () => {
+    const descreve = ids.filter((c) => textoDaTrilha(c, '') !== '')
+    expect(descreve).toEqual(['epica', 'urbana', 'lofi', 'elegante', 'divertida', 'suspense'])
+    for (const c of ids) {
+      const longo = textoDaTrilha(c, ' ' + 'a'.repeat(900))
+      expect(longo.length).toBeLessThanOrEqual(MAX_TEXTO)
+      if (descreve.includes(c)) expect(longo.endsWith('. ' + textoDaTrilha(c, ''))).toBe(true)
+    }
+    expect(textoDaTrilha('calma', ' só piano ')).toBe('só piano')
+    expect(textoDaTrilha('lofi', 'só piano')).toMatch(/^só piano\. lo-fi/)
   })
 })

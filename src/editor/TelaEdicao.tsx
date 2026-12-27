@@ -43,7 +43,7 @@ interface Props {
   ajuste?: unknown
   /** Embaixo do roteiro, na coluna da direita (Motion: gerar com a IA). */
   direita?: ReactNode
-  /** Na lateral, embaixo das etapas (Motion: categorias dos templates). */
+  /** Na lateral, embaixo das etapas (Motion: categorias dos tipos). */
   lateral?: ReactNode
   /** Coluna do meio (com ela, a linha do tempo vai para a faixa de baixo): Minhas mídias, os controles do áudio ou, na
    *  Decupagem do vídeo vertical, o roteiro para comparar e a ordem das partes. */

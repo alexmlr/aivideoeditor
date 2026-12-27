@@ -144,8 +144,13 @@ function comThumb(m: MidiaPool): MidiaPool {
   return { ...m, thumb: u }
 }
 
-export async function carregarPool() {
-  if (usePool.getState().carregado) return
+let carga: Promise<void> | null = null
+/** Lê o que está guardado neste navegador, uma vez só (mais de uma tela pede ao mesmo tempo). */
+export function carregarPool(): Promise<void> {
+  if (usePool.getState().carregado) return Promise.resolve()
+  return (carga ??= lerPool().finally(() => (carga = null)))
+}
+async function lerPool() {
   try {
     const [ms, ps] = await Promise.all([
       tx<MidiaPool[]>(MIDIAS, 'readonly', (s) => s.getAll() as IDBRequest<MidiaPool[]>),

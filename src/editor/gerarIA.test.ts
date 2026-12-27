@@ -13,8 +13,8 @@ vi.mock('./consumo', () => ({
   somarCustoIA: (v: number) => (somado.usd += v || 0),
 }))
 
-const { ErroGeracao, gerarMidia } = await import('./gerarIA')
-const { duracaoDoMotor, esperaDoMotor, guardarMotor, MOTOR_PADRAO, motorGuardado, motorIA, MOTORES_IA, usdMotor } = await import('./motoresIA')
+const { comReserva, ErroGeracao, gerarMidia } = await import('./gerarIA')
+const { duracaoDoMotor, esperaDoMotor, guardarMotor, MOTOR_PADRAO, motorGuardado, motorIA, motorQueAtende, motorReserva, MOTORES_IA, usdMotor } = await import('./motoresIA')
 const { SemChave } = await import('./transcricao')
 
 const pedidos: { rota: string; corpo: Record<string, unknown> }[] = []
@@ -85,6 +85,62 @@ describe('quando não sai', () => {
   })
   it('sem a chave do Google', async () => {
     expect(await erroDe(json({ erro: 'A chave do Google ainda não foi configurada.', codigo: 'sem_chave' }, 503))).toBeInstanceOf(SemChave)
+  })
+})
+
+describe('o motor reserva', () => {
+  const FATURAMENTO = 'O Nano Banana 3 não tem uso grátis: ligue o faturamento do projeto desta chave no Google AI Studio.'
+  const mini = { tarefa: 'miniatura', formato: '9:16', titulo: 'Marca', estilo: 'vibrante' } as const
+  /** Pede a miniatura com o Nano Banana 3; o Google responde `r`. Devolve os motores usados, o que foi avisado e o erro. */
+  const pedir = async (r: Response, reserva: Response[] = [json({ ficha: 'F' }), imagem('image/png', '0.03')]) => {
+    vi.useFakeTimers()
+    responder(r, ...reserva)
+    const motores: string[] = []
+    let aviso: string[] = []
+    const p = comReserva('nano-banana-3', 'miniatura', (motor) => (motores.push(motor), gerarMidia({ ...mini, motor })), (...a) => (aviso = a)).then(
+      (b) => ({ b, e: null }),
+      (e: Error) => ({ b: null, e }),
+    )
+    await vi.advanceTimersByTimeAsync(30_000)
+    return { ...(await p), motores, aviso }
+  }
+
+  it('nunca custa mais do que o pedido, e vídeo não tem reserva', () => {
+    for (const m of MOTORES_IA)
+      for (const t of ['imagem', 'miniatura', 'video'] as const) {
+        const r = motorIA(motorReserva(m.id, t) ?? '')
+        if (t === 'video') expect(r).toBeNull()
+        else if (r) expect([r.id !== m.id, r.tipo, r.usd <= m.usd]).toEqual([true, 'imagem', true])
+      }
+    expect([motorReserva('nano-banana-3', 'miniatura'), motorReserva('nano-banana-3', 'imagem'), motorReserva('sumiu', 'imagem')]).toEqual(['ideogram', 'grok-image', null])
+  })
+  it('recusou sem cobrar: esta sai com o reserva, e o motor continua valendo para as próximas', async () => {
+    const x = await pedir(json({ erro: 'O filtro barrou.', codigo: 'recusou', cobrado: false }, 422))
+    expect(x.motores).toEqual(['nano-banana-3', 'ideogram'])
+    expect(x.b?.type).toBe('image/png')
+    expect(x.aviso).toEqual(['ideogram', 'O filtro barrou.'])
+    expect(somado.usd).toBe(0.03)
+    expect(motorQueAtende('nano-banana-3', 'miniatura')).toBe('nano-banana-3')
+  })
+  it('foi cobrado, a conta está sem créditos ou o servidor demorou: não tenta outro', async () => {
+    for (const r of [json({ erro: 'Barrou.', codigo: 'recusou', cobrado: true }, 422), json({ erro: 'Sem créditos.', codigo: 'sem_saldo' }, 402), json({ erro: 'Demorou demais.' }, 504)]) {
+      const x = await pedir(r, [])
+      expect([x.motores.length, x.e?.message]).toEqual([1, expect.stringMatching(/Barrou|créditos|Demorou/)])
+    }
+    expect(motorQueAtende('nano-banana-3', 'miniatura')).toBe('nano-banana-3')
+  })
+  it('o reserva também não atendeu: vale o motivo do motor escolhido', async () => {
+    const x = await pedir(json({ erro: 'O filtro barrou.', codigo: 'recusou', cobrado: false }, 422), [json({ erro: 'A chave do Higgsfield ainda não foi configurada.', codigo: 'sem_chave' }, 503)])
+    expect(x.motores).toHaveLength(2)
+    expect(x.e?.message).toBe('O filtro barrou. Não houve cobrança por esta mídia.')
+  })
+  it('a chave sem faturamento: sai com o reserva, e as próximas já vão direto nele', async () => {
+    const x = await pedir(json({ erro: FATURAMENTO }, 502))
+    expect([x.motores, x.aviso]).toEqual([['nano-banana-3', 'ideogram'], ['ideogram', FATURAMENTO]])
+    expect([motorQueAtende('nano-banana-3', 'miniatura'), motorQueAtende('nano-banana-3', 'imagem'), motorQueAtende('ideogram', 'miniatura')]).toEqual(['ideogram', 'grok-image', 'ideogram'])
+    // (quem já tinha o pedido montado também vai direto, e fica sabendo por quê)
+    const y = await pedir(json({ ficha: 'F' }), [imagem('image/png', '0.03')])
+    expect([y.motores, y.aviso, y.b?.type]).toEqual([['ideogram'], ['ideogram', FATURAMENTO], 'image/png'])
   })
 })
 

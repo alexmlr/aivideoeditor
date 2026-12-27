@@ -1,0 +1,214 @@
+/* "Editar o vídeo todo com IA": os botões do Upload e da lateral, a janela da conversa e o painel do andamento. O desenho é o dos outros
+   blocos (.bloco, .blic, .usolta) e o das janelas flutuantes (.trjan). Roxo (.pr-api) = usa a IA; azul (.pr-local) = no computador. */
+
+/* ---------- no Upload e na lateral ---------- */
+/* os dois cartões dividem a altura que sobra nas opções: altos, o ícone fica em cima e a frase aparece; mais altos, ele cresce, como nos
+   cartões do estilo */
+.chchama{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:9px;min-height:58px}
+.uopts>.chchama{flex:1 1 58px;max-height:340px}
+.chporta{container:porta/size;position:relative;min-width:0;padding:0;border:0;border-radius:18px;background:radial-gradient(90% 90% at 0 0,color-mix(in srgb,var(--pa) 14%,transparent),transparent 74%),var(--sunk);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 26%,var(--line));color:var(--ink);text-align:left;transition:background .2s,box-shadow .2s}
+.chporta.anelvivo{background:radial-gradient(110% 120% at 0 0,color-mix(in srgb,var(--pa) 42%,transparent),transparent 78%),radial-gradient(90% 110% at 100% 100%,color-mix(in srgb,#1c74fd 26%,transparent),transparent 74%),var(--sunk);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 40%,var(--line)),0 12px 26px -16px color-mix(in srgb,var(--pa) 80%,transparent)}
+.chporta:hover{box-shadow:inset 0 0 0 1.5px var(--pa),0 12px 26px -14px color-mix(in srgb,var(--pa) 70%,transparent)}
+.chporta>span{display:flex;align-items:center;gap:10px;height:100%;padding:0 11px 0 10px}
+.chporta i{flex:none;display:block;width:36px;height:36px;transition:transform .3s var(--mola)}
+.chporta:hover i{transform:translateY(-2px) scale(1.05)}
+.chporta>span>span{min-width:0;display:grid;gap:3px}
+.chporta b{font-size:13px;font-weight:650;line-height:1.25;text-wrap:balance}
+.chporta small{display:none;font-size:11.5px;line-height:1.35;color:var(--muted);text-wrap:pretty}
+@container porta (min-height:104px){
+  .chporta>span{flex-direction:column;align-items:flex-start;justify-content:center;gap:9px;padding:0 13px}
+  .chporta b{font-size:13.5px}
+}
+/* (a frase com duas linhas nos dois cartões: os nomes ficam na mesma altura) */
+@container porta (min-height:126px){.chporta small{display:block;min-height:2.7em}}
+@container porta (min-height:172px){
+  .chporta>span{justify-content:flex-end;gap:5px;padding:0 15px 16px}
+  .chporta i{width:clamp(58px,34cqh,104px);height:clamp(58px,34cqh,104px);margin:auto}
+  .chporta>span>span{gap:4px}
+  .chporta b{font-size:14.5px}
+  .chporta small{font-size:12px}
+}
+.chvolta{display:flex;align-items:center;gap:8px;margin-top:10px;padding:9px 11px;border:0;border-radius:14px;background:linear-gradient(135deg,color-mix(in srgb,var(--pa) 24%,transparent),color-mix(in srgb,var(--pb) 11%,transparent));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 42%,transparent);color:var(--ink);font-size:12.5px;font-weight:600;text-align:left;transition:box-shadow .18s}
+.chvolta:hover{box-shadow:inset 0 0 0 1px var(--pa),0 0 0 3px color-mix(in srgb,var(--pa) 14%,transparent)}
+.chvolta svg{flex:none;width:17px;height:17px;color:var(--accent-ink)}
+
+/* ---------- a janela ---------- */
+.trfoco:has(>.chjan){grid-template-rows:minmax(0,1fr);overflow:hidden}
+/* (numa tela maior que Full HD, ela cresce junto) */
+.rotjan.chjan{width:min(clamp(1320px,60vw,1600px),100%);height:min(clamp(824px,78vh,1000px),100%);gap:18px;padding-bottom:22px}
+.rotjan.chjan:has(>.so){width:min(900px,100%);height:min(640px,100%)}
+.chjan>.trtopo>.vzlink{flex:none;margin-right:2px}
+.trtopo>div>.chqual{display:flex;min-width:0;white-space:pre}
+.chqual>:not(:nth-child(2)){overflow:hidden;text-overflow:ellipsis}
+.chqual>:nth-child(2){flex:none}
+.chcorpo{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(350px,35.5%,530px);gap:22px}
+.chcorpo.so{display:flex;flex-direction:column;gap:12px}
+.chesq{display:flex;flex-direction:column;gap:14px;min-width:0;min-height:0}
+.chdir{display:flex;flex-direction:column;gap:12px;min-width:0;min-height:0;padding:14px;border-radius:26px;background:radial-gradient(120% 46% at 50% 103%,color-mix(in srgb,var(--accent) 17%,transparent),transparent 76%),color-mix(in srgb,var(--sunk) 62%,transparent);box-shadow:var(--anel)}
+.chdir.falando{padding:16px}
+/* em que passo ela está */
+.chetapas{flex:none;display:flex;align-items:center;gap:9px;margin:0 8px 0 0;padding:0;color:var(--muted);font-size:12.5px;font-weight:600;list-style:none}
+.chetapas li{display:flex;align-items:center;gap:7px;white-space:nowrap}
+.chetapas li+li::before{content:"";width:20px;height:2px;margin-right:2px;border-radius:2px;background:var(--line-strong)}
+.chetapas i{display:grid;place-items:center;width:23px;height:23px;border-radius:50%;background:var(--sunk);box-shadow:var(--anel-forte);font-size:11.5px;font-style:normal;font-weight:700;font-variant-numeric:tabular-nums}
+.chetapas i>.vztraco{width:13px;height:13px;stroke-width:3.2}
+.chetapas .foi i{background:color-mix(in srgb,var(--ok) 20%,transparent);box-shadow:none;color:var(--ok)}
+.chetapas .foi+li::before{background:color-mix(in srgb,var(--ok) 55%,transparent)}
+.chetapas [aria-current]{color:var(--ink)}
+.chetapas [aria-current] i{background:linear-gradient(135deg,var(--accent),#b425d0);box-shadow:0 6px 14px -6px color-mix(in srgb,var(--accent) 90%,transparent);color:#fff}
+
+/* o vídeo de modelo */
+.chvid{position:relative;isolation:isolate;flex:none;display:flex;align-items:center;gap:11px;min-width:0;height:58px;padding:6px 10px 6px 7px;border-radius:17px;background:var(--sunk);box-shadow:var(--anel)}
+.chvid>.upthumb{flex:none;width:72px;height:44px;aspect-ratio:auto}
+.chvid>.upthumb.em-pe{width:36px}
+.chvid>span:not(.upthumb){flex:1;min-width:0;display:grid;gap:2px}
+.chvid b{overflow:hidden;font-size:13px;font-weight:600;line-height:1.35;white-space:nowrap;text-overflow:ellipsis}
+.chvid b em{margin-right:7px;padding:1px 8px;border-radius:99px;background:color-mix(in srgb,var(--pa) 18%,transparent);color:color-mix(in srgb,var(--pa) 45%,var(--ink));font-size:10.5px;font-style:normal;font-weight:650}
+.chvid small{display:flex;align-items:center;gap:7px;overflow:hidden;font-size:11.5px;line-height:1.4;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.chvid small>span:first-child{overflow:hidden;text-overflow:ellipsis}
+.chvid.erro small{color:var(--cut);white-space:normal}
+.chvid.vaga{border:1.5px dashed color-mix(in srgb,var(--accent) 38%,var(--line-strong));background:none;box-shadow:none;cursor:pointer;transition:border-color .2s,background .2s}
+.chvid.vaga>.upthumb{width:46px;background:color-mix(in srgb,var(--accent) 15%,transparent);color:var(--accent-ink)}
+.chvid.vaga:is(:hover,.over,:focus-visible){border-color:var(--accent);background:color-mix(in srgb,var(--accent) 9%,transparent)}
+.chcores{flex:none;display:inline-flex}
+.chcores i{width:12px;height:12px;border-radius:50%;box-shadow:inset 0 0 0 1px color-mix(in srgb,currentColor 32%,transparent),0 0 0 1.5px var(--sunk)}
+.chcores i+i{margin-left:-3px}
+/* o andamento por trás do texto */
+.chenche{position:absolute;left:0;top:0;bottom:0;z-index:-1;min-width:14px;border-radius:inherit;transition:width .3s ease-out;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.16),transparent) 0 0/260px 100%,linear-gradient(90deg,color-mix(in srgb,var(--pa) 24%,transparent),color-mix(in srgb,var(--pb) 34%,transparent));animation:bvonda 1.9s linear infinite}
+
+/* soltar um vídeo */
+.chfalta{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px}
+.chsolta h2{font-size:19px}
+.chsolta p{max-width:430px;line-height:1.45;text-wrap:balance}
+.chsaidas{display:flex;flex-direction:column;align-items:center;gap:9px;margin-top:4px;cursor:default}
+
+/* as falas */
+.chfalas{flex:1;min-height:0;display:flex;flex-direction:column;gap:14px;margin:0 -8px;padding:6px 8px 4px;overflow:hidden auto;scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent;
+  -webkit-mask:linear-gradient(transparent,#000 12px,#000 calc(100% - 10px),transparent);mask:linear-gradient(transparent,#000 12px,#000 calc(100% - 10px),transparent)}
+/* (poucas falas ficam embaixo, perto de onde se escreve) */
+.chfalas>:first-child{margin-top:auto}
+.chfala{flex:none;display:grid;grid-template-columns:30px minmax(0,1fr);gap:11px;animation:chchega .32s var(--mola)}
+@keyframes chchega{from{opacity:0;transform:translateY(8px)}}
+.chfala p{margin:0;font-size:13.5px;line-height:1.55;white-space:pre-line;overflow-wrap:anywhere}
+.chfala>div{display:grid;gap:12px;min-width:0;padding-top:4px}
+.chav{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,var(--accent),#b425d0);color:#fff}
+.chav svg{width:17px;height:17px}
+.chfala.eu{display:block;align-self:flex-end;max-width:90%;padding:10px 14px;border-radius:19px 19px 6px 19px;background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 34%,var(--panel)),color-mix(in srgb,#1c74fd 20%,var(--panel)))}
+.chpergs{display:grid;gap:13px}
+.chpergs button{min-height:34px;padding:6px 15px;border:0;border-radius:99px;background:var(--sunk);box-shadow:var(--anel-forte);font-size:13px;font-weight:550;line-height:1.35;text-align:left;transition:background .18s,box-shadow .18s,color .18s}
+.chpergs button:hover{background:color-mix(in srgb,var(--pa) 13%,var(--sunk));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 65%,transparent)}
+.chpergs>div{display:grid;gap:7px}
+.chpergs b{font-size:13px;font-weight:650;line-height:1.4}
+.chpergs>div>div{display:flex;flex-wrap:wrap;gap:7px}
+.chpergs button[aria-pressed=true]{background:var(--grad-btn);box-shadow:none;color:#fff}
+.chfala>.chpensa{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:38px;padding:0 15px;border-radius:14px;background:color-mix(in srgb,var(--pa) 9%,var(--sunk));font-size:13px;font-weight:600}
+.chpensa>b{font-variant-numeric:tabular-nums;color:var(--accent-ink)}
+.cherro{flex:none;display:grid;gap:11px;padding:13px 15px;border-radius:17px;background:var(--cut-bg);font-size:13px;line-height:1.45}
+.cherro p{margin:0}
+.cherro>div{display:flex;flex-wrap:wrap;align-items:flex-start;gap:9px}
+.cherro .vzacao{align-items:flex-start}
+.cherro .mebt{flex:none;min-height:36px;padding-inline:15px}
+.cherro .mebt>svg{width:16px;height:16px}
+.chfim{display:grid;gap:11px;padding:13px 15px 14px;border-radius:17px;background:var(--sunk);box-shadow:var(--anel)}
+.chfim header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 12px}
+.chfim header b{font-size:14px;font-weight:700}
+.chfim header small{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+
+/* quanto ela pode gastar */
+.chniveis{display:flex;gap:8px}
+.chniveis>*{flex:1 1 0;display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:0;padding:7px 13px 8px;border:0;border-radius:15px;background:var(--sunk);box-shadow:var(--anel);text-align:left;cursor:pointer;transition:background .2s,box-shadow .2s}
+.chniveis small{font-size:11.5px;font-weight:600;color:var(--muted);white-space:nowrap}
+.chniveis b,.chniveis input{font-size:16.5px;font-weight:750;letter-spacing:-.015em;line-height:1.3;white-space:nowrap;font-variant-numeric:tabular-nums}
+/* (até ela escolher, ele se destaca) */
+.chniveis.pede>:not(:disabled){box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 45%,var(--line)),0 8px 20px -16px var(--pa)}
+.chniveis>:hover:not(:disabled){box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 65%,transparent)}
+.chniveis>:is([aria-checked=true],.on){background:linear-gradient(150deg,color-mix(in srgb,var(--pa) 36%,var(--sunk)),color-mix(in srgb,var(--pb) 13%,var(--sunk)));box-shadow:inset 0 0 0 2px var(--pa)}
+.chniveis>button[aria-checked=true] small{color:color-mix(in srgb,var(--ink) 82%,transparent)}
+.chniveis>:disabled{opacity:.45;cursor:default}
+.chniveis label>span{display:flex;align-items:baseline;gap:4px;width:100%;font-size:13px;font-weight:650}
+.chniveis input{flex:1;min-width:0;width:0;padding:0;border:0;border-bottom:1.5px solid var(--line-strong);border-radius:0;outline:none;background:none;color:var(--ink)}
+.chniveis label input:focus{outline:none;border-color:var(--pa)}
+
+/* escrever */
+.chesc{flex:none;display:grid;gap:7px}
+.chesc>label{display:flex;align-items:flex-end;gap:8px;padding:7px 7px 7px 17px;border-radius:25px;background:var(--sunk);box-shadow:var(--anel-forte);cursor:text;transition:box-shadow .2s,opacity .2s}
+.chesc>label:focus-within{box-shadow:inset 0 0 0 1.5px var(--accent),0 0 0 4px color-mix(in srgb,var(--accent) 13%,transparent)}
+.chesc>label.parada{opacity:.6}
+.chesc>label textarea:focus-visible{outline:none}
+.chesc textarea{field-sizing:content;flex:1;min-width:0;min-height:36px;max-height:132px;padding:8px 0;border:0;outline:none;background:none;font-size:14px;line-height:1.45;resize:none;scrollbar-width:thin}
+.chmanda{flex:none;display:grid;place-items:center;width:36px;height:36px;padding:0;border:0;border-radius:50%;background:var(--grad-btn);color:#fff;transition:filter .15s,opacity .15s,transform .15s}
+.chmanda:hover:not(:disabled){filter:brightness(1.12);transform:translateY(-1px)}
+.chmanda:disabled{opacity:.35}
+.chmanda .vztraco{width:19px;height:19px;stroke-width:2.4}
+
+.chliga{position:relative;flex:none;display:grid;padding:7px 0;border:0;background:none}
+.chliga.on .vzchave{background:linear-gradient(90deg,var(--pa),color-mix(in srgb,var(--pb) 55%,var(--pa)))}
+.chliga.on .vzchave::after{transform:translateX(14px)}
+.chcompleta{width:100%}
+.chcompleta>.vzgrad{width:100%}
+
+/* ---------- o andamento e o que cada etapa fez ---------- */
+.chpassos{display:flex;flex-direction:column;gap:3px;margin:0;padding:0;list-style:none}
+.chpassos li{display:flex;align-items:center;gap:11px;min-height:38px;transition:opacity .3s}
+.chpassos li>span:nth-child(2){flex:1;min-width:0;display:grid;gap:1px}
+.chpassos b{font-size:13px;font-weight:600;line-height:1.35}
+.chpassos small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:11.5px;line-height:1.35;color:var(--muted);overflow-wrap:anywhere}
+.chpassos em{flex:none;font-size:12px;font-style:normal;font-weight:650;color:var(--muted);font-variant-numeric:tabular-nums}
+.chest{position:relative;flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--trilha);color:var(--faint);transition:background .3s,color .3s}
+.chest .vztraco{width:16px;height:16px}
+.chpassos .espera{opacity:.62}
+/* fazendo: o anel fecha com o andamento e uma luz dá a volta nele */
+.chpassos .indo .chest{background:color-mix(in srgb,var(--pa) 20%,transparent);color:color-mix(in srgb,var(--pa) 40%,var(--ink))}
+.chpassos .indo .chest::before,.chpassos .indo .chest::after{content:"";position:absolute;inset:-2px;border-radius:50%;-webkit-mask:radial-gradient(closest-side,transparent calc(100% - 3px),#000 calc(100% - 2.5px));mask:radial-gradient(closest-side,transparent calc(100% - 3px),#000 calc(100% - 2.5px))}
+.chpassos .indo .chest::before{background:conic-gradient(from 0deg,var(--pa),var(--pb) calc(var(--p)*360deg),color-mix(in srgb,var(--pa) 22%,transparent) 0)}
+.chpassos .indo .chest::after{background:conic-gradient(transparent 60%,color-mix(in srgb,#fff 70%,var(--pb)));animation:chgira 1.4s linear infinite}
+@keyframes chgira{to{transform:rotate(360deg)}}
+.chpassos .feito .chest{background:color-mix(in srgb,var(--pa) 22%,transparent);color:color-mix(in srgb,var(--pa) 45%,var(--ink))}
+.chpassos .feito .vztraco,.chpassos .falhou .vztraco{stroke-width:2.7}
+.chpassos .pulou b{color:var(--muted)}
+.chpassos .falhou .chest{background:var(--cut-bg);color:var(--cut)}
+.chpassos .falhou small{color:color-mix(in srgb,var(--cut) 70%,var(--ink))}
+
+/* o painel no canto */
+.chpainel{position:fixed;inset:auto 26px 26px auto;z-index:60;width:min(388px,calc(100vw - 52px));max-height:calc(100vh - 120px);margin:0;padding:18px 20px 18px;border:0;border-radius:26px;color:var(--ink);outline:none;overflow:visible;flex-direction:column;gap:14px;
+  background:radial-gradient(120% 46% at 50% 102%,color-mix(in srgb,var(--accent) 22%,transparent),transparent 78%),radial-gradient(70% 34% at 12% 0%,color-mix(in srgb,#d946ef 13%,transparent),transparent 76%),color-mix(in srgb,var(--panel) 93%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 26%,var(--line)),0 30px 70px -18px rgba(8,4,30,.6),0 0 60px -20px color-mix(in srgb,var(--pa) 70%,transparent)}
+.chpainel[open]{display:flex;animation:chsobe .38s var(--mola)}
+@keyframes chsobe{from{opacity:0;transform:translateY(22px) scale(.97)}}
+.chpainel::backdrop{background:color-mix(in srgb,var(--veu) 24%,transparent);cursor:progress}
+.chpainel>*{flex:none}
+.chpainel>.trtopo>.blic{color:#fff}
+.chpainel .blic.certo{background:var(--grad-local);box-shadow:0 8px 18px -8px color-mix(in srgb,#1c74fd 85%,transparent)}
+.chpainel>.trtopo>output{font-size:19px;font-weight:750;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.chpainel>.trtopo>div span{line-height:1.4}
+/* (a folga embaixo é para o anel que gira no último passo, que senão abre a barra de rolagem) */
+.chpainel>.chpassos{flex:0 1 auto;min-height:0;margin:0 -8px -7px;padding:0 8px 7px;overflow:hidden auto;scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent}
+.chpainel>.chpassos li{flex:none}
+.chpainel>footer{display:flex;flex-direction:column;gap:9px;padding-top:12px;background:var(--linha-x) top/100% 1px no-repeat}
+.chpainel>footer>.vzgrad{width:100%;min-height:42px}
+.chgasto{display:flex;align-items:baseline;justify-content:space-between;margin:0;font-size:12.5px;color:var(--muted)}
+.chgasto b{color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums}
+.chlado{display:flex;gap:8px}
+.chpainel .mebt{min-height:38px}
+.chpainel .mebt:disabled{opacity:.5}
+@media (prefers-reduced-motion:reduce){.chenche{animation:none}.chpassos .indo .chest::after{animation-duration:6s}}
+
+/* tela baixa (notebook) */
+@media (max-height:850px){
+  .rotjan.chjan{gap:12px;padding:20px 30px 16px}
+  .chcorpo{gap:18px}
+  .chesq{gap:11px}
+  .chdir{gap:10px;padding:12px}
+  .chvid{height:52px}
+  .chvid>.upthumb{height:40px}
+  .chpainel{gap:12px;padding-block:15px}
+  .chpainel>.chpassos{gap:1px}
+  .chpainel>.chpassos li{min-height:36px}
+}
+@media (max-width:900px){
+  .rotjan.chjan{height:auto}
+  .trfoco:has(>.chjan){grid-template-rows:auto;overflow:auto}
+  .chcorpo{grid-template-columns:minmax(0,1fr)}
+  .chesq{min-height:460px}
+}

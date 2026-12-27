@@ -5,7 +5,7 @@
 import type { ImageSegmenter } from '@mediapipe/tasks-vision'
 import wasmLoaderPath from '@mediapipe/tasks-vision/vision_wasm_internal.js?url'
 import wasmBinaryPath from '@mediapipe/tasks-vision/vision_wasm_internal.wasm?url'
-import { fonteMo, ligarFonte, pesoPerto } from './motionDesenho'
+import { fonteMo, ligarFonte, pesoPerto } from './fontesMo'
 import type { EstiloMini, FormatoMini } from './miniatura'
 
 const MODELO = 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite'

@@ -1,0 +1,200 @@
+/* "Com base num vídeo já editado", o passo do modelo (ModeloEdicao.tsx): o modelo, o que a IA copia dele e o vídeo da pessoa. Azul (.pr-local) =
+   lido no computador ou definido pela pessoa; roxo (.pr-api) = o que a IA faz. O desenho das áreas de soltar (.usolta) é o do Upload. */
+.rotjan.chjan.mdjan{width:min(clamp(1200px,58vw,1490px),100%);height:min(clamp(680px,66vh,830px),100%)}
+.chcorpo.modelo{display:flex;flex-direction:column;gap:18px}
+.mdfluxo{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(384px,39%,530px) minmax(0,1fr)}
+
+/* ---------- os dois vídeos ---------- */
+.mdcard{position:relative;display:flex;flex-direction:column;gap:10px;min-width:0;min-height:0;padding:12px;border-radius:28px;background:color-mix(in srgb,var(--sunk) 62%,transparent);box-shadow:var(--anel)}
+.mdcard>header{flex:none;display:flex;align-items:baseline;gap:7px;height:34px;padding:0 2px 0 8px;line-height:34px}
+.mdcard>header b{font-size:15.5px;font-weight:700;letter-spacing:-.012em}
+.mdcard>header small{flex:1;min-width:0;overflow:hidden;font-size:12.5px;color:var(--muted);white-space:nowrap;text-overflow:ellipsis}
+.mdcard>header .mebt{flex:none;align-self:center;min-height:30px;padding:2px 13px;font-size:12px}
+.mdcard>header .trx{align-self:center}
+.mdcard .usolta{gap:9px;padding:14px 20px;border-radius:20px}
+.mdcard .usolta .ilu{width:min(128px,38%);height:auto;margin-bottom:4px}
+.mdcard .usolta h2{font-size:18px}
+.mdcard .usolta p{max-width:290px;font-size:13px}
+.mdcard .usolta .vzgrad{min-height:44px;margin:7px 0 0;padding-inline:26px;font-size:14px}
+.mdcard .chsaidas{margin-top:2px}
+.mdtela{position:relative;isolation:isolate;flex:1;min-height:0;display:grid;place-items:center;overflow:hidden;border-radius:20px;background:#12131f;color:rgba(255,255,255,.55)}
+.mdtela>img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.mdtela>.mdfundo{inset:-8%;z-index:-1;width:116%;height:116%;object-fit:cover;filter:blur(22px) brightness(.55) saturate(1.3)}
+.mdtela>.vztraco{width:46px;height:46px;stroke-width:1.5}
+.mdcard.veio .mdtela{animation:mdchega .5s var(--mola)}
+@keyframes mdchega{from{transform:translateX(34px) scale(.97)}}
+.mdnome{position:absolute;left:0;right:0;bottom:0;display:grid;gap:1px;padding:38px 16px 13px;background:linear-gradient(transparent,rgba(8,8,20,.86));color:#fff}
+.mdnome b{overflow:hidden;font-size:14px;font-weight:650;line-height:1.35;white-space:nowrap;text-overflow:ellipsis}
+.mdnome small{font-size:12px;line-height:1.4;color:rgba(255,255,255,.76);font-variant-numeric:tabular-nums}
+.mdnome.erro{padding-top:52px}
+.mdnome.erro small{color:#ffb4ab}
+/* a leitura corre por cima da imagem */
+.mdlendo{position:absolute;left:0;top:0;bottom:0;border-right:2px solid color-mix(in srgb,var(--pb) 70%,#fff);transition:width .3s ease-out;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.2),transparent) 0 0/260px 100%,linear-gradient(90deg,color-mix(in srgb,var(--pa) 10%,transparent),color-mix(in srgb,var(--pa) 46%,transparent));animation:bvonda 1.9s linear infinite}
+.mdsolte{position:absolute;inset:0;z-index:3;display:grid;place-items:center;margin:0;background:color-mix(in srgb,var(--pa) 62%,rgba(8,8,20,.5));color:#fff;font-size:16px;font-weight:700;pointer-events:none}
+/* com as cores do modelo em volta: o estilo passou para ele */
+.mdcard.veste{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--m1) 52%,var(--line)),0 24px 60px -34px color-mix(in srgb,var(--m2) 90%,transparent);
+  background:radial-gradient(70% 60% at 0 50%,color-mix(in srgb,var(--m1) 22%,transparent),transparent 76%),radial-gradient(80% 60% at 100% 100%,color-mix(in srgb,var(--m2) 17%,transparent),transparent 78%),color-mix(in srgb,var(--sunk) 62%,transparent)}
+.mdpassa{flex:none;display:flex;align-items:center;justify-content:center;gap:9px;min-height:40px;padding:6px 14px;border:0;border-radius:16px;background:color-mix(in srgb,var(--pa) 13%,var(--sunk));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 34%,var(--line));font-size:12.5px;line-height:1.35;color:color-mix(in srgb,var(--ink) 78%,transparent);transition:background .18s,box-shadow .18s}
+.mdpassa b{font-weight:650;color:var(--ink)}
+.mdpassa .vztraco{flex:none;width:17px;height:17px;stroke-width:2.2;color:var(--ok);transition:transform .25s var(--mola)}
+.mdpassa:hover{background:color-mix(in srgb,var(--pa) 24%,var(--sunk));box-shadow:inset 0 0 0 1px var(--pa)}
+.mdpassa:hover .vztraco{transform:translateX(-4px)}
+
+/* ---------- o que passa de um para o outro ---------- */
+.mdmeio{--fio:clamp(30px,11%,58px);position:relative;display:grid;grid-template:44px minmax(0,1fr)/var(--fio) minmax(0,1fr) var(--fio);min-height:0}
+.mdmeio>b{grid-column:1/-1;align-self:center;padding-top:1px;font-size:13px;font-weight:650;line-height:1.3;color:var(--muted);text-align:center}
+.mdmeio>svg{display:block;width:100%;height:100%;min-height:0;overflow:visible}
+.mdmeio>svg path{fill:none;stroke:var(--line-strong);stroke-width:1.5px;stroke-linecap:round;vector-effect:non-scaling-stroke;transition:stroke .3s,opacity .3s}
+.mdmeio>svg g:not(.on) path{stroke-dasharray:2 6;opacity:.6}
+.mdmeio>svg .luz{opacity:0;stroke-width:2.5px;stroke-dasharray:30 500;animation:mdluz 1.85s linear infinite}
+@keyframes mdluz{from{stroke-dashoffset:30}to{stroke-dashoffset:-230}}
+.mdmeio>svg g:not(.on) .luz{display:none}
+/* lendo o modelo: azul, só até as partes; lido: roxo; com o vídeo da pessoa: até ele */
+.mdmeio:is(.lendo,.pronto)>svg:first-of-type .luz,.mdmeio.passa>svg .luz{opacity:1}
+.mdmeio.lendo>svg .luz{stroke:var(--ok)}
+.mdmeio.pronto>svg .on path{stroke:color-mix(in srgb,var(--accent) 42%,var(--line-strong))}
+.mdmeio.pronto>svg .on .luz{stroke:color-mix(in srgb,var(--accent) 80%,#fff)}
+/* o que a pessoa definiu chega ao vídeo dela em azul, com ou sem modelo */
+.mdmeio>svg .on.dela path{stroke:color-mix(in srgb,var(--ok) 50%,var(--line-strong))}
+.mdmeio>svg .on.dela .luz{stroke:color-mix(in srgb,var(--ok) 82%,#fff)}
+.mdpartes{display:grid;grid-template-rows:repeat(5,minmax(0,1fr));min-width:0;min-height:0}
+/* cada parte: o nome (o cartão inteiro é o botão), "Escolher" e o sinal do fim, sempre nas mesmas colunas */
+.mdparte{position:relative;align-self:center;display:grid;grid-template-columns:minmax(0,1fr) auto 40px;align-items:center;min-width:0;height:calc(100% - 9px);max-height:66px;border-radius:19px;background:color-mix(in srgb,var(--sunk) 55%,transparent);box-shadow:inset 0 0 0 1px var(--line);transition:background .22s,box-shadow .22s}
+.mdparte:is(.on,.dela){background:linear-gradient(120deg,color-mix(in srgb,var(--pa) 17%,var(--sunk)),color-mix(in srgb,var(--pb) 5%,var(--sunk)) 82%);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 34%,var(--line))}
+.mdparte.dela{background:linear-gradient(120deg,color-mix(in srgb,var(--pa) 26%,var(--sunk)),color-mix(in srgb,var(--pb) 8%,var(--sunk)) 82%);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 55%,var(--line));animation:mddefine .34s var(--mola)}
+@keyframes mddefine{from{transform:scale(.955)}}
+.mdparte :focus-visible,.mdescolhe :focus-visible{outline-color:var(--pa)}
+.mdparte:hover{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--pa) 78%,transparent)}
+.mdparte>:first-child{grid-area:1/1/2/-1;display:grid;grid-template-columns:subgrid;align-items:center;height:100%;padding:0 0 0 10px;border:0;border-radius:inherit;background:none;color:var(--ink);text-align:left}
+.mdparte>:first-child>span:first-child{display:flex;align-items:center;gap:11px;min-width:0;padding-right:9px}
+.mdparte>:first-child>span:first-child>span:last-child{flex:1;min-width:0;display:grid;gap:1px}
+.mdparte i{flex:none;width:34px;height:34px;transition:transform .3s var(--mola),filter .22s,opacity .22s}
+.mdparte:hover i{transform:translateY(-1px) scale(1.06)}
+.mdparte b{overflow:hidden;font-size:13.5px;font-weight:650;line-height:1.3;white-space:nowrap;text-overflow:ellipsis}
+.mdparte small{overflow:hidden;font-size:11.5px;line-height:1.35;color:var(--muted);white-space:nowrap;text-overflow:ellipsis}
+.mdparte .medido{font-weight:600;color:var(--accent-ink)}
+.mdparte .chcores{padding:2px 0 1px}
+.mdparte .chcores i{width:12px;height:12px;transform:none}
+.mdparte em{grid-column:3;justify-self:center;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--line-strong);color:transparent;transition:background .2s,color .2s}
+.mdparte em .vztraco{width:12px;height:12px;stroke-width:3.4}
+.mdparte.on em{background:var(--grad-btn);box-shadow:none;color:#fff}
+.mdparte:not(.on,.dela) i{filter:grayscale(.9);opacity:.5}
+.mdparte:not(.on,.dela) b{color:var(--muted)}
+.mdparte .esmini{width:46px;height:34px;border-radius:11px}
+.mdparte .esmini .legtx{font-size:15px}
+.mdparte>.trx{grid-area:1/3;justify-self:center;width:30px;height:30px}
+.mdescolher{grid-area:1/2;display:inline-flex;align-items:center;min-height:30px;padding:0 13px;border:0;border-radius:99px;background:color-mix(in srgb,var(--ink) 8%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 13%,transparent);color:var(--ink);font-size:12px;font-weight:650;transition:background .18s,box-shadow .18s,color .18s}
+:is(.mdescolher:hover,button:hover>.mdescolher){background:var(--grad-local);box-shadow:0 8px 18px -10px color-mix(in srgb,var(--ok) 90%,transparent);color:#fff}
+/* onde os fios chegam: quem aplica é a IA */
+.mdia{position:absolute;right:-19px;top:calc(44px + (100% - 44px)/2 - 19px);z-index:2;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:color-mix(in srgb,var(--accent) 24%,var(--panel));box-shadow:0 0 0 4px var(--panel),inset 0 0 0 1px color-mix(in srgb,var(--accent) 40%,transparent);color:var(--accent-ink);transition:background .3s,color .3s}
+.mdia svg{width:20px;height:20px}
+.passa>.mdia{background:linear-gradient(135deg,var(--accent),#b425d0);box-shadow:0 0 0 4px var(--panel),0 10px 26px -6px color-mix(in srgb,var(--accent) 90%,transparent);color:#fff}
+
+/* ---------- a galeria de uma parte, no lugar do passo (PainelEscolha.tsx) ---------- */
+.trfoco>.chjan{grid-area:1/1}
+.mdjan{transition:opacity .2s,transform .32s var(--mola)}
+.trfoco:has(>.mdescolhe:not(.sai))>.mdjan{opacity:0;transform:scale(.97)}
+.mdescolhe{outline:none}
+.mdescolhe.sai{animation:mdsai .17s ease-in forwards;pointer-events:none}
+@keyframes mdsai{to{opacity:0;transform:scale(.8)}}
+.mdescolhe .chdir{background:radial-gradient(120% 46% at 50% 103%,color-mix(in srgb,var(--pa) 17%,transparent),transparent 76%),color-mix(in srgb,var(--sunk) 62%,transparent)}
+/* (sem as abas em cima, os cartões são mais altos: a onda fica no meio deles) */
+.mdescolhe .estopo{flex:1;min-height:0}
+.mdescolhe .estopo .cronda{height:min(62px,82%)}
+@media (min-height:800px){.mdescolhe .climas .estopo .cronda{margin-right:0}}
+/* o que é da pessoa, em azul; o que fica com a IA, em roxo */
+.mdescolhe :is(.esselo,.motions .mekit em:not(.meu)){background:var(--grad-local)}
+.mdescolhe .espil.ia[aria-pressed=true]{background:linear-gradient(135deg,var(--accent),#b425d0)}
+/* as partes ocupam o que sobra embaixo da demonstração */
+.mdescolhe .especas{flex:1 1 auto}
+.mdescolhe .especas button{flex:1 1 52px;min-height:44px;max-height:86px;gap:14px;padding-left:9px}
+.mdescolhe .especas .esmini{width:auto;height:calc(100% - 4px);max-height:62px;aspect-ratio:3/2;border-radius:13px}
+.mdescolhe .especas .esmini>svg{width:24px;height:24px}
+.mdescolhe .especas .esmini .legtx{font-size:22px}
+/* (vídeo em pé: a demonstração é que cresce) */
+.mdescolhe .pe~.especas{flex:0 1 auto}
+.mdescolhe .pe~.especas button{flex:0 1 64px}
+.mdescolhe .especas small{font-size:12px;font-weight:600}
+.mdescolhe .especas b{font-size:14px}
+.mdescolhe .de-modelo small{color:var(--accent-ink)}
+.mdescolhe .de-pessoa small{color:color-mix(in srgb,var(--ok) 72%,var(--ink))}
+.mdescolhe :is(.de-ia,.de-modelo) .esmini.ic{background:linear-gradient(140deg,color-mix(in srgb,var(--accent) 30%,transparent),color-mix(in srgb,#b425d0 17%,transparent));color:var(--accent-ink)}
+
+/* ---------- embaixo ---------- */
+/* (a altura já conta com o custo: os cartões não encolhem quando ele aparece) */
+.mdbase{flex:none;display:grid;grid-template-columns:minmax(0,1fr) clamp(250px,27%,330px);align-items:start;gap:20px;min-height:92px}
+.mdconte{display:grid;gap:8px;min-width:0}
+.mdconte>label{display:flex;align-items:flex-start;gap:11px;min-height:48px;padding:5px 16px;border-radius:19px;background:var(--sunk);box-shadow:var(--anel-forte);cursor:text;transition:box-shadow .2s}
+.mdconte>label:focus-within{box-shadow:inset 0 0 0 1.5px var(--accent),0 0 0 4px color-mix(in srgb,var(--accent) 13%,transparent)}
+.mdconte .vztraco{flex:none;width:18px;height:18px;margin-top:10px;color:var(--accent-ink)}
+.mdconte textarea{field-sizing:content;flex:1;min-width:0;min-height:38px;max-height:98px;padding:8.5px 0;border:0;outline:none;background:none;color:var(--ink);font-size:14px;line-height:1.5;resize:none;scrollbar-width:thin}
+.mdconte textarea::placeholder{color:var(--muted);opacity:.9}
+.mdconte small{padding-left:16px;font-size:12px;line-height:1.4;color:var(--muted)}
+.mdconte>div{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.mdconte .esmarcas{justify-content:flex-start}
+.mdconte .esmarcas li{background:var(--sunk);box-shadow:var(--anel)}
+.mdbase>footer{gap:6px}
+.mdbase>footer>.vzgrad{width:100%;min-height:48px;border-radius:17px;font-size:15px;font-weight:700}
+.mdbase>footer>small{font-size:12px;line-height:1.4;color:var(--muted)}
+.mdbase>footer>.aviso{font-weight:600;color:color-mix(in srgb,var(--warn) 85%,var(--ink))}
+/* (dá para clicar: mostra o que falta) */
+.vzgrad.falta{opacity:.5}
+.vzgrad.falta:hover{opacity:.62}
+
+/* tela grande: a janela cresce, e os textos dela também */
+@media (min-width:2100px) and (min-height:1000px){
+  .mdcard>header b{font-size:17px}
+  .mdcard>header small{font-size:13.5px}
+  .mdcard>header .mebt{padding-inline:15px;font-size:13px}
+  .mdcard .usolta h2{font-size:20px}
+  .mdcard .usolta p{max-width:320px;font-size:14px}
+  .mdnome b{font-size:16px}
+  .mdnome small{font-size:13.5px}
+  .mdpassa{font-size:13.5px}
+  .mdmeio>b{font-size:14.5px}
+  .mdparte{grid-template-columns:minmax(0,1fr) auto 50px;max-height:80px;border-radius:22px}
+  .mdparte>:first-child{padding-left:13px}
+  .mdparte>:first-child>span:first-child{gap:14px}
+  .mdparte i{width:43px;height:43px}
+  .mdparte b{font-size:15.5px}
+  .mdparte small{font-size:13px}
+  .mdparte .chcores i{width:14px;height:14px}
+  .mdparte em{width:23px;height:23px}
+  .mdparte em .vztraco{width:14px;height:14px}
+  .mdparte .esmini{width:60px;height:43px;border-radius:13px}
+  .mdparte .esmini .legtx{font-size:19px}
+  .mdescolher{min-height:34px;padding-inline:16px;font-size:13px}
+  .mdbase{min-height:93px}
+  .mdconte textarea{font-size:15px}
+  .mdconte small,.mdbase>footer>small{font-size:13px}
+}
+/* tela baixa (notebook) */
+@media (max-height:850px){
+  .chcorpo.modelo{gap:13px}
+  .mdcard{gap:8px;padding:10px;border-radius:25px}
+  .mdcard .usolta{gap:7px;padding:10px 16px}
+  .mdcard .usolta .ilu{width:min(104px,32%)}
+  .mdcard .usolta h2{font-size:16.5px}
+  .mdcard .usolta p{font-size:12.5px}
+  .mdcard .usolta .vzgrad{min-height:40px;margin-top:5px}
+  .mdmeio{grid-template-rows:36px minmax(0,1fr)}
+  .mdia{top:calc(36px + (100% - 36px)/2 - 19px)}
+  .mdparte{height:calc(100% - 7px)}
+  .mdparte i{width:30px;height:30px}
+  .mdparte .esmini{height:30px}
+  .mdescolher{min-height:28px}
+  .mdbase{min-height:88px}
+  .mdbase>footer>.vzgrad{min-height:44px}
+  .mdconte>label{min-height:44px;padding-block:3px}
+}
+@media (max-width:900px){
+  .rotjan.chjan.mdjan{height:auto}
+  .mdfluxo{grid-template-columns:minmax(0,1fr);gap:14px}
+  .mdcard{min-height:300px}
+  .mdmeio{--fio:0px}
+  .mdmeio>svg,.mdia{display:none}
+  .mdparte{height:54px;margin-block:4px}
+  .mdbase{grid-template-columns:minmax(0,1fr)}
+}
+@media (prefers-reduced-motion:reduce){.mdmeio>svg .luz{animation:none;stroke-dasharray:none;opacity:0}.mdlendo{animation:none}.mdcard.veio .mdtela,.mdparte.dela{animation:none}.mdjan{transition:none}}

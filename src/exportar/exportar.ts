@@ -4,20 +4,28 @@
 //   inserts/                  os vídeos do Pixabay e os arquivos enviados que não estavam na pasta
 //   motion/                   um .mov ProRes 4444 com alfa por motion e o WAV do som dele
 //   abertura/                 a abertura e o encerramento: o modelo em MP4 ou a mídia da pessoa, com o título em .mov
+//   legendas/                 as legendas animadas: um .mov com alfa do tamanho do vídeo todo, que fica por cima dele
+//   <vídeo>_editado.srt/.vtt  as legendas em arquivo de texto, quando a pessoa prefere assim
 //   audio/                    a voz tratada (WAV) de cada parte, quando o Tratamento de áudio está ligado, a trilha e os efeitos
 //   creditos_youtube.txt      créditos (CC BY) e o que baixar de cada trecho do YouTube
 //   <vídeo>_editado.mp4       o MP4 final (mesmo plano do XML), renderizado no navegador
 // O vídeo original não é copiado: o app procura na pasta um arquivo com o mesmo nome e tamanho.
 import { CAMADAS_MAX, insDe, insRange, type HitPixabay, type HitYoutube } from '../core/inserts'
-import { MO_TPL, type Motion } from '../core/motion'
+import { MO_TPL } from '../core/motion'
 import { montarPlano, nomeExportacao, type ArquivoBanco, type MotionPronto, type VinhetaPronta } from '../core/plano'
 import { rowKeepDur, src2ed, FPS_PADRAO } from '../core/trechos'
 import type { Fala } from '../core/tipos'
 import { trechoVinheta, type LadoVinheta } from '../core/vinheta'
 import { trechosDoVideo } from '../editor/agora'
 import { hitAtual, ytInicio, type Insert } from '../editor/buscaInserts'
+import { planejarLegenda, prepararLegenda } from '../editor/legendaDesenho'
+import { useLegendas } from '../editor/legendas'
+import { textoDaLegenda } from '../editor/legendasArquivo'
 import { moSomWav, MO_SOM_VER } from '../editor/motionSom'
-import type { EstiloId } from '../editor/motionDesenho'
+import { prepararFontesMo, quadroMo } from '../editor/motionDesenho'
+import { janelasDosMotions } from '../editor/motionPrevia'
+import { situar } from '../editor/motionSituado'
+import { olharRostos } from '../editor/rostos'
 import { quadroFinal } from '../editor/enquadramento'
 import { sonsParaExportar } from '../editor/sonsVideo'
 import { ehVertical, useEditor } from '../editor/store'
@@ -25,7 +33,8 @@ import { vozParaExportar } from '../editor/vozEstado'
 import { sondar } from '../media/ler'
 import { exportarXml } from '../xml/exportarXml'
 import type { SomNoVideo } from '../xml/gerarXml'
-import { moNomeArq, renderizarMov } from './motionMov'
+import { gravarLegenda, legendasAntigas, nomeLegenda, pesoEstimado, type LegendasAntigas } from './legendaMov'
+import { descansarMontadores, moNomeArq, renderizarMov } from './motionMov'
 import { renderizarMp4 } from './mp4'
 import { gravar, juntarCaminho, lerArquivo, procurar } from './pasta'
 import { arquivosDaVinheta } from './vinhetas'
@@ -52,6 +61,10 @@ export interface ResultadoExportacao {
   nSons: number
   /** O vídeo tem trilha. */
   trilha: boolean
+  /** As legendas desenhadas no vídeo: o .mov que ficou por cima dele no XML ('' = não gerado) e se elas estão no MP4. */
+  legendas: { mov: string; bytes: number; noMp4: boolean; antigas: LegendasAntigas | null } | null
+  /** Os arquivos de texto da legenda (.srt e .vtt). */
+  textos: string[]
   /** A voz saiu com o Tratamento de áudio. */
   vozTratada: boolean
   /** Trechos do YouTube para baixar (entram no XML apontando para inserts/<nome>). */
@@ -109,18 +122,40 @@ export interface OpcoesExportacao {
   pasta: FileSystemDirectoryHandle
   /** Caminho da pasta no disco (colado pelo usuário). */
   caminho: string
-  estilo: EstiloId
   somOn: boolean
   xml: boolean
   mp4: boolean
+  /** As legendas: desenhadas no vídeo, em arquivos de texto ou fora da exportação. */
+  legendas: 'video' | 'arquivo' | null
   prog: (p: Progresso) => void
   parar?: () => boolean
 }
 
-export async function exportarProjeto(o: OpcoesExportacao): Promise<ResultadoExportacao> {
+/** As legendas do vídeo como a prévia mostra: no tempo do vídeo editado e desviando dos motions (null = não há o que escrever). */
+async function legendaDoVideo() {
+  const { motions } = useEditor.getState()
+  const video = trechosDoVideo()
+  const { items, fontes, ranges, edDur } = video
+  const vertical = ehVertical(fontes)
+  const { w: W, h: H } = quadroFinal(vertical)
+  await prepararFontesMo(motions)
+  const noVideo = motions.map((m) => situar(m, video))
+  const p = await planejarLegenda({ items, cfg: useLegendas.getState(), W, H, ranges, edDur, motions: janelasDosMotions(noVideo, { ranges, edDur }, quadroMo(vertical)) })
+  return p.passos.some((x) => x.b >= 0) ? p : null
+}
+/** Mais ou menos quanto o .mov das legendas deste vídeo vai ocupar (bytes). */
+export async function pesoDasLegendas(): Promise<number> {
+  const p = await legendaDoVideo()
+  return p ? pesoEstimado(p) : 0
+}
+
+export const exportarProjeto = (o: OpcoesExportacao): Promise<ResultadoExportacao> => exportar(o).finally(descansarMontadores)
+
+async function exportar(o: OpcoesExportacao): Promise<ResultadoExportacao> {
   const { items, fontes, motions } = useEditor.getState()
   const fps = fontes[0]?.fps || FPS_PADRAO
-  const { ranges, edDur } = trechosDoVideo()
+  const video = trechosDoVideo()
+  const { ranges, edDur } = video
   const Q = quadroFinal(ehVertical(fontes))
   const vinhetas = useEditor.getState().vinhetas.flatMap((v) => {
     const r = trechoVinheta(ranges, v.lado)
@@ -206,17 +241,26 @@ export async function exportarProjeto(o: OpcoesExportacao): Promise<ResultadoExp
 
   // ---- 5) motions: .mov com alfa e o som (WAV), em motion/ (o que já está lá com o mesmo conteúdo não renderiza de novo) ----
   // Só o MP4: os motions são desenhados direto no vídeo (sem .mov); os sons entram no áudio.
-  const lista = motions.slice().sort((a, b) => a.srcT - b.srcT)
+  // (onde a prévia ainda não procurou os rostos: cada motion sai longe deles)
+  const veRosto = (u: number) => o.prog({ txt: 'Vendo onde o rosto aparece, para os motions desviarem…', pct: 0.17 + 0.03 * u })
+  await olharRostos(motions, video, veRosto, o.parar)
+  const lista = motions.map((m) => situar(m, video)).sort((a, b) => a.srcT - b.srcT)
+  const QM = quadroMo(ehVertical(fontes))
   const prontos: MotionPronto[] = []
   const sons = new Map<string, AudioBuffer>()
-  const fimMotions = o.xml ? (o.mp4 ? 0.55 : 0.9) : 0.2
-  // (a abertura e o encerramento ficam com o fim deste pedaço da barra)
-  const iniIntro = o.xml && vinhetas.length ? (lista.length ? fimMotions - 0.12 : 0.2) : fimMotions
+  const legenda = o.legendas === 'video' && (o.xml || o.mp4) ? await legendaDoVideo() : null
+  /** Até onde vai, na barra, o que é feito antes do XML e do MP4. */
+  const fimArquivos = o.xml ? (o.mp4 ? 0.55 : 0.9) : 0.2
+  // os motions, a abertura com o encerramento e as legendas dividem este pedaço pelo tempo que cada um costuma levar (medido, em segundos)
+  const demora = [lista.reduce((a, m) => a + m.dur * 2.6, 0), vinhetas.reduce((a, { v }) => a + v.dur * 3.8, 0), legenda ? legenda.n / 115 : 0]
+  const porSegundo = (fimArquivos - 0.2) / (demora[0] + demora[1] + demora[2] || 1)
+  const fimMotions = 0.2 + demora[0] * porSegundo
+  const fimVinhetas = fimMotions + demora[1] * porSegundo
   for (let i = 0; i < lista.length; i++) {
-    const m: Motion = lista[i]
-    const nome = moNomeArq(m, o.estilo)
+    const m = lista[i]
+    const nome = moNomeArq(m, QM)
     const rel = 'motion/' + nome + '.mov'
-    const passo = (iniIntro - 0.2) / lista.length
+    const passo = (fimMotions - 0.2) / lista.length
     const base = 0.2 + passo * i
     const rot = 'Gerando motion ' + (i + 1) + ' de ' + lista.length + ' (' + MO_TPL[m.tpl].n + ')…'
     o.prog({ txt: rot, pct: base })
@@ -224,14 +268,14 @@ export async function exportarProjeto(o: OpcoesExportacao): Promise<ResultadoExp
     if (o.xml) {
       tamanho = (await lerArquivo(pasta, rel))?.size || 0
       if (!tamanho) {
-        const dados = await renderizarMov(m, o.estilo, (p) => o.prog({ txt: rot, pct: base + passo * p * 0.95 }))
+        const dados = await renderizarMov(m, QM, (p) => o.prog({ txt: rot, pct: base + passo * p * 0.95 }), o.parar)
         tamanho = await gravar(pasta, rel, dados)
       }
     }
     const pronto: MotionPronto = { m, arq: { nome: nome + '.mov', tamanho, caminho: abs(rel) } }
     if (o.somOn && m.som !== false) {
       try {
-        const w = await moSomWav(m)
+        const w = await moSomWav(m, QM)
         if (w) {
           sons.set(m.id, w.buf)
           if (o.xml) {
@@ -252,14 +296,32 @@ export async function exportarProjeto(o: OpcoesExportacao): Promise<ResultadoExp
   if (o.xml)
     for (const [i, { v }] of vinhetas.entries()) {
       const txt = 'Gerando ' + (v.lado === 'abre' ? 'a abertura' : 'o encerramento') + '…'
-      const pct = (p: number) => iniIntro + ((fimMotions - iniIntro) * (i + p)) / vinhetas.length
+      const pct = (p: number) => fimMotions + ((fimVinhetas - fimMotions) * (i + p)) / vinhetas.length
       const prog = (p: number) => o.prog({ txt: txt + ' ' + Math.round(p * 100) + '%', pct: pct(p) })
       o.prog({ txt, pct: pct(0) })
       prontasVin.push(await arquivosDaVinheta({ v, W: Q.w, H: Q.h, pasta, abs, prog, parar: o.parar }))
     }
 
+  // ---- as legendas animadas: um .mov com alfa do tamanho do vídeo todo (no MP4, elas são desenhadas direto no vídeo) ----
+  let movLeg: { nome: string; tamanho: number; caminho: string; quadros: number } | null = null
+  if (legenda && o.xml) {
+    const nomeLeg = nomeLegenda(legenda)
+    const rel = 'legendas/' + nomeLeg
+    const prog = (p: number) => o.prog({ txt: 'Gerando as legendas animadas… ' + Math.round(p * 100) + '%', pct: fimVinhetas + (fimArquivos - fimVinhetas) * p })
+    prog(0)
+    movLeg = { nome: nomeLeg, caminho: abs(rel), quadros: legenda.n, tamanho: await gravarLegenda({ pasta, rel, plano: legenda, prog, parar: o.parar }) }
+  }
+
   // ---- 6) o plano e o XML ----
   const nome = nomeExportacao(fontes)
+  const textos: string[] = []
+  if (o.legendas === 'arquivo')
+    for (const f of ['srt', 'vtt'] as const) {
+      // (o mesmo nome do MP4: os players acham a legenda sozinhos)
+      const n = nome + '_editado.' + f
+      await gravar(pasta, n, textoDaLegenda(f))
+      textos.push(n)
+    }
   const pastaAbs = (n: string) => caminhos.get(n) || abs(n)
   const ytDe = new Map(yts.map((y) => [y.it, y.arq]))
   const r = montarPlano({
@@ -284,11 +346,12 @@ export async function exportarProjeto(o: OpcoesExportacao): Promise<ResultadoExp
     quadro: Q,
     trechos: { ranges, edDur },
     vinhetas: prontasVin,
+    legenda: movLeg,
   })
   if (!r.nFalas) throw new Error('Não há falas mantidas para exportar.')
   if (r.pendentes.length) avisos.push(r.pendentes.length + ' vídeo(s) do banco ficaram de fora (não foram baixados)')
   // ---- a voz tratada: no XML, um WAV por parte no lugar do som da câmera ----
-  if (useEditor.getState().audio.ligado) o.prog({ txt: 'Preparando o áudio…', pct: fimMotions })
+  if (useEditor.getState().audio.ligado) o.prog({ txt: 'Preparando o áudio…', pct: fimArquivos })
   const voz = await vozParaExportar()
   if (voz && o.xml) {
     const marca = await marcaVoz(voz)
@@ -300,10 +363,10 @@ export async function exportarProjeto(o: OpcoesExportacao): Promise<ResultadoExp
       if (!voz.ligada && !voz.ia?.remendos?.some((m) => m.s < f.off + (f.dur || 0) && m.s + m.x.length / 48000 > f.off)) continue
       const nomeWav = f.name.replace(/\.[^.]+$/, '') + '_voz_' + marca + '.wav'
       const rot = 'Tratando o áudio' + (fontes.length > 1 ? ' da parte ' + (i + 1) : '') + '…'
-      o.prog({ txt: rot, pct: fimMotions })
+      o.prog({ txt: rot, pct: fimArquivos })
       const w = await gravarVozTratada({
         pasta, rel: 'audio/' + nomeWav, arquivo: f.file, duracao: f.dur || 0, off: f.off, voz,
-        prog: (p) => o.prog({ txt: rot + ' ' + Math.round(p * 100) + '%', pct: fimMotions }), parar: o.parar,
+        prog: (p) => o.prog({ txt: rot + ' ' + Math.round(p * 100) + '%', pct: fimArquivos }), parar: o.parar,
       })
       r.plano.cameras[i].voz = { nome: nomeWav, caminho: abs('audio/' + nomeWav), duracao: w.duracao }
     }
@@ -319,7 +382,7 @@ export async function exportarProjeto(o: OpcoesExportacao): Promise<ResultadoExp
     for (const e of [...mix.efeitos].sort((a, b) => a.t - b.t)) (e.vinheta ? daIntro : efeitos).push(comCaminho(await gravarEfeito(destino, e, slug(e.nome)), e.t))
     const trilha = []
     if (mix.trilha) {
-      const prog = (p: number) => o.prog({ txt: 'Gravando a trilha… ' + Math.round(p * 100) + '%', pct: fimMotions })
+      const prog = (p: number) => o.prog({ txt: 'Gravando a trilha… ' + Math.round(p * 100) + '%', pct: fimArquivos })
       const w = await gravarTrilha({ ...destino, prog }, mix)
       trilha.push(comCaminho(w, w.inicio))
     }
@@ -328,7 +391,7 @@ export async function exportarProjeto(o: OpcoesExportacao): Promise<ResultadoExp
   let xml = ''
   const nomeXml = nome + '.xml'
   if (o.xml) {
-    o.prog({ txt: 'Gerando o XML…', pct: fimMotions })
+    o.prog({ txt: 'Gerando o XML…', pct: fimArquivos })
     xml = await exportarXml(r.plano)
     await gravar(pasta, nomeXml, xml)
   }
@@ -337,7 +400,7 @@ export async function exportarProjeto(o: OpcoesExportacao): Promise<ResultadoExp
   let nomeMp4 = ''
   if (o.mp4) {
     nomeMp4 = nome + '_editado.mp4'
-    const ini = o.xml ? fimMotions + 0.02 : 0.2
+    const ini = o.xml ? fimArquivos + 0.02 : 0.2
     o.prog({ txt: 'Renderizando o MP4…', pct: ini })
     const ehImagem = (n: string) => /\.(jpe?g|png|psd|ai|tiff?|bmp|webp|gif)$/i.test(n)
     const ytNomes = new Set(yts.map((y) => y.nome))
@@ -376,7 +439,7 @@ export async function exportarProjeto(o: OpcoesExportacao): Promise<ResultadoExp
         sons: extras,
         inserts,
         motions: lista.map((m) => ({ m, inicio: Math.round(src2ed(ranges, edDur, m.srcT) * 1000) / 1000, som: sons.get(m.id) || null })),
-        estilo: o.estilo,
+        legenda: legenda && (await prepararLegenda(legenda)),
         destino: fh,
         prog: (p) => o.prog({ txt: 'Renderizando o MP4… ' + Math.round(p * 100) + '%', pct: ini + (0.99 - ini) * p }),
         parar: o.parar,
@@ -392,11 +455,13 @@ export async function exportarProjeto(o: OpcoesExportacao): Promise<ResultadoExp
   return {
     xml, nomeXml: o.xml ? nomeXml : '', nomeMp4, offline: o.xml ? offline : [],
     nCortes: r.plano.cortes.length,
-    nInserts: r.plano.broll.length,
+    nInserts: [r.plano.broll, ...(r.plano.brollCamadas ?? [])].flat().length,
     nMotions: lista.length,
     vinhetas: vinhetas.map(({ v }) => v.lado),
     nSons: sons.size + (extras?.mix.efeitos.filter((e) => !e.vinheta).length ?? 0),
     trilha: !!extras?.mix.trilha,
+    legendas: legenda && { mov: movLeg?.nome ?? '', bytes: movLeg?.tamanho ?? 0, noMp4: o.mp4, antigas: movLeg && (await legendasAntigas(pasta, movLeg.nome)) },
+    textos,
     vozTratada: !!voz,
     youtube: yts.map((y) => ({ nome: y.nome, link: 'https://www.youtube.com/watch?v=' + hitAtual<HitYoutube>(y.it.v as Insert)!.id, inicio: y.ini, fim: y.fim })),
     avisos,

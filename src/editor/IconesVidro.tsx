@@ -1,0 +1,204 @@
+// Os ícones de "Editar o vídeo todo com IA": uma forma colorida e, na frente, uma placa de vidro que desfoca o que está atrás dela.
+// Cada um é só o desenho das duas camadas e o traço por cima; as cores do vidro mudam com o tema. Ele enche a caixa em que estiver.
+import { useId, type CSSProperties, type ReactNode } from 'react'
+import './iconesVidro.css'
+
+/** Um retângulo de cantos redondos. */
+const placa = (x: number, y: number, w: number, h: number, r: number) =>
+  `M${x + r} ${y}h${w - 2 * r}a${r} ${r} 0 0 1 ${r} ${r}v${h - 2 * r}a${r} ${r} 0 0 1-${r} ${r}h-${w - 2 * r}a${r} ${r} 0 0 1-${r}-${r}v-${h - 2 * r}a${r} ${r} 0 0 1 ${r}-${r}z`
+/** Uma estrela de quatro pontas. */
+const estrela = (x: number, y: number, r: number) => {
+  const c = r * 0.16
+  return `M${x} ${y - r}C${x + c} ${y - c * 2} ${x + c * 2} ${y - c} ${x + r} ${y}C${x + c * 2} ${y + c} ${x + c} ${y + c * 2} ${x} ${y + r}C${x - c} ${y + c * 2} ${x - c * 2} ${y + c} ${x - r} ${y}C${x - c * 2} ${y - c} ${x - c} ${y - c * 2} ${x} ${y - r}z`
+}
+const CORACAO = 'M43 41C31.5 32.5 26 27 26 19.5A9.8 9.8 0 0 1 43 12.6A9.8 9.8 0 0 1 60 19.5C60 27 54.5 32.5 43 41z'
+const TOCA = (x: number, y: number, r: number) => `M${x - r * 0.62} ${y - r}L${x + r} ${y}L${x - r * 0.62} ${y + r}z`
+
+interface Vidro {
+  /** As duas cores da forma de trás. */
+  cores: [string, string]
+  fundo: ReactNode
+  /** A placa de vidro. */
+  frente: string
+  /** Por cima do vidro: as linhas (stroke) e o que é cheio (classe "c"). */
+  traco: ReactNode
+}
+const cheio = (d: string) => <path className="c" d={d} />
+
+const MARCA: [string, string] = ['#a86bff', '#2f7bff']
+const DESENHOS = {
+  ia: { cores: ['#c25cff', '#2f7bff'], fundo: <path d={estrela(41, 23, 22)} />, frente: placa(6, 22, 36, 36, 12), traco: cheio(estrela(24, 40, 11)) },
+  // os tipos de vídeo
+  redes: {
+    cores: ['#ff6aa8', '#8b3dff'], fundo: <path d={CORACAO} />, frente: placa(8, 7, 31, 50, 9.5),
+    traco: (
+      <>
+        <path d="M20 14h7" />
+        {cheio(TOCA(22.5, 33, 7))}
+      </>
+    ),
+  },
+  youtube: {
+    cores: ['#ff8a4c', '#e5247a'], fundo: <circle cx="45" cy="21" r="16" />, frente: placa(5, 17, 48, 37, 11), traco: cheio(TOCA(28, 35.5, 8.5)),
+  },
+  aula: {
+    cores: ['#45d0ff', '#3a5cff'],
+    fundo: (
+      <>
+        <path d="M37 7l22 9.5-22 9.5L15 16.5z" strokeWidth="5" />
+        <path d="M57 18v13" fill="none" strokeWidth="3.6" />
+      </>
+    ),
+    frente: placa(6, 22, 42, 34, 10), traco: <path d="M16 33.5h13M16 41h22M16 48h9" />,
+  },
+  vendas: {
+    cores: ['#ffc23a', '#ff5470'], fundo: <circle cx="44" cy="20" r="15.5" />,
+    frente: 'M13.5 23h31a4 4 0 0 1 4 3.7l2 25.6a5 5 0 0 1-5 5.4h-33a5 5 0 0 1-5-5.4l2-25.6a4 4 0 0 1 4-3.7z',
+    traco: <path d="M20.5 33v-4.5a8.5 8.5 0 0 1 17 0V33" />,
+  },
+  institucional: {
+    cores: ['#7fa2ff', '#4438dc'], fundo: <path d={placa(30, 6, 27, 46, 7)} />, frente: placa(7, 19, 33, 39, 9),
+    traco: <path d="M16.5 30h3.5M27 30h3.5M16.5 38.5h3.5M27 38.5h3.5M20 55.8v-6.8h7v6.8" />,
+  },
+  podcast: {
+    cores: ['#d07bff', '#5a35e8'],
+    fundo: (
+      <>
+        <circle cx="43" cy="19" r="14" />
+        <path d="M10 31a18.5 18.5 0 0 0 37 0M28.5 50v7M20 57.5h17" fill="none" strokeWidth="4" />
+      </>
+    ),
+    frente: placa(17, 8, 23, 34, 11.5), traco: <path d="M24.5 21h8M24.5 28h8" />,
+  },
+  historia: {
+    cores: ['#ff8f7a', '#d13bb5'], fundo: <path d={CORACAO} />,
+    frente: 'M15 22h25a10 10 0 0 1 10 10v9a10 10 0 0 1-10 10H28.5L18.5 58.5V51H15A10 10 0 0 1 5 41v-9a10 10 0 0 1 10-10z', traco: <path d="M16 33h23M16 41h14" />,
+  },
+  noticia: {
+    cores: ['#37e0bf', '#1c74fd'], fundo: <circle cx="43" cy="21" r="17" />, frente: placa(6, 15, 41, 42, 9),
+    traco: (
+      <>
+        <path d="M15 26h23M32 36h6M32 43h6M15 50h23" />
+        {cheio(placa(15, 33.5, 11, 11, 2.5))}
+      </>
+    ),
+  },
+  // as escolhas
+  estilo: {
+    cores: MARCA, fundo: <path d={placa(25, 7, 32, 32, 10)} transform="rotate(10 41 23)" />, frente: placa(6, 19, 38, 38, 11),
+    traco: (
+      <>
+        <path d="M15 32h20M15 44h20" />
+        <circle className="c" cx="28.5" cy="32" r="4.2" />
+        <circle className="c" cx="20.5" cy="44" r="4.2" />
+      </>
+    ),
+  },
+  trilha: {
+    cores: MARCA, fundo: <circle cx="42" cy="22" r="17" />, frente: placa(6, 17, 39, 40, 11),
+    traco: (
+      <>
+        <path d="M21 46.5V29.5l13-3v17" />
+        <circle className="c" cx="17.7" cy="46.5" r="4" />
+        <circle className="c" cx="30.7" cy="43.5" r="4" />
+      </>
+    ),
+  },
+  motions: {
+    cores: MARCA, fundo: <path d={estrela(44, 20, 18)} strokeWidth="3" />, frente: placa(5, 19, 46, 37, 11),
+    traco: <path d="M15 30.5h13M21.5 30.5V46M35 46v-5M41 46v-10" />,
+  },
+  legendas: { cores: MARCA, fundo: <circle cx="45" cy="20" r="14.5" />, frente: placa(4, 18, 50, 37, 11), traco: <path d="M13.5 45h11M31 45h14M13.5 36.5h18" /> },
+  midias: {
+    cores: MARCA, fundo: <circle cx="46" cy="18" r="14" />, frente: placa(5, 14, 46, 42, 11),
+    traco: (
+      <>
+        <path d="M11.5 48l11.5-12.5 7.5 7.5 5.5-5.5L45 48" />
+        <circle className="c" cx="19" cy="26.5" r="4" />
+      </>
+    ),
+  },
+  // o que a IA copia de um vídeo de modelo
+  ritmo: {
+    cores: MARCA, fundo: <path d="M47 4L28 26h11.5l-4.5 17L55 19.5H43z" strokeWidth="4" />, frente: placa(4, 21, 48, 34, 10.5),
+    traco: (
+      <>
+        {cheio(placa(11.5, 31.5, 13, 13, 3))}
+        {cheio(placa(28, 31.5, 5.5, 13, 2.4))}
+        {cheio(placa(37, 31.5, 8, 13, 3))}
+      </>
+    ),
+  },
+  cores: {
+    cores: ['#ffb84a', '#ff4f8b'], fundo: <path d="M42 3.5C42 3.5 58 17 58 27.5a16 16 0 0 1-32 0C26 17 42 3.5 42 3.5z" />, frente: placa(5, 20, 39, 37, 11),
+    traco: (
+      <>
+        <circle className="c" cx="17" cy="32.5" r="4.4" />
+        <circle className="c" cx="32" cy="32.5" r="4.4" />
+        <circle className="c" cx="24.5" cy="45" r="4.4" />
+      </>
+    ),
+  },
+  // no Upload
+  tudo: {
+    cores: ['#c25cff', '#2f7bff'], fundo: <path d={estrela(44, 20, 18.5)} strokeWidth="3" />, frente: placa(5, 18, 45, 39, 11),
+    traco: (
+      <>
+        <path d="M5.5 29.5h44M18 18.5l-4.5 11M30 18.5l-4.5 11M42 18.5l-4.5 11" />
+        {cheio(TOCA(27.5, 43, 6.5))}
+      </>
+    ),
+  },
+  modelo: {
+    cores: ['#7d8cff', '#2f7bff'], fundo: <path d={placa(24, 6, 35, 31, 9)} />, frente: placa(5, 22, 38, 35, 10),
+    traco: <path d="M15.5 46v-2.5a7.5 7.5 0 0 1 7.5-7.5h9.5M27.5 30.5L33 36l-5.5 5.5" />,
+  },
+} satisfies Record<string, Vidro>
+export type IdVidro = keyof typeof DESENHOS
+/** As duas cores de um ícone, para o brilho em volta dele. */
+export const coresVidro = (k: IdVidro): [string, string] => (DESENHOS[k] as Vidro).cores
+
+export function IconeVidro({ k }: { k: IdVidro }) {
+  // (o id do React tem caracteres que não servem em url(#…))
+  const id = 'v' + useId().replace(/\W/g, '')
+  const { cores, fundo, frente, traco }: Vidro = DESENHOS[k]
+  const cor = `url(#${id}f)`
+  const forma = (
+    <g fill={cor} stroke={cor} strokeWidth="0" strokeLinejoin="round" strokeLinecap="round">
+      {fundo}
+    </g>
+  )
+  return (
+    <svg className="icvidro" viewBox="0 0 64 64" style={{ '--vc': cores[1] } as CSSProperties} aria-hidden="true">
+      <defs>
+        <linearGradient id={id + 'f'} gradientUnits="userSpaceOnUse" x1="14" y1="4" x2="56" y2="48">
+          <stop stopColor={cores[0]} />
+          <stop offset="1" stopColor={cores[1]} />
+        </linearGradient>
+        <linearGradient id={id + 'v'} x2="1" y2="1">
+          <stop className="v1" />
+          <stop className="v2" offset="1" />
+        </linearGradient>
+        <linearGradient id={id + 'b'} x2="1" y2="1">
+          <stop className="b1" />
+          <stop className="b2" offset=".55" />
+          <stop className="b3" offset="1" />
+        </linearGradient>
+        <clipPath id={id + 'c'}>
+          <path d={frente} />
+        </clipPath>
+        <filter id={id + 'd'} x="-40%" y="-40%" width="180%" height="180%">
+          <feGaussianBlur stdDeviation="4.2" />
+        </filter>
+      </defs>
+      {forma}
+      <g clipPath={`url(#${id}c)`}>
+        <rect className="base" width="64" height="64" />
+        <g filter={`url(#${id}d)`}>{forma}</g>
+        <rect width="64" height="64" fill={`url(#${id}v)`} />
+      </g>
+      <path d={frente} fill="none" stroke={`url(#${id}b)`} strokeWidth="1.3" />
+      <g className="traco">{traco}</g>
+    </svg>
+  )
+}

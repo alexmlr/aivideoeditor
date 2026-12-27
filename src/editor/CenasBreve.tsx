@@ -14,8 +14,6 @@ const palavras = (x: number, y: number, larg: number[], acesas: number[] = [], c
     return r
   })
 }
-/** Uma pessoa no quadro: a cabeça no centro x, com os ombros até a base. */
-const pessoa = (x: number, base: number) => <path className="n" d={circulo(x, base - 38, 9) + `M${x - 21} ${base}c2-15 10-22 21-22s19 7 21 22`} />
 const SETA = <path className="fluxo" d="M202 52h14" />
 const batida = fala([[0, 5, 1], [6, 11, 0.62], [12, 19, 0.8]])
 
@@ -87,19 +85,6 @@ export const CENAS_LEGENDA: Record<string, ReactNode> = {
       {cx(238, 12, 96, 80, 14)}
       {palavras(252, 58, [16, 22, 18], [0, 1, 2])}
       {palavras(256, 75, [28, 26], [0, 1])}
-    </>
-  ),
-  // o vídeo e a legenda separados → um vídeo só
-  mp4: (
-    <>
-      {cx(14, 6, 74, 56, 11)}
-      {pessoa(51, 61)}
-      {cx(40, 72, 94, 26, 10)}
-      {palavras(51, 85, [26, 18, 20])}
-      {SETA}
-      {cx(226, 8, 120, 88, 14)}
-      {pessoa(286, 74)}
-      {palavras(247, 82, [30, 22, 14], [0, 1, 2])}
     </>
   ),
 }

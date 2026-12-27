@@ -3,6 +3,8 @@
 // Imagens viram PNG (mantém a transparência) e vídeos viram MP4 H.264/AAC.
 // Cada biblioteca só é baixada quando aparece um arquivo daquele formato.
 
+import { aosPoucos } from './ler'
+
 const ext = (nome: string) => (nome.match(/\.([^.]+)$/)?.[1] || '').toLowerCase()
 
 /** Imagens que o navegador lê e os editores importam: ficam como estão. */
@@ -367,7 +369,7 @@ async function comMediabunny(f: File, aoProgredir?: (p: number) => void): Promis
     audio: { codec: 'aac', numberOfChannels: 2, sampleRate: 48000, bitrate: 192e3 },
   })
   if (!conv.isValid) throw new Error('conversão inválida')
-  if (aoProgredir) conv.onProgress = aoProgredir
+  if (aoProgredir) conv.onProgress = aosPoucos(aoProgredir)
   await conv.execute()
   if (!output.target.buffer) throw new Error('sem saída')
   return output.target.buffer
@@ -375,30 +377,19 @@ async function comMediabunny(f: File, aoProgredir?: (p: number) => void): Promis
 
 /** Universal e mais lento: ffmpeg em WebAssembly (o mesmo da exportação dos motions). */
 async function comFfmpeg(f: File, e: string, aoProgredir?: (p: number) => void): Promise<Uint8Array<ArrayBuffer>> {
-  const { carregarFfmpeg } = await import('../exportar/ffmpeg')
-  const ff = await carregarFfmpeg()
+  const { montador } = await import('../exportar/ffmpeg')
   const ent = 'conv_in.' + (e || 'bin')
-  const sai = 'conv_out.mp4'
-  const prog = ({ progress }: { progress: number }) => aoProgredir?.(Math.max(0, Math.min(1, progress)))
-  ff.on('progress', prog)
-  try {
-    await ff.writeFile(ent, new Uint8Array(await f.arrayBuffer()))
-    const r = await ff.exec([
+  return montador.fazer({
+    entra: [[ent, new Uint8Array(await f.arrayBuffer())]],
+    args: [
       '-i', ent,
       '-map', '0:v:0', '-map', '0:a:0?',
       '-vf', `scale=-2:'min(${ALTURA_MAX},ih)'`,
       '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p',
       '-c:a', 'aac', '-b:a', '192k', '-ac', '2', '-ar', '48000',
       '-movflags', '+faststart',
-      sai,
-    ])
-    if (r !== 0) throw new Error('O ffmpeg não conseguiu converter este vídeo.')
-    const dados = await ff.readFile(sai)
-    if (typeof dados === 'string') throw new Error('Saída inesperada do ffmpeg.')
-    return new Uint8Array(dados)
-  } finally {
-    ff.off('progress', prog)
-    await ff.deleteFile(ent).catch(() => {})
-    await ff.deleteFile(sai).catch(() => {})
-  }
+    ],
+    sai: 'conv_out.mp4',
+    prog: aoProgredir,
+  })
 }

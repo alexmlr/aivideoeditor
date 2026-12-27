@@ -59,6 +59,7 @@ export function BotaoRoteiro() {
       <button
         type="button"
         className={'rotbt pr-local' + (tem ? ' tem' : '') + (sobreBt > 0 ? ' over' : '')}
+        title="Cole ou envie o roteiro para a IA comparar com o que foi falado"
         onClick={() => setAberto(true)}
         onDragEnter={(ev) => {
           ev.preventDefault()
@@ -69,8 +70,8 @@ export function BotaoRoteiro() {
       >
         <Traco d={IC_ROTEIRO} />
         <span>
-          <b>Roteiro (opcional)</b>
-          <small>{tem ? info || roteiro.trim().length + ' caracteres' : 'Cole ou envie o roteiro para a IA comparar'}</small>
+          <b>Roteiro</b>
+          <small>{tem ? info || roteiro.trim().length + ' caracteres' : 'Opcional: cole ou envie'}</small>
         </span>
         <Traco d={tem ? 'M4.5 19.5l.9-4L15.9 5a1.9 1.9 0 0 1 2.7 0l.4.4a1.9 1.9 0 0 1 0 2.7L8.5 18.6zM14.2 6.7l3.1 3.1' : 'M12 5.5v13M5.5 12h13'} />
       </button>

@@ -1,7 +1,8 @@
 // Finalização: 1. a miniatura; 2. a pasta do projeto; 3. o que exportar (o XML para o Premiere e o DaVinci, com os motions em .mov
-// e os sons, e o MP4 renderizado no navegador); 4. as funções para publicar. O vídeo bruto não sai do computador.
+// e os sons, o MP4 renderizado no navegador e as legendas); 4. as funções para publicar. O vídeo bruto não sai do computador.
 import { useEffect, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
+import { CAMADAS_MAX, insDe } from '../core/inserts'
 import { rowKeepDur } from '../core/trechos'
 import { caminhoDaPasta, conferirCaminho, escolherPasta, limparCaminho, pastaSalva, temPastas, type CaminhoAchado } from '../exportar/pasta'
 import { useTrechos } from './agora'
@@ -16,6 +17,7 @@ import { MiniaturaIA } from './MiniaturaIA'
 import { ParaPublicar } from './ParaPublicar'
 import { PastaProjeto } from './PastaProjeto'
 import { ResultadoExportacao } from './ResultadoExportacao'
+import { SaidaLegendas, useModoLegenda } from './SaidaLegendas'
 import { useEditor } from './store'
 import { abrirIntro } from './VinhetaNaLinha'
 import { mostrarVinheta, textoDeExemplo } from './vinhetas'
@@ -25,7 +27,7 @@ const IC_EXPORTAR = 'M12 15V4.5M7.7 8.7L12 4.4l4.3 4.3M4.5 14v3.5A2.5 2.5 0 0 0 
 const IC_AVISO = 'M12 7v6M12 16.8v.2'
 
 const SAIDAS = [
-  { id: 'xml', nome: 'XML para o Premiere e o DaVinci', desc: 'A sequência editada, para continuar no editor: cortes, abertura, mídias, motions com transparência, trilha e efeitos.' },
+  { id: 'xml', nome: 'XML para o Premiere e o DaVinci', desc: 'A sequência editada, com cada coisa na sua faixa: cortes, abertura, mídias, motions, trilha e efeitos.' },
   { id: 'mp4', nome: 'MP4 final', desc: 'O vídeo pronto para publicar (H.264). Pode levar alguns minutos.' },
 ] as const
 type Saidas = Record<(typeof SAIDAS)[number]['id'], boolean>
@@ -77,6 +79,7 @@ export function Exportacao() {
   const [caminho, setCaminho] = useState('')
   const [como, setComo] = useState<CaminhoAchado['como']>('')
   const [saidas, setSaidas] = useState(lerSaidas)
+  const legendas = useModoLegenda()
   const exp = useExporta()
   const suporta = temPastas()
 
@@ -97,8 +100,11 @@ export function Exportacao() {
 
   if (!pronto || !insertsOk) return <Navigate to="/editor" replace />
 
-  const midias = items.filter((i) => i.type === 'row' && !i.cut && i.v && i.v.kind !== 'ap' && rowKeepDur(i, fontes, fps) > 0)
-  const nYt = midias.filter((i) => i.type === 'row' && i.v!.kind === 'yt').length
+  // (uma fala pode ter uma mídia em cada camada)
+  const midias = items
+    .flatMap((i) => (i.type === 'row' && !i.cut && rowKeepDur(i, fontes, fps) > 0 ? Array.from({ length: CAMADAS_MAX }, (_, c) => insDe(i, c)) : []))
+    .flatMap((v) => (v && v.kind !== 'ap' ? [v] : []))
+  const nYt = midias.filter((v) => v.kind === 'yt').length
   const varios = nYt > 1
   // o andamento e o resultado são deste vídeo?
   const { prog, erro, res } = exp.token === token ? exp : { prog: null, erro: '', res: null }
@@ -192,6 +198,7 @@ export function Exportacao() {
                 <i className="vzchave" aria-hidden="true" />
               </button>
             ))}
+            <SaidaLegendas modo={legendas} {...saidas} parado={ocupado} />
           </div>
           <AvisoExemplo />
           {nYt > 0 && (
@@ -204,17 +211,15 @@ export function Exportacao() {
             </p>
           )}
           <div className="expacao">
-            <BotaoLocal id="exportar" d={IC_EXPORTAR} pct={ocupado ? (prog?.pct ?? 0) : null} off={!!falta} aoClicar={() => pasta && exportarTudo({ pasta, caminho: limparCaminho(caminho), ...saidas })}>
+            <BotaoLocal id="exportar" d={IC_EXPORTAR} pct={ocupado ? (prog?.pct ?? 0) : null} off={!!falta} aoClicar={() => pasta && exportarTudo({ pasta, caminho: limparCaminho(caminho), ...saidas, legendas })}>
               {ocupado ? 'Exportando… ' + Math.round((prog?.pct ?? 0) * 100) + '%' : 'Exportar'}
             </BotaoLocal>
             {ocupado ? (
               <p role="status">
                 {prog?.txt}
-                {saidas.mp4 && (
-                  <button type="button" className="vzlink" onClick={pararExportacao}>
-                    Cancelar
-                  </button>
-                )}
+                <button type="button" className="vzlink" onClick={pararExportacao}>
+                  Cancelar
+                </button>
               </p>
             ) : erro ? (
               <p className="vzerro" role="alert">
@@ -226,7 +231,7 @@ export function Exportacao() {
           </div>
         </section>
 
-        {res && <ResultadoExportacao r={res} pasta={exp.pasta} />}
+        {res && exp.pasta && <ResultadoExportacao r={res} pasta={exp.pasta} />}
 
         <ParaPublicar />
       </div>

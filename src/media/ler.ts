@@ -1,6 +1,7 @@
 // Leitura dos vídeos no navegador (o arquivo nunca sai do computador do usuário).
 // Mesma lógica do protótipo: <video> + Canvas para duração, resolução e miniatura; Mediabunny para o áudio
 // e para a cópia leve da prévia quando o navegador não toca o formato (ex.: câmera Sony XAVC).
+import type * as Mediabunny from 'mediabunny'
 
 export interface Sonda {
   url: string
@@ -28,6 +29,45 @@ export async function sondar(file: Blob): Promise<Sonda> {
 }
 
 /**
+ * Os <video> fora da página que estão sendo lidos. Sem uma referência a eles, o navegador pode descartar um no meio da leitura, e os
+ * avisos dele nunca chegariam.
+ */
+const abertos = new Set<HTMLVideoElement>()
+/** Quanto esperar o primeiro quadro de um arquivo e, depois, um quadro qualquer dele (ms). */
+const ESPERA_ABRIR = 20000
+const ESPERA_QUADRO = 8000
+
+/** Abre um vídeo fora da página, parado e sem som, para ler quadros dele (quadroEm). Quem abre, fecha com fecharVideo. */
+export async function abrirVideo(url: string, erro = 'Não deu para abrir o vídeo.'): Promise<HTMLVideoElement> {
+  const v = document.createElement('video')
+  abertos.add(v)
+  v.muted = true
+  v.preload = 'auto'
+  v.src = url
+  let limite = 0
+  try {
+    await new Promise<void>((ok, ruim) => {
+      const falhou = () => ruim(new Error(erro))
+      v.onloadeddata = () => ok()
+      v.onerror = falhou
+      limite = window.setTimeout(falhou, ESPERA_ABRIR)
+    })
+    return v
+  } catch (e) {
+    fecharVideo(v)
+    throw e
+  } finally {
+    clearTimeout(limite)
+  }
+}
+export function fecharVideo(v: HTMLVideoElement) {
+  abertos.delete(v)
+  v.onerror = null
+  v.removeAttribute('src')
+  v.load()
+}
+
+/**
  * Leva um <video> parado ao instante t e espera o quadro de lá dar para desenhar. No Chrome, o "seeked" pode chegar um pouco antes do
  * quadro: o canvas sairia vazio (preto no JPEG) ou com o quadro de antes.
  */
@@ -37,6 +77,7 @@ export function quadroEm(v: HTMLVideoElement, t: number): Promise<void> {
     let fim = 0
     const pronto = () => {
       clearTimeout(fim)
+      clearTimeout(limite)
       v.cancelVideoFrameCallback(aviso)
       v.removeEventListener('seeked', chegou)
       ok()
@@ -48,23 +89,46 @@ export function quadroEm(v: HTMLVideoElement, t: number): Promise<void> {
     const espera = () => {
       aviso = v.requestVideoFrameCallback((_, q) => (Math.abs(q.mediaTime - t) < 0.1 ? pronto() : espera()))
     }
+    // (não chegou: melhor o quadro que ele tem do que esperar para sempre)
+    const limite = window.setTimeout(pronto, ESPERA_QUADRO)
     espera()
     v.addEventListener('seeked', chegou, { once: true })
     v.currentTime = t
   })
 }
 
+/** Os quadros nos tempos dados (em ordem), abrindo o arquivo pacote a pacote: o jeito rápido. O canvas é sempre o mesmo. null = não há quadro ali. */
+export async function* quadrosPorPacotes(Mb: typeof Mediabunny, faixa: Mediabunny.InputVideoTrack, tempos: number[], largura: number): AsyncGenerator<HTMLCanvasElement | OffscreenCanvas | null> {
+  const inicio = await faixa.getFirstTimestamp()
+  const sink = new Mb.CanvasSink(faixa, { width: largura, poolSize: 1 })
+  for await (const q of sink.canvasesAtTimestamps(tempos.map((t) => inicio + t))) yield q && q.canvas
+}
+/** Os quadros pelo <video>: para o que o navegador toca mas não abre quadro a quadro (um codec sem WebCodecs). */
+export async function* quadrosPeloNavegador(url: string, tempos: number[], erro?: string): AsyncGenerator<HTMLVideoElement> {
+  const v = await abrirVideo(url, erro)
+  try {
+    for (const t of tempos) {
+      await quadroEm(v, t)
+      yield v
+    }
+  } finally {
+    fecharVideo(v)
+  }
+}
+
 function sondarVideo(file: Blob): Promise<Sonda> {
   return new Promise((res) => {
     let feito = false
     const url = URL.createObjectURL(file)
+    const v = document.createElement('video')
+    abertos.add(v)
     const fim = (r: Omit<Sonda, 'url'>) => {
       if (!feito) {
         feito = true
+        abertos.delete(v)
         res({ url, ...r })
       }
     }
-    const v = document.createElement('video')
     v.muted = true
     v.preload = 'metadata'
     v.playsInline = true
@@ -126,6 +190,20 @@ export async function assinaturaArquivo(file: Blob): Promise<string> {
   return [...h.slice(0, 8)].map((b) => b.toString(16).padStart(2, '0')).join('')
 }
 
+/**
+ * A Mediabunny avisa do andamento a cada pacote (uns 50 por segundo de vídeo), e cada aviso redesenha a tela: passam até dez por segundo, e o
+ * do fim.
+ */
+export function aosPoucos(avisar: (p: number) => void): (p: number) => void {
+  let ultimo = -Infinity
+  return (p) => {
+    const agora = performance.now()
+    if (p < 1 && agora - ultimo < 100) return
+    ultimo = agora
+    avisar(p)
+  }
+}
+
 export interface Audio {
   buf: ArrayBuffer
   info: { dur?: number; w?: number; h?: number; fps?: number }
@@ -166,7 +244,7 @@ export async function extrairAudio(file: Blob, aoProgredir: (p: number) => void)
     tracks: 'primary',
   })
   if (!conv.isValid) throw new Error('Não deu para extrair o áudio: ' + conv.discardedTracks.map((d) => d.reason).join(', '))
-  conv.onProgress = aoProgredir
+  conv.onProgress = aosPoucos(aoProgredir)
   await conv.execute()
   if (!output.target.buffer) throw new Error('A extração do áudio não terminou.')
   return { buf: output.target.buffer, info }
@@ -198,7 +276,7 @@ export async function copiaLeve(file: Blob, aoProgredir: (p: number) => void): P
     audio: { codec: mp4 ? 'aac' : 'opus', numberOfChannels: 2, sampleRate: 48000, bitrate: 96e3 },
   })
   if (!conv.isValid) throw new Error(conv.discardedTracks.map((d) => d.reason).join(', '))
-  conv.onProgress = aoProgredir
+  conv.onProgress = aosPoucos(aoProgredir)
   await conv.execute()
   return new File([output.target.buffer!], 'previa.' + (mp4 ? 'mp4' : 'webm'), { type: mp4 ? 'video/mp4' : 'video/webm' })
 }

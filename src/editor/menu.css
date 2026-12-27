@@ -10,8 +10,12 @@
 .mmic svg{width:16px;height:16px}
 .mmenu button:is(:hover,.on,:focus-visible):not(:disabled)>.mmic{background:var(--grad-btn);color:#fff}
 .mmenu .mmregen>.mmic{background:color-mix(in srgb,var(--accent) 24%,transparent);color:var(--accent-ink)}
-.mmenu button.mmdel:is(:hover,:focus-visible):not(:disabled){background:var(--cut-bg);color:var(--cut)}
-.mmenu button.mmdel:is(:hover,:focus-visible):not(:disabled)>.mmic{background:var(--cut);color:var(--panel)}
+.mmenu button.mmdel:is(:hover,:focus-visible,.certeza):not(:disabled){background:var(--cut-bg);color:var(--cut)}
+.mmenu button.mmdel:is(:hover,:focus-visible,.certeza):not(:disabled)>.mmic{background:var(--cut);color:var(--panel)}
+/* o nome novo é escrito no próprio menu */
+.mmenu .mmnome{margin:0 0 5px;min-height:38px;padding:0 5px 0 10px}
+.mmenu .mmnome input{height:34px;font-size:13px}
+.mmenu .mmnome button{width:28px;min-height:28px;padding:0}
 .mmsep{height:1px;margin:5px 4px;background:var(--linha-x)}
 .mmkbd{margin-left:auto;padding:2px 7px;border-radius:99px;background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--muted);font:600 10.5px var(--ui,inherit);letter-spacing:.02em}
 .mmtrtx{display:flex;flex-direction:column;gap:1px;min-width:0;white-space:nowrap}

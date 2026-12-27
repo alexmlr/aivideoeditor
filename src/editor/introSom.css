@@ -1,27 +1,38 @@
-/* Aba Abertura › Som (IntroSom.tsx): os sons prontos, os da pessoa, o volume e a troca com a trilha sonora. As janelas são as de
+/* Aba Aberturas › Som (IntroSom.tsx): os sons prontos, os da pessoa, o volume e a troca com a trilha sonora. As janelas são as de
    transicoes.css e audio.css; os dois botões de onde vem mais um som, os de janelaSom.css. */
 
 /* ---------- os sons: o desenho de cada um e o nome ---------- */
 .intsons{flex:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
-.intsons>button{min-width:0;display:grid;justify-items:center;gap:4px;padding:8px 4px 7px;border:0;border-radius:13px;background:var(--sunk);box-shadow:var(--anel);color:var(--muted);font-size:11.5px;line-height:1.3;transition:background .18s,box-shadow .18s,color .18s}
-.intsons>button:hover{color:var(--ink);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 60%,var(--line))}
-.intsons>[aria-checked=true]{color:var(--ink);background:linear-gradient(160deg,color-mix(in srgb,var(--pa) 28%,var(--sunk)),color-mix(in srgb,var(--pb) 9%,var(--sunk)));box-shadow:inset 0 0 0 1.5px var(--pa)}
-.intsons svg{display:block;width:calc(100% - 10px);height:26px}
-.intsons .vztraco{width:20px;padding-block:3px;opacity:.75}
-.intsons svg:not(.vztraco) path{fill:none;stroke:color-mix(in srgb,var(--pb) 45%,var(--faint));stroke-width:2.2;stroke-linecap:round;vector-effect:non-scaling-stroke;transition:stroke .18s}
-.intsons>:is(:hover,[aria-checked=true]) svg:not(.vztraco) path{stroke:var(--pb)}
+.intsons [role=radio]{min-width:0;display:grid;justify-items:center;gap:4px;padding:8px 4px 7px;border:0;border-radius:13px;background:var(--sunk);box-shadow:var(--anel);color:var(--muted);font-size:11.5px;line-height:1.3;transition:background .18s,box-shadow .18s,color .18s}
+.intsons [role=radio]:hover{color:var(--ink);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 60%,var(--line))}
+.intsons [aria-checked=true]{color:var(--ink);background:linear-gradient(160deg,color-mix(in srgb,var(--pa) 28%,var(--sunk)),color-mix(in srgb,var(--pb) 9%,var(--sunk)));box-shadow:inset 0 0 0 1.5px var(--pa)}
+.intsons [role=radio]>svg{display:block;width:calc(100% - 10px);height:26px}
+.intsons [role=radio]>.vztraco{width:20px;padding-block:3px;opacity:.75}
+.intsons [role=radio]>svg:not(.vztraco) path{fill:none;stroke:color-mix(in srgb,var(--pb) 45%,var(--faint));stroke-width:2.2;stroke-linecap:round;vector-effect:non-scaling-stroke;transition:stroke .18s}
+.intsons :is(:hover,[aria-checked=true])>svg:not(.vztraco) path{stroke:var(--pb)}
 .intsons b{max-width:100%;overflow:hidden;font-weight:600;white-space:nowrap;text-overflow:ellipsis}
 /* o som ainda está sendo feito */
-.intsons>.faz svg{animation:intfaz 1.1s ease-in-out infinite alternate}
+/* um som da pessoa: os 3 pontinhos aparecem com o ponteiro em cima */
+.intmeu{position:relative;display:grid;min-width:0}
+.intdots{position:absolute;top:4px;right:4px;display:grid;place-items:center;width:24px;height:20px;padding:0;border:0;border-radius:8px;background:color-mix(in srgb,var(--panel) 88%,transparent);color:var(--ink);opacity:0;transition:opacity .15s,background .15s}
+.intdots svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round}
+.intmeu:hover>.intdots,.intdots:focus-visible{opacity:1}
+.intdots:hover{background:color-mix(in srgb,var(--pa) 40%,var(--panel))}
+.intsons .faz>svg{animation:intfaz 1.1s ease-in-out infinite alternate}
 @keyframes intfaz{from{opacity:.3}to{opacity:1}}
-.introl>.somde.mais>button{min-height:38px}
+/* em cima deles: qual lista aparece e de onde vem mais um */
+.intde{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
+.intde>.mecats{flex:0 1 auto}
+.intde>.mecats button{height:32px}
+.intde>.somde{flex:1 1 252px;gap:8px}
+.intde>.somde>button{min-height:36px;padding:4px 10px}
 /* o som tem outro tamanho: um clique iguala */
 .intigual{flex:none;display:flex;flex-wrap:wrap;justify-content:center;gap:0 5px;padding:7px 12px;border:0;border-radius:13px;background:color-mix(in srgb,var(--pa) 12%,transparent);color:var(--muted);font-size:12px;line-height:1.45;transition:background .16s}
 .intigual:hover{background:color-mix(in srgb,var(--pa) 24%,transparent)}
 .intigual b{font-weight:600;color:var(--ok)}
 
 /* ---------- o encontro com a trilha: em cima o som da vinheta, embaixo a trilha ---------- */
-.intcruza{position:relative;display:block;height:clamp(92px,25cqh - 97px,124px);touch-action:none;user-select:none}
+.intcruza{position:relative;display:block;height:clamp(62px,100cqh - 519px,124px);touch-action:none;user-select:none}
 .intcruza>svg{position:absolute;inset:0;width:100%;height:100%}
 .intcruza>svg path{fill:none;stroke-width:2.4;stroke-linecap:round;vector-effect:non-scaling-stroke}
 .intcruza .dela{stroke:var(--ok)}
@@ -71,10 +82,42 @@
 .intclimas>[aria-checked=true] .vztraco{color:var(--pb)}
 .intclimas>button:disabled{opacity:.55;cursor:default}
 
-/* com os sons da pessoa: mais colunas, e as mesmas duas linhas */
-@container pool (min-width:440px){.intsons:has(>:nth-child(11)){grid-template-columns:repeat(6,minmax(0,1fr))}}
-@container pool (min-width:560px){.intsons:has(>:nth-child(13)){grid-template-columns:repeat(7,minmax(0,1fr))}}
+@container pool (min-width:500px){.intsons{grid-template-columns:repeat(7,minmax(0,1fr))}}
 @container pool (min-width:530px) and (max-height:680px){.intigual~.intsemtr>small{display:none}}
-@container pool (max-width:350px){.intsons{grid-template-columns:repeat(4,minmax(0,1fr))}.intsemtr>.somde{grid-template-columns:1fr}}
-@container pool (max-width:290px){.intsons{grid-template-columns:repeat(3,minmax(0,1fr))}.introl>.somde.mais{grid-template-columns:1fr}}
-@media (prefers-reduced-motion:reduce){.intsons>.faz svg{animation:none}}
+/* em tela mais baixa, a trilha que falta cabe numa linha; com ela, o volume e o jeito da troca dividem uma linha */
+@container pool (min-width:500px) and (max-height:560px){
+  .introl:has(>.inttroca){display:grid;grid-template-columns:minmax(0,4fr) minmax(0,5fr);align-content:start;align-items:center;gap:8px}
+  .introl:has(>.inttroca)>:not(.meregua,.meseg){grid-column:1/-1}
+  .introl:has(>.inttroca)>.meregua{min-height:40px}
+  /* (sem som não há volume: a escolha, de nomes compridos, fica com a linha toda) */
+  .introl:has(>.inttroca)>.meregua.parada{display:none}
+  .introl:has(>.inttroca)>.parada+.meseg{grid-column:1/-1}
+  .introl:has(>.inttroca) .intde>.mecats button{height:30px}
+  .introl:has(>.inttroca) .intde>.somde>button{min-height:32px}
+  .introl:has(>.inttroca) .intsons [role=radio]{padding:4px 4px 3px}
+  .introl:has(>.inttroca) .intsons [role=radio]>svg{height:16px}
+  .introl:has(>.inttroca) .intcruza{height:58px}
+  .intsemtr{grid-template-columns:auto minmax(0,1fr);align-items:center;gap:14px;padding:8px 8px 8px 14px;text-align:left}
+  .intsemtr>small{display:none}
+  .intsemtr>.somde{gap:8px;margin:0}
+  .intsons [role=radio]{gap:2px;padding:6px 4px 5px}
+  .intsons [role=radio]>svg{height:20px}
+}
+/* coluna estreita: tudo mais baixo, os sons em 4 por linha e os dois botões lado a lado */
+@container pool (max-width:499px){
+  .intde>.somde>button{gap:5px;padding:4px 6px}
+  .intde>.somde b{font-size:12px;white-space:nowrap}
+  .intsons [role=radio]{gap:2px;padding:6px 3px 5px}
+  .intsons [role=radio]>svg{height:18px}
+  .intcruza{height:60px}
+}
+@container pool (max-width:350px){
+  .intsons{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+  .intsons [role=radio]{font-size:11px}
+  .intde{gap:8px}
+  .intde>.somde{flex-basis:100%;gap:6px}
+  .intde>.somde>button{min-height:34px}
+  .intsemtr>.somde{grid-template-columns:1fr}
+}
+@container pool (max-width:262px){.intsons{grid-template-columns:repeat(3,minmax(0,1fr))}.intde>.somde.mais{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){.intsons .faz>svg{animation:none}}
