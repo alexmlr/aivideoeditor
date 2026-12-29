@@ -1,0 +1,176 @@
+/* Os momentos de impacto: o cartão na aba "Com Zivo IA" e a janela com as cenas em ação. */
+
+/* ---------- o cartão ---------- */
+.mimp{container:cimp/inline-size;position:relative;display:flex!important;align-items:center;gap:10px!important;min-width:0;padding:7px 9px 7px 7px;border-radius:17px;background:var(--sunk);box-shadow:var(--anel);transition:background .25s,box-shadow .25s}
+.mimp:hover{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 60%,var(--line))}
+.mimp.on{background:linear-gradient(120deg,color-mix(in srgb,var(--pa) 34%,var(--panel)),color-mix(in srgb,var(--pb) 14%,var(--panel)));box-shadow:inset 0 0 0 2px var(--pa),0 14px 24px -18px var(--pa)}
+.mimpver{flex:1;display:flex;align-items:center;gap:11px;min-width:0;padding:0;border:0;background:none;color:var(--ink);text-align:left}
+.mimpver canvas{flex:none;display:block;height:54px;border-radius:11px;background:#1b2030;box-shadow:0 0 0 1px color-mix(in srgb,var(--pa) 45%,transparent)}
+.mimpver>span{display:grid;gap:1px;min-width:0}
+.mimpver b{font-size:13.5px;font-weight:650;line-height:1.25;text-wrap:balance}
+.mimpver small{overflow:hidden;font-size:11.5px;line-height:1.35;color:var(--muted);white-space:nowrap;text-overflow:ellipsis}
+.mimp small i{font-style:normal}
+.mimp.on small{color:color-mix(in srgb,var(--pa) 30%,var(--ink))}
+.mimp>.mechave{min-height:0;padding:0;background:none;box-shadow:none}
+
+/* ---------- a janela ---------- */
+.trfoco:has(>.cnjan){grid-template-rows:minmax(0,1fr);overflow:hidden}
+.rotjan.cnjan{width:min(clamp(1240px,72vw,1680px),100%);height:min(clamp(700px,78vh,960px),100%);gap:16px;padding-bottom:22px}
+.cnkit{flex:none;display:flex;align-items:center;gap:10px;max-width:230px;padding:5px 12px 5px 5px;border:0;border-radius:14px;background:var(--sunk);box-shadow:var(--anel);color:var(--ink);text-align:left;transition:box-shadow .18s}
+.cnkit:hover{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 60%,var(--line))}
+.cnkit canvas{flex:none;display:block;width:54px;height:34px;border-radius:9px}
+.cnkit>span{display:grid;min-width:0}
+.cnkit small{font-size:10.5px;color:var(--muted)}
+.trtopo .cnkit b{overflow:hidden;font-size:13px;white-space:nowrap;text-overflow:ellipsis}
+.cnkit .vztraco{flex:none;width:15px;height:15px;color:var(--muted)}
+/* todas à vista: as linhas dividem a altura */
+.cngrade{flex:1;min-height:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:12px 14px;margin:0 -4px;padding:4px}
+.cnjan.pe .cngrade{grid-template-columns:repeat(9,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}
+.cngrade>button{display:grid;grid-template:minmax(0,1fr) auto auto/minmax(0,1fr);justify-items:center;gap:0;min-width:0;min-height:0;padding:0;border:0;background:none;color:var(--ink);text-align:center}
+.cncx{container-type:size;display:grid;place-items:center;width:100%;height:100%;min-height:0}
+.cncv{position:relative;display:block;width:min(100cqw,177.78cqh);aspect-ratio:16/9;border-radius:13px;transition:transform .25s var(--mola)}
+.cnjan.pe .cncv{width:min(100cqw,56.25cqh);aspect-ratio:9/16}
+.cncv canvas{display:block;width:100%;height:100%;border-radius:inherit;background:#161a26;box-shadow:0 0 0 1px var(--line-strong),0 10px 22px -16px #000;transition:box-shadow .2s}
+.cngrade>button:hover .cncv{transform:translateY(-2px)}
+.cngrade>button:hover canvas{box-shadow:0 0 0 1.5px color-mix(in srgb,var(--pa) 75%,var(--line)),0 16px 28px -16px var(--pa)}
+.cngrade>button[aria-pressed=true] canvas{box-shadow:0 0 0 3px var(--pa),0 16px 30px -14px var(--pa)}
+.cncv>i{position:absolute;right:7px;top:7px;display:grid;place-items:center;width:23px;height:23px;border-radius:50%;background:none;box-shadow:inset 0 0 0 2px #fff,0 0 0 1px rgba(10,12,24,.3),0 1px 6px rgba(0,0,0,.45);color:#fff;transition:background .18s,box-shadow .18s,transform .3s var(--mola)}
+.cncv>i .vztraco{width:13px;height:13px;stroke-width:3;opacity:0;transform:scale(.4);transition:opacity .15s,transform .25s var(--mola)}
+.cngrade>button[aria-pressed=true] .cncv>i{background:var(--grad-btn);box-shadow:0 0 0 2px #fff,0 6px 12px -4px rgba(0,0,0,.6);transform:scale(1.06)}
+.cngrade>button[aria-pressed=true] .cncv>i .vztraco{opacity:1;transform:none}
+.cngrade>button:not(:hover):not([aria-pressed=true]) .cncv>i{opacity:.8}
+.cngrade b{overflow:hidden;max-width:100%;margin-top:7px;font-size:12.5px;font-weight:650;line-height:1.25;white-space:nowrap;text-overflow:ellipsis}
+.cngrade small{overflow:hidden;max-width:100%;font-size:11px;line-height:1.35;color:var(--muted);white-space:nowrap;text-overflow:ellipsis}
+.cnjan.pe .cngrade small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;height:2.7em;white-space:normal;text-wrap:balance}
+.cnpe{flex:none;display:flex;align-items:center;gap:14px;min-width:0}
+.cnquais{flex:1;display:flex;align-items:center;gap:9px;min-width:0;font-size:13px}
+.cnquais>svg{flex:none;width:17px;height:17px;color:var(--accent-ink)}
+.cnquais b{font-weight:650;white-space:nowrap}
+.cnqtd{flex:none;display:flex;align-items:center;gap:4px;padding:3px;border-radius:99px;background:var(--sunk);box-shadow:var(--anel)}
+.cnqtd button{display:grid;place-items:center;width:32px;height:32px;padding:0;border:0;border-radius:50%;background:color-mix(in srgb,var(--ink) 8%,var(--panel));color:var(--ink);transition:background .16s,opacity .16s}
+.cnqtd button:hover:not(:disabled){background:color-mix(in srgb,var(--pa) 32%,var(--panel))}
+.cnqtd button:disabled{opacity:.35}
+.cnqtd .vztraco{width:15px;height:15px;stroke-width:2.3}
+.cnqtd>span{display:flex;align-items:baseline;justify-content:center;gap:6px;min-width:92px;font-variant-numeric:tabular-nums}
+.cnqtd b{font-size:17px;font-weight:700}
+.cnqtd small{font-size:11.5px;color:var(--muted)}
+.cnpe>.meseg{flex:none;width:330px}
+.cnpe>.meseg button{min-height:32px}
+.cnpe>.vzgrad{flex:none;min-width:200px}
+@media (max-height:760px){
+  .rotjan.cnjan{width:min(1560px,100%);gap:11px;padding-block:18px 16px}
+  .cngrade{gap:8px 12px}
+  .cngrade b{margin-top:5px;font-size:12px}
+  .cngrade small,.cnjan.pe .cngrade small{display:none}
+}
+@media (max-width:1240px){
+  .cnpe{flex-wrap:wrap}
+  .cnquais{flex-basis:100%}
+}
+@media (max-width:900px){
+  .trfoco:has(>.cnjan){grid-template-rows:auto;overflow:auto}
+  .rotjan.cnjan{height:auto}
+  .cngrade,.cnjan.pe .cngrade{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));grid-template-rows:none}
+  .cnjan.pe .cngrade{grid-template-columns:repeat(auto-fill,minmax(110px,1fr))}
+  .cncx{container-type:normal;height:auto}
+  .cncv,.cnjan.pe .cncv{width:100%}
+  .cnkit{display:none}
+}
+
+/* ---------- o tamanho do cartão, pela largura dele ---------- */
+@media (min-height:1161px){
+  @container cimp (min-width:330px){
+    .mimpver canvas{height:78px}
+    .mimpver b{font-size:14px}
+    .mimpver small{font-size:12px}
+  }
+}
+@media (max-height:1160px){
+  .mimp{padding:5px 9px 5px 5px}
+  .mimpver canvas{height:46px}
+}
+@media (max-height:1000px){
+  .mimp{padding:4px 9px 4px 4px;border-radius:15px}
+}
+@container cimp (max-width:329px){
+  .mimpver{gap:9px}
+  .mimpver canvas{height:42px;border-radius:10px}
+  .mimpver b{font-size:12.5px;line-height:1.2}
+  .mimpver small{font-size:11px;line-height:1.3}
+}
+@container cimp (max-width:289px){
+  .mimpver small i{display:none}
+}
+
+/* ---------- o lugar dele no painel (abasMeio.css) ---------- */
+/* nas falas marcadas não há "Quantos": ele sobe para a coluna da direita */
+@container pool (min-width:441px){
+  .merol.mi.mk{grid-template-rows:auto auto auto 1fr}
+  .merol.mi.mk>.miavisual{grid-row:1/span 4}
+  .merol.mi.mk>.mimp{grid-area:auto/2}
+  .merol.mi.mk>.rotbt{align-self:start}
+}
+/* na coluna mediana, metade dela é pouco para o cartão: ele pega a linha toda */
+@container pool (min-width:441px) and (max-width:599px){
+  .merol.mi>.mimp,.merol.mi.mk>.mimp{grid-area:3/1/auto/-1}
+  .merol.mi>.rotbt{grid-column:1/-1}
+  .merol.mi.mk{grid-template-rows:none}
+  .merol.mi.mk>.miavisual{grid-row:1/span 2}
+  .merol.mi.mk>.rotbt{grid-column:2}
+}
+/* (na janela mais baixa ele divide a linha com o "contar mais") */
+@media (max-height:1160px) and (min-width:1101px){
+  @container pool (min-width:441px) and (max-width:599px){
+    .merol.mi{display:grid;align-content:start;grid-template-columns:minmax(0,.88fr) minmax(0,.26fr) minmax(0,.74fr)}
+    .merol.mi>*{grid-column:2/-1}
+    .merol.mi>.miavisual{grid-area:1/1/span 2/2}
+    .merol.mi:not(.mk)>.mimp{grid-area:3/1/auto/3}
+    .merol.mi:not(.mk)>.rotbt{grid-area:3/3;justify-content:center;padding-inline:8px;text-align:center}
+    .merol.mi:not(.mk)>.rotbt>.vztraco,.merol.mi>.rotbt small{display:none}
+    .merol.mi>.rotbt b{font-size:12px;line-height:1.25;white-space:normal;text-wrap:balance}
+    .merol.mi.mk>.rotbt{grid-column:2/-1}
+  }
+  @container pool (min-width:441px) and (max-width:539px){
+    .merol.mi{gap:12px 16px}
+    .mi .miapasso,.mi .miavis small,.mi .miaonde :is(small,svg){display:none}
+    .mi .miavis{grid-template-columns:minmax(0,1fr);gap:9px}
+    .mi .miavis canvas{aspect-ratio:2.2/1;object-fit:cover}
+    .mi .miavis>span{grid-template-columns:minmax(0,1fr) auto;align-items:center}
+    .mi .miavis em{margin:0}
+    .mi .miaonde button{justify-content:center;min-height:52px;padding:6px 8px;text-align:center}
+    .mi .miaonde b{font-size:12px}
+  }
+}
+@media (max-height:1000px) and (min-width:1101px){
+  @container pool (min-width:441px) and (max-width:539px){
+    .merol.mi{gap:10px 16px}
+    .mi .miavis canvas{aspect-ratio:3.2/1}
+    .mi .miaonde button{min-height:48px}
+  }
+}
+/* na janela baixa a coluna rola: ele vem primeiro, para aparecer logo */
+@media (max-height:820px) and (min-width:1101px){
+  .merol.mi>.mimp{order:-1}
+  @container pool (min-width:441px){
+    .merol.mi>.mimp,.merol.mi:not(.mk)>.mimp,.merol.mi.mk>.mimp{grid-area:1/1/auto/-1}
+    .merol.mi>.miavisual,.merol.mi.mk>.miavisual{grid-area:2/1/span 2/2}
+    .merol.mi:not(.mk)>.rotbt{grid-area:auto/1/auto/-1}
+  }
+}
+@media (min-height:821px) and (max-height:940px) and (min-width:1101px){
+  @container pool (min-width:540px){
+    .merol.mi{gap:7px 16px;padding-block:9px}
+    .mi>section{gap:6px}
+    .mi .miavis canvas{aspect-ratio:3.3/1}
+    .mi .miaonde button{min-height:42px;padding-block:3px}
+    .mi .miaqtd button{min-height:40px;padding-block:2px}
+    .mi .miaqtd b{font-size:15px;line-height:1.2}
+  }
+  @container pool (max-width:440px){
+    .merol.mi{gap:5px;padding:6px}
+    .mi .miaqtd button{min-height:34px}
+    .mi .rotbt{min-height:30px}
+    .mi .mimpver canvas{height:34px}
+    .mi .mimpver small{display:none}
+  }
+}

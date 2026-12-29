@@ -2,7 +2,8 @@
 // três valores sugeridos a ela. Só faz conta (nada de tela nem de estado): quem executa o plano usa a mesma, antes de cada chamada paga.
 import { repartir, type MidiaDela } from '../core/cobrir'
 import { ligada, ligar, type ParteEdicao, type PlanoEdicao } from '../core/edicaoIA'
-import { quantosMotions } from '../core/motionIA'
+import { SEM_IMPACTO, type CenaId, type GostoImpacto } from '../core/motionCena'
+import { contaMotions, guiaMotions } from '../core/motionIA'
 import { estimarIdeias, estimarKit, estimarMomentos, estimarMotion, estimarPlanoCenas } from './estimativaIA'
 import { motorIA, motorQueAtende, usdMotor } from './motoresIA'
 
@@ -14,8 +15,11 @@ export interface ContaVideo {
   /** Letras do que é dito nele e quantas falas são. */
   letras: number
   falas: number
-  /** Os motions e os inserts que ele já tem. */
+  /** Os motions que ele já tem e, deles, quantos são momentos de impacto. */
   motions: number
+  cenas?: number
+  /** As cenas de impacto de que a pessoa gosta (sem nenhuma, a IA escolhe entre todas). */
+  gosto?: CenaId[]
   /** US$ do que não depende do plano: o que falta transcrever e decupar (0 = já feito), a voz limpa pela IA e a trilha. */
   transcrever: number
   decupar: number
@@ -93,10 +97,17 @@ export function midiasQueCabem(m: PlanoEdicao['midias'], v: ContaVideo, resta: n
 
 /** Além das partes do plano: os cortes (com a transcrição) e o template criado a partir do vídeo de referência. */
 export type ItemConta = 'cortes' | 'template' | ParteEdicao
-/** As letras do guia dos tipos, que vai junto no pedido dos motions. */
-const GUIA_MOTIONS = 5300
 const QUADROS_MODELO = 3
-export const alvoMotions = (p: PlanoEdicao, v: ContaVideo) => quantosMotions(v.dur, v.falas, p.motions.quanto, v.vertical, v.motions)
+/** Os momentos de impacto do plano. so = só eles, num vídeo que já tem os outros motions. */
+export const impactoDoPlano = (p: PlanoEdicao, v: ContaVideo, so = false): GostoImpacto => ({ ...SEM_IMPACTO, on: p.motions.impacto, so, ids: v.gosto ?? [] })
+/** Quantos motions a IA vai criar e, deles, os momentos de impacto. */
+export const contaDosMotions = (p: PlanoEdicao, v: ContaVideo, so = false) =>
+  contaMotions(p.motions.quanto, impactoDoPlano(p, v, so), { dur: v.dur, falas: v.falas, emPe: v.vertical, tem: v.motions, cenas: v.cenas ?? 0 })
+/** O pedido leva a fala com os tempos, o guia dos tipos e o que se sabe do vídeo. */
+export function custoMotions(p: PlanoEdicao, v: ContaVideo, so = false): Custo {
+  const { im, alvo } = contaDosMotions(p, v, so)
+  return alvo ? texto(estimarMotion(v.letras * 1.25 + guiaMotions(im).length + p.sobre.length, alvo)) : tabela(0)
+}
 
 export function custoDe(k: ItemConta, p: PlanoEdicao, v: ContaVideo): Custo {
   if (k === 'cortes') return somaCustos(tabela(v.transcrever), texto(v.decupar))
@@ -117,7 +128,7 @@ export function custoDe(k: ItemConta, p: PlanoEdicao, v: ContaVideo): Custo {
     case 'midias':
       return custoMidias(p.midias, v)
     case 'motions':
-      return texto(estimarMotion(v.letras * 1.25 + GUIA_MOTIONS, alvoMotions(p, v)))
+      return custoMotions(p, v)
     case 'miniatura': {
       const m = motorIA(v.motores.miniatura)
       return tabela(m ? usdMotor(m) : 0)
@@ -184,8 +195,13 @@ export function encaixar(p0: PlanoEdicao, v: ContaVideo, limite: number): Encaix
       continue
     }
     if (c.max > 0 && !pega(c)) {
-      fora(k)
-      continue
+      const sem = { ...p, motions: { ...p.motions, impacto: false } }
+      if (k !== 'motions' || !p.motions.impacto || !pega(custoMotions(sem, v))) {
+        fora(k)
+        continue
+      }
+      p = sem
+      ajustes.push({ k, txt: 'sem os momentos de impacto' })
     }
     if (k === 'motions' && p0.motions.doModelo && !pega(custoDe('template', p0, v))) {
       p = { ...p, motions: { ...p.motions, doModelo: false } }

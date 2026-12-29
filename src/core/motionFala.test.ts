@@ -152,6 +152,18 @@ describe('quando ele entra de uma vez', () => {
     expect(h('Constância')).toBe(0)
     expect(h('Publica toda semana')!).toBeGreaterThan(5)
   })
+  it('a linha de cima que entrou com o motion não segura a de baixo', () => {
+    // o título resume o que só é dito no fim: ele abre a cena, e o texto de apoio entra na hora dele, e não depois do título
+    const f = falado('Para a receita dar certo quando o molho ferver na panela desligue o fogo')
+    const marcas = { diz: { 'Fogo desligado': 15.5, 'Quando o molho ferver': 12.5 } }
+    const h = horas(mo('xh', { titulo: 'Fogo *desligado*', texto: 'Quando o molho ferver' }, 10, 7, marcas), f)
+    expect(h('Fogo desligado')).toBe(0)
+    expect(h('Quando o molho ferver')).toBeCloseTo(2.42, 2)
+    // a que não foi achada na fala continua depois dele
+    const g = horas(mo('xh', { titulo: 'Fogo *desligado*', texto: 'Ponto perfeito' }, 10, 7, { diz: { 'Fogo desligado': 15.5 } }), f)
+    expect(g('Fogo desligado')).toBe(0)
+    expect(g('Ponto perfeito')!).toBeGreaterThan(5)
+  })
 })
 
 describe('o corte e a duração', () => {
@@ -290,6 +302,104 @@ describe('o motion novo no lugar exato', () => {
     expect(a.dur).toBeGreaterThan(3)
     const [b] = acertarNovos([{ ...m, tpl: 'let', campos: { texto: 'Assunto' } }], [], f, true)
     expect(b).toMatchObject({ srcT: 14, dur: 2 })
+  })
+  it('uma cena de impacto da IA não se arrasta com a frase comprida', () => {
+    const f = falado('O desconto de vinte por cento virou no fim do mês uma rotina semanal para trazer toda a clientela de volta e vender o estoque parado na prateleira', 'E tudo isso começou com uma conversa')
+    const campos = { rotulo: '', titulo: '20% virou rotina semanal', texto: 'Trazer a clientela e vender o estoque parado' }
+    const m = mo('xq', campos, 10, 13.9, { ia: true })
+    // o título é dito até 6,5 s; o apoio, de 7,5 a 12,5 s
+    const a = acertarNaFala(m, f, 0, f.edDur)
+    expect(a.campos).toEqual({ ...campos, texto: '' })
+    expect(a.dur).toBeGreaterThan(7)
+    expect(a.dur).toBeLessThan(9.5)
+    // a da pessoa, a que não é cena e a que cabe no tempo dela ficam com tudo
+    const dela = acertarNaFala({ ...m, ia: false }, f, 0, f.edDur)
+    expect(dela.campos).toEqual(campos)
+    expect(dela.dur).toBeGreaterThan(13)
+    expect(acertarNaFala({ ...m, tpl: 'ma' }, f, 0, f.edDur).campos).toEqual(campos)
+    const curta = { ...campos, texto: 'No fim do mês' }
+    expect(acertarNaFala({ ...m, campos: curta }, f, 0, f.edDur).campos).toEqual(curta)
+  })
+  // massa 1 s · recheio 9 · forno 17,5 (e a massa outra vez, em 14,5)
+  const receita = falado(
+    'Primeiro a massa que precisa descansar bastante tempo na geladeira para ficar leve e crescer direito',
+    'depois o recheio que a gente prepara sem pressa e combina com a massa',
+    'e só no fim é que entra o forno já bem quente e sem abrir a porta',
+  )
+  const passos = { titulo: 'Três passos', itens: 'Massa\nRecheio\nForno' }
+  it('a cena com os pontos ditos longe um do outro entra só no fim, já com o que foi dito', () => {
+    const m = mo('xd', passos, 10, 8, { ia: true })
+    const r = (T: number) => src2ed(receita.ranges, receita.edDur, T)
+    for (const diz of [undefined, { Massa: 11, Recheio: 19.5, Forno: 30.5 }]) {
+      const inteira = acertarNaFala({ ...m, diz, ia: false }, receita, 0, receita.edDur)
+      expect(inteira.dur).toBeGreaterThan(17)
+      const a = acertarNaFala({ ...m, diz }, receita, 0, receita.edDur)
+      expect(a.campos).toEqual(passos)
+      expect(a.dur).toBeCloseTo(8, 1)
+      // sai quando a outra sairia
+      expect(r(a.srcT) + a.dur).toBeCloseTo(r(inteira.srcT) + inteira.dur, 1)
+      const h = horas({ ...m, diz, ...a }, receita)
+      // o que foi dito entra com ela, mesmo o que se repete mais adiante; o último, só na hora dele
+      expect([h('Massa'), h('Recheio')]).toEqual([0, 0])
+      const forno = receita.items.flatMap((i) => i.words!).find((w) => w.t === 'forno')!.s
+      expect(h('Forno')).toBeCloseTo(r(forno) - r(a.srcT) - 0.08, 1)
+      expect(h('Forno')).toBeGreaterThan(3)
+    }
+  })
+  it('com as marcas da IA, o último ponto pode vir depois de meio minuto', () => {
+    const f = falado(
+      'Primeiro a massa que precisa descansar bastante tempo na geladeira para ficar leve e crescer direito',
+      'depois o recheio que a gente prepara sem pressa nenhuma com tempero fresco da horta e bastante azeite do bom',
+      'e isso é uma coisa que eu aprendi com a minha avó lá no sítio quando eu ainda era bem pequeno e ficava olhando ela cozinhar',
+      'e só no fim é que entra o forno já bem quente e sem abrir a porta',
+    )
+    const T = (p: string) => f.items.flatMap((i) => i.words!).find((w) => w.t === p)!.s
+    const m = mo('xd', passos, 10, 8, { ia: true, diz: { Massa: 10, Recheio: T('recheio'), Forno: T('forno') } })
+    const r = (t: number) => src2ed(f.ranges, f.edDur, t)
+    expect(r(T('forno'))).toBeGreaterThan(30)
+    const a = acertarNaFala(m, f, 0, f.edDur)
+    expect(a.campos).toEqual(passos)
+    expect(a.dur).toBeCloseTo(8, 1)
+    const h = horas({ ...m, ...a }, f)
+    expect([h('Massa'), h('Recheio')]).toEqual([0, 0])
+    expect(h('Forno')).toBeCloseTo(r(T('forno')) - r(a.srcT) - 0.08, 1)
+    // sem as marcas, uma palavra solta tão longe não conta
+    expect(r(acertarNaFala({ ...m, diz: undefined }, f, 0, f.edDur).srcT)).toBeLessThan(20)
+  })
+  it('a que tem o começo escolhido pela pessoa não muda de lugar, e a que cabe continua ao vivo', () => {
+    const m = mo('xd', passos, 10, 8, { ia: true })
+    expect(acertarNaFala(m, receita, 0, receita.edDur, true).srcT).toBe(10)
+    const f = falado('Primeiro a massa bem leve depois o recheio sem pressa e no fim o forno já quente')
+    const a = acertarNaFala(m, f, 0, f.edDur)
+    expect(a.srcT).toBeLessThan(11)
+    expect(horas({ ...m, ...a }, f)('Recheio')).toBeGreaterThan(2)
+  })
+  it('o que não cabe antes da próxima não segura a cena', () => {
+    const m = mo('xd', passos, 10, 8, { ia: true })
+    const limite = 15.5
+    const a = acertarNaFala(m, receita, 0, limite)
+    expect(a.campos.itens).toBe('Massa\nRecheio')
+    expect(src2ed(receita.ranges, receita.edDur, a.srcT) + a.dur).toBeLessThanOrEqual(limite + 0.01)
+  })
+  it('no mito e verdade, o primeiro lado já está na tela quando o segundo é dito', () => {
+    const f = falado(
+      'Todo mundo acha que precisa de câmera cara para gravar em casa',
+      'e aí passa meses pesquisando preço e vendo comparação de lente antes de começar',
+      'mas o que muda mesmo a imagem é a luz da janela batendo de frente',
+    )
+    const m = mo('xo', { rotulo: 'Mito', texto: 'Precisa de câmera cara', rotulo2: 'Verdade', texto2: 'Luz da janela' }, 10, 8, { ia: true })
+    const a = acertarNaFala(m, f, 0, f.edDur)
+    expect(a.dur).toBeLessThan(9)
+    const h = horas({ ...m, ...a }, f)
+    expect([h('Mito'), h('Precisa de câmera cara')]).toEqual([0, 0])
+    expect(h('Luz da janela')).toBeGreaterThan(1)
+    expect(h('Verdade')).toBeCloseTo(h('Luz da janela')!, 1)
+  })
+  it('a cena que já disse tudo sai antes do fim da frase', () => {
+    const f = falado('Foram 87 por cento de aumento e depois disso a gente continuou fazendo a mesma coisa por muito tempo sem mudar nada de lugar')
+    const m = mo('xn', { numero: '87%', legenda: 'de aumento' }, 10, 11.4, { ia: true })
+    expect(acertarNaFala(m, f, 0, f.edDur).dur).toBeCloseTo(8, 1)
+    expect(acertarNaFala({ ...m, ia: false }, f, 0, f.edDur).dur).toBeGreaterThan(10.5)
   })
   it('o que entra de uma vez ou não é dito fica como veio', () => {
     const m = mo('hl', { texto: 'Obrigado por assistir' }, 12, 4)

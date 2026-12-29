@@ -120,7 +120,8 @@ export function AbaMiniatura() {
     mudar({ vista: null })
     const nova = await criarMiniatura('ia', esperaDoMotor(motor), async () => {
       const { k, t } = quadroNoTempo(fontes, ranges, x)
-      const quadro = p.usarQuadro && fontes[k]?.url ? await capturarQuadro(fontes[k].url!, t, 1920) : null
+      const f = fontes[k]
+      const quadro = p.usarQuadro && f?.url ? await capturarQuadro(f.url, f.leve ?? f.file, t, 1920) : null
       return noPainel(motor, 'miniatura', (com) => gerarMiniatura({ titulo: p.titulo.trim(), estilo: p.estilo, extra: p.extra.trim(), formato, quadro, motor: com }))
     })
     if (nova) mudar({ vista: nova.id })

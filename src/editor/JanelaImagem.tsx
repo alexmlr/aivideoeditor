@@ -28,7 +28,7 @@ async function quadroDoVideo(): Promise<MidiaVinheta> {
   const t = previaAtual.p?.currentTime ?? 0
   const T = ehVinheta(t) ? (gravados(ranges)[0]?.s ?? 0) + 0.3 : t
   const f = fontes[fontes.length > 1 ? fonteDe(fontes, T) : 0]
-  const b = await capturarQuadro(f.url!, Math.max(0, T - f.off), 1920)
+  const b = await capturarQuadro(f.url!, f.leve ?? f.file, Math.max(0, T - f.off), 1920)
   const im = await createImageBitmap(b)
   const m = { nome: 'Quadro do vídeo', arquivo: b, url: URL.createObjectURL(b), w: im.width, h: im.height }
   im.close()

@@ -3,7 +3,7 @@
 import { create } from 'zustand'
 import { nomeExportacao } from '../core/plano'
 import { permitir } from '../exportar/pasta'
-import { abrirVideo, fecharVideo, quadroEm } from '../media/ler'
+import { abrirVideo, fecharVideo, quadroDe, SEM_IMAGEM } from '../media/ler'
 import { baixarArquivo, jaBaixado } from './downloads'
 import { gerarMidia } from './gerarIA'
 import { destinoAgora } from './ondeSalvar'
@@ -87,16 +87,18 @@ export async function criarMiniatura(como: Miniatura['origem'], esperado: number
   }
 }
 
-/** Um quadro do arquivo, em JPEG (lado maior de até `maxLado` px). */
-export async function capturarQuadro(url: string, t: number, maxLado = 1280): Promise<Blob> {
+/** Um quadro do vídeo (o endereço e o arquivo dele), em JPEG (lado maior de até `maxLado` px). */
+export async function capturarQuadro(url: string, file: Blob, t: number, maxLado = 1280): Promise<Blob> {
   const v = await abrirVideo(url)
   try {
-    await quadroEm(v, t)
     const esc = Math.min(1, maxLado / Math.max(v.videoWidth, v.videoHeight))
+    // (ele pode ir para a IA: sem imagem, é melhor parar aqui do que mandar uma preta)
+    const q = await quadroDe(v, file, t, Math.round(v.videoWidth * esc))
+    if (!q) throw new Error(SEM_IMAGEM)
     const c = document.createElement('canvas')
     c.width = Math.round(v.videoWidth * esc)
     c.height = Math.round(v.videoHeight * esc)
-    c.getContext('2d')!.drawImage(v, 0, 0, c.width, c.height)
+    c.getContext('2d')!.drawImage(q, 0, 0, c.width, c.height)
     return await new Promise<Blob>((ok, erro) => c.toBlob((b) => (b ? ok(b) : erro(new Error('Não deu para ler o quadro.'))), 'image/jpeg', 0.9))
   } finally {
     fecharVideo(v)

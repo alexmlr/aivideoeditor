@@ -107,6 +107,8 @@ export interface OpTexto {
   /** A largura em que ele precisa caber e em quantas linhas. */
   larg: number
   linhas?: number
+  /** O comprido demais, que nem encolhendo cabe nelas, pode ter até quantas (uma a mais, no que já tem duas ou mais). */
+  ate?: number
   /** Até quanto ele pode encolher (em frações de px). */
   min?: number
   peso?: number
@@ -228,7 +230,12 @@ export const semMarcas = (s: string | undefined) => String(s ?? '').replace(/\*/
 
 /** Quanto cada ênfase afasta as palavras vizinhas (em frações do tamanho). */
 const FOLGA_ENF: Partial<Record<EnfaseKit, number>> = { caixa: 0.13, marca: 0.1, colchete: 0.11, circulo: 0.2, pincel: 0.13, raios: 0.12 }
-/** O texto no maior tamanho em que ele cabe na largura e no número de linhas, com as linhas de tamanhos parecidos. */
+/** Texto menor do que isto já não se lê (px, num quadro de 1080). */
+const LEGIVEL = 18
+/**
+ * O texto no maior tamanho em que ele cabe na largura e no número de linhas, com as linhas de tamanhos parecidos. O comprido demais ganha
+ * mais uma linha ou encolhe mais um pouco: palavra nenhuma some, a não ser que nem assim ele caiba.
+ */
 export function compor(X: Ctx, bruto: string, o: OpTexto): Bloco {
   const f = letraDe(X, o)
   const ps = palavrasDe(bruto, o.enf).map((p) => ({ ...p, s: f.caixa ? p.s.toLocaleUpperCase('pt-BR') : p.s }))
@@ -253,7 +260,8 @@ export function compor(X: Ctx, bruto: string, o: OpTexto): Bloco {
     })
     return { esp, font, fontI, esq: esq + esp, ws, vao: (i: number) => esq + esp + (i && ps[i].en !== ps[i - 1].en ? folga * px : 0) }
   }
-  const quebrar = (larg: number) => {
+  type Medida = ReturnType<typeof medir>
+  const quebrar = (med: Medida, larg: number) => {
     const ls: number[][] = []
     let w = 0
     ps.forEach((p, i) => {
@@ -268,20 +276,32 @@ export function compor(X: Ctx, bruto: string, o: OpTexto): Bloco {
     })
     return ls
   }
-  let px = px0
-  let med = medir(px)
-  let ls = quebrar(o.larg)
-  while ((ls.length > maxL || Math.max(0, ...med.ws) > o.larg) && px > min) {
-    px = Math.max(min, px * 0.95)
-    med = medir(px)
-    ls = quebrar(o.larg)
+  /** Encolhe de `de` até `ate`, até caber em `n` linhas. */
+  const caber = (n: number, de: number, ate: number) => {
+    for (let px = de; ; px = Math.max(ate, px * 0.95)) {
+      const med = medir(px)
+      const ls = quebrar(med, o.larg)
+      const ok = ls.length <= n && Math.max(0, ...med.ws) <= o.larg
+      if (ok || px <= ate) return { px, med, ls, n, ok }
+    }
   }
+  let r = caber(maxL, px0, min)
+  if (!r.ok) {
+    const teto = o.ate ?? (maxL > 1 ? maxL + 1 : 1)
+    const piso = Math.min(min, Math.max(min * 0.5, LEGIVEL * X.e * fator(f)))
+    if (teto > maxL) r = caber(teto, Math.max(min, px0 * 0.86), min)
+    if (!r.ok) r = caber(teto, min, piso)
+    if (!r.ok && maxL > 2) r = caber(teto + 2, piso, piso)
+  }
+  const { px, med } = r
+  let { ls } = r
   // não coube nem no menor tamanho: corta no fim da última linha
-  if (ls.length > maxL) {
-    ls = ls.slice(0, maxL)
-    const u = ls[maxL - 1]
+  if (ls.length > r.n) {
+    ls = ls.slice(0, r.n)
+    const u = ls[r.n - 1]
     const i = u[u.length - 1]
     ps[i] = { ...ps[i], s: ps[i].s.replace(/[.,;:!?…]*$/, '…') }
+    m.letterSpacing = med.esp + 'px'
     m.font = med.font
     med.ws[i] = m.measureText(ps[i].s).width
   }
@@ -291,10 +311,10 @@ export function compor(X: Ctx, bruto: string, o: OpTexto): Bloco {
     let b = o.larg
     for (let i = 0; i < 9 && b - a > 4; i++) {
       const meio = (a + b) / 2
-      if (quebrar(meio).length === ls.length) b = meio
+      if (quebrar(med, meio).length === ls.length) b = meio
       else a = meio
     }
-    ls = quebrar(b)
+    ls = quebrar(med, b)
   }
   m.font = med.font
   const cap = m.measureText('H').actualBoundingBoxAscent || px * 0.7
@@ -375,8 +395,8 @@ function naFala(T: Tempo, ls: Bloco['ls'], quando: number[]): Tempo {
 /** Quando a palavra começa a entrar e quanto cada letra dela espera. */
 const iniPal = (T: Tempo, p: Pick<Pal, 'i' | 'l0'>) => (T.ws ? T.ws[p.i] : T.d + (T.letras ? p.l0 : p.i) * T.passo)
 const passoPal = (T: Tempo, p: Pick<Pal, 'i'>) => (T.pl ? T.pl[p.i] : T.passo)
-/** Numa entrada que digita: a hora de cada letra, e onde fica a ponta da escrita no instante t (px, a partir do começo da linha). */
-export function digitado(B: Bloco, T: Tempo): { toques: number[]; ponta: (t: number) => number } {
+/** Numa entrada que digita: a hora de cada letra, e onde fica a ponta da escrita no instante t (px, a partir do começo da linha) e em que linha. */
+export function digitado(B: Bloco, T: Tempo): { toques: number[]; ponta: (t: number) => number; linha: (t: number) => number } {
   const ps = B.ls.flatMap((l) => l.ps)
   return {
     toques: ps.flatMap((p) => [...p.s].map((_, i) => iniPal(T, p) + i * passoPal(T, p))),
@@ -384,6 +404,7 @@ export function digitado(B: Bloco, T: Tempo): { toques: number[]; ponta: (t: num
       const p = ps.findLast((q) => t >= iniPal(T, q))
       return p ? p.x + p.w * cl((Math.floor((t - iniPal(T, p)) / passoPal(T, p)) + 1) / [...p.s].length) : 0
     },
+    linha: (t) => ps.findLast((q) => t >= iniPal(T, q))?.lin ?? 0,
   }
 }
 

@@ -4,7 +4,7 @@ import { create } from 'zustand'
 import type * as Mediabunny from 'mediabunny'
 import { paletaDe, type CorMedida } from '../core/paleta'
 import { ouvirTrecho, temMusica, temposDoMosaico, trechosDeAmostra, trocasDeImagem, type Ouvido } from '../core/ritmo'
-import { quadrosPeloNavegador, quadrosPorPacotes } from '../media/ler'
+import { quadrosDaFaixa, quadrosPeloNavegador } from '../media/ler'
 import { fmtDur, fmtTempo } from './formato'
 
 export interface VideoModelo {
@@ -102,7 +102,7 @@ async function medir(f: File, anda: (pct: number, capa?: string) => void): Promi
     const [mos, c] = tela(cw * cols, ch * lins)
     const [capa, cc] = tela(LARG_CAPA, (LARG_CAPA * h) / w)
     let n = 0
-    for await (const q of le ? quadrosPorPacotes(Mb, faixa, tempos, cw * 2) : quadrosPeloNavegador(url, tempos, 'O navegador não consegue abrir este vídeo. Tente em MP4 (H.264).')) {
+    for await (const q of le ? quadrosDaFaixa(Mb, faixa, tempos, cw * 2) : quadrosPeloNavegador(url, tempos, 'O navegador não consegue abrir este vídeo. Tente em MP4 (H.264).')) {
       const mostra = !!q && n <= 4
       if (q) c.drawImage(q, (n % cols) * cw + 2, Math.floor(n / cols) * ch + 2, cw - 4, ch - 4)
       if (mostra) cc.drawImage(q, 0, 0, capa.width, capa.height)
@@ -114,7 +114,12 @@ async function medir(f: File, anda: (pct: number, capa?: string) => void): Promi
     const cores = paletaDe(cm.getImageData(0, 0, mini.width, mini.height).data)
     numerar(c, tempos, cols, cw, ch)
 
-    const ritmo = le ? await medirRitmo(Mb, faixa, dur, (x) => anda(0.45 + 0.4 * x)) : null
+    // (sem o ritmo, o resto dele ainda serve de modelo)
+    const semRitmo = (e: unknown) => {
+      if (e instanceof Trocou) throw e
+      return null
+    }
+    const ritmo = le ? await medirRitmo(Mb, faixa, dur, (x) => anda(0.45 + 0.4 * x)).catch(semRitmo) : null
     const musica = await ouvir(Mb, inp, dur).catch(() => null)
     anda(0.98)
     return {

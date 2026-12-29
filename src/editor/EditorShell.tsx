@@ -1,10 +1,10 @@
 // Casca do editor: na lateral, a logo e as etapas; barra de progresso em segmentos e barra grande do processamento.
 import { useEffect, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Logo } from '../components/Logo'
 import { BandejaDownloads } from './BandejaDownloads'
 import { BarraViva } from './BarraViva'
 import { VoltarConversa } from './ChatEdicao'
+import { BotaoLateral, DicaLateral, LogoLateral } from './ColunaEtapas'
 import { useEhAdmin } from './CustoEstimado'
 import { formatarBRL } from './estimativaIA'
 import { emAndamento } from './emAndamento'
@@ -15,6 +15,7 @@ import { useBarraLeg } from './legendasIA'
 import { IconeIA } from './IconeIA'
 import { motoresDaPessoa, useGeracaoIA } from './geracaoIA'
 import { TXT_INS_IA, useInsIA } from './insercaoIA'
+import { useLateral } from './lateral'
 import { useMotion } from './motionEstado'
 import { marcarAdmin } from './quemVe'
 import { andamentoCopia, resumoProcesso } from './processar'
@@ -55,6 +56,7 @@ export function EditorShell({ etapa, children, lateral }: { etapa: Etapa; childr
   // a página foi atualizada, e o projeto está voltando: a lateral já mostra até onde ele foi
   const voltando = useVoltando()
   const admin = useEhAdmin()
+  const mini = useLateral((s) => s.recolhida)
   // (as mensagens dos serviços de IA também mudam conforme quem lê)
   marcarAdmin(admin)
   useEffect(motoresDaPessoa, [admin])
@@ -79,6 +81,7 @@ export function EditorShell({ etapa, children, lateral }: { etapa: Etapa; childr
   }
   const passos = ETAPAS.map((e) => ({ ...e, ...(voltando ? { liberado: false, feito: voltando.feitas.includes(e.id) } : como[e.id]!) }))
   const transcrito = voltando ? voltando.feitas.includes('up') : pronto
+  const situacao = transcrito ? 'Transcrição pronta' : abrindo ? 'Abrindo o projeto' : 'Aguardando o vídeo'
   const concluidas = passos.filter((p) => p.feito).length
   const N = passos.length
   const r = resumoProcesso(proc, nFontes, copiando)
@@ -104,14 +107,14 @@ export function EditorShell({ etapa, children, lateral }: { etapa: Etapa; childr
 
   return (
     <div className="wrap">
-      <div className="shell">
-        <aside className="side" aria-label="Etapas">
+      <div className={'shell' + (mini ? ' mini' : '')}>
+        <aside id="etapas" className="side" aria-label="Etapas">
           <div className="sidelogo">
-            <Logo />
+            <LogoLateral />
           </div>
-          <div className={'okline' + (transcrito ? '' : ' wait')}>
+          <div className={'okline' + (transcrito ? '' : ' wait')} data-dica={situacao}>
             {transcrito ? <Check /> : <i aria-hidden="true" />}
-            {transcrito ? 'Transcrição pronta' : abrindo ? 'Abrindo o projeto' : 'Aguardando o vídeo'}
+            <span>{situacao}</span>
           </div>
           <h2>Etapas</h2>
           <ol className="stepper">
@@ -126,6 +129,8 @@ export function EditorShell({ etapa, children, lateral }: { etapa: Etapa; childr
                   tabIndex={0}
                   aria-current={on ? 'step' : undefined}
                   aria-disabled={!p.liberado}
+                  data-dica={p.nome}
+                  data-sub={on ? 'Você está aqui' : p.feito ? 'Concluída' : p.liberado ? '' : 'Abre quando as anteriores estiverem prontas'}
                   onClick={() => p.liberado && nav(p.rota)}
                   onKeyDown={(ev) => {
                     if ((ev.key === 'Enter' || ev.key === ' ') && p.liberado) {
@@ -135,7 +140,12 @@ export function EditorShell({ etapa, children, lateral }: { etapa: Etapa; childr
                   }}
                 >
                   <span className="dot">
-                    {p.feito && !on ? <Check /> : <svg viewBox="0 0 24 24" aria-hidden="true">{p.ico}</svg>}
+                    <svg viewBox="0 0 24 24" aria-hidden="true">{p.ico}</svg>
+                    {p.feito && (
+                      <i className="stok">
+                        <Check />
+                      </i>
+                    )}
                   </span>
                   <span className="stnome">{p.nome}</span>
                 </li>
@@ -145,6 +155,8 @@ export function EditorShell({ etapa, children, lateral }: { etapa: Etapa; childr
           {admin && custoIA > 0 && (
             <div
               className="custoia"
+              data-dica="IA neste vídeo"
+              data-sub={formatarBRL(custoIA)}
               title={
                 'Custo real das chamadas de IA deste vídeo: Claude pelos tokens que cada resposta informa e transcrição pela duração do áudio.\n' +
                 'US$ ' + custoIA.toLocaleString('pt-BR', { maximumFractionDigits: 4 }) + ' · câmbio US$ 1 = ' + formatarBRL(1) + '\n' +
@@ -159,7 +171,9 @@ export function EditorShell({ etapa, children, lateral }: { etapa: Etapa; childr
           <VoltarConversa />
           {lateral}
           <CartaoProjeto />
+          <DicaLateral />
         </aside>
+        <BotaoLateral />
         <section className="mainc">
           {/* o andamento toma o lugar dos segmentos: a etapa não sai do lugar */}
           <div className={'prog' + (andando ? ' indo' : '')} aria-label="Progresso">

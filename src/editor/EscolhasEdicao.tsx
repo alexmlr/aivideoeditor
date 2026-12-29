@@ -197,7 +197,7 @@ function coresDoTemplate(template: string): [string, string] {
 }
 
 /** Cada par: os dois tons chapados por cima da mistura deles. */
-const Paletas = ({ atual, escolher }: Cartoes) => (
+export const Paletas = ({ atual, escolher }: Cartoes) => (
   <div className="esgrade cores">
     {PALETAS.map(({ n, c }) => {
       const v = c.join(' ')
@@ -333,6 +333,20 @@ function Barra({ aba, e, mudar, modelo, plano, quantas, children }: Pick<Props, 
               { id: 'poucos', n: 'Poucos' },
               { id: 'medida', n: 'Na medida' },
               { id: 'muitos', n: 'Muitos' },
+            ]}
+          />
+        </Campo>
+      )}
+      {aba === 'motions' && e.template !== NAO && (
+        <Campo nome="Momentos de impacto">
+          <Escolha
+            rotulo="Momentos de impacto"
+            atual={e.impacto}
+            escolher={(impacto) => mudar({ impacto })}
+            opcoes={[
+              ...livre,
+              { id: 'sim', n: 'Sim', dica: 'A Zivo IA acha os pontos altos do vídeo e monta uma cena em cada um' },
+              { id: 'nao', n: 'Não', dica: 'Só os outros motions' },
             ]}
           />
         </Campo>

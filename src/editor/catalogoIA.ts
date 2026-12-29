@@ -4,9 +4,10 @@ import { ESTILOS_AUDIO, type EstiloPronto } from '../core/audio/ajustes'
 import { ligada, planoPadrao, type OpcoesEdicao, type ParteEdicao, type PlanoEdicao } from '../core/edicaoIA'
 import { GRUPOS_KIT } from '../core/kits'
 import { moFalasIA } from '../core/motion'
+import { ehCena } from '../core/motionCena'
 import { trechosDaGravacao } from './agora'
 import { ESTILOS_MIDIA } from './AmostraEstilo'
-import { alvoMotions, custoDe, jaFeita, minhasNoVideo, motorDoNivel, nomeMidias, somaCustos, type ContaVideo, type Custo } from './custoEdicao'
+import { contaDosMotions, custoDe, jaFeita, minhasNoVideo, motorDoNivel, nomeMidias, somaCustos, type ContaVideo, type Custo } from './custoEdicao'
 import { custosDoEnvio } from './custoEnvio'
 import { estimarSom } from './estimativaIA'
 import { fmtTempo } from './formato'
@@ -14,6 +15,7 @@ import { roteiroMantido, useGerar } from './geracaoIA'
 import { todosKits, useKits } from './kits'
 import { ESTILOS_LEG, semAnimacao } from './legendas'
 import { ESTILOS_MINI } from './miniatura'
+import { useMotion } from './motionEstado'
 import { motorGuardado, motorIA, motorQueAtende } from './motoresIA'
 import { souAdmin } from './quemVe'
 import { midiaPorId } from './pool'
@@ -73,6 +75,10 @@ export function catalogo(): string {
     ]),
     lista('midias.estilo', ESTILOS_MIDIA.map((e) => [e.id, e.nome])),
     lista('motions.template (o visual dos motion graphics)', todosKits().map((k) => [k.id, k.n + (meus.includes(k) ? ' (criado pela pessoa)' : ' (' + (grupo.get(k.grupo ?? '') ?? 'outro') + ')') + '. ' + k.desc])),
+    lista('motions.impacto (sim ou não: além dos outros motions, a IA acha os pontos altos do vídeo e monta uma cena de tela cheia em cada um, com a imagem de quem fala numa moldura, um fundo e elementos animados)', [
+      ['true', 'vídeo com energia: redes, vendas, motivação, listas, curiosidades, uma virada ou um número que surpreende'],
+      ['false', 'vídeo calmo ou sério, homenagem, entrevista longa, e quando a tela já é o conteúdo (jogo, programa, produto o tempo todo)'],
+    ]),
     lista(
       'legendas.estilo (na exportação, as animadas já saem na imagem do vídeo; ' + ids(ESTILOS_LEG.filter((e) => semAnimacao(e.id))).join(' e ') + ', sem animação, saem num arquivo .srt separado, e a pessoa pode trocar. Sobre como as legendas saem, vale o que está nesta linha)',
       ESTILOS_LEG.map((e) => [e.id, e.n + '. ' + e.d]),
@@ -105,7 +111,8 @@ export function contaDoVideo(feito: ParteEdicao[] = jaNoVideo()): ContaVideo {
   const ed = useEditor.getState()
   const { imagem, video } = useGerar.getState().motores
   const motores = { imagem: motorQueAtende(imagem, 'imagem'), video, miniatura: motorQueAtende(motorGuardado('miniatura'), 'miniatura') }
-  const comum = { vertical: ehVertical(ed.fontes), motions: ed.motions.length, motores, feito, minhas: midiasDela }
+  const cenas = ed.motions.filter((m) => ehCena(m.tpl)).length
+  const comum = { vertical: ehVertical(ed.fontes), motions: ed.motions.length, cenas, gosto: useMotion.getState().impacto.ids, motores, feito, minhas: midiasDela }
   if (ed.pronto) {
     const { ranges, edDur, items } = trechosDaGravacao()
     return {
@@ -210,8 +217,10 @@ export function detalheDe(k: ItemPlano, p: PlanoEdicao, v: ContaVideo): string {
     }
     case 'midias':
       return junta(maiuscula(nomeMidias(p.midias)), ESTILOS_MIDIA.find((e) => e.id === p.midias.estilo)?.nome, souAdmin() && motorIA(motorDoNivel(p.midias, v.motores))?.nome)
-    case 'motions':
-      return junta('Cerca de ' + alvoMotions(p, v), p.motions.doModelo ? 'template com a cara do modelo' : 'template ' + (todosKits().find((x) => x.id === p.motions.template)?.n ?? ''))
+    case 'motions': {
+      const { alvo, im } = contaDosMotions(p, v)
+      return junta('Cerca de ' + alvo + (im ? ', ' + im.n + ' de impacto' : ''), p.motions.doModelo ? 'template com a cara do modelo' : 'template ' + (todosKits().find((x) => x.id === p.motions.template)?.n ?? ''))
+    }
     case 'legendas':
       return junta(ESTILOS_LEG.find((e) => e.id === p.legendas.estilo)?.n, TAM[p.legendas.tam], LUGAR[p.legendas.lugar])
     case 'miniatura':

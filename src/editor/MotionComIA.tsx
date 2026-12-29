@@ -1,114 +1,40 @@
-// Aba Motion graphics → "Com Zivo IA", em três passos: o visual (um dos templates ou uma arte da pessoa, que a IA transforma num novo),
-// onde entram os motions (no vídeo todo ou nas falas marcadas) e quantos. A IA lê o texto do roteiro, escolhe os momentos e os tipos,
-// escreve os textos e eles já entram no vídeo. O vídeo não é enviado: só o texto e, quando há, a imagem do arquivo escolhido.
-import { useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+// Aba Motion graphics → "Com Zivo IA": o template, onde entram os motions (no vídeo todo ou nas falas marcadas), quantos e os momentos de
+// impacto. A IA lê o texto do roteiro, escolhe os momentos e os tipos, escreve os textos e eles já entram no vídeo. O vídeo não é enviado:
+// só o texto.
+import { useMemo, useState } from 'react'
 import { moFalasIA, moPedidosIA, moTextoPedidos, moTextoRoteiro } from '../core/motion'
-import { ACCEPT_MIDIAS } from '../media/converter'
+import { ehCena } from '../core/motionCena'
+import { irCriar } from './abaMeio'
 import { useTrechos } from './agora'
 import { BotaoIA } from './BotaoIA'
 import { BotaoSobreVideo } from './BotaoSobreVideo'
-import { Traco } from './ControleVoz'
 import { CustoEstimado } from './CustoEstimado'
-import { estimarKit, estimarMotion, somar } from './estimativaIA'
+import { estimarMotion, somar } from './estimativaIA'
+import { verTemplates } from './GaleriaTemplates'
 import { useGerar } from './geracaoIA'
-import { criarKitIA, lerModelo, tirarModelo, useModelo, type Depois } from './kitIA'
 import { escolherKit, resolverKit, useKits } from './kits'
-import { IC_GALERIA, verTemplates } from './GaleriaTemplates'
 import { UsarEmTodos } from './KitsMotion'
 import { CapaKit, useVertical } from './MiniMotion'
-import { definirQuanto, gerarComIA, gerarPlanoIA, guiaDaIA, quantosMotions, useMotion, type Quanto } from './motionEstado'
-import { useEditor } from './store'
+import { CartaoImpacto } from './MomentosImpacto'
+import { cenasMarcadas, definirQuanto, gerarComIA, gerarPlanoIA, guiaDaIA, planoDeMotions, quantosMotions, soImpactos, useDaAba, useMotion, type Quanto } from './motionEstado'
+import { Passo } from './PecasMeio'
 
-const IC_ENVIAR = 'M12 16V4M7 9l5-5 5 5M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15'
-const IC_TIRAR = 'M7 7l10 10M17 7L7 17'
-
-const Passo = ({ n, children, nota }: { n: number; children: ReactNode; nota?: ReactNode }) => (
-  <h3 className="miapasso">
-    <i aria-hidden="true">{n}</i>
-    {children}
-    {nota && <small>{nota}</small>}
-  </h3>
-)
-
-/** O visual dos motions: a capa do template em uso, viva, ou a arte da pessoa que vai virar um novo. */
+/** O template em uso, vivo: um clique abre todos. */
 function Visual({ parada }: { parada: boolean }) {
   const kit = resolverKit(useKits((s) => s.atual))
   useKits((s) => s.ajustes)
-  const { arq, lendo, erro } = useModelo()
-  const entrada = useRef<HTMLInputElement>(null)
-  const pedir = () => entrada.current?.click()
-  const todos = () =>
-    verTemplates({
-      atual: arq ? null : kit.id,
-      escolher: (id) => {
-        tirarModelo()
-        escolherKit(id)
-      },
-      criar: pedir,
-    })
   return (
-    <section aria-label="Visual dos motions">
-      <Passo n={1}>Visual</Passo>
-      <div className="miavis">
-        <button type="button" className="miacapa" disabled={parada || lendo} title={arq ? 'Trocar o arquivo' : 'Trocar o template'} onClick={arq ? pedir : todos}>
-          {arq ? <i style={{ backgroundImage: 'url("' + arq.capa + '")' }} /> : <CapaKit kit={kit} viva />}
-        </button>
-        <div>
-          <b>{arq ? arq.nome : kit.n}</b>
-          <p>{arq ? 'A Zivo IA cria um template novo com o visual deste arquivo.' : kit.desc}</p>
-          {arq && (
-            <span className="miacores" aria-label="Cores do arquivo">
-              {arq.cores.slice(0, 6).map((c) => (
-                <i key={c.cor} style={{ '--c': c.cor } as CSSProperties} />
-              ))}
-            </span>
-          )}
-          <div className="miabts">
-            <button type="button" className="mebt" disabled={parada} title="Todos os templates, por estilo ou pela busca" onClick={todos}>
-              <Traco d={IC_GALERIA} />
-              <span>
-                Trocar<i> template</i>
-              </span>
-            </button>
-            {arq ? (
-              <button type="button" className="mebt tira" disabled={parada} title="Voltar ao template em uso" onClick={tirarModelo}>
-                <Traco d={IC_TIRAR} />
-                <span>Tirar arquivo</span>
-              </button>
-            ) : (
-              <button type="button" className={'mebt envia' + (lendo ? ' lendo' : '')} disabled={parada || lendo} title="Uma arte, um post, um slide, um cartaz… Imagem, PDF, PSD, AI ou vídeo" onClick={pedir}>
-                <Traco d={IC_ENVIAR} />
-                <span>
-                  {lendo ? (
-                    'Lendo…'
-                  ) : (
-                    <>
-                      Enviar<i> minha</i> arte
-                    </>
-                  )}
-                </span>
-              </button>
-            )}
-          </div>
-        </div>
-      </div>
-      {!arq && !parada && <UsarEmTodos id={kit.id} />}
-      {erro && (
-        <p className="miaerro" role="alert">
-          {erro}
-        </p>
-      )}
-      <input
-        ref={entrada}
-        type="file"
-        accept={ACCEPT_MIDIAS}
-        hidden
-        onChange={(e) => {
-          const f = e.target.files?.[0]
-          e.target.value = ''
-          if (f) void lerModelo(f)
-        }}
-      />
+    <section className="miavisual" aria-label="Template dos motions">
+      <Passo n={1}>Template</Passo>
+      <button type="button" className="miavis" disabled={parada} title="Trocar o template" onClick={() => verTemplates({ atual: kit.id, escolher: escolherKit, criar: irCriar })}>
+        <CapaKit kit={kit} viva />
+        <span>
+          <b>{kit.n}</b>
+          <small>{kit.desc}</small>
+          <em>Trocar</em>
+        </span>
+      </button>
+      {!parada && <UsarEmTodos id={kit.id} />}
     </section>
   )
 }
@@ -143,55 +69,65 @@ const aCada = (s: number) => {
   const t = Math.max(1, Math.round(s < 20 ? s : s / 5) * (s < 20 ? 1 : 5))
   return t < 60 ? t + ' s' : Math.floor(t / 60) + ' min' + (t % 60 ? ' ' + (t % 60) + ' s' : '')
 }
+/** Os motions espalhados no vídeo; os momentos de impacto são os pontos maiores. */
+function Espalhados({ total, fortes }: { total: number; fortes: number }) {
+  const n = Math.min(60, total)
+  const quais = new Set(Array.from({ length: Math.min(fortes, n) }, (_, i) => Math.floor(((i + 0.5) * n) / Math.min(fortes, n))))
+  return (
+    <div className="mialinha" aria-hidden="true">
+      {Array.from({ length: n }, (_, i) => (
+        <i key={i} className={quais.has(i) ? 'forte' : undefined} style={{ left: ((i + 0.5) / n) * 100 + '%' }} />
+      ))}
+    </div>
+  )
+}
 
 export function MotionComIA() {
   const { items, ranges, edDur } = useTrechos()
-  const peds = useEditor((s) => s.moPeds)
-  const motions = useEditor((s) => s.motions)
-  const { ocupado, fazendo, barra, quanto } = useMotion()
-  const { arq } = useModelo()
+  const { onde: pedido, motions, moPeds: peds } = useDaAba()
+  const { ocupado, fazendo, barra, quanto, impacto } = useMotion()
   const sobre = useGerar((s) => s.sobre)
-  const [soltando, setSoltando] = useState(false)
   const pedsIA = useMemo(() => moPedidosIA(items, peds, ranges, edDur), [items, peds, ranges, edDur])
   const falas = useMemo(() => moFalasIA(items).length, [items])
   const n = pedsIA.length
   // o vídeo todo ou, com algo marcado no roteiro, as falas marcadas
   const [qual, setQual] = useState<'plano' | 'marcadas' | null>(null)
-  const onde = qual ?? (n ? 'marcadas' : 'plano')
+  const onde = pedido ?? qual ?? (n && !(impacto.on && impacto.so) ? 'marcadas' : 'plano')
+  const marcadas = onde === 'marcadas'
   const emPe = useVertical()
-  const quantos = (q: Quanto) => quantosMotions(edDur, falas, q, emPe, motions.length)
-  const alvo = quantos(quanto)
+  // o que entra no vídeo todo (com falas marcadas, só os momentos de impacto)
+  const { im, alvo } = useMemo(() => planoDeMotions(marcadas ? soImpactos() : undefined, motions), [items, edDur, motions, quanto, impacto, emPe, marcadas]) // eslint-disable-line react-hooks/exhaustive-deps
+  const cenas = im?.n ?? 0
+  const outros = motions.length - motions.filter((m) => ehCena(m.tpl)).length
+  const soImpacto = impacto.on && (impacto.so || marcadas)
 
   // a estimativa (em R$ para o admin, em créditos para os demais)
-  const fixo = useMemo(() => guiaDaIA().length, [sobre]) // eslint-disable-line react-hooks/exhaustive-deps
-  const custoMotions = useMemo(() => {
-    if (onde === 'marcadas') return n ? { nome: 'Motions das falas marcadas (Claude)', usd: estimarMotion(fixo + moTextoPedidos(items, pedsIA).length, n) } : null
-    return falas ? { nome: 'Motions do vídeo todo (Claude)', usd: estimarMotion(fixo + moTextoRoteiro(items, motions, ranges, edDur).length, alvo) } : null
-  }, [onde, n, falas, items, pedsIA, motions, ranges, edDur, alvo, fixo])
-  const custoKit = arq ? { nome: 'Template a partir do arquivo (Claude)', usd: estimarKit(arq.imagens.length) } : null
-  const partes = [custoKit, custoMotions].filter((x) => x != null)
+  const custo = useMemo(() => {
+    const daMarcada = marcadas && n > 0 && { nome: 'Motions das falas marcadas (Claude)', usd: estimarMotion(guiaDaIA(null, cenasMarcadas(peds)).length + moTextoPedidos(items, pedsIA).length, n) }
+    const doVideo = (marcadas ? cenas : falas && alvo) > 0 && { nome: im?.so ? 'Momentos de impacto (Claude)' : 'Motions do vídeo todo (Claude)', usd: estimarMotion(guiaDaIA(im).length + moTextoRoteiro(items, motions, ranges, edDur).length, alvo) }
+    return [daMarcada, doVideo].filter((x) => !!x)
+  }, [marcadas, n, falas, items, peds, pedsIA, motions, ranges, edDur, alvo, im, cenas, sobre]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const temOnde = onde === 'marcadas' ? n > 0 : falas > 0
-  const falta = onde === 'marcadas' ? 'Marque palavras ou falas no roteiro' : 'O roteiro ainda não tem falas'
-  const pct = ocupado && barra ? barra.pct : null
-  const rotulo =
-    pct != null
-      ? (fazendo === 'kit' ? 'Criando o template' : fazendo === 'marcadas' ? 'Criando os motions' : 'Escolhendo os motions') + '… ' + Math.round(pct * 100) + '%'
-      : arq
-        ? 'Criar o template e os motions'
-        : onde === 'marcadas'
-          ? n
-            ? 'Criar ' + n + (n === 1 ? ' motion' : ' motions') + ' com Zivo IA'
-            : 'Nada marcado ainda'
-          : (motions.length ? 'Criar mais motions' : 'Criar os motions') + ' com Zivo IA'
-  const criar = (depois: Depois) => {
-    if (arq) void criarKitIA(depois)
-    else if (onde === 'marcadas') void gerarComIA()
-    else void gerarPlanoIA()
-  }
-  const temArquivo = (e: React.DragEvent) => [...e.dataTransfer.types].includes('Files')
+  const temOnde = marcadas ? n + cenas > 0 : falas > 0 && alvo > 0
+  const falta = marcadas ? 'Marque palavras ou falas no roteiro' : falas ? 'O vídeo já tem os ' + (soImpacto ? 'momentos de impacto' : 'motions') + ' que cabem nele' : 'O roteiro ainda não tem falas'
+  // (a IA pode estar criando um template na aba ao lado: esta espera)
+  const criandoKit = ocupado && fazendo === 'kit'
+  const pct = ocupado && barra && !criandoKit ? barra.pct : null
+  const rotulo = criandoKit
+    ? 'Criando o seu template…'
+    : pct != null
+      ? (fazendo === 'marcadas' ? 'Criando os motions' : im ? 'Achando os melhores momentos' : 'Escolhendo os motions') + '… ' + Math.round(pct * 100) + '%'
+      : marcadas && n
+        ? 'Criar ' + n + (n === 1 ? ' motion' : ' motions') + (cenas ? ' e ' + cenas + (cenas === 1 ? ' cena' : ' cenas') : ' com Zivo IA')
+        : soImpacto
+          ? cenas
+            ? 'Criar ' + (cenas === 1 ? '1 momento' : cenas + ' momentos') + ' de impacto'
+            : 'Nenhum momento a mais'
+          : marcadas
+            ? 'Nada marcado ainda'
+            : (motions.length ? 'Criar mais motions' : 'Criar os motions') + ' com Zivo IA'
   const lugar = (id: 'plano' | 'marcadas', nome: string, nota: string) => (
-    <button type="button" role="radio" aria-checked={onde === id} disabled={ocupado} onClick={() => setQual(id)}>
+    <button type="button" role="radio" aria-checked={onde === id} disabled={ocupado} title={nota} onClick={() => setQual(id)}>
       {CENAS[id]}
       <span>
         <b>{nome}</b>
@@ -202,24 +138,7 @@ export function MotionComIA() {
 
   return (
     <>
-      <div
-        className={'merol mia pr-api' + (soltando ? ' solta' : '')}
-        onDragOver={(e) => {
-          if (!temArquivo(e) || ocupado) return
-          e.preventDefault()
-          setSoltando(true)
-        }}
-        onDragLeave={(e) => {
-          if (!e.currentTarget.contains(e.relatedTarget as Node)) setSoltando(false)
-        }}
-        onDrop={(e) => {
-          if (!temArquivo(e) || ocupado) return
-          e.preventDefault()
-          setSoltando(false)
-          const f = e.dataTransfer.files[0]
-          if (f) void lerModelo(f)
-        }}
-      >
+      <div className={'merol mia mi pr-api' + (marcadas ? ' mk' : '')}>
         <Visual parada={ocupado} />
         <section aria-label="Onde entram os motions">
           <Passo n={2}>Onde</Passo>
@@ -228,41 +147,32 @@ export function MotionComIA() {
             {lugar('marcadas', 'Nas falas marcadas', n ? (n === 1 ? '1 marcada' : n + ' marcadas') : 'Você marca no roteiro')}
           </div>
         </section>
-        {onde === 'plano' ? (
+        {!marcadas && !soImpacto && (
           <section aria-label="Quantos motions">
             <Passo n={3} nota={falas > 0 && alvo > 0 && 'Um a cada ' + aCada(edDur / alvo)}>
               Quantos
             </Passo>
-            <div className="miaqtd" role="radiogroup" aria-label="Quantos motions">
+            <div className="miaqtd" role="radiogroup" aria-label="Quantos motions" title={alvo ? 'Um a cada ' + aCada(edDur / alvo) : undefined}>
               {QUANTO.map((q) => (
                 <button key={q.id} type="button" role="radio" aria-checked={quanto === q.id} disabled={ocupado} onClick={() => definirQuanto(q.id)}>
-                  {falas > 0 && <b>{quantos(q.id)}</b>}
+                  {falas > 0 && <b>{quantosMotions(edDur, falas, q.id, emPe, outros)}</b>}
                   <span>{q.n}</span>
                 </button>
               ))}
             </div>
-            <div className="mialinha" aria-hidden="true">
-              {Array.from({ length: Math.min(60, alvo) }, (_, i) => (
-                <i key={i} style={{ left: ((i + 0.5) / Math.min(60, alvo)) * 100 + '%' }} />
-              ))}
-            </div>
+            <Espalhados total={alvo} fortes={cenas} />
           </section>
-        ) : (
-          !n && <p className="miadica">No roteiro, clique no + ao lado da fala e passe o marca-texto nas palavras.</p>
         )}
-        <BotaoSobreVideo valor={sobre} mudar={(v) => useGerar.setState({ sobre: v })} />
+        {marcadas && !n && <p className="miadica">No roteiro, clique no + ao lado da fala e passe o marca-texto nas palavras.</p>}
+        <CartaoImpacto parado={ocupado} marcadas={marcadas && n > 0} />
+        {(!marcadas || n > 0) && <BotaoSobreVideo valor={sobre} mudar={(v) => useGerar.setState({ sobre: v })} />}
       </div>
       <footer className="miape pr-api">
-        <div className="vzacao" title={temOnde ? 'Vai para a IA só o texto do roteiro' + (arq ? ' e a imagem do arquivo' : '') + '. O vídeo não é enviado.' : falta}>
-          <BotaoIA pct={pct} off={!temOnde || ocupado} aoClicar={() => criar(onde)}>
+        <div className="vzacao" title={temOnde ? 'Vai para a IA só o texto do roteiro. O vídeo não é enviado.' : falta}>
+          <BotaoIA pct={pct} off={!temOnde || ocupado} aoClicar={() => void (marcadas ? gerarComIA() : gerarPlanoIA())}>
             {rotulo}
           </BotaoIA>
-          {pct == null && <CustoEstimado est={partes.length ? somar(...partes) : null} rotulo="Custo estimado" />}
-          {arq && pct == null && (
-            <button type="button" className="miaso" onClick={() => criar('nada')}>
-              Criar só o template
-            </button>
-          )}
+          {pct == null && <CustoEstimado est={custo.length ? somar(...custo) : null} rotulo="Custo estimado" />}
         </div>
       </footer>
     </>

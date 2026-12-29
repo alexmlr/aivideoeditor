@@ -360,7 +360,7 @@ export function escolhido(aba: AbaEscolha, e: Escolhas): string {
     case 'trilha':
       return e.trilha === NAO ? 'Sem música' : (CLIMAS[e.trilha as Clima]?.n ?? (e.pedido.trim() ? 'Do seu jeito' : ''))
     case 'motions':
-      return e.template === NAO ? 'Sem motions' : e.template === MODELO ? 'Como o modelo' : e.template ? resolverKit(e.template).n : ''
+      return e.template === NAO ? 'Sem motions' : e.template === MODELO ? 'Como o modelo' : e.template ? resolverKit(e.template).n : e.impacto ? (e.impacto === 'sim' ? 'Com impacto' : 'Sem impacto') : ''
     case 'legendas':
       return e.legendas === NAO ? 'Sem legendas' : nomeLegenda(e.legendas) || nomeDe(LUGARES, e.lugar)
     case 'midias': {
@@ -391,6 +391,7 @@ export function marcasDe(e: Escolhas): Marca[] {
   if (e.cores) out.push({ k: 'cores', txt: nomePaleta(e.cores) || 'Com as minhas cores' })
   if (e.trilha || e.pedido.trim()) out.push({ k: 'trilha', txt: e.trilha === NAO ? 'Sem música' : [CLIMAS[e.trilha as Clima] && 'Trilha ' + CLIMAS[e.trilha as Clima].n.toLowerCase(), e.pedido.trim()].filter(Boolean).join(': ') })
   if (e.template) out.push({ k: 'motions', txt: e.template === NAO ? 'Sem motions' : e.template === MODELO ? 'Motions com a cara do modelo' : 'Template ' + resolverKit(e.template).n })
+  if (e.impacto && e.template !== NAO) out.push({ k: 'motions', txt: (e.impacto === 'sim' ? 'Com' : 'Sem') + ' momentos de impacto' })
   if (e.legendas || e.lugar) out.push({ k: 'legendas', txt: e.legendas === NAO ? 'Sem legendas' : ['Legendas', nomeLegenda(e.legendas) && ': ' + nomeLegenda(e.legendas), e.lugar && ', ' + nomeDe(LUGARES, e.lugar).toLowerCase()].filter(Boolean).join('') })
   const de = origemDe(e)
   if (de === NAO) out.push({ k: 'midias', txt: 'Sem mídias' })
@@ -420,6 +421,7 @@ export function pedidoDasEscolhas(e: Escolhas): string {
     liga('trilha', e.trilha, 'trilha.clima: ' + e.trilha),
     pedido && e.trilha !== NAO && 'trilha.pedido: ' + pedido,
     liga('motions', e.template, e.template === MODELO ? 'motions.do_modelo: true' : 'motions.template: ' + e.template + ', motions.do_modelo: false'),
+    e.impacto && e.template !== NAO && (e.impacto === 'sim' ? 'motions.usar: true, motions.impacto: true' : 'motions.impacto: false'),
     liga('legendas', e.legendas, 'legendas.estilo: ' + e.legendas),
     e.lugar && e.legendas !== NAO && 'legendas.lugar: ' + e.lugar,
     ...pedidoDasMidias(e),
@@ -459,6 +461,8 @@ export interface Visual {
   kit: FichaKit | null
   modelo: boolean
   motions: [TplId, Campos][]
+  /** Com uma cena de tela cheia num ponto alto do vídeo. */
+  impacto: boolean
   /** null = sem legendas. */
   legenda: CfgLeg | null
   /** '' = sem música. */
@@ -510,6 +514,8 @@ export function visualDasEscolhas(e: Escolhas, vertical: boolean, volta = 0, doM
     kit: e.template === NAO ? null : kit,
     modelo: e.template === MODELO,
     motions,
+    // (sem uma escolha, só num exemplo com energia)
+    impacto: e.template !== NAO && (e.impacto ? e.impacto === 'sim' : !cobre && (e.ritmo || x.ritmo) === 'muitos'),
     legenda: estilo === NAO ? null : { ...LEG_PADRAO, ...legendaDoVideo({ estilo, tam: vertical && e.tipo === 'redes' ? 'grande' : 'media', lugar: e.lugar || 'baixo' }, cores, kit, vertical) },
     clima: e.trilha === NAO ? '' : ((e.trilha || x.trilha) as Clima),
     midia: de === NAO || (de === 'minhas' && minhas.length) ? '' : e.midias || x.midias,
@@ -530,6 +536,7 @@ export function visualDoPlano(p: PlanoEdicao, vertical: boolean, tipo = '', doMo
     kit: p.motions.usar ? kit : null,
     modelo: p.motions.doModelo,
     motions: (tipoVideo(tipo) ?? LIVRE).motions,
+    impacto: p.motions.usar && p.motions.impacto,
     legenda: p.legendas.usar ? { ...LEG_PADRAO, ...legendaDoVideo(p.legendas, p.cores, kit, vertical) } : null,
     clima: p.trilha.usar && caraClima(p.trilha.clima) ? (p.trilha.clima as Clima) : '',
     midia: p.midias.usar || (p.minhas.usar && !minhas.length) ? p.midias.estilo : '',

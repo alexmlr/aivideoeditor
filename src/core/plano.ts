@@ -69,6 +69,35 @@ export function juntarColados(camadas: Insert[][]) {
   )
 }
 
+/** Um resto de mídia mais curto que isto vira um piscar: sai (s). */
+const RESTO = 0.25
+/**
+ * As mídias sem os pedaços que ficariam embaixo de um momento de impacto (de, até, em s do vídeo): nele quem aparece é a pessoa. O que sobra
+ * depois da cena segue de onde a mídia estaria.
+ */
+export function foraDasCenas<I extends Insert>(lista: I[], cenas: [number, number][]): I[] {
+  return lista.flatMap((x) => {
+    let ps: [number, number][] = [[x.inicio, x.fim]]
+    for (const [a, b] of cenas)
+      ps = ps.flatMap(([i, f]): [number, number][] => (a >= f || b <= i ? [[i, f]] : ([[i, a], [b, f]] as [number, number][]).filter(([p, q]) => q - p >= RESTO)))
+    if (ps.length === 1 && ps[0][0] === x.inicio && ps[0][1] === x.fim) return [x]
+    const L = x.fim - x.inicio
+    return ps.map(([i, f]) => {
+      const [comeca, acaba] = [i === x.inicio, f === x.fim]
+      const y: I = { ...x, inicio: r3(i), fim: r3(f) }
+      if (x.duracao != null && !comeca) y.desde = r3((x.desde ?? 0) + i - x.inicio)
+      if (x.efeito) y.efeitoEm = [(i - x.inicio) / L, (f - x.inicio) / L]
+      if (x.transicoes) y.transicoes = { entrada: comeca ? x.transicoes.entrada : null, saida: acaba ? x.transicoes.saida : null }
+      if (!comeca) delete y.cruzada
+      if (!acaba) delete y.alem
+      return y
+    })
+  })
+}
+/** Quando cada momento de impacto está na tela: o começo e o fim (s do vídeo). */
+export const janelasDasCenas = (ms: { m: Pick<Motion, 'tpl' | 'dur'>; inicio: number }[]): [number, number][] =>
+  ms.filter(({ m }) => MO_TPL[m.tpl].cena).map(({ m, inicio }) => [r3(inicio), r3(r3(inicio) + r3(Math.max(1, Math.round(m.dur * MO_FPS)) / MO_FPS))])
+
 /** Parte do vídeo (o que o plano usa de cada arquivo). */
 export interface FontePlano extends Fonte {
   name: string
@@ -321,6 +350,8 @@ export function montarPlano(e: EntradaPlano): ResultadoPlano {
       broll[broll.length - 1].transicoes = { entrada: tr?.e ?? null, saida: tr?.d ?? null }
     }
   }
+  const cenas = janelasDasCenas((e.motions ?? []).map(({ m }) => ({ m, inicio: OFF + src2ed(ranges, edDur, m.srcT) })))
+  if (cenas.length) for (const l of [broll, ...camadas]) l.splice(0, l.length, ...foraDasCenas(l, cenas))
   const plano: ResultadoPlano['plano'] = {
     nome, inicioConteudo: OFF, camera: cameras[0], cameras, cortes: cortesOut, broll, brollDissolveQuadros: 12,
   }

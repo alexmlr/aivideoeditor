@@ -28,6 +28,11 @@ Com os valores iniciais, R$ 1 de custo real desconta 30 créditos. O fator, o va
 - A conferência exige apenas saldo, não a estimativa do pedido: o custo real só se sabe depois da resposta.
 - **Função de IA nova** precisa chamar `conferirSaldo` depois de validar a conta.
 - **`motion-kit`** (templates e motions com IA) entra no lugar da `motion`, que o editor deixou de chamar.
+  - A versão que cria templates usa neles o Claude Opus 5.6, que custa o mesmo que o 5.5 (US$ 4 e US$ 20 por milhão de tokens). A tabela
+    `_shared/custo.ts` ainda não tem esse modelo e o cobraria como `claude-opus-5`, 25% mais caro. A função contorna isso sozinha
+    (`paraPreco`). O certo é a plataforma incluir `'claude-opus-5-6': [4, 20]` na tabela.
+  - **Custo real medido** (29/12/2026): 3 templates a partir de 2 imagens R$ 0,61; 2 variações de um template R$ 0,47; os motions de um vídeo de
+    47 s, com momentos de impacto, R$ 0,48; 6 momentos de impacto num vídeo de 4 min R$ 0,53; e 2 falas marcadas R$ 0,15.
 - **`editar-video`** (a conversa de "Editar o vídeo todo com IA") grava o consumo na etapa `decupagem`. As etapas do vídeo
   usam as funções de sempre, cada uma com o próprio consumo.
 - **`textos-ia`** (28/12/2026) grava o consumo na etapa `motion` nas legendas e no texto da dublagem, e na `decupagem` nos títulos e nos

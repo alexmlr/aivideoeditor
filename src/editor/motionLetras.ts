@@ -5,6 +5,7 @@ import { acaso, caixa, chega, cl, cursor, degrade, disco, freia, linhaAte, malha
 import { cartao, peca, pilha, texto, titulo, type Peca, type Som } from './motionPecas'
 import { moMed, noTom, semSombra, sombra, type Ctx } from './motionEscrita'
 import { estiloDe } from './motionEstilos'
+import { noFundo } from './motionFormas'
 import { LETRAS_LUZ } from './motionLetrasLuz'
 import { LETRAS_FORMA } from './motionLetrasForma'
 import { LETRAS_MAO } from './motionLetrasMao'
@@ -443,7 +444,7 @@ export const lettering = (X: Ctx, s: string): Peca => (LET[X.k.letra] ?? LET.mas
 
 // ---------- a tela cheia do encerramento ----------
 /** O fundo do kit, na tela toda: entra em uns 0,7 s. Devolve também os enfeites, que vêm por cima dele. */
-const FUNDOS: Record<Arranjo, (X: Ctx, W: number, H: number) => (c: C, t: number) => void> = {
+export const FUNDOS: Record<Arranjo, (X: Ctx, W: number, H: number) => (c: C, t: number) => void> = {
   solida: (X, W, H) => (c, t) => {
     const k = freia(pr(t, 0, 0.7))
     c.save()
@@ -731,6 +732,7 @@ export function telaCheia(X: Ctx, tit: string | undefined, sub: string | undefin
   const { k, e } = X
   const E = X.nu ? undefined : estiloDe(k.placa)
   const fundo = X.nu ? null : (E?.fundo ?? FUNDOS[X.p])(X, W, H)
+  const enfeite = X.nu ? null : noFundo(X, W, H, 1)
   const Y: Ctx = { ...X, solto: X.nu, c: noTom(X, 'fundo').c }
   const larg = W * (X.v ? 0.84 : 0.66)
   const d = 0.5
@@ -784,6 +786,7 @@ export function telaCheia(X: Ctx, tit: string | undefined, sub: string | undefin
       c.save()
       c.translate(x, y)
       fundo?.(c, t)
+      enfeite?.(c, t)
       meio.des(c, (W - meio.w) / 2, (H - meio.h) / 2, t)
       c.restore()
     },

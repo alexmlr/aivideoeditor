@@ -7,6 +7,7 @@ import type { FichaKit, LetraKit } from '../core/kits'
 import { carregarFonte, fonteMo, pesoPerto, versaoFontes } from './fontesMo'
 import { resolverKit } from './kits'
 import { acaso, cl, mola, pr, semente, vai, type C } from './motionBase'
+import { desenharCena, momentoDa, parada, rostoDe, type Momento, type Pintor, type Pose, type Rosto } from './motionCenas'
 import { estiloDe } from './motionEstilos'
 import type { Peca, Som } from './motionPecas'
 import { fazCtx, type Ctx, type Quadro } from './motionEscrita'
@@ -60,12 +61,13 @@ export function chaveKit(k: FichaKit): number {
 /** Os Letterings que não param depois de entrar, e quantas vezes por segundo eles mudam. */
 const LETRAS_VIVAS: Partial<Record<LetraKit, number>> = { janela: 10, degrade: 10, glitch: 15, fitavhs: 12, strass: 12, onda: 24, manga: 12, cinetico: 24, discos: 20 }
 function vida(X: Ctx, tpl: TplId): number {
-  if (tpl === 'co' || tpl === 'ci' || tpl === 'ct') return SEMPRE
+  if (MO_TPL[tpl].cena || tpl === 'co' || tpl === 'ci' || tpl === 'ct') return SEMPRE
   const { k } = X
   const mao = k.grafico === 'rabisco' || k.marca === 'rabisco' || k.selo === 'rabisco' || k.placa === 'rabisco' || (!!k.quadros && (k.enfase === 'circulo' || k.enfase === 'sublinha'))
   const cheia = tpl === 'en' && ['vidro', 'faixa', 'tecnica'].includes(k.placa)
   const E = X.nu ? undefined : estiloDe(k.placa)
   const doEstilo = Math.max((tpl === 'en' ? E?.vivoCheia : tpl === 'let' || tpl === 'bt' ? 0 : E?.vivo) ?? 0, tpl === 'let' ? (LETRAS_VIVAS[k.letra] ?? 0) : 0)
+  if (tpl === 'en' && k.formas?.length && !X.nu) return Math.max(15, doEstilo)
   if (cheia || k.placa === 'degrade' || k.placa === 'tecnica' || k.selo === 'colchete' || tpl === 'bu') return Math.max(10, doEstilo)
   return Math.max(doEstilo, k.selo === 'ponto' && tpl !== 'let' ? 12 : mao ? 5 : 0)
 }
@@ -78,7 +80,9 @@ function montar(m: Desenhavel, Q: Quadro): Montagem {
   const chave = m.tpl + chaveKit(k) + '|' + Q.w + 'x' + Q.h + '|' + (m.tpl === 'ct' ? m.dur : '') + JSON.stringify([m.campos, m.tx || null, m.dito || null])
   let M = montagens.get(chave)
   if (!M) {
-    const X = fazCtx(k, Q, semente(m.tpl + k.id), m.tx, m.dito)
+    // (um momento de impacto precisa do fundo dele: tirá-lo não se aplica)
+    const tx = MO_TPL[m.tpl].cena && m.tx?.bg === 'none' ? { ...m.tx, bg: undefined } : m.tx
+    const X = fazCtx(k, Q, semente(m.tpl + k.id), tx, m.dito)
     if (montagens.size > 260) montagens.clear()
     const pulsos = m.dito ? [...new Set([0, ...Object.values(m.dito).flat()])].sort((a, b) => a - b) : undefined
     montagens.set(chave, (M = { p: TIPOS[m.tpl](X, m.campos || {}, m.dur), X, vivo: vida(X, m.tpl), pulsos }))
@@ -244,10 +248,51 @@ function sair(c: C, M: Montagem, m: Desenhavel, T: number, u: number, direita: b
   transparente(c, 1 - cl((u - 0.15) / 0.85), des)
 }
 
-/** Desenha o motion no tempo local t (0..dur), no quadro Q, já com a saída e a posição (a escolhida ou a do tipo). */
-export function moDesenha(c: C, m: Desenhavel, t: number, Q: Quadro, semPosicao = false) {
+// ---------- os momentos de impacto ----------
+const saltos = (T: number, n: number | undefined) => (n ? passo(T, n) : T)
+/** O instante de uma cena: onde a imagem está, o tempo do desenho e quanto da saída já passou. */
+function naCena(M: Montagem, m: Desenhavel, t: number, Q: Quadro): { X: Momento; T: number; sai: number; rosto: Rosto } {
+  const cena = M.p.cena!
+  const { T, sai } = instante(M, m, t)
+  const rosto = rostoDe(m.rostos, Q)
+  const Tc = saltos(T, cena.quadros)
+  return { X: momentoDa(cena, rosto, Q, Tc, t * pressa(M, m), sai), T: Tc, sai, rosto }
+}
+/** Onde a imagem da câmera fica em t, num momento de impacto (null = no lugar de sempre): a prévia, o MP4 e o XML a põem aí. */
+export function poseCena(m: Desenhavel, t: number, Q: Quadro): Pose | null {
+  if (!MO_TPL[m.tpl]?.cena || t < 0 || t > m.dur) return null
+  const { X } = naCena(montar(m, Q), m, t, Q)
+  return parada(X.pose) ? null : X.pose
+}
+/** Os momentos de impacto antes dos outros motions: o fundo deles cobre a tela, e os outros ficam por cima. */
+export const cenasAntes = <T>(xs: T[], tpl: (x: T) => Desenhavel['tpl']): T[] => [...xs.filter((x) => MO_TPL[tpl(x)].cena), ...xs.filter((x) => !MO_TPL[tpl(x)].cena)]
+/** Onde estão os textos dele e onde o rosto aparece, com a cena já formada: a legenda não passa por cima. */
+export function caixasDaCena(m: Desenhavel, Q: Quadro): { textos: Caixa; rosto: Caixa | null } {
+  const M = montar(m, Q)
+  const { caixa } = M.p.cena!
+  const { X, rosto } = naCena(M, m, moTEstatico(m, Q), Q)
+  const { x, y, h } = X.R
+  return { textos: typeof caixa === 'function' ? caixa(X.R) : caixa, rosto: rosto.achou ? { x0: x - h * 0.42, x1: x + h * 0.42, y0: y - h / 2, y1: y + h / 2 } : null }
+}
+
+/**
+ * Desenha o motion no tempo local t (0..dur), no quadro Q, já com a saída e a posição (a escolhida ou a do tipo). video = pinta o quadro da
+ * câmera dentro de um momento de impacto; sem ele, a cena deixa um furo no lugar da imagem, que está por baixo.
+ */
+export function moDesenha(c: C, m: Desenhavel, t: number, Q: Quadro, semPosicao = false, video?: Pintor) {
   if (!TIPOS[m.tpl] || t < 0 || t > m.dur) return
   const M = montar(m, Q)
+  if (M.p.cena) {
+    const { X, T, sai } = naCena(M, m, t, Q)
+    if (sai >= 1) return
+    c.save()
+    try {
+      desenharCena(c, M.p.cena, X, T, sai, video, transparente)
+    } finally {
+      c.restore()
+    }
+    return
+  }
   const { T, sai } = instante(M, m, t)
   if (sai >= 1) return
   c.save()
@@ -328,8 +373,23 @@ export function moBoxTela(m: Desenhavel, Q: Quadro) {
 }
 
 // ---------- miniaturas ----------
-/** O motion grande, no meio de uma miniatura w × h (a tela cheia a cobre inteira). */
-export function moMini(c: C, m: Desenhavel, t: number, w: number, h: number, vertical: boolean, folga = 0.12) {
+/** O motion grande, no meio de uma miniatura w × h (a tela cheia a cobre inteira). Um momento de impacto aparece com o quadro todo do vídeo e
+ *  precisa da imagem de quem fala (video). */
+export function moMini(c: C, m: Desenhavel, t: number, w: number, h: number, vertical: boolean, folga = 0.12, video?: Pintor) {
+  if (MO_TPL[m.tpl].cena) {
+    const Q = quadroMo(vertical)
+    const s = Math.min(w / Q.w, h / Q.h)
+    const [x, y] = [(w - Q.w * s) / 2, (h - Q.h * s) / 2]
+    c.save()
+    c.translate(x, y)
+    c.beginPath()
+    c.roundRect(0, 0, Q.w * s, Q.h * s, x > 2 || y > 2 ? Math.min(w, h) * 0.05 : 0)
+    c.clip()
+    c.scale(s, s)
+    moDesenha(c, m, t, Q, true, video)
+    c.restore()
+    return
+  }
   if (MO_TPL[m.tpl].cheia) {
     const Q: Quadro = vertical ? { w: 1080, h: Math.round((1080 * h) / w) } : { w: 1920, h: Math.round((1920 * h) / w) }
     c.save()

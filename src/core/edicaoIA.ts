@@ -50,8 +50,11 @@ export interface PlanoEdicao {
   minhas: { usar: boolean; ids: string[]; cobrir: boolean }
   /** As criadas com IA. */
   midias: { usar: boolean; tipo: (typeof TIPOS_MIDIA)[number]; n: number; estilo: string; nivel: (typeof NIVEIS_MIDIA)[number] }
-  /** doModelo = um template novo com a cara do vídeo de referência; se não der, vale o `template` (o mais parecido). */
-  motions: { usar: boolean; template: string; doModelo: boolean; quanto: (typeof QUANTOS)[number] }
+  /**
+   * doModelo = um template novo com a cara do vídeo de referência; se não der, vale o `template` (o mais parecido). impacto = além dos outros, uma
+   * cena de tela cheia em cada ponto alto do vídeo (motionCena.ts).
+   */
+  motions: { usar: boolean; template: string; doModelo: boolean; quanto: (typeof QUANTOS)[number]; impacto: boolean }
   legendas: { usar: boolean; estilo: string; tam: (typeof TAMANHOS_LEG)[number]; lugar: (typeof LUGARES_LEG)[number] }
   miniatura: { usar: boolean; titulo: string; estilo: string }
   /** As cores da pessoa (a abertura, o encerramento e o destaque das legendas); null = as do template. */
@@ -76,7 +79,7 @@ export const formaDoPlano = (op: OpcoesEdicao): Forma => ({
   // (o texto do fim a IA escreve sempre; o da abertura, o aplicativo escreve depois de ouvir o vídeo. Por isso os nomes são outros)
   encerramento: { usar: 'simnao', modelo: op.fecha, convite: 'texto', apoio: 'texto', segundos: 'inteiro' },
   midias: { usar: 'simnao', tipo: TIPOS_MIDIA, quantas: 'inteiro', estilo: op.estilosMidia, nivel: NIVEIS_MIDIA },
-  motions: { usar: 'simnao', template: op.templates, do_modelo: 'simnao', quanto: QUANTOS },
+  motions: { usar: 'simnao', template: op.templates, do_modelo: 'simnao', quanto: QUANTOS, impacto: 'simnao' },
   legendas: { usar: 'simnao', estilo: op.legendas, tamanho: TAMANHOS_LEG, lugar: LUGARES_LEG },
   miniatura: { usar: 'simnao', titulo: 'texto', estilo: op.miniaturas },
   cor1: 'texto',
@@ -120,7 +123,7 @@ export function planoPadrao(op: OpcoesEdicao, v: { dur: number; vertical: boolea
     encerramento: { usar: !curto, modelo: tem(op.fecha, 'inscreva'), titulo: '', sub: '', seg: 6 },
     minhas: { usar: false, ids: [], cobrir: false },
     midias: { usar: true, tipo: 'imagem', n: midiasBoas(v.dur, v.vertical), estilo: tem(op.estilosMidia, 'realista'), nivel: 'padrao' },
-    motions: { usar: true, template: op.templates[0] ?? '', doModelo: false, quanto: 'medida' },
+    motions: { usar: true, template: op.templates[0] ?? '', doModelo: false, quanto: 'medida', impacto: curto },
     legendas: { usar: v.vertical, estilo: tem(op.legendas, v.vertical ? 'palavra' : 'classica'), tam: 'media', lugar: 'baixo' },
     miniatura: { usar: true, titulo: '', estilo: tem(op.miniaturas, 'impacto') },
     cores: null,
@@ -171,6 +174,7 @@ export function lerPlano(x: unknown, op: OpcoesEdicao, base: PlanoEdicao): Plano
       template: uma(mo.template, op.templates, base.motions.template),
       doModelo: sim(mo.do_modelo, false),
       quanto: uma(mo.quanto, QUANTOS, base.motions.quanto),
+      impacto: sim(mo.impacto, base.motions.impacto),
     },
     legendas: {
       usar: sim(le.usar, base.legendas.usar),
@@ -194,7 +198,7 @@ export const planoParaIA = (p: PlanoEdicao) => ({
   abertura: { usar: p.abertura.usar, modelo: p.abertura.modelo, titulo: p.abertura.titulo, sub: p.abertura.sub, clima: p.abertura.clima, lugar: p.abertura.lugar, segundos: p.abertura.seg },
   encerramento: { usar: p.encerramento.usar, modelo: p.encerramento.modelo, convite: p.encerramento.titulo, apoio: p.encerramento.sub, segundos: p.encerramento.seg },
   midias: { usar: p.midias.usar, tipo: p.midias.tipo, quantas: p.midias.n, estilo: p.midias.estilo, nivel: p.midias.nivel },
-  motions: { usar: p.motions.usar, template: p.motions.template, do_modelo: p.motions.doModelo, quanto: p.motions.quanto },
+  motions: { usar: p.motions.usar, template: p.motions.template, do_modelo: p.motions.doModelo, quanto: p.motions.quanto, impacto: p.motions.impacto },
   legendas: { usar: p.legendas.usar, estilo: p.legendas.estilo, tamanho: p.legendas.tam, lugar: p.legendas.lugar },
   miniatura: { ...p.miniatura },
   cor1: p.cores?.[0] ?? '',
@@ -224,6 +228,8 @@ export interface Escolhas {
   pedido: string
   /** O template dos motions, ou MODELO (um novo, com a cara do vídeo de referência). */
   template: string
+  /** Uma cena de tela cheia nos pontos altos do vídeo. */
+  impacto: '' | 'sim' | 'nao'
   legendas: string
   lugar: '' | (typeof LUGARES_LEG)[number]
   /** De onde vêm as mídias: criadas pela IA, as da pessoa ou as duas. */
@@ -237,7 +243,7 @@ export interface Escolhas {
 }
 export const NAO = 'nao'
 export const MODELO = 'modelo'
-export const SEM_ESCOLHAS: Escolhas = { tipo: '', ritmo: '', cores: null, trilha: '', pedido: '', template: '', legendas: '', lugar: '', origem: '', midias: '', tipoMidia: '', minhas: null, cobrir: '' }
+export const SEM_ESCOLHAS: Escolhas = { tipo: '', ritmo: '', cores: null, trilha: '', pedido: '', template: '', impacto: '', legendas: '', lugar: '', origem: '', midias: '', tipoMidia: '', minhas: null, cobrir: '' }
 /** De onde vêm as mídias, pelo que está escolhido: escolher uma mídia, um estilo ou um tipo já diz. ('' = a IA decide) */
 export function origemDe(e: Pick<Escolhas, 'origem' | 'midias' | 'tipoMidia' | 'minhas'>): Escolhas['origem'] | typeof NAO {
   if (e.midias === NAO) return NAO
@@ -252,15 +258,16 @@ export function comEscolhas(p: PlanoEdicao, e: Escolhas): PlanoEdicao {
   const outro = (x: string, de: string) => (x && x !== NAO ? x : de)
   const pedido = e.pedido.trim()
   const origem = origemDe(e)
-  const pediu: ParteEdicao[] = ['minhas', ...(e.trilha || pedido ? (['trilha'] as const) : []), ...(e.template ? (['motions'] as const) : []), ...(e.legendas ? (['legendas'] as const) : []), ...(origem === 'ia' || origem === 'duas' ? (['midias'] as const) : [])]
+  const pediu: ParteEdicao[] = ['minhas', ...(e.trilha || pedido ? (['trilha'] as const) : []), ...(e.template || e.impacto === 'sim' ? (['motions'] as const) : []), ...(e.legendas ? (['legendas'] as const) : []), ...(origem === 'ia' || origem === 'duas' ? (['midias'] as const) : [])]
   return {
     ...p,
     trilha: { usar: usar(e.trilha, !!pedido || p.trilha.usar), clima: outro(e.trilha, p.trilha.clima), pedido: pedido || p.trilha.pedido },
     motions: {
-      usar: usar(e.template, p.motions.usar),
+      usar: usar(e.template, e.impacto === 'sim' || p.motions.usar),
       template: e.template === MODELO ? p.motions.template : outro(e.template, p.motions.template),
       doModelo: e.template && e.template !== NAO ? e.template === MODELO : p.motions.doModelo,
       quanto: e.ritmo || p.motions.quanto,
+      impacto: e.impacto ? e.impacto === 'sim' : p.motions.impacto,
     },
     legendas: { ...p.legendas, usar: usar(e.legendas, p.legendas.usar), estilo: outro(e.legendas, p.legendas.estilo), lugar: e.lugar || p.legendas.lugar },
     minhas: { usar: origem ? origem === 'minhas' || origem === 'duas' : p.minhas.usar, ids: e.minhas ?? p.minhas.ids, cobrir: e.cobrir ? e.cobrir === 'sim' : p.minhas.cobrir },
@@ -277,6 +284,7 @@ export const escolhasDoPlano = (p: PlanoEdicao): Escolhas => ({
   trilha: p.trilha.usar ? p.trilha.clima : NAO,
   pedido: p.trilha.pedido,
   template: !p.motions.usar ? NAO : p.motions.doModelo ? MODELO : p.motions.template,
+  impacto: p.motions.impacto ? 'sim' : 'nao',
   legendas: p.legendas.usar ? p.legendas.estilo : NAO,
   lugar: p.legendas.lugar,
   origem: p.minhas.usar ? (p.midias.usar ? 'duas' : 'minhas') : p.midias.usar ? 'ia' : '',
@@ -308,7 +316,7 @@ export function mudancas(a: PlanoEdicao, b: PlanoEdicao): Mudanca[] {
   if (parte('encerramento', cores, visual)) out.push('encerramento')
   if (parte('minhas')) out.push('minhas')
   if (parte('midias')) out.push('midias')
-  if (a.motions.usar !== b.motions.usar || (b.motions.usar && a.motions.quanto !== b.motions.quanto)) out.push('motions')
+  if (a.motions.usar !== b.motions.usar || (b.motions.usar && (a.motions.quanto !== b.motions.quanto || a.motions.impacto !== b.motions.impacto))) out.push('motions')
   if (parte('legendas', cores, visual)) out.push('legendas')
   if (parte('miniatura')) out.push('miniatura')
   return out

@@ -54,6 +54,7 @@ Tem modo claro e escuro: o usuário escolhe no menu da conta, e sem escolha o ap
   - Bloco com `container-type:size` fica solto dentro da célula da grade (`position:absolute`). Preso nela, qualquer texto que muda na página, até o relógio, faz o navegador medir o bloco todo de novo.
   - O que roda a cada quadro (relógio, medidor) só escreve na página quando o valor muda.
   - Trocar de etapa não deixa a prévia vazia: o último quadro da etapa que saiu fica na frente até o vídeo novo ter imagem (`quadroPreso.ts`).
+  - A prévia nunca fica preta sem explicação: até o vídeo ter imagem aparece a miniatura dele e, se o navegador parar de entregar a imagem, o editor abre o vídeo de novo sozinho e mostra o aviso (`AvisoImagem.tsx`, `imagemPresa.ts`).
 
 ## Editor: os blocos
 Todas as etapas usam o desenho que nasceu no Tratamento de Áudio: blocos com luz no alto, ícone em degradê, anel fino no lugar da borda e botões em pílula.
@@ -107,9 +108,15 @@ Todas as etapas usam o desenho que nasceu no Tratamento de Áudio: blocos com lu
   - "Meus sons" (`meusSons.ts`) guarda o que a pessoa criou com IA ou enviou, para usar em qualquer projeto.
   - Os modelos são desenhados em código (`vinhetaDesenho.ts`), e os sons deles também (`vinhetaSintese.ts`): a prévia, a miniatura do cartão e a exportação usam o mesmo desenho. Mudou o desenho de um modelo: suba a `VERSAO` de `exportar/vinhetas.ts`, senão a pasta do projeto continua com o arquivo antigo.
   - Tudo abaixo das abas rola junto, com o botão de IA e o custo presos embaixo.
-- **Motion graphics** (`KitsMotion.tsx`, `GaleriaTemplates.tsx` e `MotionComIA.tsx`): a pessoa escolhe um template (no código, `kit`), e todos os tipos aparecem já no visual dele. Os templates vêm em grupos, com busca, e a janela grande mostra cada um de perto.
-  - A aba abre nos Templates; "Com Zivo IA" fica ao lado. Aberto um template, "+ Usar" leva um tipo para a fala em que a agulha está, e arrastar leva para qualquer outra.
-  - Com Zivo IA (`MotionComIA.tsx`), são três passos à vista: o visual (um template ou uma arte da pessoa), onde entram (no vídeo todo ou nas falas marcadas) e quantos.
+- **Motion graphics** (`KitsMotion.tsx`, `GaleriaTemplates.tsx`, `CriarTemplate.tsx` e `MotionComIA.tsx`): a pessoa escolhe um template (no código, `kit`), e todos os tipos aparecem já no visual dele. Os templates vêm em grupos, com busca, e a janela grande mostra cada um de perto.
+  - A aba abre nos Templates; ao lado ficam "Crie o template" e "Com Zivo IA". Aberto um template, "+ Usar" leva um tipo para a fala em que a agulha está, e arrastar leva para qualquer outra.
+  - **Crie o template** (`CriarTemplate.tsx`): a referência de um lado (imagens e vídeos enviados, arrastados ou colados) e oito escolhas do outro. Nenhuma é obrigatória: o que fica vazio a IA decide.
+    - A janela das escolhas (`JanelaDirecao.tsx`) mostra cada opção em movimento, nas cores da referência, e uma amostra de como fica. É desenhada no computador, sem custo.
+    - A janela dos criados (`JanelaCriacoes.tsx`) guarda em "Meus templates", tira, muda o nome e pede variações. O que não foi guardado continua ali até a pessoa tirar.
+  - **Com Zivo IA** (`MotionComIA.tsx`), são três passos à vista (o template, onde entram e quantos) e o cartão dos momentos de impacto, que vale também nas falas marcadas.
+  - **Momentos de impacto** (`MomentosImpacto.tsx`): a janela mostra as cenas em movimento, com o vídeo da pessoa e no template em uso. Ela marca as de que gosta; sem nada marcado, a IA escolhe.
+    - Cena nova entra em `src/core/motionCena.ts` (os textos e o que a IA precisa saber) e em `motionCenasTipos.ts` (o desenho). Como nos outros tipos, cor e letra vêm do template.
+    - O rosto fica inteiro e no meio da moldura (`rostoDe`), e nada passa na frente dele. A legenda vai para o lugar livre da cena.
   - Para criar à mão, a caixinha ao lado da fala pede as palavras, e a pessoa passa o marca-texto nelas: clicar e arrastar, com a tinta acompanhando o mouse (`marcarPalavras.ts`). Sem arrastar, o clique só leva a agulha até a fala.
   - Com o texto marcado, a coluna do meio mostra o visual e os tipos em cartões, já com as palavras da pessoa (`CriarMotion.tsx` e `EscolherMotion.tsx`): primeiro os que combinam com o texto, e o escolhido aparece no vídeo. Nunca um menu só com os nomes. No editor do motion (`EditorMotion.tsx`), o tipo se troca nos mesmos cartões.
   - As cores da marca ficam no motion (`tx.marca`): trocar o template não as perde. Elas entram no lugar dos destaques; num template de placa colorida, a primeira vai para a placa e a segunda vira o destaque (`coresNoPar`, em `src/core/kits.ts`).
@@ -149,9 +156,10 @@ Todas as etapas usam o desenho que nasceu no Tratamento de Áudio: blocos com lu
 - **Janelas flutuantes:** `.trfoco` com `.trjan`, sobre um véu só (`--veu`). A janela do trecho usa `--desfoca` e `--apaga`, que deixam a linha do tempo e as falas do trecho à vista.
 - **Onde fica o estilo de cada bloco:**
   - em todas as etapas: `previa.css` (prévia), `roteiro.css` (roteiro), `linha.css` (linha do tempo), `menu.css` (menus), `ilustra.css` (desenhos);
+  - a lateral das etapas: `lateral.css`;
   - Upload: `upload.css` e `projetos.css` (os projetos salvos, também na lateral). Editar o vídeo todo: `chatEdicao.css` (a janela, a conversa e o plano), `escolhasEdicao.css` (os cartões do estilo e a demonstração), `seletorCores.css`, `minhasMidias.css` e `modeloEdicao.css` (o passo do modelo e o painel das escolhas dele). Decupagem: `decupagem.css`;
   - Áudio: `painelVoz.css` (coluna do meio), `audio.css` (onda e equalizador), `janelaTrecho.css`;
-  - Mídias: `pool.css` (abas e Minhas mídias), `gerarMidias.css`, `regenerar.css`, `abasMeio.css` (peças das abas, templates de motion e Legendas), `legendasComIA.css`, `criarMotion.css` (criar e editar um motion), `midiasMotion.css` (motions no roteiro e na linha do tempo), `transicoes.css`, `editarMidia.css`, `janelaSom.css` (a janela de um som);
+  - Mídias: `pool.css` (abas e Minhas mídias), `gerarMidias.css`, `regenerar.css`, `abasMeio.css` (peças das abas, templates de motion e Legendas), `legendasComIA.css`, `criarTemplate.css` (Crie o template e as janelas dele), `momentosImpacto.css` (o cartão e a janela das cenas), `criarMotion.css` (criar e editar um motion), `midiasMotion.css` (motions no roteiro e na linha do tempo), `transicoes.css`, `editarMidia.css`, `janelaSom.css` (a janela de um som);
   - Abertura: `introVinhetas.css` (a aba), `introSom.css`, `introIA.css` e `vinheta.css` (na prévia e na linha do tempo);
   - Finalização: `finalizacao.css` (a tela), `playerFinal.css`, `cartaoExportar.css`, `paraPublicar.css` (os quatro cartões) e `publicacao.css` (a janela, com classes que começam com `jp`). Downloads: `bandeja.css`.
 - **Telas menos altas:** um Full HD dentro do Chrome tem cerca de 1920×945; um notebook, 1536×730 ou 1366×768. Confira também nesses tamanhos, com vídeo horizontal e vertical.
@@ -161,10 +169,13 @@ Todas as etapas usam o desenho que nasceu no Tratamento de Áudio: blocos com lu
   - Até 820 px, os blocos ficam mais juntos e a coluna do meio de Mídias rola inteira, com o pé preso embaixo. Bloco novo nela entra nessa regra, no fim do `pool.css`.
   - Abaixo do mínimo (600 px nas etapas e 690 px no Upload), a página rola em vez de cortar os blocos.
   - Até 1100 px de largura, fica um bloco por linha.
+  - A coluna do meio também muda de largura quando a pessoa arrasta a divisa dela: os blocos se medem por ela (`@container pool`), não pela janela. Confira com ela estreita (260 px), no meio do caminho (uns 480 px) e larga.
 
 ## Estrutura das telas
 - **Plataforma** (`/`, `/conta`, `/admin/*`): menu lateral em vidro, topo com o menu da conta e conteúdo em cartões.
 - **Editor** (`/editor`, `/cortes`, `/audio`, `/inserts`, `/exportacao`): a barra do topo com o menu da conta à direita e, na lateral, a logo em cima das etapas (sem luz nem degradê atrás, como na página inicial).
+  - A lateral (`ColunaEtapas.tsx`) encolhe pelo botão redondo do canto dela: ficam as miniaturas das etapas, com o nome ao passar o mouse, e os outros blocos crescem. A escolha vale para todas as etapas e fica no navegador (`lateral.ts`).
+  - Encolhida, a logo é só a primeira letra, recortada da própria logo (`acharLetra`). Quando houver uma logo pequena, ela entra no lugar desse recorte.
   - O layout é pensado para Full HD (1920×1080): toda tela nova é conferida primeiro nesse tamanho.
   - O editor usa a largura toda até 2560 px. Numa tela mais larga (4K sem ampliação, ultrawide) ele para de crescer e
     fica no centro, com bordas dos lados (`.shell` com `max-width:2560px`).

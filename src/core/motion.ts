@@ -3,9 +3,12 @@
 // do tipo, o trecho que a IA citou, a aplicação das respostas da IA e as contas da faixa da linha do tempo.
 // Os tempos dos motions (srcT) estão no tempo T do original; a duração (dur) é no vídeo editado.
 import { textoMantido } from './inserts'
+import { CENA_DUR_MIN, CENAS_NA_TELA, CENAS_TPL, camposDaCena, ehCena, type CenaId } from './motionCena'
 import { ed2src, src2ed } from './trechos'
 import { foraDaVinheta } from './vinheta'
 import type { Banda, Fala, Intervalo, ItemRoteiro } from './tipos'
+
+export type { CenaId }
 
 export const MO_W = 1920
 export const MO_H = 1080
@@ -13,10 +16,11 @@ export const MO_FPS = 30000 / 1001
 /** Duração da saída (fade + leve deslocamento) no fim de cada motion. */
 export const MO_SAI = 0.45
 
-/** Os tipos de motion: os 17 do protótipo e, na segunda linha, os do app novo. */
+/** Os tipos de motion: os 17 do protótipo, na segunda linha os do app novo e, por fim, os momentos de impacto (motionCena.ts). */
 export type TplId =
   | 'let' | 'cx' | 'tt' | 'nb' | 'ls' | 'nc' | 'en' | 'hl' | 'co' | 'pb' | 'vs' | 'et' | 'qt' | 'ck' | 'al' | 'qz' | 'tw'
   | 'so' | 'lo' | 'ft' | 'cp' | 'ma' | 'ci' | 'fo' | 'lt' | 'rk' | 'an' | 'gb' | 'gl' | 'ad' | 'pr' | 'ct' | 'bu' | 'no' | 'ch' | 'cm' | 'de' | 'eq' | 'bt'
+  | CenaId
 export type Campos = Record<string, string>
 
 /** Dados de um tipo de motion (o desenho fica em motionTipos). campos = [chave, rótulo, multilinha]. */
@@ -31,6 +35,8 @@ export interface MetaTpl {
   vivo?: boolean
   /** Cobre a tela inteira. */
   cheia?: boolean
+  /** Um momento de impacto: a imagem de quem fala também se mexe. */
+  cena?: boolean
   demo: Campos
 }
 
@@ -129,12 +135,14 @@ export const MO_TPL: Record<TplId, MetaTpl> = {
   },
   eq: { n: 'Enquete', uso: 'Uma pergunta com o resultado', dur: 6, campos: [['titulo', 'Pergunta'], ['itens', 'Opção: % (uma por linha)', true]], demo: { titulo: 'Quando você grava?', itens: 'De manhã: 36%\nÀ noite: 64%' } },
   bt: { n: 'Botão', uso: 'Inscreva-se, siga, compre', dur: 4.5, campos: [['texto', 'Texto do botão'], ['legenda', 'Texto de apoio']], demo: { texto: 'Inscreva-se', legenda: 'e ative o sininho' } },
+  ...CENAS_TPL,
 }
 export const MO_IDS = Object.keys(MO_TPL) as TplId[]
 export const ehTpl = (k: unknown): k is TplId => typeof k === 'string' && Object.prototype.hasOwnProperty.call(MO_TPL, k)
 
 /** Os tipos por assunto, na ordem em que aparecem dentro de um kit. */
 export const MO_CATS: [string, string, TplId[]][] = [
+  ['cena', 'Momentos de impacto', CENAS_NA_TELA],
   ['titulo', 'Títulos', ['tt', 'cp', 'ma', 'en']],
   ['frase', 'Frases', ['let', 'hl', 'qt', 'tw']],
   ['nome', 'Pessoas e lugares', ['nc', 'so', 'lo', 'ft']],
@@ -143,11 +151,14 @@ export const MO_CATS: [string, string, TplId[]][] = [
   ['num', 'Números', ['nb', 'pb', 'an', 'gb', 'gl', 'ad', 'pr', 'ct']],
   ['rede', 'Redes e telas', ['bt', 'bu', 'no', 'ch', 'cm', 'de', 'eq']],
 ]
+/** Os tipos que não são momentos de impacto. */
+export const MO_COMUNS = MO_IDS.filter((k) => !ehCena(k))
 
 /** Tempo mínimo de leitura de cada tipo (motions aplicados pela IA sem nada marcado). */
 export const MO_DUR_MIN: Record<TplId, number> = {
   let: 2.5, cx: 5, tt: 3, nb: 3.5, ls: 5, nc: 4, en: 3, hl: 3, co: 3.5, pb: 3.5, vs: 5, et: 5, qt: 5, ck: 5, al: 3.5, qz: 5, tw: 4.5,
   so: 4, lo: 3, ft: 3, cp: 3, ma: 4.5, ci: 3, fo: 4.5, lt: 6, rk: 5, an: 3.5, gb: 5, gl: 5, ad: 4, pr: 4, ct: 3, bu: 4, no: 3.5, ch: 5, cm: 4, de: 5, eq: 5, bt: 3.5,
+  ...CENA_DUR_MIN,
 }
 /** Campos que a IA preenche (os que o tipo não usa voltam vazios). */
 export const MO_CAMPOS_IA = ['titulo', 'texto', 'rotulo', 'numero', 'legenda', 'itens', 'nome', 'cargo', 'subtitulo', 'destaque', 'rotulo2', 'texto2']
@@ -444,6 +455,10 @@ export function moCamposNovos(tpl: TplId, txt: unknown, bn: string): Campos {
       return { titulo: bn || 'O que você prefere?', itens: comValor(['64%', '36%']) }
     case 'bt':
       return { texto: 'Inscreva-se', legenda: 'e ative o sininho' }
+  }
+  if (ehCena(tpl)) {
+    const { texto, texto2 } = moCamposNovos('vs', tx, bn)
+    return camposDaCena(tpl, limpo, { bn, palavra: moUmaPalavra(limpo), itens, num: pct, legenda: moCamposNovos('pb', tx, bn).legenda, lados: [texto, texto2] })
   }
   return {}
 }

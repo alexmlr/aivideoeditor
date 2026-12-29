@@ -5,15 +5,18 @@
 // Os quadros vão em lotes, e um quadro parado é montado uma vez só: no ProRes cada quadro se basta, então ele é repetido na emenda
 // dos pedaços, que é só uma cópia.
 import { MO_FPS, MO_TPL } from '../core/motion'
+import { rostoDe } from '../editor/motionCenas'
 import { fichaDe, moDesenha, moIgual, moXfEf, prepararFontesMo, type Desenhavel, type Quadro } from '../editor/motionDesenho'
 import { criarMontador, montador } from './ffmpeg'
 
 /** Muda quando o desenho dos motions muda (ou a cor em que eles são gravados): os arquivos de antes não servem mais. */
-const DESENHO = 4
+const DESENHO = 5
 export function moChave(m: Desenhavel, Q: Quadro): string {
   // (do kit, só o que aparece no desenho)
   const { n: _n, desc: _d, de: _de, capa: _c, ...kit } = fichaDe(m.kit)
-  return JSON.stringify([DESENHO, m.tpl, m.campos, m.dur, kit, Q.w, Q.h, moXfEf(m, Q), m.tx || null, ...(m.dito ? [m.dito] : [])])
+  // (num momento de impacto não há posição a escolher, e os enfeites seguem o rosto)
+  const lugar = MO_TPL[m.tpl].cena ? rostoDe(m.rostos, Q) : moXfEf(m, Q)
+  return JSON.stringify([DESENHO, m.tpl, m.campos, m.dur, kit, Q.w, Q.h, lugar, m.tx || null, ...(m.dito ? [m.dito] : [])])
 }
 export function moHash(s: string): string {
   let h = 2166136261

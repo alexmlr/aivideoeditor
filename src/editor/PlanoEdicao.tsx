@@ -51,7 +51,7 @@ function useContaPlano(plano: PlanoEdicao) {
   const { feito, dela } = useEdicao()
   const mudou = feito ? ajustesDe(plano) : []
   // (editado: o que está nele foi a IA que pôs, menos o que já era da pessoa e continua igual)
-  const v = feito ? { ...conta, motions: 0, feito: dela.filter((k) => !mudou.some((a) => a.k === k)) } : conta
+  const v = feito ? { ...conta, motions: 0, cenas: 0, feito: dela.filter((k) => !mudou.some((a) => a.k === k)) } : conta
   return { v, mudou, feito: !!feito }
 }
 /** A cara do plano, para a demonstração (a mesma enquanto nada dela muda). */
@@ -329,7 +329,7 @@ function Montando() {
     </div>
   )
 }
-const NADA: Visual = { kit: null, modelo: false, motions: [], legenda: null, clima: '', midia: '', video: false, minhas: [], cobre: false, cena: '', ritmo: 'medida', cores: null }
+const NADA: Visual = { kit: null, modelo: false, motions: [], impacto: false, legenda: null, clima: '', midia: '', video: false, minhas: [], cobre: false, cena: '', ritmo: 'medida', cores: null }
 
 // ---------- quanto ela pode gastar ----------
 

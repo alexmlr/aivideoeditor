@@ -1,6 +1,7 @@
 // Os templates dos motions (no código, "kits"): cada um é um visual completo (cores, letras, placa, jeito de entrar, marcas, gráficos e
 // sons) que veste todos os tipos de motion. A ficha é só dados: os prontos (kitsProntos.ts), os que a IA cria a partir de um arquivo
 // da pessoa e os ajustes de cor e de fonte passam pelo mesmo desenho (src/editor/motionPecas.ts).
+import { formasDe, type FormaKit } from './formasKit'
 import { KITS, KIT_PADRAO } from './kitsProntos'
 
 export { KITS, KIT_PADRAO }
@@ -138,6 +139,8 @@ export interface FichaKit {
   quadros: number
   /** O assunto dele na galeria (só os prontos). */
   grupo?: GrupoKit
+  /** Os elementos gráficos tirados da referência da pessoa. */
+  formas?: FormaKit[]
   /** Criado pela IA a partir deste arquivo, e a miniatura dele. */
   de?: string
   capa?: string
@@ -310,6 +313,7 @@ export function kitDaIA(j: unknown, id: string, fontes: ReadonlySet<string>): Fi
   const ps = (o.pesos ?? {}) as Record<string, unknown>
   const peso = (k: keyof FontesKit) => Math.round(num(ps[k], 100, 900, base.pesos[k]) / 100) * 100
   const { grupo: _, ...deBase } = base
+  const formas = formasDe(o.formas)
   return {
     ...deBase,
     id,
@@ -337,6 +341,7 @@ export function kitDaIA(j: unknown, id: string, fontes: ReadonlySet<string>): Fi
     tiras: arranjoDe(placa) !== 'nada' && (typeof o.tiras === 'boolean' ? o.tiras : base.tiras),
     soltos: arranjoDe(placa) !== 'nada' && (typeof o.soltos === 'boolean' ? o.soltos : base.soltos),
     quadros: [0, 12, 15].includes(o.quadros as number) ? (o.quadros as number) : base.quadros,
+    ...(formas.length && { formas }),
   }
 }
 /** Um template lido do que ficou guardado no navegador (null = estragado). */

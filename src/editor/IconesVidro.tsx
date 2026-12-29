@@ -190,6 +190,56 @@ const DESENHOS = {
       </>
     ),
   },
+  // a direção de um template novo
+  animacao: {
+    cores: ['#4fe0c8', '#1c74fd'], fundo: <circle cx="43" cy="21" r="16.5" />, frente: placa(5, 17, 48, 38, 11),
+    traco: (
+      <>
+        <path d="M12 28.5h10M15 36h11M12 43.5h10" />
+        <circle className="c" cx="38" cy="36" r="7.4" />
+      </>
+    ),
+  },
+  letras: {
+    cores: ['#5cc8ff', '#5b5cff'], fundo: <circle cx="44" cy="20" r="15.5" />, frente: placa(4, 16, 50, 40, 11),
+    traco: (
+      <>
+        <path d="M12 47l8.4-21.5L28.8 47M15 39.8h10.8M45 34.6V47" />
+        <circle cx="39" cy="40.8" r="6" />
+      </>
+    ),
+  },
+  fundo: {
+    cores: ['#ff9a5c', '#e5247a'], fundo: <path d={placa(25, 6, 33, 31, 9)} transform="rotate(8 41 21)" />, frente: placa(5, 19, 42, 38, 11),
+    traco: <path d="M12.5 38.5l12-12M12.5 50l23.5-23.5M23.5 50.5l16-16M35 50.5l4.5-4.5" />,
+  },
+  detalhes: {
+    cores: ['#ffd84a', '#ff7a2f'], fundo: <path d={nota(43, 21, 18.5)} strokeWidth="3" />, frente: placa(5, 20, 45, 37, 11),
+    traco: (
+      <>
+        <path d="M13 47.5c3.6-4.6 7-4.6 10.4 0s7 4.6 10.4 0 5.4-4.2 7.4-2.4" />
+        {cheio(estrela(27.5, 32, 8))}
+      </>
+    ),
+  },
+  sons: {
+    cores: ['#c25cff', '#5a35e8'], fundo: <circle cx="43" cy="21" r="16.5" />, frente: placa(5, 17, 48, 39, 11),
+    traco: (
+      <>
+        {cheio('M13 32.5h5.6l8.4-7v22l-8.4-7H13z')}
+        <path d="M33.5 31.5a7.5 7.5 0 0 1 0 10M39.8 26.6a14.6 14.6 0 0 1 0 19.8" />
+      </>
+    ),
+  },
+  referencia: {
+    cores: ['#7fd8ff', '#3a5cff'], fundo: <path d={placa(26, 5, 32, 30, 8)} transform="rotate(9 42 20)" />, frente: placa(5, 16, 42, 41, 11),
+    traco: (
+      <>
+        <path d="M11 49.5l10-11.5 7 7.5 5-5.5 8.5 9.5" />
+        {cheio(estrela(30, 28.5, 6.6))}
+      </>
+    ),
+  },
   // as abas da coluna do meio
   abertura: {
     cores: ['#ffb84a', '#ff4f8b'], fundo: <circle cx="45" cy="19" r="15" />, frente: placa(4, 16, 50, 40, 11),

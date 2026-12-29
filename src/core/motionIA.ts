@@ -1,7 +1,8 @@
 // O que a IA precisa saber para criar motions e templates: como preencher cada tipo e o que é cada opção de um template. Vai no pedido
 // (a função motion-kit só tem as regras): um tipo ou uma opção nova não exige publicar a função de novo.
 import { OPCOES_KIT } from './kits'
-import { MO_IDS, MO_TPL, type TplId } from './motion'
+import { MO_COMUNS, MO_TPL, type TplId } from './motion'
+import { CENAS_NA_TELA, GUIA_CENA, guiaImpacto, quantosImpactos, tetoImpactos, type CenaId, type GostoImpacto } from './motionCena'
 
 /** Quantos motions a IA põe no vídeo todo. */
 export type Quanto = 'poucos' | 'medida' | 'muitos'
@@ -53,10 +54,11 @@ const GUIA: Record<TplId, string> = {
   de: 'o que um cliente disse, só se a fala conta isso: texto de até 16 palavras, nome e cargo ou empresa.',
   eq: 'uma pergunta com o resultado em porcentagens ditas: título curto e linhas no formato "opção: 64%".',
   bt: 'quando a fala pede para se inscrever, seguir, comprar ou clicar: botão de 1 ou 2 palavras e legenda de até 5.',
+  ...GUIA_CENA,
 }
 
 /** A lista dos tipos para a IA: o id, o nome, os campos que ele usa e como preencher. */
-export const guiaTipos = () => MO_IDS.map((k) => '- ' + k + ' = ' + MO_TPL[k].n + ' (' + MO_TPL[k].campos.map(([c]) => c).join(', ') + '): ' + GUIA[k]).join('\n')
+export const guiaTipos = (ids: readonly TplId[] = MO_COMUNS) => ids.map((k) => '- ' + k + ' = ' + MO_TPL[k].n + ' (' + MO_TPL[k].campos.map(([c]) => c).join(', ') + '): ' + GUIA[k]).join('\n')
 
 /**
  * Quando cada coisa aparece. O editor anima as palavras no instante em que elas são ditas (motionFala.ts); a marca " @ " diz onde está, na
@@ -73,8 +75,33 @@ O editor anima cada palavra, cada item e cada número no instante exato em que a
 - Uma lista, as etapas ou uma comparação podem continuar nas falas seguintes: "fala" é a primeira delas, as marcas copiam as palavras das outras, e nenhuma dessas falas recebe outro motion.
 - O motion ainda fica cerca de 1 segundo na tela depois da última palavra dele: o próximo só começa depois disso.
 - O editor põe o motion longe do rosto de quem fala. Textos curtos cabem ao lado dele; os compridos, não.`
+/** Os momentos de impacto num pedido: quantos, com quais cenas, e se é só deles. */
+export interface Impacto {
+  n: number
+  ids: readonly CenaId[]
+  emPe: boolean
+  so: boolean
+}
+/** Os momentos de impacto que este vídeo recebe, com o que a pessoa escolheu. tem = as cenas que ele já tem. null = nenhum. */
+export function impactoDe(g: GostoImpacto, dur: number, falas: number, emPe: boolean, tem = 0): Impacto | null {
+  const n = g.on ? (g.n ? Math.min(g.n, tetoImpactos(falas)) : Math.max(tem ? 0 : 1, quantosImpactos(dur, falas, emPe, tem))) : 0
+  return n && falas ? { n, ids: g.ids.length ? g.ids : CENAS_NA_TELA, emPe, so: g.so } : null
+}
+/**
+ * Quantos motions criar num vídeo, com os momentos de impacto, contando os `tem` que ele já tem (`cenas` deles são de impacto). Quem pediu só os
+ * de impacto num vídeo que já tem todos os que cabem não recebe nenhum.
+ */
+export function contaMotions(quanto: Quanto, g: GostoImpacto, v: { dur: number; falas: number; emPe: boolean; tem: number; cenas: number }): { im: Impacto | null; alvo: number } {
+  const im = impactoDe(g, v.dur, v.falas, v.emPe, v.cenas)
+  const n = im?.n ?? 0
+  const comuns = g.on && g.so ? 0 : quantosMotions(v.dur, v.falas, quanto, v.emPe, Math.max(0, v.tem - v.cenas))
+  return { im, alvo: Math.max(n, Math.min(40, v.falas, comuns + n)) }
+}
+/** Os tipos que a IA pode usar num pedido. marcadas = as cenas que a pessoa já escolheu para falas marcadas. */
+export const tiposDoPedido = (im?: Impacto | null, marcadas: readonly CenaId[] = []): TplId[] => [...(im?.so ? [] : MO_COMUNS), ...(im?.ids ?? marcadas)]
 /** O guia que vai em todo pedido de motions. */
-export const guiaMotions = () => guiaTipos() + '\n\n' + guiaFala()
+export const guiaMotions = (im?: Impacto | null, marcadas: readonly CenaId[] = []) =>
+  guiaTipos(tiposDoPedido(im, marcadas)) + '\n\n' + guiaFala() + (im ? '\n\n' + guiaImpacto(im.n, im.ids, im.emPe, im.so) : '')
 
 type Diz = { [P in keyof typeof OPCOES_KIT]: Record<(typeof OPCOES_KIT)[P][number], string> }
 /** O que é cada opção de um template. */

@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
-  PRECOS, charsPedidoPorDuracao, detalhe, estimarAjusteAudio, estimarConversa, estimarCortes, estimarDecupagem, estimarDestaques, estimarDublagem, estimarIdeias, estimarKit, estimarMotion, estimarPalavra, estimarPlanoCenas, estimarPublicar, estimarQuebra, estimarRevisao, estimarSom, estimarTermoInsert, estimarTraducao, estimarTranscricao, formatarBRL, somar,
+  PRECOS, charsPedidoPorDuracao, detalhe, estimarAjusteAudio, estimarConversa, estimarCortes, estimarDecupagem, estimarDestaques, estimarDublagem, estimarIdeias, estimarKit, estimarKits, estimarMotion, estimarPalavra, estimarPlanoCenas, estimarPublicar, estimarQuebra, estimarRevisao, estimarSom, estimarTermoInsert, estimarTraducao, estimarTranscricao, formatarBRL, somar,
 } from './estimativaIA'
+
+/** O preço dos tokens medidos numa chamada de verdade: [de entrada, de saída]. */
+const real = ([ent, sai]: number[]) => (ent * PRECOS.claude.entrada + sai * PRECOS.claude.saida) / 1e6
 
 describe('estimativa de custo da IA', () => {
   it('transcrição: preço por hora de áudio', () => {
@@ -69,7 +72,28 @@ describe('estimativa de custo da IA', () => {
   it('kit a partir de um arquivo: cresce com as imagens (três, num vídeo)', () => {
     expect(estimarKit(0)).toBe(0)
     expect(estimarKit(3)).toBeGreaterThan(estimarKit(1))
-    expect(estimarKit(1)).toBeLessThan(0.08)
+    expect(estimarKit(1)).toBeLessThan(0.12)
+  })
+
+  it('criar templates: cresce com as imagens, com quantos são e com o que a pessoa escreveu; três de uma vez custam menos que um de cada vez', () => {
+    const base = estimarKits(1, 1)
+    for (const mais of [estimarKits(4, 1), estimarKits(1, 2), estimarKits(1, 1, 900)]) expect(mais).toBeGreaterThan(base)
+    expect(estimarKits(4, 3)).toBeLessThan(3 * estimarKits(4, 1))
+    expect(estimarKits(6, 3, 1500)).toBeLessThan(0.25)
+  })
+
+  it('os templates e os motions: um pouco acima do que custaram de verdade', () => {
+    // (medidos em 29/12/2026, com o texto que foi para a IA em cada um)
+    const pares: [string, number, number[]][] = [
+      ['três templates, de duas imagens', estimarKits(2, 3, 250), [12396, 2849]],
+      ['duas variações, com a miniatura da referência', estimarKits(1, 2, 1500), [11081, 1879]],
+      ['seis motions e três cenas', estimarMotion(11860, 9), [7480, 2663]],
+      ['duas falas marcadas e seis cenas', estimarMotion(8000, 2) + estimarMotion(8900, 6), [5176 + 6311, 274 + 3096]],
+    ]
+    for (const [nome, est, medido] of pares) {
+      expect(est / real(medido), nome).toBeGreaterThan(0.98)
+      expect(est / real(medido), nome).toBeLessThan(1.25)
+    }
   })
 
   it('o plano das cenas cresce com a transcrição e com o número de cenas', () => {
@@ -90,7 +114,6 @@ describe('estimativa de custo da IA', () => {
 
   it('os textos e a dublagem: perto do que custaram de verdade', () => {
     // (medidos em 28/12/2026, num vídeo de 47 s com 740 letras, 10 falas e 15 legendas: [tokens de entrada, de saída])
-    const real = ([ent, sai]: number[]) => (ent * PRECOS.claude.entrada + sai * PRECOS.claude.saida) / 1e6
     const pares: [string, number, number[]][] = [
       ['revisar, com três correções', estimarRevisao(740, 10), [1478, 292]],
       ['quebra de linha', estimarQuebra(740, 10), [1458, 421]],

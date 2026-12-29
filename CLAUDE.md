@@ -67,6 +67,15 @@ Fluxo:
   que veste todos os tipos de `MO_TPL` (`src/core/motion.ts`). O desenho é um só (`src/editor/motion*.ts`), para os 63 prontos
   (`src/core/kitsProntos.ts`) e para os criados com IA a partir de um arquivo. As opções da ficha estão em `src/core/kits.ts`.
   - Saem no formato do vídeo: 1920×1080 ou 1080×1920.
+  - **Crie o template:** a pessoa envia até 6 imagens ou vídeos do projeto dela e escolhe o que quiser (estilo, animação, letras, cores…). A IA
+    devolve de 1 a 3 templates, que ela guarda em "Meus templates", tira ou usa para pedir variações. Do vídeo vão só alguns quadros pequenos.
+    Opção nova entra em `src/core/direcaoKit.ts`, sem republicar a função: ela vai por escrito no pedido e vale por cima da resposta (`comDirecao`).
+    Só esta parte usa o Claude Opus 5.6 (`MODELOS_KIT`, na função `motion-kit`); as outras chamadas ao Claude continuam no 5.5.
+  - **Momentos de impacto:** cenas de tela cheia (`src/core/motionCena.ts`) em que a imagem de quem fala entra numa moldura, num celular, numa
+    página de jornal, com o fundo e os enfeites do template. A IA acha os pontos altos da fala e escolhe a cena; quantos e quais entram vão no
+    pedido (`guiaImpacto`). A imagem é o próprio vídeo, levado até o lugar dele pela mesma conta na prévia, no MP4 e no XML (`poseCena`): no
+    projeto editável, o clipe da câmera sai com quadros-chave de Escala e Posição (`src/exportar/cenasXml.ts`). A cena que a IA cria é curta: se a
+    pessoa leva tempo demais para dizer tudo o que ela mostra, ela entra só no fim, já com o que foi dito (`CENA_MAX`).
   - Tipo ou opção nova entra no pedido (`src/core/motionIA.ts`), sem republicar a função `motion-kit`.
   - **Na hora da fala:** cada palavra, item ou número entra quando a pessoa o diz, nunca antes, também no motion criado à mão. O pedido manda a IA escolher o trecho assim e
     marcar em que ponto da fala cada texto é dito (`guiaFala`); a hora exata quem acha é o editor, pela transcrição (`src/core/motionFala.ts`).

@@ -104,6 +104,14 @@ describe('o que a pessoa define no lugar do modelo', () => {
     expect(TUDO_DO_MODELO.map((id) => [definida(id, x), detalheDe(id, x)].join())).toEqual([',', ',', ',no alto', ',', ',só piano'])
     expect(['legendas', 'musica'].map((id) => detalheDe(id as Segue, { ...x, legendas: 'pop', trilha: 'epica' }))).toEqual(['', ''])
   })
+  it('os momentos de impacto são um detalhe dos motions: sem ela dizer, a IA olha se o modelo tem', () => {
+    const t = (x: Partial<Escolhas>, segue: Segue[] = ['motions']) => siga(pedidoDoModelo(segue, e(x)))
+    expect((['', 'sim', 'nao'] as const).map((impacto) => detalheDe('motions', e({ impacto })))).toEqual(['', 'com momentos de impacto', 'sem momentos de impacto'])
+    expect(detalheDe('motions', e({ impacto: 'sim', template: 'neon' }))).toBe('')
+    expect([t({}), t({ impacto: 'nao' })].map((x) => x.includes('motions.impacto'))).toEqual([true, false])
+    expect(t({ impacto: 'nao' })).toContain('motions.do_modelo: true')
+    expect(desfazer('motions')).toEqual({ template: '', impacto: '' })
+  })
   it('a última que ainda vem do modelo não sai, mesmo com outras definidas', () => {
     const x = define(['cores', 'motions'])
     const segue: Segue[] = ['cores', 'legendas', 'motions']

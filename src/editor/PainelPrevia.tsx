@@ -18,6 +18,7 @@ import { acaoRoda, acumuladorRoda, PASSO_ZOOM_TECLA, teclaZoom } from './rodaLin
 import { alturaLivre, aplicarJeito, encaixe, fontePx, largLegenda, limitesLegenda, montarLegenda, mudarLegendas, palavraDaVez, pontoLegenda, posicionarLegenda, useLarguraLetra, useLegendas, useEspacoLeg, type BlocoLeg } from './legendas'
 import type { Fala, Fonte, Intervalo, ItemRoteiro } from '../core/tipos'
 import { useAgora, useTrechos } from './agora'
+import { AvisoImagem } from './AvisoImagem'
 import { tamanhoDe } from './tamanhoCaixa'
 import { anguloComIma, enqLimpaMidia, enqPadrao, fmtAgulha, fmtT, geoMidia, girarPonto, type EnqMidia, type Recorte } from './enquadramento'
 import { imaGrade } from './grade'
@@ -47,7 +48,7 @@ import { aplicarJuntas, midiasPorCamada, type Rabo } from './juntas'
 import { FaixaMotions } from './MotionFaixa'
 import { FaixaSons } from './FaixaSons'
 import { abrirJanelaSom, JanelaSom } from './JanelaSom'
-import { MotionPrevia, motionsNaTela } from './motionPrevia'
+import { cenaNaTela, MotionPrevia, motionsNaTela } from './motionPrevia'
 import { VinhetaPrevia } from './vinhetaPrevia'
 import { useArquivosNoAr } from './arrasteAbertura'
 import { abrirIntro } from './abrirIntro'
@@ -275,11 +276,12 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
       const p = (c.edDur ? Math.min(1, xAg / c.edDur) : 0).toFixed(4)
       if (anelRef.current && anelRef.current.style.getPropertyValue('--p') !== p) anelRef.current.style.setProperty('--p', p)
       pintaLegenda(t)
-      // (ouvindo uma fala cortada como foi gravada, não há mídia: ela não está no vídeo)
-      sobRef.current.forEach((s, k) => s.pintar(ed, q.tocando, (!q.trecho && c.ins[k]?.find((x) => ed >= x.rg[0] && ed < x.rg[1])) || null))
+      // (ouvindo uma fala cortada como foi gravada, não há mídia: ela não está no vídeo; num momento de impacto, quem aparece é a pessoa)
+      const semMidia = q.trecho || cenaNaTela.sim
+      sobRef.current.forEach((s, k) => s.pintar(ed, q.tocando, (!semMidia && c.ins[k]?.find((x) => ed >= x.rg[0] && ed < x.rg[1])) || null))
       // o pedaço a mais da mídia que sai numa junção (antes da junção: invisível, só carregando)
       raboRef.current.forEach((s, k) => {
-        const r = (!q.trecho && c.rabos[k]?.find((x) => ed >= x.de && ed < x.rg[1])) || null
+        const r = (!semMidia && c.rabos[k]?.find((x) => ed >= x.de && ed < x.rg[1])) || null
         s.pintar(ed, q.tocando, r, r && ed < r.ate ? 0 : 1)
       })
       vinRef.current?.pintar(c.ranges, c.edDur, ed, q.tocando, q.trecho)
@@ -1031,6 +1033,7 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
         {legOn && <i className="legguia gx" ref={guiaXRef} hidden />}
         {legOn && <i className="legguia gy" ref={guiaYRef} hidden />}
         {pronto && <LinhasGrade d={grade} />}
+        <AvisoImagem fundo={fontes[0]?.thumb} />
       </div>
       <BarraPrevia
         rotulo="Ferramentas da prévia"

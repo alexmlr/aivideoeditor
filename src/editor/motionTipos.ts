@@ -1,17 +1,19 @@
 // Os tipos de motion: cada um arruma as peças do kit (motionPecas.ts) com os textos da pessoa. Nenhum tem cor nem letra própria: o
 // visual vem todo do kit, e por isso qualquer kit (os prontos e os que a IA cria) tem todos os tipos.
 import { alfa, contraste, legivel, mistura, vazada, type Arranjo } from '../core/kits'
-import { chaveDito, moUmaPalavra, type Campos, type TplId } from '../core/motion'
+import { chaveDito, moUmaPalavra, type Campos, type CenaId, type TplId } from '../core/motion'
+import { CENA_IDS } from '../core/motionCena'
 import { acaso, caixa, chega, cl, cursor, degrade, disco, freia, icone, inclinada, linhaAte, mancha, mola, pontoEm, pr, rasgado, risco, rr, vai, volta, type C, type NomeIcone } from './motionBase'
 import { lettering, telaCheia } from './motionLetras'
 import { escalaDe } from './motionEstilo'
 import { estiloDe } from './motionEstilos'
 import { anel, barra, colunas, comecoDados, curva, fracao, horaDados, lerDados, numero, type Dado } from './motionGraficos'
 import {
-  avatar, camadas, cartao, corpo, ditoEm, emCima, estrelas, fila, forma, hora, icon, marcador, miudo, movida, naCaixa, naHora, peca, pilha, selo, sobraPlaca, surge, texto, titulo, vazio, type Alinha, type Peca, type Som,
+  avatar, camadas, cartao, corpo, ditoEm, emCima, estrelas, fila, forma, hora, icon, marcador, miudo, movida, naCaixa, naHora, peca, pilha, selo, sobraPlaca, surge, texto, tiras, titulo, vazio, type Alinha, type Peca, type Som,
 } from './motionPecas'
 import { fita, type OpPlaca } from './motionPlacas'
-import { compor, noTom, semMarcas, semPlaca, sombra, type Ctx, type OpTexto, type Tom } from './motionEscrita'
+import { CENAS } from './motionCenasTipos'
+import { noTom, semMarcas, semPlaca, sombra, type Ctx, type OpTexto, type Tom } from './motionEscrita'
 
 /** Onde cada tipo entra: h e v do quadro deitado; em pé, ele fica no meio, em cima ou embaixo. */
 export interface Lugar {
@@ -28,27 +30,6 @@ const aosPoucos = (t: number, ps: [number, number][], L = 0.45) => ps.reduce((s,
 const linhasDe = (s: string | undefined, max = 6) => String(s ?? '').split('\n').map((l) => l.trim()).filter(Boolean).slice(0, max)
 
 // ---------- arranjos que se repetem ----------
-/** O título com cada linha numa tira do kit. */
-function tiras(X: Ctx, s: string, o: { d: number; px: number; larg: number; linhas?: number; enf?: string; tons?: Tom[] }): Peca {
-  const B = compor(X, s, { papel: 'titulo', px: o.px, larg: o.larg - 90 * X.e, linhas: o.linhas ?? 3, d: 0, enf: o.enf })
-  const papel = X.p === 'papel'
-  const tons = o.tons ?? (papel ? ['tinta', 'fundo', 'tinta', 'fundo'] : ['fundo', 'fundo', 'fundo', 'fundo'])
-  // (junto com a fala, cada tira entra com a primeira palavra dela)
-  const q = X.dito?.[chaveDito(s)]
-  const aosPoucos = q && q[q.length - 1] - q[0] > 0.05
-  return pilha(
-    B.ls.flatMap((l, i): (Peca | number)[] => {
-      const lin = l.ps.map((p) => (p.en ? '*' + p.s + '*' : p.s)).join(' ')
-      const tom = tons[i % tons.length]
-      const dela = aosPoucos ? q.slice(l.ps[0].i, l.ps[0].i + l.ps.length) : null
-      const d = dela ? Math.max(o.d, dela[0] - 0.12) : Math.max(o.d, (q?.[0] ?? 0) - 0.12) + i * 0.13
-      const p = titulo(noTom(X, tom), lin, { d: d + 0.12, px: o.px * B.coube, larg: 9999, linhas: 1, quando: dela })!
-      const t = cartao(X, p, { d, tom, porte: 'fino', n: i + 1, pad: [papel ? 9 * X.e : 11 * X.e, papel ? 26 * X.e : 34 * X.e], giro: papel ? (acaso(X.n + i) - 0.5) * 0.026 : undefined })
-      const dx = papel ? [0, 24, 8, 30][i % 4] * X.e : i * -0.2 * t.h * 0.5 + (B.ls.length - 1) * t.h * 0.1
-      return [movida({ ...t, w: t.w + Math.max(0, dx) }, dx, 0), papel ? -5 * X.e : 7 * X.e]
-    }),
-  )
-}
 interface OpBloco {
   selo?: string
   titulo?: string
@@ -332,13 +313,17 @@ export const TIPOS: Record<TplId, Monta> = {
     const { k, e } = X
     const n = semMarcas(f.numero) || '1'
     const papel = X.p === 'papel' || X.p === 'faixa' || X.p === 'contorno'
+    // (um título comprido precisa do espaço do número)
+    const longo = semMarcas(f.titulo).length > 26
+    const z = longo ? 0.72 : 1
+    const deN = longo ? { larg: X.L * 0.22, min: 0.4 } : { larg: 300 * e }
     if (papel && !X.nu) {
       const Y = noTom(X, 'destaque')
-      const N = cartao(X, texto(Y, n, { papel: 'titulo', px: (X.v ? 170 : 140) * e, larg: 300 * e, linhas: 1, d: 0.1, lh: 0.98 })!, { d: 0, tom: 'destaque', porte: 'medio', pad: [14 * e, 34 * e], giro: X.p === 'faixa' ? undefined : -0.035 })
+      const N = cartao(X, texto(Y, n, { papel: 'titulo', px: (X.v ? 170 : 140) * z * e, ...deN, linhas: 1, d: 0.1, lh: 0.98 })!, { d: 0, tom: 'destaque', porte: 'medio', pad: [14 * e, 34 * e], giro: X.p === 'faixa' ? undefined : -0.035 })
       const T = k.tiras ? tiras(X, f.titulo || '', { d: 0.24, px: 78 * e, larg: X.L - N.w * 0.8, linhas: 3 }) : cartao(X, titulo(X, f.titulo, { d: 0.4, px: 66 * e, larg: X.L - N.w - 70 * e, linhas: 3 }) ?? vazio(), { d: 0.24, n: 2 })
       return fila([N, X.p === 'contorno' ? -10 * e : 6 * e, T])
     }
-    const N = texto(X, n, { papel: 'titulo', px: (X.v ? 190 : 150) * e, larg: 300 * e, linhas: 1, d: 0.2, cor: X.c.realce, lh: 0.94, ital: k.enfase === 'italico' })!
+    const N = texto(X, n, { papel: 'titulo', px: (X.v ? 190 : 150) * z * e, ...deN, linhas: 1, d: 0.2, cor: X.c.realce, lh: 0.94, ital: k.enfase === 'italico' })!
     const T = pilha([selo(X, 'Capítulo', 0.32), 12 * e, titulo(X, f.titulo, { d: 0.42, px: 56 * e, larg: X.L - N.w - (X.p === 'nada' ? 64 : 150) * e, linhas: 3 })])
     const fio = peca(2, Math.max(N.h * 0.8, T.h), 0.8, (c, x, y, t) => {
       const h = Math.max(N.h * 0.8, T.h) * freia(pr(t, 0.3, 0.6))
@@ -402,7 +387,7 @@ export const TIPOS: Record<TplId, Monta> = {
       }
     }, [[0.24, 'item']])
     const T = texto(X, f.texto, { papel: 'titulo', px: 50 * e, larg: X.L - 100 * e, linhas: 6, d: 0.36, caixa: false, lh: 1.16, esp: X.p === 'nada' ? 0.01 : undefined, ritmo: 0.04 })
-    const N = miudo(X, f.nome, { d: (T?.fim ?? 0.5) - 0.1, px: 28 * e, larg: X.L - 180 * e, linhas: 1 })
+    const N = miudo(X, f.nome, { d: (T?.fim ?? 0.5) - 0.1, px: 28 * e, larg: X.L - 180 * e, linhas: 1, ate: 2 })
     const dn = Math.max((T?.fim ?? 0.5) - 0.1, (N?.ini ?? 0) - 0.15)
     const nome = N && fila([peca(38 * e, 3, 0, (c, x, y, t) => caixa(c, x, y, 38 * e * freia(pr(t, dn, 0.4)), 3, 0, X.c.realce)), 16 * e, N])
     return cartao(X, pilha([aspas, 20 * e, T, 26 * e, nome]), { d: 0, barra: 'citacao.txt' })
@@ -510,7 +495,7 @@ export const TIPOS: Record<TplId, Monta> = {
       const tom: Tom = bom ? tomBom(X.p) : 'fundo'
       const Y = noTom(X, tom)
       const m = marcador(Y, 0, { d: d + 0.3, tipo: bom ? 'check' : 'xis', lado: 44, cor: !bom && X.p === 'solida' ? '#e5484d' : undefined })
-      const cab = fila([m, 14 * e, titulo(Y, rot, { d: d + 0.24, px: 42 * e, larg: dir - 140 * e, linhas: 1, min: 0.5 })])
+      const cab = fila([m, 14 * e, titulo(Y, rot, { d: d + 0.24, px: 42 * e, larg: dir - 140 * e, linhas: 1, ate: 2, min: 0.5 })])
       const p = pilha([cab, 16 * e, corpo(Y, tx, { d: d + 0.36, px: 33 * e, larg: dir - 74 * e, linhas: 5 })])
       return cartao(X, { ...p, h: Math.max(p.h, alt) }, { d, tom, porte: 'medio', larg: dir, n: bom ? 3 : 1, pad: [28 * e, 34 * e], barra: bom ? 'depois' : 'antes', giro: X.p === 'papel' || X.p === 'contorno' ? (bom ? 0.012 : -0.012) : undefined })
     }
@@ -725,7 +710,7 @@ export const TIPOS: Record<TplId, Monta> = {
   ad(X, f) {
     const { k, e } = X
     const W = X.L - 96 * e
-    const lado = (rot: string | undefined, n: string | undefined, d: number, px: number, cor: string, larg: number) => pilha([miudo(X, rot, { d, px: 28 * e, larg, linhas: 1 }), 8 * e, numero(X, n, { d: d + 0.05, px, larg, cor, menor: 0.52 })])
+    const lado = (rot: string | undefined, n: string | undefined, d: number, px: number, cor: string, larg: number) => pilha([miudo(X, rot, { d, px: 28 * e, larg, linhas: 1, ate: 2 }), 8 * e, numero(X, n, { d: d + 0.05, px, larg, cor, menor: 0.52 })])
     // (junto com a fala, a seta e o segundo número esperam a vez dele)
     const vez = Math.min(hora(X, f.rotulo2, 99, 0.2), hora(X, f.texto2, 99, 0.2))
     const S = sinal(X, 'seta', 70 * e, vez < 99 ? Math.max(0.4, vez) : 0.62)
@@ -828,17 +813,21 @@ export const TIPOS: Record<TplId, Monta> = {
     const Y: Ctx = X
     const L = X.v ? X.L - 40 * e : 900
     const d = 0.5
-    const p = texto(Y, s, { papel: 'texto', px: 42 * e, larg: L - 236 * e, linhas: 1, min: 0.5, d, ent: 'digita' })!
+    const p = texto(Y, s, { papel: 'texto', px: 42 * e, larg: L - 236 * e, linhas: 1, ate: 2, min: 0.62, lh: 1.24, d, ent: 'digita' })!
     const lado = 58 * e
-    const dentro = peca(L - 90 * e, lado, p.fim + 0.5, (c, x, y, t) => {
+    const alt = Math.max(lado, p.h)
+    const dentro = peca(L - 90 * e, alt, p.fim + 0.5, (c, x, y0, t) => {
       const w = L - 90 * e
+      const y = y0 + (alt - lado) / 2
       icone(c, 'lupa', x + 22 * e, y + lado / 2, 46 * e, Y.c.suave, k.grafico === 'fino' ? 1.5 : 2.3, vai(pr(t, 0.2, 0.4)))
       p.des(c, x + 62 * e, y + (lado - p.h) / 2, t)
       const u = cl((t - d) / Math.max(0.05, p.fim - d))
-      const E = X.dito && p.escrita
+      const nl = p.linhas ?? 1
+      const E = (X.dito || nl > 1) && p.escrita
       // (junto com a fala, o cursor espera a próxima palavra piscando)
-      const escrevendo = E ? t - (E.toques.findLast((q) => q <= t) ?? 0) < 0.3 : u < 1
-      if (t > 0.3 && (escrevendo || Math.floor((t - p.fim) * 2.5) % 2 === 0)) caixa(c, x + 62 * e + (E ? E.ponta(t) : p.w * u) + 5 * e, y + lado * 0.16, 4 * e, lado * 0.68, 0, Y.c.realce)
+      const escrevendo = X.dito && E ? t - (E.toques.findLast((q) => q <= t) ?? 0) < 0.3 : u < 1
+      const hl = Math.min(lado, p.h / nl)
+      if (t > 0.3 && (escrevendo || Math.floor((t - p.fim) * 2.5) % 2 === 0)) caixa(c, x + 62 * e + (E ? E.ponta(t) : p.w * u) + 5 * e, y + lado / 2 + (E ? (E.linha(t) - (nl - 1) / 2) * (p.h / nl) : 0) - hl * 0.34, 4 * e, hl * 0.68, 0, Y.c.realce)
       // o botão acende quando a frase acaba
       const m = mola(pr(t, p.fim + 0.12, 0.35), 2)
       if (m > 0) {
@@ -866,7 +855,7 @@ export const TIPOS: Record<TplId, Monta> = {
     const ic = avatar(X, '', 84 * e, 0.18, 'sino')
     const agora = miudo(X, 'agora', { d: 0.4, px: 24 * e, larg: 200, linhas: 1 })!
     const w = L - 84 * e - 90 * e
-    const T = titulo(X, f.titulo, { d: 0.24, px: 36 * e, larg: w - agora.w - 20 * e, linhas: 1, min: 0.6, ent: 'sobe' })
+    const T = titulo(X, f.titulo, { d: 0.24, px: 36 * e, larg: w - agora.w - 20 * e, linhas: 1, ate: 2, min: 0.6, ent: 'sobe' })
     const cab = naHora(X, peca(w, Math.max(T?.h ?? 0, agora.h), X.dito ? Math.max(0.8, T?.fim ?? 0) : 0.8, (c, x, y, t) => {
       T?.des(c, x, y, t)
       agora.des(c, x + w - agora.w, y + ((T?.h ?? agora.h) - agora.h) / 2, t)
@@ -994,8 +983,8 @@ export const TIPOS: Record<TplId, Monta> = {
     const E = estrelas(X, 40 * e, 0.24)
     const T = texto(X, f.texto, { papel: X.p === 'faixa' || X.p === 'papel' ? 'texto' : 'titulo', px: 46 * e, larg: w, linhas: 6, d: 0.5, caixa: false, lh: 1.18, ritmo: 0.035, peso: X.p === 'faixa' || X.p === 'papel' ? 700 : undefined, esp: X.p === 'nada' ? 0.01 : undefined })
     const d = (T?.fim ?? 0.9) - 0.2
-    const N = texto(X, f.nome, { papel: 'texto', px: 34 * e, larg: w - 100 * e, linhas: 1, d: d + 0.1, peso: 700, ent: 'sobe' })
-    const quem = fila([f.nome ? avatar(X, f.nome, 72 * e, N?.ini != null ? N.ini - 0.1 : d) : null, 18 * e, pilha([N, 2, miudo(X, f.cargo, { d: d + 0.18, px: 26 * e, larg: w - 100 * e, linhas: 1 })])])
+    const N = texto(X, f.nome, { papel: 'texto', px: 34 * e, larg: w - 100 * e, linhas: 1, ate: 2, d: d + 0.1, peso: 700, ent: 'sobe' })
+    const quem = fila([f.nome ? avatar(X, f.nome, 72 * e, N?.ini != null ? N.ini - 0.1 : d) : null, 18 * e, pilha([N, 2, miudo(X, f.cargo, { d: d + 0.18, px: 26 * e, larg: w - 100 * e, linhas: 1, ate: 2 })])])
     return cartao(X, pilha([E, 22 * e, T, 28 * e, quem]), { d: 0, barra: 'cliente' })
   },
   eq(X, f) {
@@ -1018,12 +1007,12 @@ export const TIPOS: Record<TplId, Monta> = {
       const maior = z.v === max
       const r = Math.min(k.raio * 0.6, h / 2)
       const N = numero(X, Math.round(p * 100) + '%', { d: dn, px: 38 * e, papel: X.p === 'faixa' || X.p === 'papel' ? 'titulo' : 'detalhe', quando: null })!
-      const S = corpo(X, z.nome, { d: d + 0.1, px: 34 * e, larg: W - N.w - 80 * e, linhas: 1, min: 0.6, peso: maior ? 700 : undefined, quando })
+      const S = corpo(X, z.nome, { d: d + 0.1, px: 34 * e, larg: W - N.w - 80 * e, linhas: 1, ate: 2, min: 0.6, lh: 1.14, peso: maior ? 700 : undefined, quando })
       const forte = maior && (k.grafico === 'blocos' || X.p === 'listras')
       // (nas vazadas a barra cheia é da cor acesa: o texto por cima dela é escuro)
       const Z: Ctx = vazada(k.placa) ? { ...X, c: { ...X.c, tinta: X.c.sobre, suave: X.c.sobre, realce: X.c.sobre } } : noTom(X, 'destaque')
       const N2 = forte ? numero(Z, Math.round(p * 100) + '%', { d: dn, px: 38 * e, papel: X.p === 'faixa' || X.p === 'papel' ? 'titulo' : 'detalhe', quando: null }) : null
-      const S2 = forte ? corpo(Z, z.nome, { d: d + 0.1, px: 34 * e, larg: W - N.w - 80 * e, linhas: 1, min: 0.6, peso: 700, quando }) : null
+      const S2 = forte ? corpo(Z, z.nome, { d: d + 0.1, px: 34 * e, larg: W - N.w - 80 * e, linhas: 1, ate: 2, min: 0.6, lh: 1.14, peso: 700, quando }) : null
       return naHora(X, peca(W, h, H ? Math.max(enche + 1.15, S?.fim ?? 0) : d + 1.4, (c, x, y, t) => {
         const a = pr(t, d, 0.35)
         if (a <= 0) return
@@ -1056,6 +1045,8 @@ export const TIPOS: Record<TplId, Monta> = {
     })
     return cartao(X, pilha([T, 26 * e, ...ls.flatMap((p) => [p, 14 * e])]), { d: 0, barra: 'enquete' })
   },
+  // os momentos de impacto
+  ...CENAS,
 }
 
 /** A altura do conteúdo de uma placa de porte médio (para igualar duas lado a lado). */
@@ -1071,9 +1062,9 @@ function pessoa(X: Ctx, nome: string | undefined, linha: string | undefined, o: 
       const papel = X.p === 'papel'
       const t1: Tom = papel ? 'tinta' : 'fundo'
       const t2: Tom = 'destaque'
-      const N = titulo(noTom(X, t1), nome, { d: 0.12, px: 74 * e, larg: larg - 150 * e, linhas: 1, min: 0.5, caixa: o.seguir ? false : undefined }) ?? vazio()
+      const N = titulo(noTom(X, t1), nome, { d: 0.12, px: 74 * e, larg: larg - 150 * e, linhas: 1, ate: 2, min: 0.5, caixa: o.seguir ? false : undefined }) ?? vazio()
       const a = cartao(X, o.ic ? fila([icon(noTom(X, t1), o.ic, 58 * e, 0.1), 16 * e, N]) : N, { d: 0, tom: t1, porte: 'fino', pad: [(papel ? 10 : 14) * e, 32 * e], giro: papel ? -0.014 : X.p === 'contorno' ? -0.016 : undefined })
-      const C2 = corpo(noTom(X, t2), linha, { d: 0.44, px: 36 * e, larg: larg - 120 * e, linhas: 1, min: 0.6, peso: papel ? 600 : 700 })
+      const C2 = corpo(noTom(X, t2), linha, { d: 0.44, px: 36 * e, larg: larg - 120 * e, linhas: 1, ate: 2, min: 0.6, peso: papel ? 600 : 700 })
       const b = C2 && cartao(X, C2, { d: 0.3, tom: t2, porte: 'fino', n: 2, pad: [9 * e, 24 * e], giro: papel ? 0.01 : X.p === 'contorno' ? 0.014 : undefined })
       const dx = (X.p === 'faixa' ? -6 : 34) * e
       const p = pilha([a, X.p === 'faixa' ? 4 * e : -9 * e, b && movida({ ...b, w: b.w + Math.max(0, dx) }, dx, 0)])
@@ -1087,8 +1078,8 @@ function pessoa(X: Ctx, nome: string | undefined, linha: string | undefined, o: 
   const clica = Math.max(1.7, hora(X, linha, 0, -1.1))
   const B = o.seguir && X.p !== 'nada' ? botao(X, 'Seguir', { d: 0.7, px: 30, clica, larg: 300 * e }) : null
   const w = larg - (A ? A.w + 24 * e : 0) - (B ? B.w + 26 * e : 0) - 110 * e
-  const N = titulo(X, nome, { d: 0.26, px: 54 * e, larg: w, linhas: 1, min: 0.45, caixa: o.seguir ? false : undefined })
-  const L = corpo(X, linha, { d: 0.5, px: 32 * e, larg: w, linhas: 1, min: 0.6, cor: X.c.suave, ital: k.enfase === 'italico' })
+  const N = titulo(X, nome, { d: 0.26, px: 54 * e, larg: w, linhas: 1, ate: 2, min: 0.45, caixa: o.seguir ? false : undefined })
+  const L = corpo(X, linha, { d: 0.5, px: 32 * e, larg: w, linhas: 1, ate: 2, min: 0.6, cor: X.c.suave, ital: k.enfase === 'italico' })
   const fio = X.p === 'nada' || X.p === 'linhas' ? peca(Math.max(N?.w ?? 0, 120 * e), 2, 0.9, (c, x, y, t) => caixa(c, x, y, Math.max(N?.w ?? 0, 120 * e) * freia(pr(t, 0.4, 0.7)), 2, 0, X.c.realce)) : null
   const txt = pilha([N, (fio ? 10 : 2) * e, fio, 10 * e, L])
   const redonda = X.p === 'vidro' || X.p === 'degrade'
@@ -1231,5 +1222,6 @@ export const LUGAR: Record<TplId, Lugar> = {
   ls: { h: 'esq', v: 'topo', p: 'base' }, ck: { h: 'dir', v: 'topo', p: 'base' }, et: { h: 'esq', v: 'topo', p: 'base' }, rk: { h: 'esq', v: 'topo', p: 'base' }, lt: { h: 'centro', v: 'base', largo: true },
   nb: { h: 'dir', v: 'topo' }, pb: { h: 'dir', v: 'topo' }, an: { h: 'dir', v: 'topo' }, gb: { h: 'dir', v: 'topo', p: 'base' }, gl: { h: 'dir', v: 'topo', p: 'base' }, ad: { h: 'dir', v: 'topo' }, pr: { h: 'dir', v: 'topo' }, ct: { h: 'dir', v: 'topo' },
   bt: { h: 'centro', v: 'base' }, bu: { h: 'centro', v: 'base' }, no: { h: 'dir', v: 'topo', p: 'topo' }, ch: { h: 'dir', v: 'topo', p: 'base' }, cm: { h: 'esq', v: 'base' }, de: { h: 'esq', v: 'topo', p: 'base' }, eq: { h: 'dir', v: 'topo', p: 'base' },
+  ...(Object.fromEntries(CENA_IDS.map((k) => [k, { h: 'centro', v: 'meio' }])) as Record<CenaId, Lugar>),
 }
 export type { OpTexto }

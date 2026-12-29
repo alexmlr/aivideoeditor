@@ -4,6 +4,8 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProp
 import { enqEstilo, enqIgual, enqLimpa, quadroFinal, zoomMinimo } from './enquadramento'
 import { useEditor, type Enquadramento, type FonteVideo } from './store'
 import { pararEnq, useTocaEnq } from './tocaEnq'
+import { AvisoImagem } from './AvisoImagem'
+import { reabrirVideo, VigiaImagem } from './imagemPresa'
 import { guardarQuadro, segurarQuadro } from './quadroPreso'
 import { LinhasGrade } from './BotaoGrade'
 import { ControlesEnq } from './ControlesEnq'
@@ -132,6 +134,7 @@ export function EnquadramentoEditor({ fonte: f, fontes, vertical, aoPiscar, peca
             <img alt="" src={f.thumb || ''} style={estilo} />
           )}
           <LinhasGrade d={grade} />
+          <AvisoImagem />
           <span className="enqdica" aria-hidden="true">
             <Traco d="M7 3v11.5A2.5 2.5 0 0 0 9.5 17H21M3 7h11.5A2.5 2.5 0 0 1 17 9.5V21" />
             Clique para enquadrar
@@ -161,6 +164,8 @@ export function EnquadramentoEditor({ fonte: f, fontes, vertical, aoPiscar, peca
  */
 function VideoParado({ fonte: f, style }: { fonte: FonteVideo; style: React.CSSProperties }) {
   const ref = useRef<HTMLVideoElement>(null)
+  // de que vídeo é a imagem que já chegou: até lá aparece a miniatura dele, e não um quadro preto
+  const [veio, setVeio] = useState('')
   const fila = useRef<{ ocupado: boolean; pend: number | null }>({ ocupado: false, pend: null })
   const tocando = useTocaEnq((s) => s.tocando)
   const tocandoRef = useRef(tocando)
@@ -193,6 +198,7 @@ function VideoParado({ fonte: f, style }: { fonte: FonteVideo; style: React.CSSP
     }
     v.onseeked = () => {
       q.ocupado = false
+      setVeio(f.url!)
       if (q.pend != null) {
         const t = q.pend
         q.pend = null
@@ -259,5 +265,23 @@ function VideoParado({ fonte: f, style }: { fonte: FonteVideo; style: React.CSSP
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tocando, f.id])
-  return <video ref={ref} src={f.url} muted playsInline preload="auto" style={style} />
+  // o navegador parou de entregar a imagem: abre o vídeo de novo, no mesmo ponto
+  useEffect(() => {
+    const vigia = new VigiaImagem(() => {
+      if (!ref.current) return
+      setVeio('')
+      reabrirVideo(ref.current, tocandoRef.current)
+    })
+    const iv = setInterval(() => vigia.olhar(ref.current), 250)
+    return () => {
+      clearInterval(iv)
+      vigia.soltar()
+    }
+  }, [f.url])
+  return (
+    <>
+      {f.thumb && veio !== f.url && <img alt="" src={f.thumb} style={style} />}
+      <video ref={ref} src={f.url} muted playsInline preload="auto" style={style} />
+    </>
+  )
 }

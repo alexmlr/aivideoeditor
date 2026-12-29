@@ -14,7 +14,7 @@
 // Os vídeos curtos (Reels e Shorts) saem por exportar/clipe.ts. O vídeo original não é copiado: para o XML, o app procura na pasta um
 // arquivo com o mesmo nome e tamanho.
 import { CAMADAS_MAX, insDe, insRange, type HitPixabay, type HitYoutube } from '../core/inserts'
-import { MO_TPL } from '../core/motion'
+import { MO_FPS, MO_TPL } from '../core/motion'
 import { montarPlano, nomeExportacao, type ArquivoBanco, type MotionPronto, type VinhetaPronta } from '../core/plano'
 import { rowKeepDur, src2ed, FPS_PADRAO } from '../core/trechos'
 import type { Fala } from '../core/tipos'
@@ -28,7 +28,7 @@ import { prepararLegenda } from '../editor/legendaDesenho'
 import { textoDaLegenda } from '../editor/legendasArquivo'
 import { idiomaDe, traducaoDoVideo, useTraducoes } from '../editor/legendasIdiomas'
 import { moSomWav, MO_SOM_VER } from '../editor/motionSom'
-import { quadroMo } from '../editor/motionDesenho'
+import { poseCena, quadroMo } from '../editor/motionDesenho'
 import { situar } from '../editor/motionSituado'
 import { olharRostos } from '../editor/rostos'
 import { quadroFinal } from '../editor/enquadramento'
@@ -38,6 +38,7 @@ import { vozParaExportar } from '../editor/vozEstado'
 import { sondar } from '../media/ler'
 import { exportarXml } from '../xml/exportarXml'
 import type { PlanoXml, SomNoVideo } from '../xml/gerarXml'
+import { animarCortes } from './cenasXml'
 import { gravarLegenda, legendasAntigas, nomeLegenda, pesoEstimado, type LegendasAntigas } from './legendaMov'
 import { descansarMontadores, moNomeArq, renderizarMov } from './motionMov'
 import { renderizarMp4, type InsertMp4 } from './mp4'
@@ -179,6 +180,7 @@ export const insertsDoPlano = (plano: PlanoXml, arquivoDe: (nome: string) => Pro
         op: b.op,
         efeito: b.efeito,
         fimEfeito: b.fim,
+        efeitoEm: b.efeitoEm,
         audio: b.audio,
         volume: b.volume,
         desde: b.desde,
@@ -449,6 +451,15 @@ async function exportar(o: OpcoesExportacao, abertos: Set<Baixando>): Promise<Re
     vinhetas: prontasVin,
     legenda: movLeg,
   })
+  // nos momentos de impacto, o clipe da câmera encolhe até o lugar que o .mov deixa para ele
+  const cenas = lista.filter((m) => MO_TPL[m.tpl].cena)
+  if (doXml && cenas.length)
+    r.plano.cortes = animarCortes(
+      r.plano.cortes,
+      cenas.map((m) => ({ inicio: Math.round(src2ed(ranges, edDur, m.srcT) * 1000) / 1000, n: Math.max(1, Math.round(m.dur * MO_FPS)), pose: (i) => poseCena(m, i / MO_FPS, QM) })),
+      Q.w / QM.w,
+      r.plano.inicioConteudo,
+    )
   if (!r.nFalas) throw new Error('Não há falas mantidas para exportar.')
   if (r.pendentes.length) avisos.push(r.pendentes.length + ' vídeo(s) do banco ficaram de fora (não foram baixados)')
   // ---- a voz tratada: no XML, um WAV por parte no lugar do som da câmera ----

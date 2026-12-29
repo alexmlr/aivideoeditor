@@ -3,7 +3,7 @@
 import { recortarCortes, type Clipe } from '../core/clipes'
 import { cortarMistura } from '../core/audio/sons'
 import { CAMADAS_MAX, insDe } from '../core/inserts'
-import { montarPlano } from '../core/plano'
+import { foraDasCenas, janelasDasCenas, montarPlano } from '../core/plano'
 import { FPS_PADRAO } from '../core/trechos'
 import { trechosDaGravacao } from '../editor/agora'
 import type { Insert } from '../editor/buscaInserts'
@@ -45,7 +45,9 @@ export async function renderizarClipe({ clipe, lim, jeito, somOn, destino, prog,
       if (v?.name && v.file) arquivos.set(v.name, v.file)
     }
   const nele = (b: { inicio: number; fim: number }) => b.inicio < x1 && b.fim > x0
-  const deitado = { ...plano, broll: plano.broll?.filter(nele), brollCamadas: plano.brollCamadas?.map((l) => l.filter(nele)) }
+  const cenas = janelasDasCenas(cena.motions.map(({ m, inicio }) => ({ m, inicio: inicio + x0 })))
+  const dele = <I extends Parameters<typeof foraDasCenas>[0][number]>(l: I[]) => foraDasCenas(l.filter(nele), cenas)
+  const deitado = { ...plano, broll: plano.broll && dele(plano.broll), brollCamadas: plano.brollCamadas?.map(dele) }
   const medidas = [...(deitado.broll ?? []), ...(deitado.brollCamadas ?? []).flat()]
   const inserts = (await insertsDoPlano(deitado, (n) => arquivos.get(n) ?? null)).map((x, i) => ({
     ...x,

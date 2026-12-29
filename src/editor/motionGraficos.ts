@@ -500,6 +500,31 @@ export function horaDados(X: Ctx, itens: string | undefined, ds: Dado[]): HoraDa
 }
 /** Quando um gráfico começa a aparecer: um pouco antes do primeiro dado. */
 export const comecoDados = (H: HoraDado[] | null, d: number) => (H?.length ? Math.max(0.3, Math.min(...H.map((z) => Math.min(z.v, z.nome?.[0] ?? z.v))) - 0.2) : d)
+/** Os nomes embaixo de um gráfico. Se algum só coubesse miudinho, eles vão em duas fileiras, um em cada uma, com quase o dobro da largura. */
+function nomesEmbaixo(X: Ctx, ds: Dado[], w: number, o: { larg: number; px: number; meio: (i: number) => number; d: (i: number) => number; H?: HoraDado[] | null }): Pick<Peca, 'h' | 'des'> {
+  const [vao, fora] = [12 * X.e, 22 * X.e]
+  const faz = (larg: number, z = 1) => ds.map((x, i) => miudo(X, x.nome, { d: o.d(i), larg, linhas: 1, ate: 3, px: o.px * z, min: 0.8, alinha: 'centro', quando: o.H ? o.H[i].nome : null }))
+  const menor = () => Math.min(1, ...ps.map((p) => p?.coube ?? 1))
+  let ps = faz(o.larg)
+  let larg = o.larg
+  const duas = ds.length > 2 && (menor() < 0.78 || ps.some((p) => p && (p.w > larg + 1 || p.linhas! > 2)))
+  const porFila = Math.ceil(ds.length / 2)
+  if (duas) ps = faz((larg = Math.min(o.larg * 1.9, (w + fora * 2 - vao * (porFila - 1)) / porFila)))
+  // (os nomes têm todos o mesmo tamanho; só o que não caberia nem assim fica menor)
+  if (menor() < 1) ps = faz(larg, Math.max(0.74, menor()))
+  const alto = (k: number) => Math.max(0, ...ps.map((p, i) => (i % 2 === k ? (p?.h ?? 0) : 0)))
+  const y2 = duas ? alto(0) + 3 * X.e : 0
+  // cada um embaixo do dado dele, sem encostar nos vizinhos da fileira nem sair da placa
+  const xs = ps.map((p, i) => o.meio(i) - (p?.w ?? 0) / 2)
+  for (const k of duas ? [0, 1] : [0]) {
+    const ix = ps.map((_, i) => i).filter((i) => ps[i] && (!duas || i % 2 === k))
+    let livre = -fora
+    for (const i of ix) livre = (xs[i] = Math.max(xs[i], livre)) + ps[i]!.w + vao
+    livre = w + fora
+    for (const i of ix.reverse()) livre = (xs[i] = Math.min(xs[i], livre - ps[i]!.w)) - vao
+  }
+  return { h: duas ? y2 + alto(1) : Math.max(alto(0), alto(1)), des: (c, x, y, t) => ps.forEach((p, i) => p?.des(c, x + xs[i], y + (i % 2 ? y2 : 0), t)) }
+}
 /** Colunas lado a lado; a maior leva a cor de destaque. */
 export function colunas(X: Ctx, ds: Dado[], w: number, h: number, o: { d: number; H?: HoraDado[] | null }): Peca {
   const { k, c: K, e } = X
@@ -510,9 +535,9 @@ export function colunas(X: Ctx, ds: Dado[], w: number, h: number, o: { d: number
   // (junto com a fala, cada coluna sobe quando o valor dela é dito)
   const F = o.H
   const sobe = ds.map((_, i) => (F ? Math.max(o.d + 0.12, F[i].v - 0.05) : o.d + 0.12 + i * 0.09))
-  const nomes = ds.map((x, i) => miudo(X, x.nome, { d: o.d + 0.15 + (F ? 0 : i * 0.09), larg: lw + vao * 0.8, linhas: 1, px: 25 * e, min: 0.6, alinha: 'centro', quando: F ? F[i].nome : null }))
+  const nomes = nomesEmbaixo(X, ds, w, { larg: lw + vao * 0.8, px: 25 * e, meio: (i) => i * (lw + vao) + lw / 2, d: (i) => o.d + 0.15 + (F ? 0 : i * 0.09), H: F })
   const vals = ds.map((x, i) => numero(X, x.s, { d: F ? sobe[i] + 0.08 : o.d + 0.2 + i * 0.09, px: 40 * e, larg: lw + vao * 0.7, quando: null }))
-  const ab = Math.max(0, ...nomes.map((p) => p?.h ?? 0)) + 12 * e
+  const ab = nomes.h + 12 * e
   const ac = Math.max(0, ...vals.map((p) => p?.h ?? 0)) + (k.grafico === 'fino' ? 20 : 10) * e
   const H = h - ab - ac
   const n = X.n
@@ -590,9 +615,8 @@ export function colunas(X: Ctx, ds: Dado[], w: number, h: number, o: { d: number
       }
       const v = vals[i]
       v?.des(c, bx + (lw - v.w) / 2, base - Math.max(a, 0) - v.h - (k.grafico === 'fino' ? 18 : 8) * e, t)
-      const m = nomes[i]
-      m?.des(c, bx + (lw - m.w) / 2, base + 12 * e, t)
     })
+    nomes.des(c, x, base + 12 * e, t)
   }, ds.map((_, i): Som => [sobe[i], 'item', 1 + i * 0.08])), o.d)
 }
 /** Uma linha que sobe e desce pelos valores, com o último em destaque. */
@@ -603,11 +627,11 @@ export function curva(X: Ctx, ds: Dado[], w: number, h: number, o: { d: number; 
   // (junto com a fala, ela anda de ponto em ponto: chega em cada um quando o valor dele é dito)
   const F = o.H
   const passa = F?.map((z) => Math.max(o.d + 0.1, z.v))
-  const nomes = ds.map((x, i) => miudo(X, x.nome, { d: o.d + 0.1 + (F ? 0 : i * 0.05), larg: (w / ds.length) * 0.96, linhas: 1, px: 24 * e, min: 0.6, quando: F ? F[i].nome : null }))
-  const ab = Math.max(0, ...nomes.map((p) => p?.h ?? 0)) + 14 * e
+  const m = 18
+  const nomes = nomesEmbaixo(X, ds, w, { larg: (w / ds.length) * 0.96, px: 24 * e, meio: (i) => m + (ds.length < 2 ? 0 : (i / (ds.length - 1)) * (w - m * 2)), d: (i) => o.d + 0.1 + (F ? 0 : i * 0.05), H: F })
+  const ab = nomes.h + 14 * e
   const topo = 74 * e
   const H = h - ab - topo
-  const m = 18
   const ps = ds.map((z, i): [number, number] => [m + (ds.length < 2 ? 0 : (i / (ds.length - 1)) * (w - m * 2)), topo + H - ((z.v - min) / (max - min || 1)) * H])
   const reta = k.grafico === 'blocos' || k.grafico === 'rabisco'
   const curvo = reta ? ps : curvaPor(ps)
@@ -700,7 +724,7 @@ export function curva(X: Ctx, ds: Dado[], w: number, h: number, o: { d: number; 
       const V = Vs ? Vs[Math.max(0, passa!.findLastIndex((q) => t >= q))] : ultimo
       if (V) V.des(c, Math.max(0, Math.min(w - V.w, fx - V.w / 2)), Math.max(-6, fy - V.h - 20 * e), t)
     }
-    nomes.forEach((p, i) => p?.des(c, Math.max(0, Math.min(w - p.w, ps[i][0] - p.w / 2)), topo + H + 14 * e, t))
+    nomes.des(c, 0, topo + H + 14 * e, t)
     c.restore()
   }, passa ? passa.map((q, i): Som => [q, i === ds.length - 1 ? 'fim' : 'item', 1 + i * 0.08]) : [[o.d + 0.1, 'sobe'], [o.d + L, 'fim']]), o.d)
 }

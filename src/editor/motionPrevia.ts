@@ -6,26 +6,32 @@ import type { Xf } from '../core/motion'
 import { src2ed } from '../core/trechos'
 import type { Trechos } from '../core/vinheta'
 import { trechosAgora } from './agora'
-import { moBoxTela, moDesenha, moDesviou, moTEstatico, moXfEf, type Desenhavel, type Quadro } from './motionDesenho'
+import { caixasDaCena, cenasAntes, moBoxTela, moDesenha, moDesviou, moTEstatico, moXfEf, poseCena, type Desenhavel, type Quadro } from './motionDesenho'
 import { acharMotion, entradaDe, mudarMotion, mudarXfTpl, objTemplate, quadroAgora, rascunhos, salvarXfTpl, useMotion } from './motionEstado'
 import { MO_TPL } from '../core/motion'
 import { situar, type NoTempo } from './motionSituado'
+import type { Pose } from './motionCenas'
 import { moSomParar, moSomPreview } from './motionSom'
 import type { JanelaMotion } from './legendaDesenho'
 import type { CaixaPct, MotionPct } from './legendas'
 import type { Caixa } from './motionLugar'
 import { previaAtual } from './previa'
-import { espiarRostos } from './rostos'
+import { espiarRostos, rostosDe } from './rostos'
 import { useEditor } from './store'
 import { tamanhoDe } from './tamanhoCaixa'
 
 /** A legenda já está no lugar livre um pouco antes de o motion entrar, e só volta depois que ele sai (s). */
 const FOLGA_MO = 0.25
 /** O lugar de um motion, em % do quadro. */
-function caixaDoMotion(m: Desenhavel, Q: Quadro): MotionPct {
+export function caixaDoMotion(m: Desenhavel, Q: Quadro): MotionPct {
+  const pct = (b: Caixa): CaixaPct => ({ x0: (b.x0 / Q.w) * 100, x1: (b.x1 / Q.w) * 100, y0: (b.y0 / Q.h) * 100, y1: (b.y1 / Q.h) * 100 })
+  // (num momento de impacto o rosto muda de lugar: vale onde ele aparece na cena)
+  if (MO_TPL[m.tpl].cena) {
+    const { textos, rosto } = caixasDaCena(m, Q)
+    return { ...pct(textos), rostos: rosto ? [pct(rosto)] : undefined }
+  }
   // (o de tela cheia tem o texto no meio dela)
   if (MO_TPL[m.tpl].cheia) return { x0: 0, x1: 100, y0: 24, y1: 76 }
-  const pct = (b: Caixa): CaixaPct => ({ x0: (b.x0 / Q.w) * 100, x1: (b.x1 / Q.w) * 100, y0: (b.y0 / Q.h) * 100, y1: (b.y1 / Q.h) * 100 })
   return { ...pct(moBoxTela(m, Q)), rostos: m.rostos?.map(pct) }
 }
 /** Quando a legenda desvia de um motion (s do vídeo editado). */
@@ -51,6 +57,31 @@ export const janelasDosMotions = (motions: NoTempo[], tr: Trechos, Q: Quadro): J
     return { de, ate, caixa: caixaDoMotion(m, Q) }
   })
 
+/** Um momento de impacto está na tela: ele mostra a gravação, e as mídias saem da frente dela. */
+export const cenaNaTela = { sim: false }
+/** A área do quadro numa caixa da tela: o tamanho dela, a escala e as beiradas (px). */
+export interface AreaPrevia {
+  w: number
+  h: number
+  k: number
+  ox: number
+  oy: number
+}
+export function areaPrevia(caixa: { w: number; h: number }, Q: Quadro): AreaPrevia {
+  const w = caixa.w || Q.w / 3
+  const h = caixa.h || Q.h / 3
+  const k = Math.min(w / Q.w, h / Q.h)
+  return { w, h, k, ox: (w - Q.w * k) / 2, oy: (h - Q.h * k) / 2 }
+}
+/** A tela onde se desenha (px) e quantos deles há em cada px da caixa: numa prévia pequena, mais que os da tela, para o texto continuar nítido. */
+export function telaDoDesenho(a: AreaPrevia, dpr: number) {
+  const px = Math.max(dpr, 180 / Math.min(a.w, a.h))
+  return { w: Math.round(a.w * px), h: Math.round(a.h * px), px }
+}
+/** A pose da câmera (px do quadro) nos vídeos da prévia, que crescem em volta do meio da caixa. */
+export const poseNaCaixa = (p: Pose | null, a: AreaPrevia): Pose | null =>
+  p && { s: p.s, x: (1 - p.s) * a.ox + a.k * p.x + ((p.s - 1) * a.w) / 2, y: (1 - p.s) * a.oy + a.k * p.y + ((p.s - 1) * a.h) / 2 }
+
 interface Visivel {
   m: Desenhavel & { id?: string }
   tipo: 'tpl' | 'mo'
@@ -65,6 +96,9 @@ export class MotionPrevia {
   private giz: HTMLDivElement | null = null
   private arr: { px: number; py: number; x: number; y: number; s: number; anc: { x: number; y: number } | null; canto: { x: number; y: number } | null; p0: { x: number; y: number } } | null = null
   private engole = false
+  /** Onde a imagem da câmera está neste quadro, e se há um momento de impacto na tela. */
+  private pose: Pose | null = null
+  private comCena = false
   private tiraEventos: () => void
   private espia: ReturnType<typeof setTimeout>
 
@@ -95,6 +129,8 @@ export class MotionPrevia {
     clearTimeout(this.espia)
     this.tiraEventos()
     moSomParar()
+    this.posar(null)
+    cenaNaTela.sim = false
     this.cv.remove()
     this.giz?.remove()
     this.box.classList.remove('mo-hover')
@@ -102,19 +138,34 @@ export class MotionPrevia {
 
   /** Área do quadro dos motions dentro da caixa do preview (px de tela): escala e deslocamento. */
   private area() {
-    const caixa = tamanhoDe(this.box)
-    const Q = quadroAgora()
-    const w = caixa.w || Q.w / 3
-    const h = caixa.h || Q.h / 3
-    const k = Math.min(w / Q.w, h / Q.h)
-    return { w, h, k, ox: (w - Q.w * k) / 2, oy: (h - Q.h * k) / 2 }
+    return areaPrevia(tamanhoDe(this.box), quadroAgora())
+  }
+
+  /** Um motion em t. (Num momento de impacto, a imagem da câmera vai junto.) */
+  private desenhar(c: CanvasRenderingContext2D, m: Desenhavel, t: number, Q: Quadro) {
+    if (MO_TPL[m.tpl].cena) {
+      this.comCena = true
+      this.pose = poseCena(m, t, Q)
+    }
+    moDesenha(c, m, t, Q)
   }
 
   private pintar(now: number) {
     const a = this.area()
-    const dpr = devicePixelRatio || 1
-    const W = Math.max(180, Math.round(a.w * dpr))
-    const H = Math.max(180, Math.round(a.h * dpr))
+    this.pose = null
+    this.comCena = false
+    this.quadro(now, a)
+    this.posar(poseNaCaixa(this.pose, a))
+    cenaNaTela.sim = this.comCena
+  }
+  /** (Com um player aberto por cima, a prévia da vez é a dele: aqui só se mexe no vídeo desta caixa.) */
+  private posar(p: Pose | null) {
+    const v = previaAtual.p
+    if (v && this.box.contains(v.el)) v.posar(p)
+  }
+
+  private quadro(now: number, a: AreaPrevia) {
+    const { w: W, h: H, px } = telaDoDesenho(a, devicePixelRatio || 1)
     if (this.cv.width !== W || this.cv.height !== H) {
       this.cv.width = W
       this.cv.height = H
@@ -122,7 +173,7 @@ export class MotionPrevia {
     const c = this.cv.getContext('2d')!
     c.setTransform(1, 0, 0, 1, 0, 0)
     c.clearRect(0, 0, W, H)
-    c.setTransform(a.k * dpr, 0, 0, a.k * dpr, a.ox * dpr, a.oy * dpr)
+    c.setTransform(a.k * px, 0, 0, a.k * px, a.ox * px, a.oy * px)
 
     const ui = useMotion.getState()
     const { motions } = useEditor.getState()
@@ -135,8 +186,10 @@ export class MotionPrevia {
     // o tipo escolhido na aba: anima a entrada e fica parado no preview (dá para clicar e ajustar com o gizmo)
     if (ui.prevTpl && !tocando) {
       const o = objTemplate(ui.prevTpl.tpl)
+      // (num momento de impacto, a imagem é a que está parada na tela: a moldura segue o rosto dela)
+      if (p && MO_TPL[o.tpl].cena) o.rostos = rostosDe({ campos: o.campos, srcT: p.currentTime, dur: 0.2 }, trechosAgora())
       const tt = Math.min((now - ui.prevTpl.t0) / 1000, moTEstatico(o, Q))
-      moDesenha(c, o, tt, Q)
+      this.desenhar(c, o, tt, Q)
       this.vis.push({ m: o, tipo: 'tpl' })
       this.pintarGizmo()
       return
@@ -162,9 +215,9 @@ export class MotionPrevia {
     const sel = acharMotion(ui.sel)
     if (!p || !edDur) {
       const f = rasc.find((r) => r.uid === ui.pedFoco)
-      if (f) moDesenha(c, f, moTEstatico(f, Q), Q)
+      if (f) this.desenhar(c, f, moTEstatico(f, Q), Q)
       else if (sel) {
-        moDesenha(c, sel, moTEstatico(sel, Q), Q)
+        this.desenhar(c, sel, moTEstatico(sel, Q), Q)
         this.vis.push({ m: sel, tipo: 'mo' })
       }
       this.pintarGizmo()
@@ -177,21 +230,21 @@ export class MotionPrevia {
       const t = Math.max(0, (now - ui.entra.t0) / 1000)
       const fim = entradaDe(m)
       if (t >= fim) useMotion.setState({ entra: null })
-      moDesenha(c, { ...m, dito: null }, Math.min(t, fim), Q)
+      this.desenhar(c, { ...m, dito: null }, Math.min(t, fim), Q)
       return true
     }
     const sob = new Set<string>()
-    for (const m of noVideo) {
+    for (const m of cenasAntes(noVideo, (m) => m.tpl)) {
       const s = ed(m.srcT)
       if (x >= s && x < s + m.dur) {
-        if (!entrou(m.id, m)) moDesenha(c, m, x - s, Q)
+        if (!entrou(m.id, m)) this.desenhar(c, m, x - s, Q)
         this.vis.push({ m, tipo: 'mo' })
         sob.add(m.id)
       }
     }
     for (const r of rasc) {
       const s = ed(r.srcT)
-      if (!entrou(r.uid, r) && x >= s && x < s + r.dur) moDesenha(c, r, x - s, Q)
+      if (!entrou(r.uid, r) && x >= s && x < s + r.dur) this.desenhar(c, r, x - s, Q)
     }
     this.pintarGizmo()
     // faixa: realça o motion sob a agulha (e o selecionado)
@@ -371,7 +424,9 @@ export class MotionPrevia {
         this.engole = true
         e.stopPropagation()
         e.preventDefault()
-        if (v.tipo === 'tpl') useMotion.setState({ giz: { tipo: 'tpl', tpl: v.m.tpl } })
+        // (um momento de impacto ocupa a tela toda: não há o que mover, só o escolhe)
+        if (MO_TPL[v.m.tpl].cena) useMotion.setState({ giz: null, ...(v.m.id && { sel: v.m.id }) })
+        else if (v.tipo === 'tpl') useMotion.setState({ giz: { tipo: 'tpl', tpl: v.m.tpl } })
         else if (v.m.id) {
           useMotion.setState({ giz: { tipo: 'mo', id: v.m.id }, sel: v.m.id })
         }
