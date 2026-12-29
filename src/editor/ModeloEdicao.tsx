@@ -133,7 +133,6 @@ function OModelo({ falta }: { falta: boolean }) {
           </button>
         </Solta>
       )}
-      {solta.campo}
     </Cartao>
   )
 }
@@ -186,7 +185,6 @@ function SeuVideo({ falta }: { falta: boolean }) {
           </span>
         </button>
       )}
-      {solta.campo}
     </Cartao>
   )
 }
@@ -219,8 +217,8 @@ function OQueCopia({ temVideo }: { temVideo: boolean }) {
   const visual = useMemo(() => visualDasEscolhas(e, pe, 0, seguidas), [e, pe, seguidas])
   const de = PARTES_MODELO.map((p) => origemDe(p.id, segue, e))
   return (
-    <div className={'mdmeio' + (lendo ? ' lendo' : arq ? ' pronto' : '') + (arq && temVideo ? ' passa' : '')} role="group" aria-label="O que a IA copia do modelo">
-      <b>O que a IA copia</b>
+    <div className={'mdmeio' + (lendo ? ' lendo' : arq ? ' pronto' : '') + (arq && temVideo ? ' passa' : '')} role="group" aria-label="O que a Zivo IA copia do modelo">
+      <b>O que a Zivo IA copia</b>
       <Fios chega={false} de={de} />
       <div className="mdpartes">
         {PARTES_MODELO.map((p, i) => (de[i] === 'pessoa' ? <Definida key={p.id} p={p} visual={visual} copiava={segue.includes(p.id)} /> : <Copiada key={p.id} p={p} on={de[i] === 'modelo'} />))}
@@ -317,8 +315,8 @@ function Conte() {
   const texto = useConversa((s) => s.rascunho)
   const escolhas = useConversa((s) => s.escolhas)
   const temMsgs = useConversa((s) => s.msgs.length > 0)
-  const { tipo, midias, tipoMidia } = escolhas
-  const marcas = temMsgs ? [] : marcasDe({ ...SEM_ESCOLHAS, tipo, midias, tipoMidia })
+  const { tipo, origem, midias, tipoMidia, minhas, cobrir } = escolhas
+  const marcas = temMsgs ? [] : marcasDe({ ...SEM_ESCOLHAS, tipo, origem, midias, tipoMidia, minhas, cobrir })
   return (
     <div className="mdconte">
       <label>

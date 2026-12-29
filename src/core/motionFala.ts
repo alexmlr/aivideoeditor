@@ -460,6 +460,22 @@ function pedacos(linha: string, ts: number[]): [string, number[]][] {
   return out
 }
 
+/** Qual destas palavras da fala é a do texto de um tipo que entra inteiro (o Lettering). null = ele não é dito ali. */
+export function palavraDita(texto: unknown, it: Fala, ix: readonly number[]): number | null {
+  const u = unidades(palavrasDito(texto)).find((z) => z.peso >= FORTE)
+  if (!u) return null
+  const ps: string[] = []
+  const de: number[] = []
+  for (const k of ix)
+    for (const p of palavrasDito(it.words?.[k]?.t)) {
+      ps.push(p)
+      de.push(k)
+    }
+  const ou = unidades(ps)
+  const o = ou.find((z) => parecidas(u, z) === 1) ?? ou.find((z) => parecidas(u, z) >= 0.6)
+  return o ? de[o.de] : null
+}
+
 // ---------- acertar um motion novo ----------
 
 /** Quanto tempo a última linha ainda precisa ficar na tela, depois de dita (s). */

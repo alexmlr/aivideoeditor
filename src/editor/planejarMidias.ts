@@ -1,8 +1,9 @@
-// "Planejar com IA" (Gerar com IA, fase 1) pela Edge Function "planejar-midias": o Claude, direto na API da Anthropic
+// "Planejar com Zivo IA" (Gerar com IA, fase 1) pela Edge Function "planejar-midias": o Claude, direto na API da Anthropic
 // (a chave fica no servidor), lê a transcrição inteira e o que o criador contou sobre o vídeo, entende o tema e escolhe
 // as falas que ganham mídia, com a cena de cada uma. Nada é gerado aqui: a geração é do gerarIA.ts.
 import { SUPABASE_CHAVE_PUBLICA, SUPABASE_URL, supabase } from '../lib/supabase'
 import { projetoAtual, somarCustoIA } from './consumo'
+import { semMarcas } from './papel'
 import { SemChave } from './transcricao'
 
 export interface PedidoPlano {
@@ -38,7 +39,7 @@ export async function planejarCenas(p: PedidoPlano): Promise<{ tema: string; cen
   if (!r) throw new Error('Sem conexão com o servidor.')
   const j: { tema?: string; cenas?: CenaPlanejada[]; custo?: number; erro?: string; codigo?: string } = await r.json().catch(() => ({}))
   if (!r.ok) {
-    const msg = j.erro || 'A IA respondeu ' + r.status + '.'
+    const msg = semMarcas(j.erro || 'A IA respondeu ' + r.status + '.')
     if (j.codigo === 'sem_chave') throw new SemChave(msg)
     throw new Error(msg)
   }

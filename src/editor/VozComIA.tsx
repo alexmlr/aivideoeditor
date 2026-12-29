@@ -1,4 +1,4 @@
-// A tela do "Melhorar com IA" do Tratamento de áudio, no lugar das abas: o que a IA pode fazer pelo som da voz, uma opção de
+// A tela do "Melhorar com Zivo IA" do Tratamento de áudio, no lugar das abas: o que a IA pode fazer pelo som da voz, uma opção de
 // cada vez. Tudo aqui é roxo porque chama uma API; o custo fica embaixo do botão que gasta.
 import { useState } from 'react'
 import { MAX_PEDIDO, pedirAjuste, useAjusteIA, voltarAjuste } from './ajusteIA'
@@ -65,13 +65,13 @@ export function VozComIA({ quer }: { quer: [number, number][] }) {
   const indo: Partial<Record<OpcaoIA, boolean>> = { separar: useVozIA((s) => s.fase === 'enviando'), palavra: usePalavraIA((s) => s.fase === 'gravando'), trilha: useSonsIA((s) => !!s.criando) }
   const vale: Partial<Record<OpcaoIA, boolean>> = { separar: ligada, palavra: useEditor((s) => !!chaveRemendos(s)), trilha: useEditor((s) => s.sons.length > 0) }
   return (
-    <section className="vzia pr-api" aria-label="Melhorar com IA">
+    <section className="vzia pr-api" aria-label="Melhorar com Zivo IA">
       <header>
         <button type="button" className="vzvolta" title="Voltar aos ajustes" onClick={() => usePainelVoz.setState({ ia: false })}>
           <Traco d="M14.5 6L8.5 12l6 6" />
           Ajustes
         </button>
-        <b>O que a IA pode fazer</b>
+        <b>O que a Zivo IA pode fazer</b>
       </header>
       <div className="vzopcoes" role="group" aria-label="Opções da IA">
         {OPCOES.map((o) => (
@@ -107,7 +107,7 @@ function Separar({ quer }: { quer: [number, number][] }) {
     <>
       <div className="vzdettxt">
         <b>Separar a voz do resto</b>
-        <p>A IA deixa só a sua voz: tira barulho pesado, eco e música de fundo que os ajustes não alcançam. O áudio das falas vai para a ElevenLabs; o vídeo não.</p>
+        <p>A IA deixa só a sua voz: tira barulho pesado, eco e música de fundo que os ajustes não alcançam. O áudio das falas vai para a IA; o vídeo não.</p>
         {erro && <p className="vzerro">Não deu certo: {erro}</p>}
       </div>
       <CenaIA k="separar" indo={enviando} />
@@ -204,7 +204,7 @@ function Pedir() {
       <CenaIA k="pedir" indo={pensando} />
       <div className="vzacao">
         <BotaoIA pct={pensando ? pct : null} off={!txt.trim() || !temAnalise} aoClicar={mandar}>
-          {pensando ? 'Escolhendo os ajustes…' : 'Ajustar com IA'}
+          {pensando ? 'Escolhendo os ajustes…' : 'Ajustar com Zivo IA'}
         </BotaoIA>
         <CustoEstimado est={custo} />
       </div>

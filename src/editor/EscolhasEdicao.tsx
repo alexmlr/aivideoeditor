@@ -1,33 +1,32 @@
-// "Editar o vídeo todo com IA": as galerias em que a pessoa escolhe a cara do vídeo (o tipo, a trilha, o template dos motions, as legendas, as
-// imagens e as cores). Antes do plano, o que ficar vazio a IA decide ou copia do modelo; depois dele, os mesmos cartões trocam uma parte
+// "Editar o vídeo todo com Zivo IA": as galerias em que a pessoa escolhe a cara do vídeo (o tipo, as cores, a trilha, o template dos motions, as
+// legendas e as mídias). Antes do plano, o que ficar vazio a IA decide ou copia do modelo; depois dele, os mesmos cartões trocam uma parte
 // (daIA = o que ela escolheu). O catálogo e o que cada escolha quer dizer estão no escolhasIA.ts.
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
 import { create } from 'zustand'
-import { MAX_MIDIAS, MODELO, NAO, type Escolhas } from '../core/edicaoIA'
+import { MAX_MIDIAS, MODELO, NAO, origemDe, type Escolhas, type PlanoEdicao } from '../core/edicaoIA'
 import { coresVivas, KIT_PADRAO } from '../core/kits'
-import { AmostraEstilo, ESTILOS_MIDIA } from './AmostraEstilo'
 import { Traco } from './ControleVoz'
-import { coresDoLogo } from './coresLogo'
-import { ABAS, abaDe, caraClima, escolhido, legendaDoVideo, LUGARES, marcado, marcar, nomePaleta, PALETAS, RITMOS, TIPOS_VIDEO, type AbaEscolha } from './escolhasIA'
-import { Cartoes, FiltroKits } from './GaleriaTemplates'
+import { ABAS, abaDe, caraClima, escolhido, legendaDoVideo, LUGARES, marcado, marcar, PALETAS, RITMOS, SEM_MIDIAS, TIPOS_VIDEO, type AbaEscolha } from './escolhasIA'
+import { Cartoes as CartoesKits, FiltroKits } from './GaleriaTemplates'
 import { IconeIA } from './IconeIA'
+import { IC_CERTO } from './iconesEdicao'
 import { coresVidro, IconeVidro, type IdVidro } from './IconesVidro'
 import { resolverKit, useFiltroKits, useKits, useKitsFiltrados } from './kits'
 import { ESTILOS_LEG, LEG_PADRAO, type CfgLeg } from './legendas'
 import { DemoLeg, useRelogioLeg } from './LegendasAnimadas'
+import { BarraMinhas, MidiasEdicao, useParteMidias } from './MidiasEdicao'
 import { useVertical } from './MiniMotion'
 import { OndaClima } from './OndaClima'
-import { Chave, Escolha } from './PecasMeio'
+import { Campo, Selo, type Cartoes } from './PecasEscolha'
+import { Escolha } from './PecasMeio'
+import { SeletorCores } from './SeletorCores'
 import { CLIMAS } from './sonsIA'
 import { useEditor } from './store'
-import { IC_VIDEO } from './VideosEdicao'
+import { IC_VIDEO, useCoresModelo } from './VideosEdicao'
 import { useVideoModelo } from './videoModelo'
 import './escolhasEdicao.css'
 
-const IC_CERTO = 'M5.5 12.6l4.3 4.2L18.6 7.6'
-const IC_TOCA = 'M8.5 6v12l9.5-6z'
 const IC_VOLTA = 'M14.5 6L8.5 12l6 6'
-const IC_IMAGEM = 'M5.5 5h13A2.5 2.5 0 0 1 21 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16.5v-9A2.5 2.5 0 0 1 5.5 5zM10 10a1.6 1.6 0 1 1-3.2 0A1.6 1.6 0 0 1 10 10zM21 15l-5-5-7.5 7.5'
 const IC_NOTA = 'M9 17.5V6.2l10-2v11.3M9 17.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM19 15.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z'
 
 // ---------- ver antes de clicar ----------
@@ -88,9 +87,9 @@ interface Props {
   /** O caminho de volta: para o plano ou para o passo do modelo. */
   voltar?: () => void
   modelo?: DoModelo
-  /** Com o plano pronto: o que a IA tinha escolhido e quantas imagens ele pede. */
+  /** Com o plano pronto: o que a IA tinha escolhido, quantas mídias ele pede e a qualidade delas. */
   daIA?: Escolhas
-  quantas?: { n: number; mudar: (n: number) => void }
+  quantas?: { n: number; nivel: PlanoEdicao['midias']['nivel']; mudar: (n: number) => void }
   /** No fim da barra de baixo. */
   children?: ReactNode
 }
@@ -98,8 +97,12 @@ export function Galeria({ aba, e, mudar, voltar, modelo, daIA, quantas, children
   const { campo, pergunta, sem } = abaDe(aba)
   const atual = marcado(campo, e)
   const temModelo = useVideoModelo((s) => !!s.arq)
+  const [m1, m2] = useCoresModelo()
   // (antes do plano, clicar no que já está marcado devolve a escolha à IA ou ao modelo)
   const escolher = (v: string) => mudar(marcar(campo, v === atual && !daIA ? '' : v))
+  // (as mídias têm mais de um campo: nenhum deles pode estar escolhido)
+  const livre = aba === 'midias' ? !origemDe(e) : !atual
+  const soltar = () => mudar(aba === 'midias' ? SEM_MIDIAS : marcar(campo, ''))
   const volta = modelo ? 'Voltar ao modelo' : 'Voltar ao plano'
   const rol = useRef<HTMLDivElement>(null)
   // o escolhido, à vista
@@ -112,14 +115,14 @@ export function Galeria({ aba, e, mudar, voltar, modelo, daIA, quantas, children
   const emCima = useRef('')
   const ver = (ev: PointerEvent) => {
     if (ev.pointerType === 'touch') return
-    const v = (ev.target as Element).closest<HTMLElement>('[data-v]')?.dataset.v ?? ''
-    if (v === emCima.current) return
-    emCima.current = v
-    espiar(v ? marcar(campo, v) : null)
+    // (campo = o cartão é de outro campo da mesma aba)
+    const { v = '', campo: outro = '' } = (ev.target as Element).closest<HTMLElement>('[data-v]')?.dataset ?? {}
+    if (outro + v === emCima.current) return
+    emCima.current = outro + v
+    espiar(v ? (outro ? { [outro]: v } : marcar(campo, v)) : null)
   }
-  const pilula = (v: string, txt: string, ia = false) => (
-    <button type="button" className={'espil' + (ia ? ' ia' : '')} aria-pressed={atual === v} onClick={() => mudar({ [campo]: v })}>
-      {ia && <IconeIA />}
+  const pilula = (v: string, txt: string) => (
+    <button type="button" className="espil" aria-pressed={atual === v} onClick={() => mudar({ [campo]: v })}>
       {txt}
     </button>
   )
@@ -154,7 +157,12 @@ export function Galeria({ aba, e, mudar, voltar, modelo, daIA, quantas, children
           </>
         ) : (
           <>
-            {!daIA && pilula('', 'A IA escolhe', true)}
+            {(!daIA || aba === 'cores') && (
+              <button type="button" className="espil ia" aria-pressed={livre} onClick={soltar}>
+                {!daIA && <IconeIA />}
+                {daIA ? 'As do template' : 'A IA escolhe'}
+              </button>
+            )}
             {aba === 'motions' && temModelo && pilula(MODELO, 'Com a cara do modelo')}
           </>
         )}
@@ -162,12 +170,17 @@ export function Galeria({ aba, e, mudar, voltar, modelo, daIA, quantas, children
       </header>
       {aba === 'motions' && <FiltroKits />}
       <div className="esrol" ref={rol} onPointerOver={ver} onPointerLeave={() => ((emCima.current = ''), espiar(null))} {...dois}>
-        {aba === 'cores' && <Paletas atual={atual} escolher={escolher} />}
+        {aba === 'cores' && (
+          <div className="escoresgal">
+            <SeletorCores cores={e.cores} base={modelo?.cores ?? (e.template === MODELO && m2 ? [m1, m2] : coresDoTemplate(e.template))} mudar={(cores) => mudar({ cores })} />
+            <Paletas atual={atual} escolher={escolher} />
+          </div>
+        )}
         {aba === 'estilo' && <Tipos atual={atual} escolher={escolher} />}
         {aba === 'trilha' && <Climas atual={atual} escolher={escolher} daIA={daIA?.trilha} />}
         {aba === 'motions' && <Templates atual={atual} escolher={escolher} daIA={daIA?.template} />}
         {aba === 'legendas' && <Legendas template={e.template} cores={e.cores ?? modelo?.cores ?? null} atual={atual} escolher={escolher} daIA={daIA?.legendas} />}
-        {aba === 'midias' && <Imagens video={e.tipoMidia === 'video'} atual={atual} escolher={escolher} daIA={daIA?.midias} />}
+        {aba === 'midias' && <MidiasEdicao e={e} mudar={mudar} escolher={escolher} daIA={daIA} nivel={quantas?.nivel} />}
       </div>
       <Barra aba={aba} e={e} mudar={mudar} modelo={modelo} plano={!!daIA} quantas={quantas}>
         {children}
@@ -176,22 +189,12 @@ export function Galeria({ aba, e, mudar, voltar, modelo, daIA, quantas, children
   )
 }
 
-interface Cartoes {
-  atual: string
-  escolher: (v: string) => void
-  daIA?: string
+/** De onde as cores partem enquanto a pessoa não escolhe as dela: as do template que ela marcou. */
+function coresDoTemplate(template: string): [string, string] {
+  if (!template || template === NAO || template === MODELO) return PALETAS[0].c
+  const [a, b] = coresVivas(resolverKit(template).cores)
+  return [a, b]
 }
-/** O canto do cartão: marcado, ou o que a IA tinha escolhido. */
-const Selo = ({ v, daIA }: { v: string; daIA?: string }) =>
-  v === daIA ? (
-    <em className="esselo ia" title="A escolha da IA">
-      <IconeIA />
-    </em>
-  ) : (
-    <em className="esselo">
-      <Traco d={IC_CERTO} />
-    </em>
-  )
 
 /** Cada par: os dois tons chapados por cima da mistura deles. */
 const Paletas = ({ atual, escolher }: Cartoes) => (
@@ -218,12 +221,14 @@ const Tipos = ({ atual, escolher }: Cartoes) => (
       const [c1, c2] = coresVidro(t.k)
       return (
         <button key={t.id} type="button" className="esc" data-v={t.id} aria-pressed={atual === t.id} style={{ '--c1': c1, '--c2': c2 } as CSSProperties} onClick={() => escolher(t.id)}>
-          <i>
-            <IconeVidro k={t.k} />
-          </i>
-          <span>
-            <b>{t.n}</b>
-            <small>{t.d}</small>
+          <span className="estipo">
+            <i>
+              <IconeVidro k={t.k} />
+            </i>
+            <span>
+              <b>{t.n}</b>
+              <small>{t.d}</small>
+            </span>
           </span>
           <Selo v={t.id} />
         </button>
@@ -267,7 +272,7 @@ function Templates({ atual, escolher, daIA }: Cartoes) {
   }, [grupo, busca])
   return (
     <div ref={ref}>
-      <Cartoes atual={atual} escolher={escolher} selo="Escolhido" daIA={daIA} />
+      <CartoesKits atual={atual} escolher={escolher} selo="Escolhido" daIA={daIA} />
     </div>
   )
 }
@@ -298,37 +303,19 @@ function Legendas({ template, cores, atual, escolher, daIA }: Cartoes & Pick<Esc
   )
 }
 
-const Imagens = ({ video, atual, escolher, daIA }: Cartoes & { video: boolean }) => (
-  <div className={'esgrade imagens' + (video ? ' video' : '')}>
-    {ESTILOS_MIDIA.map((x) => (
-      <button key={x.id} type="button" className="esc" data-v={x.id} aria-pressed={atual === x.id} onClick={() => escolher(x.id)}>
-        <span>
-          <AmostraEstilo id={x.id} />
-          {video && <Traco d={IC_TOCA} />}
-        </span>
-        <b>{x.nome}</b>
-        <Selo v={x.id} daIA={daIA} />
-      </button>
-    ))}
-  </div>
-)
-
 // ---------- a barra de baixo: o que mais dá para dizer ----------
 
 const LIVRE = { id: '' as const, n: 'A IA escolhe', ia: true }
 function Barra({ aba, e, mudar, modelo, plano, quantas, children }: Pick<Props, 'aba' | 'e' | 'mudar' | 'modelo' | 'quantas' | 'children'> & { plano: boolean }) {
   // (com o plano, tudo já tem um valor)
   const livre = plano ? [] : [modelo?.copia ? { ...LIVRE, n: 'Do modelo' } : LIVRE]
+  const parte = useParteMidias(e)
   return (
     <footer className="esbarra">
-      {aba === 'cores' && <CoresLivres cores={e.cores} mudar={(cores) => mudar({ cores })} base={modelo?.cores ?? PALETAS[0].c} />}
       {aba === 'estilo' && (
-        <>
-          <Campo nome="Ritmo">
-            <Escolha rotulo="Ritmo do vídeo" atual={e.ritmo} escolher={(ritmo) => mudar({ ritmo })} opcoes={[...livre, ...RITMOS]} />
-          </Campo>
-          <CoresMarca cores={e.cores} mudar={(cores) => mudar({ cores })} padrao={e.template} />
-        </>
+        <Campo nome="Ritmo">
+          <Escolha rotulo="Ritmo do vídeo" atual={e.ritmo} escolher={(ritmo) => mudar({ ritmo })} opcoes={[...livre, ...RITMOS]} />
+        </Campo>
       )}
       {aba === 'trilha' && (
         <label className="espede">
@@ -355,17 +342,8 @@ function Barra({ aba, e, mudar, modelo, plano, quantas, children }: Pick<Props, 
           <Escolha rotulo="Posição das legendas" atual={e.lugar} escolher={(lugar) => mudar({ lugar })} opcoes={[...livre, ...LUGARES]} />
         </Campo>
       )}
-      {aba === 'midias' && (
-        <Campo nome="Tipo">
-          <Escolha
-            rotulo="Imagens ou vídeos"
-            atual={e.tipoMidia}
-            escolher={(tipoMidia) => mudar({ tipoMidia })}
-            opcoes={[...livre, { id: 'imagem' as const, n: 'Imagens' }, { id: 'video' as const, n: 'Vídeos', dica: 'Vídeos criados com IA custam mais do que imagens' }]}
-          />
-        </Campo>
-      )}
-      {aba === 'midias' && quantas && (
+      {aba === 'midias' && parte === 'minhas' && <BarraMinhas e={e} mudar={mudar} />}
+      {aba === 'midias' && parte === 'ia' && quantas && (
         <Campo nome="Quantas">
           <span className="esconta">
             <button type="button" aria-label="Uma a menos" disabled={quantas.n <= 1} onClick={() => quantas.mudar(quantas.n - 1)}>
@@ -380,66 +358,5 @@ function Barra({ aba, e, mudar, modelo, plano, quantas, children }: Pick<Props, 
       )}
       {children}
     </footer>
-  )
-}
-const Campo = ({ nome, children }: { nome: string; children: ReactNode }) => (
-  <div className="escampo">
-    <span>{nome}</span>
-    {children}
-  </div>
-)
-
-/** As duas cores, cada uma com o seletor do navegador. */
-const DuasCores = ({ cores, mudar, on }: { cores: [string, string]; mudar: (c: [string, string]) => void; on?: boolean }) => (
-  <span className={'escores' + (on ? ' on' : '')}>
-    {['Cor principal', 'Segunda cor'].map((nome, i) => (
-      <label key={nome} style={{ '--c': cores[i] } as CSSProperties} title={nome}>
-        <input type="color" aria-label={nome} value={cores[i]} onChange={(ev) => mudar(i ? [cores[0], ev.target.value] : [ev.target.value, cores[1]])} />
-      </label>
-    ))}
-  </span>
-)
-/** Fora dos pares prontos: as cores da própria pessoa, uma a uma ou tiradas do logo dela. base = de onde elas partem. */
-function CoresLivres({ cores, mudar, base }: { cores: Escolhas['cores']; mudar: (c: Escolhas['cores']) => void; base: [string, string] }) {
-  const arquivo = useRef<HTMLInputElement>(null)
-  const [erro, setErro] = useState('')
-  const ler = (f?: File) => f && (setErro(''), coresDoLogo(f).then(mudar, (x: Error) => setErro(x.message)))
-  return (
-    <>
-      <Campo nome="As suas cores">
-        <DuasCores cores={cores ?? base} mudar={mudar} on={!!cores && !nomePaleta(cores)} />
-      </Campo>
-      <button type="button" className="mebt" onClick={() => arquivo.current?.click()}>
-        <Traco d={IC_IMAGEM} />
-        Pegar do meu logo
-      </button>
-      {erro && <small role="alert">{erro}</small>}
-      <input
-        ref={arquivo}
-        type="file"
-        accept="image/*,.svg,.psd,.ai,.pdf"
-        hidden
-        onChange={(ev) => {
-          void ler(ev.target.files?.[0])
-          ev.target.value = ''
-        }}
-      />
-    </>
-  )
-}
-/** As duas cores da pessoa no lugar das do template. padrao = o template de onde elas partem. */
-export function CoresMarca({ cores, mudar, padrao = '' }: { cores: Escolhas['cores']; mudar: (c: Escolhas['cores']) => void; padrao?: string }) {
-  const ligar = (on: boolean) => {
-    if (!on) return mudar(null)
-    const [a, b] = coresVivas(resolverKit(padrao && padrao !== NAO && padrao !== MODELO ? padrao : KIT_PADRAO).cores)
-    mudar([a, b])
-  }
-  return (
-    <div className="esmarca">
-      <Chave on={!!cores} mudar={ligar} rotulo="Usar as cores da sua marca">
-        Cores da marca
-      </Chave>
-      {cores && <DuasCores cores={cores} mudar={mudar} />}
-    </div>
   )
 }

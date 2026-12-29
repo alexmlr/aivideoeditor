@@ -1,10 +1,10 @@
-// "Editar o vídeo todo com IA" (Upload): executa o plano etapa por etapa, com as mesmas funções dos botões do editor e passando pelas telas
+// "Editar o vídeo todo com Zivo IA" (Upload): executa o plano etapa por etapa, com as mesmas funções dos botões do editor e passando pelas telas
 // de verdade: a pessoa vê o vídeo sendo feito e, no fim, mexe em tudo à mão. Nada do que ela já tinha feito é refeito. Uma chamada paga só
 // começa se couber no valor autorizado (gastoEdicao.ts); o que não couber, falhar ou não for preciso é pulado, com o motivo.
 import { create } from 'zustand'
 import { diagnosticar } from '../core/audio/agenda'
 import { ESTILOS_AUDIO, type EstiloPronto } from '../core/audio/ajustes'
-import { ligada, ligar, mudancas, outroTemplate, PARTES, QUANTOS, type Mudanca, type ParteEdicao, type PlanoEdicao } from '../core/edicaoIA'
+import { ligada, ligar, mudancas, outroTemplate, QUANTOS, TODAS, type Mudanca, type ParteEdicao, type PlanoEdicao } from '../core/edicaoIA'
 import { CAMADAS_MAX, insDe } from '../core/inserts'
 import { quadroNoTempo, src2ed } from '../core/trechos'
 import type { LadoVinheta } from '../core/vinheta'
@@ -12,13 +12,14 @@ import { trechosAgora, trechosDaGravacao } from './agora'
 import { removerInsert, type Insert } from './buscaInserts'
 import { comCarga, useCargaVoz } from './cargaVoz'
 import { CLIMA_DO_MODELO, contaDoVideo, detalheDe, jaNoVideo, linhasDoPlano, NOMES, type ItemPlano } from './catalogoIA'
-import { useAbaMeio, type AbaMeio } from './ColunaMeio'
-import { alvoMotions, custoDe, encaixar, jaFeita, motorDoNivel, nomeMidias, SEG_VIDEO_IA, somaCustos, usdMidia, type ContaVideo, type Custo } from './custoEdicao'
+import { useAbaMeio, type AbaMeio } from './abaMeio'
+import { alvoMotions, custoDe, encaixar, jaFeita, minhasNoVideo, motorDoNivel, nomeMidias, SEG_VIDEO_IA, somaCustos, usdMidia, type ContaVideo, type Custo } from './custoEdicao'
 import { coresDoVideo, legendaDoVideo } from './escolhasIA'
 import { fmtTempo } from './formato'
 import { cabe, pagar, resta } from './gastoEdicao'
-import { descartarPlano, falasParaPlano, gerarPlano, mudarItemPlano, pararGeracao, planejarComIA, useGeracaoIA, useGerar } from './geracaoIA'
+import { descartarPlano, falasParaPlano, gerarPlano, mudarItemPlano, pararGeracao, planejarComIA, roteiroMantido, useGeracaoIA, useGerar } from './geracaoIA'
 import { pedirIdeias, useIntroIA } from './iaIntro'
+import { porMidiasDela, useInsIA } from './insercaoIA'
 import { criarKitIA, lerModelo, useModelo } from './kitIA'
 import { escolherKit, resolverKit, todosKits, useKits } from './kits'
 import { mudarLegendas, useLegendas } from './legendas'
@@ -27,6 +28,7 @@ import { capturarQuadro, criarMiniatura, gerarMiniatura, useMiniaturas, type Est
 import { gerarAuto, pintarMotions, removerMotion, useMotion, usarKitNosMotions } from './motionEstado'
 import { comReserva } from './gerarIA'
 import { esperaDoMotor, motorIA } from './motoresIA'
+import { souAdmin } from './quemVe'
 import { carregarPool, midiaPorId } from './pool'
 import { previaAtual } from './previa'
 import { enviar, resumoProcesso } from './processar'
@@ -71,11 +73,11 @@ const EU = () => useEdicao.getState()
 const ED = () => useEditor.getState()
 
 /** O que a edição criou, para um ajuste refazer só isso (o template, o feito a partir do vídeo de referência). */
-let criados = { midias: [] as string[], motions: [] as string[], template: '' }
+let criados = { minhas: [] as string[], midias: [] as string[], motions: [] as string[], template: '' }
 /** O que contamos do vídeo às outras IAs. */
 let contado = ''
 export function esquecerEdicao() {
-  criados = { midias: [], motions: [], template: '' }
+  criados = { minhas: [], midias: [], motions: [], template: '' }
   contado = ''
   useEdicao.setState(VAZIA)
 }
@@ -260,12 +262,28 @@ async function fechar(): Promise<string> {
 
 /** Os motivos já contados nesta rodada: nas outras etapas, basta dizer qual motor fez. */
 let contados = new Set<string>()
-/** O motor `fez` no lugar do pedido (só em `quantas`, se não foi em todas), e por quê. */
+/** O motor `fez` no lugar do pedido (só em `quantas`, se não foi em todas), e por quê. Para o administrador: as outras pessoas não veem motores. */
 function comOutro(pedido: string, fez: string, motivo: string, quantas = 0): string {
+  if (!souAdmin()) return ''
   const nome = (id: string) => motorIA(id)?.nome ?? id
   const porque = contados.has(motivo) ? '' : '. ' + motivo.replace(/\s*Tente .*$/, '').replace(/\.?$/, '.')
   contados.add(motivo)
   return ', ' + (quantas ? quantas + ' ' : '') + 'com o ' + nome(fez) + ' no lugar do ' + nome(pedido) + porque
+}
+/** Põe no vídeo as mídias que a pessoa escolheu, sem o som delas. */
+async function porMinhas(): Promise<string> {
+  const usa = minhasNoVideo(p.minhas, contaDoVideo([]), roteiroMantido())
+  const ids = [...usa.longas, ...usa.curtas].map((m) => m.id)
+  if (!ids.length) throw new Pulou('Nenhuma mídia sua foi escolhida')
+  await ate(() => !useInsIA.getState().enviando, 10 * 60e3)
+  const { n, erro } = await paga(custo('minhas'), () => porMidiasDela(usa, p.minhas.cobrir))
+  if (!n) throw new Error(erro || 'Não sobrou lugar para as suas mídias')
+  criados.minhas = ids
+  return n + (n > 1 ? ' mídias suas ' : ' mídia sua ') + (p.minhas.cobrir ? 'por cima da fala' : 'nas falas') + (erro ? ', espalhadas (' + erro.replace(/\.$/, '') + ')' : '')
+}
+function tirarMinhas() {
+  for (const u of usosDe(criados.minhas)) removerInsert(u.uid, u.camada)
+  criados.minhas = []
 }
 /** Cria `n` mídias do jeito do plano e as põe no vídeo. */
 async function porMidias(n: number): Promise<string> {
@@ -434,7 +452,7 @@ export async function editarVideo(pedido: PlanoEdicao) {
   const v0 = contaDoVideo()
   if (!feito) useEdicao.setState({ dela: v0.feito })
   const ja = new Map(passos.filter((x) => x.estado === 'feito').map((x) => [x.k, x]))
-  resolvidas = new Set([...ja.keys()].filter((k): k is ParteEdicao => (PARTES as readonly string[]).includes(k)))
+  resolvidas = new Set([...ja.keys()].filter((k): k is ParteEdicao => (TODAS as readonly string[]).includes(k)))
   const plano = feito ? comoFicou(pedido, feito, new Set(ja.keys())) : pedido
   // (o que cada etapa vai fazer dentro do valor: a sobra das que gastarem menos ainda pode pagar uma que não cabia)
   const cabendo = new Map(linhasDoPlano(encaixar(plano, v0, resta()).plano, v0).map((l) => [l.k, l]))
@@ -499,9 +517,10 @@ export async function editarVideo(pedido: PlanoEdicao) {
       anota('midias', q.midias)
       if (EU().passos.find((x) => x.k === 'midias')?.estado === 'espera') muda('midias', { txt: detalheDe('midias', p, conta()) })
     }
-    useAbaMeio.setState(ligada(q, 'midias') ? { aba: 'midias' } : { aba: 'motion', sub: 'ia' })
+    useAbaMeio.setState(ligada(q, 'midias') || ligada(q, 'minhas') ? { aba: 'midias' } : { aba: 'motion', sub: 'ia' })
     await Promise.all([
-      parte('midias', q, () => porMidias(p.midias.n)),
+      // (as da pessoa primeiro: as criadas vão para as falas que ficaram sem)
+      parte('minhas', q, porMinhas).then(() => parte('midias', q, () => porMidias(p.midias.n))),
       parte('motions', q, async () => (await porMotions()) + (visual && ' · ' + visual)),
       parte('miniatura', q, capa),
     ])
@@ -511,7 +530,7 @@ export async function editarVideo(pedido: PlanoEdicao) {
     if (ED().pronto) {
       if (ED().audioOk) ED().set({ insertsOk: true, motionOk: true })
       const saiu = (k: ParteEdicao) => EU().passos.some((x) => x.k === k && x.estado === 'feito')
-      useEdicao.setState({ feito: PARTES.reduce((f, k) => (ligada(f, k) && !saiu(k) ? ligar(f, k, false) : f), p) })
+      useEdicao.setState({ feito: TODAS.reduce((f, k) => (ligada(f, k) && !saiu(k) ? ligar(f, k, false) : f), p) })
     }
     terminar()
     doComeco()
@@ -562,11 +581,12 @@ export function conferirFeito() {
     trilha: !!trilhaDe(sons),
     abertura: !!noVideo('abre'),
     encerramento: !!noVideo('fecha'),
+    minhas: usosDe(criados.minhas).length > 0,
     midias: usos > 0,
     motions: motions.some((m) => criados.motions.includes(m.id)),
     legendas: useLegendas.getState().on,
   }
-  const certo = PARTES.reduce((f, k) => (tem[k] == null || tem[k] === ligada(f, k) ? f : ligar(f, k, tem[k])), feito)
+  const certo = TODAS.reduce((f, k) => (tem[k] == null || tem[k] === ligada(f, k) ? f : ligar(f, k, tem[k])), feito)
   const n = certo.midias.usar ? usos : certo.midias.n
   if (certo !== feito || n !== feito.midias.n) useEdicao.setState({ feito: { ...certo, midias: { ...certo.midias, n } } })
 }
@@ -651,6 +671,19 @@ export async function ajustarVideo(novo: PlanoEdicao) {
       removerVinheta('fecha')
       return saiu
     },
+    minhas: async () => {
+      const { items } = ED()
+      const eram = criados.minhas
+      tirarMinhas()
+      if (!p.minhas.usar) return saiu
+      try {
+        return await porMinhas()
+      } catch (e) {
+        ED().setItems(items)
+        criados.minhas = eram
+        throw e
+      }
+    },
     midias: async () => {
       const n = midiasACriar(antes.midias, p.midias)
       const { items } = ED()
@@ -699,6 +732,7 @@ export async function ajustarVideo(novo: PlanoEdicao) {
 const ABA: Partial<Record<Mudanca, { aba: AbaMeio; sub?: 'ia' | 'kits' }>> = {
   abertura: { aba: 'intro' },
   encerramento: { aba: 'intro' },
+  minhas: { aba: 'midias' },
   midias: { aba: 'midias' },
   motions: { aba: 'motion', sub: 'ia' },
   template: { aba: 'motion', sub: 'kits' },
@@ -712,6 +746,7 @@ function comoFicou(antes: PlanoEdicao, novo: PlanoEdicao, ficou: Set<ItemPasso>)
   if (ficou.has('trilha')) f.trilha = novo.trilha
   if (ficou.has('abertura')) f.abertura = novo.abertura
   if (ficou.has('encerramento')) f.encerramento = novo.encerramento
+  if (ficou.has('minhas')) f.minhas = novo.minhas
   if (ficou.has('midias')) f.midias = novo.midias
   if (ficou.has('motions')) f.motions = { ...f.motions, usar: novo.motions.usar, quanto: novo.motions.quanto }
   if (ficou.has('template')) f.motions = { ...f.motions, template: novo.motions.template, doModelo: false }
@@ -741,6 +776,8 @@ export function pctDoPasso(x: Passo): number {
       return useSonsIA.getState().pct
     case 'abertura':
       return useIntroIA.getState().pensando?.pct ?? 0
+    case 'minhas':
+      return useInsIA.getState().pct
     case 'midias': {
       const { planejando, planPct, barra } = useGeracaoIA.getState()
       return planejando ? planPct * 0.25 : barra ? 0.25 + 0.75 * barra.pct : 0
@@ -755,7 +792,7 @@ export function pctDoPasso(x: Passo): number {
   }
 }
 /** Quanto cada passo costuma demorar (s): o peso dele no andamento geral. */
-const PESO: Partial<Record<ItemPasso, number>> = { cortes: 50, audio: 8, voz: 25, trilha: 20, abertura: 16, midias: 60, motions: 25, template: 14, miniatura: 35 }
+const PESO: Partial<Record<ItemPasso, number>> = { cortes: 50, audio: 8, voz: 25, trilha: 20, abertura: 16, minhas: 18, midias: 60, motions: 25, template: 14, miniatura: 35 }
 export function pctGeral(passos: Passo[]): number {
   const peso = (x: Passo) => PESO[x.k] ?? 2
   const total = passos.reduce((a, x) => a + peso(x), 0)

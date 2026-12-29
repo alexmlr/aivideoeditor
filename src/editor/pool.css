@@ -3,28 +3,49 @@
    a uns 900 px (vertical): tudo se arruma pela largura dela, o container "pool". */
 
 /* ---------- o painel e as abas ---------- */
-.edv .pool{position:relative;isolation:isolate;container:pool/inline-size;display:flex;flex-direction:column;gap:11px;min-width:0;min-height:0;padding:7px 13px 13px;border:1px solid var(--line);border-radius:16px;background:var(--panel);overflow:hidden;outline:none;transition:border-color .2s}
+.edv .pool{position:relative;isolation:isolate;container:pool/inline-size;display:flex;flex-direction:column;gap:11px;min-width:0;min-height:0;padding:12px 13px 13px;border:1px solid var(--line);border-radius:16px;background:var(--panel);overflow:hidden;outline:none;transition:border-color .2s}
 .edv .pool::before{content:"";position:absolute;inset:0 0 auto;height:220px;z-index:-1;pointer-events:none;background:radial-gradient(56% 100% at 14% 0%,color-mix(in srgb,#1c74fd 21%,transparent),transparent 72%),radial-gradient(46% 80% at 94% 0%,color-mix(in srgb,var(--accent) 16%,transparent),transparent 72%)}
+/* um trilho com quatro peças: o cartão aceso corre até a aba aberta, e a de Minhas mídias é a pasta da pessoa, sempre em cor cheia */
+.mabas{position:relative;isolation:isolate;flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:4px;border-radius:18px;background:var(--sunk);box-shadow:var(--anel)}
+.mabas::before{content:"";position:absolute;z-index:-1;left:4px;top:4px;bottom:4px;width:calc((100% - 8px)/4);border-radius:14px;background:linear-gradient(180deg,color-mix(in srgb,var(--pa) 30%,var(--panel)),color-mix(in srgb,var(--pb) 13%,var(--panel)));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--pa) 74%,transparent),0 12px 22px -14px var(--pb);transform:translateX(calc(var(--i)*100%));transition:transform .38s var(--mola),opacity .2s}
+.mabas.nenhuma::before{opacity:0}
+.mabas button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-width:0;min-height:68px;padding:8px 3px 7px;border:0;border-radius:14px;background:none;font-size:12.5px;font-weight:600;line-height:1.2;text-align:center;text-wrap:balance;color:var(--muted);transition:color .18s}
+.mabas button:is(:hover,[aria-selected=true]){color:var(--ink)}
+.maico{position:relative;flex:none;display:block;width:32px;height:28px;transition:transform .32s var(--mola),opacity .2s}
+.mabas button:hover .maico{transform:translateY(-1.5px) scale(1.05)}
+.maico>.icvidro{position:absolute;inset:-2px 0 0;width:32px;height:32px;transition:filter .2s}
+.maico>.pasta{position:absolute;left:-5px;top:1px;width:42px}
+.maico>.pasta>span>*{display:none}
+.mabas button:not(:hover,[aria-selected=true]) .icvidro{filter:saturate(.55) opacity(.78)}
+.maico>em{position:absolute;left:calc(100% - 6px);top:-5px;min-width:19px;padding:0 5px;border-radius:99px;font-size:10.5px;font-style:normal;font-weight:700;line-height:16px;text-align:center;font-variant-numeric:tabular-nums;color:var(--ink);background:color-mix(in srgb,var(--pa) 24%,var(--panel));box-shadow:0 0 0 2px var(--sunk)}
+.mabas .ma-midias em{color:#fff;background:var(--grad-local)}
+/* as legendas estão ligadas no vídeo */
+.maico>i{position:absolute;left:calc(100% - 4px);top:-1px;width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 2px var(--sunk),0 0 0 5px color-mix(in srgb,var(--ok) 26%,transparent)}
+@container pool (min-width:691px){.mabas button{flex-direction:row;gap:13px;min-height:52px;padding:7px 8px;font-size:13px}}
+@container pool (max-width:360px){
+  .mabas{padding:3px;border-radius:16px}
+  .mabas::before{left:3px;top:3px;bottom:3px;width:calc((100% - 6px)/4);border-radius:13px}
+  .mabas button{min-height:66px;padding:7px 1px 6px;font-size:11.5px;letter-spacing:-.01em}
+}
+@container pool (max-width:280px){.mabas button{font-size:11px}}
+/* janela de até 1000 px de altura (Full HD dentro do navegador): as abas e os botões mais baixos, e o espaço fica para as mídias */
+@media (max-height:1000px) and (min-width:1101px){
+  .mabas button{gap:4px;min-height:57px;padding:6px 3px 5px}
+  .maico{width:28px;height:24px}
+  .maico>.icvidro{width:28px;height:28px}
+  .maico>.pasta{left:-4px;width:36px}
+  @container pool (min-width:560px){.mabas button{flex-direction:row;gap:11px;min-height:44px;padding:4px 6px}}
+}
+
+/* (as abas da janela Editar mídia) */
 .meioabas{position:relative;flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
 /* a linha some nas pontas; o traço aceso acompanha a aba */
 .meioabas::before{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:var(--linha-x)}
 .meioabas::after{content:"";position:absolute;left:0;bottom:-.5px;width:25%;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,var(--pa) 25%,var(--pb) 75%,transparent);transform:translateX(calc(var(--i)*100%));transition:transform .32s var(--mola),opacity .2s}
-.meioabas.nenhuma::after{opacity:0}
 .meioabas button{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:43px;padding:4px 4px 7px;border:0;border-radius:12px;background:none;font-size:13px;font-weight:600;line-height:1.2;color:var(--muted);transition:color .18s}
 .meioabas button:is(:hover,[aria-selected=true]){color:var(--ink)}
 .meioabas svg{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:color .18s}
 .meioabas button[aria-selected=true] svg{color:var(--ok)}
-.meioabas em{min-width:20px;padding:0 6px;border-radius:99px;font-size:11px;font-style:normal;font-weight:700;line-height:18px;text-align:center;font-variant-numeric:tabular-nums;background:color-mix(in srgb,var(--ink) 9%,var(--panel));transition:background .18s,color .18s}
-.meioabas button[aria-selected=true] em{color:var(--ok);background:color-mix(in srgb,var(--ok) 18%,var(--panel))}
-/* as legendas estão ligadas no vídeo */
-.meioabas i{flex:none;width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 22%,transparent)}
-@container pool (max-width:690px){
-  .meioabas button{flex-direction:column;justify-content:flex-start;gap:5px;min-height:0;padding:5px 1px 10px;font-size:12px;text-align:center;text-wrap:balance}
-  .meioabas :is(em,i){position:absolute;left:calc(50% + 7px);top:0}
-  .meioabas i{left:calc(50% + 12px);top:3px}
-  .meioabas em{min-width:17px;padding:0 4px;font-size:10px;line-height:15px;box-shadow:0 0 0 2px var(--panel)}
-}
-@container pool (max-width:280px){.meioabas button{font-size:11px}}
 
 /* janela estreita: um bloco por linha, e a altura é a dele */
 @media (max-width:1100px){.edv .pool{min-height:580px}}
@@ -37,6 +58,7 @@
   .pooldois :is(.vzum,.vzcomia){justify-content:center;gap:8px;min-height:46px;padding:6px 8px}
   .pooldois :is(.vzum,.vzcomia)>span{flex:0 1 auto}
 }
+@container pool (max-width:460px){.vzmelhorar.pooldois{grid-template-columns:minmax(0,.66fr) minmax(0,1fr)}}
 @container pool (max-width:360px){
   .pooldois i{display:none}
   .pooldois :is(.vzum,.vzcomia){gap:7px}
@@ -50,6 +72,17 @@
   .edv .pool .pooldois b{letter-spacing:-.02em}
 }
 @container pool (max-width:252px){.pooldois :is(.vzum,.vzcomia){flex-direction:column;gap:3px;min-height:54px}}
+
+@media (max-height:1000px) and (min-width:1101px){
+  .pooldois small{display:none}
+  .pooldois :is(.vzum,.vzcomia){min-height:44px;padding-block:5px}
+}
+
+/* ---------- a biblioteca: uma moldura para as ferramentas e as mídias ---------- */
+.poolbib{flex:1 1 0;min-height:0;display:flex;flex-direction:column;gap:9px;padding:10px 10px 4px;border-radius:18px;background:linear-gradient(180deg,color-mix(in srgb,var(--pa) 9%,transparent),transparent 150px),color-mix(in srgb,var(--sunk) 62%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 22%,var(--line))}
+.poolbib>.poolfer :is(.poolnova,.pooltam,.poolmodo),.poolbib :is(.poollupabt,.poolbusca){background:var(--panel)}
+.poolrec{grid-column:1/-1;margin-top:4px}
+@container pool (max-width:360px){.poolbib{padding:8px 8px 3px;border-radius:16px}}
 
 /* ---------- ferramentas: nova pasta, tamanho, busca e grade ou lista ---------- */
 .poolfer{flex:none;display:flex;align-items:center;gap:7px;min-width:0}
@@ -273,7 +306,7 @@ button.degrau:hover{color:var(--ink);background:color-mix(in srgb,var(--ok) 13%,
 .carregando.linha>.pmth>b{font-size:11px}
 .poolgrade.vazia{padding-bottom:5px}
 .vazia>.poolitens{flex:1 1 0;min-height:0;grid-template:minmax(0,1fr)/minmax(0,1fr);align-content:stretch}
-.poolvazio{min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;padding:14px;border:1.5px dashed color-mix(in srgb,var(--pa) 45%,var(--line-strong));border-radius:18px;background:radial-gradient(54% 78% at 50% 20%,color-mix(in srgb,var(--pa) 16%,transparent),transparent 78%),color-mix(in srgb,var(--sunk) 60%,transparent);text-align:center;color:var(--ink);transition:border-color .2s,background-color .2s}
+.poolvazio{container:plvazio/size;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;padding:0 10px;border:1.5px dashed color-mix(in srgb,var(--pa) 45%,var(--line-strong));border-radius:18px;background:radial-gradient(54% 78% at 50% 20%,color-mix(in srgb,var(--pa) 16%,transparent),transparent 78%),color-mix(in srgb,var(--sunk) 60%,transparent);text-align:center;color:var(--ink);transition:border-color .2s,background-color .2s}
 .poolvazio .ilu{width:84px;height:72px}
 .poolvazio .ilu .s{transition:transform .3s var(--mola)}
 .poolvazio b{font-size:15px;font-weight:700}
@@ -281,6 +314,11 @@ button.degrau:hover{color:var(--ink);background:color-mix(in srgb,var(--ok) 13%,
 .poolvazio:not(.busca):hover,.soltando .poolvazio{border-color:var(--pa);background-color:color-mix(in srgb,var(--pa) 9%,var(--sunk))}
 .poolvazio:not(.busca):hover .ilu .s,.soltando .poolvazio .ilu .s{transform:translateY(-3px)}
 .poolvazio.busca{border-style:none;background:none;cursor:default}
+/* o convite se ajeita ao lugar que tem: sai a explicação, o desenho encolhe e, no menor de todos, fica só a frase */
+@container plvazio (max-width:250px){.poolvazio b{font-size:13.5px}}
+@container plvazio (max-height:152px){.poolvazio small{display:none}}
+@container plvazio (max-height:118px){.poolvazio .ilu{width:54px;height:46px;margin-bottom:-4px}}
+@container plvazio (max-height:74px){.poolvazio .ilu{display:none}}
 .poolerro{flex:none;padding:8px 13px;border-radius:13px;font-size:12px;line-height:1.4;white-space:pre-line;color:var(--cut);background:var(--cut-bg)}
 .edv .pool.soltando{border-color:var(--ok)}
 .pool.soltando::after{content:"";position:absolute;inset:0;z-index:6;border-radius:inherit;pointer-events:none;box-shadow:inset 0 0 0 1px var(--ok),inset 0 0 60px -14px var(--ok)}
@@ -314,6 +352,7 @@ button.pbrot:disabled{opacity:.6}
 .pbbotoes>.vzacao{align-items:stretch;gap:6px;min-width:0}
 .pbbotoes .vzgrad{min-width:0;min-height:44px;padding:6px 12px;border-radius:15px;font-size:13px;line-height:1.25;text-wrap:balance}
 .pbbotoes .vzgrad:disabled:not(.indo){opacity:.55;box-shadow:none}
+.poolbarra .custoest i{font-style:normal}
 .pbbotoes small{font-size:11px;line-height:1.35;text-align:center;color:var(--muted)}
 @container pool (max-width:600px){.pbbotoes .vzgrad{min-height:46px;gap:7px;padding:5px 9px;font-size:12.5px}}
 @container pool (max-width:530px){
@@ -334,7 +373,7 @@ button.pbrot:disabled{opacity:.6}
   .pbbotoes .vzgrad{min-height:42px;padding:4px 5px;border-radius:14px;font-size:11.5px}
   .pbbotoes>.vzacao{gap:4px}
   .pbrot{flex:0 1 auto;height:28px;font-size:11.5px;padding-right:11px}
-  .poolbarra .custoest::before{display:none}
+  .poolbarra .custoest::before,.poolbarra .custoest i{display:none}
 }
 @container pool (max-width:280px){.pbsel>.vztraco{display:none}}
 
@@ -342,13 +381,23 @@ button.pbrot:disabled{opacity:.6}
 @media (max-height:820px) and (min-width:1101px){
   /* (a barra de rolagem fica na folga da direita: os cartões não perdem largura) */
   .edv .pool{padding-right:3px;overflow:hidden auto;scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent;overscroll-behavior:contain}
-  .edv .pool :is(.poolcorpo,.poolgrade,.gemid,.medit,.merol,.inttudo,.crmo,.crtipos,.crconv){flex:1 0 auto}
+  .edv .pool :is(.poolbib,.poolcorpo,.poolgrade,.gemid,.medit,.merol,.inttudo,.crmo,.crtipos,.crconv){flex:1 0 auto}
   .edv .pool :is(.poolgrade,.merol,.inttudo){overflow:visible}
   .edv .pool .inttudo{margin:0;padding:0}
   /* o pé: a bandeja das mídias, os botões da IA e os do motion */
-  .edv .pool :is(.poolbarra,.gemid>footer,.medit>footer,.crmo>footer,.intpe){position:sticky;bottom:-13px;z-index:4;margin:0 -3px -13px -13px;padding:9px 3px 13px 13px;background:var(--linha-x) 0 0/100% 1px no-repeat,var(--panel);box-shadow:0 2px 0 var(--panel)}
-  /* os botões entram com a primeira mídia escolhida */
+  .edv .pool :is(.poolbarra,.gemid>footer,.medit>footer,.crmo>footer,.intpe,.miape){position:sticky;bottom:-13px;z-index:4;margin:0 -3px -13px -13px;padding:9px 3px 13px 13px;background:var(--linha-x) 0 0/100% 1px no-repeat,var(--panel);box-shadow:0 2px 0 var(--panel)}
+}
+/* (e um pouco antes disso, as abas só com o nome: a altura vai para o que está nelas) */
+@media (max-height:900px) and (min-width:1101px){
+  .mabas .maico{display:none}
+  .mabas button{min-height:40px;padding:5px 2px}
+}
+/* janela até 1000 px de altura (Full HD com o Chrome aberto): o espaço é das mídias */
+@media (max-height:1000px){
+  /* os botões entram com a primeira escolhida */
   .poolbarra:not(:has(.pbfotos)) .pbbotoes{display:none}
+  /* a seta do caminho já volta, e na lista a árvore já mostra a pasta aberta */
+  .pooltrilha:has(>.poolvoltar)~.poolcorpo .pvoltar,.pooltrilha.arvore{display:none}
 }
 
-@media (prefers-reduced-motion:reduce){.pasta>*,.pmins,.meioabas::after,.poolmodo::before{transition:none!important}}
+@media (prefers-reduced-motion:reduce){.pasta>*,.pmins,.mabas::before,.meioabas::after,.poolmodo::before{transition:none!important}}

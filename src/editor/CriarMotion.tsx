@@ -4,13 +4,14 @@ import { useDeferredValue, useEffect, useMemo } from 'react'
 import { moSugeridos, type Pedido, type TplId } from '../core/motion'
 import type { Fala } from '../core/tipos'
 import { useTrechos } from './agora'
-import { useAbaMeio } from './ColunaMeio'
+import { useAbaMeio } from './abaMeio'
 import { IC_MARCA } from './ColunaMotion'
 import { Traco } from './ControleVoz'
 import { Segundos, TiposMotion } from './EscolherMotion'
-import { FilaKits, verTemplates } from './GaleriaTemplates'
+import { IC_GALERIA, verTemplates } from './GaleriaTemplates'
 import { IconeIA } from './IconeIA'
-import { escolherKit, resolverKit, todosKits, useKits } from './kits'
+import { escolherKit, resolverKit, useKits } from './kits'
+import { CapaKit } from './MiniMotion'
 import {
   camposDoTexto, criarDoRascunho, desmarcar, durDoPedido, esperarMarcacao, infoPedido, marcarFalaInteira, moIr, mudarPedido, tipoDoPedido,
   useMotion, verRascunho,
@@ -56,22 +57,23 @@ export function CriarMotion({ it, p }: { it: Fala; p: Pedido }) {
           }}
         >
           <IconeIA />
-          <span>Criar com IA</span>
+          <span>Com Zivo IA</span>
         </button>
         <button type="button" className="mebt tira" aria-label="Desmarcar o texto" title="Desmarcar o texto" onClick={() => desmarcar(uid)}>
           <Traco d={IC_LIXO} />
         </button>
       </header>
-      <section aria-label="Visual do motion">
-        <div className="crlin">
-          <span>Visual</span>
+      <button type="button" className="crvis" title="Trocar o template" onClick={() => verTemplates({ atual: kit.id, escolher: visual })}>
+        <CapaKit kit={kit} />
+        <span>
+          <small>Template</small>
           <b>{kit.n}</b>
-          <button type="button" className="vzlink" onClick={() => verTemplates({ atual: kit.id, escolher: visual })}>
-            Ver todos <small>{todosKits().length}</small>
-          </button>
-        </div>
-        <FilaKits atual={kit.id} escolher={visual} />
-      </section>
+        </span>
+        <span className="mebt">
+          <Traco d={IC_GALERIA} />
+          Trocar
+        </span>
+      </button>
       <TiposMotion
         sugeridos={moSugeridos(inf)}
         atual={tipoDoPedido(inf, p)}

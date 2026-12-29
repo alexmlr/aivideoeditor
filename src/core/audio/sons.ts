@@ -474,6 +474,24 @@ export function montarMistura({ sons, audio, sr, fontes, ranges, edDur, palavras
   return m
 }
 
+/** Num pedaço do vídeo, a música entra e sai nestes tempos (s), sem estalo. */
+const [ENTRA_CLIPE, SAI_CLIPE] = [0.12, 0.9]
+/** O som de um pedaço do vídeo editado, de x0 a x1 (s), como um vídeo à parte: ele começa em 0. */
+export function cortarMistura(m: Mistura, x0: number, x1: number, sr: number): Mistura {
+  const dur = x1 - x0
+  const pontas = (t: number) => Math.max(0, Math.min(1, t / ENTRA_CLIPE + (x0 ? 0 : 1), (dur - t) / SAI_CLIPE))
+  const { trilha } = m
+  return {
+    dur,
+    trilha: trilha && trilha.desde < x1 && trilha.ate > x0 ? { ...trilha, desde: trilha.desde - x0, ate: Math.min(dur, trilha.ate - x0), ganho: (t) => trilha.ganho(t + x0) * pontas(t) } : null,
+    efeitos: m.efeitos.flatMap((e) => {
+      if (e.t >= x1 || e.t + duraNoVideo(e, sr) <= x0) return []
+      const { curva } = e
+      return [{ ...e, t: e.t - x0, ate: Math.min(dur, e.ate == null ? Infinity : e.ate - x0), curva: (t: number) => (curva ? curva(t + x0) : 1) * Math.min(1, Math.max(0, (dur - t) / 0.05)) }]
+    }),
+  }
+}
+
 /** De quantas em quantas amostras o volume é refeito. */
 const PASSO = 64
 /** Soma a trilha e os efeitos no pedaço do vídeo editado que começa na amostra `de`. */

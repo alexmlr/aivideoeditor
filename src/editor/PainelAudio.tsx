@@ -1,6 +1,6 @@
 // Coluna do meio do Tratamento de áudio. Em cima, a nota da voz e o que a gravação tem; depois, os dois jeitos de melhorar
 // (1 clique, no computador do usuário, e com IA); embaixo, os ajustes em cinco abas. Tudo roda no navegador, sem custo; só
-// a tela do "Melhorar com IA" chama uma API. Cabe na coluna sem barra de rolagem.
+// a tela do "Melhorar com Zivo IA" chama uma API. Cabe na coluna sem barra de rolagem.
 import { useMemo } from 'react'
 import { ajustesDaAnalise, diagnosticar, notaDaVoz, soMedidas, type Diagnostico } from '../core/audio/agenda'
 import { useTrechos } from './agora'
@@ -130,7 +130,7 @@ export function PainelAudio() {
                 {envio && <i className="vzenche" style={{ width: envio.pct * 100 + '%' }} aria-hidden="true" />}
                 <IconeIA />
                 <span>
-                  <b>Melhorar com IA</b>
+                  <b>Melhorar com Zivo IA</b>
                   <small>{envio ? envio.curto + ' ' + Math.round(envio.pct * 100) + '%' : a.ia ? 'Voz da IA ligada' : valeIA ? 'Vale a pena aqui' : 'Voz, trilha e efeitos'}</small>
                 </span>
                 <Traco d="M9.5 6l6 6-6 6" />

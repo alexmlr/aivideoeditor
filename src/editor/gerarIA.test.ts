@@ -1,6 +1,10 @@
 // Gerar imagem e vídeo com IA: por onde vai cada motor (Google direto ou Higgsfield), o que cada erro diz sobre a cobrança e o
 // motor padrão de cada tarefa.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { marcarAdmin } from './quemVe'
+
+// (as mensagens cruas dos serviços só o administrador lê)
+marcarAdmin(true)
 
 vi.mock('../lib/supabase', () => ({
   SUPABASE_URL: 'https://exemplo.supabase.co',
@@ -13,7 +17,7 @@ vi.mock('./consumo', () => ({
   somarCustoIA: (v: number) => (somado.usd += v || 0),
 }))
 
-const { comReserva, ErroGeracao, gerarMidia } = await import('./gerarIA')
+const { comReserva, ErroGeracao, gerarMidia, noPainel } = await import('./gerarIA')
 const { duracaoDoMotor, esperaDoMotor, guardarMotor, MOTOR_PADRAO, motorGuardado, motorIA, motorQueAtende, motorReserva, MOTORES_IA, usdMotor } = await import('./motoresIA')
 const { SemChave } = await import('./transcricao')
 
@@ -34,6 +38,7 @@ beforeEach(() => {
   somado.usd = 0
 })
 afterEach(() => {
+  marcarAdmin(true)
   vi.useRealTimers()
   vi.unstubAllGlobals()
 })
@@ -134,6 +139,25 @@ describe('o motor reserva', () => {
     expect(x.motores).toHaveLength(2)
     expect(x.e?.message).toBe('O filtro barrou. Não houve cobrança por esta mídia.')
   })
+  it('num painel: o administrador escolheu o motor, e vale ele; para as outras pessoas entra o reserva', async () => {
+    const recusa = () => json({ erro: 'O filtro barrou.', codigo: 'recusou', cobrado: false }, 422)
+    for (const admin of [true, false]) {
+      marcarAdmin(admin)
+      vi.useFakeTimers()
+      responder(recusa(), json({ ficha: 'F' }), imagem('image/png', '0.03'))
+      const motores: string[] = []
+      let com = ''
+      const p = noPainel('nano-banana-3', 'miniatura', (motor) => (motores.push(motor), gerarMidia({ ...mini, motor })), (m) => (com = m)).then(
+        (b) => b.type,
+        (e: Error) => e.message,
+      )
+      await vi.advanceTimersByTimeAsync(30_000)
+      expect([await p, motores, com]).toEqual(
+        admin ? ['O filtro barrou. Não houve cobrança por esta mídia.', ['nano-banana-3'], ''] : ['image/png', ['nano-banana-3', 'ideogram'], 'ideogram'],
+      )
+      vi.useRealTimers()
+    }
+  })
   it('a chave sem faturamento: sai com o reserva, e as próximas já vão direto nele', async () => {
     const x = await pedir(json({ erro: FATURAMENTO }, 502))
     expect([x.motores, x.aviso]).toEqual([['nano-banana-3', 'ideogram'], ['ideogram', FATURAMENTO]])
@@ -157,6 +181,13 @@ describe('os motores', () => {
   it('um motor de vídeo guardado para imagem (ou que não existe mais) volta ao padrão', () => {
     guarda({ 'edv-motor-imagem-2': 'kling-3-turbo', 'edv-motor-video': 'sumiu' })
     expect([motorGuardado('imagem'), motorGuardado('video')]).toEqual(['nano-banana-3', 'kling-3-turbo'])
+  })
+  it('quem não é administrador não vê nem escolhe o motor: vale sempre o padrão', () => {
+    guarda({ 'edv-motor-imagem-2': 'grok-image', 'edv-motor-miniatura-2': 'ideogram', 'edv-motor-video': 'seedance-2-5' })
+    const quais = () => (['imagem', 'miniatura', 'video'] as const).map(motorGuardado)
+    expect(quais()).toEqual(['grok-image', 'ideogram', 'seedance-2-5'])
+    marcarAdmin(false)
+    expect(quais()).toEqual([MOTOR_PADRAO.imagem, MOTOR_PADRAO.miniatura, MOTOR_PADRAO.video])
   })
   it('a lista: ids únicos, padrões do tipo certo, e o da miniatura usa o quadro', () => {
     expect(new Set(MOTORES_IA.map((m) => m.id)).size).toBe(MOTORES_IA.length)

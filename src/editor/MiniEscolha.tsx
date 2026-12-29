@@ -1,5 +1,5 @@
-// Um pedaço do que foi escolhido para uma parte do vídeo: a cor do clima, a capa do template, a letra da legenda, o estilo da imagem ou as
-// duas cores. Aparece no plano (PlanoEdicao.tsx), nas partes do modelo (ModeloEdicao.tsx) e ao lado das galerias (PainelEscolha.tsx).
+// Um pedaço do que foi escolhido para uma parte do vídeo: a cor do clima, a capa do template, a letra da legenda, uma das mídias da pessoa,
+// o estilo das criadas ou as duas cores. Aparece no plano (PlanoEdicao.tsx), nas partes do modelo (ModeloEdicao.tsx) e ao lado das galerias (PainelEscolha.tsx).
 import type { CSSProperties } from 'react'
 import { AmostraEstilo } from './AmostraEstilo'
 import type { ItemPlano } from './catalogoIA'
@@ -9,6 +9,7 @@ import { IconeIA } from './IconeIA'
 import { ICONES } from './iconesEdicao'
 import { DemoLeg } from './LegendasAnimadas'
 import { CapaKit } from './MiniMotion'
+import { usePool } from './pool'
 import './escolhasEdicao.css'
 
 export function MiniEscolha({ k, visual }: { k: ItemPlano | 'cores'; visual: Visual }) {
@@ -29,6 +30,7 @@ export function MiniEscolha({ k, visual }: { k: ItemPlano | 'cores'; visual: Vis
       </span>
     )
   }
+  if (k === 'minhas') return <MiniMinhas ids={visual.minhas} />
   if (k === 'midias' && visual.midia)
     return (
       <span className="esmini">
@@ -52,6 +54,11 @@ export function MiniEscolha({ k, visual }: { k: ItemPlano | 'cores'; visual: Vis
       <Traco d={ICONES[k]} />
     </span>
   )
+}
+/** A primeira que tiver uma miniatura. */
+function MiniMinhas({ ids }: { ids: string[] }) {
+  const thumb = usePool((s) => ids.flatMap((id) => s.midias.find((m) => m.id === id)?.thumb || [])[0])
+  return <span className={'esmini' + (thumb ? '' : ' ic')}>{thumb ? <img alt="" src={thumb} draggable={false} /> : <Traco d={ICONES.minhas} />}</span>
 }
 /** Fica com a IA. */
 export const MiniIA = () => (

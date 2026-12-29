@@ -1,16 +1,4 @@
-// Baixar uma mídia para o computador (Minhas mídias e o menu da mídia na linha do tempo): o arquivo já está no
-// navegador, então só vira um download com o nome dele.
-
-export function baixarArquivo(arquivo: Blob, nome: string) {
-  const url = URL.createObjectURL(arquivo)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = nome
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 5000)
-}
+// O ícone de baixar uma mídia para o computador (Minhas mídias e o menu da mídia na linha do tempo).
 
 /** Seta para baixo numa bandeja. */
 export const IconeBaixar = () => (

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  PRECOS, charsPedidoPorDuracao, detalhe, estimarAjusteAudio, estimarConversa, estimarDecupagem, estimarIdeias, estimarKit, estimarMotion, estimarPalavra, estimarPlanoCenas, estimarSom, estimarTermoInsert, estimarTranscricao, formatarBRL, somar,
+  PRECOS, charsPedidoPorDuracao, detalhe, estimarAjusteAudio, estimarConversa, estimarCortes, estimarDecupagem, estimarDestaques, estimarDublagem, estimarIdeias, estimarKit, estimarMotion, estimarPalavra, estimarPlanoCenas, estimarPublicar, estimarQuebra, estimarRevisao, estimarSom, estimarTermoInsert, estimarTraducao, estimarTranscricao, formatarBRL, somar,
 } from './estimativaIA'
 
 describe('estimativa de custo da IA', () => {
@@ -86,6 +86,30 @@ describe('estimativa de custo da IA', () => {
     expect(estimarConversa(900, 0, true)).toBeLessThan(estimarConversa(900) * 0.6)
     expect(estimarConversa(900, 1)).toBeGreaterThan(estimarConversa(900))
     expect(estimarConversa(9000)).toBeGreaterThan(estimarConversa(900))
+  })
+
+  it('os textos e a dublagem: perto do que custaram de verdade', () => {
+    // (medidos em 28/12/2026, num vídeo de 47 s com 740 letras, 10 falas e 15 legendas: [tokens de entrada, de saída])
+    const real = ([ent, sai]: number[]) => (ent * PRECOS.claude.entrada + sai * PRECOS.claude.saida) / 1e6
+    const pares: [string, number, number[]][] = [
+      ['revisar, com três correções', estimarRevisao(740, 10), [1478, 292]],
+      ['quebra de linha', estimarQuebra(740, 10), [1458, 421]],
+      ['traduzir para o inglês', estimarTraducao(740, 15), [1179, 386]],
+      ['traduzir para o japonês', estimarTraducao(740, 15), [1171, 466]],
+      ['destacar', estimarDestaques(740, 10), [1259, 262]],
+      ['publicar', estimarPublicar(740, 10), [2194, 2065]],
+      ['cortes', estimarCortes(740, 10, 3), [1547, 457]],
+      ['texto da dublagem', estimarDublagem(740, 10).texto, [1181, 327]],
+    ]
+    for (const [nome, est, medido] of pares) {
+      expect(est / real(medido), nome).toBeGreaterThan(0.9)
+      expect(est / real(medido), nome).toBeLessThan(1.8)
+    }
+    expect(estimarDublagem(740, 10).voz / 0.05568).toBeGreaterThan(0.95)
+    expect(estimarDublagem(740, 10).voz / 0.05568).toBeLessThan(1.2)
+    // cresce com o vídeo, e nada de graça vira custo
+    expect(estimarQuebra(9000, 120)).toBeGreaterThan(estimarQuebra(740, 10))
+    expect([estimarRevisao(0, 0), estimarQuebra(0, 0), estimarTraducao(0, 0), estimarPublicar(0, 0), estimarCortes(0, 0, 3)]).toEqual([0, 0, 0, 0, 0])
   })
 
   it('soma ignora partes sem custo e formata em reais', () => {

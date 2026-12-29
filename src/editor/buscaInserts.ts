@@ -9,6 +9,7 @@ import type { EdicaoImagem } from './edicaoImagem'
 import { fmtDur } from './formato'
 import { previaAtual } from './previa'
 import { useEditor } from './store'
+import { semMarcas } from './papel'
 import { SemChave } from './transcricao'
 
 /** Insert como a tela usa (os campos dependem do tipo). */
@@ -79,7 +80,7 @@ async function chamar<T>(corpo: Record<string, unknown>): Promise<T> {
   const j = await r.json().catch(() => ({}))
   somarCustoIA(j.custo)
   if (!r.ok) {
-    const msg = j.erro || 'A busca respondeu ' + r.status + '.'
+    const msg = semMarcas(j.erro || 'A busca respondeu ' + r.status + '.')
     if (j.codigo === 'sem_chave') throw new SemChave(msg)
     throw new Error(msg)
   }
@@ -128,6 +129,7 @@ function mudarFala(uid: number, fn: (it: Fala) => Fala) {
 }
 
 let proxBid = 1
+export const novoBid = () => proxBid++
 const trechoSel = (it: Fala) => {
   const rg = selRange(it)
   return { ini: rg ? rg[0] : null, fim: rg ? rg[1] : null }
@@ -289,7 +291,7 @@ export function proximoVideo(uid: number) {
 // ---------- enviado do computador ----------
 
 /**
- * Troca só o arquivo da mídia (Regenerar com IA): o trecho, as transições, o efeito e o enquadramento continuam.
+ * Troca só o arquivo da mídia (Regenerar com Zivo IA): o trecho, as transições, o efeito e o enquadramento continuam.
  */
 export function trocarMidiaGerada(uid: number, camada: number, f: File, pronta: MidiaPronta) {
   const video = !!pronta.video
@@ -327,11 +329,35 @@ export interface MidiaPronta {
   h?: number
 }
 
-/** Vídeo que acabou de entrar: com som, o áudio já vem ligado; sem faixa de áudio, fica marcado (sem botão de áudio). */
-async function audioPadrao(uid: number, f: File, bid: number, camada: number) {
+/**
+ * Vídeo que acabou de entrar: com som, o áudio já vem ligado (mudo = entra sem ele, e a pessoa liga se quiser); sem faixa de áudio, fica
+ * marcado (sem botão de áudio).
+ */
+async function audioPadrao(uid: number, f: File, bid: number, camada: number, mudo = false) {
   const tem = await temAudio(f)
-  if (tem == null) return
+  if (tem == null || (tem && mudo)) return
   mudarV(uid, (v) => (tem ? { ...v, aud: true } : { ...v, semAud: true }), bid, camada)
+}
+/** O insert de uma mídia já lida, neste trecho (tempo T). url = a de outro pedaço da mesma mídia: um vídeo que continua não recarrega. */
+export function insertDeMidia(f: File, m: MidiaPronta, faixa: { ini: number | null; fim: number | null }, url = URL.createObjectURL(f)): Insert {
+  const video = !!m.video
+  return {
+    kind: 'up', name: f.name, size: f.size, isVideo: video, url, file: f, bid: proxBid++, pool: m.pool, ...faixa,
+    thumb: video ? m.thumb || null : url, w: m.w, h: m.h,
+    ...(video ? { dur: m.dur, t: fmtDur(Math.min(Math.max(1, (m.dur || 10) * 0.1), m.dur || 1)) } : {}),
+  }
+}
+/** Vários inserts prontos de uma vez, na Camada 1 das falas (uid → insert). mudos = os vídeos entram sem som. */
+export function porInserts(novos: Map<number, Insert>) {
+  const { items, setItems } = useEditor.getState()
+  setItems(items.map((it) => (it.uid != null && novos.has(it.uid) ? { ...it, v: novos.get(it.uid) } : it)))
+  // (um arquivo só, em vários pedaços, é lido uma vez)
+  const arquivos = new Map<File, [number, number][]>()
+  for (const [uid, v] of novos) if (v.isVideo && v.file) arquivos.set(v.file, [...(arquivos.get(v.file) ?? []), [uid, v.bid!]])
+  for (const [f, usos] of arquivos)
+    void temAudio(f).then((tem) => {
+      if (tem === false) for (const [uid, bid] of usos) mudarV(uid, (v) => ({ ...v, semAud: true }), bid)
+    })
 }
 
 /**
@@ -375,23 +401,18 @@ export function trocarArquivoInsert(
   )
 }
 
-export async function enviarArquivo(uid: number, f: File, trecho?: { ini: number; fim: number } | null, pronta?: MidiaPronta, camada = 0) {
+export async function enviarArquivo(uid: number, f: File, trecho?: { ini: number; fim: number } | null, pronta?: MidiaPronta, camada = 0, op: { mudo?: boolean; mi?: number } = {}) {
   const { it } = itemPorUid(uid)
   if (!it) return
   const faixa = trecho || trechoSel(it)
-  const bid = proxBid++
   if (pronta && (pronta.video ? pronta.dur : true)) {
     // do pool: já tem miniatura e tamanho
-    const url = URL.createObjectURL(f)
-    const video = !!pronta.video
-    mudarV(uid, () => ({
-      kind: 'up', name: f.name, size: f.size, isVideo: video, url, file: f, bid, pool: pronta.pool, ...faixa,
-      thumb: video ? pronta.thumb || null : url, w: pronta.w, h: pronta.h,
-      ...(video ? { dur: pronta.dur, t: fmtDur(Math.min(Math.max(1, (pronta.dur || 10) * 0.1), pronta.dur || 1)) } : {}),
-    }), undefined, camada)
-    if (video) void audioPadrao(uid, f, bid, camada)
+    const v = insertDeMidia(f, pronta, faixa)
+    mudarV(uid, () => (op.mi ? { ...v, mi: op.mi } : v), undefined, camada)
+    if (pronta.video) void audioPadrao(uid, f, v.bid!, camada, op.mudo)
     return
   }
+  const bid = proxBid++
   const url = URL.createObjectURL(f)
   if (f.type.startsWith('image/')) {
     mudarV(uid, () => ({ kind: 'up', name: f.name, size: f.size, isVideo: false, thumb: url, url, file: f, bid, ...faixa }), undefined, camada)
@@ -415,8 +436,9 @@ export async function enviarArquivo(uid: number, f: File, trecho?: { ini: number
 /**
  * "Cortar clipe": divide a mídia do insert no tempo t (da fonte). A 1ª parte fica onde está, com a transição de entrada;
  * a 2ª (com a de saída, e o vídeo continuando do ponto do corte) vai para o destino (outra fala, na mesma camada ou não).
+ * tocou = os segundos do vídeo editado entre o começo da mídia e t (com um corte do vídeo no meio, é menos do que na fonte).
  */
-export function dividirInsert(uid: number, camada: number, t: number, destino: { uid: number; camada: number }): boolean {
+export function dividirInsert(uid: number, camada: number, t: number, destino: { uid: number; camada: number }, tocou?: number): boolean {
   const { it } = itemPorUid(uid)
   if (!it || it.type !== 'row') return false
   const v = it[campoCamada(camada)] as Insert | undefined
@@ -424,7 +446,7 @@ export function dividirInsert(uid: number, camada: number, t: number, destino: {
   const ini = v.ini
   const { e, d } = v.tr || {}
   const dois: Insert = { ...v, ini: t, fim: v.fim, bid: proxBid++ }
-  if (v.isVideo) dois.mi = (v.mi || 0) + (t - ini)
+  if (v.isVideo) dois.mi = (v.mi || 0) + (tocou ?? t - ini)
   if (d) dois.tr = { d }
   else delete dois.tr
   mudarV(uid, (v0) => {

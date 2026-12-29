@@ -2,22 +2,21 @@
    Motion Graphics. Seguem as outras abas (abasMeio.css): azul (.pr-local) = no computador da pessoa. */
 
 /* ---------- o criador ---------- */
-.crmo{flex:1 1 0;min-height:0;display:flex;flex-direction:column;gap:12px;animation:vzentra .28s ease-out}
+.crmo{flex:1 1 0;min-height:0;display:flex;flex-direction:column;gap:12px;animation:vzsobe .28s ease-out}
 .crmo>:is(header,section,footer){flex:none}
 .crmo>header{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:8px}
 .crmo>header>b{overflow:hidden;font-size:15px;white-space:nowrap;text-overflow:ellipsis}
 .crmo .cria{flex:none;color:var(--accent-ink)}
 .crmo .cria svg{width:16px;height:16px}
-.crmo>section{display:grid;gap:8px;min-width:0}
-.crlin{display:flex;align-items:baseline;gap:7px;min-width:0;font-size:12.5px}
-.crlin>span{color:var(--muted);font-weight:600}
-.crlin>b{flex:1;min-width:0;overflow:hidden;font-weight:650;white-space:nowrap;text-overflow:ellipsis}
-.crlin small{font-size:10.5px;opacity:.75;font-variant-numeric:tabular-nums}
-.crmo .miarola{padding-left:0;box-shadow:none}
-.crmo .miakit{width:88px}
-.crmo .miakit b{display:none}
-.crmo .miakit canvas{border-radius:10px}
-.crmo .miaseta{top:14px}
+/* o template em uso, numa linha: clicar nela troca */
+.crvis{flex:none;display:flex;align-items:center;gap:12px;min-width:0;padding:7px 9px 7px 7px;border:0;border-radius:16px;background:color-mix(in srgb,var(--pa) 9%,var(--sunk));box-shadow:var(--anel);color:var(--ink);text-align:left;transition:box-shadow .2s}
+.crvis:hover{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--pa) 65%,var(--line))}
+.crvis canvas{flex:none;display:block;width:92px;aspect-ratio:16/10;border-radius:11px;background:#1b2030}
+.crvis>span:not(.mebt){flex:1;min-width:0;display:grid;gap:1px}
+.crvis small{font-size:11.5px;font-weight:600;color:var(--muted)}
+.crvis b{overflow:hidden;font-size:14px;font-weight:650;white-space:nowrap;text-overflow:ellipsis}
+.crvis>.mebt{flex:none}
+.crvis>.mebt .vztraco{width:15px;height:15px;color:var(--ok)}
 .crmo>footer{display:flex;gap:8px;padding-top:12px;background:var(--linha-x) 0 0/100% 1px no-repeat}
 .crmo>footer>.mebt{min-height:40px}
 .crver{flex:0 1 auto}
@@ -82,10 +81,16 @@
   .crconv p{padding:20px 14px;font-size:15px}
   .crconv>b{font-size:15.5px}
 }
-/* tela baixa (a coluna rola inteira: pool.css): os tipos sobem (os visuais ficam em "Ver todos"), e a demonstração encolhe para o convite
-   caber sem rolar */
+/* janela até 1000 px de altura (Full HD com o Chrome aberto): o template numa linha fina, e a altura para os tipos */
+@media (max-height:1000px) and (min-width:1101px){
+  .edv .crmo{gap:8px}
+  .crmo>footer{padding-top:9px}
+  .crvis{padding:5px 8px 5px 5px;border-radius:14px}
+  .crvis canvas{width:60px;border-radius:9px}
+  .crtipos{gap:7px}
+}
+/* tela baixa (a coluna rola inteira: pool.css): a demonstração encolhe para o convite caber sem rolar */
 @media (max-height:820px) and (min-width:1101px){
-  .crmo>section>.miarola{display:none}
   .crconv{gap:11px;padding:2px 2px 6px}
   .crconv p{margin:0;padding:11px 14px;border-radius:16px;font-size:14.5px;line-height:1.75}
   .crconv>b{font-size:15.5px}

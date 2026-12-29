@@ -16,7 +16,7 @@ const LOTE_QUADROS = 48
 
 /** O nome leva uma marca do conteúdo: a mesma legenda não é feita de novo. */
 export const nomeLegenda = ({ cfg, W, H, n, blocos, porLinha, passos, alturas }: PlanoLeg) =>
-  'legendas_' + moHash(JSON.stringify([VERSAO_LEG, { ...cfg, on: true }, W, H, n, blocos.map((b) => b.l.map((ln) => ln.map((w) => w.t))), porLinha, passos.map((p) => [p.q, p.b, p.i, Math.round(p.t0 * 1e4)]), alturas])) + '.mov'
+  'legendas_' + moHash(JSON.stringify([VERSAO_LEG, { ...cfg, on: true }, W, H, n, blocos.map((b) => b.l.map((ln) => ln.map((w) => (w.f ? '*' : '') + w.t))), porLinha, passos.map((p) => [p.q, p.b, p.i, Math.round(p.t0 * 1e4)]), alturas])) + '.mov'
 
 /** Quantos bytes custa cada ponto da área do texto, medido em cada estilo: a sombra borrada pesa, e o brilho do Neon pesa mais. */
 const PESO: Record<EstiloLeg, number> = { palavra: 1.3, letra: 1.25, karaoke: 1.8, destaque: 1.75, pop: 1.75, maquina: 1.05, minimal: 1.8, neon: 3.65, classica: 1 }

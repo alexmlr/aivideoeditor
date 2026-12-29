@@ -1,7 +1,8 @@
 // Gerar com IA: o que o criador conta sobre o vídeo (opcional) fica num botão; ele abre uma janela flutuante para
-// escrever e confirmar. O texto vai para o Claude junto com a transcrição no "Planejar com IA".
+// escrever e confirmar. O texto vai para o Claude junto com a transcrição no "Planejar com Zivo IA".
 import { useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { aoCancelar } from './aoCancelar'
 import { BotaoFechar } from './BotaoFechar'
 import { Traco } from './ControleVoz'
 import { IconeIA } from './IconeIA'
@@ -43,7 +44,7 @@ export function BotaoSobreVideo({ valor, mudar }: { valor: string; mudar: (v: st
         <Traco d="M7 5h10a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3h-5l-4.5 3.5V17H7a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3zM8.5 9.5h7M8.5 12.5h4" />
         <span>
           <b>Contar mais sobre o vídeo para IA</b>
-          <small>{tem ? valor : 'Opcional: público, objetivo, o que mostrar ou evitar'}</small>
+          <small>{tem ? valor : 'Opcional: público, objetivo, o que evitar'}</small>
         </span>
         <Traco d={tem ? 'M4.5 19.5l.9-4L15.9 5a1.9 1.9 0 0 1 2.7 0l.4.4a1.9 1.9 0 0 1 0 2.7L8.5 18.6zM14.2 6.7l3.1 3.1' : 'M12 5.5v13M5.5 12h13'} />
       </button>
@@ -53,10 +54,7 @@ export function BotaoSobreVideo({ valor, mudar }: { valor: string; mudar: (v: st
             ref={ref}
             className="trfoco rotfoco"
             aria-label="Contar mais sobre o vídeo para IA"
-            onCancel={(e) => {
-              e.preventDefault()
-              fechar()
-            }}
+            onCancel={aoCancelar(fechar)}
             // o Esc daqui não fecha o painel de IA por baixo
             onKeyDown={(e) => {
               e.stopPropagation()
@@ -71,7 +69,7 @@ export function BotaoSobreVideo({ valor, mudar }: { valor: string; mudar: (v: st
                 </span>
                 <div>
                   <b>Contar mais sobre o vídeo para IA</b>
-                  <span>A IA lê isto junto com a transcrição, para acertar nas mídias, na abertura e no encerramento.</span>
+                  <span>A IA lê isto junto com a transcrição, para acertar nas mídias, nos motions, na abertura e no encerramento.</span>
                 </div>
                 <BotaoFechar aoClicar={fechar} />
               </header>

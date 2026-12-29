@@ -1,6 +1,10 @@
 // Decupagem: texto enviado à IA (mesmo formato do claudeDecupar do protótipo) e leitura da resposta em streaming.
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Trecho } from '../core/tipos'
+import { marcarAdmin } from './quemVe'
+
+// (as mensagens cruas dos serviços só o administrador lê)
+marcarAdmin(true)
 
 vi.mock('../lib/supabase', () => ({
   SUPABASE_URL: 'https://exemplo.supabase.co',

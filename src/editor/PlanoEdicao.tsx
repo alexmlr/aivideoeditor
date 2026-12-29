@@ -1,27 +1,29 @@
-// "Editar o vídeo todo com IA", com o plano: o que a IA escolheu para cada etapa e quanto custa. A pessoa troca uma parte pelos mesmos cartões
+// "Editar o vídeo todo com Zivo IA", com o plano: o que a IA escolheu para cada etapa e quanto custa. A pessoa troca uma parte pelos mesmos cartões
 // da primeira tela, tira o que não quer, diz quanto a IA pode gastar e manda editar. Ao lado, a conversa.
-import { useMemo, useRef, useState, type ReactNode, type Ref } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode, type Ref } from 'react'
 import { Link } from 'react-router-dom'
-import { comEscolhas, escolhasDoPlano, ligar, SEM_ESCOLHAS, type ParteEdicao, type PlanoEdicao } from '../core/edicaoIA'
+import { escolhasDoPlano, ligar, origemDe, type Escolhas, type ParteEdicao, type PlanoEdicao } from '../core/edicaoIA'
 import { recarregarCreditosIA } from '../lib/creditosIA'
 import { BotaoIA, BotaoLocal } from './BotaoIA'
 import { contaDoVideo, linhasDoPlano, NOMES, type ItemPlano, type LinhaPlano } from './catalogoIA'
 import { Traco } from './ControleVoz'
 import { Conversa } from './ConversaEdicao'
-import { aplicar, editar, escolhasDaIA, fecharConversa, trocarNoPlano, useConversa } from './conversaIA'
+import { aplicar, comTroca, editar, escolhasDaIA, fecharConversa, trocarNoPlano, useConversa } from './conversaIA'
 import { custoDe, custoTotal, encaixar, niveis, nomeMidias, SEM_CUSTO, somaCustos, type ContaVideo, type Custo, type Encaixe, type Nivel } from './custoEdicao'
 import { CustoEstimado } from './CustoEstimado'
 import { ajustesDe, assistirVideo, NOME_PASSO, useEdicao } from './editarTudo'
-import { CoresMarca, Galeria, useEspia } from './EscolhasEdicao'
-import { escolhido, visualDasEscolhas, visualDoPlano, type AbaEscolha, type Visual } from './escolhasIA'
+import { Galeria, useEspia } from './EscolhasEdicao'
+import { coresDoVideo, escolhido, tipoVideo, usaAsDela, visualDasEscolhas, visualDoPlano, type AbaEscolha, type Visual } from './escolhasIA'
 import { somar } from './estimativaIA'
 import { useCaixa } from './gastoEdicao'
 import { useGerar } from './geracaoIA'
 import { IC_CERTO } from './iconesEdicao'
+import { verParte } from './MidiasEdicao'
 import { MiniEscolha } from './MiniEscolha'
 import { useVertical } from './MiniMotion'
 import { useMoeda, type Moeda } from './moeda'
 import { Completar } from './PainelEdicao'
+import { carregarPool, usePool } from './pool'
 import { PreviaEstilo } from './PreviaEstilo'
 import { useEditor } from './store'
 import { useCoresModelo, useCoresSeguidas } from './VideosEdicao'
@@ -38,8 +40,10 @@ function useContaVideo(): ContaVideo {
   const vinhetas = useEditor((s) => s.vinhetas)
   const motions = useEditor((s) => s.motions)
   const motores = useGerar((s) => s.motores)
+  const pool = usePool((s) => s.midias)
+  useEffect(() => void carregarPool(), [])
   // oxlint-disable-next-line react-hooks/exhaustive-deps
-  return useMemo(() => contaDoVideo(), [fontes, pronto, items, audio, sons, vinhetas, motions, motores])
+  return useMemo(() => contaDoVideo(), [fontes, pronto, items, audio, sons, vinhetas, motions, motores, pool])
 }
 /** A conta do plano na tela e, com o vídeo já editado, o que mudou nele desde então. */
 function useContaPlano(plano: PlanoEdicao) {
@@ -55,7 +59,7 @@ function useVisual(p: PlanoEdicao): Visual {
   const pe = useVertical()
   const tipo = useConversa((s) => s.escolhas.tipo)
   const doModelo = useCoresModelo()
-  const chave = JSON.stringify([p.motions, p.legendas, p.midias, p.trilha.usar && p.trilha.clima, p.cores])
+  const chave = JSON.stringify([p.motions, p.legendas, p.midias, p.minhas, p.trilha.usar && p.trilha.clima, p.cores])
   // oxlint-disable-next-line react-hooks/exhaustive-deps
   return useMemo(() => visualDoPlano(p, pe, tipo, doModelo), [chave, pe, tipo, doModelo])
 }
@@ -79,8 +83,15 @@ export function PlanoEdicao() {
 // ---------- o plano ----------
 
 /** As partes que têm cartões para trocar. */
-const ABA_DE: Partial<Record<ItemPlano, AbaEscolha>> = { trilha: 'trilha', midias: 'midias', motions: 'motions', legendas: 'legendas' }
-const abrir = (aba: AbaEscolha) => useConversa.setState({ galeria: aba })
+const ABA_DE: Partial<Record<ItemPlano, AbaEscolha>> = { trilha: 'trilha', minhas: 'midias', midias: 'midias', motions: 'motions', legendas: 'legendas' }
+const abrir = (aba: AbaEscolha | '') => useConversa.setState({ galeria: aba })
+/** O "Trocar" de uma linha do plano. */
+function trocarParte(k: ItemPlano, p: PlanoEdicao) {
+  if (k === 'minhas' || k === 'midias') verParte(k === 'minhas' ? k : 'ia')
+  // (nenhuma dela escolhida ainda: já abre para escolher)
+  if (k === 'minhas' && !p.minhas.ids.length) trocarNoPlano({ origem: p.midias.usar ? 'duas' : 'minhas' })
+  abrir(ABA_DE[k]!)
+}
 const maiuscula = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 /** (o template é uma parte dos motions) */
 const ajusteDe = (k: ItemPlano) => (a: { k: ItemPlano | 'template' }) => a.k === k || (k === 'motions' && a.k === 'template')
@@ -90,16 +101,17 @@ function OPlano({ plano }: { plano: PlanoEdicao }) {
   const { v, mudou, feito } = useContaPlano(plano)
   const moeda = useMoeda()
   const pe = useVertical()
+  const pede = useConversa((s) => !!tipoVideo(s.escolhas.tipo)?.cobre)
   const { limite, gasto } = useCaixa()
   const encaixe = !feito && limite != null ? encaixar(plano, v, limite - gasto) : null
   // (a voz que não precisou da IA: ligar agora é querer mesmo assim)
   const mexer = (k: ParteEdicao, on: boolean) => (feito && k === 'voz' && on ? { ...plano, audio: { ...plano.audio, voz: 'sempre' as const } } : ligar(plano, k, on))
-  const linhas = linhasDoPlano(encaixe?.plano ?? plano, v).map((l) => (l.k === 'abertura' && encaixe?.escreveTitulo === false ? { ...l, custo: SEM_CUSTO } : l))
+  const linhas = linhasDoPlano(encaixe?.plano ?? plano, v, pede).map((l) => (l.k === 'abertura' && encaixe?.escreveTitulo === false ? { ...l, custo: SEM_CUSTO } : l))
   // (as chaves mostram o que a pessoa quer, mesmo o que o valor deixou de fora)
-  const quer = new Map(linhasDoPlano(plano, v).map((l) => [l.k, l]))
+  const quer = new Map(linhasDoPlano(plano, v, pede).map((l) => [l.k, l]))
   const visual = useVisual(encaixe?.plano ?? plano)
   // (o que está desligado continua com a cara do que voltaria a ser)
-  const inteiro = useVisual({ ...plano, trilha: { ...plano.trilha, usar: true }, midias: { ...plano.midias, usar: true }, motions: { ...plano.motions, usar: true }, legendas: { ...plano.legendas, usar: true } })
+  const inteiro = useVisual({ ...plano, trilha: { ...plano.trilha, usar: true }, minhas: { ...plano.minhas, usar: true }, midias: { ...plano.midias, usar: true }, motions: { ...plano.motions, usar: true }, legendas: { ...plano.legendas, usar: true } })
   return (
     <div className={'esplano' + (pe ? ' pe' : '')}>
       <header className="esheroi">
@@ -111,9 +123,12 @@ function OPlano({ plano }: { plano: PlanoEdicao }) {
           )}
         </PreviaEstilo>
         <div>
-          <small>{!feito ? 'O plano da IA' : mudou.length ? 'Como o vídeo vai ficar' : 'Como o vídeo está'}</small>
+          <small>{!feito ? 'O plano da Zivo IA' : mudou.length ? 'Como o vídeo vai ficar' : 'Como o vídeo está'}</small>
           <h3>{plano.resumo}</h3>
-          <CoresMarca cores={plano.cores} mudar={(cores) => trocarNoPlano({ cores })} padrao={plano.motions.template} />
+          <button type="button" className="mebt escorbt pr-local" onClick={() => abrir('cores')}>
+            <MiniEscolha k="cores" visual={{ ...visual, cores: coresNaTela(visual) }} />
+            {plano.cores ? escolhido('cores', escolhasDoPlano(plano)) : 'Escolher as cores'}
+          </button>
         </div>
       </header>
       <ul className="espartes">
@@ -125,6 +140,7 @@ function OPlano({ plano }: { plano: PlanoEdicao }) {
           const custo = fora ? total : on || !l.chave ? l.custo : custoDe(l.k as ParteEdicao, mexer(l.k as ParteEdicao, true), v)
           const muda = mudou.some(ajusteDe(l.k))
           const aba = l.chave ? ABA_DE[l.k] : undefined
+          const vaga = l.k === 'minhas' && !plano.minhas.ids.length
           const txt = fora ? 'Não cabe em ' + moeda.txt(limite!) : aviso ? maiuscula(aviso.txt) : l.d
           return (
             <li key={l.k} className={(custo.max > 0 ? 'pr-api' : 'pr-local') + (l.on ? '' : ' off') + (muda ? ' muda' : '')}>
@@ -139,8 +155,8 @@ function OPlano({ plano }: { plano: PlanoEdicao }) {
                 </small>
               </div>
               {aba && (
-                <button type="button" className="estroca" aria-label={'Trocar: ' + l.n} onClick={() => abrir(aba)}>
-                  Trocar
+                <button type="button" className="estroca" aria-label={(vaga ? 'Escolher: ' : 'Trocar: ') + l.n} onClick={() => trocarParte(l.k, plano)}>
+                  {vaga ? 'Escolher' : 'Trocar'}
                 </button>
               )}
               {l.chave ? (
@@ -159,10 +175,40 @@ function OPlano({ plano }: { plano: PlanoEdicao }) {
   )
 }
 const assistir = () => (fecharConversa(), void assistirVideo())
+/** As duas cores do vídeo: as escolhidas ou as do template. */
+const coresNaTela = (v: Visual): [string, string] | null => {
+  if (v.cores || !v.kit) return v.cores
+  const [a, b] = coresDoVideo(null, v.kit)
+  return [a, b]
+}
 
 // ---------- a troca de uma parte ----------
 
-const TROCAVEIS = ['trilha', 'motions', 'legendas', 'midias'] as const
+/** Uma parte ao lado dos cartões: as mídias dela e as da IA são uma só. */
+interface ParteTroca {
+  aba: AbaEscolha
+  mini: ItemPlano | 'cores'
+  n: string
+  d: string
+  on: boolean
+  custo: Custo
+}
+function partesDaTroca(linhas: LinhaPlano[], e: Escolhas, custoDela: (l: LinhaPlano) => Custo): ParteTroca[] {
+  const linha = (k: ItemPlano) => linhas.find((l) => l.k === k)
+  const de = (k: 'trilha' | 'motions' | 'legendas' | 'midias'): ParteTroca[] => {
+    const l = linha(k)!
+    return l.chave ? [{ aba: ABA_DE[k]!, mini: k, n: l.n, d: l.d, on: l.on, custo: custoDela(l) }] : []
+  }
+  const minhas = linha('minhas')
+  const midias = de('midias').map((x) => (minhas?.on ? { ...x, mini: 'minhas' as const, d: escolhido('midias', e), on: true, custo: somaCustos(x.custo, custoDela(minhas)) } : x))
+  return [
+    { aba: 'cores', mini: 'cores', n: 'Cores', d: escolhido('cores', e) || 'As do template', on: true, custo: SEM_CUSTO },
+    ...de('trilha'),
+    ...de('motions'),
+    ...de('legendas'),
+    ...midias.map((x) => ({ ...x, n: 'Mídias' })),
+  ]
+}
 /** Os cartões no lugar do plano e, ao lado, a demonstração com o que está sendo escolhido e as outras partes que dá para trocar. */
 function Troca({ plano, aba }: { plano: PlanoEdicao; aba: AbaEscolha }) {
   const planoIA = useConversa((s) => s.planoIA)
@@ -172,10 +218,11 @@ function Troca({ plano, aba }: { plano: PlanoEdicao; aba: AbaEscolha }) {
   const limite = useCaixa((s) => s.limite)
   const gasto = useCaixa((s) => s.gasto)
   const { v, mudou, feito } = useContaPlano(plano)
-  const e = useMemo(() => escolhasDoPlano(plano), [plano])
+  // (o tipo não está no plano, e as mídias dependem dele)
+  const e = useMemo(() => ({ ...escolhasDoPlano(plano), tipo: dela.tipo }), [plano, dela.tipo])
   const daIA = useMemo(() => escolhasDaIA(planoIA, dela), [planoIA, dela])
-  const visual = useVisual(espia ? comEscolhas(plano, { ...SEM_ESCOLHAS, ...espia }) : plano)
-  const voltar = () => abrir('' as AbaEscolha)
+  const visual = useVisual(espia ? comTroca(plano, espia) : plano)
+  const voltar = () => abrir('')
   const linhas = linhasDoPlano(plano, v)
   // (já editado, o que custa é a mudança)
   const custoDela = (l: LinhaPlano) => (feito ? somaCustos(...mudou.filter(ajusteDe(l.k)).map((a) => a.custo)) : l.on ? l.custo : SEM_CUSTO)
@@ -184,27 +231,24 @@ function Troca({ plano, aba }: { plano: PlanoEdicao; aba: AbaEscolha }) {
   return (
     <>
       <section className="chesq" aria-label="Trocar uma parte do plano">
-        <Galeria key={aba} aba={aba} e={e} mudar={trocarNoPlano} voltar={voltar} daIA={daIA} quantas={{ n: plano.midias.n, mudar: (n) => useConversa.setState({ plano: { ...plano, midias: { ...plano.midias, n } } }) }} />
+        <Galeria key={aba} aba={aba} e={e} mudar={trocarNoPlano} voltar={voltar} daIA={daIA} quantas={{ n: plano.midias.n, nivel: plano.midias.nivel, mudar: (n) => useConversa.setState({ plano: { ...plano, midias: { ...plano.midias, n } } }) }} />
       </section>
       <aside className="chdir" aria-label="Como o vídeo vai ficar">
         <PreviaEstilo visual={visual} exemplo="Demonstração" />
         <nav className="especas" aria-label="As partes que você pode trocar">
-          {TROCAVEIS.map((k) => {
-            const l = linhas.find((x) => x.k === k)!
-            const custo = textoCusto(custoDela(l), moeda)
+          {partesDaTroca(linhas, e, custoDela).map((x) => {
+            const custo = textoCusto(x.custo, moeda)
             return (
-              l.chave && (
-                <button key={k} type="button" className={l.on ? '' : 'off'} aria-current={ABA_DE[k] === aba} onClick={() => abrir(ABA_DE[k]!)}>
-                  <MiniEscolha k={k} visual={visual} />
-                  <span className="estx">
-                    <b>
-                      <span>{l.n}</span>
-                    </b>
-                    <small>{l.on ? l.d : 'Fora do vídeo'}</small>
-                  </span>
-                  {custo && <em>{custo}</em>}
-                </button>
-              )
+              <button key={x.aba} type="button" className={x.on ? '' : 'off'} aria-current={x.aba === aba} onClick={() => abrir(x.aba)}>
+                <MiniEscolha k={x.mini} visual={x.mini === 'cores' ? { ...visual, cores: coresNaTela(visual) } : visual} />
+                <span className="estx">
+                  <b>
+                    <span>{x.n}</span>
+                  </b>
+                  <small>{x.on ? x.d : 'Fora do vídeo'}</small>
+                </span>
+                {custo && <em>{custo}</em>}
+              </button>
             )
           })}
         </nav>
@@ -230,6 +274,7 @@ const COSTUMA: [ItemPlano, string][] = [
   ['voz', 'Se a gravação tiver muito barulho'],
   ['trilha', 'Uma música criada para o vídeo'],
   ['abertura', 'Animada, com título e som'],
+  ['minhas', 'As suas fotos e gravações'],
   ['midias', 'Imagens ou vídeos do que você fala'],
   ['motions', 'Textos, números e gráficos animados'],
   ['legendas', 'No estilo certo para o formato'],
@@ -243,19 +288,22 @@ function Montando() {
   const pe = useVertical()
   const doModelo = useCoresSeguidas()
   const visual = useMemo(() => visualDasEscolhas(e, pe, 0, doModelo), [e, pe, doModelo])
+  const n = e.minhas?.length ?? 0
+  // (as dela têm linha própria: a outra fica só com as que a IA cria)
+  const partes = COSTUMA.filter(([k]) => (k === 'minhas' ? usaAsDela(e) : k !== 'midias' || origemDe(e) !== 'minhas'))
   return (
     <div className={'esplano montando' + (pe ? ' pe' : '') + (pensando ? ' indo' : '')}>
       <header className="esheroi">
         <PreviaEstilo visual={visual} exemplo="Demonstração" />
         <div>
-          <small>O plano da IA</small>
+          <small>O plano da Zivo IA</small>
           <h3>{pensando ? 'Montando o seu plano…' : 'O plano ainda não saiu'}</h3>
         </div>
       </header>
       <ul className="espartes">
-        {COSTUMA.map(([k, d]) => {
+        {partes.map(([k, d]) => {
           const aba = ABA_DE[k]
-          const v = aba ? escolhido(aba, e) : ''
+          const v = k === 'minhas' ? (n > 1 ? n + ' escolhidas' : n ? '1 escolhida' : 'Falta escolher quais') : aba ? escolhido(aba, origemDe(e) === 'duas' ? { ...e, origem: 'ia' } : e) : ''
           return (
             <li key={k} className={v ? 'certa' : 'vaga'}>
               <MiniEscolha k={k} visual={v ? visual : NADA} />
@@ -281,7 +329,7 @@ function Montando() {
     </div>
   )
 }
-const NADA: Visual = { kit: null, modelo: false, motions: [], legenda: null, clima: '', midia: '', video: false, ritmo: 'medida', cores: null }
+const NADA: Visual = { kit: null, modelo: false, motions: [], legenda: null, clima: '', midia: '', video: false, minhas: [], cobre: false, cena: '', ritmo: 'medida', cores: null }
 
 // ---------- quanto ela pode gastar ----------
 
@@ -294,6 +342,7 @@ function oQueEntra({ plano: p }: Encaixe, v: ContaVideo): string {
   return emLista([
     ...(tem('cortes') ? ['cortes'] : []),
     ...(tem('motions') ? ['motions'] : []),
+    ...(tem('minhas') ? ['as suas mídias'] : []),
     ...(p.midias.usar ? [nomeMidias(p.midias) + (p.midias.n > 1 ? economicas : economicas.slice(0, -1))] : []),
     ...(tem('trilha') ? ['trilha'] : []),
     ...(tem('miniatura') ? ['miniatura'] : []),
@@ -328,12 +377,12 @@ function Valor({ plano, v, ref }: { plano: PlanoEdicao; v: ContaVideo; ref: Ref<
   if (!lista.length) return null
   const falta = !moeda.admin && lista.some((n) => n.usd > teto)
   return (
-    <Pergunta titulo="Quanto a IA pode gastar neste vídeo?" sub={gasto > 0 ? 'Já com ' + moeda.txt(gasto) + ' da conversa' : ''}>
+    <Pergunta titulo={moeda.admin ? 'Quanto a IA pode gastar neste vídeo?' : 'Quantos créditos a IA pode gastar neste vídeo?'} sub={gasto > 0 ? 'Já com ' + moeda.txt(gasto) + ' da conversa' : ''}>
       <div ref={ref} className={'chniveis' + (limite == null ? ' pede' : '')} role="radiogroup" aria-label="Valor autorizado">
         {lista.map((n) => (
           <button key={n.id} type="button" role="radio" aria-checked={igual(limite, n.usd)} disabled={n.usd > teto + 1e-9} title={maiuscula(oQueEntra(encaixar(plano, v, n.usd - gasto), v))} onClick={() => (setOutro(''), autorizar(n.usd))}>
             <small>{NIVEL[n.id]}</small>
-            <b>{moeda.txt(n.usd)}</b>
+            <b>{moeda.num(n.usd)}</b>
           </button>
         ))}
         <label className={livre ? 'on' : ''}>

@@ -13,7 +13,8 @@ import { fonteDe, ordemPartes } from '../core/partes'
 import { ed2src, ehVinheta, emRange, gravados, src2ed } from '../core/trechos'
 import type { Intervalo } from '../core/tipos'
 import { ladoDe, trechoVinheta } from '../core/vinheta'
-import { enqEstilo, quadroFinal } from './enquadramento'
+import { useDublagens } from './dubEstado'
+import { enqEstilo, quadroFinal, type EnqMidia } from './enquadramento'
 import { chaveRemendos } from './remendos'
 import { ehVertical, useEditor, type FonteVideo } from './store'
 import { calarSons, sonsNoTempo } from './sonsPrevia'
@@ -26,6 +27,13 @@ export interface Quadro {
   tocando: boolean
   /** Tocando um trecho do original (fala cortada inteira): os cortes não são pulados. */
   trecho: boolean
+}
+
+/** Um vídeo curto em pé tem o quadro dele, e o enquadramento muda com o tempo: a janela segue o rosto. */
+export interface Janela {
+  Q: { w: number; h: number }
+  /** O enquadramento da parte k no tempo T. */
+  enq: (k: number, T: number) => EnqMidia
 }
 
 /** O vídeo escondido que já está pronto (ou a caminho) para entrar no tempo `alvo`. */
@@ -98,10 +106,14 @@ export class Previa {
   /** A velocidade em que a prévia toca (1 = 100%). As antecedências abaixo são em segundos de quem assiste: valem vezes ela. */
   private v = velocAgora()
   private semVeloc: () => void
+  private janela: Janela | null
+  /** O enquadramento que cada vídeo tem agora (só com a janela). */
+  private enqDe = new WeakMap<HTMLVideoElement, string>()
 
-  constructor(box: HTMLElement, fontes: FonteVideo[], aoQuadro: (q: Quadro) => void) {
+  constructor(box: HTMLElement, fontes: FonteVideo[], aoQuadro: (q: Quadro) => void, janela: Janela | null = null) {
     this.fontes = fontes
     this.aoQuadro = aoQuadro
+    this.janela = janela
     this.els = fontes.map((f, i) => {
       const v = this.criarVideo()
       v.src = f.url!
@@ -181,6 +193,7 @@ export class Previa {
   /** Enquadramento de cada parte (o mesmo cálculo do XML). */
   aplicarEnquadramento(fontes: FonteVideo[]) {
     this.fontes = fontes
+    if (this.janela) return this.enquadrar()
     const Q = quadroFinal(ehVertical(fontes))
     this.els.forEach((el, i) => {
       const f = fontes[i]
@@ -188,6 +201,19 @@ export class Previa {
       Object.assign(el.style, enqEstilo(f.enq, f.w, f.h, Q.w, Q.h))
     })
     this.sombra.style.cssText = this.el.style.cssText
+  }
+
+  /** A janela em pé no lugar dela agora. */
+  private enquadrar() {
+    const f = this.fontes[this.a]
+    if (!this.janela || !f || this.vaz) return
+    const { Q, enq } = this.janela
+    const e = enq(this.a, this.currentTime)
+    const chave = [this.a, e.z, e.ox, e.oy, e.r ?? 0].join()
+    const el = this.el
+    if (this.enqDe.get(el) === chave) return
+    this.enqDe.set(el, chave)
+    Object.assign(el.style, enqEstilo(e, f.w, f.h, Q.w, Q.h))
   }
 
   get el() {
@@ -479,6 +505,8 @@ export class Previa {
     novo.style.cssText = velho.style.cssText
     this.ligar(novo, this.a)
     this.els[this.a] = novo
+    this.enqDe.delete(novo)
+    this.enquadrar()
     velho.pause()
     velho.onended = null
     this.sombra = velho
@@ -519,9 +547,10 @@ export class Previa {
 
   private passo() {
     this.ultPasso = performance.now()
+    this.enquadrar()
     this.mostrarAtivo()
     const { audio, sons, vinhetas } = useEditor.getState()
-    if (!this.som && (audio.ligado || sons.length || vinhetas.some((v) => v.som) || chaveRemendos())) this.tratarSom()
+    if (!this.som && (audio.ligado || sons.length || vinhetas.some((v) => v.som) || useDublagens.getState().ouvir || chaveRemendos())) this.tratarSom()
     const R = this.ranges
     if (this.tocando && this.paused && !this.rowMode) {
       // o arquivo parou sem a pessoa pausar (acabou a parte, ou a próxima ainda não começou): segue a sequência

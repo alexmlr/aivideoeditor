@@ -3,6 +3,10 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Encaixe, PedidoEncaixe } from '../core/audio/palavra'
 import type { Fala, ItemRoteiro, PalavraFala } from '../core/tipos'
+import { marcarAdmin } from './quemVe'
+
+// (as mensagens cruas dos serviços só o administrador lê)
+marcarAdmin(true)
 
 vi.mock('../lib/supabase', () => ({
   SUPABASE_URL: 'https://exemplo.supabase.co',

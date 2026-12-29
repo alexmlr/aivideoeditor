@@ -55,7 +55,7 @@ export function JanelaSom() {
   if (!j || sumiu) return null
   const trilha = j.id === 'trilha'
   const criar = trilha && (outro || criando === 'trilha')
-  const titulo = criar ? 'Criar trilha com IA' : trilha ? 'Trilha sonora' : som!.nome
+  const titulo = criar ? 'Criar trilha com Zivo IA' : trilha ? 'Trilha sonora' : som!.nome
   return createPortal(
     <div ref={ref} className={'trpainel trsom ' + (criar ? 'pr-api' : 'pr-local')} role="dialog" aria-label={titulo} style={{ left: Math.min(Math.max(8, j.x - LARG / 2), innerWidth - LARG - 8), top: j.y, width: LARG }}>
       <div className="trtopo">
@@ -105,7 +105,7 @@ function TrilhaDoVideo() {
         </button>
         <button type="button" className="pr-api" disabled={lendo} onClick={() => useSonsIA.setState({ aba: 'trilha', outro: true, erro: '' })}>
           <IconeIA />
-          <b>Criar com IA</b>
+          <b>Criar com Zivo IA</b>
           <small>Uma música no clima que você escolher</small>
         </button>
         <input

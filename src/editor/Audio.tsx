@@ -1,14 +1,15 @@
 // Etapa Tratamento de áudio: o layout da Decupagem, com os controles do som no meio, a onda na linha do tempo e o volume de
-// cada fala no roteiro. O som é analisado e tratado no navegador; só o "Melhorar com IA" manda o áudio (nunca o vídeo).
+// cada fala no roteiro. O som é analisado e tratado no navegador; só o "Melhorar com Zivo IA" manda o áudio (nunca o vídeo).
 // "Original" e "Tratado", no alto do painel, escolhem o que sai no vídeo (e o que se ouve nas outras etapas).
 import { useEffect } from 'react'
-import { Navigate, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { useTrechos } from './agora'
 import { desligarGrade } from './BotaoGrade'
 import { BotaoProxima } from './BotaoProxima'
 import { JanelaTrecho } from './JanelaTrecho'
 import { PainelAudio } from './PainelAudio'
 import { previaAtual } from './previa'
+import { SemVideo } from './Reabrindo'
 import { useEditor } from './store'
 import { TelaEdicao } from './TelaEdicao'
 import { agendarCalculo, calcularVoz } from './vozEstado'
@@ -30,7 +31,7 @@ export function Audio() {
     desligarGrade()
     void calcularVoz()
   }, [pronto])
-  if (!pronto) return <Navigate to="/editor" replace />
+  if (!pronto) return <SemVideo etapa="au" />
   return (
     <TelaEdicao
       etapa="au"

@@ -1,7 +1,7 @@
 /* Tratamento de áudio: equalizador, onda na linha do tempo, volume de cada fala e janela do trecho (a coluna do meio fica em
    painelVoz.css). O layout é o da Decupagem. */
 /* a cor diz quem tratou: azul claro (--ok) = no computador do usuário; --trecho (o azul mais fechado da logo) = só um trecho;
-   roxo = Melhorar com IA */
+   roxo = Melhorar com Zivo IA */
 @property --trecho{syntax:'<color>';inherits:true;initial-value:#4b86ff}
 :root{--trecho:color-mix(in srgb,var(--ok) 12%,#3f78ff);--roxo:var(--accent);--roxo-bg:var(--accent-bg);--roxo-ink:var(--accent-ink)}
 .aumeio{flex:1 1 auto;min-height:0;display:flex}

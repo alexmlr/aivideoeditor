@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom'
 import { GerandoNaFaixa, PlanoNaFaixa } from './PlanoNaLinha'
 import { useGeracaoIA } from './geracaoIA'
 import { TXT_INS_IA, useInsIA } from './insercaoIA'
+import { useBarraLeg } from './legendasIA'
 import { AlcaLinha, useAlturaLinha } from './AlcasLinha'
 import { MedidorAudio } from './MedidorAudio'
 import { TituloLinha, Tocador, VelocLinha, ZoomLinha } from './ControlesLinha'
@@ -14,7 +15,7 @@ import { arrastarInsert, CAMADAS_MAX, insDe, insFaixas, insRange, limitesInsert,
 import { ed2src, keptGroups, rowKeepDur, src2ed } from '../core/trechos'
 import { tomados, type LadoVinheta } from '../core/vinheta'
 import { acaoRoda, acumuladorRoda, PASSO_ZOOM_TECLA, teclaZoom } from './rodaLinha'
-import { alturaLivre, aplicarJeito, blocosLegenda, encaixe, fontePx, largLegenda, limitesLegenda, montarLegenda, mudarLegendas, palavraDaVez, pontoLegenda, posicionarLegenda, useLarguraLetra, useLegendas, useEspacoLeg, type BlocoLeg } from './legendas'
+import { alturaLivre, aplicarJeito, encaixe, fontePx, largLegenda, limitesLegenda, montarLegenda, mudarLegendas, palavraDaVez, pontoLegenda, posicionarLegenda, useLarguraLetra, useLegendas, useEspacoLeg, type BlocoLeg } from './legendas'
 import type { Fala, Fonte, Intervalo, ItemRoteiro } from '../core/tipos'
 import { useAgora, useTrechos } from './agora'
 import { tamanhoDe } from './tamanhoCaixa'
@@ -34,6 +35,7 @@ import { iniciosFalas, marcarImaAgulha } from './irFala'
 import { bordasTransicao, fracTransicao, hovMidia, Losango, MenuTransicao } from './Transicoes'
 import { ARRASTE_POOL, idsArrastados, usePool, useSelPool } from './pool'
 import { FaixaCarregando } from './FaixaCarregando'
+import { blocosDoVideo, traducaoDoVideo, useTraducoes } from './legendasIdiomas'
 import { useCargaVoz, useMoverCarga } from './cargaVoz'
 import { andou, falaAcesa } from './tocaFala'
 import { Previa, previaAtual, prontoPrevia, type Quadro } from './previa'
@@ -41,14 +43,15 @@ import { guardarQuadro, segurarQuadro } from './quadroPreso'
 import { ehVertical, useEditor } from './store'
 import type { ModoRoteiro } from './Roteiro'
 import { Sobreposicao, sobreposicaoAtual } from './sobreposicao'
-import { aplicarJuntas, type Rabo } from './juntas'
+import { aplicarJuntas, midiasPorCamada, type Rabo } from './juntas'
 import { FaixaMotions } from './MotionFaixa'
 import { FaixaSons } from './FaixaSons'
 import { abrirJanelaSom, JanelaSom } from './JanelaSom'
 import { MotionPrevia, motionsNaTela } from './motionPrevia'
 import { VinhetaPrevia } from './vinhetaPrevia'
 import { useArquivosNoAr } from './arrasteAbertura'
-import { abrirIntro, abrirMenuVinheta, ConvitesVinheta, MenuVinheta, VinhetasNaLinha } from './VinhetaNaLinha'
+import { abrirIntro } from './abrirIntro'
+import { abrirMenuVinheta, ConvitesVinheta, MenuVinheta, VinhetasNaLinha } from './VinhetaNaLinha'
 import { removerVinheta, selecionarVinheta, useSelVinheta } from './vinhetas'
 import { OndaVoz } from './OndaVoz'
 import { PalavrasNaLinha } from './PalavrasNaLinha'
@@ -123,26 +126,13 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
   const vertical = ehVertical(fontes)
   const letra = useLarguraLetra(leg)
   const legLim = limitesLegenda(leg, vertical, letra.em)
-  const legBlocos = useMemo(() => blocosLegenda(items, leg.linhas, legLim.bloco), [items, leg.linhas, legLim.bloco])
+  // (no idioma falado ou na tradução escolhida)
+  const legTrad = useTraducoes(traducaoDoVideo)
+  const legBlocos = useMemo(() => blocosDoVideo(items, fontes, leg, legLim.bloco, legTrad), [items, fontes, leg, legLim.bloco, legTrad])
   const verEspaco = useEspacoLeg() && leg.estilo !== 'palavra'
   // inserts que aparecem por cima da prévia (nos Inserts)
-  // (uma lista por camada: a 0 embaixo, as de cima na frente; tudo no tempo do vídeo editado, como no XML e no MP4: uma mídia que
-  // passa por cima de um corte continua de onde estava)
-  const insAtivos = useMemo(() => {
-    const out: { v: Insert; rg: [number, number]; uid: number }[][] = []
-    if (comInserts)
-      for (let c = 0; c < CAMADAS_MAX; c++) {
-        const lista: { v: Insert; rg: [number, number]; uid: number }[] = []
-        for (const it of items) {
-          if (it.type !== 'row') continue
-          const rg = insRange(it, fontes, fps, c)
-          if (rg) lista.push({ v: insDe(it, c) as Insert, rg: [src2ed(ranges, edDur, rg[0]), src2ed(ranges, edDur, rg[1])], uid: it.uid! })
-        }
-        out.push(lista)
-      }
-    // mídias coladas com transição: a que sai continua por baixo da que entra (sem aparecer o apresentador no meio)
-    return aplicarJuntas(out)
-  }, [comInserts, items, fontes, fps, ranges, edDur])
+  // (mídias coladas com transição: a que sai continua por baixo da que entra, sem aparecer o apresentador no meio)
+  const insAtivos = useMemo(() => aplicarJuntas(comInserts ? midiasPorCamada({ items, fontes, fps, ranges, edDur }) : []), [comInserts, items, fontes, fps, ranges, edDur])
   const sobRef = useRef<Sobreposicao[]>([])
   const raboRef = useRef<Sobreposicao[]>([])
   const vinRef = useRef<VinhetaPrevia | null>(null)
@@ -1167,6 +1157,7 @@ function FaixaInserts({ items, fontes, fps, ranges, edDur }: { items: ItemRoteir
   const planPct = useGeracaoIA((s) => s.planPct)
   const gerandoBarra = useGeracaoIA((s) => (s.gerando?.length ? s.barra : null))
   const insPct = useInsIA((s) => (s.enviando ? s.pct : null))
+  const legBarra = useBarraLeg()
   const fant = fantP ? { ...fantP, ...fantVista(fantP) } : null
   // arrastando uma seleção de Minhas mídias: o fantasma é o da primeira e diz quantas entram
   const nLev = useSelPool((s) => s.levando.length)
@@ -1469,7 +1460,7 @@ function FaixaInserts({ items, fontes, fps, ranges, edDur }: { items: ItemRoteir
       }}
     >
       {snapT != null && <i className="isnapline" style={{ left: (snapT / edDur) * 100 + '%' }} />}
-      {!arr && arrG == null && !mov && !planejando && !gerandoBarra && insPct == null && <ConvitesVinheta livre={[pontas[0] * largLn, pontas[1] * largLn]} />}
+      {!arr && arrG == null && !mov && !planejando && !gerandoBarra && insPct == null && !legBarra && <ConvitesVinheta livre={[pontas[0] * largLn, pontas[1] * largLn]} />}
       {caixa && <div className="iscaixa" style={{ left: caixa.x, top: caixa.y, width: caixa.w, height: caixa.h }} />}
       {Array.from({ length: nv }, (_, k) => {
         const camada = nv - 1 - k
@@ -1492,6 +1483,7 @@ function FaixaInserts({ items, fontes, fps, ranges, edDur }: { items: ItemRoteir
             {camada === 0 && <PlanoNaFaixa edDur={edDur} />}
             {camada === 0 && <GerandoNaFaixa edDur={edDur} />}
             {camada === 0 && insPct != null && <FaixaCarregando txt={TXT_INS_IA} pct={insPct * 100} tipo="api" />}
+            {camada === 0 && legBarra && insPct == null && !planejando && !gerandoBarra && <FaixaCarregando txt={legBarra.txt} pct={legBarra.pct * 100} tipo="api" />}
             {camada === 0 && planejando && <FaixaCarregando txt="A IA está lendo as falas e planejando as mídias…" pct={planPct * 100} tipo="api" />}
             {/* losangos de transição nas bordas (o da junção de duas mídias coladas é um só) */}
             {!arr && camada < n && bordasTransicao(faixasC[camada] || [], items, camada).map((bd) => (

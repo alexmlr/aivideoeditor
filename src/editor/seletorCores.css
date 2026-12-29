@@ -1,0 +1,65 @@
+/* O seletor das duas cores do vídeo (SeletorCores.tsx): do logo, em HEX ou no quadro. --c é a cor de cada peça. */
+.sccor{display:flex;flex-direction:column;gap:12px;min-width:0;min-height:0;padding:13px;border-radius:22px;background:color-mix(in srgb,var(--sunk) 72%,transparent);box-shadow:var(--anel);transition:box-shadow .2s}
+.sccor.on{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--pa) 62%,transparent)}
+
+/* do logo: clicar, arrastar ou colar */
+.sclogo{flex:none;border:1.5px dashed color-mix(in srgb,var(--pa) 52%,var(--line-strong));border-radius:17px;background:radial-gradient(80% 130% at 0 0,color-mix(in srgb,var(--pa) 20%,transparent),transparent 78%);transition:border-color .2s,background-color .2s}
+.sclogo:is(:hover,.solta){border-color:var(--pa);background-color:color-mix(in srgb,var(--pa) 9%,transparent)}
+.sclogo.lido{border-style:solid;border-color:color-mix(in srgb,var(--pa) 34%,transparent)}
+.scpega{display:flex;align-items:center;gap:13px;width:100%;padding:11px 14px 11px 11px;border:0;border-radius:15px;background:none;color:var(--ink);text-align:left}
+.scpega>i{flex:none;display:grid;place-items:center;width:52px;height:52px;overflow:hidden;border-radius:15px;background:var(--grad-local);box-shadow:0 12px 22px -14px var(--pa);color:#fff;transition:transform .3s var(--mola)}
+.scpega:hover>i{transform:translateY(-2px) scale(1.04)}
+.scpega>i>svg{width:25px;height:25px}
+/* (o logo pode ser claro ou escuro: o fundo é um xadrez dos dois) */
+.lido .scpega>i{background:repeating-conic-gradient(#c9ccd8 0 25%,#eef0f6 0 50%) 0 0/14px 14px;box-shadow:0 0 0 1px var(--line-strong)}
+.scpega>i>img{display:block;width:100%;height:100%;object-fit:contain}
+.scpega>span{min-width:0;display:grid;gap:2px}
+.scpega b{overflow:hidden;font-size:14.5px;font-weight:700;line-height:1.3;white-space:nowrap;text-overflow:ellipsis}
+.scpega small{font-size:12px;line-height:1.35;color:var(--muted);text-wrap:pretty}
+.scpega small.erro{color:var(--cut)}
+.lendo .scpega>i{animation:sclendo 1s ease-in-out infinite alternate}
+@keyframes sclendo{to{opacity:.5}}
+.scachadas{display:flex;gap:8px;padding:0 12px 12px;animation:esmostra .3s var(--mola)}
+.scachadas button{position:relative;flex:1 1 0;display:grid;place-items:center;max-width:52px;height:32px;padding:0;border:0;border-radius:11px;background:var(--c);box-shadow:inset 0 0 0 1px rgba(130,130,155,.42);transition:transform .2s var(--mola),box-shadow .2s}
+.scachadas button:hover{transform:translateY(-2px)}
+.scachadas [aria-pressed=true]{box-shadow:inset 0 0 0 1px rgba(130,130,155,.42),0 0 0 2px var(--panel),0 0 0 4px var(--pa)}
+.scachadas svg{width:19px;height:19px;padding:3px;border-radius:50%;background:rgba(12,10,30,.6);color:#fff;stroke-width:3.4}
+
+/* as duas: a que está sendo mudada fica acesa */
+.scduas{flex:none;display:grid;grid-template-columns:minmax(0,1fr) 30px minmax(0,1fr);align-items:center;gap:6px}
+.scuma{grid-area:1/1;display:grid;grid-template:auto auto/38px minmax(0,1fr);align-items:center;column-gap:10px;padding:8px 9px 8px 8px;border-radius:16px;background:var(--sunk);box-shadow:var(--anel);cursor:pointer;transition:box-shadow .2s,background .2s}
+.scuma+.scuma{grid-column:3}
+.scuma:hover{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 55%,var(--line))}
+.scuma.on{background:color-mix(in srgb,var(--pa) 13%,var(--panel));box-shadow:inset 0 0 0 2px var(--pa)}
+.scuma>button{grid-row:1/3;width:38px;height:38px;padding:0;border:0;border-radius:12px;background:var(--c);box-shadow:inset 0 0 0 1px rgba(130,130,155,.42)}
+.scuma>label{align-self:end;font-size:11.5px;font-weight:600;line-height:1.3;color:var(--muted);cursor:inherit}
+.scuma>input{align-self:start;width:100%;min-width:0;height:22px;padding:0;border:0;border-bottom:1.5px solid transparent;border-radius:0;outline:none;background:none;color:var(--ink);font:650 13.5px/1.4 ui-monospace,"Cascadia Mono",Consolas,monospace;letter-spacing:.01em}
+.scuma>input:hover{border-color:var(--line-strong)}
+.scuma>input:focus{border-color:var(--pa)}
+.scuma>input[aria-invalid=true]{border-color:var(--cut);color:var(--cut)}
+.sctroca{grid-area:1/2;display:grid;place-items:center;width:30px;height:30px;padding:0;border:0;border-radius:50%;background:none;color:var(--muted);transition:color .18s,background .18s,transform .3s var(--mola)}
+.sctroca:hover{background:color-mix(in srgb,var(--pa) 16%,transparent);color:var(--ink);transform:rotate(180deg)}
+.sctroca svg{width:17px;height:17px;stroke-width:2.1}
+
+/* o quadro: do cinza à cor viva, do preto ao claro */
+.scquadro{position:relative;flex:1 1 128px;min-height:112px;border-radius:17px;background:linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,transparent),hsl(var(--h) 100% 50%);box-shadow:inset 0 0 0 1px rgba(130,130,155,.35);cursor:crosshair;touch-action:none}
+.scquadro:focus-visible{outline:2px solid var(--pa);outline-offset:3px}
+.scquadro>i{position:absolute;left:calc(var(--x)*100%);top:calc(var(--y)*100%);width:22px;height:22px;margin:-11px;border-radius:50%;background:var(--c);box-shadow:0 0 0 3px #fff,0 0 0 4px rgba(10,10,30,.35),0 6px 14px rgba(0,0,0,.4);pointer-events:none}
+.scpe{flex:none;display:flex;align-items:center;gap:12px}
+.schue{-webkit-appearance:none;appearance:none;flex:1;min-width:0;height:16px;margin:0;border-radius:99px;background:linear-gradient(90deg,red,#ff0,#0f0,#0ff,#00f,#f0f,red);box-shadow:inset 0 0 0 1px rgba(130,130,155,.35);cursor:pointer}
+.schue:focus-visible{outline:2px solid var(--pa);outline-offset:3px}
+.schue::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border:3px solid #fff;border-radius:50%;background:hsl(var(--h) 100% 50%);box-shadow:0 0 0 1px rgba(10,10,30,.3),0 4px 10px rgba(0,0,0,.35)}
+.schue::-moz-range-thumb{box-sizing:border-box;width:22px;height:22px;border:3px solid #fff;border-radius:50%;background:hsl(var(--h) 100% 50%);box-shadow:0 0 0 1px rgba(10,10,30,.3),0 4px 10px rgba(0,0,0,.35)}
+.scpe>button{flex:none;display:grid;place-items:center;width:36px;height:36px;padding:0;border:0;border-radius:50%;background:var(--sunk);box-shadow:var(--anel);color:var(--ink);transition:background .18s,box-shadow .18s}
+.scpe>button:hover{background:color-mix(in srgb,var(--pa) 18%,var(--sunk));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 60%,var(--line))}
+.scpe>button svg{width:18px;height:18px}
+@media (max-height:850px){
+  .sccor{gap:9px;padding:10px}
+  .scpega{padding:8px 11px 8px 8px}
+  .scpega>i{width:44px;height:44px;border-radius:13px}
+  .scachadas{padding:0 9px 9px}
+  .scachadas button{height:28px}
+  .scquadro{flex-basis:96px;min-height:88px}
+}
+@media (max-height:720px){.scquadro{flex-basis:64px;min-height:64px}}
+@media (prefers-reduced-motion:reduce){.lendo .scpega>i{animation:none;opacity:.6}}

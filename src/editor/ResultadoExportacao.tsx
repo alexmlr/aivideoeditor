@@ -1,163 +1,152 @@
-// Finalização: o que foi gravado na pasta, o que faltou achar e os trechos do YouTube para baixar.
-import { useEffect, useRef, useState } from 'react'
+// Finalização, no cartão de exportar: o que foi gravado, o que faltou achar e os trechos do YouTube para baixar.
+import { useState, type CSSProperties, type ReactNode } from 'react'
 import type { ResultadoExportacao as Resultado } from '../exportar/exportar'
 import { apagarLegendas, type LegendasAntigas } from '../exportar/legendaMov'
+import { assistir, IconeArquivo } from './BandejaDownloads'
 import { Traco } from './ControleVoz'
-import { fmtTamanho } from './formato'
-import { Ilustra } from './Ilustra'
+import { fmtPeso, relogio } from './formato'
+import { idiomaDe } from './legendasIdiomas'
 
 const CERTO = 'M6 12.5l4 4 8-9'
 const ATENCAO = 'M12 7v6M12 16.8v.2'
-const BAIXAR = 'M12 4.5v11.1M7.7 11.4l4.3 4.3 4.3-4.3M5 19.5h14'
-const fmtMin = (s: number) => Math.floor(s / 60) + ':' + String(Math.round(s % 60)).padStart(2, '0')
+const TOCAR = 'M8.5 5.8v12.4L18.5 12z'
 const n = (q: number, um: string, varios: string) => q + ' ' + (q === 1 ? um : varios)
+
+function Arquivo({ k, nome, grande, acao, children }: { k: number; nome: string; grande?: boolean; acao?: ReactNode; children: ReactNode }) {
+  return (
+    <li className={grande ? 'grande' : undefined} style={{ '--k': k } as CSSProperties}>
+      <IconeArquivo nome={nome} />
+      <div>
+        <b title={nome}>{nome}</b>
+        <small>{children}</small>
+      </div>
+      {acao}
+    </li>
+  )
+}
+
+/** Um recado de uma linha. */
+const Nota = ({ tipo = 'atencao', children }: { tipo?: string; children: ReactNode }) => (
+  <p className={'expnota ' + tipo}>
+    <Traco d={tipo === 'ok' ? CERTO : ATENCAO} />
+    <span>{children}</span>
+  </p>
+)
 
 /** As legendas das exportações anteriores ficam na pasta: um projeto já aberto no Premiere pode usar o arquivo. Apagar é da pessoa. */
 function Antigas({ antigas, pasta }: { antigas: LegendasAntigas; pasta: FileSystemDirectoryHandle }) {
   const [passo, setPasso] = useState<'' | 'confirma' | 'feito'>('')
   const q = antigas.nomes.length
   const varias = q > 1
-  if (passo === 'feito')
-    return (
-      <p className="expnota ok">
-        <Traco d={CERTO} />
-        <span>{varias ? 'Versões anteriores apagadas' : 'Versão anterior apagada'}: {fmtTamanho(antigas.bytes)} livres.</span>
-      </p>
-    )
+  if (passo === 'feito') return <Nota tipo="ok">{varias ? 'Versões anteriores apagadas' : 'Versão anterior apagada'}: {fmtPeso(antigas.bytes)} livres.</Nota>
   return (
-    <p className="expnota">
-      <Traco d={ATENCAO} />
-      <span>
-        {passo ? (
-          <>
-            Se um projeto do Premiere ou do DaVinci já usa {varias ? 'esses arquivos' : 'esse arquivo'}, a legenda some dele. Apagar de vez?{' '}
-            <button type="button" className="vzlink" onClick={() => void apagarLegendas(pasta, antigas.nomes).then(() => setPasso('feito'))}>
-              Apagar
-            </button>{' '}
-            <button type="button" className="vzlink" onClick={() => setPasso('')}>
-              Manter
-            </button>
-          </>
-        ) : (
-          <>
-            {varias ? q + ' versões anteriores das legendas continuam' : 'Uma versão anterior das legendas continua'} na pasta ({fmtTamanho(antigas.bytes)}).{' '}
-            <button type="button" className="vzlink" onClick={() => setPasso('confirma')}>
-              Apagar
-            </button>
-          </>
-        )}
-      </span>
-    </p>
+    <Nota tipo="">
+      {passo ? (
+        <>
+          Se um projeto do Premiere ou do DaVinci já usa {varias ? 'esses arquivos' : 'esse arquivo'}, a legenda some dele. Apagar de vez?{' '}
+          <button type="button" className="vzlink" onClick={() => void apagarLegendas(pasta, antigas.nomes).then(() => setPasso('feito'))}>
+            Apagar
+          </button>{' '}
+          <button type="button" className="vzlink" onClick={() => setPasso('')}>
+            Manter
+          </button>
+        </>
+      ) : (
+        <>
+          {varias ? q + ' versões anteriores das legendas continuam' : 'Uma versão anterior das legendas continua'} na pasta ({fmtPeso(antigas.bytes)}).{' '}
+          <button type="button" className="vzlink" onClick={() => setPasso('confirma')}>
+            Apagar
+          </button>
+        </>
+      )}
+    </Nota>
   )
 }
 
-export function ResultadoExportacao({ r, pasta }: { r: Resultado; pasta: FileSystemDirectoryHandle }) {
-  const ref = useRef<HTMLElement>(null)
-  const [url, setUrl] = useState('')
-  useEffect(() => {
-    if (!r.xml) return
-    const u = URL.createObjectURL(new Blob([r.xml], { type: 'application/xml' }))
-    setUrl(u)
-    return () => URL.revokeObjectURL(u)
-  }, [r.xml])
-  // acabou de exportar: traz o resultado para a tela (entre chaves: nos navegadores novos a rolagem devolve uma promessa, e o React
-  // tentaria usá-la como a limpeza do efeito)
-  useEffect(() => {
-    ref.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
-  }, [r])
-
+export function ResultadoExportacao({ r, pasta, deNovo }: { r: Resultado; pasta: FileSystemDirectoryHandle | null; deNovo: () => void }) {
+  const [sumidos, setSumidos] = useState<string[]>([])
   const dentro = [n(r.nCortes, 'corte', 'cortes'), r.vinhetas.includes('abre') && 'a abertura', r.vinhetas.includes('fecha') && 'o encerramento', r.nInserts && n(r.nInserts, 'mídia', 'mídias'), r.nMotions && n(r.nMotions, 'motion', 'motions'), r.nSons && n(r.nSons, 'efeito sonoro', 'efeitos sonoros'), r.trilha && 'a trilha', r.legendas?.mov && 'as legendas']
+  let k = 0
   return (
-    <section className="bloco expfim pr-local" aria-label="Resultado da exportação" ref={ref}>
-      <header className="blcab">
-        <span className="blic" aria-hidden="true">
-          <Traco d={CERTO} />
-        </span>
-        <div>
-          <b>Pronto! Gravado na pasta {pasta.name}</b>
-          {r.nomeXml && <small>O XML também foi para os Downloads</small>}
-        </div>
-      </header>
-      <div className="expfeitos">
-        {r.nomeXml && (
-          <article>
-            <Ilustra k="xml" />
-            <div>
-              <b>{r.nomeXml}</b>
-              <small>{dentro.filter(Boolean).join(' · ')}</small>
-            </div>
-            {url && (
-              <a className="mebt" href={url} download={r.nomeXml}>
-                <Traco d={BAIXAR} />
-                Baixar de novo
-              </a>
-            )}
-          </article>
+    <div className="exfim">
+      <div className="exrol">
+        <ul className="exarqs">
+          {r.videos.map((v) => (
+            <Arquivo
+              key={v.nome}
+              k={k++}
+              nome={v.nome}
+              grande
+              acao={
+                !sumidos.includes(v.nome) && (
+                  <button type="button" className="mebt cheio" onClick={() => void assistir(v).then((ok) => !ok && setSumidos((x) => [...x, v.nome]))}>
+                    <Traco d={TOCAR} />
+                    Assistir
+                  </button>
+                )
+              }
+            >
+              {sumidos.includes(v.nome) ? 'O arquivo não está mais onde foi gravado' : [v.voz && 'Em ' + idiomaDe(v.voz).n.toLowerCase(), !v.voz && r.legendas?.noMp4 && 'Com as legendas', fmtPeso(v.bytes)].filter(Boolean).join(' · ')}
+            </Arquivo>
+          ))}
+          {r.nomeXml && (
+            <Arquivo k={k++} nome={r.nomeXml} grande={!r.videos.length}>
+              {dentro.filter(Boolean).join(' · ')}
+            </Arquivo>
+          )}
+          {r.legendas?.mov && (
+            <Arquivo k={k++} nome={'legendas/' + r.legendas.mov}>
+              Transparente ({fmtPeso(r.legendas.bytes)}): no projeto, já está por cima do vídeo
+            </Arquivo>
+          )}
+          {r.vozes.map((v) => (
+            <Arquivo key={v.wav} k={k++} nome={v.wav}>
+              A voz em {idiomaDe(v.voz).n.toLowerCase()}: arraste para o começo da linha do tempo
+            </Arquivo>
+          ))}
+          {r.textos.length > 0 && (
+            <Arquivo k={k++} nome={r.textos[0]}>
+              {r.textos.length > 1 ? 'E mais ' + n(r.textos.length - 1, 'arquivo', 'arquivos') + ' de legenda' : 'A legenda, no tempo do vídeo'}
+              {r.nomeXml && ': arraste o .srt para o começo da linha do tempo'}
+            </Arquivo>
+          )}
+        </ul>
+        {r.nomeXml && <Nota tipo="ok">Uma cópia do XML foi para os Downloads. No Premiere ou no DaVinci, é só importar.</Nota>}
+        {r.legendas?.antigas && pasta && <Antigas antigas={r.legendas.antigas} pasta={pasta} />}
+        {r.offline.length > 0 && (
+          <Nota>
+            Não achei na pasta: <b>{r.offline.join(', ')}</b>. Coloque o arquivo na pasta do projeto e exporte de novo, ou clique em "Localizar" quando o Premiere pedir.
+          </Nota>
         )}
-        {r.nomeMp4 && (
-          <article>
-            <Ilustra k="mp4" />
-            <div>
-              <b>{r.nomeMp4}</b>
-              <small>O vídeo final{r.legendas?.noMp4 && ', já com as legendas'}, pronto para publicar</small>
-            </div>
-          </article>
-        )}
-        {r.legendas?.mov && (
-          <article>
-            <Ilustra k="legenda" />
-            <div>
-              <b title={r.legendas.mov}>legendas/{r.legendas.mov}</b>
-              <small>Um vídeo transparente ({fmtTamanho(r.legendas.bytes)}): no XML, já está na faixa por cima do vídeo</small>
-            </div>
-          </article>
-        )}
-        {r.textos.length > 0 && (
-          <article>
-            <Ilustra k="legenda" />
-            <div>
-              <b title={r.textos.join(' e ')}>{r.textos[0]} e .vtt</b>
-              <small>No Premiere e no DaVinci, importe o .srt e arraste para o começo da linha do tempo</small>
-            </div>
-          </article>
+        {r.avisos.map((a) => (
+          <Nota key={a}>{a[0].toUpperCase() + a.slice(1)}.</Nota>
+        ))}
+        {r.youtube.length > 0 && (
+          <div className="expyt">
+            <p>
+              Trechos do YouTube para baixar: salve na pasta <b>inserts</b> com estes nomes (a lista também está em creditos_youtube.txt).
+            </p>
+            <ul>
+              {r.youtube.map((y) => (
+                <li key={y.nome}>
+                  <a href={y.link} target="_blank" rel="noreferrer noopener">
+                    {y.link.replace('https://www.', '')}
+                  </a>
+                  <span>
+                    de {relogio(y.inicio)} a {relogio(y.fim)}
+                  </span>
+                  <code>{y.nome}</code>
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
       </div>
-      {r.legendas?.antigas && <Antigas antigas={r.legendas.antigas} pasta={pasta} />}
-      {r.offline.length > 0 && (
-        <p className="expnota atencao">
-          <Traco d={ATENCAO} />
-          <span>
-            Não achei na pasta: <b>{r.offline.join(', ')}</b>. Coloque o arquivo na pasta do projeto e exporte de novo, ou clique em "Localizar" quando o
-            Premiere pedir.
-          </span>
-        </p>
-      )}
-      {r.avisos.map((a, i) => (
-        <p key={i} className="expnota atencao">
-          <Traco d={ATENCAO} />
-          <span>{a[0].toUpperCase() + a.slice(1)}.</span>
-        </p>
-      ))}
-      {r.youtube.length > 0 && (
-        <div className="expyt">
-          <p>
-            Trechos do YouTube para baixar: salve na pasta <b>inserts</b> com estes nomes (a lista também está em creditos_youtube.txt).
-          </p>
-          <ul>
-            {r.youtube.map((y) => (
-              <li key={y.nome}>
-                <a href={y.link} target="_blank" rel="noreferrer noopener">
-                  {y.link.replace('https://www.', '')}
-                </a>
-                <span>
-                  de {fmtMin(y.inicio)} a {fmtMin(y.fim)}
-                </span>
-                <code>{y.nome}</code>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-    </section>
+      <footer>
+        <button type="button" className="mebt" onClick={deNovo}>
+          Exportar de novo
+        </button>
+      </footer>
+    </div>
   )
 }

@@ -1,0 +1,396 @@
+/* "Prepare a publicação" (JanelaPublicar.tsx): a janela com as quatro abas. À esquerda, as escolhas e o botão da Zivo IA preso embaixo; à
+   direita, o palco com o resultado. As peças (campo, escolha, botão) são as de abasMeio.css e painelVoz.css. */
+.jpjan>.trtopo{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:18px}
+.jpjan .jptit{flex-direction:row;align-items:center;gap:12px}
+.jpjan .jptit>.blic{color:#fff}
+.jpjan .jptit>.blic svg{width:18px;height:18px}
+.jpjan .jptit>b{overflow:hidden;font-size:17px;font-weight:700;letter-spacing:-.015em;white-space:nowrap;text-overflow:ellipsis}
+.jpjan>.trtopo>.trx{justify-self:end}
+.jpjan .jpabas{display:grid;gap:0;width:clamp(640px,54vw,760px)}
+.jpabas button{justify-content:center;gap:9px;min-height:46px;padding:5px 10px;transition:color .2s}
+.jpabas button:not([aria-selected=true]):not(:hover)>b{color:var(--muted)}
+.jpjan .jpabas b{overflow:hidden;font-size:13.5px;white-space:nowrap;text-overflow:ellipsis}
+/* trabalhando: a porcentagem fica no lugar do ícone (o nome não é cortado) */
+.jpabas small{flex:none;order:-1;min-width:30px;color:var(--accent-ink);font-weight:700;font-variant-numeric:tabular-nums;text-align:center}
+.jpabas button:has(>small)>i{display:none}
+/* (janela estreita: o nome das abas vale mais que o título) */
+@media (max-width:1240px){.jpjan>.trtopo{grid-template-columns:minmax(0,1fr) auto}.jpjan .jptit{display:none}.jpjan .jpabas{width:auto;max-width:760px}}
+
+.jpcorpo{flex:1;min-height:0;display:grid;grid-template-columns:clamp(330px,27.5%,410px) minmax(0,1fr);gap:24px;animation:vzentra .28s ease-out}
+.jpcorpo>*{min-width:0;min-height:0}
+
+/* ---------- as escolhas ---------- */
+.jplado{gap:0;padding:0;border-radius:22px}
+.jprol{flex:1;min-height:0;display:flex;flex-direction:column;gap:14px;padding:17px 17px 12px;overflow:hidden auto;scrollbar-width:none}
+.jprol>*{flex:none}
+.jplado>footer{flex:none;position:relative;padding:14px 17px 15px}
+.jplado>footer::before{content:"";position:absolute;inset:0 17px auto;height:1px;background:var(--linha-x)}
+.jplado>footer>.vzgrad{width:100%;min-height:46px;padding-inline:12px;border-radius:16px;font-size:14px}
+.jpgr{display:grid;gap:8px}
+.jpgr>h3{display:flex;align-items:baseline;gap:10px;margin:0 2px;font-size:13px;font-weight:650;letter-spacing:-.005em}
+.jpgr>h3>small{margin-left:auto;font-size:11.5px;font-weight:500;color:var(--muted)}
+.jpgr>.meseg button{min-height:32px}
+.jpgr:has(>.jpestilos)>h3>small{display:none}
+.jpjan .mecampo textarea{min-height:0}
+.jpjan .jplivre{flex:1 0 auto;grid-template-rows:auto minmax(0,1fr);align-content:stretch;min-height:76px;max-height:220px}
+.jpjan .jplivre textarea{field-sizing:fixed;height:100%;max-height:none}
+
+/* ---------- o palco ---------- */
+.jppalco{display:flex;flex-direction:column;gap:14px}
+.jparea{flex:1 1 0;min-height:0;container-type:size;display:grid;place-items:center}
+/* (só com o quadro, ele e a tira ficam juntos no meio) */
+.jppalco:not(:has(>.jpfita,>.jparea>.em-pe)){justify-content:center}
+.jppalco:not(:has(>.jpfita,>.jparea>.em-pe))>.jparea{flex:0 1 auto;width:100%;aspect-ratio:16/9}
+.jpmold{position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;width:min(100cqw,100cqh*16/9);aspect-ratio:16/9;padding:0;border:0;border-radius:22px;overflow:hidden;background:#05060d;color:#fff;text-align:center;box-shadow:0 24px 54px -30px rgba(8,12,40,.8)}
+.jpmold.em-pe{width:min(100cqw,100cqh*9/16);aspect-ratio:9/16}
+.jpmold>:is(video,img){position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.jpmold>.ainda{opacity:0}
+.jpmold>.jpreserva{filter:blur(3px)}
+.jpmold.pronta{animation:jpbrota .42s var(--mola)}
+@keyframes jpbrota{from{transform:scale(.965)}}
+button.jpmold{cursor:zoom-in}
+button.jpmold:hover{box-shadow:0 0 0 2px var(--pa),0 24px 54px -30px rgba(8,12,40,.8)}
+button.jpmold:fullscreen{width:100%;height:100%;aspect-ratio:auto;border-radius:0;box-shadow:none;cursor:zoom-out}
+.jpmold.vazia{padding:22px;background:radial-gradient(60% 74% at 50% 34%,color-mix(in srgb,var(--pa) 24%,transparent),transparent 78%),var(--sunk);color:var(--ink);box-shadow:var(--anel)}
+.jpmold.vazia .ilustra{width:clamp(70px,15cqh,110px);height:auto}
+.jpmold>span{position:relative;max-width:26em;font-size:13.5px;line-height:1.45;color:color-mix(in srgb,currentColor 78%,transparent);text-wrap:balance}
+.jpmold.indo>img{inset:-24px;width:calc(100% + 48px);height:calc(100% + 48px);z-index:-1;object-fit:cover;filter:blur(16px) saturate(1.2) brightness(.5)}
+.jpmold.indo::after{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(70% 90% at 50% 40%,color-mix(in srgb,var(--accent) 46%,transparent),transparent 78%),linear-gradient(105deg,transparent 32%,rgba(255,255,255,.13) 48%,transparent 64%) 0 0/240% 100%;animation:jpbrilho 2.4s linear infinite}
+@keyframes jpbrilho{from{background-position:0 0,150% 0}to{background-position:0 0,-90% 0}}
+.jpmold.indo>b{font-size:clamp(34px,8cqh,58px);font-weight:750;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+
+/* o que se faz com o que está no palco: sempre da mesma altura, para ele não pular */
+.jpbase{flex:none;display:flex;align-items:center;gap:14px;height:62px}
+.jpbase>p{flex:1;min-width:0;display:grid;gap:2px;margin:0}
+.jpbase>p:only-child{text-align:center}
+.jpbase>p>b{overflow:hidden;font-size:15px;font-weight:650;letter-spacing:-.01em;white-space:nowrap;text-overflow:ellipsis}
+.jpbase>p>small{font-size:12.5px;color:var(--muted)}
+.jpbase>.mebt{flex:none;min-height:42px;padding-inline:22px;font-size:13.5px}
+.jpbase>.mebt .vztraco{width:17px;height:17px}
+.jpbase>.mebt.tira{width:42px;padding:0}
+.jpbase>.mebt.tira svg{width:17px;height:17px}
+.jpbase>.mechave{min-height:42px;padding:0 10px 0 17px;font-size:13px}
+
+/* a tira com o vídeo inteiro */
+.jptira{position:relative;flex:1;min-width:0;height:56px;border-radius:15px;transition:opacity .2s}
+.jptira.parada{opacity:.35}
+.jptira>span{position:absolute;inset:0;display:flex;border-radius:inherit;overflow:hidden;background:var(--sunk);box-shadow:var(--anel)}
+.jptira i{flex:1;min-width:0;background:color-mix(in srgb,var(--pa) 14%,var(--sunk)) 50%/cover}
+.jptira i+i{box-shadow:inset 1px 0 0 rgba(0,0,0,.35)}
+.jptira input{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;border-radius:inherit;background:none;box-shadow:none;appearance:none;-webkit-appearance:none;cursor:ew-resize}
+.jptira input:disabled{cursor:default}
+.jptira input::-webkit-slider-runnable-track{height:100%}
+.jptira input::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:6px;height:68px;margin-top:-6px;border-radius:6px;background:#fff;box-shadow:0 0 0 2.5px var(--pa),0 6px 16px -2px rgba(0,0,0,.6)}
+.jptira input::-moz-range-thumb{width:6px;height:68px;border:0;border-radius:6px;background:#fff;box-shadow:0 0 0 2.5px var(--pa),0 6px 16px -2px rgba(0,0,0,.6)}
+.jptira input:focus-visible{outline:2px solid color-mix(in srgb,var(--pa) 70%,var(--ink));outline-offset:3px}
+.jptira output{position:absolute;left:calc(3px + var(--p)*(100% - 6px));top:50%;padding:2px 9px;border-radius:99px;background:rgba(10,10,26,.74);color:#fff;font-size:11.5px;font-weight:650;line-height:1.5;font-variant-numeric:tabular-nums;transform:translate(calc(-50% + (.5 - var(--p))*76px),-50%);pointer-events:none}
+
+/* as que já existem */
+.jpfita{flex:none;display:flex;justify-content:safe center;gap:9px;padding:2px;overflow:auto hidden;scrollbar-width:none}
+.jpfita button{position:relative;flex:none;height:62px;aspect-ratio:16/9;padding:0;border:0;border-radius:12px;overflow:hidden;background:#05060d;opacity:.66;transition:opacity .16s,box-shadow .16s}
+.jpfita button.em-pe{aspect-ratio:9/16}
+.jpfita button:hover{opacity:1}
+.jpfita button[aria-checked=true]{opacity:1;box-shadow:0 0 0 2px var(--pa)}
+.jpfita img{display:block;width:100%;height:100%;object-fit:cover}
+.jpfita .quadro .ilustra{width:34px;height:auto;margin-bottom:12px}
+.jpfita .quadro>span{position:absolute;inset:auto 0 0;padding:12px 4px 4px;background:linear-gradient(transparent,rgba(5,6,16,.86));color:#fff;font-size:10.5px;font-weight:650}
+.jpfita .indo{background:radial-gradient(circle at 50% 30%,color-mix(in srgb,var(--pa) 55%,var(--sunk)),var(--sunk));color:var(--ink);font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}
+
+/* ---------- Miniatura ---------- */
+.jpideias{display:flex;flex-wrap:wrap;gap:6px;margin-top:-6px}
+.jpideias button{max-width:100%;overflow:hidden;padding:5px 12px;border:0;border-radius:99px;background:color-mix(in srgb,var(--pa) 13%,var(--sunk));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 30%,var(--line));color:var(--ink);font-size:12px;font-weight:600;white-space:nowrap;text-overflow:ellipsis;transition:background .16s,box-shadow .16s}
+.jpideias button:is(:hover,[aria-pressed=true]){background:color-mix(in srgb,var(--pa) 26%,var(--sunk));box-shadow:inset 0 0 0 1.5px var(--pa)}
+.jpestilos{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px}
+.jpestilos button{grid-column:span 2;position:relative;display:grid;gap:5px;min-width:0;padding:4px 4px 7px;border:0;border-radius:15px;background:var(--sunk);box-shadow:var(--anel);color:var(--muted);transition:background .18s,box-shadow .18s,color .18s}
+.jpestilos button:nth-child(n+4){grid-column:span 3}
+.jpestilos button:hover{color:var(--ink);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 60%,var(--line))}
+.jpestilos [aria-checked=true]{color:var(--ink);background:linear-gradient(160deg,color-mix(in srgb,var(--pa) 34%,var(--panel)),color-mix(in srgb,var(--pb) 12%,var(--panel)));box-shadow:inset 0 0 0 2px var(--pa),0 14px 24px -18px var(--pa)}
+.jpestilos .geamostra{display:block;width:100%;aspect-ratio:16/10;border-radius:12px;object-fit:cover}
+.jpestilos button:nth-child(n+4) .geamostra{aspect-ratio:16/8.2}
+.jpestilos b{overflow:hidden;font-size:12px;font-weight:600;line-height:1.3;white-space:nowrap;text-overflow:ellipsis}
+
+/* ---------- Reels e Shorts ---------- */
+.jpnota{margin:0;font-size:12.5px;line-height:1.45;color:var(--muted);text-align:center;text-wrap:balance}
+.jpnota::first-letter{text-transform:uppercase}
+.jpnota b{color:var(--ink);font-weight:650}
+.jpvolta{justify-self:start;align-self:flex-start;display:inline-flex;align-items:center;gap:5px;margin:-4px 0 -4px -4px;font-size:12.5px}
+.jpvolta .vztraco{width:15px;height:15px;stroke-width:2.2}
+.jpjeitos{display:grid;gap:7px}
+.jpjeitos .mechave{width:100%;min-height:40px;justify-content:space-between;padding:0 8px 0 15px;font-size:12.5px}
+
+/* antes: três telinhas com quadros do próprio vídeo, com a frase e a legenda como vão ficar */
+.jpcels{container-type:size;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.jpcel{--h:min(91cqh,69cqw);container-type:inline-size;position:relative;isolation:isolate;flex:none;height:var(--h);aspect-ratio:9/16;margin:0;border-radius:calc(var(--h)*.052);overflow:hidden;background:radial-gradient(80% 50% at 50% 26%,color-mix(in srgb,var(--accent) 34%,var(--sunk)),var(--sunk));color:#fff;box-shadow:0 0 0 5px var(--panel),0 0 0 6px color-mix(in srgb,var(--pa) 30%,var(--line-strong)),0 34px 64px -30px rgba(8,12,40,.85)}
+.jpcel:not(.c0){--h:min(75cqh,57cqw);margin-inline:calc(var(--h)*-.035);filter:brightness(.84)}
+.jpcel.c0{z-index:1}
+.jpcel>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;animation:vzentra .4s ease-out}
+.jpcel::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(rgba(5,6,16,.3),transparent 32%,transparent 56%,rgba(5,6,16,.5))}
+.jpcel:is(.sem,.procura)::after{content:"";position:absolute;inset:0;z-index:3;background:linear-gradient(105deg,transparent 32%,rgba(255,255,255,.2) 48%,transparent 64%) 0 0/240% 100%;animation:jpbrilho1 2.2s linear infinite}
+.jpcel.procura::before{background:linear-gradient(color-mix(in srgb,var(--accent) 46%,transparent),color-mix(in srgb,var(--accent) 24%,rgba(5,6,16,.5)))}
+.jpcel.procura.c0::after{animation-delay:.25s}
+.jpcel.procura.c2::after{animation-delay:.5s}
+@keyframes jpbrilho1{from{background-position:150% 0}to{background-position:-90% 0}}
+.jpcel>b{position:absolute;inset:13% 7% auto;z-index:2;text-align:center;transition:opacity .25s,transform .4s var(--mola)}
+.jpcel>b>span{padding:.17em .46em .2em;border-radius:.3em;-webkit-box-decoration-break:clone;box-decoration-break:clone;background:#fff;color:#11131c;font-size:8.2cqw;font-weight:800;line-height:1.66;letter-spacing:-.02em}
+.jpcel>div{position:absolute;inset:auto 6% 17%;z-index:2;display:grid;place-items:center;transition:opacity .25s,transform .4s var(--mola)}
+/* (as do lado ficam um pouco atrás da do meio: o texto delas foge da ponta coberta) */
+.jpcel.c1>:is(b,div){right:14%}
+.jpcel.c2>:is(b,div){left:14%}
+.jpcel .legdemo{max-width:100%;font-size:9.4cqw}
+.jpcel:not(.c0) .legdemo{font-size:8cqw}
+.jpcel:not(.c0)>b>span{font-size:7.6cqw}
+.jpcel .legtx.est-palavra{font-size:13cqw}
+.jpcel>.fora{opacity:0;transform:scale(.9)}
+
+/* depois: a lista dos momentos */
+.jplista .jprol{gap:11px;padding:16px 10px 10px}
+.jplista h3{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 6px 0 8px;font-size:14.5px;font-weight:700;letter-spacing:-.01em}
+.jplista h3>.vzlink{display:inline-flex;align-items:center;gap:6px;color:var(--accent-ink)}
+.jplista h3 svg{width:14px;height:14px}
+.jplista ul{display:grid;gap:4px;margin:0;padding:0;list-style:none}
+.jplista li{position:relative;isolation:isolate;display:flex;align-items:stretch;overflow:hidden;border-radius:17px;transition:background .16s,box-shadow .16s}
+.jplista li:hover{background:var(--hover)}
+.jplista li.aberto{background:color-mix(in srgb,var(--pa) 14%,var(--sunk));box-shadow:inset 0 0 0 1.5px var(--pa)}
+.jpver{flex:1;min-width:0;display:flex;align-items:center;gap:13px;padding:7px 0 7px 7px;border:0;border-radius:17px;background:none;color:var(--ink);text-align:left;transition:opacity .2s}
+.jpver>span:first-child{flex:none;width:43px;aspect-ratio:9/16;border-radius:10px;background:#05060d center/cover;box-shadow:0 6px 14px -8px rgba(8,12,40,.8)}
+.jpver>.espera{background:linear-gradient(105deg,transparent 32%,color-mix(in srgb,var(--ink) 12%,transparent) 48%,transparent 64%) 0 0/240% 100%,var(--trilha);animation:jpbrilho1 2s linear infinite}
+.jpver>span+span{min-width:0;display:grid;gap:4px}
+.jpver b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:13px;font-weight:600;line-height:1.35}
+.jpver small{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.jpver em{display:inline-flex;align-items:center;gap:4px;color:var(--ok);font-style:normal;font-weight:650}
+.jpver em .vztraco{width:13px;height:13px;stroke-width:2.6}
+.jplista li.fora .jpver{opacity:.5}
+.jplista li>.vzenche{opacity:.5}
+.jplista li:has(>.vzenche) small{color:var(--ink)}
+.jpmarca{flex:none;display:grid;place-items:center;width:46px;padding:0;border:0;border-radius:17px;background:none}
+.jpmarca i{display:grid;place-items:center;width:23px;height:23px;border-radius:50%;box-shadow:inset 0 0 0 1.6px var(--line-strong);color:transparent;transition:background .16s,box-shadow .16s,transform .3s var(--mola)}
+.jpmarca .vztraco{width:14px;height:14px;stroke-width:2.8}
+.jpmarca:hover i{box-shadow:inset 0 0 0 1.6px var(--pa);transform:scale(1.08)}
+.jpmarca[aria-checked=true] i{background:var(--grad-local);box-shadow:none;color:#fff}
+.jpmarca:disabled{opacity:.3}
+
+/* o vídeo em pé e, do lado, o que dá para mudar nele */
+.jpdupla{container:jpdupla/size;display:grid;grid-template:minmax(0,1fr)/auto minmax(0,1fr);gap:24px}
+.jpvert{position:relative;width:min(48cqw,100cqh*9/16);height:100%}
+.jpvert .fpquadro{box-shadow:none}
+.jpcobre{position:absolute;inset:0;z-index:12;margin:auto;width:min(100%,100cqh*9/16);aspect-ratio:9/16;display:grid;place-items:center;border-radius:clamp(14px,1.6cqw,22px);background:#05060d center/cover;transition:opacity .28s}
+.jpcobre.some{opacity:0;pointer-events:none}
+.jpcobre>span{padding:9px 18px;border-radius:99px;background:rgba(10,12,30,.62);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#fff;font-size:12.5px;font-weight:600}
+.jpdet{min-width:0;min-height:0;display:flex;flex-direction:column;gap:14px;padding:1px;overflow:hidden auto;scrollbar-width:none;animation:vzsobe .26s ease-out}
+.jpdet>*{flex:none}
+.jpdet>.jpgr{margin-top:4px}
+.jpcampos{display:grid;gap:14px}
+.jppontas{border-radius:15px;background:var(--sunk);box-shadow:var(--anel)}
+.jpponta{display:flex;align-items:center;gap:6px;padding:8px 9px 8px 14px}
+.jpponta+.jpponta{background:var(--linha-x) top/100% 1px no-repeat}
+.jpponta>span{flex:1;min-width:0;display:grid;gap:1px;margin-right:6px}
+.jpponta small{font-size:11px;font-weight:600;color:var(--muted)}
+.jpponta q{overflow:hidden;font-size:13px;font-weight:500;white-space:nowrap;text-overflow:ellipsis;quotes:"“" "”"}
+.jpponta .mebt{flex:none;min-height:30px;padding-inline:12px;font-size:12px}
+.jpponta .mebt:disabled{opacity:.35;pointer-events:none}
+.jpporque{display:flex;align-items:center;gap:14px;padding:12px 16px 12px 13px;border-radius:17px;background:color-mix(in srgb,var(--accent) 9%,var(--sunk));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 24%,var(--line))}
+.jpporque>i{position:relative;isolation:isolate;flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:conic-gradient(var(--accent) calc(var(--n)*1turn),color-mix(in srgb,var(--accent) 18%,var(--trilha)) 0);font-style:normal}
+.jpporque>i::before{content:"";position:absolute;inset:4.5px;z-index:-1;border-radius:50%;background:var(--panel)}
+.jpporque>i>b{font-size:14.5px;font-weight:750;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.jpporque p{min-width:0;margin:0;font-size:13px;line-height:1.45;text-wrap:pretty}
+.jpporque small{display:flex;align-items:center;gap:5px;margin-bottom:2px;font-size:11.5px;font-weight:650;color:var(--accent-ink)}
+.jpporque small svg{width:13px;height:13px}
+.jpdet>footer{display:flex;align-items:center;gap:8px;margin-top:auto;min-height:36px}
+.jpdet>footer>.mebt{flex:0 1 auto;min-height:36px;padding-inline:14px 17px}
+.jptira1{display:inline-flex;align-items:center;gap:7px;min-height:34px;margin-left:auto;padding:4px 12px;border:0;border-radius:99px;background:none;color:var(--muted);font-size:12.5px;font-weight:600;transition:background .16s,color .16s}
+.jptira1 svg{width:15px;height:15px}
+.jptira1:hover{background:var(--cut-bg);color:var(--cut)}
+/* (a janela baixa: os dois campos lado a lado e as três chaves numa linha) */
+@container jpdupla (max-height:590px){
+  .jpdet{gap:12px}
+  .jpcampos{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+}
+@container jpdupla (max-height:590px) and (min-width:860px){
+  .jpdet .jpjeitos{grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+}
+
+/* ---------- Títulos e capítulos ---------- */
+.jptons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.jptons button{display:grid;align-content:start;gap:3px;min-width:0;padding:11px 12px 12px;border:0;border-radius:15px;background:var(--sunk);box-shadow:var(--anel);color:var(--ink);text-align:left;transition:background .18s,box-shadow .18s}
+.jptons button:hover{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 60%,var(--line))}
+.jptons b{font-size:13px;font-weight:650}
+.jptons small{font-size:12px;line-height:1.4;color:var(--muted);text-wrap:balance}
+.jptons [aria-checked=true]{background:linear-gradient(160deg,color-mix(in srgb,var(--pa) 30%,var(--panel)),color-mix(in srgb,var(--pb) 11%,var(--panel)));box-shadow:inset 0 0 0 2px var(--pa),0 14px 24px -18px var(--pa)}
+.jptons [aria-checked=true] small{color:color-mix(in srgb,var(--ink) 74%,transparent)}
+
+.jpresult{display:grid;grid-template-rows:auto minmax(0,1fr);gap:14px;transition:opacity .25s;animation:vzentra .3s ease-out}
+.jpresult.espera{opacity:.4}
+.jpbarra{display:flex;align-items:center;gap:9px}
+.jpbarra>.meseg{flex:0 1 460px;margin-right:auto}
+.jpbarra>.meseg button{min-height:34px;font-size:13px}
+.jpbarra>.mebt{flex:none;min-height:40px;padding-inline:15px 18px;color:var(--ink);text-decoration:none}
+.jpyt{min-height:0;display:grid;grid-template:minmax(0,1fr)/minmax(0,1.42fr) minmax(0,1fr);gap:14px}
+.jpyt>div{min-width:0;min-height:0;display:flex;flex-direction:column;gap:14px}
+.jpcartao{flex:none;gap:9px;padding:12px 15px 15px;border-radius:20px}
+.jpcartao>header{flex:none;display:flex;align-items:center;gap:10px;min-height:31px}
+.jpcartao h3{margin:0;font-size:14px;font-weight:700;letter-spacing:-.01em;white-space:nowrap}
+.jpcartao>header>small{overflow:hidden;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap;text-overflow:ellipsis}
+.jpcopia{flex:none;min-height:31px;padding:3px 13px 3px 10px;font-size:12px}
+.jpcartao>header>:is(.jpcopia,.vzlink){margin-left:auto}
+.jpcartao>header>.vzlink{color:var(--ok);font-size:12.5px}
+.jpcartao>header>.vzlink+.jpcopia{margin-left:4px}
+.jpcopia.foi{color:var(--ok)}
+.jpcopia.cheio.foi{color:#fff}
+/* os cinco títulos: o escolhido vira o campo de editar */
+.jptitulos{padding-bottom:9px}
+.jptitulos ul{display:grid;gap:2px;margin:0 -7px;padding:0;list-style:none}
+.jptitulos li>*{position:relative;display:flex;align-items:flex-start;gap:11px;width:100%;padding:8px 12px 8px 10px;border:0;border-radius:13px;background:none;color:var(--muted);font:500 13.5px/1.42 var(--ui,inherit);text-align:left;transition:background .16s,color .16s,box-shadow .16s}
+.jptitulos button:hover{background:var(--hover);color:var(--ink)}
+.jptitulos .on>label{background:color-mix(in srgb,var(--pa) 13%,var(--sunk));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--pa) 80%,transparent);color:var(--ink);cursor:text}
+.jptitulos i{flex:none;display:grid;place-items:center;width:19px;height:19px;border-radius:50%;box-shadow:inset 0 0 0 1.6px var(--line-strong)}
+.jptitulos button:hover i{box-shadow:inset 0 0 0 1.6px var(--pa)}
+.jptitulos .on i{background:var(--grad-local);box-shadow:none;color:#fff}
+.jptitulos .vztraco{width:12px;height:12px;stroke-width:3}
+.jptitulos button>span{min-width:0;text-wrap:pretty}
+.jpjan .jptitulos textarea{flex:1;min-width:0;min-height:0;field-sizing:content;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;color:inherit;font:650 13.5px/1.42 var(--ui,inherit);resize:none;outline:0}
+/* os textos grandes: enchem o cartão e rolam por dentro */
+.jpdesc,.jppost>.jpcartao{flex:1 1 0;min-height:0}
+.jpjan :is(.jpdesc,.jppost>.jpcartao)>textarea{flex:1;min-height:0;margin:0 -4px;padding:2px 4px;border:0;border-radius:8px;background:none;box-shadow:none;color:var(--ink);font:500 13.5px/1.55 var(--ui,inherit);resize:none;outline:0;scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent}
+.jpcartao:has(>textarea:focus){box-shadow:inset 0 0 0 1.5px var(--pa)}
+/* as etiquetas */
+.jptags{flex:none;display:flex;flex-wrap:wrap;gap:6px}
+.jptags>span{display:inline-flex;align-items:center;gap:2px;min-width:0;max-width:100%;padding:3px 5px 3px 11px;border-radius:99px;background:color-mix(in srgb,var(--pa) 12%,var(--sunk));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 26%,var(--line));font-size:12px;font-weight:550;line-height:1.5}
+.jptags>span>button{flex:none;display:grid;place-items:center;width:18px;height:18px;padding:0;border:0;border-radius:50%;background:none;color:var(--muted);opacity:.7;transition:background .16s,color .16s,opacity .16s}
+.jptags>span>button:hover{background:var(--cut-bg);color:var(--cut);opacity:1}
+.jptags .vztraco{width:11px;height:11px;stroke-width:2.6}
+.jptags>input{flex:0 1 84px;min-width:70px;height:26px;margin:0;padding:0 11px;border:0;border-radius:99px;background:none;box-shadow:inset 0 0 0 1px var(--line);color:var(--ink);font:500 12px/1 var(--ui,inherit);transition:flex-basis .25s var(--mola),box-shadow .16s}
+.jptags>input:focus{flex-basis:150px;outline:0;box-shadow:inset 0 0 0 1.5px var(--pa)}
+.jptags>input::placeholder{color:var(--muted);opacity:1}
+/* os capítulos */
+.jpcaps{flex:1 1 0;min-height:0}
+.jpcaps ol{flex:1;min-height:0;display:flex;flex-direction:column;gap:3px;margin:0 -7px;padding:0;overflow:hidden auto;list-style:none;scrollbar-width:none}
+.jpcaps li{flex:none;display:flex;align-items:center;gap:9px;padding:0 5px 0 6px;border-radius:12px;transition:background .16s}
+.jpcaps li:is(:hover,:focus-within){background:var(--hover)}
+.jpcaps time{flex:none;min-width:46px;padding:3px 8px;border-radius:99px;background:color-mix(in srgb,var(--pa) 17%,var(--sunk));color:color-mix(in srgb,var(--pa) 62%,var(--ink));font-size:12px;font-weight:700;line-height:1.45;text-align:center;font-variant-numeric:tabular-nums}
+.jpcaps input{flex:1;min-width:0;height:36px;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;color:var(--ink);font:500 13.5px/1.3 var(--ui,inherit);text-overflow:ellipsis;outline:0}
+.jpcaps li>button{flex:none;display:grid;place-items:center;width:26px;height:26px;padding:0;border:0;border-radius:50%;background:none;color:var(--muted);opacity:0;transition:opacity .16s,background .16s,color .16s}
+.jpcaps li:is(:hover,:focus-within)>button{opacity:1}
+.jpcaps li>button:hover{background:var(--cut-bg);color:var(--cut)}
+.jpcaps .vztraco{width:13px;height:13px;stroke-width:2.4}
+.jpcaps>.jpnota{margin:auto 12px}
+.jpcartao .jpideias{margin:0}
+
+/* o post de uma rede: a imagem na forma dela e o texto do lado */
+.jppost{container-type:size;min-height:0;display:grid;grid-template:minmax(0,1fr)/auto minmax(0,1fr);gap:18px}
+.jppost>figure{--r:4/5;position:relative;align-self:center;height:min(100cqh,44cqw/var(--rn));aspect-ratio:var(--r);margin:0;border-radius:24px;overflow:hidden;background:var(--sunk);box-shadow:0 26px 56px -32px rgba(8,12,40,.8)}
+.jppost>.instagram{--rn:.8}
+.jppost>.tiktok{--r:9/16;--rn:.5625}
+.jppost>.linkedin{--r:1;--rn:1}
+.jppost img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.jppost>figure>i{position:absolute;left:50%;top:50%;width:62px;height:62px;border-radius:50%;background:rgba(18,20,44,.42);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.4);transform:translate(-50%,-50%)}
+.jppost>figure>i::after,.jpmaquete figure>i::after{content:"";position:absolute;left:54%;top:50%;width:32%;aspect-ratio:.88;background:#fff;clip-path:polygon(0 0,100% 50%,0 100%);transform:translate(-50%,-50%)}
+
+/* antes do pedido: a página do vídeo, com linhas no lugar dos textos */
+.jpmaquete{container-type:size;display:grid;grid-template-columns:minmax(0,1.62fr) minmax(0,1fr);gap:22px;align-content:center}
+.jpmaquete>section{min-width:0;display:flex;flex-direction:column;justify-content:center;gap:12px}
+.jpmaquete figure{position:relative;flex:none;width:min(100%,58cqh*16/9);aspect-ratio:16/9;margin:0;border-radius:22px;overflow:hidden;background:radial-gradient(70% 80% at 50% 36%,color-mix(in srgb,var(--accent) 30%,var(--sunk)),var(--sunk));color:#fff;box-shadow:0 26px 56px -32px rgba(8,12,40,.8)}
+.jpmaquete figure.em-pe img{object-fit:contain;background:#05060d}
+.jpmaquete img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.jpmaquete figure>i{position:absolute;left:50%;top:50%;width:66px;height:66px;border-radius:50%;background:rgba(18,20,44,.42);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.4);transform:translate(-50%,-50%)}
+.jpmaquete figure>span{position:absolute;left:18px;right:18px;bottom:16px;height:5px;border-radius:9px;background:linear-gradient(90deg,var(--pa) 31%,rgba(255,255,255,.42) 0)}
+.jpmaquete u{position:absolute;top:-1px;width:4px;height:7px;margin-left:-2px;background:#0b0d18}
+.jpmaquete figure>time{position:absolute;right:16px;bottom:29px;padding:1px 8px;border-radius:7px;background:rgba(8,9,20,.72);font-size:12px;font-weight:650;font-variant-numeric:tabular-nums}
+.jpmaquete h3{margin:6px 0 0;font-size:clamp(17px,2.5cqw,23px);font-weight:750;line-height:1.25;letter-spacing:-.02em;text-wrap:balance}
+.jpmaquete section>p{display:grid;gap:9px;margin:0}
+.jpmaquete s{display:block;height:9px;border-radius:9px;background:color-mix(in srgb,var(--ink) 13%,transparent);text-decoration:none}
+.jpmaquete aside{min-width:0;align-self:center;display:grid;gap:14px}
+.jpmaquete aside>div{display:grid;gap:12px;padding:16px 18px 18px;border-radius:20px;background:color-mix(in srgb,var(--panel) 74%,transparent);box-shadow:var(--anel)}
+.jpmaquete h4{margin:0 0 1px;font-size:13.5px;font-weight:700;letter-spacing:-.01em}
+.jpmaquete aside p{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0;font-size:12.5px}
+.jpmaquete aside :is(time,b){min-width:36px;font-weight:650;color:var(--accent-ink);font-variant-numeric:tabular-nums}
+.jpmaquete aside b{min-width:74px;color:var(--muted)}
+.jpmaquete aside div:nth-child(2) s{height:24px}
+.jpmaquete.indo s{background:linear-gradient(105deg,transparent 30%,color-mix(in srgb,var(--accent) 62%,#fff) 50%,transparent 70%) 0 0/240% 100%,color-mix(in srgb,var(--accent) 26%,transparent);animation:jpbrilho1 1.7s linear infinite}
+.jpmaquete.indo aside s{animation-delay:.2s}
+
+/* ---------- Outros idiomas ---------- */
+.jpmodos button{justify-items:center;gap:2px;padding:13px 10px 12px;text-align:center}
+.jpmodos svg{width:84px;height:40px;margin-bottom:8px;fill:color-mix(in srgb,var(--pa) 55%,var(--muted));opacity:.62;transition:opacity .2s}
+.jpmodos .tela{fill:color-mix(in srgb,var(--pa) 26%,var(--panel));stroke:color-mix(in srgb,var(--pa) 50%,var(--line-strong));stroke-width:1.2}
+.jpmodos .claro{fill:color-mix(in srgb,var(--pa) 34%,transparent)}
+.jpmodos :is([aria-checked=true],:hover) svg{opacity:1}
+.jpmodos [aria-checked=true] svg{fill:color-mix(in srgb,var(--pa) 66%,var(--ink))}
+.jpidiomas .lgidiomas{grid-template-columns:repeat(2,minmax(0,1fr))}
+.jpidiomas .lgidiomas button{gap:8px;padding-inline:9px 5px}
+.jpidiomas .vzautorizo{max-width:none;margin-bottom:5px}
+
+/* (o vídeo e a lista ficam juntos no meio) */
+.jpidi{container-type:size;display:flex;flex-direction:column;justify-content:center;gap:16px}
+.jpidi>.jpcine{position:relative;flex:0 1 auto;width:100%;min-height:0;aspect-ratio:16/9;display:grid;place-items:center}
+.jpidi.em-pe.so>.jpcine{flex:1 1 0;aspect-ratio:auto}
+.jplinguas{flex:none;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:8px;max-height:min(184px,38cqh);padding:1px;overflow:hidden auto;scrollbar-width:none}
+.jplinguas>li:not(.lgtodas){min-height:52px;padding-left:15px;border-radius:17px}
+.jplinguas>li>small,.jplinguas>li>em{font-size:12px;font-style:normal;font-weight:650;color:var(--ink);padding-right:12px;font-variant-numeric:tabular-nums}
+.jplinguas>.falhou>em{color:var(--cut)}
+.jplinguas li>span:not(.bandeira)>small{padding:0;font-size:11.5px;font-weight:500}
+.jplinguas .mebt{flex:none;min-height:32px;padding-inline:9px 13px;font-size:12px}
+.jplinguas .mebt[aria-pressed=true]{background:var(--grad-local);color:#fff;box-shadow:none}
+.jplinguas .lgarq{height:32px}
+.jplinguas .lgtodas{display:grid}
+.jplinguas .lgtodas .mebt{min-height:52px;border-radius:17px}
+/* (o vídeo em pé: os idiomas ficam do lado dele) */
+.jpidi.em-pe:not(.so){flex-direction:row;gap:22px}
+.jpidi.em-pe:not(.so)>.jpcine{flex:none;width:min(52cqw,100cqh*9/16);height:100%;aspect-ratio:auto}
+.jpidi.em-pe>.jplinguas{flex:1 1 0;align-self:center;grid-template-columns:minmax(0,1fr);max-height:100cqh}
+
+/* antes: o "olá" de cada idioma num quadro do vídeo */
+.jpcine:has(>.jpola){container-type:size}
+.jpola{container-type:size;position:relative;isolation:isolate;width:min(100cqw,100cqh*16/9);aspect-ratio:16/9;margin:0;border-radius:24px;overflow:hidden;background:radial-gradient(70% 80% at 50% 36%,color-mix(in srgb,var(--accent) 34%,#0d0f1d),#0d0f1d);color:#fff;box-shadow:0 26px 56px -32px rgba(8,12,40,.85)}
+.jpola.em-pe{width:min(100cqw,100cqh*9/16);aspect-ratio:9/16}
+.jpola>img{position:absolute;inset:0;z-index:-1;width:100%;height:100%;object-fit:cover}
+.jpola::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(rgba(5,6,16,.34),transparent 30%,transparent 50%,rgba(5,6,16,.72))}
+.jpola>span{position:absolute;left:18px;top:18px;display:flex;align-items:center;gap:10px;padding:8px 17px 8px 13px;border-radius:99px;background:rgba(14,16,36,.55);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22);font-size:14px;font-weight:650;animation:jpvem .34s var(--mola)}
+.jpola .bandeira{width:27px;height:19px;border-radius:5px}
+.jpola>div{position:absolute;inset:auto 6% 9%;display:grid;justify-items:center;gap:4cqh;text-align:center}
+.jpola b{padding:.24em .62em .3em;border-radius:.42em;background:rgba(8,8,8,.72);font-size:min(6.4cqw,8.4cqh);font-weight:700;line-height:1.25;letter-spacing:-.01em;animation:jpvem .34s var(--mola)}
+.jpola.em-pe b{font-size:8cqw}
+@keyframes jpvem{from{transform:translateY(9px) scale(.97)}}
+/* a voz: a onda dela, que cresce quando a pessoa escolhe esse jeito */
+.jpola p{display:flex;align-items:center;gap:min(.62cqw,6px);height:0;margin:0 0 -4cqh;opacity:0;transition:height .4s var(--mola),margin .4s var(--mola),opacity .3s}
+.jpola.em-pe p{gap:1.3cqw}
+.jpola.voz p{height:13cqh;margin:0;opacity:1}
+.jpola.em-pe.voz p{height:9cqh}
+.jpola p i{width:min(.72cqw,7px);height:calc(var(--h)*100%);border-radius:9px;background:linear-gradient(#5fd0ff,#8a7bff);animation:jpfala 1.05s ease-in-out calc(var(--d)*-.137s) infinite alternate}
+.jpola.em-pe p i{width:1.6cqw}
+@keyframes jpfala{from{transform:scaleY(.34)}}
+.jpola.indo::after{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(70% 90% at 50% 40%,color-mix(in srgb,var(--accent) 42%,transparent),transparent 78%),linear-gradient(105deg,transparent 32%,rgba(255,255,255,.14) 48%,transparent 64%) 0 0/240% 100%;animation:jpbrilho 2.4s linear infinite}
+
+/* ---------- telas baixas ---------- */
+/* (com a escolha do motor, que só o admin vê, a miniatura tem uma linha a mais) */
+@media (max-height:1000px){
+  .jprol:has(.motorbt){gap:11px;padding-block:14px 9px}
+  .jprol:has(.motorbt) .jplivre{min-height:64px}
+  .jprol:has(.motorbt) .jpestilos button:nth-child(n+4) .geamostra{aspect-ratio:16/6.2}
+}
+/* (os estilos da miniatura numa linha só: o nome do escolhido vai para o lado de "Estilo") */
+@media (max-height:830px){
+  .jpestilos{grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+  .jpestilos button,.jpestilos button:nth-child(n+4){grid-column:auto;padding:3px;border-radius:12px}
+  .jpestilos .geamostra,.jpestilos button:nth-child(n+4) .geamostra{aspect-ratio:16/11;border-radius:9px}
+  .jpestilos b{display:none}
+  .jpgr:has(>.jpestilos)>h3>small{display:inline}
+  .jpidiomas .lgidiomas{gap:6px}
+  .jpidiomas .lgidiomas button{min-height:36px}
+}
+@media (max-height:700px){
+  .jprol{gap:11px;padding-block:14px 9px}
+  .jpjan .jplivre{min-height:70px}
+  .jplado>footer{padding-block:12px 13px}
+  .jpyt,.jpyt>div{gap:11px}
+  .jpcartao{gap:6px;padding:9px 14px 12px}
+  .jptitulos li>*{padding-block:5px;font-size:13px}
+  .jptitulos textarea{font-size:13px}
+  .jptags>span{padding-block:2px}
+  .jpcaps input{height:31px}
+  .jpmodos button{padding:9px 8px 8px}
+  .jpmodos svg{height:28px;margin-bottom:4px}
+  .jpmodos small{display:none}
+  .jpidiomas .lgidiomas button{min-height:33px}
+  /* (as ideias de texto estão também na aba Miniatura) */
+  .jpyt .jpcapas{display:none}
+}

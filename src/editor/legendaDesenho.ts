@@ -1,12 +1,13 @@
 // A legenda fora da prévia: no .mov transparente (exportar/legendaMov.ts) e no MP4 final (exportar/mp4.ts). É o desenho do legendas.css
 // refeito no canvas, porque um vídeo não é feito de HTML; o que aparece em cada instante é a mesma conta da prévia (linhasDaVez).
 // Mudou um estilo lá, muda aqui, e VERSAO_LEG sobe (o arquivo que já está na pasta do projeto não serve mais).
-import type { Intervalo, ItemRoteiro } from '../core/tipos'
+import type { Fonte, Intervalo, ItemRoteiro } from '../core/tipos'
 import { ed2src, src2ed } from '../core/trechos'
 import { carregarFonte } from './fontesMo'
-import { alturaLivre, blocosLegenda, encolher, fontePx, larguraLetra, letraDe, limitesLegenda, linhasDaVez, medirLetra, palavraDaVez, passoLetra, type BlocoLeg, type CfgLeg, type EstiloLeg, type MotionPct } from './legendas'
+import { blocosDoVideo, type Traducao } from './legendasIdiomas'
+import { alturaLivre, encolher, fontePx, larguraLetra, letraDe, letrasDe, limitesLegenda, linhasDaVez, medirLetra, palavraDaVez, passoLetra, type BlocoLeg, type CfgLeg, type EstiloLeg, type MotionPct } from './legendas'
 
-export const VERSAO_LEG = 1
+export const VERSAO_LEG = 2
 /** Os quadros por segundo do MP4 e da sequência do XML. */
 const FPS = 30000 / 1001
 
@@ -61,13 +62,13 @@ export function alturaEm(l: AlturaLeg[], q: number): number {
   return de + (y - de) * EASE(Math.min(1, (q - q0) / FPS / DESLIZE))
 }
 
-/** A legenda do vídeo todo, quadro a quadro, como a prévia mostra: os blocos do roteiro no tempo do vídeo editado. */
-export async function planejarLegenda(o: { items: ItemRoteiro[]; cfg: CfgLeg; W: number; H: number; ranges: Intervalo[]; edDur: number; motions: JanelaMotion[] }): Promise<PlanoLeg> {
+/** A legenda do vídeo todo, quadro a quadro, como a prévia mostra: os blocos do roteiro no tempo do vídeo editado. trad = em outro idioma. */
+export async function planejarLegenda(o: { items: ItemRoteiro[]; cfg: CfgLeg; W: number; H: number; ranges: Intervalo[]; edDur: number; motions: JanelaMotion[]; fontes?: (Fonte & { id: number })[]; trad?: Traducao }): Promise<PlanoLeg> {
   const { items, cfg, W, H, ranges, edDur, motions } = o
   await medirLetra(cfg)
   const vertical = H > W
   const { bloco, letra } = limitesLegenda(cfg, vertical, larguraLetra(cfg))
-  const blocos = blocosLegenda(items, cfg.linhas, bloco)
+  const blocos = blocosDoVideo(items, o.fontes ?? [], cfg, bloco, o.trad)
   const n = Math.max(1, Math.round(edDur * FPS))
   const passos: PassoLeg[] = []
   const alturas: AlturaLeg[] = [{ q: 0, y: cfg.y, de: cfg.y }]
@@ -136,9 +137,9 @@ function sombrasDe(e: EstiloLeg, ac: string): Sombra[] {
       return []
   }
 }
-/** As cores de uma palavra (null = ela ainda não aparece, mas guarda o lugar). */
-function tintaDe({ estilo: e, cor, ac }: CfgLeg, est: 'dita' | 'agora' | 'vem'): Tinta | null {
-  const t: Tinta = { cor, op: 1, sombras: sombrasDe(e, ac), contorno: e === 'letra' ? 0.06 : 0 }
+/** As cores de uma palavra (null = ela ainda não aparece, mas guarda o lugar). forte = palavra-chave, na cor de destaque. */
+function tintaDe({ estilo: e, cor, ac }: CfgLeg, est: 'dita' | 'agora' | 'vem', forte = false): Tinta | null {
+  const t: Tinta = { cor: forte ? ac : cor, op: 1, sombras: sombrasDe(e, ac), contorno: e === 'letra' ? 0.06 : 0 }
   if (est === 'vem') {
     if (e === 'pop' || e === 'letra' || e === 'maquina') return null
     if (e === 'karaoke') t.op = 0.6
@@ -398,11 +399,11 @@ export async function prepararLegenda(p: PlanoLeg): Promise<LegendaPronta> {
       if (COM_FAIXA.includes(e) && ws.length) faixas.push({ x0, x1: x0 + w * px, y0: base - a - FOLGA_Y * px, y1: base + d + FOLGA_Y * px })
       let x = x0 + FOLGA_X * px
       for (const { w: pal, est, larg } of ws) {
-        const tinta = tintaDe(cfg, est)
+        const tinta = tintaDe(cfg, est, pal.f)
         if (tinta && e === 'letra' && est === 'agora') {
           const passo = passoLetra(pal)
           let lx = x
-          ;[...pal.t].forEach((l, j) => {
+          letrasDe(pal.t).forEach((l, j) => {
             const lw = medir(usa(l)).w * px
             pecas.push({ tx: usa(l), tinta, x: lx, base, cx: lx + lw / 2, cy, atraso: j * passo })
             lx += lw
@@ -446,7 +447,7 @@ export async function prepararLegenda(p: PlanoLeg): Promise<LegendaPronta> {
   const fim = (s: PassoLeg) => {
     if (s.i < 0 || !ENTRA[e]) return s.t0
     const w = blocos[s.b].l.flat()[s.i]
-    return s.t0 + ENTRA[e] + (e === 'letra' ? ([...w.t].length - 1) * passoLetra(w) : 0)
+    return s.t0 + ENTRA[e] + (e === 'letra' ? (letrasDe(w.t).length - 1) * passoLetra(w) : 0)
   }
 
   return {

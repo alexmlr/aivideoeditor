@@ -5,6 +5,7 @@
 // Concluir, Enter, dois cliques ou clicar fora do vídeo valem o ajuste; Cancelar e Esc descartam. Quem abre guarda o resultado.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { aoCancelar } from './aoCancelar'
 import { BotaoGrade, entrarNaGrade, LinhasGrade, sairDaGrade, useGrade } from './BotaoGrade'
 import {
   anguloCurto, enqEstilo, enqIgual, enqLimpa, enqLimpaMidia, enqPadrao, geoMidia, girarEnq, girarPonto, LIMITE_GIRO, posParaZoom, puxarCanto,
@@ -192,10 +193,7 @@ export function FocoEnquadramento(p: Props) {
       tabIndex={-1}
       className="enqfoco"
       aria-label={p.titulo}
-      onCancel={(ev) => {
-        ev.preventDefault()
-        p.aoFechar(false)
-      }}
+      onCancel={aoCancelar(() => p.aoFechar(false))}
       onPointerDown={(ev) => {
         baixou.current = ev.button === 0 && vazio(ev.target)
       }}
@@ -329,6 +327,8 @@ function Palco({ enq: e, w, h, vertical, livre, midia, fundo, topo, aoMudar, aoF
 
   // ---- arrastar a mídia ou um canto ----
   const pega = useRef<{ x: number; y: number; e: EnqMidia; canto?: [number, number] } | null>(null)
+  /** Quantas vezes o mouse desceu aqui: quem abriu com dois cliques dá o segundo já no foco, e ele não vale como concluir. */
+  const cliques = useRef(0)
   const [arrasta, setArrasta] = useState(false)
   const baixa = (ev: React.PointerEvent, canto?: [number, number]) => {
     if (ev.button !== 0) return
@@ -365,9 +365,12 @@ function Palco({ enq: e, w, h, vertical, livre, midia, fundo, topo, aoMudar, aoF
         <div
           className={'enqstage expandido' + (arrasta ? ' arrasta' : '')}
           style={{ left: x0, top: y0, width: W, height: H }}
-          onPointerDown={(ev) => baixa(ev)}
+          onPointerDown={(ev) => {
+            cliques.current++
+            baixa(ev)
+          }}
           {...arraste}
-          onDoubleClick={concluir}
+          onDoubleClick={() => cliques.current > 1 && concluir()}
         >
           {fundo}
           {midia(estilo)}

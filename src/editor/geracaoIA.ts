@@ -11,9 +11,9 @@ import { src2ed } from '../core/trechos'
 import type { Fala } from '../core/tipos'
 import { trechosAgora, trechosDaGravacao } from './agora'
 import { falasMantidas } from './cobertura'
-import { comReserva, ErroGeracao, gerarMidia, type PedidoIA } from './gerarIA'
+import { comReserva, ErroGeracao, gerarMidia, noPainel, type PedidoIA } from './gerarIA'
 import { soltarDaIA } from './insercaoPool'
-import { duracaoDoMotor, esperaDoMotor, guardarMotor, motorGuardado, motorIA } from './motoresIA'
+import { duracaoDoMotor, esperaDoMotor, guardarMotor, MOTOR_PADRAO, motorGuardado, motorIA } from './motoresIA'
 import { planejarCenas } from './planejarMidias'
 import { trocarMidiaGerada } from './buscaInserts'
 import { carregarPool, criarPasta, enviarParaPool, midiaPorId, usePool, type GeradaIA, type PastaPool } from './pool'
@@ -50,7 +50,7 @@ export interface OpcoesGeracao {
   aoTrocar?: (reserva: string, motivo: string) => void
 }
 
-/** O painel "Gerar mídias com IA" (GerarMidias, na coluna do meio) e as escolhas dele, que ficam enquanto o app está aberto. */
+/** O painel "Gerar mídias com Zivo IA" (GerarMidias, na coluna do meio) e as escolhas dele, que ficam enquanto o app está aberto. */
 export const useGerar = create<{
   aberto: boolean
   tipo: 'imagem' | 'video'
@@ -65,7 +65,7 @@ export const useGerar = create<{
 }>(() => ({
   aberto: false,
   tipo: 'imagem',
-  motores: { imagem: motorGuardado('imagem'), video: motorGuardado('video') },
+  motores: { imagem: MOTOR_PADRAO.imagem, video: MOTOR_PADRAO.video },
   estilo: 'realista',
   duracao: 5,
   n: 4,
@@ -73,6 +73,8 @@ export const useGerar = create<{
 }))
 export const abrirGerar = () => useGerar.setState({ aberto: true })
 export const fecharGerar = () => useGerar.setState({ aberto: false })
+/** Os motores de quem está com o editor aberto: os que o administrador escolheu, ou o padrão. */
+export const motoresDaPessoa = () => useGerar.setState({ motores: { imagem: motorGuardado('imagem'), video: motorGuardado('video') } })
 export function escolherMotor(id: string, tipo = useGerar.getState().tipo) {
   const { motores } = useGerar.getState()
   useGerar.setState({ motores: { ...motores, [tipo]: id } })
@@ -309,7 +311,7 @@ export async function gerarPlano(o: OpcoesGeracao): Promise<string[]> {
           const cena = c.editada ? c.cena_pt.trim() : c.cena
           let motor = o.motor
           const criar = (m: string) => gerarComNovaTentativa({ tarefa: o.tipo, motor: m, cena, estilo: o.estilo, formato: formatoDoVideo(), duracao: o.duracao })
-          const blob = await (o.aoTrocar ? comReserva(motor, o.tipo, criar, (m, motivo) => o.aoTrocar!((motor = m), motivo)) : criar(motor))
+          const blob = await (o.aoTrocar ? comReserva(motor, o.tipo, criar, (m, motivo) => o.aoTrocar!((motor = m), motivo)) : noPainel(motor, o.tipo, criar, (m) => (motor = m)))
           mudaItem(c.uid, { pct: 1 })
           const id = await guardarNoPool(blob, { cena, cena_pt: c.cena_pt || c.cena, tipo: o.tipo, motor, estilo: o.estilo, duracao: o.duracao })
           // a mídia entra no lugar do fantasma
@@ -344,7 +346,7 @@ export async function gerarPlano(o: OpcoesGeracao): Promise<string[]> {
   return noVideo
 }
 
-// ---------- Regenerar com IA ----------
+// ---------- Regenerar com Zivo IA ----------
 
 /** Mídias sendo regeneradas (id da mídia antiga → andamento 0 a 1) e o resultado da última. */
 export const useRegenerar = create<{ indo: Record<string, number>; erro: { id: string; txt: string } | null; aberta: string | null }>(() => ({
@@ -393,8 +395,10 @@ export async function regenerarMidia(id: string, textoPt: string) {
   const tique = window.setInterval(() => muda(Math.max(0.02, 0.95 * (1 - Math.exp((-2 * (performance.now() - t0)) / 1000 / esperado)))), 250)
   useRegenerar.setState({ erro: null })
   try {
-    const blob = await gerarComNovaTentativa({ tarefa: ia.tipo, motor: ia.motor, cena, estilo: ia.estilo, formato: formatoDoVideo(), duracao: ia.duracao })
-    const novo = await guardarNoPool(blob, { ...ia, cena, cena_pt: txt || ia.cena_pt })
+    let { motor } = ia
+    const criar = (m: string) => gerarComNovaTentativa({ tarefa: ia.tipo, motor: m, cena, estilo: ia.estilo, formato: formatoDoVideo(), duracao: ia.duracao })
+    const blob = await noPainel(motor, ia.tipo, criar, (m) => (motor = m))
+    const novo = await guardarNoPool(blob, { ...ia, motor, cena, cena_pt: txt || ia.cena_pt })
     const n = novo ? midiaPorId(novo) : null
     if (n) {
       for (const u of usosDaMidia(id)) trocarMidiaGerada(u.uid, u.camada, n.arquivo, { pool: n.id, video: n.video, thumb: n.thumb, dur: n.dur, w: n.w, h: n.h })

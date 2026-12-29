@@ -9,7 +9,7 @@ import { useLugar } from './arrasteAbertura'
 import { useMeusSons } from './meusSons'
 import { SR_SONS } from './sonsVideo'
 import { useEditor } from './store'
-import { abrirIntro } from './VinhetaNaLinha'
+import { abrirIntro } from './abrirIntro'
 import { barrasDe } from './vinhetaSom'
 import { useSelVinheta } from './vinhetas'
 

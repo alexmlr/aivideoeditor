@@ -3,13 +3,14 @@
 // na linha do tempo ele vai para a fala sob o ponto; se ela já tiver insert naquela camada, para a fala livre mais perto.
 // Soltar em cima de uma mídia não troca a mídia: a nova vai para a camada de cima livre ali (ou para uma camada nova).
 import { create } from 'zustand'
+import type { Peca } from '../core/cobrir'
 import { cortesEditados, IMAGEM_MIN, longeDosCortes } from '../core/cortesIA'
-import { CAMADAS_MAX, insDe, insFaixas, insRange, limitesInsert, INSERT_MIN } from '../core/inserts'
+import { CAMADAS_MAX, insDe, insFaixas, insRange, limitesInsert, INSERT_MIN, TRANSICAO_PADRAO, type Transicao } from '../core/inserts'
 import { ed2src, keptGroups, src2ed } from '../core/trechos'
 import type { Fala, ItemRoteiro } from '../core/tipos'
 import { foraDaVinheta, tomados } from '../core/vinheta'
 import { trechosAgora } from './agora'
-import { copiarInsert, dividirInsert, enviarArquivo, estiloDaIA, moverInsert, removerInsert, verInsert } from './buscaInserts'
+import { copiarInsert, dividirInsert, enviarArquivo, estiloDaIA, insertDeMidia, moverInsert, porInserts, removerInsert, verInsert, type Insert } from './buscaInserts'
 import { duracaoInsert, midiaPorId, type MidiaPool } from './pool'
 import { previaAtual } from './previa'
 import { marcarSnap, pontosSnap, useSnap } from './snap'
@@ -224,17 +225,53 @@ export function ondeDaIA(x0: number, m: Pick<MidiaPool, 'video' | 'dur'>, camada
   return { ...d, a: p.a, b: p.b }
 }
 
-/** Mídia posta pela IA (planejamento ou Minhas mídias com IA): entra com a dissolução e, se for imagem, o zoom in lento. */
-export async function soltarDaIA(x: number, midiaId: string, camada = 0): Promise<{ uid: number; camada: number } | null> {
+/**
+ * Mídia posta pela IA (planejamento ou Minhas mídias com IA): entra com a dissolução e, se for imagem, o zoom in lento.
+ * op: um vídeo mudo (o som dele por cima da fala atrapalha) e de onde ele começa a tocar.
+ */
+export async function soltarDaIA(x: number, midiaId: string, camada = 0, op: { mudo?: boolean; mi?: number } = {}): Promise<{ uid: number; camada: number } | null> {
   const m = midiaPorId(midiaId)
   if (!m) return null
   const d = ondeDaIA(x, m, camada)
   if (!d) return null
   if (d.nova) adicionarCamada()
   const { ranges } = trechosAgora()
-  await enviarArquivo(d.uid, m.arquivo, { ini: ed2src(ranges, d.a), fim: ed2src(ranges, d.b) }, pronta(m), d.camada)
+  await enviarArquivo(d.uid, m.arquivo, { ini: ed2src(ranges, d.a), fim: ed2src(ranges, d.b) }, pronta(m), d.camada, op)
   estiloDaIA(d.uid, d.camada)
   return { uid: d.uid, camada: d.camada }
+}
+
+/** As mídias que cobrem a fala (core/cobrir.ts), cada pedaço guardado numa fala só dele, sem o som delas. Devolve quantas mídias entraram. */
+export function porCobertura(pecas: Peca[]): number {
+  const { items, fontes, fps, ranges, edDur } = trechosAgora()
+  // as falas livres, com o trecho de cada uma
+  const livres = items.flatMap((it) => {
+    if (it.type !== 'row' || it.cut || it.start == null || it.uid == null) return []
+    const v = insDe(it)
+    const g = keptGroups(it as Fala, fontes, fps)
+    return (v && v.kind !== 'ap') || !g.length ? [] : [{ uid: it.uid, a: src2ed(ranges, edDur, g[0].s), b: src2ed(ranges, edDur, g[g.length - 1].e) }]
+  })
+  const dis: Transicao = { tipo: 'dissolve', quadros: TRANSICAO_PADRAO }
+  const urls = new Map<string, string>()
+  const novos = new Map<number, Insert>()
+  const entraram = new Set<string>()
+  for (const p of pecas) {
+    const m = midiaPorId(p.id)
+    // (a que está sob o pedaço; se já tem um, a mais perto)
+    const longe = (f: { a: number; b: number }) => Math.max(f.a - p.a - 0.01, p.a + 0.01 - f.b, 0)
+    const dona = livres.reduce<(typeof livres)[number] | null>((x, f) => (novos.has(f.uid) || (x && longe(x) <= longe(f)) ? x : f), null)
+    if (!m || !dona) continue
+    if (!urls.has(m.id)) urls.set(m.id, URL.createObjectURL(m.arquivo))
+    const tr = { ...(p.entra ? { e: dis } : {}), ...(p.sai ? { d: dis } : {}) }
+    novos.set(dona.uid, {
+      ...insertDeMidia(m.arquivo, pronta(m), { ini: ed2src(ranges, p.a), fim: ed2src(ranges, p.b) }, urls.get(m.id)),
+      ...(p.entra || p.sai ? { tr } : {}),
+      ...(m.video ? (p.mi > 0.01 ? { mi: p.mi } : {}) : { ef: 'zoomIn' as const }),
+    })
+    entraram.add(m.id)
+  }
+  if (novos.size) porInserts(novos)
+  return entraram.size
 }
 
 /** Várias mídias soltas no ponto x: entram coladas uma depois da outra, na ordem (cada uma como se fosse solta ali). */
@@ -388,7 +425,7 @@ export function cortarClipe(uid: number, camada: number): boolean {
   const a = src2ed(ranges, edDur, t)
   const b = src2ed(ranges, edDur, rg[1])
   const destino = destinoLivre(camada, a, b, true)
-  if (!destino || !dividirInsert(uid, camada, t, destino)) return false
+  if (!destino || !dividirInsert(uid, camada, t, destino, a - src2ed(ranges, edDur, rg[0]))) return false
   const p = previaAtual.p
   if (p && p.paused) p.irPara(p.currentTime, true)
   return true

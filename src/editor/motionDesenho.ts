@@ -329,7 +329,7 @@ export function moBoxTela(m: Desenhavel, Q: Quadro) {
 
 // ---------- miniaturas ----------
 /** O motion grande, no meio de uma miniatura w × h (a tela cheia a cobre inteira). */
-export function moMini(c: C, m: Desenhavel, t: number, w: number, h: number, vertical: boolean) {
+export function moMini(c: C, m: Desenhavel, t: number, w: number, h: number, vertical: boolean, folga = 0.12) {
   if (MO_TPL[m.tpl].cheia) {
     const Q: Quadro = vertical ? { w: 1080, h: Math.round((1080 * h) / w) } : { w: 1920, h: Math.round((1920 * h) / w) }
     c.save()
@@ -340,7 +340,7 @@ export function moMini(c: C, m: Desenhavel, t: number, w: number, h: number, ver
   }
   const Q = quadroMo(vertical)
   const b = moBBox(m, Q)
-  const f = Math.min(w, h) * 0.12
+  const f = Math.min(w, h) * folga
   const s = Math.min((w - f * 2) / b.x1, (h - f * 2) / b.y1, w / 560)
   c.save()
   c.translate((w - b.x1 * s) / 2, (h - b.y1 * s) / 2)

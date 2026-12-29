@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { corteRonco, EQ_MAX, FAIXAS_EQ, filtro, filtroEq, respostaDb, type AjustesAudio, type PontoEq } from '../core/audio/ajustes'
 import { useTema } from '../lib/tema'
+import { aoCancelar } from './aoCancelar'
 import { BotaoFechar } from './BotaoFechar'
 import { Traco } from './ControleVoz'
 import { posicionarSobreMeio } from './JanelaTrecho'
@@ -65,10 +66,7 @@ export function BotaoEqualizador() {
           ref={ref}
           className="trfoco aueqfoco"
           aria-label="Equalizador"
-          onCancel={(e) => {
-            e.preventDefault()
-            fechar()
-          }}
+          onCancel={aoCancelar(fechar)}
           onClick={(e) => e.target === e.currentTarget && fechar()}
         >
           <div className="trjan aueqjan">

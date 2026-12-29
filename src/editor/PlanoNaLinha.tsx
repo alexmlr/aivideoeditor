@@ -5,7 +5,8 @@ import { useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ed2src } from '../core/trechos'
 import { trechosAgora } from './agora'
-import { useAbaMeio } from './ColunaMeio'
+import { useAbaMeio } from './abaMeio'
+import { useEhAdmin } from './CustoEstimado'
 import { fmtT } from './enquadramento'
 import { abrirGerar, duracaoEfetiva, mudarItemPlano, naHora, useGeracaoIA, useGerar, type ItemPlano } from './geracaoIA'
 import { IconeIA } from './IconeIA'
@@ -132,6 +133,7 @@ function PlanoPop({
   solta: () => void
 }) {
   const painelAberto = useGerar((s) => s.aberto)
+  const admin = useEhAdmin()
   const L = 340
   const x = Math.max(12, Math.min(window.innerWidth - L - 12, r.left + r.width / 2 - L / 2))
   return (
@@ -143,7 +145,7 @@ function PlanoPop({
         <div>
           <b>Mídia planejada pela IA</b>
           <small>
-            {fmtT(it.ini)} · {tipo === 'video' ? 'Vídeo de ' + dur + ' s' : 'Imagem'} · {motorIA(motor)?.nome}
+            {[fmtT(it.ini), tipo === 'video' ? 'Vídeo de ' + dur + ' s' : 'Imagem', admin && motorIA(motor)?.nome].filter(Boolean).join(' · ')}
           </small>
         </div>
       </header>

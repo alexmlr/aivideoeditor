@@ -1,0 +1,227 @@
+/* Projetos salvos (projetos.ts): o painel no meio do Upload (.pjpainel), o cartão de cada um (.pjcartao), a janela com todos (.pjtodos), a
+   que pergunta onde está o vídeo (.pjreligar) e o cartão da lateral (.pjlado). Tudo no computador da pessoa: azul claro (.pr-local). */
+
+/* ---------- sem vídeo no Upload: enviar | os projetos | as opções ---------- */
+.ugrid.uinicio,.ulay.vertical .ugrid.uinicio{grid-template:"q j o" minmax(0,1fr) "l l l" auto/minmax(0,1fr) minmax(0,1.18fr) minmax(320px,370px)}
+.pjpainel{grid-area:j}
+.pjerro{flex:none;display:flex;align-items:center;gap:8px;margin:0;padding:9px 13px;border-radius:13px;background:var(--warn-bg);color:color-mix(in srgb,var(--warn) 78%,var(--ink));font-size:12.5px;line-height:1.45}
+
+.pjerro>span{flex:1;min-width:0}
+.pjerro .trx{width:24px;height:24px;margin:-3px -6px -3px 0;color:inherit}
+.pjerro .trx .vztraco{width:14px;height:14px}
+
+/* ---------- o quadro do vídeo na forma em que ele sai ---------- */
+.pjcapa{position:relative;isolation:isolate;display:grid;place-items:center;width:100%;aspect-ratio:16/9;border-radius:13px;overflow:hidden;background:#0d0a1f;color:rgba(255,255,255,.6)}
+.pjcapa>span{position:relative;display:grid;place-items:center;height:100%;aspect-ratio:16/9;overflow:hidden}
+.pjcapa.pe>span{aspect-ratio:9/16}
+.pjcapa img{max-width:none}
+.pjcapa>.pjlonge{position:absolute;inset:-14px;z-index:-1;width:calc(100% + 28px);height:calc(100% + 28px);object-fit:cover;filter:blur(12px) brightness(.55) saturate(1.2)}
+.pjcapa::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px color-mix(in srgb,#fff 15%,transparent);pointer-events:none;transition:box-shadow .2s}
+.pjcapa>:is(small,em){position:absolute;padding:3px 8px;border-radius:99px;background:rgba(10,8,24,.62);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#fff;font-size:11px;font-style:normal;font-weight:600;line-height:1.25;font-variant-numeric:tabular-nums}
+.pjcapa>small{right:7px;bottom:9px}
+.pjcapa>em{left:7px;top:7px;background:var(--grad-local)}
+/* até onde ele foi, como num vídeo assistido pela metade */
+.pjbarra{position:absolute;inset:auto 0 0;height:3px;background:linear-gradient(90deg,var(--pa),var(--pb)) 0/calc(100%*var(--p)) 100% no-repeat,rgba(255,255,255,.24)}
+.pjtoca{position:absolute;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:rgba(10,8,24,.55);-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.24);color:#fff;opacity:0;scale:.82;transition:opacity .18s,scale .3s var(--mola),background .2s}
+.pjtoca .vztraco{width:19px;height:19px;margin-left:1px;fill:currentColor}
+.pjabre{display:block;width:100%;padding:0;border:0;border-radius:13px;background:none;color:inherit;text-align:left;cursor:pointer}
+.pjabre:disabled{cursor:default}
+.pjabre:is(:hover,:focus-visible):not(:disabled) .pjtoca{opacity:1;scale:1}
+.pjabre:hover:not(:disabled) .pjcapa::after{box-shadow:inset 0 0 0 2px var(--pa)}
+.pjabre:focus-visible{outline:none}
+.pjabre:focus-visible .pjcapa::after{box-shadow:inset 0 0 0 3px var(--ink)}
+
+/* ---------- um projeto na grade ---------- */
+.pjcartao{position:relative;min-width:0;display:grid;align-content:start;gap:1px;border-radius:13px}
+.pjcartao>b,.pjcartao>small{overflow:hidden;padding:0 3px;white-space:nowrap;text-overflow:ellipsis}
+.pjcartao>b{margin-top:6px;font-size:13px;font-weight:600;line-height:1.4}
+.pjcartao>small{font-size:11.5px;line-height:1.4;color:var(--muted)}
+.pjcartao.aberto .pjcapa::after{box-shadow:inset 0 0 0 2px var(--pa)}
+/* o nome que se escreve por cima */
+.pjnome{display:block;width:100%;min-width:0;height:28px;margin:3px 0 0;padding:0 9px;border:0;border-radius:9px;background:var(--sunk);box-shadow:inset 0 0 0 1.5px var(--pa);color:var(--ink);font:600 13px/1.4 var(--ui,inherit)}
+.pjnome:focus{outline:none}
+/* (do tamanho do nome que ele troca: a grade não se mexe) */
+.pjcartao>.pjnome{height:24px;margin:2px 0 -1.8px;padding:0 7px;border-radius:8px}
+/* renomear e apagar: aparecem com o mouse em cima */
+.pjmexe{position:absolute;right:6px;top:6px;z-index:2;display:flex;gap:5px;opacity:0;transition:opacity .16s}
+:is(.pjcartao:hover,.pjcartao:focus-within,.pjhero:hover,.pjhero:focus-within)>.pjmexe{opacity:1}
+.pjmexe button{display:grid;place-items:center;width:27px;height:27px;padding:0;border:0;border-radius:50%;background:rgba(10,8,24,.62);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#fff;transition:background .16s}
+.pjmexe button:hover{background:var(--grad-local)}
+.pjmexe .tira:hover{background:var(--cut)}
+.pjmexe .vztraco{width:14px;height:14px;stroke-width:2.2}
+.pjapagar{position:absolute;inset:0;z-index:3;display:grid;align-content:center;justify-items:center;gap:5px;padding:8px 10px;border-radius:inherit;background:color-mix(in srgb,var(--panel) 84%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--cut) 45%,var(--line));color:var(--ink);text-align:center;animation:enqveu .16s ease-out}
+.pjapagar b{font-size:13px;line-height:1.3}
+.pjapagar small{font-size:11.5px;line-height:1.35;color:var(--muted);text-wrap:balance}
+.pjapagar>span{display:flex;gap:7px;margin-top:4px}
+.pjapagar .mebt{flex:none;min-height:30px;padding-inline:15px}
+.pjapagar .sim{background:#d2374c;color:#fff;box-shadow:none}
+.pjapagar .sim:hover{filter:brightness(1.1)}
+
+/* ---------- o último, em destaque: o vídeo desfocado no fundo e o quadro dele na frente ---------- */
+.pjhero{container:pjhero/size;position:relative;isolation:isolate;flex:1 1 0;min-height:206px;border-radius:18px;overflow:hidden;background:radial-gradient(90% 120% at 0 0,#2a1c66,transparent 70%),#100b26;color:#fff;box-shadow:0 18px 40px -26px rgba(10,6,40,.8)}
+.pjfundo{position:absolute;inset:-36px;z-index:-1;width:calc(100% + 72px);height:calc(100% + 72px);object-fit:cover;filter:blur(30px) saturate(1.4) brightness(.62)}
+.pjhero::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:linear-gradient(100deg,rgba(14,9,38,.32),rgba(14,9,38,.7));box-shadow:inset 0 0 0 1px rgba(255,255,255,.13);pointer-events:none}
+.pjdentro{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);align-items:center;gap:22px;padding:20px 22px 20px 20px}
+.pjhero .pjcapa{box-shadow:0 18px 36px -16px rgba(0,0,0,.75)}
+.pjhero .pjtoca{width:54px;height:54px}
+.pjhero .pjtoca .vztraco{width:25px;height:25px}
+.pjhero.pe .pjdentro{grid-template-columns:auto minmax(0,1fr)}
+.pjhero.pe .pjcapa{width:auto;height:min(calc(100cqh - 40px),71cqw,460px);aspect-ratio:9/16}
+.pjhero.pe .pjlonge{display:none}
+.pjinfo{min-width:0;display:grid;grid-template-columns:minmax(0,1fr);justify-items:start;gap:9px}
+.pjquando{padding:3px 10px;border-radius:99px;background:rgba(255,255,255,.15);font-size:11.5px;font-weight:600;line-height:1.35}
+.pjinfo h3{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;margin:0;overflow:hidden;font-size:20px;font-weight:700;letter-spacing:-.015em;line-height:1.22;text-wrap:balance}
+.pjfatos{display:flex;flex-wrap:wrap;align-items:center;gap:3px 7px;margin:-3px 0 0;font-size:12.5px;line-height:1.4;color:rgba(255,255,255,.76);font-variant-numeric:tabular-nums}
+.pjfatos b{font-weight:600;color:#fff}
+.pjfatos .vztraco{width:14px;height:14px;stroke-width:2.2;color:var(--pb)}
+/* o caminho das etapas: pronta, onde a pessoa parou e o que falta */
+.pjcaminho{display:grid;gap:7px;width:100%;margin:2px 0 3px}
+.pjcaminho ol{display:flex;margin:0;padding:0;list-style:none}
+.pjcaminho li{position:relative;flex:0 1 30px;min-width:0;aspect-ratio:1;display:grid;place-items:center;margin-right:18px;border-radius:50%;background:rgba(255,255,255,.13);color:rgba(255,255,255,.62)}
+.pjcaminho li:last-child{margin-right:0}
+.pjcaminho li:not(:last-child)::after{content:"";position:absolute;left:calc(100% + 3px);top:calc(50% - 1px);width:12px;height:2px;border-radius:2px;background:rgba(255,255,255,.22)}
+.pjcaminho .feita{background:color-mix(in srgb,var(--pb) 26%,transparent);color:var(--pb)}
+.pjcaminho .feita:not(:last-child)::after{background:var(--pb)}
+.pjcaminho .aqui{background:var(--grad-local);color:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.85),0 6px 16px -4px rgba(16,150,252,.9)}
+.pjcaminho svg{width:54%;height:54%;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.pjcaminho .feita:not(.aqui) svg{stroke-width:2.6}
+.pjcaminho>span{font-size:12.5px;line-height:1.35;color:rgba(255,255,255,.72)}
+.pjcaminho b{font-weight:600;color:#fff}
+.pjinfo>.vzgrad{width:min(100%,290px);min-height:46px;border-radius:15px;font-size:14.5px;font-weight:700}
+.pjinfo>.vzgrad .vztraco{fill:currentColor}
+.pjinfo>.pjnome{height:36px;margin:0;border-radius:11px;background:rgba(10,8,24,.55);color:#fff;font-size:17px}
+.pjhero>.pjmexe{right:11px;top:11px}
+.pjhero>.pjmexe button{width:30px;height:30px;background:rgba(255,255,255,.16)}
+.pjhero>.pjmexe button:hover{background:var(--grad-local)}
+.pjhero>.pjmexe .tira:hover{background:var(--cut)}
+/* lugar alto: o quadro em cima, bem maior, e o resto embaixo */
+@container pjhero (max-aspect-ratio:8/5) and (min-height:400px){
+  .pjhero:not(.pe) .pjdentro{grid-template:minmax(0,1fr) auto/minmax(0,1fr);justify-items:center;gap:16px}
+  .pjhero:not(.pe) .pjabre{width:min(100%,calc((100cqh - 262px)*16/9));align-self:center}
+  .pjhero:not(.pe) .pjinfo{width:min(100%,max(440px,(100cqh - 262px)*16/9))}
+}
+/* lugar estreito: também em cima; em pé, o quadro fica ao lado do nome, e o caminho e o botão ocupam a largura toda */
+@container pjhero (max-width:430px) and (min-height:300px){
+  .pjhero:not(.pe) .pjdentro{grid-template:minmax(0,1fr) auto/minmax(0,1fr);justify-items:center}
+  .pjhero:not(.pe) .pjabre{width:min(100%,calc((100cqh - 224px)*16/9));align-self:center}
+  .pjhero:not(.pe) .pjinfo{width:100%}
+  .pjhero.pe .pjdentro{grid-template:auto auto auto minmax(0,1fr) auto auto/auto minmax(0,1fr);align-items:start}
+  .pjhero.pe .pjabre{grid-row:1/5}
+  .pjhero.pe .pjcapa{height:calc(100cqh - 170px)}
+  .pjhero.pe .pjinfo{display:contents}
+  .pjhero.pe .pjinfo>:is(.pjquando,h3,.pjnome,.pjfatos){grid-column:2}
+  .pjhero.pe .pjquando{justify-self:start}
+  .pjhero.pe .pjinfo>:is(.pjcaminho,.vzgrad){grid-column:1/-1}
+  .pjhero.pe .pjdentro{row-gap:7px}
+  .pjinfo h3{-webkit-line-clamp:1}
+  .pjhero.pe .pjinfo h3{-webkit-line-clamp:4}
+  .pjinfo>.vzgrad{width:100%}
+}
+@container pjhero (min-width:640px) and (min-height:300px){.pjinfo{gap:12px}.pjinfo h3{font-size:24px}}
+@container pjhero (max-width:560px){
+  .pjdentro{gap:15px;padding:14px}
+  .pjinfo{gap:7px}
+  .pjinfo h3{font-size:16.5px}
+  .pjcaminho li{flex-basis:25px;margin-right:10px}
+  .pjcaminho li:not(:last-child)::after{left:calc(100% + 2px);width:6px}
+  .pjinfo>.vzgrad{min-height:42px;font-size:13.5px}
+}
+/* estreito e baixo: uma linha para cada coisa */
+@container pjhero (max-width:560px) and (max-height:299px){
+  .pjhero:not(.pe) .pjdentro{grid-template-columns:minmax(0,.84fr) minmax(0,1fr)}
+  .pjhero:not(.pe) .pjinfo h3{-webkit-line-clamp:1}
+  .pjhero:not(.pe) :is(.pjfatos,.pjcaminho>span){max-width:100%;overflow:hidden;flex-wrap:nowrap;white-space:nowrap;text-overflow:ellipsis}
+  .pjhero:not(.pe) .pjfatos{column-gap:5px;font-size:12px}
+  .pjcaminho{gap:5px;margin:0}
+  .pjinfo>.vzgrad{width:100%;min-width:0;gap:7px;padding-inline:9px;font-size:12.5px;white-space:nowrap}
+}
+@container pjhero (max-height:236px){.pjinfo{gap:6px}.pjinfo h3{-webkit-line-clamp:1}.pjcaminho{gap:5px;margin:0}.pjdentro{padding-block:13px}.pjhero.pe .pjcapa{height:calc(100cqh - 26px)}}
+/* com um aviso em cima, o destaque cede o lugar dele: os outros cartões não saem do painel */
+.pjpainel>.pjerro{padding-block:7px;font-size:12px;line-height:1.4}
+.pjerro~.pjhero{min-height:150px}
+@container pjhero (max-height:205px){:is(.pjquando,.pjcaminho>span){display:none}.pjinfo>.vzgrad{min-height:40px}}
+.pjoutros{flex:none;display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:14px}
+
+/* ---------- nenhum ainda ---------- */
+.pjvazio{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:18px;text-align:center}
+.pjvazio b{font-size:17px;font-weight:700;letter-spacing:-.01em;line-height:1.3;text-wrap:balance}
+.pjvazio p{max-width:40ch;margin:0;font-size:13px;line-height:1.5;color:var(--muted);text-wrap:balance}
+.pjfantasmas{display:flex;justify-content:center;margin:0 0 22px}
+.pjfantasmas i{display:grid;place-items:center;width:112px;aspect-ratio:16/10;border-radius:16px;background:linear-gradient(150deg,color-mix(in srgb,var(--pa) 26%,var(--sunk)),color-mix(in srgb,var(--accent) 16%,var(--sunk)));box-shadow:var(--anel-forte),0 14px 28px -20px rgba(10,6,40,.6)}
+.pjfantasmas i:first-child{transform:translate(34px,9px) rotate(-8deg)}
+.pjfantasmas i:last-child{transform:translate(-34px,9px) rotate(8deg)}
+.pjfantasmas i:nth-child(2){z-index:1;width:132px;background:linear-gradient(150deg,color-mix(in srgb,var(--pa) 46%,var(--panel)),color-mix(in srgb,var(--accent) 34%,var(--panel)))}
+.pjfantasmas .vztraco{width:34px;height:34px;color:#fff;fill:currentColor;filter:drop-shadow(0 4px 10px rgba(8,30,90,.45))}
+
+/* ---------- a janela com todos ---------- */
+.rotjan.pjtodos{width:min(clamp(880px,56vw,1320px),100%);max-height:100%;min-height:min(400px,100%)}
+.pjtodos .trtopo>.mebt{flex:none;padding-inline:15px}
+.pjgrade{flex:1;min-height:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));align-content:start;gap:20px 16px;margin:0 -6px;padding:4px 6px 10px;overflow:hidden auto;scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent}
+.pjbusca{flex:0 1 230px;position:relative;display:flex;align-items:center}
+.pjbusca .vztraco{position:absolute;left:12px;width:16px;height:16px;color:var(--muted);pointer-events:none}
+.pjbusca input{width:100%;height:34px;margin:0;padding:0 12px 0 35px;border:0;border-radius:99px;background:var(--sunk);box-shadow:var(--anel);color:var(--ink);font:inherit;font-size:12.5px}
+.pjbusca input:focus{outline:none;box-shadow:inset 0 0 0 1.5px var(--pa)}
+
+/* ---------- onde está o vídeo ---------- */
+.rotjan.pjreligar{width:min(560px,100%)}
+.pjreligar .usolta{flex:none;gap:15px;padding:24px 22px 20px}
+.pjreligar .usolta .vzgrad{margin:0}
+.pjfalta{display:grid;gap:7px;width:100%;max-height:200px;margin:0;padding:0;overflow:hidden auto;list-style:none;scrollbar-width:thin}
+.pjfalta li{display:flex;align-items:center;gap:10px;min-width:0;padding:10px 14px;border-radius:14px;background:var(--panel);box-shadow:var(--anel);text-align:left}
+.pjfalta .vztraco{flex:none;width:19px;height:19px;color:color-mix(in srgb,var(--pb) 60%,var(--ink))}
+.pjfalta b{flex:1;min-width:0;overflow:hidden;font-size:13.5px;font-weight:600;white-space:nowrap;text-overflow:ellipsis}
+.pjfalta small{flex:none;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+
+/* ---------- sair com algo em andamento ---------- */
+.rotjan.pjsaida{width:min(430px,100%);gap:9px;padding:26px 28px 24px;text-align:center}
+.pjsaida>b{font-size:18px;font-weight:700;letter-spacing:-.01em;line-height:1.3}
+.pjsaida>p{margin:0;font-size:13.5px;line-height:1.5;color:var(--muted);text-wrap:balance}
+.pjsaida>div{display:flex;gap:10px;margin-top:10px}
+.pjsaida .mebt{flex:1;min-height:42px;font-size:13.5px}
+
+/* ---------- a página foi atualizada: o projeto voltando, no lugar da etapa ---------- */
+.pjvolta{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:24px;text-align:center;animation:enqveu .3s ease-out}
+.pjvcapa{position:relative;isolation:isolate;width:min(560px,62%);margin-bottom:20px;border-radius:20px}
+.pjvcapa.pe{width:auto;min-width:0;height:min(52vh,480px);aspect-ratio:9/16}
+/* a luz do vídeo em volta dele, como na Finalização */
+.pjvcapa>img{position:absolute;inset:-7%;z-index:-1;width:114%;height:114%;object-fit:cover;border-radius:40px;filter:blur(46px) saturate(1.5);opacity:.5}
+.pjvcapa>.pjcapa{height:100%;border-radius:inherit}
+.pjvcapa.pe>.pjcapa{aspect-ratio:auto}
+.pjvcapa .pjlonge{display:none}
+.pjvolta h1{max-width:34ch;margin:0;font-size:25px;font-weight:700;letter-spacing:-.015em;line-height:1.25;text-wrap:balance}
+.pjvolta p{margin:0;font-size:14px;color:var(--muted)}
+
+/* ---------- na lateral: o projeto aberto e se ele já está salvo ---------- */
+.pjlado{margin-top:auto;padding-top:16px}
+.pjlado>div{display:grid;gap:8px;padding:11px;border-radius:17px;background:linear-gradient(160deg,color-mix(in srgb,var(--pa) 13%,transparent),transparent 72%),var(--sunk);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 24%,var(--line))}
+.pjlado p{display:flex;align-items:center;gap:5px;margin:-6px 0 1px;padding:0 3px;font-size:11.5px;line-height:1.4;color:var(--muted)}
+.pjlado p>.vztraco{flex:none;width:14px;height:14px;stroke-width:2.8;color:var(--ok)}
+.pjlado.ruim p:not(.pjaviso){color:color-mix(in srgb,var(--warn) 78%,var(--ink))}
+.pjtitulo{display:flex;align-items:center;gap:6px;min-width:0;margin:-3px 0 0;padding:3px;border:0;border-radius:9px;background:none;color:var(--ink);text-align:left;cursor:text}
+.pjtitulo b{flex:1;min-width:0;overflow:hidden;font-size:13px;font-weight:650;line-height:1.35;white-space:nowrap;text-overflow:ellipsis}
+.pjtitulo .vztraco{flex:none;width:14px;height:14px;color:var(--muted);opacity:0;transition:opacity .16s}
+.pjtitulo:is(:hover,:focus-visible) .vztraco{opacity:1}
+span.pjtitulo{cursor:default}
+.pjlado .pjnome{margin:-3px 0 0}
+.pjlado .mebt{width:100%;min-height:36px;color:var(--ink)}
+.pjlado .pjaviso{align-items:flex-start;margin:0;padding:8px 6px 8px 10px;border-radius:12px;background:var(--warn-bg);color:color-mix(in srgb,var(--warn) 78%,var(--ink))}
+.pjaviso>span{flex:1;min-width:0;overflow-wrap:anywhere}
+.pjaviso .trx{width:22px;height:22px;margin:-3px 0}
+.pjaviso .trx .vztraco{width:13px;height:13px}
+
+/* ---------- o vídeo escolhido já tem um projeto: na linha do título do Upload ---------- */
+.pjtem{flex:none;display:flex;align-items:center;gap:10px;margin:-7px 0 -7px auto;padding:4px 5px 4px 13px;border-radius:99px;background:color-mix(in srgb,var(--pa) 13%,var(--sunk));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 38%,var(--line));font-size:12.5px;animation:enqveu .25s ease-out}
+.pjtem>span{max-width:46ch;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.pjtem .mebt{flex:none;min-height:30px}
+.pjtem .trx{width:26px;height:26px;margin-left:-5px}
+
+.pjpainel>.blcab small{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+@media (max-height:850px) and (min-width:1101px){
+  .pjpainel{gap:10px}
+  .pjoutros{gap:12px}
+}
+@media (max-width:1100px){
+  .ugrid.uinicio,.ulay.vertical .ugrid.uinicio{grid-template:"j" "q" "o" "l"/minmax(0,1fr)}
+  .pjhero{flex:none;height:270px}
+  .pjtem{margin:8px 0 0}
+}

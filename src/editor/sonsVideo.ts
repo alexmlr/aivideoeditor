@@ -4,7 +4,8 @@ import { create } from 'zustand'
 import { falasNoEditado } from '../core/audio/agenda'
 import { TETO_PADRAO } from '../core/audio/ajustes'
 import { montarMistura, type Mistura, type SomExtra, type SomPronto } from '../core/audio/sons'
-import { trechosAgora, trechosDoVideo } from './agora'
+import { trechosAgora, trechosDaGravacao, trechosDoVideo } from './agora'
+import { dubParaExportar, type Dublagem } from './dubEstado'
 import { useEditor } from './store'
 import { sonsDasVinhetas, useSomVinheta, vinhetasNaMistura } from './vinhetaSom'
 import { calcularVoz, useVoz } from './vozEstado'
@@ -35,7 +36,7 @@ import.meta.hot?.dispose(semEd)
 /** A voz que está valendo é a tratada. */
 const tratada = () => useEditor.getState().audio.ligado && !useVoz.getState().original
 /** O volume da voz no vídeo (LUFS): o da trilha e o dos efeitos são contados a partir dele. */
-function volumeDaVoz(): number {
+export function volumeDaVoz(): number {
   const { volume, analise } = useVoz.getState()
   const v = (tratada() ? volume?.depoisLufs : volume?.antesLufs) ?? analise?.voz ?? NaN
   return Number.isFinite(v) ? v : -16
@@ -82,15 +83,26 @@ export function nivelDaTrilha(m: Mistura): (t: number) => number {
 }
 
 export interface SonsExportar {
+  /** A voz é a dublada, que vem com os sons: a gravada não toca. */
+  dublado?: boolean
   mix: Mistura
   /** Limite de pico da soma (dB). */
   teto: number
 }
-/** A trilha e os efeitos para a exportação (null = não há), com o volume da voz em dia. */
-export async function sonsParaExportar(): Promise<SonsExportar | null> {
-  const { sons, vinhetas } = useEditor.getState()
-  if (!sons.length && !vinhetas.some((v) => v.som)) return null
+/**
+ * A trilha e os efeitos para a exportação (null = não há), com o volume da voz em dia. dub = o vídeo sai dublado neste idioma; clipe = só a
+ * gravação, sem a abertura e o encerramento.
+ */
+export async function sonsParaExportar({ dub, clipe }: { dub?: Dublagem; clipe?: boolean } = {}): Promise<SonsExportar | null> {
+  const { sons } = useEditor.getState()
+  const vinhetas = clipe ? [] : useEditor.getState().vinhetas
+  if (!dub && !sons.length && !vinhetas.some((v) => v.som)) return null
   await Promise.all([calcularVoz(), sonsDasVinhetas(vinhetas)])
-  const mix = misturar(trechosDoVideo)
+  const trechos = clipe ? trechosDaGravacao : trechosDoVideo
+  const mix = misturar(trechos)
+  if (dub) {
+    const falas = await dubParaExportar(dub, volumeDaVoz())
+    return { dublado: true, mix: { ...(mix ?? { dur: trechos().edDur, trilha: null }), efeitos: [...(mix?.efeitos ?? []), ...falas] }, teto: tetoDosSons() }
+  }
   return mix && (mix.trilha || mix.efeitos.length) ? { mix, teto: tetoDosSons() } : null
 }

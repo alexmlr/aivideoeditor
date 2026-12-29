@@ -1,7 +1,9 @@
 // Transição entre mídias coladas (a que termina e a que começa no mesmo ponto, na mesma camada ou não): a mídia que sai
 // continua por baixo (ou por cima) da que entra durante a transição, para não aparecer o vídeo do apresentador no meio.
 // A transição da junção é a de entrada da mídia que começa (ou, se ela não tem, a de saída da que termina).
-import { quadrosEmS, type Transicao } from '../core/inserts'
+import { CAMADAS_MAX, insDe, insRange, quadrosEmS, type Transicao } from '../core/inserts'
+import { src2ed } from '../core/trechos'
+import type { Fonte, Intervalo, ItemRoteiro } from '../core/tipos'
 import type { Insert } from './buscaInserts'
 
 /** Uma mídia na prévia: rg = o trecho dela no vídeo editado (s). */
@@ -13,6 +15,16 @@ export type Rabo = Ativo & { de: number; ate: number }
 export const JUNTA = 0.02
 /** Quanto antes da junção o pedaço a mais começa a carregar (invisível), para não piscar. */
 const PRE = 1.2
+
+/** As mídias de cada camada (a 0 embaixo) no tempo do vídeo editado, como no XML e no MP4: a que passa por cima de um corte continua de onde estava. */
+export function midiasPorCamada({ items, fontes, fps, ranges, edDur }: { items: ItemRoteiro[]; fontes: Fonte[]; fps: number; ranges: Intervalo[]; edDur: number }): Ativo[][] {
+  return Array.from({ length: CAMADAS_MAX }, (_, c) =>
+    items.flatMap((it) => {
+      const rg = it.type === 'row' ? insRange(it, fontes, fps, c) : null
+      return rg && it.type === 'row' ? [{ v: insDe(it, c) as Insert, rg: [src2ed(ranges, edDur, rg[0]), src2ed(ranges, edDur, rg[1])] as [number, number], uid: it.uid! }] : []
+    }),
+  )
+}
 
 const semLado = (v: Insert, lado: 'e' | 'd'): Insert => {
   if (!v.tr?.[lado]) return v

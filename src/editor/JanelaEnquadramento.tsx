@@ -1,4 +1,4 @@
-// Enquadramento do vídeo principal (em todas as etapas, pelo botão da prévia; no Upload, também com dois cliques no quadro).
+// Enquadramento do vídeo principal (em todas as etapas, pelo botão da prévia; no Upload, também com um clique no quadro).
 // Vale para todas as etapas: a prévia, o MP4 e o XML usam o mesmo enq. O ajuste só é gravado ao concluir.
 // O quadro acompanha a linha do tempo: passando para outra parte, o ajuste passa a ser o dela.
 import { useEffect, useRef, useState } from 'react'
@@ -48,8 +48,7 @@ export function JanelaEnquadramento({ alvo, video, parte, irParaParte, aoFechar 
       ed.set({
         fontes: ed.fontes.map((o) => {
           const n = enqs[o.id]
-          const mudou = !!n && !enqIgual(n, o.enq)
-          return mudou || o.id === f.id ? { ...o, enq: mudou ? n : o.enq, enqOk: { ...(n || o.enq) } } : o
+          return n && !enqIgual(n, o.enq) ? { ...o, enq: n } : o
         }),
       })
     }

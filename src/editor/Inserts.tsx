@@ -3,12 +3,13 @@
 // arrastando um deles do template até a fala, marcando palavras no roteiro ou pela IA.
 // Mídias e motions aparecem por cima da prévia e têm faixas próprias na linha do tempo.
 import { useEffect } from 'react'
-import { Navigate, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { AvisosIA } from './AvisosIA'
 import { desligarGrade } from './BotaoGrade'
 import { BotaoProxima } from './BotaoProxima'
 import { ColunaMeio } from './ColunaMeio'
 import { previaAtual } from './previa'
+import { SemVideo } from './Reabrindo'
 import { JanelaRegenerar } from './RegenerarIA'
 import { useEditor } from './store'
 import { TelaEdicao } from './TelaEdicao'
@@ -22,7 +23,7 @@ export function Inserts() {
   useEffect(() => {
     if (pronto && cortesOk) desligarGrade()
   }, [pronto, cortesOk])
-  if (!pronto || !cortesOk) return <Navigate to="/editor" replace />
+  if (!pronto || !cortesOk) return <SemVideo etapa="ed" />
 
   return (
     <TelaEdicao

@@ -1,4 +1,4 @@
-// Pede uma imagem ou um vídeo à IA, pelo motor escolhido (motoresIA.ts): a miniatura da Finalização e "Gerar mídias com IA".
+// Pede uma imagem ou um vídeo à IA, pelo motor escolhido (motoresIA.ts): a miniatura da Finalização e "Gerar mídias com Zivo IA".
 // As chaves ficam no servidor, e o vídeo do usuário nunca sobe (só o quadro da miniatura, se ele quiser).
 //  - Nano Banana 3: Edge Function "gerar-imagem", direto no Google. A imagem vem na mesma resposta.
 //  - Os outros: Edge Function "higgsfield", em duas partes. 'enviar' devolve uma ficha assinada, e 'ver' é chamado até o
@@ -7,6 +7,8 @@ import { SUPABASE_CHAVE_PUBLICA, SUPABASE_URL, supabase } from '../lib/supabase'
 import { projetoAtual, somarCustoIA } from './consumo'
 import { motorIA, motorNaoAtende, motorReserva, porqueNaoAtende, type TarefaIA } from './motoresIA'
 import { pausa } from './relogio'
+import { semMarcas } from './papel'
+import { souAdmin } from './quemVe'
 import { SemChave } from './transcricao'
 
 /**
@@ -40,7 +42,7 @@ async function chamar(funcao: 'gerar-imagem' | 'higgsfield', corpo: Record<strin
   if (!r) throw new Error('Sem conexão com o servidor.')
   if (!r.ok) {
     const j: { erro?: string; codigo?: string; cobrado?: boolean } = await r.json().catch(() => ({}))
-    const msg = j.erro || 'A IA respondeu ' + r.status + '.'
+    const msg = semMarcas(j.erro || 'A IA respondeu ' + r.status + '.')
     if (j.codigo === 'sem_chave') throw new SemChave(msg)
     throw new ErroGeracao(msg, j.codigo, j.cobrado, r.status)
   }
@@ -106,6 +108,13 @@ export async function comReserva<T>(motor: string, t: TarefaIA, f: (motor: strin
   aoTrocar(outro, porque)
   return r
 }
+
+/**
+ * O pedido feito num painel. O administrador escolheu o motor, e vale ele. As outras pessoas não veem qual é: se ele não atender e nada tiver
+ * sido cobrado, entra o reserva, sem dizer nada (`aoTrocar` recebe qual foi).
+ */
+export const noPainel = <T,>(motor: string, t: TarefaIA, f: (motor: string) => Promise<T>, aoTrocar: (reserva: string) => void = () => {}): Promise<T> =>
+  souAdmin() ? f(motor) : comReserva(motor, t, f, aoTrocar)
 
 async function peloHiggsfield(video: boolean, corpo: Record<string, unknown>): Promise<Response> {
   const { ficha }: { ficha: string } = await (await chamar('higgsfield', { acao: 'enviar', ...corpo })).json()

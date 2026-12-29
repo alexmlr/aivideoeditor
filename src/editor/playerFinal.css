@@ -1,0 +1,56 @@
+/* O tocador do vídeo pronto (PlayerFinal.tsx), na Finalização e nos vídeos curtos. O quadro cabe inteiro na célula em que ele está. */
+.fptela{position:absolute;inset:0;container-type:size;display:grid;place-items:center}
+.fptela:fullscreen{background:#000}
+.fpquadro{position:relative;width:min(100cqw,100cqh*16/9);aspect-ratio:16/9;border-radius:clamp(14px,1.6cqw,22px);overflow:hidden;background:#05060d;box-shadow:0 22px 50px -26px rgba(8,12,40,.75);isolation:isolate}
+.fptela.em-pe>.fpquadro{width:min(100cqw,100cqh*9/16);aspect-ratio:9/16}
+.fptela:fullscreen>.fpquadro{border-radius:0;box-shadow:none}
+
+/* ---------- as camadas da prévia (previa.ts, sobreposicao.ts, vinhetaPrevia.ts) ---------- */
+.fpcx{position:absolute;inset:0;container-type:inline-size;overflow:hidden;cursor:pointer}
+.fpcx video.pv{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+.fpcx video.pv-on{z-index:1}
+.fpcx :is(.insov,.ytov){position:absolute;inset:0;z-index:2;pointer-events:none}
+.fpcx .insov>:is(video,img){position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.fpcx .ytov :is(.ytbox,iframe){position:absolute;inset:0;width:100%;height:100%;border:0}
+.fpcx .moov{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none}
+.fpcx .vinov{position:absolute;inset:0;z-index:7;overflow:hidden;background:#000;will-change:transform,opacity}
+.fpcx .vinov>*{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.fpcx .vinov.indo{pointer-events:none}
+.fpcx .vincapa{position:absolute;inset:0;z-index:8;pointer-events:none}
+.fpcx :is(.insov,.ytov,.vinov,.vinov>*,.vincapa)[hidden]{display:none}
+
+/* ---------- os controles ---------- */
+.fpplay{position:absolute;left:50%;top:50%;z-index:10;display:grid;place-items:center;width:clamp(54px,8.4cqw,92px);aspect-ratio:1;padding:0;border:0;border-radius:50%;background:rgba(18,20,44,.42);-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.34),0 18px 40px -14px rgba(0,0,0,.6);color:#fff;transform:translate(-50%,-50%);transition:opacity .22s,transform .3s var(--mola),background .2s}
+.fpplay:hover{background:rgba(28,116,253,.62);transform:translate(-50%,-50%) scale(1.06)}
+.fpplay svg{width:52%;height:52%;fill:currentColor}
+.fptela.toca .fpplay{opacity:0;transform:translate(-50%,-50%) scale(.86);pointer-events:none}
+.fpctl{position:absolute;inset:auto 0 0;z-index:10;display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;padding:34px clamp(12px,1.6cqw,20px) clamp(8px,1.1cqw,14px);background:linear-gradient(transparent,rgba(5,6,16,.74));color:#fff;transition:opacity .25s}
+.fptela.toca:is(:not(:hover,:focus-within),[data-quieto]) :is(.fpctl,.fpidiomas){opacity:0}
+.fptela[data-quieto] .fpcx{cursor:none}
+.fpfaixa{position:relative;flex:1 0 100%;height:18px}
+.fpfaixa input{--p:0%;position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;border-radius:8px;background:none;box-shadow:none;appearance:none;-webkit-appearance:none;cursor:pointer}
+.fpfaixa input::-webkit-slider-runnable-track{height:5px;border-radius:99px;background:linear-gradient(90deg,#1ca4fd,#5b8cff) 0/var(--p) 100% no-repeat,rgba(255,255,255,.3);transition:height .16s}
+.fpfaixa input::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:14px;height:14px;margin-top:-4.5px;border-radius:50%;background:#fff;box-shadow:0 1px 5px rgba(0,0,0,.5);transform:scale(.7);transition:transform .16s,margin .16s}
+.fpfaixa:hover input::-webkit-slider-runnable-track{height:7px}
+.fpfaixa:hover input::-webkit-slider-thumb{margin-top:-3.5px;transform:none}
+.fpfaixa input::-moz-range-track{height:5px;border-radius:99px;background:linear-gradient(90deg,#1ca4fd,#5b8cff) 0/var(--p) 100% no-repeat,rgba(255,255,255,.3)}
+.fpfaixa input::-moz-range-thumb{width:12px;height:12px;border:0;border-radius:50%;background:#fff}
+.fpfaixa input:focus-visible{outline:2px solid #fff;outline-offset:2px}
+/* onde começa cada capítulo */
+.fpfaixa i{position:absolute;top:50%;width:3px;height:9px;margin:-4.5px 0 0 -1.5px;border-radius:2px;background:#05060d;pointer-events:none}
+.fpbt{flex:none;display:grid;place-items:center;width:32px;height:32px;padding:0;border:0;border-radius:50%;background:none;color:#fff;transition:background .16s}
+.fpbt:hover{background:rgba(255,255,255,.18)}
+.fpbt .vztraco{width:18px;height:18px;stroke-width:2.1}
+.fpctl p{margin:0;font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums;color:rgba(255,255,255,.72);white-space:nowrap}
+.fpctl p span{color:#fff}
+.fpparte{flex:1;min-width:0;overflow:hidden;font-size:12.5px;font-weight:600;white-space:nowrap;text-overflow:ellipsis}
+
+/* em que idioma a voz toca */
+.fpidiomas{position:absolute;left:0;right:0;top:12px;z-index:10;display:flex;justify-content:safe center;gap:4px;width:max-content;max-width:calc(100% - 24px);margin-inline:auto;padding:4px;overflow:auto hidden;border-radius:99px;background:rgba(14,16,36,.5);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.2);scrollbar-width:none;transition:opacity .25s}
+.fpidiomas button{flex:none;display:flex;align-items:center;gap:7px;min-height:30px;padding:3px 13px;border:0;border-radius:99px;background:none;color:rgba(255,255,255,.8);font-size:12.5px;font-weight:600;transition:background .18s,color .18s}
+.fpidiomas button:hover{color:#fff}
+.fpidiomas button[aria-checked=true]{background:#fff;color:#10131f}
+.fpidiomas button.indo{animation:fppulsa 1s ease-in-out infinite alternate}
+@keyframes fppulsa{to{opacity:.55}}
+
+.fpespera{position:absolute;inset:0;display:grid;place-items:center;border-radius:inherit;color:rgba(255,255,255,.75);font-size:13px;font-weight:600}

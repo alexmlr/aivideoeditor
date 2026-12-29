@@ -1,4 +1,4 @@
-// Da tela do estilo (ou do modelo) ao plano, em "Editar o vídeo todo com IA": o que vai no recado, o que vale do que a pessoa escolheu nos
+// Da tela do estilo (ou do modelo) ao plano, em "Editar o vídeo todo com Zivo IA": o que vai no recado, o que vale do que a pessoa escolheu nos
 // cartões, as trocas com o plano na tela e o que continua ali ao recomeçar. A IA é simulada.
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { MODELO, NAO, planoParaIA, SEM_ESCOLHAS, type PlanoEdicao } from '../core/edicaoIA'
@@ -62,9 +62,25 @@ describe('"Montar o plano"', () => {
     expect(conversa).toHaveLength(1)
     expect(conversa[0].texto).toMatch(/^É uma aula[^]*trilha\.clima: calma[^]*motions\.template: caderno[^]*legendas\.usar: false[^]*Para quem está começando\.$/)
     expect(CO().msgs[0]).toMatchObject({ de: 'pessoa', texto: 'Para quem está começando.' })
-    expect(CO().msgs[0].marcas!.map((m) => m.txt)).toEqual(['Aula ou tutorial', 'Trilha calma', expect.stringContaining('Template '), 'Sem legendas'])
+    expect(CO().msgs[0].marcas!.map((m) => m.txt)).toEqual(['Aula', 'Trilha calma', expect.stringContaining('Template '), 'Sem legendas'])
     expect([plano().trilha.clima, plano().motions.template, plano().legendas.usar]).toEqual(['calma', 'caderno', false])
     expect([CO().planoIA!.trilha.clima, CO().planoIA!.motions.template, CO().planoIA!.legendas.usar]).toEqual(['inspiradora', 'neon', true])
+  })
+  it('as mídias da pessoa entram no plano como ela marcou; a IA só fica sabendo quantas são', async () => {
+    CV.escolher({ tipo: 'gameplay', origem: 'duas', minhas: ['m1', 'm2'], midias: '3d' })
+    await CV.montarPlano()
+    const [{ conversa }] = pedidos
+    expect(conversa[0].texto).toMatch(/midias\.usar: true, midias\.estilo: 3d\n- 2 mídias minhas entram cobrindo quase o vídeo todo/)
+    expect(conversa[0].texto).not.toMatch(/m1|m2/)
+    expect(CO().msgs[0].marcas!.map((m) => m.txt)).toEqual(['Gameplay', 'Minhas mídias: 2', 'Mídias: 3D'])
+    expect(plano()).toMatchObject({ minhas: { usar: true, ids: ['m1', 'm2'], cobrir: true }, midias: { usar: true, estilo: '3d' } })
+    expect(CV.minhasAgora()).toEqual(['m1', 'm2'])
+  })
+  it('num vlog, as mídias dela entram nos momentos certos, e a IA não cria outras', async () => {
+    CV.escolher({ tipo: 'vlog', minhas: ['m1'] })
+    await CV.montarPlano()
+    expect(pedidos[0].conversa[0].texto).toMatch(/midias\.usar: false\n- uma mídia minha entra nos momentos certos/)
+    expect(plano()).toMatchObject({ minhas: { usar: true, ids: ['m1'], cobrir: false }, midias: { usar: false } })
   })
   it('sem escolher nem escrever nada, pede o que ficar melhor', async () => {
     await CV.montarPlano()
@@ -273,6 +289,24 @@ describe('com o plano na tela', () => {
     expect(plano().cores).toBeNull()
     CV.trocarNoPlano({ legendas: NAO })
     expect(plano().legendas).toEqual({ ...antes.legendas, usar: false })
+  })
+  it('mexer nas mídias de um lugar não tira as do outro', async () => {
+    CV.escolher({ tipo: 'tutorial' })
+    muda = (p) => ({ ...daIA(p), midias: { ...p.midias, usar: true } })
+    await CV.montarPlano()
+    expect(plano()).toMatchObject({ minhas: { usar: false }, midias: { usar: true } })
+    // (a primeira gravação dela num tutorial já cobre o vídeo; as da IA continuam)
+    CV.trocarNoPlano({ minhas: ['tela'] })
+    expect(plano()).toMatchObject({ minhas: { usar: true, ids: ['tela'], cobrir: true }, midias: { usar: true } })
+    CV.trocarNoPlano({ cobrir: 'nao' })
+    CV.trocarNoPlano({ minhas: ['tela', 'outra'] })
+    expect(plano().minhas).toEqual({ usar: true, ids: ['tela', 'outra'], cobrir: false })
+    CV.trocarNoPlano({ midias: 'aquarela' })
+    expect(plano()).toMatchObject({ minhas: { usar: true, ids: ['tela', 'outra'] }, midias: { usar: true, estilo: 'aquarela' } })
+    CV.trocarNoPlano({ origem: 'minhas' })
+    expect(plano()).toMatchObject({ minhas: { usar: true }, midias: { usar: false, estilo: 'aquarela' } })
+    CV.trocarNoPlano({ midias: NAO })
+    expect(plano()).toMatchObject({ minhas: { usar: false, ids: ['tela', 'outra'] }, midias: { usar: false } })
   })
   it('os cartões dizem o que foi a IA que escolheu, menos o que a pessoa já tinha marcado', async () => {
     CV.escolher({ template: 'caderno' })

@@ -4,16 +4,17 @@
 /* o layout ocupa a altura da tela; as ferramentas de administrador ficam embaixo, e a página rola até elas */
 .ulay>*{flex:none}
 .upprinc{display:flex;flex-direction:column;height:100%;min-height:0}
-.ugrid{flex:1;min-height:0;display:grid;gap:14px 20px;grid-template:"q e o" auto "q p o" minmax(0,1fr) "l l l" auto/minmax(0,2fr) minmax(300px,.73fr) minmax(320px,370px)}
+.ugrid{flex:1;min-height:0;display:grid;gap:14px 20px;grid-template:"q e o" auto "q p o" minmax(0,1fr) "l l l" auto/minmax(0,2fr) minmax(clamp(290px,17.8vw,340px),.73fr) minmax(320px,370px)}
 .ulay.vertical .ugrid{grid-template-columns:auto minmax(0,1fr) clamp(330px,22vw,420px)}
 @media (min-width:1101px){
   /* o título numa linha só: o quadro fica com o lugar e o tamanho da prévia das etapas seguintes */
   .upprinc>.mhead{flex:none;display:flex;align-items:baseline;gap:14px;padding:10px 0 14px}
-  .upprinc>.mhead h1{font-size:18px}
+  .upprinc>.mhead h1{flex:none;font-size:18px}
   .upprinc>.mhead p{margin:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
   /* janela baixa demais para os blocos: a página rola em vez de cortar os cartões */
   .upprinc{min-height:690px}
 }
+
 
 /* ---------- o quadro (o editor mede .uqarea) e a barra de botões ---------- */
 .uquadro{grid-area:q;gap:0;padding:12px}
@@ -36,53 +37,101 @@
 .usolta p,.uqlendo small{margin:0;font-size:12.5px;color:var(--muted)}
 .usolta .vzgrad{min-height:46px;margin:3px 0;padding-inline:30px;font-size:14.5px}
 
-/* ---------- o enquadramento ---------- */
+/* ---------- o enquadramento: três prontos, com o vídeo da pessoa dentro, e o zoom ---------- */
 .uenq{grid-area:e}
-.uajustes{container:uajustes/inline-size;display:flex;flex-direction:column;gap:11px;transition:opacity .25s}
+:is(.uenq,.upartes)>.blcab>.mebt{flex:none}
+.uenq>.blcab>.mebt:disabled{opacity:.42}
+.uajustes{display:flex;flex-direction:column;gap:10px;transition:opacity .25s}
 .uajustes.parado{opacity:.42}
-.uparte{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;margin:0;font-size:13.5px;line-height:1.4}
-.uparte b{min-width:0;font-weight:600;overflow-wrap:anywhere}
-.uparte small{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--muted)}
-.uparte small.ok{color:var(--ok)}
-.uparte .vztraco{width:14px;height:14px;stroke-width:2.6}
-.uenqbts{display:flex;flex-wrap:wrap;gap:8px}
-@container uajustes (max-width:440px){.uenqbts{gap:6px}.uenqbts .edlongo{display:none}.uenqbts .mebt{padding-inline:9px}}
-.uajustes>.vzgrad{min-height:44px;font-size:14px}
-/* aplicado: o botão descansa */
-.uajustes>.vzgrad.feito{background:color-mix(in srgb,var(--ok) 13%,var(--sunk));color:var(--ink);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ok) 40%,transparent)}
-.uajustes>.vzgrad.feito>svg{color:var(--ok);stroke-width:2.6}
+.enqprontos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.enqprontos button{display:grid;justify-items:center;gap:6px;min-width:0;padding:5px 5px 7px;border:0;border-radius:16px;background:var(--sunk);box-shadow:var(--anel);color:var(--muted);font-size:12.5px;font-weight:600;line-height:1.25;transition:background .2s,box-shadow .2s,color .2s}
+.enqprontos button:hover{box-shadow:var(--anel-forte);color:var(--ink)}
+.enqprontos button[aria-checked=true]{background:linear-gradient(125deg,color-mix(in srgb,var(--pa) 30%,var(--sunk)),color-mix(in srgb,var(--pb) 12%,var(--sunk)));box-shadow:inset 0 0 0 1.5px var(--pa);color:var(--ink)}
+.enqprontos button>span{position:relative;display:grid;place-items:center;width:100%;border-radius:12px;overflow:hidden;background:#000;color:var(--faint)}
+.enqprontos img{max-width:none;transition:scale .35s var(--mola)}
+.enqprontos button:hover img{scale:1.05}
+.enqfino{display:flex;flex-direction:column;gap:10px;min-width:0}
+.enqzoom{display:flex;align-items:stretch;gap:9px}
+.enqzoom>.meregua{flex:1}
+.enqzoom>.mebtr{width:46px;height:auto;border-radius:14px}
+.enqzoom>.mebtr .vztraco{width:19px;height:19px}
+.enqtodas{width:100%;min-height:42px;font-size:14px}
+/* todas iguais: o botão descansa */
+.vzgrad.enqtodas.feito{background:color-mix(in srgb,var(--ok) 11%,var(--sunk));color:var(--ink);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ok) 34%,transparent);cursor:default}
+.vzgrad.enqtodas.feito::before,.vzgrad.enqtodas.feito::after{display:none}
+.vzgrad.enqtodas.feito>svg{color:var(--ok);stroke-width:2.6}
+/* em pé, os prontos são altos: o zoom e o botão ficam ao lado deles (sem lugar, embaixo) */
+.uajustes.pe{flex-flow:row wrap;gap:12px 14px}
+.uajustes.pe .enqprontos{flex:none;grid-template-columns:repeat(3,auto)}
+.uajustes.pe .enqprontos button>span{width:auto;height:clamp(84px,14.5vh,170px)}
+.uajustes.pe .enqfino{flex:1 1 210px;justify-content:center}
 
-/* ---------- as partes ---------- */
-.upartes{grid-area:p}
-.uplista{flex:0 1 auto;min-height:66px;display:grid;grid-template-columns:repeat(auto-fill,minmax(212px,1fr));align-content:start;gap:9px;margin:-3px -6px 0;padding:4px 6px;overflow:hidden auto;scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent}
-.upcard{display:flex;align-items:center;gap:11px;min-width:0;padding:7px 10px 7px 7px;border-radius:16px;background:var(--sunk);box-shadow:var(--anel);cursor:pointer;transition:background .2s,box-shadow .2s,opacity .2s}
-.upcard:only-child{grid-column:1/-1}
-.upcard:hover{box-shadow:var(--anel-forte)}
-.upcard.sel{background:linear-gradient(120deg,color-mix(in srgb,var(--accent) 27%,var(--sunk)),color-mix(in srgb,#1c74fd 10%,var(--sunk)));box-shadow:inset 0 0 0 1.5px var(--accent)}
-.upcard:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-.upcard.arrastando{opacity:.45}
-.upcard.alvo{box-shadow:inset 0 0 0 2px var(--ok)}
-@keyframes upisca{0%{box-shadow:0 0 0 0 var(--ok)}40%{box-shadow:0 0 0 3px var(--ok)}}
-.upcard.pisca{animation:upisca 1.2s ease-out}
+/* ---------- o vídeo e as partes ---------- */
+.upartes{grid-area:p;transition:box-shadow .2s}
+.upartes.over{box-shadow:inset 0 0 0 2px var(--pa),0 18px 50px -30px var(--pa)}
+.upartes .blcab small{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+/* os cartões têm o maior tamanho que cabe (useEncaixe.ts): a barra de rolagem só aparece com partes demais */
+.upcartoes{flex:1;min-height:72px;align-content:start;overflow:hidden auto;scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent}
+.upparte{position:relative;min-width:0;display:grid;gap:5px;padding:0;border:0;background:none;color:inherit;text-align:left;cursor:pointer;transition:opacity .2s}
+.upparte>b{overflow:hidden;padding:0 3px;font-size:12px;font-weight:600;line-height:20px;color:var(--muted);white-space:nowrap;text-overflow:ellipsis;transition:color .2s}
+.upparte:is(:hover,.sel)>b{color:var(--ink)}
+/* (sem lugar para o nome: ele fica na dica) */
+.semnome>.upparte>b{display:none}
+.upparte:focus-visible{outline:none}
+.upquadro{container-type:inline-size;position:relative;display:grid;place-items:center;width:100%;aspect-ratio:var(--ar);padding:0;border:0;border-radius:14px;overflow:hidden;background:#000;color:var(--faint)}
+.upquadro>img{max-width:none}
+/* a beira do quadro, por cima da imagem */
+.upquadro::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px color-mix(in srgb,#fff 17%,transparent);pointer-events:none;transition:box-shadow .2s}
+:is(.upparte:hover .upquadro,.uptira>button:hover)::after{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--pa) 70%,#fff)}
+:is(.upparte.sel .upquadro,.uptira>button[aria-pressed=true])::after{box-shadow:inset 0 0 0 2.5px var(--pa),inset 0 0 0 4px rgba(0,0,0,.35)}
+:is(.upparte:focus-visible .upquadro,.uptira>button:focus-visible)::after{box-shadow:inset 0 0 0 3px var(--ink)}
+.upparte.arrastando{opacity:.4}
+.upparte.alvo .upquadro::after{box-shadow:inset 0 0 0 3px var(--pb)}
+@keyframes upisca{0%{box-shadow:inset 0 0 0 0 var(--pb)}35%{box-shadow:inset 0 0 0 6px var(--pb)}}
+.upparte.pisca .upquadro::after{animation:upisca 1.2s ease-out}
+.upquadro>em{position:absolute;left:7px;top:7px;display:grid;place-items:center;min-width:23px;height:23px;padding:0 6px;border-radius:99px;background:rgba(10,8,24,.62);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#fff;font-size:12px;font-style:normal;font-weight:700;line-height:1;transition:background .2s}
+.upparte.sel .upquadro>em{background:var(--grad-local)}
+.upquadro>small{position:absolute;right:7px;bottom:7px;padding:3px 7px;border-radius:99px;background:rgba(10,8,24,.62);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#fff;font-size:11px;font-weight:600;line-height:1.25;font-variant-numeric:tabular-nums;transition:opacity .16s}
+@container (max-width:80px){.upquadro>em{left:4px;top:4px;min-width:19px;height:19px;padding:0 5px;font-size:11px}.upquadro>small{right:4px;bottom:4px;padding:2px 5px;font-size:10px}}
+/* a cópia leve sendo feita */
+.upcopia{position:absolute;left:0;bottom:0;width:calc(100%*var(--p));height:3px;background:linear-gradient(90deg,var(--pa),var(--pb))}
+/* mudar de lugar e tirar: aparecem com o mouse em cima */
+.upmexe{position:absolute;inset:auto 0 0;z-index:1;display:flex;justify-content:center;gap:5px;padding:16px 4px 7px;background:linear-gradient(transparent,rgba(8,6,20,.72));opacity:0;transition:opacity .16s}
+:is(.upparte:hover,.upparte:focus-within) .upmexe{opacity:1}
+:is(.upparte:hover,.upparte:focus-within) .upquadro:has(.upmexe)>small{opacity:0}
+.upmexe button{display:grid;place-items:center;width:25px;height:25px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.2);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#fff;transition:background .16s}
+.upmexe button:hover:not(:disabled){background:var(--grad-local)}
+.upmexe .tira:hover:not(:disabled){background:var(--cut)}
+.upmexe button:disabled{opacity:.35;cursor:default}
+.upmexe .vztraco{width:14px;height:14px;stroke-width:2.3}
+@container (max-width:84px){.upmexe{gap:2px;padding-inline:1px}.upmexe button{width:18px;height:18px}.upmexe .vztraco{width:11px;height:11px}}
+/* mais uma parte */
+.upmais .upquadro{background:color-mix(in srgb,var(--pa) 8%,var(--sunk));color:color-mix(in srgb,var(--pb) 60%,var(--ink));transition:background .2s}
+.upmais .upquadro::after{box-shadow:none;border:1.5px dashed color-mix(in srgb,var(--pa) 50%,var(--line-strong))}
+.upmais:hover .upquadro{background:color-mix(in srgb,var(--pa) 18%,var(--sunk))}
+.upmais:hover .upquadro::after{box-shadow:none;border-color:var(--pa)}
+.upmais .vztraco{width:26px;height:26px;stroke-width:1.9}
+/* um vídeo só: ele do começo ao fim, e o que ele é */
+.upum{flex:1;min-height:0;display:flex;flex-direction:column;gap:11px}
+/* (o fundo só escurece depois que o quadro chegou) */
+.uptira>.upquadro{transition:background 0s .5s}
+.uptira>.vindo{background:color-mix(in srgb,var(--ink) 6%,var(--sunk));transition:none}
+.uptira>button:not(.vindo)>img{animation:uchega .35s ease-out}
+@keyframes uchega{from{opacity:0}}
+.upfatos{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0}
+.upfatos>span{padding:5px 11px;border-radius:99px;background:var(--sunk);box-shadow:var(--anel);font-size:12px;font-weight:600;line-height:1.3;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.upfatos>.mebt{flex:none;margin-left:auto}
+.uppx{flex:none;margin:0;font-size:12px;line-height:1.4;color:var(--muted)}
+/* o convite do clique, quando o mouse passa no quadro */
+.enqdica{position:absolute;left:50%;bottom:16px;z-index:3;display:flex;align-items:center;gap:8px;padding:9px 16px 9px 13px;border-radius:99px;background:rgba(10,8,24,.64);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),0 10px 30px -12px rgba(0,0,0,.7);color:#fff;font-size:13px;font-weight:600;white-space:nowrap;pointer-events:none;opacity:0;transform:translate(-50%,6px);transition:opacity .18s,transform .25s var(--mola)}
+.enqdica .vztraco{width:17px;height:17px}
+.uqarea>.enqstage{cursor:pointer}
+.uqarea>.enqstage.arrasta{cursor:grabbing}
+.uqarea>.enqstage:hover:not(.arrasta)>.enqdica{opacity:1;transform:translate(-50%,0)}
+/* o vídeo de modelo e o que vai ser editado, no chat (chatEdicao.css) */
 .upthumb{position:relative;flex:none;display:grid;place-items:center;width:92px;aspect-ratio:16/9;border-radius:11px;overflow:hidden;background:var(--band);color:var(--muted)}
 .upthumb.em-pe{width:47px;aspect-ratio:3/4}
 .upthumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.upthumb em{position:absolute;left:4px;top:4px;display:grid;place-items:center;min-width:19px;height:19px;padding:0 5px;border-radius:99px;background:var(--grad-btn);color:#fff;font-size:11px;font-style:normal;font-weight:700;line-height:1;box-shadow:0 2px 6px rgba(0,0,0,.4)}
-.upinfo{flex:1;min-width:0;display:grid;gap:1px}
-.upinfo b{overflow:hidden;font-size:13px;font-weight:600;line-height:1.35;white-space:nowrap;text-overflow:ellipsis}
-.upinfo small{font-size:11.5px;line-height:1.4;color:var(--muted);font-variant-numeric:tabular-nums}
-.upmove{flex:none;display:grid;gap:4px}
-.upmove button{display:grid;place-items:center;width:25px;height:25px;padding:0;border:0;border-radius:50%;background:var(--trilha);color:var(--muted);transition:background .16s,color .16s}
-.upmove button:hover:not(:disabled){background:var(--grad-btn);color:#fff}
-.upmove button:disabled{opacity:.3}
-.upmove .vztraco{width:13px;height:13px;stroke-width:2.4}
-.upartes .poolmarca>p{width:auto;font-size:16px}
-@container marca (min-height:38px){.upartes .poolmarca>p{display:block}}
-/* sem vídeo: o lugar delas */
-.upvazias{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:13px;text-align:center}
-.upvazias>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;-webkit-mask:linear-gradient(100deg,#000 25%,transparent 96%);mask:linear-gradient(100deg,#000 25%,transparent 96%)}
-.upvazias i{display:grid;place-items:center;height:64px;border:1.5px dashed var(--line-strong);border-radius:16px;color:var(--faint)}
-.upvazias p{margin:0;font-size:12.5px;color:var(--muted);text-wrap:balance}
 /* o processamento parou: em que etapa e por quê */
 .upassos{flex:none;padding:13px 14px;border-radius:16px;background:linear-gradient(120deg,color-mix(in srgb,var(--cut) 13%,transparent),transparent 75%),var(--sunk);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--cut) 34%,var(--line))}
 .upassos ol{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:0;padding:0;list-style:none}
@@ -100,7 +149,7 @@
 .uopts{grid-area:o;overflow:hidden auto;scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent}
 .uopts>*{flex:none}
 /* o idioma e quantas pessoas falam, lado a lado */
-.uduo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:9px}
+.uduo{display:grid;grid-template-columns:minmax(0,1.13fr) minmax(0,1fr);gap:9px}
 .uduo>*{min-width:0;display:grid;gap:5px}
 .uduo small{padding-left:4px;font-size:12px;font-weight:600;line-height:1.35;color:var(--muted)}
 .uduo .meseg button{min-height:32px;gap:5px;padding-inline:4px}
@@ -160,13 +209,35 @@
   .uenq{overflow:hidden auto;scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent}
   .upartes{max-height:172px}
   .uenq{gap:9px;padding-block:11px}
-  .uajustes{gap:8px}
-  .uenqbts .mebt{min-height:32px}
-  .uajustes>.vzgrad{min-height:38px}
+  .enqtodas{min-height:38px}
   .uopts{gap:8px}
   .uduo>*{gap:3px}
   .upact{gap:7px;padding-top:10px}
   .upact :is(.vzgrad,.export){min-height:42px}
+}
+/* um notebook com a tela a 125%: sem os títulos que repetem o que se vê, tudo cabe (o ajuste livre abre no vídeo e em Enquadrar) */
+@media (min-width:1101px) and (max-height:790px){
+  .upv.ulay{padding-bottom:12px}
+  .upprinc{min-height:562px}
+  .ulay:not(.vertical) .upprinc:has(.enqtodas){min-height:640px}
+  .ugrid{row-gap:12px;grid-template-rows:auto minmax(0,1fr) auto}
+  .upartes{max-height:none}
+  :is(.uenq,.uopts)>.blcab,.upum>.upfatos:not(:has(>.mebt)),.upfatos>span,.ulay:not(.vertical) .uptira>:nth-child(even){display:none}
+  .ulay:not(.vertical) .uptira{min-height:44px;overflow:hidden}
+  .upum{gap:9px}
+  .uajustes.pe .enqprontos button>span{height:74px}
+  .ulay .usolta{gap:7px;padding:10px 16px}
+  .ulay .usolta .ilu{width:86px;height:74px}
+  .ulay .usolta h2{font-size:16px}
+  .ulay .usolta .vzgrad{min-height:40px;margin:2px 0;font-size:13.5px}
+  .ulay .usolta p{font-size:12px}
+}
+@media (min-width:1101px) and (max-height:715px){
+  .upprinc>.mhead{padding:6px 0 9px}
+  .uduo small{display:none}
+  .enqzoom>*{min-height:40px}
+  .upartes{gap:9px;padding-block:10px}
+  .ulay .usolta .ilu{width:65px;height:56px}
 }
 @media (max-width:1100px){
   .upprinc{display:block;height:auto}

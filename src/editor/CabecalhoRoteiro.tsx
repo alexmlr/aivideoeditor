@@ -6,6 +6,7 @@ import { Traco } from './ControleVoz'
 import { IconeLapis } from './IconeLapis'
 import { IconeOlho } from './IconeOlho'
 import { alternarRespiroTodos, useRespiroEd } from './respiroEdicao'
+import { useEditor } from './store'
 import type { ModoRoteiro } from './Roteiro'
 
 const CLIQUE = 'M9.2 9.2l10.6 4-4.6 2-2 4.6zM5.2 5.2l1.5 1.5M9.8 3v2.1M3 9.8h2.1'
@@ -24,9 +25,10 @@ export function CabecalhoRoteiro({ modo }: { modo: ModoRoteiro }) {
         ico={I.texto}
         titulo="Edição por texto da transcrição"
         dicas={[
-          [CLIQUE, 'Clique numa palavra para cortar só ela (ou arraste sobre várias).'],
-          [I.tesoura, 'Para cortar a fala inteira, use a tesoura.'],
-          [I.lapis, 'O lápis abre os cortes finos.'],
+          // (o desenho é o do botão que está em cada fala)
+          [CLIQUE, 'Clique ou arraste nas palavras para cortar'],
+          [I.tesoura, 'Corta a fala inteira'],
+          [I.lapis, 'Abre os cortes finos'],
         ]}
       >
         <BotaoCortadas />
@@ -69,15 +71,19 @@ function Cabecalho({ ico, titulo, dicas, children }: { ico: string; titulo: stri
   )
 }
 
-/** Mostra o roteiro inteiro ou só o que fica no vídeo. */
+/** Liga e desliga: o roteiro inteiro ou só o que fica no vídeo. O número é o de falas (e pausas) que estão fora dele. */
 function BotaoCortadas() {
   const ocultas = useCortadas((s) => s.ocultas)
+  const n = useEditor((s) => s.items.reduce((a, i) => a + (i.type === 'row' && i.cut ? 1 : 0), 0))
+  const titulo = n ? (ocultas ? 'Mostrar também ' : 'Esconder ') + (n > 1 ? 'os ' + n + ' trechos que estão' : 'o trecho que está') + ' fora do vídeo' : 'Nenhuma fala foi cortada'
   return (
-    <button type="button" className={'edtodas' + (ocultas ? '' : ' on')} aria-pressed={!ocultas} onClick={alternarCortadas}>
+    <button type="button" className="edtodas rhver pr-local" role="switch" aria-checked={!ocultas} disabled={!n && ocultas} title={titulo} onClick={alternarCortadas}>
       <i>
-        <IconeOlho fechado={!ocultas} />
+        <IconeOlho fechado={ocultas} />
       </i>
-      <span>{ocultas ? 'Exibir' : 'Ocultar'} falas cortadas</span>
+      <span>Exibir falas cortadas</span>
+      <em>{n}</em>
+      <i className="vzchave" aria-hidden="true" />
     </button>
   )
 }
@@ -86,7 +92,7 @@ function BotaoCortadas() {
 function BotaoEditarTodas() {
   const on = useRespiroEd((s) => s.todos)
   return (
-    <button type="button" className={'edtodas' + (on ? ' on' : '')} aria-pressed={on} onClick={alternarRespiroTodos}>
+    <button type="button" className={'edtodas pr-local' + (on ? ' on' : '')} aria-pressed={on} onClick={alternarRespiroTodos}>
       <i>
         <IconeLapis />
       </i>

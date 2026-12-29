@@ -4,7 +4,6 @@ import { memo, useDeferredValue, useEffect, useMemo, useRef, useState } from 're
 import type { LadoVinheta, ModeloVinheta, Vinheta } from '../core/vinheta'
 import { arrastavel } from './arrasteAbertura'
 import { Traco } from './ControleVoz'
-import { Fila } from './FilaCartoes'
 import { IconeIA } from './IconeIA'
 import { DoArquivo, Duracao, IC_FOTO, IC_LOGO, Imagem, Paleta, segundos, Textos } from './IntroCampos'
 import { IntroIA, ModosIA } from './IntroIA'
@@ -14,6 +13,7 @@ import { MiniaturaMidia, SeloTipo } from './MiniaturaMidia'
 import { MiniVinheta } from './MiniVinheta'
 import { carregarPool, usePool, type MidiaPool } from './pool'
 import { ehVertical, useEditor } from './store'
+import { useEncaixe } from './useEncaixe'
 import { MODELOS } from './vinhetaDesenho'
 import { usePrevisao } from './vinhetaPrevisao'
 import { emOutroModelo, guardarNasIntros, inserirVinheta, pastaIntros, porOuVer, trocarModelo, useIntro, usarNaVinheta, verVinheta, type FonteIntro } from './vinhetas'
@@ -24,7 +24,7 @@ const IC_ENVIAR = 'M12 16V4M7 9l5-5 5 5M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5
 const FONTES: [FonteIntro, string][] = [
   ['modelo', 'Modelos'],
   ['arquivo', 'Meu arquivo'],
-  ['ia', 'Com IA'],
+  ['ia', 'Zivo IA'],
 ]
 export function IntroVisual({ lado, v, dentro }: { lado: LadoVinheta; v: Vinheta; dentro: boolean }) {
   const vert = useEditor((s) => ehVertical(s.fontes))
@@ -44,8 +44,17 @@ export function IntroVisual({ lado, v, dentro }: { lado: LadoVinheta; v: Vinheta
           <div className="mecats intfontes" role="radiogroup" aria-label="De onde vem a imagem">
             {FONTES.map(([id, n]) => (
               <button key={id} type="button" role="radio" aria-checked={fonte === id} className={id === 'ia' ? 'pr-api' : undefined} onClick={() => useIntro.setState({ fonte: id })}>
-                {id === 'ia' && <IconeIA />}
-                {n}
+                {id === 'ia' ? (
+                  <>
+                    <IconeIA />
+                    <span>
+                      <i>Com </i>
+                      {n}
+                    </span>
+                  </>
+                ) : (
+                  n
+                )}
               </button>
             ))}
           </div>
@@ -93,13 +102,16 @@ function Frente({ lado, v }: { lado: LadoVinheta; v: Vinheta }) {
 }
 
 // ---------- os modelos ----------
+/** Todos à vista, do maior tamanho que cabe na altura que sobra da coluna. */
 function Modelos({ lado, v, dentro }: { lado: LadoVinheta; v: Vinheta; dentro: boolean }) {
   const [foco, setFoco] = useState('')
   // (escrevendo o título, os cartões esperam a vez)
   const base = useDeferredValue(v.modelo)
   const lista = MODELOS.filter((m) => m.lado === lado)
+  const vert = useEditor((s) => ehVertical(s.fontes))
+  const { ref, estilo } = useEncaixe<HTMLDivElement>({ n: lista.length, razao: vert ? 9 / 16 : 16 / 9, pe: 28, vao: 8, max: vert ? 132 : 236, min: vert ? 52 : 58, cheio: true, area: '.introl' })
   return (
-    <Fila rotulo="Modelos" muitos={lista.length > 5}>
+    <div ref={ref} style={estilo} className="megrade intmods" role="radiogroup" aria-label="Modelos">
       {lista.map((m) => (
         <button
           key={m.id}
@@ -123,10 +135,10 @@ function Modelos({ lado, v, dentro }: { lado: LadoVinheta; v: Vinheta; dentro: b
           }}
         >
           <CartaoModelo base={base} id={m.id} dur={lado === 'abre' ? 4 : 6} anda={foco === m.id} />
-          <b>{m.n}</b>
+          <b className={m.n.includes(' ') ? 'duas' : m.n.length > 10 ? 'longa' : undefined}>{m.n}</b>
         </button>
       ))}
-    </Fila>
+    </div>
   )
 }
 const CartaoModelo = memo(function CartaoModelo({ base, id, dur, anda }: { base: ModeloVinheta; id: string; dur: number; anda: boolean }) {

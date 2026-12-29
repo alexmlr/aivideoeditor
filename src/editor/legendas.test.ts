@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { ItemRoteiro } from '../core/tipos'
-import { alturaLivre, blocosLegenda, emLinhas, encaixe, fontePx, forcaCorte, gruposLetra, jeitoCorte, LEG_PADRAO, largLegenda, larguraLetra, letrasPorLinha, limitesLegenda, tamanhoLegenda, type CaixaPct, type CfgLeg, type EstiloLeg } from './legendas'
+import type { Fala, ItemRoteiro } from '../core/tipos'
+import { alturaLivre, blocosLegenda, emLinhas, encaixe, fontePx, forcaCorte, gruposLetra, jeitoCorte, LEG_PADRAO, largLegenda, larguraLetra, letrasDe, letrasPorLinha, limitesLegenda, tamanhoLegenda, type CaixaPct, type CfgLeg, type EstiloLeg } from './legendas'
 
 /** Palavras com tempo: cada uma dura 0,3 s; "|" antes de uma palavra = pausa de 0,8 s antes dela. */
 const fala = (s: string) => {
@@ -52,8 +52,58 @@ describe('emLinhas', () => {
   })
 })
 
+/** Uma fala do roteiro com estas palavras. */
+const item = (s: string) => ({ type: 'row', uid: 1, t: s, cut: false, start: 0, end: 99, words: fala(s) }) as unknown as ItemRoteiro
+
+describe('as quebras escolhidas pela IA', () => {
+  /** "/" = outra linha e "//" = outra legenda depois da palavra; "-" na frente = cortada. */
+  const com = (s: string) => {
+    const it = item(s.replace(/ \/\/?/g, '').replace(/ -/g, ' '))
+    const ws = (it as Fala).words!
+    let k = -1
+    for (const x of s.split(' ')) {
+      if (x === '/') ws[k].q = 1
+      else if (x === '//') ws[k].q = 2
+      else {
+        k++
+        ws[k].q = 0
+        if (x.startsWith('-')) ws[k].cut = true
+      }
+    }
+    return it
+  }
+  it('as linhas e as legendas são as dela', () => {
+    expect(blocosLegenda([com('Olá, pessoal, / tudo bem? // Hoje eu mostro // como editar.')], 2).map((x) => txt(x.l))).toEqual([['Olá, pessoal,', 'tudo bem?'], ['Hoje eu mostro'], ['como editar.']])
+  })
+  it('com 1 linha por legenda, cada linha é uma legenda', () => {
+    expect(blocosLegenda([com('Olá, pessoal, / tudo bem? // Hoje eu mostro')], 1).map((x) => txt(x.l))).toEqual([['Olá, pessoal,'], ['tudo bem?'], ['Hoje eu mostro']])
+  })
+  it('cortar a palavra da quebra não junta as legendas', () => {
+    expect(blocosLegenda([com('Olá, -pessoal, // hoje eu mostro')], 2).map((x) => txt(x.l))).toEqual([['Olá,'], ['hoje eu mostro']])
+  })
+  it('a que não cabe mais no espaço da legenda é dividida de novo', () => {
+    const bs = blocosLegenda([com('Hoje eu vou mostrar para vocês / como editar um vídeo bem rápido // e fácil')], 2, 16).map((x) => txt(x.l))
+    expect(bs.flat().every((l) => l.length <= 16 * 1.15)).toBe(true)
+    expect(bs[bs.length - 1]).toEqual(['e fácil'])
+  })
+  it('uma pausa longa no meio fecha a legenda (o que havia ali foi cortado)', () => {
+    const it = com('Olá, pessoal, tudo bem?')
+    const ws = (it as Fala).words!
+    ws.slice(2).forEach((w) => ((w.s += 3), (w.e += 3)))
+    expect(blocosLegenda([it], 2).map((x) => txt(x.l))).toEqual([['Olá, pessoal,'], ['tudo bem?']])
+  })
+  it('a palavra-chave e o emoji vão na legenda, e o emoji não estraga o fim da frase', () => {
+    const it = item('Isso é muito importante. Agora vamos ver como isso funciona na prática.')
+    const ws = (it as Fala).words!
+    ws[3].f = true
+    ws[3].em = '⚠'
+    const bs = blocosLegenda([it], 2)
+    expect(txt(bs[0].l)).toEqual(['Isso é muito importante. ⚠'])
+    expect(bs[0].l[0][3]).toMatchObject({ t: 'importante. ⚠', f: true })
+  })
+})
+
 describe('blocosLegenda', () => {
-  const item = (s: string) => ({ type: 'row', uid: 1, t: s, cut: false, start: 0, end: 99, words: fala(s) }) as unknown as ItemRoteiro
   it('fecha o bloco numa pausa longa, mesmo curto', () => {
     const b = blocosLegenda([item('Olha só |isso aqui que eu trouxe')], 2)
     expect(b.map((x) => txt(x.l).join(' / '))).toEqual(['Olha só', 'isso aqui que eu trouxe'])
@@ -98,6 +148,15 @@ describe('blocosLegenda', () => {
         expect(linhas.join(' ')).toBe(s)
         for (const l of linhas) expect(l.length, lin + ' ' + l).toBeLessThanOrEqual(Math.max(lin * 1.15, ...s.split(' ').map((w) => w.length)))
       }
+  })
+})
+
+describe('as letras de uma palavra, como se veem', () => {
+  it('em português, uma por uma; um emoji e uma letra com sinais contam uma vez', () => {
+    expect(letrasDe('Ação!')).toEqual(['A', 'ç', 'ã', 'o', '!'])
+    expect(letrasDe('já ⚠\uFE0F')).toEqual(['j', 'á', ' ', '⚠\uFE0F'])
+    expect(letrasDe('नमस्ते').join('')).toBe('नमस्ते')
+    expect(letrasDe('नमस्ते').every((l) => /\p{L}/u.test(l))).toBe(true)
   })
 })
 

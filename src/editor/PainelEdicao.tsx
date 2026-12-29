@@ -1,4 +1,4 @@
-// O andamento de "Editar o vídeo todo com IA": um painel pequeno no canto, com o editor à vista por trás. Editando, nada fora dele pode ser
+// O andamento de "Editar o vídeo todo com Zivo IA": um painel pequeno no canto, com o editor à vista por trás. Editando, nada fora dele pode ser
 // mexido; pronto, ele mostra o que cada etapa fez e a pessoa já pode mexer no vídeo.
 import { useEffect, useLayoutEffect, useReducer, useRef, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'

@@ -1,4 +1,4 @@
-// "Editar o vídeo todo com IA": o que está nos cartões existe no editor, como as escolhas vão escritas para a IA e a cara da demonstração.
+// "Editar o vídeo todo com Zivo IA": o que está nos cartões existe no editor, como as escolhas vão escritas para a IA e a cara da demonstração.
 import { describe, expect, it } from 'vitest'
 import { formaDoPlano, MODELO, NAO, planoPadrao, QUANTOS, SEM_ESCOLHAS, type Escolhas, type Forma } from '../core/edicaoIA'
 import { contraste, parVivo } from '../core/kits'
@@ -15,8 +15,11 @@ import { CLIMAS } from './sonsIA'
 
 const OP = opcoesEdicao()
 const e = (x: Partial<Escolhas> = {}): Escolhas => ({ ...SEM_ESCOLHAS, ...x })
-/** Todos os cartões marcados, com o pedido para a música no tamanho máximo do campo. */
-const TUDO = e({ tipo: 'redes', ritmo: 'muitos', cores: ['#e11d74', '#14b8a6'], trilha: 'corporativa', pedido: 'p'.repeat(160), template: 'recortes', legendas: 'palavra', lugar: 'meio', midias: 'cinematografico', tipoMidia: 'video' })
+/** Todos os cartões marcados, com o pedido para a música no tamanho máximo do campo e muitas mídias da pessoa. */
+const TUDO = e({
+  tipo: 'redes', ritmo: 'muitos', cores: ['#e11d74', '#14b8a6'], trilha: 'corporativa', pedido: 'p'.repeat(160), template: 'recortes', legendas: 'palavra', lugar: 'meio',
+  origem: 'duas', midias: 'cinematografico', tipoMidia: 'video', minhas: Array.from({ length: 300 }, (_, i) => 'm' + i), cobrir: 'sim',
+})
 const TIPOS = ['', ...TIPOS_VIDEO.map((t) => t.id)]
 
 describe('os cartões', () => {
@@ -37,6 +40,11 @@ describe('os cartões', () => {
         expect(Object.keys(campos).sort(), t + ' ' + tpl).toEqual(MO_TPL[tpl].campos.map(([k]) => k).sort())
       }
   })
+  it('doze tipos, com um ícone para cada um; num jogo e num tutorial, as gravações da pessoa cobrem o vídeo', () => {
+    expect(TIPOS_VIDEO).toHaveLength(12)
+    for (const x of ['id', 'k', 'n', 'pede'] as const) expect(new Set(TIPOS_VIDEO.map((t) => t[x])).size, x).toBe(12)
+    expect(TIPOS_VIDEO.filter((t) => t.cobre).map((t) => t.id)).toEqual(['gameplay', 'tutorial'])
+  })
   it('cada clima tem o seu ritmo e as suas cores', () => {
     for (const [k, c] of Object.entries(CARA_CLIMA)) {
       expect(c.onda, k).toHaveLength(14)
@@ -49,21 +57,25 @@ describe('os cartões', () => {
 describe('o que está escolhido em cada aba', () => {
   const nomes = (x: Escolhas) => ABAS.map((a) => escolhido(a.id, x))
   it('vazio quando a IA escolhe', () => {
-    expect(nomes(e())).toEqual(['', '', '', '', ''])
+    expect(nomes(e())).toEqual(ABAS.map(() => ''))
     expect(escolheuAlgo(e())).toBe(false)
     expect(marcasDe(e())).toEqual([])
   })
   it('o nome de cada escolha', () => {
-    expect(nomes(TUDO)).toEqual(['Reels e Shorts', 'Corporativa', resolverKit('recortes').n, 'Palavra a palavra', 'Cinematográfico'])
-    expect(nomes(e({ trilha: NAO, template: NAO, legendas: NAO, midias: NAO })).slice(1)).toEqual(['Sem música', 'Sem motions', 'Sem legendas', 'Sem imagens'])
+    expect(nomes(TUDO)).toEqual(['Reels e Shorts', 'As suas cores', 'Corporativa', resolverKit('recortes').n, 'Palavra a palavra', '300 suas e da IA'])
+    expect(nomes(e({ trilha: NAO, template: NAO, legendas: NAO, midias: NAO })).slice(2)).toEqual(['Sem música', 'Sem motions', 'Sem legendas', 'Sem mídias'])
+  })
+  it('as mídias: as criadas pela IA, as da pessoa ou as duas', () => {
+    const n = (x: Partial<Escolhas>) => escolhido('midias', e(x))
+    expect([n({ origem: 'ia' }), n({ midias: '3d' }), n({ tipoMidia: 'imagem' }), n({ minhas: ['a'] }), n({ minhas: ['a', 'b'] })]).toEqual(['Criadas pela IA', '3D', 'Imagens', '1 sua', '2 suas'])
+    expect([n({ origem: 'minhas' }), n({ origem: 'duas' }), n({ origem: 'duas', minhas: ['a'] })]).toEqual(['Escolha quais', 'Suas e da IA', '1 sua e da IA'])
   })
   it('o que não é um cartão também aparece', () => {
-    expect(nomes(e({ ritmo: 'poucos', pedido: 'só piano', template: MODELO, lugar: 'alto', tipoMidia: 'video' }))).toEqual(['Ritmo calmo', 'Do seu jeito', 'Como o modelo', 'No alto', 'Vídeos'])
-    expect(escolhido('estilo', e({ cores: ['#ff0000', '#00ff00'] }))).toBe('Com as suas cores')
+    expect(nomes(e({ ritmo: 'poucos', pedido: 'só piano', template: MODELO, lugar: 'alto', tipoMidia: 'video' }))).toEqual(['Ritmo calmo', '', 'Do seu jeito', 'Como o modelo', 'No alto', 'Vídeos'])
     expect(escolheuAlgo(e({ pedido: '  ' }))).toBe(false)
   })
   it('no recado, uma marca para cada escolha', () => {
-    expect(marcasDe(TUDO).map((m) => m.k)).toEqual(['redes', 'estilo', 'cores', 'trilha', 'motions', 'legendas', 'midias'])
+    expect(marcasDe(TUDO).map((m) => m.k)).toEqual(['redes', 'estilo', 'cores', 'trilha', 'motions', 'legendas', 'minhas', 'midias'])
     expect(marcasDe(e({ trilha: 'calma', pedido: 'só piano', legendas: 'palavra', lugar: 'meio' })).map((m) => m.txt)).toEqual(['Trilha calma: só piano', 'Legendas: Palavra a palavra, no meio'])
   })
 })
@@ -114,6 +126,14 @@ describe('as escolhas por escrito, para a IA', () => {
     expect(t).toContain('trilha.usar: false')
     expect(t).not.toMatch(/piano|lugar|midias\.tipo/)
   })
+  it('as mídias da pessoa vão pela quantidade, sem os nomes delas; o jogo e a tela cobrem o vídeo sozinhos', () => {
+    const t = (x: Partial<Escolhas>) => pedidoDasEscolhas(e(x)).split('\n').filter((l) => /m[ií]dia/.test(l) && l.startsWith('- '))
+    expect(t({ minhas: ['a', 'b'] })).toEqual(['- midias.usar: false', '- 2 mídias minhas entram nos momentos certos (o aplicativo põe)'])
+    expect(t({ tipo: 'gameplay', minhas: ['a'] })[1]).toContain('uma mídia minha entra cobrindo quase o vídeo todo')
+    expect(t({ tipo: 'gameplay', minhas: ['a'], cobrir: 'nao' })[1]).toContain('nos momentos certos')
+    expect(t({ origem: 'duas', minhas: ['a'] })).toEqual(['- midias.usar: true', '- uma mídia minha entra nos momentos certos (o aplicativo põe): crie só as que faltarem'])
+    expect(t({ midias: NAO, minhas: ['a'] })).toEqual(['- midias.usar: false'])
+  })
   it('sem escolhas não escreve nada; só com o tipo, vão as palavras da pessoa', () => {
     expect(pedidoDasEscolhas(e())).toBe('')
     expect(pedidoDasEscolhas(e({ tipo: 'aula' }))).toBe(TIPOS_VIDEO.find((t) => t.id === 'aula')!.pede)
@@ -148,8 +168,14 @@ describe('a cara da demonstração', () => {
     for (let i = 0; i < 4; i++) {
       const v = visualDasEscolhas(TUDO, true, i)
       expect([v.kit?.id, v.legenda?.estilo, v.legenda?.y, v.clima, v.midia, v.video, v.ritmo]).toEqual(['recortes', 'palavra', 50, 'corporativa', 'cinematografico', true, 'muitos'])
-      expect(nomesDoVisual(v)).toBe(['Corporativa', resolverKit('recortes').n, 'Palavra a palavra', 'Cinematográfico'].join(' · '))
+      expect(nomesDoVisual(v)).toBe(['Corporativa', resolverKit('recortes').n, 'Palavra a palavra', 'Minhas mídias', 'Cinematográfico'].join(' · '))
+      expect([v.minhas.length, v.cobre, v.cena]).toEqual([300, true, ''])
     }
+  })
+  it('num jogo ou num tutorial, a demonstração já mostra a gravação que ela vai pôr; com as dela escolhidas, mostra as dela', () => {
+    const v = (x: Partial<Escolhas>) => { const { minhas, cobre, cena } = visualDasEscolhas(e(x), false); return [minhas.length, cobre, cena] }
+    expect([v({ tipo: 'gameplay' }), v({ tipo: 'tutorial' }), v({ tipo: 'vlog' })]).toEqual([[0, true, 'jogo'], [0, true, 'tela'], [0, false, '']])
+    expect([v({ tipo: 'gameplay', minhas: ['a'] }), v({ tipo: 'gameplay', cobrir: 'nao' }), v({ tipo: 'gameplay', origem: 'ia' })]).toEqual([[1, true, ''], [0, false, ''], [0, false, '']])
   })
   it('sem música, motions, legendas nem imagens', () => {
     const v = visualDasEscolhas(e({ trilha: NAO, template: NAO, legendas: NAO, midias: NAO }), false)

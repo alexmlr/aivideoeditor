@@ -1,4 +1,4 @@
-// "Trilha e efeitos" (Melhorar com IA, no Tratamento de áudio): a ElevenLabs cria a música de fundo e os efeitos sonoros a partir
+// "Trilha e efeitos" (Melhorar com Zivo IA, no Tratamento de áudio): a ElevenLabs cria a música de fundo e os efeitos sonoros a partir
 // de um texto (Edge Function "gerar-som"). Do vídeo não sobe nada. O som criado entra no vídeo (sonsVideo.ts) e já toca; mudar o
 // volume, o lugar ou repetir um som já criado não custa. A trilha também pode ser uma música do computador do usuário.
 import { create } from 'zustand'

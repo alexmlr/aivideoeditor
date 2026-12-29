@@ -7,6 +7,7 @@ import { create } from 'zustand'
 import { insDe } from '../core/inserts'
 import type { Fala } from '../core/tipos'
 import { quadroEm } from '../media/ler'
+import { aoCancelar } from './aoCancelar'
 import { BotaoFechar } from './BotaoFechar'
 import { BotaoLocal } from './BotaoIA'
 import { trocarArquivoInsert, type Insert } from './buscaInserts'
@@ -407,10 +408,7 @@ function Janela({ uid, camada, v }: { uid: number; camada: number; v: Insert }) 
       ref={ref}
       className={'dlged pr-local' + (progresso != null ? ' ocupado' : '')}
       aria-label="Editar mídia"
-      onCancel={(ev) => {
-        ev.preventDefault()
-        fechar()
-      }}
+      onCancel={aoCancelar(fechar)}
     >
       <header className="blcab">
         <span className="blic">

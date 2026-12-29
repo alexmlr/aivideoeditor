@@ -1,0 +1,243 @@
+/* Legendas animadas → Com Zivo IA (LegendasComIA.tsx): revisar, traduzir, quebra de linha e destaques. O painel roxo e o pé são os dos motions
+   com IA (.mia e .miape, em abasMeio.css). A coluna vai de 260 px a uns 900 px, e tudo encolhe com a largura e com a altura dela (o container
+   "pool") em vez de rolar. */
+.edv .pool:has(>.lgia){container-type:size}
+.lgia .lgcorpo{flex:1 0 auto;display:flex;flex-direction:column;gap:12px;min-height:0;animation:vzsobe .26s ease-out}
+.lgcorpo>*{flex:none}
+.lgcurto{display:none}
+.lgopc{font-style:normal}
+.mopool .mebarra .meseg em{font-style:normal}
+@container pool (min-width:440.02px) and (max-width:520px){.mopool .mebarra .meseg em{display:none}}
+
+/* ---------- as quatro funções ---------- */
+.mebrevebts.lgfns{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.lgfns button{position:relative;min-height:clamp(46px,10cqb,68px);gap:clamp(3px,1cqb,6px);padding-block:5px}
+.lgfns button>i{position:absolute;right:8px;top:8px;width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 22%,transparent)}
+.lgtit{display:flex;align-items:baseline;gap:10px;margin:2px 0 -2px;font-size:14px;font-weight:650;line-height:1.3;letter-spacing:-.005em}
+.lgtit>small{margin-left:auto;font-size:11.5px;font-weight:500;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+/* (com pouca altura, o que já foi feito entra no lugar do título: o botão do alto e o do pé dizem o nome da função) */
+@container pool (max-height:640px){.lgtit:not(:has(.lgso)):has(+.lgfeito){display:none}}
+
+/* o que já foi feito, com a volta */
+.lgfeito{display:flex;flex-wrap:wrap;align-items:center;gap:4px 9px;min-width:0;padding:7px 12px 7px 9px;border-radius:14px;background:color-mix(in srgb,var(--ok) 13%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ok) 34%,transparent);font-size:12.5px;line-height:1.35;animation:vzsobe .26s ease-out}
+.lgfeito>.vztraco{flex:none;width:17px;height:17px;stroke-width:2.6;color:var(--ok)}
+.lgfeito>span{flex:1 1 90px;min-width:0;font-weight:600;text-wrap:balance}
+.lgfeito>button{padding:2px 0;border:0;background:none;color:var(--ink);font-size:12px;font-weight:600;text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--ink) 35%,transparent);text-underline-offset:3px}
+.lgfeito>button:hover{text-decoration-color:currentColor}
+
+/* ---------- revisar: o que corrigir ---------- */
+.lgtipos{display:flex;flex-wrap:wrap;gap:7px}
+.lgtipos button{flex:1 1 auto;display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:34px;padding:4px 12px;border:0;border-radius:99px;background:var(--sunk);box-shadow:var(--anel);color:var(--muted);font-size:12.5px;font-weight:600;white-space:nowrap;transition:background .18s,box-shadow .18s,color .18s}
+.lgtipos button:hover:not(:disabled){color:var(--ink);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 60%,var(--line))}
+.lgtipos [aria-pressed=true]{color:var(--ink);background:color-mix(in srgb,var(--pa) 24%,var(--sunk));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--pa) 80%,transparent)}
+.lgtipos .vztraco{flex:none;width:14px;height:14px;stroke-width:2.8;color:color-mix(in srgb,var(--pa) 55%,var(--ink));transition:opacity .16s,transform .24s var(--mola)}
+.lgtipos [aria-pressed=false] .vztraco{opacity:.3}
+/* a cena do que a função faz ocupa o que sobrar da altura */
+.lgcorpo>.lgcena{flex:1 1 0;display:flex;min-height:0;max-height:210px;margin-top:4px}
+.lgcena .vzcena{margin-top:0}
+
+/* as correções achadas */
+.lgcorr{display:grid;gap:13px}
+.lgcorr section{display:grid;gap:5px}
+.lgcorr ul{display:grid;gap:4px;margin:0;padding:0;list-style:none}
+.lggrupo{display:flex;align-items:center;gap:9px;min-width:0;padding:2px 8px 2px 7px;border:0;background:none;color:var(--ink);text-align:left}
+.lggrupo b{font-size:13px;font-weight:650}
+.lggrupo small{padding:1px 8px;border-radius:99px;background:color-mix(in srgb,var(--pa) 22%,transparent);font-size:11px;font-weight:700;font-variant-numeric:tabular-nums}
+.lgcorr [role=checkbox]>i{flex:none;display:grid;place-items:center;width:19px;height:19px;border-radius:7px;background:var(--sunk);box-shadow:inset 0 0 0 1.5px var(--line-strong);color:#fff;transition:background .16s,box-shadow .16s}
+.lgcorr [role=checkbox]>i .vztraco{width:13px;height:13px;stroke-width:3;transform:scale(.3);opacity:0;transition:transform .22s var(--mola),opacity .14s}
+.lgcorr [role=checkbox]:not([aria-checked=false])>i{background:var(--grad-btn);box-shadow:none}
+.lgcorr [role=checkbox]:not([aria-checked=false])>i .vztraco{transform:none;opacity:1}
+.lgcorr li{display:flex;align-items:stretch;min-width:0;border-radius:13px;background:var(--sunk);box-shadow:var(--anel);transition:box-shadow .16s,opacity .16s}
+.lgcorr li:hover{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 60%,var(--line))}
+.lgcorr li.fora{opacity:.55}
+.lgmarca{flex:none;display:grid;place-items:center;padding:0 2px 0 9px;border:0;background:none}
+.lgir{flex:1;display:flex;flex-wrap:wrap;align-items:center;gap:1px 7px;min-width:0;min-height:36px;padding:6px 11px 6px 8px;border:0;border-radius:0 13px 13px 0;background:none;color:var(--ink);font-size:13px;line-height:1.35;text-align:left;overflow-wrap:anywhere}
+.lgir del{color:var(--muted);text-decoration-color:var(--cut);text-decoration-thickness:1.5px}
+.lgir .vztraco{flex:none;width:14px;height:14px;color:color-mix(in srgb,var(--pa) 60%,var(--muted))}
+.lgir b{font-weight:650}
+.lgir small{margin-left:auto;padding-left:6px;font-size:11.5px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
+
+/* ---------- traduzir ---------- */
+.bandeira{flex:none;display:inline-block;width:23px;height:16px;border-radius:4px;overflow:hidden;box-shadow:0 0 0 1px rgba(120,120,150,.35);font-size:9px;font-weight:700;line-height:16px;text-align:center}
+.lgidiomas{display:grid;grid-template-columns:repeat(auto-fill,minmax(clamp(74px,23cqi,150px),1fr));gap:7px}
+.lgidiomas button{display:flex;align-items:center;gap:9px;min-width:0;min-height:clamp(31px,8cqb,38px);padding:4px 11px 4px 10px;border:0;border-radius:13px;background:var(--sunk);box-shadow:var(--anel);color:var(--muted);font-size:12.5px;font-weight:600;text-align:left;transition:background .18s,box-shadow .18s,color .18s}
+.lgidiomas button:hover{color:var(--ink);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 60%,var(--line))}
+.lgidiomas [aria-pressed=true]{color:var(--ink);background:linear-gradient(160deg,color-mix(in srgb,var(--pa) 34%,var(--panel)),color-mix(in srgb,var(--pb) 12%,var(--panel)));box-shadow:inset 0 0 0 1.5px var(--pa)}
+.lgidiomas span{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.lgidiomas .lgmais{justify-content:center;background:none;box-shadow:none;outline:1.5px dashed color-mix(in srgb,var(--pa) 45%,var(--line-strong));outline-offset:-1.5px}
+.lgmais .vztraco{flex:none;width:15px;height:15px;stroke-width:2.2;color:color-mix(in srgb,var(--pa) 55%,var(--ink))}
+.lgmais i{font-style:normal}
+/* os idiomas prontos e os que estão sendo feitos */
+.lgprontos{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.lgprontos>li:not(.lgtodas){position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;gap:6px;min-width:0;min-height:42px;padding:4px 5px 4px 11px;border-radius:14px;background:var(--sunk);box-shadow:var(--anel);transition:box-shadow .2s}
+.lgprontos>.nele{box-shadow:inset 0 0 0 1.5px var(--ok)}
+.lgprontos li>span:not(.bandeira){flex:1 1 0;min-width:0;display:grid;justify-items:start;margin-left:4px}
+.lgprontos b{max-width:100%;overflow:hidden;font-size:13px;font-weight:650;line-height:1.3;white-space:nowrap;text-overflow:ellipsis}
+.lgprontos small{padding-right:9px;font-size:12px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
+.lgprontos>.indo{background:color-mix(in srgb,var(--accent) 22%,var(--panel))}
+.lgprontos>li>.vzenche{opacity:.85}
+.lgprontos>.indo small{color:var(--ink)}
+.lgprontos>.falhou{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--cut) 50%,transparent)}
+.lgprontos>.falhou small{color:var(--cut)}
+.lgprontos :is(.lgolho,.lgx,.lgarq){flex:none;display:grid;place-items:center;height:30px;padding:0;border:0;border-radius:99px;background:none;color:var(--muted);transition:background .16s,color .16s,box-shadow .16s}
+.lgprontos :is(.lgolho,.lgx){width:30px}
+.lgprontos .lgolho .vztraco{width:18px;height:18px}
+.lgprontos .lgolho:hover{color:var(--ink);background:var(--hover)}
+.lgprontos .lgolho[aria-pressed=true]{color:#fff;background:var(--grad-local)}
+.lgprontos .lgx svg{width:15px;height:15px}
+.lgprontos .lgx:hover{color:var(--cut);background:var(--cut-bg)}
+.lgprontos .lgarq{padding:0 10px;background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ink);font-size:12px;font-weight:650}
+.lgprontos .lgarq:hover{background:var(--grad-local);color:#fff}
+.lgprontos .lgmudou{padding:0;border:0;background:none;color:var(--warn);font-size:11px;font-weight:650;line-height:1.25;white-space:nowrap;text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--warn) 45%,transparent);text-underline-offset:2px;font-variant-numeric:tabular-nums}
+.lgprontos .lgmudou:hover{text-decoration-color:currentColor}
+.lgprontos .lgmudou[aria-pressed=true]{color:var(--accent-ink);text-decoration-color:color-mix(in srgb,var(--accent-ink) 45%,transparent)}
+.lgtodas .mebt{width:100%}
+.lgtodas .vztraco{color:var(--ok)}
+
+/* ---------- quebra de linha e destaques: a mesma frase em cada jeito, numa telinha ---------- */
+.lgjeitos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+@container pool (min-width:1100px){.lgjeitos:not(.dois){grid-template-columns:repeat(4,minmax(0,1fr))}}
+.lgjeitos>button{position:relative;display:grid;align-content:start;justify-items:center;gap:1px;min-width:0;padding:5px 5px 9px;border:0;border-radius:17px;background:var(--sunk);box-shadow:var(--anel);color:var(--muted);text-align:center;transition:background .2s,box-shadow .2s,color .2s}
+/* os quatro jeitos dividem a altura livre: a telinha encolhe em vez de o painel rolar (o teto dá uns 16:9) */
+.lgjeitos>button{grid-template-rows:minmax(36px,1fr) auto auto}
+.lgcorpo>.lgjeitos:not(.dois){flex:1 1 auto;grid-auto-rows:minmax(min-content,1fr);max-height:calc(56.2cqi + 92px)}
+.dois>button{grid-template-rows:clamp(44px,16cqb,28.1cqi - 17px) auto auto}
+.lgjeitos>button:hover:not(:disabled){color:var(--ink);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 60%,var(--line))}
+.lgjeitos>[aria-checked=true]{color:var(--ink);background:linear-gradient(160deg,color-mix(in srgb,var(--pa) 34%,var(--panel)),color-mix(in srgb,var(--pb) 12%,var(--panel)));box-shadow:inset 0 0 0 2px var(--pa),0 14px 24px -18px var(--pa)}
+.lgjeitos b{overflow:hidden;max-width:100%;padding-inline:4px;font-size:13px;font-weight:650;line-height:1.3;color:var(--ink);white-space:nowrap;text-overflow:ellipsis}
+.lgjeitos small{padding-inline:6px;font-size:11.5px;line-height:1.35;text-wrap:balance}
+.lgtela{container-type:size;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;width:100%;margin-bottom:7px;padding-bottom:9px;border-radius:13px;background:radial-gradient(90% 90% at 50% 18%,#4a4f78,#23253c 58%,#171827);color:#fff;font-weight:700;line-height:1.28;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+/* (a letra acompanha a telinha: as duas linhas cabem também na mais baixa) */
+.lgtela em{font-size:clamp(8.5px,min(7.6cqi,36cqb),17px);font-style:normal;white-space:nowrap}
+.lgtela.curtas em{font-size:clamp(11px,min(10.5cqi,60cqb),24px)}
+.lgtela em{animation:lgsurge .16s ease-out}
+@keyframes lgsurge{from{transform:translateY(3px) scale(.96)}}
+.lgtela mark{background:none;color:var(--ac)}
+/* (a frase embaixo, como na legenda: o certo da marcação fica no canto de cima) */
+.dois .lgtela em{font-size:clamp(11px,min(10cqi,50cqb),24px)}
+.dois>button>i{position:absolute;right:10px;top:10px;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--grad-btn);color:#fff;box-shadow:0 3px 10px -2px rgba(0,0,0,.6);opacity:0;transform:scale(.5);transition:opacity .16s,transform .24s var(--mola)}
+.dois>button>i .vztraco{width:13px;height:13px;stroke-width:3}
+.dois>[aria-checked=true]>i{opacity:1;transform:none}
+
+/* ---------- coluna larga: as funções viram um menu ao lado ---------- */
+@container pool (min-width:560px){
+  .merol.mia.lgia{display:grid;grid-template-columns:clamp(170px,27cqi,220px) minmax(0,1fr);grid-template-rows:minmax(min-content,1fr);align-content:normal;gap:18px}
+  .lgia>.mebrevebts.lgfns{position:sticky;top:0;align-self:start;grid-template-columns:minmax(0,1fr);gap:7px}
+  .lgia .lgfns button{flex-direction:row;justify-content:flex-start;gap:11px;min-height:46px;padding:6px 24px 6px 14px;font-size:13px;text-align:left}
+  .lgtipos{flex-wrap:nowrap}
+  .lgfns button>i{right:14px;top:calc(50% - 3.5px)}
+  .lgcorpo>.lgjeitos:not(.dois){max-height:calc(56.2cqi - 41px)}
+  .dois>button{grid-template-rows:clamp(44px,16cqb,28.1cqi - 62px) auto auto}
+}
+@container pool (min-width:1100px){.lgcorpo>.lgjeitos:not(.dois){max-height:calc(14.1cqi + 11px)}}
+
+/* ---------- coluna baixa: primeiro saem as descrições (estão na dica do cartão), depois as cenas ---------- */
+@container pool (max-height:540px){.lgjeitos small{display:none}}
+@container pool (max-height:500px){.lgcorpo>.lgcena{display:none}}
+
+@container pool (min-width:560px) and (max-width:680px){.lgtipos button{gap:5px;padding-inline:6px;font-size:12px;letter-spacing:-.01em}}
+
+/* ---------- colunas estreitas ---------- */
+@container pool (max-width:440px){
+  .lgcorpo .lglongo,.lgidiomas:not(.todos) .lgmais i{display:none}
+  .lgcorpo .lgcurto{display:inline}
+  .mebrevebts.lgfns{gap:7px}
+  .lgfns button{padding-inline:6px;font-size:11.5px}
+  .lgtipos{flex-wrap:nowrap;gap:6px}
+  .lgtipos button{padding-inline:7px;font-size:12px}
+  .lgjeitos b{font-size:12px}
+  .lgjeitos small{font-size:11px}
+}
+@container pool (max-width:360px){
+  .lgfns .lglongo{display:none}
+  .lgfns .lgcurto{display:inline}
+  .miape .vzgrad{padding-inline:12px}
+  .lgia .lgcorpo{gap:9px}
+  .mebrevebts.lgfns{grid-template-columns:.92fr 1fr .92fr 1.18fr;gap:5px}
+  .lgfns button{border-radius:13px;font-size:10.8px;letter-spacing:-.015em}
+  .lgfns .vztraco{width:18px;height:18px}
+  .lgfns button>i{right:5px;top:5px;width:6px;height:6px;box-shadow:none}
+  .lgtit{font-size:13px}
+  .traduzir .lgtit>small{display:none}
+  .lgtipos .vztraco{width:12px;height:12px}
+  .lgtipos button{gap:4px;min-height:31px;padding-inline:4px;font-size:11.5px}
+  .lgidiomas{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+  .lgidiomas button{gap:5px;min-height:34px;padding:3px 4px 3px 5px;border-radius:11px;font-size:10.8px;letter-spacing:-.02em}
+  .lgidiomas .bandeira{width:17px;height:12px;border-radius:3px}
+  .lgidiomas.todos{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .lgprontos>li:not(.lgtodas){gap:3px;padding-left:9px}
+  .lgprontos .lgarq{padding-inline:7px;font-size:11.5px}
+  .lgprontos :is(.lgolho,.lgx){width:26px}
+  .lgprontos b{font-size:12.5px}
+  .lgprontos .lgmudou{font-size:10.5px}
+  .lgjeitos{gap:7px}
+  .lgjeitos b{padding-inline:1px;font-size:11.5px;letter-spacing:-.01em}
+  .lgfeito{padding:6px 11px 6px 8px;font-size:12px}
+  .lgjeitos>button{padding:4px 4px 7px;border-radius:14px}
+  .lgtela{border-radius:11px}
+}
+
+@container pool (max-width:280px){
+  .miape .vzgrad{padding-inline:8px;font-size:12.5px}
+  .mopool .mebarra .meseg em,.lgopc{display:none}
+  .lgidiomas button{gap:4px;padding:3px 3px 3px 5px;letter-spacing:-.025em}
+  .lgidiomas .bandeira{width:15px;height:11px}
+  .lgidiomas.todos button{gap:6px;padding-inline:6px 2px;font-size:11.4px;letter-spacing:-.025em}
+  .lgidiomas.todos .bandeira{width:17px;height:12px}
+  .lgjeitos b{font-size:11px}
+}
+
+/* ---------- janela até 1000 px de altura (Full HD com o Chrome aberto): os botões em linha ---------- */
+@media (max-height:1000px) and (min-width:1101px){
+  .lgia .lgcorpo{gap:9px}
+  .lgfns button{flex-direction:row;gap:7px;min-height:40px;padding:4px 6px}
+  .lgfns .vztraco{width:17px;height:17px}
+  .lgcorpo>.lgjeitos:not(.dois){max-height:calc(56.2cqi + 48px)}
+  @container pool (min-width:560px){
+    .merol.mia.lgia{gap:14px}
+    .lgia .lgfns button{min-height:42px}
+    .lgcorpo>.lgjeitos:not(.dois){max-height:calc(56.2cqi - 85px)}
+    .lgtela{margin-bottom:4px;padding-bottom:6px}
+  }
+  @container pool (min-width:1100px){.lgcorpo>.lgjeitos:not(.dois){max-height:calc(14.1cqi - 11px)}}
+  /* com o menu em cima e pouca altura, os quatro numa fileira só */
+  @container pool (min-width:440.02px) and (max-width:559.98px){
+    .lgcorpo>.lgjeitos:not(.dois){grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;max-height:calc(14.1cqi + 40px)}
+    .lgjeitos:not(.dois) b{white-space:normal;font-size:12px;line-height:1.2;text-wrap:balance}
+  }
+  @container pool (max-width:440px){
+    .lgfns .lglongo{display:none}
+    .lgfns .lgcurto{display:inline}
+    .lgia .lgcorpo{gap:8px}
+    .lgfns button{flex-direction:column;gap:3px;min-height:45px;padding:5px 1px}
+    .lgfns .vztraco{width:16px;height:16px}
+    /* o botão do alto e o do pé já dizem o nome da função */
+    .lgia:not(.traduzir) .lgtit:not(:has(.lgso)),.lgtit:has(+.lgfeito){display:none}
+    .lgtela{margin-bottom:3px;padding-bottom:5px}
+    .lgjeitos{gap:6px}
+    .lgjeitos>button{padding:3px 3px 4px}
+    .dois>button>i{right:7px;top:7px;width:18px;height:18px}
+    .dois>button>i .vztraco{width:11px;height:11px}
+    .lgidiomas button{min-height:clamp(28px,7cqb,31px)}
+    .lgprontos{gap:5px}
+    .lgprontos>li:not(.lgtodas){min-height:36px;padding-block:3px}
+    .lgprontos :is(.lgolho,.lgx,.lgarq){height:27px}
+    .lgtodas .mebt{min-height:31px;font-size:12px}
+  }
+}
+/* ---------- coluna baixa e estreita (MacBook): as funções só com o nome, e a telinha ao lado do nome de cada jeito ---------- */
+@container pool (max-height:430px) and (max-width:440px){
+  .lgfns .vztraco{display:none}
+  .lgfns button{min-height:32px}
+  .lgfns button>i{right:5px;top:5px;width:5px;height:5px;box-shadow:none}
+  .lgfeito{padding-block:4px}
+  .lgjeitos:not(.dois)>button{grid-template:minmax(33px,1fr)/minmax(0,1.25fr) minmax(0,1fr);align-content:stretch;align-items:center;justify-items:start;gap:0 8px;padding:4px;text-align:left}
+  .lgjeitos:not(.dois) .lgtela{height:100%;margin-bottom:0}
+  .lgjeitos:not(.dois) b{padding:0;line-height:1.2;white-space:normal}
+}
+/* (no vídeo deitado a coluna é mais estreita ainda: a frase não caberia na telinha, e fica só o nome) */
+@container pool (max-height:430px) and (max-width:300px){
+  .lgjeitos:not(.dois)>button{grid-template:minmax(33px,1fr)/minmax(0,1fr);justify-items:center;padding:4px 6px;text-align:center}
+  .lgjeitos:not(.dois) .lgtela{display:none}
+}
+@media (prefers-reduced-motion:reduce){.lgia .lgcorpo,.lgfeito,.lgtela em{animation:none}}

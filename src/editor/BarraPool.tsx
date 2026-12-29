@@ -6,20 +6,13 @@ import { useTrechos } from './agora'
 import { BotaoIA } from './BotaoIA'
 import { Traco } from './ControleVoz'
 import { CustoEstimado } from './CustoEstimado'
-import { estimarInserirIA, somar } from './estimativaIA'
-import { definirSelIA, enviarRoteiroIA, falasParaIA, iniciarInsIA, LOTE_IA, tirarRoteiroIA, useInsIA } from './insercaoIA'
+import { estimarMomentos, somar } from './estimativaIA'
+import { definirSelIA, enviarRoteiroIA, falasParaIA, iniciarInsIA, tirarRoteiroIA, useInsIA } from './insercaoIA'
 import { inserirVariasNaAgulha } from './insercaoPool'
 import { usePool, useSelPool } from './pool'
 import { ACCEPT_ROTEIRO } from './roteiroIA'
 
 const ROTEIRO = 'M14 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8zM14 3.5V8h4.5M9 12.5h6M9 16.5h4'
-
-/** Cada lote de até LOTE_IA mídias é um pedido, e todos levam o roteiro inteiro. */
-function custoEmLotes(chars: number, n: number) {
-  let usd = 0
-  for (let i = 0; i < n; i += LOTE_IA) usd += estimarInserirIA(chars, Math.min(LOTE_IA, n - i))
-  return usd
-}
 
 export function BarraPool() {
   const ids = useSelPool((s) => s.ids)
@@ -32,7 +25,7 @@ export function BarraPool() {
   const arq = useRef<HTMLInputElement>(null)
   const n = sel.length
   const chars = useMemo(() => falasParaIA().reduce((a, f) => a + f.texto.length + 24, 0), [items]) + (roteiro?.texto.length || 0)
-  const custo = n ? somar({ nome: 'Inserção com IA (Claude Opus 5.5, ' + n + ' imagem(ns))', usd: custoEmLotes(chars, n) }) : null
+  const custo = n ? somar({ nome: 'Inserção com IA (Claude Opus 5.5, ' + n + ' imagem(ns))', usd: estimarMomentos(chars, n) }) : null
 
   const comIA = () => {
     definirSelIA(sel)
@@ -117,7 +110,14 @@ export function BarraPool() {
           <BotaoIA pct={enviando ? pct : null} off={!n} aoClicar={comIA}>
             {enviando ? 'Inserindo com IA… ' + Math.round(pct * 100) + '%' + (lote ? ' (parte ' + lote.i + ' de ' + lote.n + ')' : '') : 'Inserção das mídias feitas pela IA'}
           </BotaoIA>
-          <CustoEstimado est={custo} rotulo="Custo estimado" />
+          <CustoEstimado
+            est={custo}
+            rotulo={
+              <>
+                Custo<i> estimado</i>
+              </>
+            }
+          />
         </div>
       </div>
     </div>

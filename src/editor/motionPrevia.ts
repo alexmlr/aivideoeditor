@@ -2,7 +2,7 @@
 // Com o vídeo parado em cima de um motion, clicar nele abre o gizmo (mover e redimensionar pelos 4 cantos) e o editor
 // dele. O tipo clicado na aba aparece entrando e fica parado: o gizmo dele muda o lugar desse tipo no kit. Os
 // rascunhos das falas marcadas aparecem na hora. O quadro dos motions tem o formato do vídeo (deitado ou em pé).
-import type { Motion, Xf } from '../core/motion'
+import type { Xf } from '../core/motion'
 import { src2ed } from '../core/trechos'
 import type { Trechos } from '../core/vinheta'
 import { trechosAgora } from './agora'
@@ -45,7 +45,7 @@ export function motionsNaTela(x: number): MotionPct[] {
     .map((m) => caixaDoMotion(situar(m, tr), Q))
 }
 /** O mesmo para o vídeo todo, na exportação: o lugar e o tempo de cada motion (já situados). */
-export const janelasDosMotions = (motions: Motion[], tr: Trechos, Q: Quadro): JanelaMotion[] =>
+export const janelasDosMotions = (motions: NoTempo[], tr: Trechos, Q: Quadro): JanelaMotion[] =>
   motions.map((m) => {
     const [de, ate] = janela(m, tr)
     return { de, ate, caixa: caixaDoMotion(m, Q) }

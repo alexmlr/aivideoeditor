@@ -1,13 +1,14 @@
-// A galeria dos templates dos motions, por estilo ou pela busca: dentro da aba "Templates", na janela grande (que abre de todo lugar em
-// que se escolhe um) ou numa fila de capas. (No código, um template é um "kit".)
-import { useEffect, useLayoutEffect, useRef } from 'react'
+// A galeria dos templates dos motions, por estilo ou pela busca: dentro da aba "Templates" (com o que está em uso em destaque) e na
+// janela grande, que abre de todo lugar em que se escolhe um. (No código, um template é um "kit".)
+import { useLayoutEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { filtrarKits, GRUPOS_KIT, KITS } from '../core/kits'
+import { aoCancelar } from './aoCancelar'
 import { BotaoFechar } from './BotaoFechar'
-import { useAbaMeio } from './ColunaMeio'
+import { useAbaMeio } from './abaMeio'
 import { Traco } from './ControleVoz'
-import { IconeIA } from './IconeIA'
-import { escolherKit, resolverKit, todosKits, useFiltroKits, useKits, useKitsFiltrados, type JanelaKits } from './kits'
+import { IconeVidro } from './IconesVidro'
+import { escolherKit, resolverKit, useFiltroKits, useKits, useKitsFiltrados, type JanelaKits } from './kits'
 import { CapaKit } from './MiniMotion'
 import { useMotion } from './motionEstado'
 import { Lupa } from './PecasMeio'
@@ -26,9 +27,8 @@ export function FiltroKits({ ampliar }: { ampliar?: boolean }) {
   const busca = useFiltroKits((s) => s.busca)
   const { grupo } = useKitsFiltrados()
   const chip = (id: typeof grupo, nome: string, n: number) => (
-    <button key={id} type="button" aria-pressed={grupo === id} onClick={() => useFiltroKits.setState({ grupo: id })}>
+    <button key={id} type="button" aria-pressed={grupo === id} title={n === 1 ? '1 template' : n + ' templates'} onClick={() => useFiltroKits.setState({ grupo: id })}>
       {nome}
-      <small>{n}</small>
     </button>
   )
   return (
@@ -49,79 +49,47 @@ export function FiltroKits({ ampliar }: { ampliar?: boolean }) {
 }
 
 /** Os cartões que passam no filtro: o de criar um novo (criar), os da pessoa e os prontos. selo = o que o marcado diz; daIA = o que a
- *  IA escolheu (em "Editar o vídeo todo com IA"). */
-export function Cartoes({ atual, escolher, criar, selo = 'Em uso', daIA }: JanelaKits & { selo?: string; daIA?: string }) {
+ *  IA escolheu (em "Editar o vídeo todo com Zivo IA"); destaque = o marcado vem primeiro e grande, com a apresentação dele tocando. */
+export function Cartoes({ atual, escolher, criar, selo = 'Em uso', daIA, destaque }: JanelaKits & { selo?: string; daIA?: string; destaque?: boolean }) {
   const busca = useFiltroKits((s) => s.busca.trim())
   const { grupo, meus, prontos } = useKitsFiltrados()
+  const grande = destaque && !busca && grupo === 'todos' ? atual : null
   const cartao = (id: string, meu: boolean) => {
     const k = resolverKit(id)
+    const viva = id === grande
     return (
-      <button key={id} type="button" className="mekit" data-v={id} aria-pressed={id === atual} title={k.desc + (k.de ? '\nCriado com a IA a partir de ' + k.de : '')} onClick={() => escolher(id)}>
-        <CapaKit kit={k} />
+      <button key={id} type="button" className={'mekit' + (viva ? ' grande' : '')} data-v={id} aria-pressed={id === atual} title={k.n + '\n' + k.desc + (k.de ? '\nCriado com a IA a partir de ' + k.de : '')} onClick={() => escolher(id)}>
+        <CapaKit kit={k} viva={viva} />
         <span>
-          <b>
-            {k.n}
-            {id === daIA ? <em className="daia">Da IA</em> : id === atual ? selo && <em>{selo}</em> : meu && <em className="meu">Meu</em>}
-          </b>
-          <small>{k.desc}</small>
+          <b>{k.n}</b>
+          {viva && <small>{k.desc}</small>}
+          {id === daIA ? <em className="daia">Da IA</em> : id === atual ? selo && <em>{selo}</em> : meu && <em className="meu">Meu</em>}
         </span>
+        {viva && (
+          <i aria-hidden="true">
+            <Traco d="M9.5 6l6 6-6 6" />
+          </i>
+        )}
       </button>
     )
   }
   if (!meus.length && !prontos.length) return <p className="menada">Nenhum template com “{busca}”. Tente um estilo, uma cor ou um material.</p>
   return (
     <div className="mekits">
+      {grande && cartao(grande, meus.some((k) => k.id === grande))}
       {criar && !busca && (grupo === 'todos' || grupo === 'meus') && (
-        <button type="button" className="mekit novo pr-api" onClick={criar}>
+        <button type="button" className="mekit novo pr-api" title="A Zivo IA cria um template novo a partir de uma arte, um post, um slide ou um vídeo seu" onClick={criar}>
           <i>
-            <IconeIA />
+            <IconeVidro k="ia" />
           </i>
           <span>
-            <b>Criar com IA</b>
-            <small>A partir de uma arte sua</small>
+            <b>Criar com Zivo IA</b>
+            <small>De uma arte sua</small>
           </span>
         </button>
       )}
-      {meus.map((k) => cartao(k.id, true))}
-      {prontos.map((k) => cartao(k.id, false))}
-    </div>
-  )
-}
-
-/** As capas de todos numa fila que anda para o lado, com o escolhido à vista. */
-export function FilaKits({ atual, escolher, parada = false }: { atual: string | null; escolher: (id: string) => void; parada?: boolean }) {
-  useKits() // (um ajuste muda a capa)
-  const fila = useRef<HTMLDivElement>(null)
-  // (ao abrir, ele já está no lugar: deslizar passaria por todos)
-  const desliza = useRef(false)
-  useEffect(() => {
-    const el = fila.current
-    const on = el?.querySelector<HTMLElement>('[aria-pressed=true]')
-    if (!el || !on) return
-    const x = Math.max(0, on.offsetLeft - (el.clientWidth - on.offsetWidth) / 2)
-    el.scrollTo({ left: x, behavior: desliza.current && Math.abs(x - el.scrollLeft) < 1600 ? 'smooth' : 'instant' })
-    desliza.current = true
-  }, [atual])
-  const andar = (d: number) => fila.current?.scrollBy({ left: d * fila.current.clientWidth * 0.7, behavior: 'smooth' })
-  return (
-    <div className="miarola">
-      <button type="button" className="miaseta" aria-label="Templates anteriores" onClick={() => andar(-1)}>
-        <Traco d="M14.5 6L8.5 12l6 6" />
-      </button>
-      <div ref={fila} onWheel={(e) => (e.currentTarget.scrollLeft += e.deltaY)}>
-        {todosKits().map(({ id }) => {
-          const k = resolverKit(id)
-          return (
-            <button key={id} type="button" className="miakit" aria-pressed={id === atual} disabled={parada} title={k.n + ' · ' + k.desc} onClick={() => escolher(id)}>
-              <CapaKit kit={k} />
-              <b>{k.n}</b>
-            </button>
-          )
-        })}
-      </div>
-      <button type="button" className="miaseta" aria-label="Mais templates" onClick={() => andar(1)}>
-        <Traco d="M9.5 6l6 6-6 6" />
-      </button>
+      {meus.map((k) => k.id !== grande && cartao(k.id, true))}
+      {prontos.map((k) => k.id !== grande && cartao(k.id, false))}
     </div>
   )
 }
@@ -142,7 +110,7 @@ export function Galeria() {
     <>
       <FiltroKits ampliar />
       <div className="merol" ref={rol} onScroll={(e) => (rolada.y = e.currentTarget.scrollTop)}>
-        <Cartoes atual={atual} escolher={abrirKit} criar={irCriar} />
+        <Cartoes atual={atual} escolher={abrirKit} criar={irCriar} destaque />
       </div>
     </>
   )
@@ -176,10 +144,7 @@ function Janela({ atual, escolher, criar }: JanelaKits) {
       ref={ref}
       className="trfoco rotfoco"
       aria-label="Templates"
-      onCancel={(e) => {
-        e.preventDefault()
-        fechar()
-      }}
+      onCancel={aoCancelar(fechar)}
       // (os atalhos do editor ficam quietos enquanto ela está aberta)
       onKeyDown={(e) => e.stopPropagation()}
       onClick={(e) => e.target === e.currentTarget && fechar()}

@@ -60,7 +60,7 @@ export function JanelaSomIntro() {
   if (!j) return null
   const { lado } = j
   const seg = segundosDoSom(v.dur)
-  const titulo = lado === 'abre' ? 'Som da abertura com IA' : 'Som do encerramento com IA'
+  const titulo = lado === 'abre' ? 'Som da abertura com Zivo IA' : 'Som do encerramento com Zivo IA'
   const criar = () => void criarSomIntro(lado).then((ok) => ok && fechar())
   return createPortal(
     <div ref={ref} className="trpainel intsomia pr-api" role="dialog" aria-label={titulo} style={{ left: Math.min(Math.max(8, j.x - LARG / 2), innerWidth - LARG - 8), top: j.y, width: LARG }}>

@@ -370,6 +370,13 @@ button.vzci:hover:not(:disabled){transform:scale(1.08)}
 @keyframes vzflui{to{stroke-dashoffset:-7.1px}}
 .vzcena text{fill:var(--muted);font:600 15px var(--ui);text-anchor:middle}
 .vzcena text.on{fill:#fff}
+.vzcena .ia2{stroke:#fff;stroke-width:2.6px}
+.vzcena .pal{fill:color-mix(in srgb,var(--ink) 40%,transparent)}
+.vzcena .fraca{fill:color-mix(in srgb,var(--ink) 18%,transparent)}
+.vzcena .errada{fill:var(--cut)}
+.vzcena .clara{fill:#fff}
+.vzcena .cheia{fill:color-mix(in srgb,var(--ink) 36%,transparent)}
+.vzcena .semtraco{stroke:none;fill:url(#vzcena-cor)}
 .vzdet>.vzfalta{margin:0;padding:8px 12px;border-radius:12px;background:color-mix(in srgb,var(--accent) 12%,transparent);font-size:12px;color:var(--accent-ink)}
 .vzacao{display:flex;flex-direction:column;align-items:center;gap:7px}
 .vzacao .custoest{margin:0}
@@ -432,8 +439,10 @@ button.vzci:hover:not(:disabled){transform:scale(1.08)}
 .vzautorizo input:checked::after{opacity:1;transform:none}
 .vzautorizo input:focus-visible{outline:2px solid color-mix(in srgb,var(--pa) 60%,var(--ink));outline-offset:2px}
 /* pronta: a frase com a palavra e um cartão para cada som (clicar escolhe e toca) */
-.vzfeito{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;gap:10px;animation:vzentra .35s ease-out}
+.vzfeito{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;gap:10px;animation:vzsobe .35s ease-out}
 @keyframes vzentra{from{opacity:0;transform:translateY(6px)}}
+/* (a entrada de quem muda por @container: sai do lugar, nunca do invisível, senão o Chrome pode deixar o bloco preso assim) */
+@keyframes vzsobe{from{transform:translateY(6px)}}
 .vzfrase{margin:0;font-size:14.5px;line-height:1.75;text-align:center;color:var(--ink);text-wrap:balance}
 .vzfrase s{color:var(--muted);text-decoration-color:var(--cut);text-decoration-thickness:1.5px}
 .vzfrase u{text-decoration-color:color-mix(in srgb,var(--pb) 75%,transparent);text-decoration-thickness:1.5px;text-underline-offset:4px}
@@ -476,9 +485,9 @@ button.vzci:hover:not(:disabled){transform:scale(1.08)}
 .vzpar small{min-width:17px;padding:0 5px;border-radius:99px;background:color-mix(in srgb,var(--ink) 15%,transparent);font-size:10.5px;line-height:17px;text-align:center;font-variant-numeric:tabular-nums}
 .vzduas .vzoutra{min-height:30px;padding:3px 14px 3px 9px}
 .vzduas .vzoutra:not(:has(svg)){padding-inline:14px}
-.vzduas>.vzpar~.vzmais{margin-left:auto}
+.vzduas>.vzpar~.vzmais{display:none;margin-left:auto}
 .vzclimas,.vzefeitos{flex:1 1 auto;min-height:0;display:grid;gap:7px}
-.vzclimas{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(56px,1fr);max-height:216px}
+.vzclimas{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(56px,1fr);max-height:236px}
 .vzclimas svg{flex:1 1 0;min-height:0;max-height:58px}
 .vzefeitos{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(54px,1fr);max-height:176px}
 /* já criado neste vídeo: usar de novo não custa */
@@ -716,7 +725,13 @@ button.vzci:hover:not(:disabled){transform:scale(1.08)}
   .vzdet:has(>.vzacao>.indo,>.vzpronta)>.vzdettxt{display:none}
   .vzpedido{gap:6px}
   .vzpedido textarea{padding:7px 11px}
+  .vzpedido:not(:has(.vzresp)) textarea{min-height:calc(4.35em + 16px)}
   .vzgrad{min-width:0;padding-inline:16px}
+}
+/* numa coluna estreita, o campo do pedido fica em cima e o botão embaixo: lado a lado, o texto do campo saía cortado */
+@container vz (max-height:446px) and (min-width:376px) and (max-width:429px){
+  .vzdet:has(>.vzpedido):not(:has(.vzresp)){grid-template-columns:minmax(0,1fr);align-content:center;gap:9px}
+  .vzpedido:not(:has(.vzresp)) textarea{min-height:0}
 }
 /* pedir por texto: a resposta na linha toda, embaixo do campo e do botão */
 @container vz (max-height:446px) and (min-width:340px){
@@ -771,18 +786,19 @@ button.vzci:hover:not(:disabled){transform:scale(1.08)}
 }
 /* trilha e efeitos: no painel largo, uma fila só, com lugar para o desenho; no estreito, duas filas baixas (o desenho do clima
    vai para trás do nome) */
-@container vz (min-width:560px) and (max-height:799px){
-  .vzclimas{grid-template-columns:repeat(6,minmax(0,1fr));max-height:130px}
+@container vz (min-width:560px) and (max-height:899px){
+  .vzclimas{grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:minmax(42px,1fr);max-height:190px}
   .vzefeitos{grid-template-columns:repeat(8,minmax(0,1fr));max-height:104px}
   .vzclimas button{padding-inline:5px}
   .vzefeitos button{padding-inline:2px;letter-spacing:-.02em}
 }
-@container vz (min-width:560px) and (max-width:629px) and (max-height:799px){
+@container vz (min-width:560px) and (max-width:629px) and (max-height:899px){
   .vzclimas,.vzefeitos{gap:5px}
   :is(.vzclimas,.vzefeitos) button{padding-inline:2px;font-size:11px;letter-spacing:-.02em}
 }
 @container vz (max-width:559px) and (max-height:640px){
-  .vzclimas,.vzefeitos{grid-auto-rows:minmax(33px,1fr)}
+  .vzefeitos{grid-auto-rows:minmax(33px,1fr)}
+  .vzclimas{grid-auto-rows:minmax(25px,1fr)}
   :is(.vzclimas,.vzefeitos) button{flex-direction:row;align-items:center;gap:5px;padding:4px}
   .vzclimas svg{position:absolute;inset:5px 8px;width:calc(100% - 16px);height:calc(100% - 10px);max-height:none;opacity:.42}
   .vzclimas b{position:relative;text-shadow:0 0 5px var(--panel),0 0 5px var(--panel)}
@@ -790,8 +806,7 @@ button.vzci:hover:not(:disabled){transform:scale(1.08)}
   .vzefeitos button>i{right:5px;top:5px;width:5px;height:5px}
 }
 @container vz (max-width:479px){
-  .vzduas .vzmais{width:30px;padding:0;justify-content:center}
-  .vzmais>span{display:none}
+  .vzclimas button{font-size:11.5px;letter-spacing:-.015em}
   .vzajusta{grid-template-columns:minmax(0,1fr)}
   .vzbotoes{justify-content:center}
 }
@@ -826,7 +841,20 @@ button.vzci:hover:not(:disabled){transform:scale(1.08)}
   .vzpar button{min-height:22px}
   .vzduas .vzoutra{min-height:26px}
 }
-@container vz (max-height:446px) and (max-width:559px){.vzclimas,.vzefeitos{grid-auto-rows:minmax(26px,1fr);gap:5px}}
+@container vz (max-height:446px) and (max-width:559px){
+  .vzclimas,.vzefeitos{grid-auto-rows:minmax(26px,1fr);gap:5px}
+  /* sem altura para os doze climas: seis por vez, e o botão troca */
+  .vzduas>.vzpar~.vzmais{display:inline-flex}
+  .vzclimas[data-parte]{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .vzclimas[data-parte="0"]>:nth-child(n+7),.vzclimas[data-parte="1"]>:nth-child(-n+6){display:none}
+}
+/* largo e baixo: duas filas de seis, com o desenho atrás do nome */
+@container vz (min-width:560px) and (max-height:640px){
+  .vzclimas{grid-auto-rows:minmax(30px,1fr);gap:5px}
+  .vzclimas button{padding:4px}
+  .vzclimas svg{position:absolute;inset:5px 8px;width:calc(100% - 16px);height:calc(100% - 10px);max-height:none;opacity:.42}
+  .vzclimas b{position:relative;text-shadow:0 0 5px var(--panel),0 0 5px var(--panel)}
+}
 /* o que deu errado ocupa duas linhas: os cartões cedem o lugar (o texto inteiro fica no title) */
 @container vz (min-height:447px) and (max-height:660px){.vzdet:has(.vzerro)>:is(.vzclimas,.vzefeitos){grid-auto-rows:minmax(28px,1fr)}}
 @container vz (max-height:379px){.vzcorrige~.vzacao>.vzerro{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:11.5px;line-height:1.3;letter-spacing:-.01em}}

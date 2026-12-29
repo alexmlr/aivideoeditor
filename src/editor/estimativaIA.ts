@@ -8,7 +8,7 @@ export const PRECOS = {
   claude: { entrada: 4, saida: 20 },
   /** ElevenLabs Scribe (transcrição em lote): US$ por hora de áudio. */
   scribeHora: 0.2,
-  /** ElevenLabs, fala gerada ("Corrigir palavra"): US$ por mil letras (copiar a voz não é cobrado). */
+  /** ElevenLabs, fala gerada ("Corrigir palavra" e a dublagem): US$ por mil letras (copiar a voz não é cobrado). */
   falaMil: 0.08,
   /** ElevenLabs, "Trilha e efeitos": US$ por minuto de música e de efeito. */
   somMin: { trilha: 0.15, efeito: 0.12 },
@@ -68,7 +68,7 @@ export function estimarTermoInsert(charsFala: number): number {
 }
 
 /**
- * "Planejar com IA" (Gerar com IA): a transcrição inteira, o que o criador escreveu e as falas sem mídia (caracteres).
+ * "Planejar com Zivo IA" (Gerar com IA): a transcrição inteira, o que o criador escreveu e as falas sem mídia (caracteres).
  * Esforço médio; a saída é o tema e uma cena (inglês + português) por mídia, mais o raciocínio.
  */
 export function estimarPlanoCenas(charsTexto: number, nCenas: number): number {
@@ -120,8 +120,16 @@ export function estimarInserirIA(charsRoteiro: number, nMidias: number): number 
   return claude(ent, sai)
 }
 
+/** Mídias por pedido (a função recusa mais que isso): escolhendo mais, vão em vários pedidos seguidos, e todos levam o roteiro inteiro. */
+export const LOTE_IA = 20
+export function estimarMomentos(charsRoteiro: number, nMidias: number): number {
+  let usd = 0
+  for (let i = 0; i < nMidias; i += LOTE_IA) usd += estimarInserirIA(charsRoteiro, Math.min(LOTE_IA, nMidias - i))
+  return usd
+}
+
 /**
- * "Editar o vídeo todo com IA", em tokens: as instruções com o catálogo e o formato da resposta, a imagem com os quadros do vídeo de modelo
+ * "Editar o vídeo todo com Zivo IA", em tokens: as instruções com o catálogo e o formato da resposta, a imagem com os quadros do vídeo de modelo
  * e a resposta. Medido numa conversa de verdade (27/12/2026): 10.220 de instruções e 1.746 de resposta.
  */
 const CONVERSA = { fixo: 10400, imagem: 1900, saida: 1750 }
@@ -132,6 +140,36 @@ export function estimarConversa(chars: number, imagens = 0, quente = false): num
   const fixo = CONVERSA.fixo * (quente ? CACHE.le : CACHE.guarda)
   return claude(fixo + Math.max(0, chars) / CPT_MEDIDO + CONVERSA.imagem * imagens + EXTRA_FORMATO, CONVERSA.saida)
 }
+
+/**
+ * As funções de texto (textos-ia), em letras: as instruções de cada uma. O pedido vai em lotes, e as instruções vão junto em cada um.
+ * `falas` = quantas falas ou legendas vão nele.
+ */
+const TEXTOS = { revisar: 1914, quebrar: 1874, destacar: 1647, traduzir: 1500, dublar: 1460, publicar: 3056, cortes: 2025 }
+const textos = (fn: keyof typeof TEXTOS, lotes: number, chars: number, falas: number, saida: number) =>
+  chars > 0 ? claude((TEXTOS[fn] * lotes + chars + 7 * falas) / CPT_MEDIDO + EXTRA_FORMATO * lotes, saida) : 0
+const lotesDe = (chars: number, max: number) => Math.max(1, Math.ceil(chars / max))
+// (as respostas foram medidas em 28/12/2026 num vídeo de 47 s: 740 letras em 10 falas e 15 legendas)
+/** Letras por pedido: na revisão, a IA lê bastante do vídeo de uma vez; nas outras, a resposta é longa e os lotes vão ao mesmo tempo. */
+export const LOTE_REVISAR = 14000
+export const LOTE_TEXTO = 4000
+/** "Revisar com Zivo IA": a resposta é só o que muda. */
+export const estimarRevisao = (chars: number, falas: number) => textos('revisar', lotesDe(chars, LOTE_REVISAR), chars, falas, 250 * lotesDe(chars, LOTE_REVISAR) + 0.1 * chars)
+/** "Quebra de linha com Zivo IA": a fala volta inteira, com as marcas entre as palavras. */
+export const estimarQuebra = (chars: number, falas: number) => textos('quebrar', lotesDe(chars, LOTE_TEXTO), chars, falas, 90 * lotesDe(chars, LOTE_TEXTO) + chars / 2.4 + 9 * falas)
+/** "Destaques com Zivo IA": as palavras fortes e o emoji de cada fala que tem. */
+export const estimarDestaques = (chars: number, falas: number) => textos('destacar', lotesDe(chars, LOTE_TEXTO * 2), chars, falas, 60 * lotesDe(chars, LOTE_TEXTO * 2) + 21 * falas)
+/** A legenda em outro idioma: a resposta tem o tamanho dela. */
+export const estimarTraducao = (chars: number, legendas: number) => textos('traduzir', lotesDe(chars, LOTE_TEXTO), chars, legendas, 40 * lotesDe(chars, LOTE_TEXTO) + chars / 3 + 11 * legendas)
+/** "Títulos e capítulos": a fala inteira com os tempos; voltam os títulos, a descrição, os capítulos, as tags e um texto por rede. */
+export const estimarPublicar = (chars: number, falas: number) => textos('publicar', 1, chars + 12 * falas, falas, 2200 + chars / 50)
+/** "Reels e Shorts": a fala inteira com os tempos; voltam os trechos, cada um com título, gancho e motivo. */
+export const estimarCortes = (chars: number, falas: number, cortes: number) => textos('cortes', 1, chars + 12 * falas, falas, 150 + 130 * cortes + chars / 40)
+/** A dublagem para um idioma: o texto que cabe no tempo (Claude) e a voz (ElevenLabs), que cobra pelas letras faladas. */
+export const estimarDublagem = (chars: number, falas: number): { texto: number; voz: number } => ({
+  texto: textos('dublar', lotesDe(chars, LOTE_TEXTO), chars + 6 * falas, falas, 60 * lotesDe(chars, LOTE_TEXTO) + chars / 3.2 + 9 * falas),
+  voz: (chars * PRECOS.falaMil) / 1000,
+})
 
 /** Junta as partes (ignora as que não custam nada). */
 export function somar(...partes: Parte[]): Estimativa {

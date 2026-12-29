@@ -20,6 +20,9 @@ interface Viva {
   /** O som que sai, separado em esquerdo e direito (o medidor de pico da linha do tempo). */
   canais: [AnalyserNode, AnalyserNode]
   no: AudioWorkletNode | null
+  /** O volume da voz gravada: some quando toca a dublada. */
+  voz: GainNode
+  calada: boolean
   /** Onde a trilha e os efeitos se juntam à voz, e o limitador da soma (recebe o limite de pico). */
   saida: GainNode
   mesa: AudioWorkletNode | null
@@ -41,12 +44,13 @@ function criar(): Viva {
     a.smoothingTimeConstant = 0
     return a
   }
-  const v: Viva = { ctx, bus, antes: medidor(), depois: medidor(), canais: [canal(), canal()], no: null, saida: ctx.createGain(), mesa: null }
+  const v: Viva = { ctx, bus, antes: medidor(), depois: medidor(), canais: [canal(), canal()], no: null, voz: ctx.createGain(), calada: false, saida: ctx.createGain(), mesa: null }
   bus.connect(v.antes)
   const lados = ctx.createChannelSplitter(2)
   lados.connect(v.canais[0], 0)
   lados.connect(v.canais[1], 1)
-  v.depois.connect(v.saida)
+  v.depois.connect(v.voz)
+  v.voz.connect(v.saida)
   // até a cadeia carregar (e se ela falhar), o som passa direto
   bus.connect(v.depois)
   v.saida.connect(lados)
@@ -73,6 +77,12 @@ function criar(): Viva {
 }
 
 export const vozViva = () => viva
+/** A voz gravada sai (a dublada toca no lugar dela) ou volta. */
+export function calarVoz(on: boolean) {
+  if (!viva || viva.calada === on) return
+  viva.calada = on
+  viva.voz.gain.setTargetAtTime(on ? 0 : 1, viva.ctx.currentTime, 0.02)
+}
 const enviar = (m: MsgVoz) => viva?.no?.port.postMessage(m)
 const ouvindo = () => useEditor.getState().audio.ligado && !useVoz.getState().original && !!useVoz.getState().analise
 /** Ajustes do vídeo e de cada trecho, e onde e quanto vale a voz da IA. */

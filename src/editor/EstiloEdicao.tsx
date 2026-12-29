@@ -1,14 +1,17 @@
-// "Editar o vídeo todo com IA", a primeira tela: de um lado, a pessoa escolhe a cara do vídeo nas galerias (EscolhasEdicao.tsx); do outro, a
+// "Editar o vídeo todo com Zivo IA", a primeira tela: de um lado, a pessoa escolhe a cara do vídeo nas galerias (EscolhasEdicao.tsx); do outro, a
 // demonstração mostra como ele vai ficar, ela conta o que quiser e pede o plano. Nada é obrigatório: o que ficar vazio a IA decide.
 import { useCallback, useMemo, useRef, useState } from 'react'
+import { NAO } from '../core/edicaoIA'
 import { BotaoIA, BotaoLocal } from './BotaoIA'
 import { Traco } from './ControleVoz'
 import { custoDoPlano, escolher, MAX_CONTE, montarPlano, useConversa } from './conversaIA'
 import { CustoEstimado } from './CustoEstimado'
 import { AbasEscolha, Galeria, useEspia } from './EscolhasEdicao'
-import { ABAS, nomesDoVisual, visualDasEscolhas, type AbaEscolha } from './escolhasIA'
+import { ABAS, GRAVACAO, nomesDoVisual, tipoVideo, visualDasEscolhas, type AbaEscolha } from './escolhasIA'
 import { somar } from './estimativaIA'
 import { IconeIA } from './IconeIA'
+import { ICONES } from './iconesEdicao'
+import { verParte } from './MidiasEdicao'
 import { useVertical } from './MiniMotion'
 import { OndaClima } from './OndaClima'
 import { PreviaEstilo } from './PreviaEstilo'
@@ -22,11 +25,24 @@ export function EstiloEdicao() {
   const e = useConversa((s) => s.escolhas)
   const aba = useConversa((s) => s.aba)
   const depois = ABAS[ABAS.findIndex((a) => a.id === aba) + 1]
+  // (um jogo ou a tela de um programa: o vídeo depende das gravações dela)
+  const falta = aba === 'estilo' && e.midias !== NAO && !e.minhas?.length && tipoVideo(e.tipo)?.cobre
+  const irAsMinhas = () => {
+    escolher({ origem: e.origem === 'duas' ? 'duas' : 'minhas' })
+    verParte('minhas')
+    abrirAba('midias')
+  }
   return (
     <>
       <section className="chesq" aria-label="O estilo do vídeo">
         <AbasEscolha e={e} aba={aba} abrir={abrirAba} />
         <Galeria key={aba} aba={aba} e={e} mudar={escolher}>
+          {falta && (
+            <button type="button" className="mebt cheio esgravar pr-local" onClick={irAsMinhas}>
+              <Traco d={ICONES.minhas} />
+              Escolher {GRAVACAO[falta]}
+            </button>
+          )}
           {depois && (
             <button type="button" className="esproximo" onClick={() => abrirAba(depois.id)}>
               <span>Próximo:</span> {depois.n}

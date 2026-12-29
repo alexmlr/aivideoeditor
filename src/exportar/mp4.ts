@@ -70,8 +70,12 @@ export interface EntradaMp4 {
   legenda?: LegendaPronta | null
   /** Tratamento de áudio da voz (null = o som da câmera como está). */
   voz?: VozExportar | null
-  /** A trilha e os efeitos sonoros do vídeo. */
+  /** A trilha e os efeitos sonoros do vídeo (num vídeo dublado, a voz vem com eles e a gravada não entra). */
   sons?: SonsExportar | null
+  /** O enquadramento da câmera k no instante t (s): num vídeo curto em pé, a janela segue o rosto. Sem isto, o da câmera. */
+  enqEm?: (k: number, t: number) => NonNullable<CameraMp4['enq']>
+  /** Por cima de tudo, em cada instante (s). */
+  porCima?: (c: CanvasRenderingContext2D, t: number) => void
   destino: WritableStream
   prog: (p: number) => void
   /** Cancelado pelo usuário. */
@@ -214,7 +218,8 @@ export async function renderizarMp4(e: EntradaMp4): Promise<{ avisos: string[] }
           if (a && (await a.canDecode())) somIns.push({ sink: new Mb.AudioBufferSink(a), ini: x.inicio, fim: Math.min(x.fim, x.inicio + d - mi), vol: x.volume ?? 1, mi })
         }
         const tempos: number[] = []
-        for (let i = i0; i < i1; i++) tempos.push(Math.max(0, Math.min(mi + tq(i) - x.inicio, d - 0.05)))
+        // (num pedaço do vídeo, a mídia pode ter entrado antes dele)
+        for (let i = Math.max(0, i0); i < i1; i++) tempos.push(Math.max(0, Math.min(mi + tq(i) - x.inicio, d - 0.05)))
         return { i0, i1, bmp: null, leitor: new Leitor(new Mb.VideoSampleSink(v), tempos), w: v.displayWidth, h: v.displayHeight, enq: x.enq, tr: x.transicoes, camada: x.camada || 0, op: x.op ?? 1, ef: x.efeito, iEf: Math.ceil((x.fimEfeito ?? x.fim) * FPS - 1e-6) }
       } catch (err) {
         avisos.push('um insert ficou de fora do MP4 (' + ((err as Error).message || err) + ')')
@@ -272,11 +277,12 @@ export async function renderizarMp4(e: EntradaMp4): Promise<{ avisos: string[] }
   const sinksAudio = cams.map((x) => (x.a ? new Mb.AudioBufferSink(x.a) : null))
   const BLOCO = 10
   let audioAte = 0
-  const trat = e.voz ? new Tratador(SR, e.voz.perfis, e.voz.ajustes, e.voz.agenda, e.voz.extras, e.voz.ia, e.voz.ligada) : null
+  const trat = e.voz && !e.sons?.dublado ? new Tratador(SR, e.voz.perfis, e.voz.ajustes, e.voz.agenda, e.voz.extras, e.voz.ia, e.voz.ligada) : null
   /** Voz tratada: até onde a câmera já entrou na cadeia (amostras). A cadeia atrasa o som: entra sempre um pouco adiante. */
   let vozAte = 0
   /** Liga a voz dos cortes entre a e b (s) num contexto que começa em a. */
   const vozDosCortes = async (ctx: OfflineAudioContext, a: number, b: number) => {
+    if (e.sons?.dublado) return
     for (let i = 0; i < cortes.length; i++) {
       const co = cortes[i]
       if (co.seqFim <= a || co.seqInicio >= b) continue
@@ -423,7 +429,7 @@ export async function renderizarMp4(e: EntradaMp4): Promise<{ avisos: string[] }
       const cam = co ? leitoresCam[co.camera ?? 0] : null
       if (cam && co) {
         const q = await cam.proximo()
-        if (q) cobrir(W, H, q.displayWidth, q.displayHeight, (x, y, w, h) => q.draw(c, x, y, w, h), cams[co.camera ?? 0].enq, c)
+        if (q) cobrir(W, H, q.displayWidth, q.displayHeight, (x, y, w, h) => q.draw(c, x, y, w, h), e.enqEm?.(co.camera ?? 0, t) ?? cams[co.camera ?? 0].enq, c)
       }
       for (const x of ins) {
         if (!x || i < x.i0 || i >= x.i1) continue
@@ -488,6 +494,7 @@ export async function renderizarMp4(e: EntradaMp4): Promise<{ avisos: string[] }
         }
         c.globalAlpha = 1
       }
+      e.porCima?.(c, t)
       await vs.add(t, 1 / FPS)
       e.prog((i + 1) / N)
     }

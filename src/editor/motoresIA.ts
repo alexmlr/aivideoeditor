@@ -1,6 +1,8 @@
-// Os motores de IA que criam imagem e vídeo (a miniatura da Finalização e "Gerar mídias com IA"): o que cada um faz e quanto
+// Os motores de IA que criam imagem e vídeo (a miniatura da Finalização e "Gerar mídias com Zivo IA"): o que cada um faz e quanto
 // custa. O Nano Banana 3 vai direto ao Google; os outros vão pelo Higgsfield (o pedido é do gerarIA.ts).
 // Os preços espelham os das Edge Functions: "gerar-imagem" (26/12/2026) e "higgsfield" (24/12/2026).
+
+import { souAdmin } from './quemVe'
 
 export type TipoMotor = 'imagem' | 'video'
 export type TarefaIA = 'miniatura' | 'imagem' | 'video'
@@ -51,10 +53,10 @@ export const MOTOR_PADRAO: Record<TarefaIA, string> = { miniatura: 'nano-banana-
 /** Onde fica a escolha de cada tarefa. As de imagem têm nome novo: a escolha feita antes do Nano Banana 3 não o esconde. */
 const GUARDA: Record<TarefaIA, string> = { miniatura: 'edv-motor-miniatura-2', imagem: 'edv-motor-imagem-2', video: 'edv-motor-video' }
 
-/** O motor guardado para a tarefa (fica entre sessões). */
+/** O motor guardado para a tarefa (fica entre sessões). Só o administrador escolhe: para as outras pessoas vale o padrão. */
 export function motorGuardado(t: TarefaIA): string {
   try {
-    const m = motorIA(localStorage.getItem(GUARDA[t]) ?? '')
+    const m = souAdmin() ? motorIA(localStorage.getItem(GUARDA[t]) ?? '') : null
     if (m && m.tipo === (t === 'video' ? 'video' : 'imagem')) return m.id
   } catch {
     /* sem localStorage */
@@ -78,7 +80,7 @@ export function motorReserva(id: string, t: TarefaIA): string | null {
   const r = motorIA(m.google ? RESERVA[t] : RESERVA.google)
   return r && r.usd <= m.usd ? r.id : null
 }
-/** Os que não atendem esta conta (sem chave, sem faturamento…), e por quê: até a página ser recarregada, "Editar com IA" usa o reserva deles. */
+/** Os que não atendem esta conta (sem chave, sem faturamento…), e por quê: até a página ser recarregada, "Editar com Zivo IA" usa o reserva deles. */
 const fora = new Map<string, string>()
 export const motorNaoAtende = (id: string, porque: string) => void fora.set(id, porque)
 export const porqueNaoAtende = (id: string) => fora.get(id)

@@ -2,7 +2,7 @@
 // Resumo ao lado do título, "Ordem das partes" (vídeo em várias partes), a comparação com o roteiro (opcional) e o botão
 // que leva ao Tratamento de áudio.
 import { useEffect } from 'react'
-import { Navigate, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { resumoCortes } from '../core/cortes'
 import { useTrechos } from './agora'
 import { desligarGrade } from './BotaoGrade'
@@ -11,6 +11,7 @@ import { BotaoComparar, PainelComparacao, ResumoComparacao } from './ComparacaoR
 import { fmtT } from './enquadramento'
 import { OrdemPartes } from './OrdemPartes'
 import { previaAtual } from './previa'
+import { SemVideo } from './Reabrindo'
 import { ehVertical, useEditor } from './store'
 import { TelaEdicao } from './TelaEdicao'
 import './decupagem.css'
@@ -25,7 +26,7 @@ export function Cortes() {
   useEffect(() => {
     if (pronto) desligarGrade()
   }, [pronto])
-  if (!pronto) return <Navigate to="/editor" replace />
+  if (!pronto) return <SemVideo etapa="cut" />
 
   const r = resumoCortes(items)
   // vídeo vertical: sobra espaço no meio, e ficam ali o roteiro para comparar (no horizontal, abre numa janela) e a ordem das partes

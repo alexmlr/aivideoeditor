@@ -3,6 +3,8 @@
 import { FunctionsHttpError } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
 import type { PalavraTranscrita } from '../core/tipos'
+import { semMarcas } from './papel'
+import { souAdmin } from './quemVe'
 
 export const MOTORES = { scribe_v3: 'Scribe v3', scribe_v2: 'Scribe v2', scribe_v1: 'Scribe v1' } as const
 export type Motor = keyof typeof MOTORES
@@ -31,7 +33,7 @@ async function pedirToken(): Promise<string> {
   if (error) {
     let corpo: { erro?: string; codigo?: string } = {}
     if (error instanceof FunctionsHttpError) corpo = await error.context.json().catch(() => ({}))
-    const msg = corpo.erro || error.message
+    const msg = semMarcas(corpo.erro || error.message)
     if (corpo.codigo === 'sem_chave') throw new SemChave(msg)
     throw new Error(msg)
   }
@@ -56,7 +58,7 @@ export async function transcrever(audio: ArrayBuffer, op: OpcoesTranscricao, mot
     if (r.status === 422 && motor !== 'scribe_v1' && /model/i.test(t)) {
       return transcrever(audio, op, motor === 'scribe_v3' ? 'scribe_v2' : 'scribe_v1')
     }
-    throw new Error('ElevenLabs respondeu ' + r.status + ': ' + t.slice(0, 240))
+    throw new Error(souAdmin() ? 'ElevenLabs respondeu ' + r.status + ': ' + t.slice(0, 240) : 'A transcrição não respondeu (erro ' + r.status + '). Tente de novo em instantes.')
   }
   return r.json()
 }

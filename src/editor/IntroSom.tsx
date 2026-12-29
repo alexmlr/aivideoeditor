@@ -120,7 +120,7 @@ export function IntroSom({ lado, v }: { lado: LadoVinheta; v: Vinheta }) {
           </button>
           <button type="button" className="pr-api" disabled={lendo || criando} onClick={(e) => abrirSomIA(lado, e.currentTarget)}>
             <IconeIA />
-            <b>{criando ? 'Criando o som…' : 'Criar com IA'}</b>
+            <b>{criando ? 'Criando o som…' : 'Criar com Zivo IA'}</b>
           </button>
           <input
             ref={arq}

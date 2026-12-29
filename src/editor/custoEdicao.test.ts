@@ -28,6 +28,18 @@ describe('custoDe', () => {
   it('com o título dado, a abertura é de graça', () => {
     expect(custoDe('abertura', { ...P, abertura: { ...P.abertura, titulo: 'Oi' } }, V).max).toBe(0)
   })
+  it('as mídias da pessoa: só custa a IA escolher o momento das curtas', () => {
+    const uma = (id: string, dur: number) => ({ id, nome: id, video: dur > 0, dur, vertical: false })
+    const v: ContaVideo = { ...V, minhas: (ids) => ids.map((id) => uma(id, id.startsWith('jogo') ? 900 : 0)) }
+    const com = (ids: string[], cobrir = false): PlanoEdicao => ({ ...P, minhas: { usar: true, ids, cobrir } })
+    const [duas, trinta] = [com(['a', 'b']), com(Array.from({ length: 30 }, (_, i) => 'f' + i))].map((p) => custoDe('minhas', p, v).max)
+    expect(duas).toBeGreaterThan(0)
+    expect(trinta).toBeGreaterThan(duas)
+    // (uma partida inteira cobre o vídeo sem perguntar nada a ninguém)
+    expect(custoDe('minhas', com(['jogo1'], true), v).max).toBe(0)
+    expect(custoDe('minhas', com([]), v).max).toBe(0)
+    expect(custoDe('minhas', ligar(com(['a']), 'minhas', false), v).max).toBe(0)
+  })
   it('já transcrito e decupado: os cortes não custam', () => {
     expect(custoDe('cortes', P, { ...V, transcrever: 0, decupar: 0 })).toEqual({ usd: 0, max: 0 })
   })

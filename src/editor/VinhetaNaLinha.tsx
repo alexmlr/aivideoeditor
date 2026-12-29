@@ -9,37 +9,22 @@ import { soDela, ZONA, type LadoVinheta, type Vinheta } from '../core/vinheta'
 import { ed2src, src2ed } from '../core/trechos'
 import { trechosAgora } from './agora'
 import { useLevado, useLugar, type Levado } from './arrasteAbertura'
-import { useAbaMeio } from './ColunaMeio'
+import { abrirIntro } from './abrirIntro'
 import { Traco } from './ControleVoz'
 import { useIntroIA } from './iaIntro'
 import { IconeIA } from './IconeIA'
-import { definirSelVarias, selecionarMidia } from './insercaoPool'
 import { falasDeGancho, nomeDoLugar } from './lugarAbertura'
-import { useMotion } from './motionEstado'
 import { usePool } from './pool'
-import { IconeLixeira } from './PoolMidias'
+import { IconeLixeira } from './IconeLixeira'
 import { previaAtual } from './previa'
-import { useSonsIA } from './sonsIA'
 import { ehVertical, useEditor } from './store'
 import { SimboloTransicao, topoAcima } from './Transicoes'
 import { desenharModelo, fontesDoModelo, instanteBom } from './vinhetaDesenho'
 import { imagensDo } from './vinhetaPrevia'
-import { inserirVinheta, irNaVinheta, irParaLado, limitesDur, mudarVinheta, NOME_LADO, noVideo, removerVinheta, selecionarVinheta, useIntro, useSelVinheta, verPassagem, verVinheta, type ParteIntro } from './vinhetas'
+import { inserirVinheta, irNaVinheta, limitesDur, mudarVinheta, NOME_LADO, noVideo, removerVinheta, selecionarVinheta, useSelVinheta, verPassagem, verVinheta, type ParteIntro } from './vinhetas'
 import './vinheta.css'
 
 const segundos = (s: number) => s.toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' s'
-
-/** Escolhe a vinheta e abre a aba Aberturas nela. */
-export function abrirIntro(lado: LadoVinheta, parte: ParteIntro = useIntro.getState().parte) {
-  selecionarMidia(null)
-  definirSelVarias([])
-  useSonsIA.setState({ sel: '' })
-  useMotion.setState({ sel: null, pedFoco: null })
-  selecionarVinheta(lado)
-  irParaLado(lado)
-  useIntro.setState({ parte })
-  useAbaMeio.setState({ aba: 'intro' })
-}
 
 const LADOS = ['abre', 'fecha'] as const
 /** A parte da aba que cuida do que foi solto. */

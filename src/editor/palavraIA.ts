@@ -1,4 +1,4 @@
-// "Corrigir palavra" (Melhorar com IA, no Tratamento de áudio). A frase vai para a Edge Function "regravar-palavra" com até um
+// "Corrigir palavra" (Melhorar com Zivo IA, no Tratamento de áudio). A frase vai para a Edge Function "regravar-palavra" com até um
 // minuto da voz de quem fala; a ElevenLabs fala a frase com a palavra certa, e daqui sai só a palavra, encaixada na gravação
 // (core/audio/palavra.ts). O vídeo não sobe. Cada pedido traz três versões: trocar de uma para outra não custa.
 import { create } from 'zustand'
@@ -115,7 +115,7 @@ export function alvoDe(x: Achado | undefined, certa: string, s: Roteiro = useEdi
 }
 
 /** A voz de quem fala, para a cópia: as falas mais perto daqui, da mesma pessoa. */
-async function lerAmostra(quem: Fala, fonte: FonteVideo, s: Roteiro): Promise<Float32Array> {
+export async function lerAmostra(quem: Fala, fonte: FonteVideo, s: Roteiro): Promise<Float32Array> {
   const { items, fontes } = s
   const falas = items.flatMap((it) => {
     if (it.type !== 'row' || it.silencio || it.start == null || !it.words?.length) return []
