@@ -17,6 +17,7 @@ import { useLegendas } from './legendas'
 import { Traco } from './ControleVoz'
 import { Escolha } from './PecasMeio'
 import { ConviteMarcar, CriarMotion } from './CriarMotion'
+import { CriarTemplate } from './CriarTemplate'
 import { EditorMotion } from './EditorMotion'
 import { IconeVidro } from './IconesVidro'
 import { Pasta } from './Pasta'
@@ -148,7 +149,7 @@ function Abas({ editando }: { editando: boolean }) {
   )
 }
 
-/** Aba Motion graphics: os templates ou a criação com a IA, com os sons em cima. criando = o motion do texto marcado toma o lugar deles. */
+/** Aba Motion graphics: os templates, a criação de um novo ou os motions com a IA, com os sons em cima. criando = o motion do texto marcado toma o lugar deles. */
 function AbaMotion({ abas, criando }: { abas: ReactNode; criando: ReactNode }) {
   const somOn = useMotion((s) => s.somOn)
   const sub = useAbaMeio((s) => s.sub)
@@ -164,9 +165,9 @@ function AbaMotion({ abas, criando }: { abas: ReactNode; criando: ReactNode }) {
   return (
     <section className="pool mopool pr-local" aria-label="Motion graphics">
       {abas}
-      <div className="mebarra">
+      <div className="mebarra motres">
         <Escolha
-          rotulo="Criar motions"
+          rotulo="Motion graphics"
           atual={sub}
           escolher={(s) => {
             useAbaMeio.setState({ sub: s })
@@ -181,15 +182,8 @@ function AbaMotion({ abas, criando }: { abas: ReactNode; criando: ReactNode }) {
                 </>
               ),
             },
-            {
-              id: 'ia',
-              n: (
-                <>
-                  <em>Com </em>Zivo IA
-                </>
-              ),
-              ia: true,
-            },
+            { id: 'criar', n: 'Crie o template', ia: true, dica: 'A Zivo IA cria um template com o visual da sua marca' },
+            { id: 'ia', n: 'Com Zivo IA', ia: true, dica: 'A Zivo IA cria os motions no seu vídeo' },
           ]}
         />
         <button
@@ -204,7 +198,7 @@ function AbaMotion({ abas, criando }: { abas: ReactNode; criando: ReactNode }) {
           <span>Sons</span>
         </button>
       </div>
-      {sub === 'ia' ? <MotionComIA /> : <KitsMotion />}
+      {sub === 'ia' ? <MotionComIA /> : sub === 'criar' ? <CriarTemplate /> : <KitsMotion />}
       <JanelaTemplates />
     </section>
   )

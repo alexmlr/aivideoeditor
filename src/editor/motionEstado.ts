@@ -3,13 +3,14 @@
 // gráfico em uso, em kits.ts.
 import { create } from 'zustand'
 import {
-  MO_CATS, MO_DUR_MIN, MO_IDS, MO_TPL, moAcharTrecho, moAparar, moAplicarAuto, moAplicarPedidos, moCamposDeTexto, moCamposPadrao, moFalaDe,
+  MO_CATS, MO_DUR_MIN, MO_TPL, moAcharTrecho, moAparar, moAplicarAuto, moAplicarPedidos, moCamposDeTexto, moCamposPadrao, moFalaDe,
   moFalasIA, moPedInfo, moPedidosIA, moTextoPedidos, moTextoRoteiro, moTplAuto, type Campos, type InfoPedido, type Motion, type Pedido,
   type RespostaMotion, type TextoMo, type TplId, type Xf,
 } from '../core/motion'
 import { textoMantido } from '../core/inserts'
 import { acertarNovos, acompanha, palavraDita } from '../core/motionFala'
-import { guiaMotions, quantosMotions, type Quanto } from '../core/motionIA'
+import { ehCena, gostoImpacto, type CenaId, type GostoImpacto } from '../core/motionCena'
+import { contaMotions, guiaMotions, quantosMotions, tiposDoPedido, type Impacto, type Quanto } from '../core/motionIA'
 import { inicioFala } from '../core/cortes'
 import { ed2src, ehVinheta, src2ed, ZONA_VINHETA } from '../core/trechos'
 import type { Fala } from '../core/tipos'
@@ -29,7 +30,7 @@ import { ehVertical, useEditor } from './store'
 import { semMarcas } from './papel'
 import { SemChave } from './transcricao'
 
-const CH = { som: 'edv-mosom', cat: 'edv-mocat', xf: 'edv-moxf2', quanto: 'edv-moquanto' }
+const CH = { som: 'edv-mosom', cat: 'edv-mocat', xf: 'edv-moxf2', quanto: 'edv-moquanto', impacto: 'edv-moimpacto' }
 function ler(k: string): string | null {
   try {
     return localStorage.getItem(k)
@@ -44,9 +45,9 @@ function gravar(k: string, v: string) {
     /* sem localStorage: só não lembra a escolha */
   }
 }
-function lerXf(): Record<string, Xf> {
+function lerObj(k: string): Record<string, unknown> {
   try {
-    const o = JSON.parse(ler(CH.xf) || '{}')
+    const o = JSON.parse(ler(k) || '{}')
     return o && typeof o === 'object' ? o : {}
   } catch {
     return {}
@@ -77,11 +78,18 @@ interface EstadoMotion {
   somOn: boolean
   cat: string
   quanto: Quanto
+  /** Os momentos de impacto que a IA procura no vídeo. */
+  impacto: GostoImpacto
   /** Posição/tamanho ajustados no gizmo para um tipo num kit e num formato de vídeo (padrão dos próximos motions). */
   xfTpl: Record<string, Xf>
   ocupado: boolean
   /** O que a IA está criando: o template, o plano do vídeo todo ou os motions das falas marcadas. */
   fazendo: 'kit' | 'plano' | 'marcadas' | null
+  /**
+   * O que a aba "Com Zivo IA" mostra enquanto a IA trabalha: tudo como estava na hora do clique. (as falas marcadas viram motions no meio
+   * do caminho, e sem isto a tela trocaria de lugar com o pedido andando)
+   */
+  pedido: { onde: 'plano' | 'marcadas'; motions: Motion[]; moPeds: Pedido[] } | null
   barra: { txt: string; pct: number } | null
   msg: string
 }
@@ -99,9 +107,11 @@ export const useMotion = create<EstadoMotion>(() => ({
   somOn: ler(CH.som) !== '0',
   cat: ((s) => (s && MO_CATS.some((c) => c[0] === s) ? s : 'todos'))(ler(CH.cat)),
   quanto: ((s) => (s === 'poucos' || s === 'muitos' ? s : 'medida'))(ler(CH.quanto)),
-  xfTpl: lerXf(),
+  impacto: gostoImpacto(lerObj(CH.impacto)),
+  xfTpl: lerObj(CH.xf) as Record<string, Xf>,
   ocupado: false,
   fazendo: null,
+  pedido: null,
   barra: null,
   msg: '',
 }))
@@ -123,6 +133,11 @@ export function definirCategoria(c: string) {
 export function definirQuanto(q: Quanto) {
   gravar(CH.quanto, q)
   useMotion.setState({ quanto: q })
+}
+export function definirImpacto(x: Partial<GostoImpacto>) {
+  const impacto = { ...UI().impacto, ...x }
+  gravar(CH.impacto, JSON.stringify(impacto))
+  useMotion.setState({ impacto })
 }
 const kitAtual = () => useKits.getState().atual
 // (cada kit tem o seu tamanho em cada tipo, e o vídeo em pé tem outro quadro)
@@ -525,12 +540,12 @@ export async function chamarMotionIA(acao: 'pedidos' | 'auto' | 'kit', corpo: Re
   return j
 }
 /** O guia dos motions e, se a pessoa contou algo do vídeo (o mesmo texto de Gerar mídias), isso como contexto. */
-export function guiaDaIA() {
+export function guiaDaIA(im?: Impacto | null, marcadas?: CenaId[]) {
   const sobre = useGerar.getState().sobre.trim()
-  return guiaMotions() + (sobre ? '\n\nSOBRE O VÍDEO, nas palavras de quem o fez. Use para decidir o que merece destaque e o tom; nos motions só entra o que é dito na fala:\n' + sobre : '')
+  return guiaMotions(im, marcadas) + (sobre ? '\n\nSOBRE O VÍDEO, nas palavras de quem o fez. Use para decidir o que merece destaque e o tom; nos motions só entra o que é dito na fala:\n' + sobre : '')
 }
-async function motionsDaIA(acao: 'pedidos' | 'auto', corpo: Record<string, unknown>): Promise<RespostaMotion[]> {
-  const j = await chamarMotionIA(acao, { ...corpo, tipos: MO_IDS, guia: guiaDaIA() })
+async function motionsDaIA(acao: 'pedidos' | 'auto', corpo: Record<string, unknown>, im?: Impacto | null, marcadas?: CenaId[]): Promise<RespostaMotion[]> {
+  const j = await chamarMotionIA(acao, { ...corpo, tipos: tiposDoPedido(im, marcadas), guia: guiaDaIA(im, marcadas) })
   if (!Array.isArray(j.motions)) throw new Falha('resposta sem motions')
   return j.motions as RespostaMotion[]
 }
@@ -551,22 +566,48 @@ export function terminarBarra() {
   setTimeout(() => !UI().ocupado && useMotion.setState({ barra: null }), 900)
 }
 
-/** Com falas marcadas: um motion por fala (a IA escolhe o tipo, se não foi fixado, e escreve os textos). */
-export function gerarComIA() {
+/** Só os momentos de impacto, do jeito que a pessoa os deixou: é o que a IA põe no vídeo todo além das falas marcadas. */
+export const soImpactos = (): GostoMotions => ({ quanto: UI().quanto, impacto: { ...UI().impacto, so: true } })
+/**
+ * Nas falas marcadas: um motion por fala (a IA escolhe o tipo, se não foi fixado, e escreve os textos). Com os momentos de impacto ligados,
+ * ela lê também o vídeo todo e monta a cena de cada um.
+ */
+export const gerarComIA = () =>
+  comAbaParada('marcadas', async () => {
+    const cenas = UI().impacto.on ? soImpactos() : undefined
+    const feito = await gerarMarcadas(!!cenas)
+    if (cenas && feito != null) await gerarAuto(feito ? 0.4 : 0.04, feito, cenas)
+  })
+async function comAbaParada(onde: 'plano' | 'marcadas', criar: () => Promise<void>) {
   if (UI().ocupado) return
-  return gerarMarcadas()
+  const { motions, moPeds } = ED()
+  useMotion.setState({ pedido: { onde, motions, moPeds } })
+  try {
+    await criar()
+  } finally {
+    useMotion.setState({ pedido: null })
+  }
 }
-export async function gerarMarcadas(ini = 0.04, antes = '') {
+/** Os motions e as falas marcadas que a aba "Com Zivo IA" leva em conta: com a IA trabalhando, os da hora do clique. */
+export function useDaAba() {
+  const motions = useEditor((s) => s.motions)
+  const moPeds = useEditor((s) => s.moPeds)
+  return useMotion((s) => s.pedido) ?? { onde: null, motions, moPeds }
+}
+/** As cenas de impacto que a pessoa já escolheu para as falas marcadas: a IA precisa saber preenchê-las. */
+export const cenasMarcadas = (peds = ED().moPeds) => [...new Set(peds.map((p) => p.tpl).filter(ehCena))]
+/** segue = a IA ainda vai procurar os momentos de impacto. Devolve o que contar dos criados (null = a IA não respondeu, e nada mais é pedido a ela). */
+async function gerarMarcadas(segue: boolean): Promise<string | null> {
   const { items, ranges, edDur } = trechosAgora()
   // (a duração que a pessoa digitou não muda)
   const peds = moPedidosIA(items, ED().moPeds, ranges, edDur).map((x) => ({ ...x, digitou: !!x.p.dur, p: { ...x.p, dur: durDoPedido(x.inf, x.p) } }))
-  if (!peds.length) return gerarAuto(ini, antes)
+  if (!peds.length) return ''
   useMotion.setState({ ocupado: true, fazendo: 'marcadas', msg: '', prevTpl: null })
-  const parar = barraAndando('A IA está criando ' + peds.length + ' motion' + (peds.length > 1 ? 's' : '') + '…', ini, 0.95, 9 + peds.length)
+  const parar = barraAndando('A IA está criando ' + peds.length + ' motion' + (peds.length > 1 ? 's' : '') + '…', 0.04, segue ? 0.4 : 0.95, 9 + peds.length)
   let lst: RespostaMotion[] = []
   let aviso = ''
   try {
-    lst = await motionsDaIA('pedidos', { texto: moTextoPedidos(items, peds) })
+    lst = await motionsDaIA('pedidos', { texto: moTextoPedidos(items, peds) }, null, cenasMarcadas())
   } catch (e) {
     aviso = 'IA indisponível (' + ((e as Error).message || e) + '): textos montados com as palavras selecionadas. '
   } finally {
@@ -591,19 +632,29 @@ export async function gerarMarcadas(ini = 0.04, antes = '') {
   const certos = acertarNovos(livres, [...ED().motions, ...criados.filter((m) => !livres.includes(m))], { items, ranges, edDur }, true)
   const novos = criados.map((m) => certos[livres.indexOf(m)] ?? m)
   ED().set({ motions: [...ED().motions, ...novos], moPeds: [] })
+  const feito = novos.length + ' motion' + (novos.length > 1 ? 's criados' : ' criado')
+  const continua = segue && !aviso
   useMotion.setState({
-    sel: novos.length === 1 ? novos[0].id : null,
+    sel: !continua && novos.length === 1 ? novos[0].id : null,
     pedFoco: null,
-    msg: antes + aviso + novos.length + ' motion' + (novos.length > 1 ? 's criados' : ' criado') + '. Clique na etiqueta ✦ da fala para revisar o texto e a duração.',
+    msg: aviso + feito + '. ' + (segue && aviso ? 'Os momentos de impacto não entraram: tente de novo em instantes.' : 'Clique na etiqueta ✦ da fala para revisar o texto e a duração.'),
   })
+  if (continua) return feito + (novos.length > 1 ? ' nas falas marcadas. ' : ' na fala marcada. ')
   terminarBarra()
   if (novos[0]) irAte(novos[0])
+  return null
 }
 
 /** O vídeo todo (aba Motion graphics → Com IA): a IA lê o roteiro inteiro, mesmo com falas marcadas. */
-export function gerarPlanoIA() {
-  if (UI().ocupado) return
-  return gerarAuto()
+export const gerarPlanoIA = () => comAbaParada('plano', () => gerarAuto())
+
+/** Quantos motions a pessoa quer e os momentos de impacto. */
+export type GostoMotions = Pick<EstadoMotion, 'quanto' | 'impacto'>
+/** O que a IA vai criar no vídeo todo: quantos ao todo e, deles, os momentos de impacto. (sem `g`, vale o que está escolhido na aba) */
+export function planoDeMotions(g: GostoMotions = UI(), motions = ED().motions) {
+  const { items, edDur } = trechosAgora()
+  const Q = quadroAgora()
+  return contaMotions(g.quanto, g.impacto, { dur: edDur, falas: moFalasIA(items).length, emPe: Q.h > Q.w, tem: motions.length, cenas: motions.filter((m) => ehCena(m.tpl)).length })
 }
 
 /** n itens da lista, espalhados do começo ao fim. */
@@ -611,23 +662,27 @@ const espalhar = <T,>(xs: T[], n: number): T[] => (xs.length <= n ? xs : Array.f
 
 /**
  * A IA lê o roteiro inteiro, escolhe onde entram motions e eles já entram aplicados, no kit em uso. ini = de onde a barra parte (o
- * kit que acabou de ser criado já andou uma parte) e `antes` = o que contar antes do resultado.
+ * kit que acabou de ser criado já andou uma parte), `antes` = o que contar antes do resultado e `g` = quantos e quais, se não for o da aba.
  */
-export async function gerarAuto(ini = 0.04, antes = '') {
+export async function gerarAuto(ini = 0.04, antes = '', g?: GostoMotions) {
   const { items, ranges, edDur } = trechosAgora()
-  const falas = moFalasIA(items).length
-  if (!falas) return
+  const { im, alvo } = planoDeMotions(g)
+  if (!alvo) {
+    // (nada a mais cabe no vídeo: o que já foi criado antes fica contado)
+    if (antes) terminarBarra()
+    return
+  }
   const motions = ED().motions
   useMotion.setState({ ocupado: true, fazendo: 'plano', msg: '', prevTpl: null })
-  const Q = quadroAgora()
-  const alvo = quantosMotions(edDur, falas, UI().quanto, Q.h > Q.w, motions.length)
-  const parar = barraAndando('A IA está lendo o roteiro e escolhendo os motions…', ini, 0.95, 14 + alvo)
+  const parar = barraAndando(im ? 'A IA está lendo o roteiro e procurando os momentos de impacto…' : 'A IA está lendo o roteiro e escolhendo os motions…', ini, 0.95, 14 + alvo)
   let res: RespostaMotion[] | null = null
   let aviso = ''
   try {
-    res = await motionsDaIA('auto', { texto: moTextoRoteiro(items, motions, ranges, edDur), alvo })
+    res = await motionsDaIA('auto', { texto: moTextoRoteiro(items, motions, ranges, edDur), alvo }, im)
   } catch (e) {
-    aviso = 'IA indisponível (' + ((e as Error).message || e) + '): motions sugeridos por regras. '
+    aviso = 'IA indisponível (' + ((e as Error).message || e) + ')' + (im?.so ? '. ' : ': motions sugeridos por regras. ')
+    // (só a IA acha os pontos altos do vídeo: sem ela, nenhum momento de impacto é inventado)
+    if (im?.so) res = []
   } finally {
     parar()
   }
@@ -639,6 +694,7 @@ export async function gerarAuto(ini = 0.04, antes = '') {
   })
   // cada um começa quando o que ele mostra começa a ser dito e fica até a última palavra
   const novos = acertarNovos(criados, motions, { items, ranges, edDur })
+  const fortes = novos.filter((m) => ehCena(m.tpl)).length
   ED().set({ motions: [...ED().motions, ...novos] })
   useMotion.setState({
     sel: null,
@@ -646,8 +702,12 @@ export async function gerarAuto(ini = 0.04, antes = '') {
       antes +
       aviso +
       (novos.length
-        ? novos.length + ' motion' + (novos.length > 1 ? 's aplicados' : ' aplicado') + ' no vídeo. Clique num motion (na faixa, na tela ou na etiqueta ✦ da fala) para revisar.'
-        : 'Nenhum motion novo sugerido.'),
+        ? (fortes === novos.length
+            ? fortes + (fortes > 1 ? ' momentos de impacto aplicados' : ' momento de impacto aplicado')
+            : novos.length + ' motion' + (novos.length > 1 ? 's aplicados' : ' aplicado') + (fortes ? ', ' + (fortes > 1 ? fortes + ' deles momentos de impacto,' : 'um deles um momento de impacto,') : '')) + ' no vídeo. Clique num motion (na faixa, na tela ou na etiqueta ✦ da fala) para revisar.'
+        : aviso && im?.so
+          ? 'Os momentos de impacto não entraram: tente de novo em instantes.'
+          : 'Nenhum motion novo sugerido.'),
   })
   terminarBarra()
   if (novos[0]) irAte(novos[0])

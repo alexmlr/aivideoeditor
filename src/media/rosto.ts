@@ -43,21 +43,19 @@ export function dePerto(achados: Achado[], w: number, h: number): Caixa[] {
   return achados.filter((a) => a.y1 - a.y0 >= Math.max(maior * AO_FUNDO, h * MINIMO)).map((a) => ({ x0: a.x0 / w, y0: a.y0 / h, x1: a.x1 / w, y1: a.y1 / h }))
 }
 
+/** Os rostos de uma imagem w × h, olhada em ponto pequeno na folha cv. */
+async function rostosEm(q: CanvasImageSource, w: number, h: number, cv: HTMLCanvasElement): Promise<Caixa[]> {
+  const e = LADO / Math.max(w, h)
+  cv.width = Math.max(1, Math.round(w * e))
+  cv.height = Math.max(1, Math.round(h * e))
+  const c = cv.getContext('2d', { willReadFrequently: true })!
+  c.drawImage(q, 0, 0, cv.width, cv.height)
+  return dePerto(await achar(c.getImageData(0, 0, cv.width, cv.height)), cv.width, cv.height)
+}
+export const rostosNaImagem = (im: HTMLImageElement) => rostosEm(im, im.naturalWidth, im.naturalHeight, document.createElement('canvas'))
+
 /** Os rostos em cada um dos tempos (s do arquivo), que vêm em ordem. */
 export async function* rostosNosTempos(video: ArquivoDeVideo, tempos: number[]): AsyncGenerator<Caixa[]> {
   let cv: HTMLCanvasElement | null = null
-  for await (const q of quadrosEm(video, tempos, LADO)) {
-    if (!q) {
-      yield []
-      continue
-    }
-    const [w, h] = medidasDe(q)
-    const e = LADO / Math.max(w, h)
-    cv ??= document.createElement('canvas')
-    cv.width = Math.max(1, Math.round(w * e))
-    cv.height = Math.max(1, Math.round(h * e))
-    const c = cv.getContext('2d', { willReadFrequently: true })!
-    c.drawImage(q, 0, 0, cv.width, cv.height)
-    yield dePerto(await achar(c.getImageData(0, 0, cv.width, cv.height)), cv.width, cv.height)
-  }
+  for await (const q of quadrosEm(video, tempos, LADO)) yield q ? await rostosEm(q, ...medidasDe(q), (cv ??= document.createElement('canvas'))) : []
 }

@@ -4,8 +4,10 @@
 import { CAMADAS_MAX } from '../core/inserts'
 import { ed2src, src2ed } from '../core/trechos'
 import type { CenaPronta, MidiasNaCena } from './cenaFinal'
-import { moDesenha } from './motionDesenho'
+import { MO_TPL } from '../core/motion'
+import { cenasAntes, moDesenha, poseCena } from './motionDesenho'
 import { useMotion } from './motionEstado'
+import { areaPrevia, poseNaCaixa } from './motionPrevia'
 import { moSomParar, moSomPreview } from './motionSom'
 import { Previa, previaAtual, type Quadro } from './previa'
 import { Sobreposicao } from './sobreposicao'
@@ -96,13 +98,15 @@ export class TocadorFinal {
   private quadro = ({ t, tocando }: Quadro) => {
     const { ranges, edDur, Q, motions } = this.cena
     const x = src2ed(ranges, edDur, t)
+    // (num momento de impacto, quem aparece é a pessoa: as mídias saem da frente dela)
+    const impacto = motions.some(({ m, inicio }) => MO_TPL[m.tpl].cena && x >= inicio && x < inicio + m.dur)
     this.camadas.forEach((s, k) => {
-      const m = this.midias.camadas[k]?.find(({ rg: [a, b] }) => x >= a && x < b)
+      const m = !impacto && this.midias.camadas[k]?.find(({ rg: [a, b] }) => x >= a && x < b)
       // (sem dizer de que fala é: aqui nada se arrasta)
       s.pintar(x, tocando, m ? { v: m.v, rg: m.rg } : null)
     })
     this.rabos.forEach((s, k) => {
-      const r = this.midias.rabos[k]?.find((y) => x >= y.de && x < y.rg[1]) ?? null
+      const r = (!impacto && this.midias.rabos[k]?.find((y) => x >= y.de && x < y.rg[1])) || null
       s.pintar(x, tocando, r, r && x < r.ate ? 0 : 1)
     })
     this.pintar(x)
@@ -129,7 +133,13 @@ export class TocadorFinal {
     c.setTransform(1, 0, 0, 1, 0, 0)
     c.clearRect(0, 0, W, H)
     c.setTransform(W / Q.w, 0, 0, H / Q.h, 0, 0)
-    for (const { m, inicio } of motions) if (x >= inicio && x < inicio + m.dur) moDesenha(c, m, x - inicio, Q)
+    let pose: ReturnType<typeof poseCena> = null
+    for (const { m, inicio } of cenasAntes(motions, (y) => y.m.tpl)) {
+      if (x < inicio || x >= inicio + m.dur) continue
+      pose = poseCena(m, x - inicio, Q) ?? pose
+      moDesenha(c, m, x - inicio, Q)
+    }
+    this.p.posar(poseNaCaixa(pose, areaPrevia(caixa, Q)))
     legenda?.pintar(c, q)
     gancho?.pintar(c, x)
   }

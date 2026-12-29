@@ -17,7 +17,7 @@ const OP = opcoesEdicao()
 const e = (x: Partial<Escolhas> = {}): Escolhas => ({ ...SEM_ESCOLHAS, ...x })
 /** Todos os cartões marcados, com o pedido para a música no tamanho máximo do campo e muitas mídias da pessoa. */
 const TUDO = e({
-  tipo: 'redes', ritmo: 'muitos', cores: ['#e11d74', '#14b8a6'], trilha: 'corporativa', pedido: 'p'.repeat(160), template: 'recortes', legendas: 'palavra', lugar: 'meio',
+  tipo: 'redes', ritmo: 'muitos', cores: ['#e11d74', '#14b8a6'], trilha: 'corporativa', pedido: 'p'.repeat(160), template: 'recortes', impacto: 'sim', legendas: 'palavra', lugar: 'meio',
   origem: 'duas', midias: 'cinematografico', tipoMidia: 'video', minhas: Array.from({ length: 300 }, (_, i) => 'm' + i), cobrir: 'sim',
 })
 const TIPOS = ['', ...TIPOS_VIDEO.map((t) => t.id)]
@@ -74,8 +74,17 @@ describe('o que está escolhido em cada aba', () => {
     expect(nomes(e({ ritmo: 'poucos', pedido: 'só piano', template: MODELO, lugar: 'alto', tipoMidia: 'video' }))).toEqual(['Ritmo calmo', '', 'Do seu jeito', 'Como o modelo', 'No alto', 'Vídeos'])
     expect(escolheuAlgo(e({ pedido: '  ' }))).toBe(false)
   })
+  it('os momentos de impacto, sem um template escolhido', () => {
+    const so = (['sim', 'nao'] as const).map((impacto) => e({ impacto }))
+    expect(so.map((x) => escolhido('motions', x))).toEqual(['Com impacto', 'Sem impacto'])
+    expect(so.map((x) => marcasDe(x))).toEqual([[{ k: 'motions', txt: 'Com momentos de impacto' }], [{ k: 'motions', txt: 'Sem momentos de impacto' }]])
+    expect(so.map((x) => pedidoDasEscolhas(x).split('\n')[1])).toEqual(['- motions.usar: true, motions.impacto: true', '- motions.impacto: false'])
+    // (sem motions, eles também não entram)
+    const nada = e({ impacto: 'sim', template: NAO })
+    expect([marcasDe(nada).length, pedidoDasEscolhas(nada).includes('impacto'), visualDasEscolhas(nada, false).impacto]).toEqual([1, false, false])
+  })
   it('no recado, uma marca para cada escolha', () => {
-    expect(marcasDe(TUDO).map((m) => m.k)).toEqual(['redes', 'estilo', 'cores', 'trilha', 'motions', 'legendas', 'minhas', 'midias'])
+    expect(marcasDe(TUDO).map((m) => m.k)).toEqual(['redes', 'estilo', 'cores', 'trilha', 'motions', 'motions', 'legendas', 'minhas', 'midias'])
     expect(marcasDe(e({ trilha: 'calma', pedido: 'só piano', legendas: 'palavra', lugar: 'meio' })).map((m) => m.txt)).toEqual(['Trilha calma: só piano', 'Legendas: Palavra a palavra, no meio'])
   })
 })

@@ -25,7 +25,7 @@ const CPT_MEDIDO = 2.5
 /** Tokens que a API acrescenta com o formato JSON (structured outputs). */
 const EXTRA_FORMATO = 300
 /** Instruções fixas de cada função (caracteres, medidos em supabase/functions). */
-const FIXO = { decupar: 5950, inserts: 1300, motion: 2700, kit: 18900, inserirIA: 1900, cenas: 2700, ajustarAudio: 3900 }
+const FIXO = { decupar: 5950, inserts: 1300, motion: 5500, kit: 24300, inserirIA: 1900, cenas: 2700, ajustarAudio: 3900 }
 /** Tokens de uma imagem enviada à IA (lado maior de 768 px: no máximo ~790). */
 const TOK_IMAGEM = 800
 /** A do arquivo que serve de modelo para um template (lado maior de 1.024 px). */
@@ -95,19 +95,23 @@ export function estimarPalavra(letras: number, versoes: number): number {
 /** "Trilha e efeitos": a IA cobra pela duração do som. */
 export const estimarSom = (tipo: 'trilha' | 'efeito', segundos: number) => (Math.max(0, segundos) / 60) * PRECOS.somMin[tipo]
 
-/** Motions com a IA: o texto enviado (o roteiro ou as falas marcadas, mais a lista dos tipos) e quantos motions voltam. */
+/**
+ * Motions com a IA: o texto enviado (o roteiro ou as falas marcadas, mais a lista dos tipos) e quantos motions voltam. Medido em chamadas de
+ * verdade (29/12/2026): seis motions e três cenas de impacto, 7.480 tokens de entrada e 2.663 de saída.
+ */
 export function estimarMotion(charsTexto: number, motions: number): number {
   if (charsTexto <= 0) return 0
-  return claude((FIXO.motion + charsTexto) / CPT_MEDIDO + EXTRA_FORMATO, Math.min(16000, 900 + 190 * motions))
+  return claude((FIXO.motion + charsTexto) / CPT_MEDIDO + EXTRA_FORMATO, Math.min(16000, 1000 + 190 * motions))
 }
 /**
- * Um template novo a partir das imagens do arquivo da pessoa: as opções (também no formato da resposta) e a lista de fontes. Medido numa
- * chamada de verdade (26/12/2026, uma imagem, com 816 letras de opções e 2.682 de guia): 6.106 tokens de entrada e 312 de saída. Hoje são
- * 2.208 e 8.263: perto de 9.300 de entrada, com folga na saída.
+ * Templates novos com a IA: as instruções, as opções (também no formato da resposta) e a lista de fontes; as imagens da referência; e as letras
+ * do que a pessoa escolheu e contou. Medido em chamadas de verdade (29/12/2026): três templates de duas imagens, 12.396 tokens de entrada e
+ * 2.849 de saída; duas variações, 11.081 e 1.879. A conta fica um pouco acima.
  */
-export function estimarKit(imagens: number): number {
-  return imagens > 0 ? claude(FIXO.kit / CPT_MEDIDO + TOK_IMAGEM_KIT * imagens + EXTRA_FORMATO, 800) : 0
-}
+export const estimarKits = (imagens: number, quantos: number, letras = 0): number =>
+  claude((FIXO.kit + letras) / CPT_MEDIDO + TOK_IMAGEM_KIT * imagens + EXTRA_FORMATO, 300 + 1000 * quantos)
+/** Um template a partir das imagens de um arquivo (em "Editar o vídeo todo com Zivo IA"). */
+export const estimarKit = (imagens: number): number => (imagens > 0 ? estimarKits(imagens, 1) : 0)
 
 /**
  * "Inserir mídias com IA": o roteiro cortado (caracteres) e as imagens escolhidas. Esforço médio; a saída cresce com

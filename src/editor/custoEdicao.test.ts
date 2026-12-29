@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ligada, ligar, planoPadrao, type OpcoesEdicao, type ParteEdicao, type PlanoEdicao } from '../core/edicaoIA'
-import { cabeEm, custoDe, custoTotal, encaixar, midiasQueCabem, motorDoNivel, niveis, paraCima, usdMidia, type ContaVideo } from './custoEdicao'
+import { cabeEm, contaDosMotions, custoDe, custoMotions, custoTotal, encaixar, midiasQueCabem, motorDoNivel, niveis, paraCima, usdMidia, type ContaVideo } from './custoEdicao'
 
 const OP: OpcoesEdicao = {
   audio: ['auto'], climas: ['calma', 'inspiradora', 'animada'], abre: ['cinetica'], fecha: ['inscreva'], climasAbre: ['elegante'],
@@ -39,6 +39,16 @@ describe('custoDe', () => {
     expect(custoDe('minhas', com(['jogo1'], true), v).max).toBe(0)
     expect(custoDe('minhas', com([]), v).max).toBe(0)
     expect(custoDe('minhas', ligar(com(['a']), 'minhas', false), v).max).toBe(0)
+  })
+  it('os momentos de impacto: mais motions e um guia maior; só eles, menos que tudo', () => {
+    const com = { ...P, motions: { ...P.motions, impacto: true } }
+    expect([P, com].map((p) => contaDosMotions(p, V).alvo)).toEqual([12, 17])
+    expect(contaDosMotions(com, { ...V, motions: 14, cenas: 2 })).toMatchObject({ alvo: 4, im: { n: 3 } })
+    expect(custoDe('motions', com, V).max).toBeGreaterThan(custoDe('motions', P, V).max)
+    expect(custoMotions(com, V, true).max).toBeLessThan(custoDe('motions', P, V).max)
+    // (as cenas de que ela gosta deixam o pedido menor; com todas já no vídeo, não há pedido)
+    expect(custoMotions(com, { ...V, gosto: ['xn'] }).max).toBeLessThan(custoMotions(com, V).max)
+    expect(custoMotions(com, { ...V, motions: 5, cenas: 5 }, true).max).toBe(0)
   })
   it('já transcrito e decupado: os cortes não custam', () => {
     expect(custoDe('cortes', P, { ...V, transcrever: 0, decupar: 0 })).toEqual({ usd: 0, max: 0 })
@@ -84,6 +94,16 @@ describe('midiasQueCabem', () => {
       if (m) expect(cabeEm(custoDe('midias', { ...comVideos, midias: m }, V), usd)).toBe(true)
     }
   })
+})
+
+it('antes de ficar sem motions, o vídeo fica sem os momentos de impacto', () => {
+  const com: PlanoEdicao = { ...P, prioridade: ['motions', ...P.prioridade.filter((k) => k !== 'motions')], motions: { ...P.motions, impacto: true } }
+  const [cortes, sem] = [custoDe('cortes', P, V).max, custoDe('motions', P, V).max]
+  const e = encaixar(com, V, cortes + sem + 0.001)
+  expect(e.plano.motions).toMatchObject({ usar: true, impacto: false })
+  expect(e.ajustes).toContainEqual({ k: 'motions', txt: 'sem os momentos de impacto' })
+  expect(encaixar(com, V, cortes + sem - 0.001).plano.motions.usar).toBe(false)
+  expect(encaixar(com, V, 9).plano.motions).toMatchObject({ usar: true, impacto: true })
 })
 
 describe('encaixar', () => {

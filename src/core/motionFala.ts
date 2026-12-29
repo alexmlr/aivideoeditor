@@ -2,6 +2,7 @@
 // desenho: ela casa os textos do motion com as palavras ouvidas e diz, linha por linha, quando cada palavra entra. Onde o texto resume a
 // fala com outras palavras, vale a marca que a IA deixou (Motion.diz) ou, sem ela, o que está em volta.
 import { MO_DUR_MIN, MO_SAI, MO_TPL, chaveDito, moNorm, palavrasDito, type Campos, type Motion, type TplId } from './motion'
+import { APOIO_CENA, CENA_ATE, CENA_LONGA, CENA_MAX, CENA_PARTES, ehCena, type CenaId } from './motionCena'
 import { ed2src, src2ed } from './trechos'
 import type { Fala, Intervalo, ItemRoteiro } from './tipos'
 
@@ -136,19 +137,21 @@ interface Ouvida extends Unidade {
 }
 /** Antes do motion, até onde vale o que já foi dito (s). */
 const ANTES = 9
-/** As palavras ditas de ANTES segundos antes do motion até `ate` segundos depois do começo dele. */
-function ouvidas({ items, ranges, edDur }: Falado, srcT: number, ate: number): Ouvida[] {
+/** Nas cenas de impacto, que às vezes entram só no fim do que mostram (CENA_MAX), a marca da IA vale de mais longe, para trás e para a frente (s). */
+const LONGE_CENA = 60
+/** As palavras ditas de `antes` segundos antes do motion até `ate` segundos depois do começo dele. */
+function ouvidas({ items, ranges, edDur }: Falado, srcT: number, ate: number, antes = ANTES): Ouvida[] {
   const x0 = src2ed(ranges, edDur, srcT)
   const ps: string[] = []
   const as: number[] = []
   const Ts: number[] = []
   const falas = items.filter((it): it is Fala => it.type === 'row' && !it.cut && !!it.words && it.start != null).sort((a, b) => a.start! - b.start!)
   for (const it of falas) {
-    if (src2ed(ranges, edDur, it.end) - x0 < -ANTES) continue
+    if (src2ed(ranges, edDur, it.end) - x0 < -antes) continue
     if (src2ed(ranges, edDur, it.start!) - x0 > ate) break
     for (const w of it.words!) {
       const a = src2ed(ranges, edDur, w.s) - x0
-      if (w.cut || a < -ANTES || a > ate) continue
+      if (w.cut || a < -antes || a > ate) continue
       for (const p of palavrasDito(w.t)) {
         ps.push(p)
         as.push(a)
@@ -216,6 +219,8 @@ const ORDEM: Partial<Record<TplId, string>> = {
   ls: '^titulo itens', ck: '^titulo itens', et: '^titulo itens', rk: '^titulo itens', lt: '^titulo itens',
   nb: 'numero legenda', pb: 'numero legenda', an: 'numero legenda', gb: '^titulo itens', gl: '^titulo itens', ad: '^rotulo numero | ^rotulo2 texto2', pr: '^rotulo texto numero legenda',
   bu: 'texto', no: '^titulo texto', ch: 'itens', cm: '^nome texto', de: 'texto nome cargo', eq: '^titulo itens',
+  xq: '^rotulo titulo texto', xn: 'numero legenda', xz: 'texto', xp: 'texto legenda', xd: '^titulo itens', xi: 'texto nome', xh: 'titulo texto', xk: 'titulo subtitulo', xo: '^rotulo texto | ^rotulo2 texto2',
+  xy: '^titulo numero legenda', xc: '^rotulo titulo', xg: 'titulo texto', xl: 'texto', xj: '^rotulo titulo texto', xw: 'titulo texto', xm: 'titulo texto numero', xv: '^rotulo titulo', xr: 'titulo texto',
 }
 /** Este tipo mostra os textos junto com a fala? */
 export const acompanha = (tpl: TplId) => !!ORDEM[tpl]
@@ -310,22 +315,27 @@ const comecar = (l: Linha, t: number, passo = PASSO) => {
 }
 
 /**
- * As linhas do motion com a hora em que cada uma é dita, ouvindo até `ate` segundos depois do começo dele. null = o tipo não
- * acompanha a fala ou nada dele é dito ali.
+ * As linhas do motion com a hora em que cada uma é dita, ouvindo até `ate` segundos depois do começo dele (`marcas`: até onde valem as da
+ * IA). null = o tipo não acompanha a fala ou nada dele é dito ali.
  */
-function medirFala(m: Pick<Motion, 'tpl' | 'campos' | 'srcT' | 'diz'>, f: Falado, ate: number): Linha[] | null {
+function medirFala(m: Pick<Motion, 'tpl' | 'campos' | 'srcT' | 'diz'>, f: Falado, ate: number, marcas = ate): Linha[] | null {
   const ls = linhasDe(m.tpl, m.campos)
   if (!ls.length) return null
-  const ou = ouvidas(f, m.srcT, ate)
+  const antes = m.diz && ehCena(m.tpl) ? LONGE_CENA : ANTES
+  const ou = ouvidas(f, m.srcT, marcas, antes)
   const x0 = src2ed(f.ranges, f.edDur, m.srcT)
-  let dentro = ou.findIndex((o) => o.a >= -0.25)
-  if (dentro < 0) dentro = ou.length
+  const desde = (a: number) => {
+    const j = ou.findIndex((o) => o.a >= a)
+    return j < 0 ? ou.length : j
+  }
+  const dentro = desde(-0.25)
+  const fora = marcas > ate ? desde(ate) : ou.length
 
   // 1) as linhas que a IA marcou: cada uma é procurada da marca dela até a da seguinte
   const marca = ls.map((l) => {
     const T = m.diz?.[chaveDito(l.txt)]
     const a = T == null ? NaN : src2ed(f.ranges, f.edDur, T) - x0
-    return a >= -ANTES && a <= ate ? a : null
+    return a >= -antes && a <= marcas ? a : null
   })
   ls.forEach((l, k) => {
     const a = marca[k]
@@ -351,7 +361,7 @@ function medirFala(m: Pick<Motion, 'tpl' | 'campos' | 'srcT' | 'diz'>, f: Falado
   const resto = ls.filter((l) => !l.achou)
   if (resto.length > 1) {
     const tx = resto.flatMap((l, lin) => l.us.map((u) => ({ u, lin })))
-    const ps = casar(tx, ou, dentro, ou.length)
+    const ps = casar(tx, ou, dentro, fora)
     resto.forEach((l, lin) =>
       anotar(
         l,
@@ -360,13 +370,13 @@ function medirFala(m: Pick<Motion, 'tpl' | 'campos' | 'srcT' | 'diz'>, f: Falado
     )
   }
   for (const l of resto) {
-    if (!l.achou) acharLinha(l, ou, dentro, ou.length)
+    if (!l.achou) acharLinha(l, ou, dentro, fora)
     if (l.achou) {
       completar(l)
       continue
     }
     // já tinha sido dito quando o motion entra
-    acharLinha(l, ou, 0, dentro)
+    acharLinha(l, ou, desde(-ANTES), dentro)
     if (l.achou) comecar(l, 0, 0)
   }
   return ls.some((l) => l.achou) ? ls : null
@@ -425,11 +435,21 @@ const VAZIO = 0.8
 /** A hora em que cada palavra do motion entra. null = ele entra de uma vez (a pessoa pediu, o tipo não acompanha ou nada dele é dito ali). */
 export function ditoDoMotion(m: Pick<Motion, 'tpl' | 'campos' | 'srcT' | 'dur' | 'diz' | 'naFala'>, f: Falado): Dito | null {
   if (m.naFala === false || !MO_TPL[m.tpl]) return null
-  const ls = medirFala(m, f, m.dur)
+  let ls = medirFala(m, f, m.dur)
   if (!ls) return null
   encaixar(m.tpl, ls)
-  const prim = ls.reduce((a, b) => (ini(b) < ini(a) ? b : a))
-  if (ini(prim) > VAZIO) comecar(prim, 0, 0)
+  const prim = ls.indexOf(ls.reduce((a, b) => (ini(b) < ini(a) ? b : a)))
+  if (ini(ls[prim]) > VAZIO) {
+    // ela entra junto com o motion, e as de baixo não esperam mais por ela: cada uma volta para a hora em que é dita
+    const antes = ls
+    ls = medirFala(m, f, m.dur)!
+    ls.forEach((l, k) => {
+      if (k === prim) comecar(l, 0, 0)
+      else if (!l.achou) l.ts = antes[k].ts
+      l.achou = true
+    })
+    encaixar(m.tpl, ls)
+  }
   const teto = Math.max(0, m.dur - MO_SAI - LER)
   const out: Dito = {}
   let espera = false
@@ -485,6 +505,8 @@ export interface Acerto {
   srcT: number
   dur: number
   campos: Campos
+  /** Onde cada linha é dita, na cena que passou a entrar só no fim. */
+  diz?: Motion['diz']
 }
 /** O nome da parte entra um pouco antes do que ela mostra, sem passar do corte de trás (s). */
 const CHEGA_ANTES = 0.5
@@ -502,6 +524,7 @@ export function acertarNaFala(m: Motion, f: Falado, desde: number, limite: numbe
   const x0 = src2ed(ranges, edDur, m.srcT)
   const igual: Acerto = { srcT: m.srcT, dur: m.dur, campos: m.campos }
   if (m.naFala === false) return igual
+  let { campos, diz } = m
   let ls: Linha[] | null = null
   // (os tempos daqui para baixo são do vídeo editado)
   let comeca = x0
@@ -515,7 +538,8 @@ export function acertarNaFala(m: Motion, f: Falado, desde: number, limite: numbe
     const recuo = fixo ? 0 : Math.max(0, Math.min(RECUO, x0 - desde))
     const srcT = recuo ? ed2src(ranges, x0 - recuo) : m.srcT
     const xr = src2ed(ranges, edDur, srcT)
-    ls = medirFala({ ...m, srcT }, f, Math.min(30, limite - xr))
+    const partes = !!m.ia && !fixo && (CENA_PARTES as readonly TplId[]).includes(m.tpl)
+    ls = medirFala({ ...m, srcT }, f, Math.min(30, limite - xr), Math.min(partes ? LONGE_CENA : 30, limite - xr))
     if (!ls) return igual
     encaixar(m.tpl, ls)
     const textos = ls.filter((l) => l.achou && !l.nome).map(ini)
@@ -524,8 +548,37 @@ export function acertarNaFala(m: Motion, f: Falado, desde: number, limite: numbe
     comeca = xr + Math.min(texto, ...nomes.filter((t) => t >= texto - TITULO_LONGE))
     // um título que a pessoa não diz entra antes do que vem embaixo dele
     if (ls.some((l) => !l.achou && l.nome && !l.parte)) comeca = Math.max(comeca - CHEGA_ANTES, xr, ranges.findLast((r) => r.acc <= comeca + 0.001)?.acc ?? 0)
-    acaba = Math.max(acaba, ...ls.map((l) => xr + fim(l) + lerLinha(l) + MO_SAI))
-    ls.forEach((l) => (l.ts = l.ts.map((t) => xr + t)))
+    if (fixo || Math.abs(comeca - x0) <= 0.25) comeca = x0
+    // (de onde os tempos das linhas contam)
+    let zero = xr
+    let teto = Infinity
+    const sai = (l: Linha) => zero + fim(l) + lerLinha(l) + MO_SAI
+    if (m.ia && ehCena(m.tpl)) {
+      // uma cena de impacto não se arrasta: o texto de apoio que a pessoa só diz muito depois fica de fora
+      const apoio = ls.find((l) => l.campo === APOIO_CENA[m.tpl as CenaId])
+      if (apoio && sai(apoio) - comeca > CENA_LONGA && ls.some((l) => l !== apoio && sai(l) < sai(apoio) - 1)) {
+        ls = ls.filter((l) => l !== apoio)
+        campos = { ...campos, [apoio.campo]: '' }
+      }
+      // três pontos, cada um com a explicação dele: ela não fica esperando na tela, entra só no fim, já com o que foi dito
+      if (!fixo && Math.min(limite, Math.max(...ls.map(sai))) - comeca > CENA_MAX) {
+        const tarde = Math.max(comeca, Math.min(limite, Math.max(...ls.filter((l) => l.achou).map(sai))) - CENA_ATE)
+        // (com a marca de cada linha, a mesma palavra dita outra vez lá na frente não a segura)
+        const marcas = { ...diz }
+        for (const l of ls) if (l.achou) marcas[chaveDito(l.txt)] ??= ed2src(ranges, xr + Math.max(0, ini(l)) + 0.001)
+        const agora = medirFala({ ...m, campos, diz: marcas, srcT: ed2src(ranges, tarde + 0.001) }, f, CENA_ATE)
+        if (agora) {
+          encaixar(m.tpl, agora)
+          ls = agora
+          diz = marcas
+          zero = comeca = tarde
+          teto = tarde + CENA_ATE
+        }
+      }
+      acaba = Math.min(acaba, comeca + CENA_ATE)
+    }
+    acaba = Math.min(teto, Math.max(acaba, ...ls.map(sai)))
+    ls.forEach((l) => (l.ts = l.ts.map((t) => zero + t)))
   }
   if (fixo || Math.abs(comeca - x0) <= 0.25) comeca = x0
   const cabe = Math.min(30, limite - comeca)
@@ -534,8 +587,8 @@ export function acertarNaFala(m: Motion, f: Falado, desde: number, limite: numbe
   // o que só seria dito depois de ele sair não entra na lista
   const itens = (ls ?? []).filter((l) => l.campo === 'itens')
   const ficam = itens.filter((l) => ini(l) <= comeca + dur - MO_SAI - LER)
-  const campos = ficam.length < itens.length && ficam.length >= 2 ? { ...m.campos, itens: ficam.map((l) => l.txt.trim()).join('\n') } : m.campos
-  return { srcT: comeca === x0 ? m.srcT : ed2src(ranges, comeca + 0.001), dur: Math.round(dur * 100) / 100, campos }
+  if (ficam.length < itens.length && ficam.length >= 2) campos = { ...campos, itens: ficam.map((l) => l.txt.trim()).join('\n') }
+  return { srcT: comeca === x0 ? m.srcT : ed2src(ranges, comeca + 0.001), dur: Math.round(dur * 100) / 100, campos, ...(diz !== m.diz && { diz }) }
 }
 /**
  * Acerta uma leva de motions novos: cada um pode começar depois do fim do anterior e ficar até o começo do seguinte. `outros` são os que

@@ -35,6 +35,15 @@ export interface Corte {
   origemInicio: number
   /** Índice em `cameras` (vídeo gravado em partes). */
   camera?: number | null
+  /** A imagem sai do lugar num momento de impacto: quadros-chave de Escala e Posição. */
+  anima?: PontoCamera[]
+}
+/** Onde a imagem da câmera está num quadro do corte (q = quantos quadros depois do começo dele): um ponto p do quadro vai para x + s·p. */
+export interface PontoCamera {
+  q: number
+  s: number
+  x: number
+  y: number
 }
 
 export interface Insert {
@@ -55,6 +64,8 @@ export interface Insert {
   op?: number
   /** Zoom lento do começo ao fim da mídia (keyframes de Escala). */
   efeito?: Efeito
+  /** O pedaço do zoom que ela mostra (0 a 1), quando um momento de impacto a cortou. */
+  efeitoEm?: [number, number]
   /** Vídeo com o áudio ligado (sem o campo: só a imagem, como no protótipo) e o volume (0 a 1). */
   audio?: boolean
   volume?: number
@@ -326,17 +337,17 @@ export function gerarXml(plano: PlanoXml, referencia: Referencia, uuid: string):
     const basico = filhos(n, 'filter').find((x) => filho(x, 'effect') === efeitoBasico(n))
     n.insertBefore(f, basico ? basico.nextSibling : null)
   }
-  // keyframes do Center (Posição) do Movimento: [quadro da mídia, horiz] (vert fica igual)
-  const keyframesCentro = (n: Element, lista: [number, number][], vert: string) => {
+  // keyframes do Center (Posição) do Movimento: [quadro da mídia, horiz] (vert fica igual) ou [quadro, horiz, vert]
+  const keyframesCentro = (n: Element, lista: [number, number, number?][], vert: string) => {
     const e = efeitoBasico(n)
     const p = e && filhoOnde(e, 'parameter', 'parameterid', 'center')
     if (!p) return
-    for (const [q, h] of lista) {
+    for (const [q, h, y] of lista) {
       const k = elem('keyframe')
       k.appendChild(elem('when', String(q)))
       const v = elem('value')
       v.appendChild(elem('horiz', String(Math.round(h * 1e6) / 1e6)))
-      v.appendChild(elem('vert', vert))
+      v.appendChild(elem('vert', y == null ? vert : String(Math.round(y * 1e6) / 1e6)))
       k.appendChild(v)
       p.appendChild(k)
     }
@@ -391,6 +402,12 @@ export function gerarXml(plano: PlanoXml, referencia: Referencia, uuid: string):
     }
     movimento(v, String(camC.escala), String(camC.centroX), String(camC.centroY))
     if (camC.rotacao) rotacao(v, camC.rotacao)
+    if (c.anima?.length) {
+      // (o centro da imagem, em px do quadro, vai junto com ela)
+      const [mx, my] = [QW / 2 + camC.centroX * camC.largura, QH / 2 + camC.centroY * camC.altura]
+      keyframesCentro(v, c.anima.map((p) => [inQ + p.q, (p.x + p.s * mx - QW / 2) / camC.largura, (p.y + p.s * my - QH / 2) / camC.altura]), String(camC.centroY))
+      keyframesEscala(v, c.anima.map((p) => [inQ + p.q, camC.escala * p.s]))
+    }
     if (referencia.lumetri) {
       const fl = ref.importNode(referencia.lumetri, true)
       const fs = filhos(v, 'filter')
@@ -513,8 +530,8 @@ export function gerarXml(plano: PlanoXml, referencia: Referencia, uuid: string):
       const totQ = Math.max(1, Math.min(en - st, Math.round((b.fim - b.inicio) * FPS)))
       const s0 = Number(esc)
       keyframesEscala(n, [
-        [inQ, s0 * zoomEfeito(b.efeito, 0)],
-        [inQ + Math.round(totQ * taxa), s0 * zoomEfeito(b.efeito, 1)],
+        [inQ, s0 * zoomEfeito(b.efeito, b.efeitoEm?.[0] ?? 0)],
+        [inQ + Math.round(totQ * taxa), s0 * zoomEfeito(b.efeito, b.efeitoEm?.[1] ?? 1)],
       ])
     }
     // a passagem da abertura e do encerramento: o deslocamento (em larguras do quadro) e o tamanho em cada ponto

@@ -2,8 +2,10 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import type { FichaKit } from '../core/kits'
 import { MO_TPL, type Campos, type TplId } from '../core/motion'
+import type { CenaId } from '../core/motionCena'
 import { fundoMini, girarMini, imagemDe, ligarMini } from './miniaturas'
-import { carregarKit, moMini, moTEstatico, quadroMo, type Desenhavel } from './motionDesenho'
+import { carregarKit, moEnt, moMini, moTEstatico, quadroMo, type Desenhavel } from './motionDesenho'
+import { useQuemFala } from './quemFala'
 import { ehVertical, useEditor } from './store'
 
 export const useVertical = () => useEditor((s) => ehVertical(s.fontes))
@@ -45,20 +47,96 @@ export function useKitPronto(k: FichaKit, ja = true): boolean {
 }
 
 /** Até o primeiro desenho (que espera as fontes), o fundo dele já está lá: a miniatura não começa num quadro vazio. antes = o último desenho. */
-function useFundo(cv: RefObject<HTMLCanvasElement | null>, im: HTMLImageElement | null | undefined, falta: boolean, antes: RefObject<string>) {
+function useFundo(cv: RefObject<HTMLCanvasElement | null>, im: HTMLImageElement | null | undefined, falta: boolean, antes: RefObject<string>, alto = 0) {
   useEffect(() => {
     // (trocando de template, o desenho de antes fica até o novo chegar)
     if (falta && !antes.current && im !== undefined && cv.current) fundoMini(cv.current.getContext('2d')!, im, cv.current.width, cv.current.height)
-  }, [cv, im, falta, antes])
+  }, [cv, im, falta, antes, alto])
 }
 
-/** Um tipo de motion no visual do template, com o texto de exemplo ou com o da pessoa (campos). alto = a altura, para 320 de largura. */
-export function MiniTipo({ kit, tpl, pronto, campos = MO_TPL[tpl].demo, alto = 240 }: { kit: FichaKit; tpl: TplId; pronto: boolean; campos?: Campos; alto?: number }) {
+/** Numa janela de miniaturas: sem o mouse em cima de nenhuma, elas se apresentam uma de cada vez. */
+export function useVitrine(grade: RefObject<HTMLElement | null>, tempo = 3800) {
+  useEffect(() => {
+    const el = grade.current
+    if (!el) return
+    let i = -1
+    let vez: HTMLCanvasElement | null = null
+    let t = 0
+    const parar = () => {
+      clearTimeout(t)
+      girarMini(vez, false)
+      vez = null
+    }
+    const proxima = () => {
+      parar()
+      const cs = el.querySelectorAll('canvas')
+      vez = cs[(i = (i + 1) % cs.length)] ?? null
+      girarMini(vez, true)
+      t = window.setTimeout(proxima, tempo)
+    }
+    const depois = () => {
+      clearTimeout(t)
+      t = window.setTimeout(proxima, 900)
+    }
+    depois()
+    el.addEventListener('pointerenter', parar)
+    el.addEventListener('pointerleave', depois)
+    return () => {
+      parar()
+      el.removeEventListener('pointerenter', parar)
+      el.removeEventListener('pointerleave', depois)
+    }
+  }, [grade, tempo])
+}
+
+interface PropsTipo {
+  kit: FichaKit
+  tpl: TplId
+  pronto: boolean
+  campos?: Campos
+  larg?: number
+  alto?: number
+  /** Aparece já parado, sem a entrada. */
+  direto?: boolean
+  /** Fica parado no meio da entrada (0 a 1 dela), para mostrar como ele chega. */
+  noMeio?: number
+}
+/** Um tipo de motion no visual do template, com o texto de exemplo ou com o da pessoa (campos). larg e alto = os pontos do desenho. */
+export const MiniTipo = (p: PropsTipo) => (MO_TPL[p.tpl].cena ? <MiniCena {...p} /> : <MiniComum {...p} />)
+
+/** Um momento de impacto, com a imagem de quem fala no vídeo da pessoa. */
+function MiniCena({ kit, tpl, pronto, campos = MO_TPL[tpl].demo, larg = 320, alto = 240, direto = false }: PropsTipo) {
+  const cv = useRef<HTMLCanvasElement>(null)
+  const im = useImagem()
+  const quem = useQuemFala()
+  const pe = useVertical()
+  const antes = useRef('')
+  useFundo(cv, im, !pronto || !quem, antes)
+  useEffect(() => {
+    if (!pronto || !quem || im === undefined || !cv.current) return
+    const mesmo = antes.current === kit.id + tpl
+    antes.current = kit.id + tpl
+    const m: Desenhavel = { tpl, campos, dur: MO_TPL[tpl].dur, kit, rostos: quem.rostos }
+    return ligarMini(
+      cv.current,
+      (c, t, w, h) => {
+        fundoMini(c, im, w, h)
+        moMini(c, m, t, w, h, pe, 0, quem.pinta)
+      },
+      moTEstatico(m, quadroMo(pe)),
+      m.dur,
+      mesmo || direto,
+    )
+  }, [kit, tpl, campos, pronto, im, quem, pe, direto])
+  return <canvas ref={cv} width={larg} height={alto} onMouseEnter={(e) => girarMini(e.currentTarget, true)} onMouseLeave={(e) => girarMini(e.currentTarget, false)} aria-hidden="true" />
+}
+
+function MiniComum({ kit, tpl, pronto, campos = MO_TPL[tpl].demo, larg = 320, alto = 240, direto = false, noMeio }: PropsTipo) {
   const cv = useRef<HTMLCanvasElement>(null)
   const im = useImagem()
   const pe = useVertical()
   const antes = useRef('')
-  useFundo(cv, im, !pronto, antes)
+  useFundo(cv, im, !pronto, antes, alto)
   useEffect(() => {
     if (!pronto || im === undefined || !cv.current) return
     const mesmo = antes.current === kit.id + tpl
@@ -70,12 +148,12 @@ export function MiniTipo({ kit, tpl, pronto, campos = MO_TPL[tpl].demo, alto = 2
         fundoMini(c, im, w, h)
         moMini(c, m, t, w, h, pe)
       },
-      moTEstatico(m, quadroMo(pe)),
+      noMeio == null ? moTEstatico(m, quadroMo(pe)) : moEnt(m, quadroMo(pe)) * noMeio,
       m.dur,
-      mesmo,
+      mesmo || direto,
     )
-  }, [kit, tpl, campos, pronto, im, pe])
-  return <canvas ref={cv} width={320} height={alto} onMouseEnter={(e) => girarMini(e.currentTarget, true)} onMouseLeave={(e) => girarMini(e.currentTarget, false)} aria-hidden="true" />
+  }, [kit, tpl, campos, pronto, im, pe, direto, noMeio, larg, alto])
+  return <canvas ref={cv} width={larg} height={alto} onMouseEnter={(e) => girarMini(e.currentTarget, true)} onMouseLeave={(e) => girarMini(e.currentTarget, false)} aria-hidden="true" />
 }
 
 /** A capa de um template: um título; com o mouse em cima, ela passa por alguns dos outros tipos. */
@@ -119,12 +197,48 @@ export function CapaKit({ kit, parada = false, viva = false }: { kit: FichaKit; 
   )
 }
 
+/** Algumas das cenas de impacto (as marcadas pela pessoa ou uma amostra), uma depois da outra, com quem fala no vídeo. */
+const AMOSTRA_CENAS: CenaId[] = ['xq', 'xm', 'xh', 'xn']
+const TEMPO_CENA = 3.4
+export function DesfileCenas({ kit, ids }: { kit: FichaKit; ids: readonly CenaId[] }) {
+  const cv = useRef<HTMLCanvasElement>(null)
+  const im = useImagem()
+  const quem = useQuemFala()
+  const pe = useVertical()
+  const perto = usePerto(cv)
+  const pronto = useKitPronto(kit, perto)
+  const antes = useRef('')
+  const quais = (ids.length ? ids : AMOSTRA_CENAS).slice(0, 5).join()
+  useFundo(cv, im, !pronto || !quem, antes)
+  useEffect(() => {
+    if (!pronto || !quem || im === undefined || !cv.current) return
+    const mesmo = antes.current !== ''
+    antes.current = kit.id
+    const ms = (quais.split(',') as CenaId[]).map((tpl): Desenhavel => ({ tpl, campos: MO_TPL[tpl].demo, dur: TEMPO_CENA, kit, rostos: quem.rostos }))
+    return ligarMini(
+      cv.current,
+      (c, t, w, h) => {
+        fundoMini(c, im, w, h)
+        const i = Math.min(ms.length - 1, Math.floor(t / TEMPO_CENA))
+        moMini(c, ms[i], t - i * TEMPO_CENA, w, h, pe, 0, quem.pinta)
+      },
+      moTEstatico(ms[0], quadroMo(pe)),
+      TEMPO_CENA * ms.length,
+      mesmo,
+      true,
+    )
+  }, [kit, quais, pronto, im, quem, pe])
+  return <canvas ref={cv} width={pe ? 90 : 208} height={pe ? 160 : 117} onMouseEnter={(e) => girarMini(e.currentTarget, true)} onMouseLeave={(e) => girarMini(e.currentTarget, false)} aria-hidden="true" />
+}
+
 /** Um motion do vídeo (ou o rascunho de um), já parado, como ele fica no quadro. */
 export function MiniDoVideo({ m, kit, w, h }: { m: Desenhavel; kit: FichaKit; w: number; h: number }) {
   const cv = useRef<HTMLCanvasElement>(null)
   const im = useImagem()
   const pe = useVertical()
-  const pronto = useKitPronto(kit)
+  const quem = useQuemFala()
+  const { cena, cheia } = MO_TPL[m.tpl]
+  const pronto = useKitPronto(kit) && (!cena || !!quem)
   // (antes de aparecer na tela: mudar o tamanho apaga o desenho, e ele não pode piscar)
   useLayoutEffect(() => {
     const el = cv.current
@@ -132,13 +246,13 @@ export function MiniDoVideo({ m, kit, w, h }: { m: Desenhavel; kit: FichaKit; w:
     const c = el.getContext('2d')!
     c.setTransform(1, 0, 0, 1, 0, 0)
     fundoMini(c, im, w, h)
-    const x: Desenhavel = { tpl: m.tpl, campos: m.campos, dur: m.dur, kit, xf: m.xf, tx: m.tx }
+    const x: Desenhavel = { tpl: m.tpl, campos: m.campos, dur: m.dur, kit, xf: m.xf, tx: m.tx, ...(cena && { rostos: quem?.rostos }) }
     try {
       // (embaixo ficam o nome e a duração: o desenho sobe um pouco; a tela cheia cobre a caixa inteira)
-      moMini(c, x, moTEstatico(x, quadroMo(pe)), w, MO_TPL[m.tpl].cheia ? h : Math.max(h * 0.7, h - 36), pe)
+      moMini(c, x, moTEstatico(x, quadroMo(pe)), w, cheia && !cena ? h : Math.max(h * 0.7, h - 36), pe, undefined, quem?.pinta)
     } catch (e) {
       console.error(e)
     }
-  }, [m.tpl, m.campos, m.dur, m.xf, m.tx, kit, pronto, im, pe, w, h])
+  }, [m.tpl, m.campos, m.dur, m.xf, m.tx, kit, pronto, im, pe, w, h, cena, cheia, quem])
   return <canvas ref={cv} width={w} height={h} aria-hidden="true" />
 }

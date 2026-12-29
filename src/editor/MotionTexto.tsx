@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { coresNoPar } from '../core/kits'
 import { MO_TPL, type Motion, type TextoMo } from '../core/motion'
+import { ehCena } from '../core/motionCena'
 import { useTrechos } from './agora'
 import { ligarFonte, ligarFontes, MO_FONTE_CATS, MO_FONTES, NOMES_PESO, pesoPerto } from './fontesMo'
 import { useKits } from './kits'
@@ -298,7 +299,7 @@ export function TextoMotion({ m }: { m: Motion }) {
   const cores = (k: 'cor' | 'ac' | 'bg'): Amostra[] => {
     const [pad, ...outras] = doKit[k]
     const cs = [...new Set([...outras, ...CORES[k]])].filter((c) => c !== pad).slice(0, k === 'bg' ? 5 : 6)
-    return [{ c: pad, dica: pad === dele[k] ? 'A do template' : 'A da sua marca', tipo: 'pad' }, ...(k === 'bg' ? [{ c: 'none', dica: 'Sem fundo', tipo: 'nada' as const }] : []), ...cs.map((c) => ({ c, dica: c }))]
+    return [{ c: pad, dica: pad === dele[k] ? 'A do template' : 'A da sua marca', tipo: 'pad' }, ...(k === 'bg' && !ehCena(m.tpl) ? [{ c: 'none', dica: 'Sem fundo', tipo: 'nada' as const }] : []), ...cs.map((c) => ({ c, dica: c }))]
   }
 
   return (

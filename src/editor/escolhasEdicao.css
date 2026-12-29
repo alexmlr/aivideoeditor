@@ -160,7 +160,8 @@
 .espede:focus-within{box-shadow:inset 0 0 0 1.5px var(--accent),0 0 0 4px color-mix(in srgb,var(--accent) 13%,transparent)}
 .espede:has(:disabled){opacity:.45}
 .espede .vztraco{flex:none;width:17px;height:17px;color:var(--accent-ink)}
-.espede input{flex:1;min-width:0;height:100%;padding:0;border:0;outline:none;background:none;color:var(--ink);font-size:13px}
+.espede input{flex:1;min-width:0;height:100%;padding:0;border:0;background:none;color:var(--ink);font-size:13px}
+.espede input:focus-visible{outline:0}
 .espede input::placeholder,.esconte textarea::placeholder{color:var(--muted);opacity:.85}
 .midias>.esbarra .escampo .meseg:has([aria-checked]:nth-child(2):last-child){width:330px}
 .esbarra>.mebt{flex:none;min-height:36px;padding-inline:13px 16px}

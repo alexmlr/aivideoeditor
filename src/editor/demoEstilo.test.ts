@@ -1,11 +1,12 @@
 // A demonstração do estilo: as cenas pelo ritmo e o que aparece em cada uma.
 import { describe, expect, it } from 'vitest'
 import { NAO, SEM_ESCOLHAS, type Escolhas } from '../core/edicaoIA'
+import { MO_TPL } from '../core/motion'
 import { inicioDe, montarDemo } from './demoEstilo'
 import { TIPOS_VIDEO, visualDasEscolhas } from './escolhasIA'
 
 const demo = (x: Partial<Escolhas> = {}, vertical = false, volta = 0) => montarDemo(visualDasEscolhas({ ...SEM_ESCOLHAS, ...x }, vertical, volta), vertical)
-const cenas = (x: Partial<Escolhas>) => demo(x).cenas.map((c) => c.k).join('')
+const cenas = (x: Partial<Escolhas>) => demo({ impacto: 'nao', ...x }).cenas.map((c) => c.k).join('')
 
 describe('montarDemo', () => {
   it('as cenas são seguidas, e o ritmo diz quantas e quanto duram', () => {
@@ -25,7 +26,7 @@ describe('montarDemo', () => {
     expect(cenas({ ritmo: 'medida', template: NAO, midias: NAO })).toBe('rrrr')
   })
   it('cada cena de motion tem um, no template escolhido, que sai antes de ela acabar', () => {
-    const d = demo({ template: 'jornal', ritmo: 'muitos' })
+    const d = demo({ template: 'jornal', ritmo: 'muitos', impacto: 'nao' })
     const ms = d.cenas.filter((c) => c.k === 'm')
     expect(new Set(ms.map((c) => c.motion!.tpl)).size).toBe(ms.length)
     for (const c of ms) {
@@ -33,6 +34,20 @@ describe('montarDemo', () => {
       expect(c.motion!.dur!).toBeLessThan(c.fim - c.ini)
     }
     expect(d.cenas.filter((c) => c.k !== 'm').some((c) => c.motion)).toBe(false)
+  })
+  it('com os momentos de impacto, a última cena é um deles, com tempo para se formar', () => {
+    expect((['poucos', 'medida', 'muitos'] as const).map((ritmo) => cenas({ ritmo, impacto: 'sim' }))).toEqual(['rix', 'mirx', 'mimix'])
+    expect([cenas({ tipo: 'gameplay', impacto: 'sim' }), cenas({ ritmo: 'medida', impacto: 'sim', template: NAO })]).toEqual(['ricix', 'rirr'])
+    for (const ritmo of ['poucos', 'medida', 'muitos'] as const) {
+      const d = demo({ ritmo, impacto: 'sim', template: 'jornal' })
+      const x = d.cenas[d.cenas.length - 1]
+      expect(MO_TPL[x.motion!.tpl].cena).toBe(true)
+      expect(x.motion!.kit).toMatchObject({ id: 'jornal' })
+      expect([x.fim - x.ini >= 3.59, d.dur < 14, x.fim]).toEqual([true, true, d.dur])
+      expect(inicioDe(d, 'impacto')).toBe(x.ini)
+    }
+    // (sem a pessoa dizer, só os exemplos com energia os mostram)
+    expect([demo({ ritmo: 'muitos' }), demo({ ritmo: 'medida' }), demo({ ritmo: 'muitos', tipo: 'gameplay' })].map((d) => d.cenas.some((c) => c.k === 'x'))).toEqual([true, false, false])
   })
   it('num jogo ou num tutorial, a gravação ocupa a tela depois do começo, com os motions por cima', () => {
     expect(cenas({ tipo: 'gameplay' })).toBe('ricic')

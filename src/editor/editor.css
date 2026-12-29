@@ -2,8 +2,8 @@
 /* o que fica para trás de uma janela, no escuro escurece e no claro clareia: --veu (as janelas no meio da tela e o enquadramento),
    --desfoca e --apaga (a janela do trecho, que deixa a linha do tempo e as falas do trecho à vista) */
 :root{--seg-on-bg:#ffffff;--seg-on-ink:#1b1a2e;--veu:rgba(228,225,246,.66);--desfoca:blur(7px) saturate(.8) opacity(.42);--apaga:rgba(247,246,252,.74)}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--seg-on-bg:#7b5ce8;--seg-on-ink:#ffffff;--veu:rgba(9,7,20,.56);--desfoca:blur(7px) brightness(.6);--apaga:rgba(9,7,20,.62)}}
-:root[data-theme="dark"]{--seg-on-bg:#7b5ce8;--seg-on-ink:#ffffff;--veu:rgba(9,7,20,.56);--desfoca:blur(7px) brightness(.6);--apaga:rgba(9,7,20,.62)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--indo:30%;--seg-on-bg:#7b5ce8;--seg-on-ink:#ffffff;--veu:rgba(9,7,20,.56);--desfoca:blur(7px) brightness(.6);--apaga:rgba(9,7,20,.62)}}
+:root[data-theme="dark"]{--indo:30%;--seg-on-bg:#7b5ce8;--seg-on-ink:#ffffff;--veu:rgba(9,7,20,.56);--desfoca:blur(7px) brightness(.6);--apaga:rgba(9,7,20,.62)}
 /* A cor do que é do computador do usuário, do que está pronto e do que está ligado: o azul claro da logo (na plataforma continua
    o verde do tema). --ok-tx = o texto em cima de --ok; --grad-local = os botões que rodam aqui (com texto branco). */
 :root{--ok-tx:#fff;--grad-local:linear-gradient(135deg,#0a78cc,#2b62ee);--grad-marca:linear-gradient(135deg,#01b8fd,#1c74fd 52%,#6a2df5)}
@@ -17,7 +17,7 @@
 .wrap{flex:1;min-height:0;display:flex;flex-direction:column;padding-block:16px;padding-left:max(24px,env(safe-area-inset-left,0px));padding-right:max(24px,env(safe-area-inset-right,0px))}
 /* o layout é pensado para Full HD e usa a largura toda até 2560 px; numa tela mais larga (4K sem ampliação, ultrawide) ele
    para de crescer e fica no centro, com as bordas dos lados */
-.shell{flex:1;min-height:0;display:grid;grid-template-columns:220px minmax(0,1fr);gap:16px;width:100%;max-width:2560px;margin-inline:auto}
+.shell{flex:1;min-height:0;display:grid;grid-template-columns:var(--lado,220px) minmax(0,1fr);gap:16px;width:100%;max-width:2560px;margin-inline:auto}
 /* a lateral: a logo (lisa, como na página inicial), o estado do vídeo e as etapas */
 .side{border:1px solid var(--line);border-radius:20px;padding:12px 10px 16px;display:flex;flex-direction:column;box-shadow:var(--shadow);overflow-y:auto;scrollbar-width:none;min-height:0;
   background:radial-gradient(130% 340px at 50% 108%,color-mix(in srgb,var(--accent) 15%,transparent),transparent 76%),var(--panel)}
@@ -40,11 +40,10 @@
 .stepper li.feita:not(:last-child)::after{background:linear-gradient(var(--ok),color-mix(in srgb,var(--ok) 45%,var(--accent)))}
 .stnome{min-width:0;line-height:1.22;text-wrap:balance}
 .stepper .dot{width:32px;height:32px;border-radius:11px;display:grid;place-items:center;flex:none;background:var(--trilha);color:var(--muted);transition:background .2s,color .2s,box-shadow .2s}
-.stepper .dot svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.stepper .dot svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
 .stepper li:not(.on,.lock):hover{color:var(--ink);background:var(--hover)}
 .stepper li.done{color:var(--ink)}
 .stepper li.done .dot{color:var(--ok);background:color-mix(in srgb,var(--ok) 15%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ok) 34%,transparent)}
-.stepper li.done .dot svg{stroke-width:2.3}
 .stepper li.on{color:var(--ink);font-weight:700;background:linear-gradient(105deg,color-mix(in srgb,var(--accent) 34%,transparent),color-mix(in srgb,#1c74fd 13%,transparent));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 38%,transparent)}
 .stepper li.on .dot{background:var(--grad-btn);color:#fff;box-shadow:0 6px 16px -4px color-mix(in srgb,var(--accent) 80%,transparent)}
 .stepper li.lock{cursor:default}

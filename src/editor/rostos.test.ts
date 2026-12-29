@@ -3,11 +3,13 @@ import type { FonteVideo } from './store'
 
 /** O que a leitura dos quadros devolve em cada arquivo, e o que ela foi chamada para olhar. */
 const lido: { nome: string; tempos: number[] }[] = []
+/** Quantas vezes o arquivo "instável" ainda falha. */
+let falhas = 0
 let mostra: (nome: string, t: number) => { x0: number; y0: number; x1: number; y1: number }[] = () => []
 vi.mock('../media/rosto', () => ({
   async *rostosNosTempos({ file }: { file: File }, tempos: number[]) {
     lido.push({ nome: file.name, tempos })
-    if (file.name === 'quebrado.mp4') throw new Error('não abre')
+    if (file.name === 'quebrado.mp4' || (file.name === 'instavel.mp4' && falhas-- > 0)) throw new Error('não abre')
     for (const t of tempos) yield mostra(file.name, t)
   },
 }))
@@ -104,6 +106,37 @@ describe('os rostos de cada motion', () => {
     expect(lido).toHaveLength(1)
     await olharRostos([m], cena([{ ...f, proxy: true, url: 'blob:leve' }]))
     expect(lido).toHaveLength(2)
+    aviso.mockRestore()
+  })
+
+  it('o navegador parou de abrir vídeos por um instante: o arquivo é tentado de novo sozinho', async () => {
+    const aviso = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    falhas = 1
+    const m = { campos: {}, srcT: 2, dur: 3 }
+    const c = cena([fonte('instavel.mp4', 0, 20)])
+    // (a prévia pergunta de novo cada vez que o número muda)
+    const parar = useRostos.subscribe(() => void rostosDe(m, c))
+    expect(rostosDe(m, c)).toEqual([])
+    await vi.advanceTimersByTimeAsync(15000)
+    expect([lido.length, rostosDe(m, c).length]).toEqual([1, 0])
+    await vi.advanceTimersByTimeAsync(6000)
+    expect([lido.length, rostosDe(m, c).length]).toEqual([2, 1])
+    parar()
+    aviso.mockRestore()
+  })
+  it('o que nunca abre é tentado poucas vezes, cada vez mais espaçadas', async () => {
+    const aviso = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const m = { campos: {}, srcT: 2, dur: 3 }
+    const c = cena([fonte('quebrado.mp4', 0, 20)])
+    const parar = useRostos.subscribe(() => void rostosDe(m, c))
+    rostosDe(m, c)
+    const quantas: number[] = []
+    for (const s of [1, 21, 41, 81, 3600]) {
+      await vi.advanceTimersByTimeAsync(s * 1000)
+      quantas.push(lido.length)
+    }
+    expect(quantas).toEqual([1, 2, 3, 4, 4])
+    parar()
     aviso.mockRestore()
   })
 

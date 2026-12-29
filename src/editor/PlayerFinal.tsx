@@ -6,6 +6,7 @@ import { trechoVinheta } from '../core/vinheta'
 import { Bandeira } from './Bandeira'
 import { midiasDoVideo, videoPronto, type CenaPronta, type MidiasNaCena } from './cenaFinal'
 import { useTrechos } from './agora'
+import { AvisoImagem } from './AvisoImagem'
 import { Traco } from './ControleVoz'
 import { useDublagens } from './dubEstado'
 import { quadroFinal } from './enquadramento'
@@ -195,6 +196,7 @@ export function Tocador({ ref, id = '', m, rotulo, emPe, capa = 0, marcas = [], 
     <div className={'fptela' + (emPe ? ' em-pe' : '') + (tocando ? ' toca' : '')} ref={tela} role="group" aria-label={rotulo}>
       <div className="fpquadro">
         <div className="fpcx" ref={caixa} onClick={alternar} onDoubleClick={cheia} />
+        <AvisoImagem fundo={m?.cena.fontes[0]?.thumb} />
         {!m && espera}
         {m && (
           <>

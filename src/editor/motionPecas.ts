@@ -4,6 +4,8 @@ import { alfa, contraste, legivel, mistura, vazada, type FichaKit } from '../cor
 import { chaveDito, palavrasDito } from '../core/motion'
 import { estiloDe } from './motionEstilos'
 import { escalaDe, faisca, guardado, pontas, type Corpo } from './motionEstilo'
+import type { Cena } from './motionCenas'
+import { ESPIA, espiando } from './motionFormas'
 import type { EventoSom } from './motionSom'
 import {
   acaso, caixa, chega, cl, degrade, disco, freia, icone, inclinada, linhaAte, mola, pr, risco, rr, vai, volta, type C, type Cor, type NomeIcone,
@@ -22,10 +24,14 @@ export interface Peca {
   des: (c: C, x: number, y: number, t: number) => void
   /** Fica por cima das vizinhas (a etiqueta colada na borda de uma placa). */
   alta?: boolean
+  /** O clarão atrás dela: numa cena, ele vai por baixo da imagem de quem fala, que nunca fica manchada. */
+  veu?: Peca['des']
   /** Só nos motions que acompanham a fala: quando ela começa a aparecer (s)… */
   ini?: number
   /** …e a altura que ela ocupa a partir de cada instante [s, px]: a placa cresce com o que vai sendo dito. */
   cresce?: Degrau[]
+  /** É um momento de impacto: a imagem de quem fala também se mexe, e quem desenha é o motor das cenas (motionCenas.ts). */
+  cena?: Cena
 }
 type Degrau = [number, number]
 export type Alinha = 'esq' | 'centro' | 'dir'
@@ -163,6 +169,9 @@ function sonsTexto(X: Ctx, B: Bloco, o: OpTexto, T: ReturnType<typeof tempoDe>):
   return out
 }
 export interface Texto extends Peca {
+  /** Em quantas linhas ele ficou e quanto encolheu para caber (1 = nada). */
+  linhas?: number
+  coube?: number
   /** Na entrada que digita: a hora de cada letra e onde está a ponta da escrita (px). */
   escrita?: ReturnType<typeof digitado>
 }
@@ -172,7 +181,7 @@ export function texto(X: Ctx, s: string | undefined, o: OpTexto): Texto | null {
   const quando = o.quando === undefined ? X.dito?.[chaveDito(s!)] : o.quando
   const T = tempoDe(X, B, { ...o, quando })
   return {
-    w: B.w, h: B.h, fim: fimEnf(X, B, T), sons: sonsTexto(X, B, o, T), des: (c, x, y, t) => pintarTexto(c, X, B, T, x, y, t, o.cor ?? X.c.tinta, o.alinha),
+    w: B.w, h: B.h, linhas: B.ls.length, coube: B.coube, fim: fimEnf(X, B, T), sons: sonsTexto(X, B, o, T), des: (c, x, y, t) => pintarTexto(c, X, B, T, x, y, t, o.cor ?? X.c.tinta, o.alinha),
     // (a frase longa abre espaço linha por linha)
     ...(X.dito && { ini: T.d, cresce: T.ws ? degraus(B.ls.map((l, i): Degrau => [T.ws![l.ps[0].i], (i + 1) * B.lh])) : [[T.d, B.h]] }),
     ...(T.ent === 'digita' && { escrita: digitado(B, T) }),
@@ -241,12 +250,14 @@ export function cartao(X: Ctx, conteudo: Peca, o: OpPlaca): Peca {
   }
   const pinta = pintar(h)
   const abre = X.nu || (X.p === 'nada' && !E) ? null : abrir(dentro, d, sobra, pintar, pinta)
+  // (os elementos do template, só no cartão principal)
+  const espia = X.nu || o.n || o.pilula || (o.porte ?? 'grande') !== 'grande' ? null : espiando(X, w, h, d)
   const corBarra = Y.c.fundo === X.k.cores.fundo ? X.k.cores.extra : X.k.cores.fundo
   const nome = topo && o.barra ? miudo({ ...Y, solto: false }, o.barra, { d: Math.max(d + 0.22, hora(X, naBarra, 0)), px: 25 * X.e, larg: w - topo * 3.2, linhas: 1, cor: legivel(X.k.cores.tinta, corBarra, 4.5), ent: 'corte' }) : null
   const dx = o.al === 'centro' ? (w - lado + bl - br - dentro.w) / 2 : o.al === 'dir' ? w - lado - br - fh - dentro.w : bl + fh
   return {
     w, h,
-    fim: Math.max(dentro.fim, d + (X.nu ? 0.2 : (E?.dura ?? DURA[X.p])), nome?.fim ?? 0),
+    fim: Math.max(dentro.fim, d + (X.nu ? 0.2 : (E?.dura ?? DURA[X.p])), nome?.fim ?? 0, espia ? d + ESPIA : 0),
     sons: [[d, 'entra', 1 + (o.n ?? 0) * 0.06], ...dentro.sons],
     ...(dentro.ini != null && { ini: d }),
     des(c, x, y, t) {
@@ -254,6 +265,7 @@ export function cartao(X: Ctx, conteudo: Peca, o: OpPlaca): Peca {
       const A = abre?.(t)
       c.save()
       c.translate(x, y)
+      espia?.(c, A?.h ?? h, t)
       if (A) c.scale(1, A.k)
       ;(A?.pinta ?? pinta)(c, t - d, () => {
         if (A) {
@@ -296,6 +308,28 @@ function abrir(dentro: Peca, d: number, sobra: number, pintar: (h: number) => De
 /** Quanto a placa leva para abrir espaço, e quanto antes do texto ela começa (s). */
 const ABRE = 0.34
 const ADIANTA = 0.22
+
+/** O título com cada linha numa tira do kit. */
+export function tiras(X: Ctx, s: string, o: { d: number; px: number; larg: number; linhas?: number; enf?: string; tons?: Tom[] }): Peca {
+  const B = compor(X, s, { papel: 'titulo', px: o.px, larg: o.larg - 90 * X.e, linhas: o.linhas ?? 3, d: 0, enf: o.enf })
+  const papel = X.p === 'papel'
+  const tons = o.tons ?? (papel ? ['tinta', 'fundo', 'tinta', 'fundo'] : ['fundo', 'fundo', 'fundo', 'fundo'])
+  // (junto com a fala, cada tira entra com a primeira palavra dela)
+  const q = X.dito?.[chaveDito(s)]
+  const aosPoucos = q && q[q.length - 1] - q[0] > 0.05
+  return pilha(
+    B.ls.flatMap((l, i): (Peca | number)[] => {
+      const lin = l.ps.map((p) => (p.en ? '*' + p.s + '*' : p.s)).join(' ')
+      const tom = tons[i % tons.length]
+      const dela = aosPoucos ? q.slice(l.ps[0].i, l.ps[0].i + l.ps.length) : null
+      const d = dela ? Math.max(o.d, dela[0] - 0.12) : Math.max(o.d, (q?.[0] ?? 0) - 0.12) + i * 0.13
+      const p = titulo(noTom(X, tom), lin, { d: d + 0.12, px: o.px * B.coube, larg: 9999, linhas: 1, quando: dela })!
+      const t = cartao(X, p, { d, tom, porte: 'fino', n: i + 1, pad: [papel ? 9 * X.e : 11 * X.e, papel ? 26 * X.e : 34 * X.e], giro: papel ? (acaso(X.n + i) - 0.5) * 0.026 : undefined })
+      const dx = papel ? [0, 24, 8, 30][i % 4] * X.e : i * -0.2 * t.h * 0.5 + (B.ls.length - 1) * t.h * 0.1
+      return [movida({ ...t, w: t.w + Math.max(0, dx) }, dx, 0), papel ? -5 * X.e : 7 * X.e]
+    }),
+  )
+}
 
 // ---------- o rótulo pequeno ----------
 export function selo(X: Ctx, s: string | undefined, d: number, tom: 'destaque' | 'destaque2' = 'destaque'): Peca | null {

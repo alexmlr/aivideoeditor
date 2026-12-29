@@ -33,6 +33,15 @@ export function Escolha<T extends string>({ opcoes, atual, escolher, rotulo }: {
   )
 }
 
+/** O título de um passo: o número, o nome e, na ponta, uma nota. */
+export const Passo = ({ n, children, nota }: { n?: number; children: ReactNode; nota?: ReactNode }) => (
+  <h3 className="miapasso">
+    {n && <i aria-hidden="true">{n}</i>}
+    {children}
+    {nota && <small>{nota}</small>}
+  </h3>
+)
+
 export function Chave({ on, mudar, rotulo, children }: { on: boolean; mudar: (on: boolean) => void; rotulo: string; children?: ReactNode }) {
   return (
     <button type="button" className={'mechave' + (on ? ' on' : '')} role="switch" aria-checked={on} aria-label={rotulo} title={rotulo} onClick={() => mudar(!on)}>

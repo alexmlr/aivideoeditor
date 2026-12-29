@@ -1,13 +1,40 @@
-// Gerar com IA: o que o criador conta sobre o vídeo (opcional) fica num botão; ele abre uma janela flutuante para
-// escrever e confirmar. O texto vai para o Claude junto com a transcrição no "Planejar com Zivo IA".
-import { useLayoutEffect, useRef, useState } from 'react'
+// O que a pessoa conta para a IA (opcional) fica num botão; ele abre uma janela flutuante para escrever e confirmar. BotaoSobreVideo é o do
+// vídeo: o texto vai para o Claude junto com a transcrição. BotaoContar serve para qualquer outro assunto (a ideia de um template).
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { aoCancelar } from './aoCancelar'
 import { BotaoFechar } from './BotaoFechar'
 import { Traco } from './ControleVoz'
 import { IconeIA } from './IconeIA'
 
-export function BotaoSobreVideo({ valor, mudar }: { valor: string; mudar: (v: string) => void }) {
+interface Valor {
+  valor: string
+  mudar: (v: string) => void
+}
+interface Textos {
+  /** O nome do botão e da janela, e o que aparece embaixo dele enquanto nada foi escrito. */
+  nome: string
+  nota: string
+  /** Na janela: para que serve, o nome do campo e um exemplo. */
+  ajuda: string
+  campo: string
+  exemplo: string
+  /** O botão com outra cara: a classe dele e o que vai dentro. */
+  classe?: string
+  children?: ReactNode
+}
+export const BotaoSobreVideo = (p: Valor) => (
+  <BotaoContar
+    {...p}
+    nome="Contar mais sobre o vídeo para IA"
+    nota="Opcional: público, objetivo, o que evitar"
+    ajuda="A IA lê isto junto com a transcrição, para acertar nas mídias, nos motions, na abertura e no encerramento."
+    campo="Sobre o vídeo"
+    exemplo="Ex.: vídeo para donos de pequenas empresas sobre posicionamento de marca nas redes sociais. Prefiro fotos de pessoas reais e ambientes de trabalho; nada de ilustração ou de logos."
+  />
+)
+
+export function BotaoContar({ valor, mudar, nome, nota, ajuda, campo, exemplo, classe, children }: Valor & Textos) {
   const [aberto, setAberto] = useState(false)
   const [rascunho, setRascunho] = useState(valor)
   const ref = useRef<HTMLDialogElement>(null)
@@ -40,20 +67,24 @@ export function BotaoSobreVideo({ valor, mudar }: { valor: string; mudar: (v: st
 
   return (
     <>
-      <button type="button" className={'rotbt' + (tem ? ' tem' : '')} title={tem ? valor : undefined} onClick={abrir}>
-        <Traco d="M7 5h10a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3h-5l-4.5 3.5V17H7a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3zM8.5 9.5h7M8.5 12.5h4" />
-        <span>
-          <b>Contar mais sobre o vídeo para IA</b>
-          <small>{tem ? valor : 'Opcional: público, objetivo, o que evitar'}</small>
-        </span>
-        <Traco d={tem ? 'M4.5 19.5l.9-4L15.9 5a1.9 1.9 0 0 1 2.7 0l.4.4a1.9 1.9 0 0 1 0 2.7L8.5 18.6zM14.2 6.7l3.1 3.1' : 'M12 5.5v13M5.5 12h13'} />
+      <button type="button" className={(classe ?? 'rotbt') + (tem ? ' tem' : '')} title={tem ? valor : children ? ajuda : undefined} onClick={abrir}>
+        {children ?? (
+          <>
+            <Traco d="M7 5h10a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3h-5l-4.5 3.5V17H7a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3zM8.5 9.5h7M8.5 12.5h4" />
+            <span>
+              <b>{nome}</b>
+              <small>{tem ? valor : nota}</small>
+            </span>
+            <Traco d={tem ? 'M4.5 19.5l.9-4L15.9 5a1.9 1.9 0 0 1 2.7 0l.4.4a1.9 1.9 0 0 1 0 2.7L8.5 18.6zM14.2 6.7l3.1 3.1' : 'M12 5.5v13M5.5 12h13'} />
+          </>
+        )}
       </button>
       {aberto &&
         createPortal(
           <dialog
             ref={ref}
             className="trfoco rotfoco"
-            aria-label="Contar mais sobre o vídeo para IA"
+            aria-label={nome}
             onCancel={aoCancelar(fechar)}
             // o Esc daqui não fecha o painel de IA por baixo
             onKeyDown={(e) => {
@@ -68,18 +99,18 @@ export function BotaoSobreVideo({ valor, mudar }: { valor: string; mudar: (v: st
                   <IconeIA />
                 </span>
                 <div>
-                  <b>Contar mais sobre o vídeo para IA</b>
-                  <span>A IA lê isto junto com a transcrição, para acertar nas mídias, nos motions, na abertura e no encerramento.</span>
+                  <b>{nome}</b>
+                  <span>{ajuda}</span>
                 </div>
                 <BotaoFechar aoClicar={fechar} />
               </header>
               <label className="mecampo">
-                <span>Sobre o vídeo</span>
+                <span>{campo}</span>
                 <textarea
                   ref={texto}
                   rows={7}
                   maxLength={1500}
-                  placeholder="Ex.: vídeo para donos de pequenas empresas sobre posicionamento de marca nas redes sociais. Prefiro fotos de pessoas reais e ambientes de trabalho; nada de ilustração ou de logos."
+                  placeholder={exemplo}
                   value={rascunho}
                   onChange={(e) => setRascunho(e.target.value)}
                 />

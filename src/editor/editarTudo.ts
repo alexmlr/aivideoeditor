@@ -6,6 +6,7 @@ import { diagnosticar } from '../core/audio/agenda'
 import { ESTILOS_AUDIO, type EstiloPronto } from '../core/audio/ajustes'
 import { ligada, ligar, mudancas, outroTemplate, QUANTOS, TODAS, type Mudanca, type ParteEdicao, type PlanoEdicao } from '../core/edicaoIA'
 import { CAMADAS_MAX, insDe } from '../core/inserts'
+import { ehCena } from '../core/motionCena'
 import { quadroNoTempo, src2ed } from '../core/trechos'
 import type { LadoVinheta } from '../core/vinheta'
 import { trechosAgora, trechosDaGravacao } from './agora'
@@ -13,14 +14,14 @@ import { removerInsert, type Insert } from './buscaInserts'
 import { comCarga, useCargaVoz } from './cargaVoz'
 import { CLIMA_DO_MODELO, contaDoVideo, detalheDe, jaNoVideo, linhasDoPlano, NOMES, type ItemPlano } from './catalogoIA'
 import { useAbaMeio, type AbaMeio } from './abaMeio'
-import { alvoMotions, custoDe, encaixar, jaFeita, minhasNoVideo, motorDoNivel, nomeMidias, SEG_VIDEO_IA, somaCustos, usdMidia, type ContaVideo, type Custo } from './custoEdicao'
+import { contaDosMotions, custoDe, custoMotions, encaixar, impactoDoPlano, jaFeita, minhasNoVideo, motorDoNivel, nomeMidias, SEG_VIDEO_IA, somaCustos, usdMidia, type ContaVideo, type Custo } from './custoEdicao'
 import { coresDoVideo, legendaDoVideo } from './escolhasIA'
 import { fmtTempo } from './formato'
 import { cabe, pagar, resta } from './gastoEdicao'
 import { descartarPlano, falasParaPlano, gerarPlano, mudarItemPlano, pararGeracao, planejarComIA, roteiroMantido, useGeracaoIA, useGerar } from './geracaoIA'
 import { pedirIdeias, useIntroIA } from './iaIntro'
 import { porMidiasDela, useInsIA } from './insercaoIA'
-import { criarKitIA, lerModelo, useModelo } from './kitIA'
+import { criarKitIA, useKitDoModelo } from './kitIA'
 import { escolherKit, resolverKit, todosKits, useKits } from './kits'
 import { mudarLegendas, useLegendas } from './legendas'
 import { falasDeGancho } from './lugarAbertura'
@@ -193,15 +194,14 @@ async function vestir(): Promise<string> {
     const c = custo('template')
     if (!EU().parando && cabe(c)) {
       const antes = useKits.getState().atual
-      await lerModelo(arq.arquivo, p.quadros.map((q) => arq.tempos[q - 1]).filter((t) => t != null))
-      await pagar(c, () => criarKitIA('nada'))
+      await pagar(c, () => criarKitIA(arq.arquivo, p.quadros.map((q) => arq.tempos[q - 1]).filter((t) => t != null)))
       const { atual } = useKits.getState()
       if (atual !== antes) {
         criados.template = atual
         anota('motions', { template: atual, doModelo: false })
         return 'template “' + resolverKit(atual).n + '”, com a cara do modelo'
       }
-      txt = 'o template novo não saiu (' + (useModelo.getState().erro || 'a IA não respondeu').replace(/^O template não foi criado: /, '') + ')'
+      txt = 'o template novo não saiu (' + (useKitDoModelo.getState().erro || 'a IA não respondeu') + ')'
     }
   }
   anota('motions', { doModelo: false })
@@ -340,31 +340,40 @@ function deixarMidias(n: number) {
   criados.midias = ficam.map((u) => u.id)
 }
 
-async function porMotions(): Promise<string> {
+/** "9 motions, 3 de impacto" ou, só com eles, "3 momentos de impacto". */
+function nomeMotions(n: number, fortes: number): string {
+  if (fortes && fortes >= n) return n + (n > 1 ? ' momentos' : ' momento') + ' de impacto'
+  return n + (n > 1 ? ' motions' : ' motion') + (fortes ? ', ' + fortes + ' de impacto' : '')
+}
+/** so = só os momentos de impacto: o vídeo já tem os outros. */
+async function porMotions(so = false): Promise<string> {
   await ate(() => !useMotion.getState().ocupado, 5 * 60e3)
   const antes = new Set(ED().motions.map((m) => m.id))
-  const { quanto } = useMotion.getState()
-  useMotion.setState({ quanto: p.motions.quanto })
-  try {
-    await paga(custo('motions'), () => gerarAuto())
-  } finally {
-    useMotion.setState({ quanto })
-  }
-  const novos = ED().motions.filter((m) => !antes.has(m.id)).map((m) => m.id)
-  criados.motions.push(...novos)
+  const v = contaDoVideo([])
+  if (!contaDosMotions(p, v, so).alvo) return 'O vídeo já tem os que cabem nele'
+  await paga(custoMotions(p, v, so), () => gerarAuto(0.04, '', { quanto: p.motions.quanto, impacto: impactoDoPlano(p, v, so) }))
+  const novos = ED().motions.filter((m) => !antes.has(m.id))
+  criados.motions.push(...novos.map((m) => m.id))
   if (!novos.length) throw new Error('Nenhum motion novo.')
-  if (p.cores) pintar(novos)
+  if (p.cores) pintar(novos.map((m) => m.id))
   const semIA = /^IA indisponível \((.*?)\)/.exec(useMotion.getState().msg)
-  return novos.length + (novos.length > 1 ? ' motions' : ' motion') + (semIA ? ' escolhidos sem a IA (' + semIA[1] + ')' : '')
+  return nomeMotions(novos.length, novos.filter((m) => ehCena(m.tpl)).length) + (semIA ? ' escolhidos sem a IA (' + semIA[1] + ')' : '')
 }
 /** Nas cores da pessoa, ou de volta às do template. */
 const pintar = (ids: string[]) => pintarMotions(ids, p.cores && cores())
-function deixarMotions(n: number) {
-  const dela = ED().motions.filter((m) => criados.motions.includes(m.id)).sort((a, b) => a.srcT - b.srcT)
-  const ficam = new Set(espalhar(dela, n).map((m) => m.id))
+const dosCriados = () => ED().motions.filter((m) => criados.motions.includes(m.id))
+/** Tira o que o plano não quer mais dos motions que a edição pôs: os momentos de impacto e, com `menos`, os que passam da conta. */
+function enxugarMotions(menos: boolean) {
+  const dela = dosCriados().sort((a, b) => a.srcT - b.srcT)
+  const [cenas, outros] = [dela.filter((m) => ehCena(m.tpl)), dela.filter((m) => !ehCena(m.tpl))]
+  const { usar, impacto } = p.motions
+  const n = menos ? contaDosMotions({ ...p, motions: { ...p.motions, impacto: false } }, doZero()).alvo : outros.length
+  const ficam = new Set(usar ? [...(impacto ? cenas : []), ...espalhar(outros, n)].map((m) => m.id) : [])
   for (const m of dela) if (!ficam.has(m.id)) removerMotion(m.id)
   criados.motions = [...ficam]
 }
+/** A conta do vídeo como se ele ainda não tivesse motions. */
+const doZero = (v = contaDoVideo([])): ContaVideo => ({ ...v, motions: 0, cenas: 0 })
 
 async function legendar(): Promise<string> {
   mudarLegendas(legendaDoVideo(p.legendas, p.cores, resolverKit(p.motions.template), ehVertical(ED().fontes)))
@@ -376,10 +385,10 @@ async function capa(): Promise<string> {
   const { ranges, edDur } = trechosDaGravacao()
   // (um quadro do começo, já com a pessoa falando)
   const { k, t } = quadroNoTempo(fontes, ranges, Math.min(edDur * 0.2, 8))
-  const url = fontes[k]?.url
+  const f = fontes[k]
   // (o motor do plano: se ele sair da vez enquanto isto espera, o passo diz qual fez no lugar dele)
   const { miniatura: motor } = contaDoVideo([]).motores
-  const quadro = url ? await capturarQuadro(url, t, 1920).catch(() => null) : null
+  const quadro = f?.url ? await capturarQuadro(f.url, f.leve ?? f.file, t, 1920).catch(() => null) : null
   const texto = (p.miniatura.titulo || p.abertura.titulo || titulo).trim().slice(0, 60)
   const criar = (com: string) => gerarMiniatura({ titulo: texto, estilo: p.miniatura.estilo as EstiloMini, extra: '', formato: ehVertical(fontes) ? '9:16' : '16:9', quadro, motor: com })
   let outro = ''
@@ -588,7 +597,8 @@ export function conferirFeito() {
   }
   const certo = TODAS.reduce((f, k) => (tem[k] == null || tem[k] === ligada(f, k) ? f : ligar(f, k, tem[k])), feito)
   const n = certo.midias.usar ? usos : certo.midias.n
-  if (certo !== feito || n !== feito.midias.n) useEdicao.setState({ feito: { ...certo, midias: { ...certo.midias, n } } })
+  const impacto = certo.motions.usar ? dosCriados().some((m) => ehCena(m.tpl)) : certo.motions.impacto
+  if (certo !== feito || n !== feito.midias.n || impacto !== feito.motions.impacto) useEdicao.setState({ feito: { ...certo, midias: { ...certo.midias, n }, motions: { ...certo.motions, impacto } } })
 }
 
 export interface Ajuste {
@@ -603,12 +613,30 @@ function midiasACriar(a: PlanoEdicao['midias'], b: PlanoEdicao['midias']): numbe
   if (!b.usar) return 0
   return a.usar && a.tipo === b.tipo && a.estilo === b.estilo && a.nivel === b.nivel ? Math.max(0, b.n - a.n) : b.n
 }
-const quantoMais = (a: PlanoEdicao['motions'], b: PlanoEdicao['motions']) => b.usar && (!a.usar || QUANTOS.indexOf(b.quanto) > QUANTOS.indexOf(a.quanto))
+/** O que muda nos motions: entram mais dos comuns, entram os momentos de impacto, ficam menos dos comuns. */
+function nosMotions({ motions: a }: PlanoEdicao, { motions: b }: PlanoEdicao) {
+  const degraus = QUANTOS.indexOf(b.quanto) - QUANTOS.indexOf(a.quanto)
+  const mais = b.usar && (!a.usar || degraus > 0)
+  const cenas = b.usar && b.impacto && !(a.usar && a.impacto)
+  return { cria: mais || cenas, so: !mais, cenas, menos: a.usar && b.usar && degraus < 0 }
+}
+function mudaMotions(a: PlanoEdicao, b: PlanoEdicao, v: ContaVideo): string {
+  const { cria, so, cenas, menos } = nosMotions(a, b)
+  const [sai, ficam] = [a.motions.impacto && !b.motions.impacto, contaDosMotions({ ...b, motions: { ...b.motions, impacto: false } }, doZero(v)).alvo]
+  if (!cria) return !menos ? 'Saem os momentos de impacto' : 'Ficam cerca de ' + ficam + (sai ? ', sem os de impacto' : '')
+  const { alvo, im } = contaDosMotions(b, v, so)
+  if (!alvo) return 'O vídeo já tem os que cabem nele'
+  if (so) return 'Mais ' + nomeMotions(alvo, alvo) + (menos ? ', e ficam cerca de ' + ficam + ' dos outros' : '')
+  return 'Mais ' + alvo + (cenas && im ? ', ' + im.n + ' de impacto' : sai ? ', sem os momentos de impacto' : '')
+}
 function custoDoAjuste(k: Mudanca, a: PlanoEdicao, b: PlanoEdicao, v: ContaVideo): Custo {
   if (k === 'audio' || k === 'encerramento' || k === 'legendas') return NADA
   if (k === 'template') return b.motions.doModelo && useVideoModelo.getState().arq ? custoDe('template', b, v) : NADA
   if (k === 'abertura' && noVideo('abre')) return NADA
-  if (k === 'motions') return quantoMais(a.motions, b.motions) ? custoDe('motions', b, v) : NADA
+  if (k === 'motions') {
+    const { cria, so } = nosMotions(a, b)
+    return cria ? custoMotions(b, v, so) : NADA
+  }
   if (k !== 'midias') return custoDe(k, b, v)
   const n = midiasACriar(a.midias, b.midias)
   return n ? custoDe('midias', { ...b, midias: { ...b.midias, n } }, v) : NADA
@@ -625,7 +653,7 @@ export function ajustesDe(novo: PlanoEdicao): Ajuste[] {
     if (sai) txt = SAI[k] ?? 'Sai do vídeo'
     else if (k === 'template' && !outroTemplate(feito, novo)) txt = nasCores(novo)
     else if (k === 'template') txt = novo.motions.doModelo ? 'Um novo, com a cara do vídeo de referência' : resolverKit(novo.motions.template).n
-    else if (k === 'motions' && feito.motions.usar) txt = quantoMais(feito.motions, novo.motions) ? 'Mais ' + alvoMotions(novo, v) : 'Ficam cerca de ' + alvoMotions(novo, { ...v, motions: 0 })
+    else if (k === 'motions' && feito.motions.usar) txt = mudaMotions(feito, novo, v)
     return { k, txt, custo: custoDoAjuste(k, feito, novo, v) }
   })
 }
@@ -700,9 +728,18 @@ export async function ajustarVideo(novo: PlanoEdicao) {
       }
     },
     motions: async () => {
-      if (quantoMais(antes.motions, p.motions)) return porMotions()
-      deixarMotions(p.motions.usar ? alvoMotions(p, { ...contaDoVideo([]), motions: 0 }) : 0)
-      return p.motions.usar ? criados.motions.length + ' motions no vídeo' : saiu
+      const { cria, so, menos } = nosMotions(antes, p)
+      const { motions } = ED()
+      const eram = criados.motions
+      enxugarMotions(menos)
+      if (!cria) return p.motions.usar ? nomeMotions(criados.motions.length, dosCriados().filter((m) => ehCena(m.tpl)).length) + ' no vídeo' : saiu
+      try {
+        return await porMotions(so)
+      } catch (e) {
+        ED().set({ motions })
+        criados.motions = eram
+        throw e
+      }
     },
     legendas: async () => {
       if (p.legendas.usar) return legendar()
@@ -748,7 +785,7 @@ function comoFicou(antes: PlanoEdicao, novo: PlanoEdicao, ficou: Set<ItemPasso>)
   if (ficou.has('encerramento')) f.encerramento = novo.encerramento
   if (ficou.has('minhas')) f.minhas = novo.minhas
   if (ficou.has('midias')) f.midias = novo.midias
-  if (ficou.has('motions')) f.motions = { ...f.motions, usar: novo.motions.usar, quanto: novo.motions.quanto }
+  if (ficou.has('motions')) f.motions = { ...f.motions, usar: novo.motions.usar, quanto: novo.motions.quanto, impacto: novo.motions.impacto }
   if (ficou.has('template')) f.motions = { ...f.motions, template: novo.motions.template, doModelo: false }
   if (ficou.has('legendas')) f.legendas = novo.legendas
   if (ficou.has('miniatura')) f.miniatura = novo.miniatura

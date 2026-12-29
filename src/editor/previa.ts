@@ -15,6 +15,7 @@ import type { Intervalo } from '../core/tipos'
 import { ladoDe, trechoVinheta } from '../core/vinheta'
 import { useDublagens } from './dubEstado'
 import { enqEstilo, quadroFinal, type EnqMidia } from './enquadramento'
+import { procurando, reabrirVideo, VigiaImagem } from './imagemPresa'
 import { chaveRemendos } from './remendos'
 import { ehVertical, useEditor, type FonteVideo } from './store'
 import { calarSons, sonsNoTempo } from './sonsPrevia'
@@ -109,6 +110,13 @@ export class Previa {
   private janela: Janela | null
   /** O enquadramento que cada vídeo tem agora (só com a janela). */
   private enqDe = new WeakMap<HTMLVideoElement, string>()
+  /** Para onde a imagem saiu do lugar (posar). */
+  private pose = ''
+  /** O navegador parou de entregar a imagem: abre de novo o vídeo da frente e os outros da caixa (escondidos e mídias) que também a esperam. */
+  private vigia = new VigiaImagem(() => {
+    const toca = this.tocando || !this.el.paused
+    for (const v of this.vivo.parentElement?.querySelectorAll('video') ?? []) if (v.src && procurando(v)) reabrirVideo(v, v === this.el ? toca : !v.paused)
+  })
 
   constructor(box: HTMLElement, fontes: FonteVideo[], aoQuadro: (q: Quadro) => void, janela: Janela | null = null) {
     this.fontes = fontes
@@ -176,6 +184,7 @@ export class Previa {
   destruir() {
     cancelAnimationFrame(this.raf)
     clearInterval(this.iv)
+    this.vigia.soltar()
     this.semVeloc()
     this.prox = null
     this.pulso.cancel()
@@ -214,6 +223,17 @@ export class Previa {
     if (this.enqDe.get(el) === chave) return
     this.enqDe.set(el, chave)
     Object.assign(el.style, enqEstilo(e, f.w, f.h, Q.w, Q.h))
+  }
+
+  /**
+   * Num momento de impacto a imagem sai do lugar: encolhe até a moldura da cena ou chega mais perto do rosto. s = o tamanho e x, y = quanto
+   * ela anda (px da caixa), em volta do meio dela; null = no lugar. (Os vídeos escondidos vão junto: um corte no meio da cena não aparece.)
+   */
+  posar(p: { s: number; x: number; y: number } | null) {
+    const [scale, translate] = p ? [p.s.toFixed(5), p.x.toFixed(2) + 'px ' + p.y.toFixed(2) + 'px'] : ['', '']
+    if (this.pose === scale + translate) return
+    this.pose = scale + translate
+    for (const v of [...this.els, this.sombra]) Object.assign(v.style, { scale, translate })
   }
 
   get el() {
@@ -549,6 +569,7 @@ export class Previa {
     this.ultPasso = performance.now()
     this.enquadrar()
     this.mostrarAtivo()
+    if (previaAtual.p === this) this.vigia.olhar(this.vaz ? null : this.el)
     const { audio, sons, vinhetas } = useEditor.getState()
     if (!this.som && (audio.ligado || sons.length || vinhetas.some((v) => v.som) || useDublagens.getState().ouvir || chaveRemendos())) this.tratarSom()
     const R = this.ranges

@@ -6,11 +6,12 @@ import { Tratador } from '../core/audio/agenda'
 import { Limitador } from '../core/audio/cadeia'
 import { misturar } from '../core/audio/sons'
 import { slideDx, slideFora, zoomEfeito, type Efeito } from '../core/inserts'
-import type { Motion } from '../core/motion'
+import { MO_TPL, type Motion } from '../core/motion'
 import type { Intervalo } from '../core/tipos'
 import { COR_PASSA, pinturaEm, ZONA, ZOOM_IMAGEM, type Vinheta } from '../core/vinheta'
 import type { Corte } from '../xml/gerarXml'
-import { moDesenha, prepararFontesMo, quadroMo } from '../editor/motionDesenho'
+import type { Pintor } from '../editor/motionCenas'
+import { cenasAntes, moDesenha, prepararFontesMo, quadroMo } from '../editor/motionDesenho'
 import type { LegendaPronta } from '../editor/legendaDesenho'
 import type { SonsExportar } from '../editor/sonsVideo'
 import { desenharVinheta } from '../editor/vinhetaDesenho'
@@ -42,6 +43,8 @@ export interface InsertMp4 {
   /** Zoom lento do começo (inicio) ao fim da mídia (fimEfeito: sem a sobra colada na seguinte). */
   efeito?: Efeito
   fimEfeito?: number
+  /** O pedaço do efeito que ela mostra (0 a 1), quando um momento de impacto a cortou. */
+  efeitoEm?: [number, number]
   /** Vídeo com o áudio ligado e o volume (0 a 1). */
   audio?: boolean
   volume?: number
@@ -206,7 +209,7 @@ export async function renderizarMp4(e: EntradaMp4): Promise<{ avisos: string[] }
       try {
         if (x.imagem) {
           const bmp = await createImageBitmap(x.arquivo)
-          return { i0, i1, bmp, leitor: null as Leitor | null, w: bmp.width, h: bmp.height, enq: x.enq, tr: x.transicoes, camada: x.camada || 0, op: x.op ?? 1, ef: x.efeito, iEf: Math.ceil((x.fimEfeito ?? x.fim) * FPS - 1e-6) }
+          return { i0, i1, bmp, leitor: null as Leitor | null, w: bmp.width, h: bmp.height, enq: x.enq, tr: x.transicoes, camada: x.camada || 0, op: x.op ?? 1, ef: x.efeito, em: x.efeitoEm, iEf: Math.ceil((x.fimEfeito ?? x.fim) * FPS - 1e-6) }
         }
         const inp = abrir(x.arquivo)
         const v = await inp.getPrimaryVideoTrack()
@@ -220,7 +223,7 @@ export async function renderizarMp4(e: EntradaMp4): Promise<{ avisos: string[] }
         const tempos: number[] = []
         // (num pedaço do vídeo, a mídia pode ter entrado antes dele)
         for (let i = Math.max(0, i0); i < i1; i++) tempos.push(Math.max(0, Math.min(mi + tq(i) - x.inicio, d - 0.05)))
-        return { i0, i1, bmp: null, leitor: new Leitor(new Mb.VideoSampleSink(v), tempos), w: v.displayWidth, h: v.displayHeight, enq: x.enq, tr: x.transicoes, camada: x.camada || 0, op: x.op ?? 1, ef: x.efeito, iEf: Math.ceil((x.fimEfeito ?? x.fim) * FPS - 1e-6) }
+        return { i0, i1, bmp: null, leitor: new Leitor(new Mb.VideoSampleSink(v), tempos), w: v.displayWidth, h: v.displayHeight, enq: x.enq, tr: x.transicoes, camada: x.camada || 0, op: x.op ?? 1, ef: x.efeito, em: x.efeitoEm, iEf: Math.ceil((x.fimEfeito ?? x.fim) * FPS - 1e-6) }
       } catch (err) {
         avisos.push('um insert ficou de fora do MP4 (' + ((err as Error).message || err) + ')')
         return null
@@ -416,6 +419,8 @@ export async function renderizarMp4(e: EntradaMp4): Promise<{ avisos: string[] }
   const k = Math.min(W / QM.w, H / QM.h)
   const mx = (W - QM.w * k) / 2
   const my = (H - QM.h * k) / 2
+  // (os momentos de impacto primeiro: o fundo deles cobre a tela, e os outros motions ficam por cima)
+  const motions = cenasAntes(e.motions, (x) => x.m.tpl)
   try {
     for (let i = 0; i < N; i++) {
       if (e.parar?.()) throw new Error('Cancelado.')
@@ -427,10 +432,21 @@ export async function renderizarMp4(e: EntradaMp4): Promise<{ avisos: string[] }
       c.fillRect(0, 0, W, H)
       const co = corteDe[i]
       const cam = co ? leitoresCam[co.camera ?? 0] : null
+      /** O quadro da câmera, no lugar em que o momento de impacto o põe. */
+      let video: Pintor | undefined
       if (cam && co) {
         const q = await cam.proximo()
-        if (q) cobrir(W, H, q.displayWidth, q.displayHeight, (x, y, w, h) => q.draw(c, x, y, w, h), e.enqEm?.(co.camera ?? 0, t) ?? cams[co.camera ?? 0].enq, c)
+        if (q) {
+          const enq = e.enqEm?.(co.camera ?? 0, t) ?? cams[co.camera ?? 0].enq
+          const pintar = (g: CanvasRenderingContext2D) => cobrir(W, H, q.displayWidth, q.displayHeight, (x, y, w, h) => q.draw(g, x, y, w, h), enq, g)
+          pintar(c)
+          video = (g, p) => {
+            g.setTransform(p.s, 0, 0, p.s, (1 - p.s) * mx + k * p.x, (1 - p.s) * my + k * p.y)
+            pintar(g)
+          }
+        }
       }
+      const impacto = motions.some(({ m, inicio }) => MO_TPL[m.tpl].cena && t >= inicio && t < inicio + m.dur)
       for (const x of ins) {
         if (!x || i < x.i0 || i >= x.i1) continue
         // dissolve na entrada e na saída, com a duração escolhida (quadros a 29,97, o mesmo fps deste MP4)
@@ -438,6 +454,11 @@ export async function renderizarMp4(e: EntradaMp4): Promise<{ avisos: string[] }
         const qe = !x.tr ? DISSOLVE : dis(x.tr.entrada)
         const qs = !x.tr ? DISSOLVE : dis(x.tr.saida)
         const a = Math.min(1, qe ? (i - x.i0 + 1) / qe : 1, qs ? (x.i1 - i) / qs : 1)
+        // (num momento de impacto quem aparece é a pessoa: a mídia só anda, sem ser desenhada)
+        if (impacto) {
+          await x.leitor?.proximo()
+          continue
+        }
         c.globalAlpha = a * x.op
         // slide para a direita: entra pela esquerda e sai pela direita (anda o centro da mídia)
         const sE = x.tr?.entrada?.tipo === 'slide' ? x.tr.entrada.quadros : 0
@@ -452,7 +473,8 @@ export async function renderizarMp4(e: EntradaMp4): Promise<{ avisos: string[] }
         // zoom lento: o zoom do enquadramento cresce (ou diminui) do começo ao fim da mídia
         if (x.ef) {
           const e1 = enqX || { z: 1, ox: 0, oy: 0 }
-          enqX = { ...e1, z: e1.z * zoomEfeito(x.ef, x.iEf > x.i0 + 1 ? (i - x.i0) / (x.iEf - 1 - x.i0) : 0) }
+          const u = x.iEf > x.i0 + 1 ? (i - x.i0) / (x.iEf - 1 - x.i0) : 0
+          enqX = { ...e1, z: e1.z * zoomEfeito(x.ef, x.em ? x.em[0] + (x.em[1] - x.em[0]) * u : u) }
         }
         // sem fundo: onde a mídia não cobre (PNG transparente, zoom abaixo de 100%) aparece o que está embaixo, como no XML
         if (x.bmp) cobrir(W, H, x.w, x.h, (px, py, w, h) => c.drawImage(x.bmp!, px, py, w, h), enqX, c)
@@ -462,11 +484,11 @@ export async function renderizarMp4(e: EntradaMp4): Promise<{ avisos: string[] }
         }
         c.globalAlpha = 1
       }
-      for (const mo of e.motions) {
+      for (const mo of motions) {
         const lt = t - mo.inicio
         if (lt < 0 || lt > mo.m.dur) continue
         c.setTransform(k, 0, 0, k, mx, my)
-        moDesenha(c, mo.m, lt, QM)
+        moDesenha(c, mo.m, lt, QM, false, video)
         c.setTransform(1, 0, 0, 1, 0, 0)
       }
       e.legenda?.pintar(c, i)

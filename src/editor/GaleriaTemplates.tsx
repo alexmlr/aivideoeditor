@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom'
 import { filtrarKits, GRUPOS_KIT, KITS } from '../core/kits'
 import { aoCancelar } from './aoCancelar'
 import { BotaoFechar } from './BotaoFechar'
-import { useAbaMeio } from './abaMeio'
+import { irCriar } from './abaMeio'
 import { Traco } from './ControleVoz'
 import { IconeVidro } from './IconesVidro'
 import { escolherKit, resolverKit, useFiltroKits, useKits, useKitsFiltrados, type JanelaKits } from './kits'
@@ -16,8 +16,6 @@ import { Lupa } from './PecasMeio'
 export const IC_GALERIA = 'M5.5 4.5h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1zM14.5 4.5h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1zM5.5 13.5h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1zM14.5 13.5h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1z'
 const IC_AMPLIAR = 'M14 5h5v5M19 5l-6 6M10 19H5v-5M5 19l6-6'
 
-/** Abre a parte "Com IA" para enviar um arquivo como modelo. */
-const irCriar = () => useAbaMeio.setState({ aba: 'motion', sub: 'ia' })
 /** Abre a janela grande com todos. */
 export const verTemplates = (j: JanelaKits) => useFiltroKits.setState({ janela: j })
 

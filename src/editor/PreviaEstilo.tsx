@@ -5,10 +5,12 @@ import { AmostraEstilo } from './AmostraEstilo'
 import { CenaGravada } from './CenaGravada'
 import { inicioDe, montarDemo, temMidia } from './demoEstilo'
 import type { Visual } from './escolhasIA'
-import { alturaLivre, aplicarJeito, encaixe, fontePx, medirLetra, montarLegenda, palavraDaVez, posicionarLegenda, type CaixaPct } from './legendas'
+import { alturaLivre, aplicarJeito, encaixe, fontePx, medirLetra, montarLegenda, palavraDaVez, posicionarLegenda } from './legendas'
 import { useVertical } from './MiniMotion'
-import { carregarKit, moBoxTela, moDesenha, moTEstatico, quadroMo } from './motionDesenho'
+import { carregarKit, moDesenha, moTEstatico, quadroMo } from './motionDesenho'
+import { caixaDoMotion } from './motionPrevia'
 import { carregarPool, usePool } from './pool'
+import { useQuemFala } from './quemFala'
 import { useEditor } from './store'
 import './escolhasEdicao.css'
 
@@ -52,7 +54,12 @@ export function PreviaEstilo({ visual, exemplo, aoRepetir, children }: Props) {
       vale = false
     }
   }, [visual])
-  const demo = useMemo(() => v && montarDemo(v, pe), [v, pe])
+  // (no momento de impacto, a pessoa entra na cena: ele precisa saber onde está o rosto dela)
+  const quem = useQuemFala()
+  const demo = useMemo(() => {
+    const d = v && montarDemo(v, pe)
+    return d && { ...d, cenas: d.cenas.map((x) => (x.k === 'x' && x.motion ? { ...x, motion: { ...x.motion, rostos: quem?.rostos } } : x)) }
+  }, [v, pe, quem])
 
   /** O instante da demonstração, e o que ela mostrava antes de mudar. */
   const rel = useRef({ t: 0, zera: false, antes: null as Visual | null })
@@ -71,6 +78,7 @@ export function PreviaEstilo({ visual, exemplo, aoRepetir, children }: Props) {
     const a = r.antes
     if (r.zera || !a) r.t = 0
     else if (a.motions !== v.motions || a.ritmo !== v.ritmo || a.cobre !== v.cobre) r.t = v.cobre ? inicioDe(demo, 'midia') : 0
+    else if (a.impacto !== v.impacto) r.t = inicioDe(demo, 'impacto')
     else if (a.kit !== v.kit || !igual(a.cores, v.cores)) r.t = inicioDe(demo, 'motion')
     else if (a.midia !== v.midia || a.video !== v.video || !igual(a.minhas, v.minhas)) r.t = inicioDe(demo, 'midia')
     else if (!igual(a.legenda, v.legenda)) r.t = demo.cenas.find((x) => r.t < x.fim)?.ini ?? 0
@@ -86,11 +94,11 @@ export function PreviaEstilo({ visual, exemplo, aoRepetir, children }: Props) {
 
     const pintar = (t: number) => {
       const n = Math.max(0, demo.cenas.findIndex((x) => t < x.fim))
-      const { ini, fim, motion } = demo.cenas[n]
+      const { ini, fim, motion, k } = demo.cenas[n]
       const u = (t - ini) / (fim - ini)
       // a pessoa: no ritmo acelerado, cada corte muda o enquadramento; no calmo, um movimento só
-      const corte = v.ritmo === 'muitos' ? (n % 2 ? 1.16 : 1) : v.ritmo === 'medida' ? (n % 2 ? 1.07 : 1) : 1 + (0.09 * t) / demo.dur
-      rosto.current!.style.transform = 'scale(' + (corte + 0.02 * u).toFixed(4) + ')'
+      const corte = k === 'x' ? 1 : v.ritmo === 'muitos' ? (n % 2 ? 1.16 : 1) : v.ritmo === 'medida' ? (n % 2 ? 1.07 : 1) : 1 + (0.09 * t) / demo.dur
+      rosto.current!.style.transform = 'scale(' + (corte + (k === 'x' ? 0 : 0.02 * u)).toFixed(4) + ')'
       // a mídia entra e sai numa dissolução curta (de uma para outra, num corte) e nunca fica parada
       const passa = v.ritmo === 'muitos' ? 0.14 : 0.3
       const [antes, depois] = [demo.cenas[n - 1], demo.cenas[n + 1]].map(temMidia)
@@ -110,7 +118,7 @@ export function PreviaEstilo({ visual, exemplo, aoRepetir, children }: Props) {
         limpo = !motion
         if (motion) {
           c.setTransform(cvs.width / Q.w, 0, 0, cvs.height / Q.h, 0, 0)
-          moDesenha(c, motion, t - ini - 0.05, Q)
+          moDesenha(c, motion, t - ini - 0.05, Q, false, k === 'x' ? quem?.pinta : undefined)
         }
       }
       if (!v.legenda) return
@@ -120,14 +128,12 @@ export function PreviaEstilo({ visual, exemplo, aoRepetir, children }: Props) {
       if (agora === palavra) return
       palavra = agora
       if (!b) return el.replaceChildren()
-      const q = motion && moBoxTela(motion, Q)
-      const livre: CaixaPct[] = q ? [{ x0: (q.x0 / Q.w) * 100, y0: (q.y0 / Q.h) * 100, x1: (q.x1 / Q.w) * 100, y1: (q.y1 / Q.h) * 100 }] : []
       montarLegenda(el, b.l, i, v.legenda.estilo)
       const fonte = fontePx(v.legenda, tam.w, tam.h)
       el.style.fontSize = fonte.toFixed(1) + 'px'
       const cabe = encaixe(el, v.legenda, tam.w)
       if (cabe < 1) el.style.fontSize = (fonte * cabe).toFixed(1) + 'px'
-      posicionarLegenda(el, v.legenda.x, alturaLivre(v.legenda, pe, livre))
+      posicionarLegenda(el, v.legenda.x, alturaLivre(v.legenda, pe, motion ? [caixaDoMotion(motion, Q)] : []))
     }
     if (calma()) {
       // parada, já com o motion e a legenda no lugar
@@ -158,7 +164,7 @@ export function PreviaEstilo({ visual, exemplo, aoRepetir, children }: Props) {
     }
     raf = requestAnimationFrame(laco)
     return () => cancelAnimationFrame(raf)
-  }, [v, demo, pe, tam])
+  }, [v, demo, pe, tam, quem])
 
   const dpr = Math.min(2, window.devicePixelRatio || 1)
   return (

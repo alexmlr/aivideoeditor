@@ -439,9 +439,12 @@ const erf = (x: number) => {
   const y = 1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x)
   return x < 0 ? -y : y
 }
-/** Um escurecido macio atrás de uma caixa w × h (como a sombra de um retângulo muito desfocado). É feito uma vez, em tamanho pequeno. */
-export function penumbra(w: number, h: number, cor: string, a: number): (c: C) => void {
-  const [folga, s, z] = [74, 150, 10]
+/**
+ * Um escurecido macio atrás de uma caixa w × h (como a sombra de um retângulo muito desfocado). É feito uma vez, em tamanho pequeno. A
+ * sombra passa `folga` px da caixa antes de começar a sumir, e some em mais ou menos `s` px.
+ */
+export function penumbra(w: number, h: number, cor: string, a: number, folga = 74, s = 150): (c: C) => void {
+  const z = 10
   const P = Math.round(folga + s * 2.1)
   let cv: HTMLCanvasElement | null = null
   const [r, g, b] = rgbDe(cor)

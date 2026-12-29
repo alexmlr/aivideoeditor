@@ -41,13 +41,16 @@ export function definida(id: Segue, e: Escolhas): string {
 }
 /** A parte volta a vir do modelo (ou da IA, se ela não estava copiando). */
 export const desfazer = (id: Segue): Partial<Escolhas> =>
-  id === 'ritmo' ? { ritmo: '' } : id === 'cores' ? { cores: null } : id === 'legendas' ? { legendas: '', lugar: '' } : id === 'motions' ? { template: '' } : { trilha: '', pedido: '' }
+  id === 'ritmo' ? { ritmo: '' } : id === 'cores' ? { cores: null } : id === 'legendas' ? { legendas: '', lugar: '' } : id === 'motions' ? { template: '', impacto: '' } : { trilha: '', pedido: '' }
 /** De onde ela vem. */
 export type Origem = 'modelo' | 'ia' | 'pessoa'
 export const origemDe = (id: Segue, segue: Segue[], e: Escolhas): Origem => (definida(id, e) ? 'pessoa' : segue.includes(id) ? 'modelo' : 'ia')
-/** O detalhe que a pessoa pôs numa parte que ela não definiu: o lugar das legendas ou um pedido para a música. */
-export const detalheDe = (id: Segue, e: Escolhas): string =>
-  definida(id, e) ? '' : id === 'legendas' ? (LUGARES.find((l) => l.id === e.lugar)?.n.toLowerCase() ?? '') : id === 'musica' ? e.pedido.trim() : ''
+/** O detalhe que a pessoa pôs numa parte que ela não definiu: o lugar das legendas, os momentos de impacto ou um pedido para a música. */
+export function detalheDe(id: Segue, e: Escolhas): string {
+  if (definida(id, e)) return ''
+  if (id === 'motions') return e.impacto && (e.impacto === 'sim' ? 'com' : 'sem') + ' momentos de impacto'
+  return id === 'legendas' ? (LUGARES.find((l) => l.id === e.lugar)?.n.toLowerCase() ?? '') : id === 'musica' ? e.pedido.trim() : ''
+}
 
 /** Liga ou desliga uma parte. A última que ainda vem do modelo não sai: sem nenhuma, ele não serviria para nada. */
 export function alternar(segue: Segue[], id: Segue, e = SEM_ESCOLHAS): Segue[] {
@@ -67,10 +70,12 @@ export function medidaDe(id: Segue, m: Pick<VideoModelo, 'trocas' | 'musica'> | 
   return ''
 }
 
+/** (só se ela não disse se quer os momentos de impacto) */
+const IMPACTO_DELE = '; motions.impacto: true, se nele a pessoa aparece numa moldura ou no meio de elementos animados de tela cheia'
 /** O que a IA ainda copia de uma parte, por escrito ('' = nada). */
 function copiaDe(p: ParteModelo, segue: Segue[], e: Escolhas): string {
   if (!segue.includes(p.id)) return ''
-  if (p.id !== 'legendas') return definida(p.id, e) ? '' : p.a
+  if (p.id !== 'legendas') return definida(p.id, e) ? '' : p.a + (p.id === 'motions' && !e.impacto ? IMPACTO_DELE : '')
   // (com o estilo ou o lugar já definidos, o tamanho ainda é o dele)
   if (e.legendas === NAO) return ''
   const oque = [!e.legendas && 'o estilo', 'o tamanho', !e.lugar && 'o lugar'].filter(Boolean)

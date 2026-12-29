@@ -1,8 +1,9 @@
 // O que vai no pedido à IA dos motions: todos os tipos e todas as opções, nos limites que a função motion-kit aceita.
 import { describe, expect, it } from 'vitest'
 import { OPCOES_KIT } from './kits'
-import { MO_CAMPOS_IA, MO_CATS, MO_DUR_MIN, MO_IDS, MO_TPL, semMarca } from './motion'
-import { guiaFala, guiaKit, guiaMotions, guiaTipos } from './motionIA'
+import { MO_CAMPOS_IA, MO_CATS, MO_COMUNS, MO_DUR_MIN, MO_IDS, MO_TPL, semMarca } from './motion'
+import { CENAS_NA_TELA, SEM_IMPACTO, type GostoImpacto } from './motionCena'
+import { contaMotions, guiaFala, guiaKit, guiaMotions, guiaTipos, impactoDe, tiposDoPedido } from './motionIA'
 
 describe('os tipos de motion', () => {
   it('cada um está em um assunto só, com exemplo, duração e campos que a IA preenche', () => {
@@ -23,10 +24,12 @@ describe('os tipos de motion', () => {
 
 describe('o guia', () => {
   it('explica todos os tipos, um por linha', () => {
-    const linhas = guiaTipos().split('\n')
-    expect(linhas.map((l) => l.slice(2, l.indexOf(' = ')))).toEqual(MO_IDS)
-    for (const l of linhas) expect(l).not.toMatch(/undefined|\(\)/)
-    expect(guiaTipos().length).toBeLessThan(16000)
+    const ids = (guia: string) => guia.split('\n').map((l) => l.slice(2, l.indexOf(' = ')))
+    expect(ids(guiaTipos(MO_IDS))).toEqual(MO_IDS)
+    for (const l of guiaTipos(MO_IDS).split('\n')) expect(l).not.toMatch(/undefined|\(\)/)
+    // (os momentos de impacto só vão no pedido quando a pessoa os quer)
+    expect(ids(guiaTipos())).toEqual(MO_COMUNS)
+    expect([...MO_COMUNS, ...CENAS_NA_TELA].sort()).toEqual([...MO_IDS].sort())
   })
   it('manda animar cada coisa quando ela é dita, com a marca que o editor entende', () => {
     expect(guiaMotions()).toBe(guiaTipos() + '\n\n' + guiaFala())
@@ -34,6 +37,21 @@ describe('o guia', () => {
     expect(semMarca(exemplo)).toEqual({ s: 'Responda em 1 dia', onde: 'a gente responde no máximo' })
     // (a função motion-kit recusa um guia com mais de 24 mil letras)
     expect(guiaMotions().length).toBeLessThan(20000)
+  })
+  it('com os momentos de impacto, vão as cenas que a pessoa quer e quantas marcar', () => {
+    const im = (x: Partial<GostoImpacto>) => impactoDe({ ...SEM_IMPACTO, on: true, ...x }, 240, 40, false)!
+    const todas = guiaMotions(im({}))
+    expect(tiposDoPedido(im({}))).toEqual([...MO_COMUNS, ...CENAS_NA_TELA])
+    expect(todas.startsWith(guiaTipos(tiposDoPedido(im({}))) + '\n\n')).toBe(true)
+    expect(todas).toContain('exatamente 5 são cenas dessas')
+    // (com o que a pessoa contou do vídeo, ainda cabe no limite da função)
+    expect(todas.length).toBeLessThan(20000)
+    const so = guiaMotions(im({ so: true, ids: ['xn', 'xz'], n: 1 }))
+    expect(so.startsWith(guiaTipos(['xn', 'xz']) + '\n\n')).toBe(true)
+    expect(so).toContain('Marque o momento mais forte, e só eles.')
+    expect(tiposDoPedido(im({ so: true, ids: ['xn', 'xz'] }))).toEqual(['xn', 'xz'])
+    // nas falas marcadas, as cenas que ela já escolheu para elas
+    expect(tiposDoPedido(null, ['xq'])).toEqual([...MO_COMUNS, 'xq'])
   })
   it('explica todas as opções de um kit', () => {
     const linhas = guiaKit().split('\n')
@@ -47,5 +65,29 @@ describe('o guia', () => {
     }
     expect(guiaKit()).not.toContain('undefined')
     expect(guiaKit().length).toBeLessThan(16000)
+  })
+})
+
+describe('quantos motions entram', () => {
+  const v = { dur: 240, falas: 40, emPe: false, tem: 0, cenas: 0 }
+  const quer = (x: Partial<GostoImpacto> = {}): GostoImpacto => ({ ...SEM_IMPACTO, on: true, ...x })
+  const n = (g: GostoImpacto, x: Partial<typeof v> = {}) => {
+    const { im, alvo } = contaMotions('medida', g, { ...v, ...x })
+    return [alvo, im?.n ?? 0]
+  }
+  it('os momentos de impacto entram além dos outros', () => {
+    expect([n(SEM_IMPACTO), n(quer()), n(quer({ n: 2 })), n(quer({ so: true }))]).toEqual([[12, 0], [17, 5], [14, 2], [5, 5]])
+  })
+  it('os que o vídeo já tem são descontados, cada um do seu lado', () => {
+    expect(n(quer(), { tem: 9, cenas: 3 })).toEqual([8, 2])
+    expect(n(SEM_IMPACTO, { tem: 9, cenas: 3 })).toEqual([6, 0])
+    // (só os de impacto, com todos os que cabem já no vídeo: nada a criar)
+    expect(n(quer({ so: true }), { tem: 5, cenas: 5 })).toEqual([0, 0])
+  })
+  it('num vídeo curtinho, um; nunca mais que as falas, nem mais de um a cada três', () => {
+    expect(n(quer({ so: true }), { dur: 12, falas: 3 })).toEqual([1, 1])
+    expect(n(quer(), { dur: 12, falas: 2 })[0]).toBeLessThanOrEqual(2)
+    expect(n(quer({ n: 12 }), { falas: 9 })[1]).toBe(3)
+    expect(n(quer(), { falas: 0 })[1]).toBe(0)
   })
 })

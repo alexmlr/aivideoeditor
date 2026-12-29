@@ -32,10 +32,18 @@ interface Pedaco {
   n: number
 }
 const vistos = new WeakMap<File, Map<number, Caixa[]>>()
-/** Os arquivos que não abriram e como eles estavam: quando a cópia leve fica pronta, vale tentar de novo. */
-const fechados = new WeakMap<File, string>()
+/** Os arquivos que não deram para ler, como eles estavam e até quando não adianta insistir. */
+const fechados = new WeakMap<File, { como: string; vezes: number; ate: number }>()
+/** O navegador às vezes para de abrir vídeos por um tempo: o arquivo é tentado de novo depois disto (ms), e do dobro a cada vez. */
+const DE_NOVO = 20000
+const TENTATIVAS = 4
 const comoEsta = (f: FonteVideo) => [f.url, f.ok, f.proxy].join()
-const falta = ({ f, n }: Pedaco) => !vistos.get(f.file)?.has(n) && fechados.get(f.file) !== comoEsta(f)
+/** Ainda não adianta tentar. (Quando a cópia leve fica pronta, vale na hora.) */
+const fechado = (f: FonteVideo) => {
+  const x = fechados.get(f.file)
+  return !!x && x.como === comoEsta(f) && performance.now() < x.ate
+}
+const falta = ({ f, n }: Pedaco) => !vistos.get(f.file)?.has(n) && !fechado(f)
 
 /** Os pedaços dos arquivos que aparecem nestes instantes do vídeo editado. */
 const pedacosEm = (xs: number[], { fontes, ranges, edDur }: Cena): Pedaco[] =>
@@ -120,9 +128,16 @@ async function lerPedacos(ps: Pedaco[]) {
     let i = 0
     const fim = Math.max(0, (f.dur || Infinity) - 0.05)
     for await (const cs of rostosNosTempos({ file: f.file, url: f.url, toca: !!(f.ok || f.proxy) }, ns.map((n) => Math.min(fim, (n + 0.5) * PEDACO)))) m.set(ns[i++], cs)
+    fechados.delete(f.file)
   } catch (e) {
     console.warn('Não deu para ver os rostos de ' + f.name, e)
-    fechados.set(f.file, comoEsta(f))
+    const como = comoEsta(f)
+    const antes = fechados.get(f.file)
+    const vezes = antes?.como === como ? antes.vezes + 1 : 1
+    const ms = vezes < TENTATIVAS ? DE_NOVO * 2 ** (vezes - 1) : Infinity
+    fechados.set(f.file, { como, vezes, ate: performance.now() + ms })
+    // (a prévia pergunta outra vez)
+    if (ms < Infinity) setTimeout(() => useRostos.setState(({ v }) => ({ v: v + 1 })), ms + 50)
   }
 }
 

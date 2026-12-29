@@ -45,7 +45,7 @@ describe('lerPlano', () => {
   })
   it('fora das opções, fica o de antes; maiúsculas não importam', () => {
     const p = lerPlano({ motions: { usar: true, template: 'JORNAL', quanto: 'demais' }, trilha: { clima: 'nenhum' }, midias: { quantas: 99, tipo: 'Video', nivel: 1 } }, OP, DEITADO)!
-    expect(p.motions).toEqual({ usar: true, template: 'jornal', doModelo: false, quanto: 'medida' })
+    expect(p.motions).toEqual({ usar: true, template: 'jornal', doModelo: false, quanto: 'medida', impacto: false })
     expect(p.trilha.clima).toBe(DEITADO.trilha.clima)
     expect(p.midias).toMatchObject({ n: MAX_MIDIAS, tipo: 'video', nivel: 'padrao' })
   })
@@ -158,6 +158,16 @@ describe('o que a pessoa escolheu nos cartões', () => {
     // (só as mídias dela: não há mídias da IA para guardar)
     expect(com({ origem: 'minhas', midias: '3d' }).prioridade).toEqual(DEITADO.prioridade)
   })
+  it('os momentos de impacto: querer liga os motions, e não querer tira só eles', () => {
+    expect([DEITADO.motions.impacto, EM_PE.motions.impacto]).toEqual([false, true])
+    const sem = ligar(DEITADO, 'motions', false)
+    expect(com({ impacto: 'sim' }, sem).motions).toEqual({ ...DEITADO.motions, usar: true, impacto: true })
+    expect(com({ impacto: 'sim' }).prioridade.slice(0, 2)).toEqual(['minhas', 'motions'])
+    expect(com({ impacto: 'nao' }, EM_PE).motions).toEqual({ ...EM_PE.motions, impacto: false })
+    expect(com({ impacto: 'sim', template: NAO }, EM_PE).motions.usar).toBe(false)
+    expect(lerPlano({ motions: { usar: true, impacto: true } }, OP, DEITADO)!.motions.impacto).toBe(true)
+    expect([DEITADO, EM_PE].map((p) => escolhasDoPlano(p).impacto)).toEqual(['nao', 'sim'])
+  })
   it('os cartões mostram o que está no plano, e marcá-los não muda nada', () => {
     const p = { ...ligar(EM_PE, 'midias', false), cores: ['#112233', '#445566'] as [string, string], motions: { ...EM_PE.motions, doModelo: true } }
     expect(escolhasDoPlano(p)).toMatchObject({ trilha: p.trilha.clima, template: MODELO, legendas: 'palavra', midias: NAO, cores: p.cores })
@@ -177,6 +187,7 @@ describe('mudancas', () => {
     expect(mudancas(DEITADO, { ...DEITADO, trilha: { ...DEITADO.trilha, clima: 'calma' } })).toEqual(['trilha'])
     expect(mudancas(DEITADO, { ...DEITADO, audio: { estilo: 'podcast', voz: 'sempre' } })).toEqual(['audio', 'voz'])
     expect(mudancas(DEITADO, { ...DEITADO, motions: { ...DEITADO.motions, quanto: 'muitos' } })).toEqual(['motions'])
+    expect(mudancas(DEITADO, { ...DEITADO, motions: { ...DEITADO.motions, impacto: true } })).toEqual(['motions'])
     expect(mudancas(DEITADO, { ...DEITADO, miniatura: { ...DEITADO.miniatura, titulo: 'Novo' } })).toEqual(['miniatura'])
   })
   it('outras mídias da pessoa (ou cobrindo o vídeo) refazem só elas', () => {

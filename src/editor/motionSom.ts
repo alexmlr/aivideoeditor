@@ -755,8 +755,8 @@ const MO_SR = 48000
 export const MO_SOM_VER = 2
 const MO_SOM_GANHO = 0.55 // pico típico perto de −12 dBFS; nunca passa de −3 dBFS
 
-/** Renderiza os efeitos sonoros do motion num WAV (null = sem som). */
-export async function moSomWav(m: Somavel, Q: Quadro): Promise<{ blob: Blob; duracao: number; buf: AudioBuffer } | null> {
+/** Os efeitos sonoros do motion, prontos (null = sem som). */
+async function moSomBuf(m: Somavel, Q: Quadro): Promise<AudioBuffer | null> {
   const evs = moSomEventos(m, Q)
   if (!evs.length) return null
   const fim = Math.max(...evs.map((e) => e[0])) + 1.6
@@ -781,6 +781,25 @@ export async function moSomWav(m: Somavel, Q: Quadro): Promise<{ blob: Blob; dur
       const k = 0.7 / pk
       for (let i = 0; i < d.length; i++) d[i] *= k
     }
-  return { blob: wavEstereo(buf.getChannelData(0), buf.getChannelData(1), MO_SR), duracao: n / MO_SR, buf }
+  return buf
+}
+/** Renderiza os efeitos sonoros do motion num WAV (null = sem som). */
+export async function moSomWav(m: Somavel, Q: Quadro): Promise<{ blob: Blob; duracao: number; buf: AudioBuffer } | null> {
+  const buf = await moSomBuf(m, Q)
+  return buf && { blob: wavEstereo(buf.getChannelData(0), buf.getChannelData(1), MO_SR), duracao: buf.length / MO_SR, buf }
+}
+/** A altura do som (0 a 1) em n pedaços dos primeiros `dur` segundos: a onda dele, para desenhar. */
+export async function moSomOnda(m: Somavel, Q: Quadro, n: number, dur: number): Promise<number[]> {
+  const d = (await moSomBuf(m, Q))?.getChannelData(0)
+  if (!d) return []
+  const passo = Math.floor((dur * MO_SR) / n)
+  const hs = Array.from({ length: n }, (_, i) => {
+    let p = 0
+    for (let k = i * passo; k < Math.min(d.length, (i + 1) * passo); k++) p = Math.max(p, Math.abs(d[k]))
+    return p
+  })
+  const teto = Math.max(...hs, 1e-4)
+  // (a raiz deixa ver também o que é baixinho)
+  return hs.map((h) => Math.sqrt(h / teto))
 }
 

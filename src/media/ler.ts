@@ -33,9 +33,12 @@ export async function sondar(file: Blob): Promise<Sonda> {
  * avisos dele nunca chegariam.
  */
 const abertos = new Set<HTMLVideoElement>()
-/** Quanto esperar o primeiro quadro de um arquivo e, depois, um quadro qualquer dele (ms). */
+/** Quanto esperar o cabeçalho de um arquivo e, depois, um quadro qualquer dele (ms). */
 const ESPERA_ABRIR = 20000
 const ESPERA_QUADRO = 8000
+/** Sem o quadro do <video> depois disto (ms), ele é lido também direto do arquivo. */
+const ESPERA_PLACA = 2500
+export const SEM_IMAGEM = 'O navegador não entregou a imagem do vídeo agora. Tente de novo em instantes.'
 
 /** Abre um vídeo fora da página, parado e sem som, para ler quadros dele (quadroEm). Quem abre, fecha com fecharVideo. */
 export async function abrirVideo(url: string, erro = 'Não deu para abrir o vídeo.'): Promise<HTMLVideoElement> {
@@ -48,7 +51,7 @@ export async function abrirVideo(url: string, erro = 'Não deu para abrir o víd
   try {
     await new Promise<void>((ok, ruim) => {
       const falhou = () => ruim(new Error(erro))
-      v.onloadeddata = () => ok()
+      v.onloadedmetadata = () => ok()
       v.onerror = falhou
       limite = window.setTimeout(falhou, ESPERA_ABRIR)
     })
@@ -60,6 +63,21 @@ export async function abrirVideo(url: string, erro = 'Não deu para abrir o víd
     clearTimeout(limite)
   }
 }
+/** A duração (s). Um vídeo gravado no navegador não a traz no arquivo: indo até o fim, o Chrome descobre (0 = não deu para saber). */
+export async function duracaoDe(v: HTMLVideoElement): Promise<number> {
+  if (!isFinite(v.duration))
+    await new Promise<void>((ok) => {
+      const fim = () => {
+        clearTimeout(limite)
+        v.ondurationchange = null
+        ok()
+      }
+      const limite = window.setTimeout(fim, 6000)
+      v.ondurationchange = () => isFinite(v.duration) && fim()
+      v.currentTime = 1e9
+    })
+  return isFinite(v.duration) ? v.duration : 0
+}
 export function fecharVideo(v: HTMLVideoElement) {
   abertos.delete(v)
   v.onerror = null
@@ -69,38 +87,70 @@ export function fecharVideo(v: HTMLVideoElement) {
 
 /**
  * Leva um <video> parado ao instante t e espera o quadro de lá dar para desenhar. No Chrome, o "seeked" pode chegar um pouco antes do
- * quadro: o canvas sairia vazio (preto no JPEG) ou com o quadro de antes.
+ * quadro: o canvas sairia vazio (preto no JPEG) ou com o quadro de antes. Devolve se há o que desenhar: às vezes o Chrome para de decodificar
+ * por um tempo, e o <video> fica procurando o quadro sem nunca achar.
  */
-export function quadroEm(v: HTMLVideoElement, t: number): Promise<void> {
+export function quadroEm(v: HTMLVideoElement, t: number): Promise<boolean> {
   return new Promise((ok) => {
     let aviso = 0
     let fim = 0
-    const pronto = () => {
+    const pronto = (tem: boolean) => {
       clearTimeout(fim)
       clearTimeout(limite)
       v.cancelVideoFrameCallback(aviso)
       v.removeEventListener('seeked', chegou)
-      ok()
+      ok(tem)
     }
     // (numa aba escondida o navegador não avisa do quadro: um respiro depois da busca basta)
     const chegou = () => {
-      fim = window.setTimeout(pronto, 400)
+      fim = window.setTimeout(() => pronto(true), 400)
     }
     const espera = () => {
-      aviso = v.requestVideoFrameCallback((_, q) => (Math.abs(q.mediaTime - t) < 0.1 ? pronto() : espera()))
+      aviso = v.requestVideoFrameCallback((_, q) => (Math.abs(q.mediaTime - t) < 0.1 ? pronto(true) : espera()))
     }
-    // (não chegou: melhor o quadro que ele tem do que esperar para sempre)
-    const limite = window.setTimeout(pronto, ESPERA_QUADRO)
+    // (não chegou: não dá para esperar para sempre)
+    const limite = window.setTimeout(() => pronto(v.readyState >= 2 && !v.seeking), ESPERA_QUADRO)
     espera()
     v.addEventListener('seeked', chegou, { once: true })
     v.currentTime = t
   })
 }
 
-/** Os quadros nos tempos dados (em ordem), abrindo o arquivo pacote a pacote: o jeito rápido. O canvas é sempre o mesmo. null = não há quadro ali. */
-export async function* quadrosPorPacotes(Mb: typeof Mediabunny, faixa: Mediabunny.InputVideoTrack, tempos: number[], largura: number): AsyncGenerator<HTMLCanvasElement | OffscreenCanvas | null> {
+/** Um quadro lido direto do arquivo, pelo processador: não depende do <video> nem da placa de vídeo. null = não deu (há formato que só a placa abre). */
+async function quadroDoArquivo(file: Blob, t: number, largura: number): Promise<HTMLCanvasElement | OffscreenCanvas | null> {
+  const M = await import('mediabunny')
+  const inp = new M.Input({ formats: M.ALL_FORMATS, source: new M.BlobSource(file) })
+  try {
+    const faixa = await inp.getPrimaryVideoTrack()
+    if (!faixa) return null
+    const sink = new M.CanvasSink(faixa, { width: largura, decoderOptions: { hardwareAcceleration: 'prefer-software' } })
+    return (await sink.getCanvas((await faixa.getFirstTimestamp()) + t))?.canvas ?? null
+  } catch {
+    return null
+  } finally {
+    ;(inp as unknown as { dispose?: () => void }).dispose?.()
+  }
+}
+
+/**
+ * O quadro do instante t de um vídeo aberto, para desenhar. É o do <video>; se ele demora, entra também o lido do arquivo, e vale o que chegar
+ * antes. null = nenhum dos dois: melhor ficar sem imagem do que com uma preta.
+ */
+export async function quadroDe(v: HTMLVideoElement, file: Blob, t: number, largura: number): Promise<CanvasImageSource | null> {
+  const doVideo = quadroEm(v, t).then((tem) => (tem ? v : null))
+  const cedo = await Promise.race([doVideo, new Promise<undefined>((ok) => setTimeout(ok, ESPERA_PLACA))])
+  if (cedo) return cedo
+  const seVier = <T>(p: Promise<T | null>): Promise<T> => p.then((q) => q ?? Promise.reject(new Error(SEM_IMAGEM)))
+  const basta = new Promise<null>((ok) => setTimeout(() => ok(null), ESPERA_QUADRO))
+  return Promise.race([basta, Promise.any<CanvasImageSource>([seVier(doVideo), seVier(quadroDoArquivo(file, t, largura))]).catch(() => null)])
+}
+
+/** null = não há quadro ali. O canvas é sempre o mesmo. */
+type QuadroLido = HTMLCanvasElement | OffscreenCanvas | HTMLVideoElement | null
+/** Os quadros nos tempos dados (em ordem), abrindo o arquivo pacote a pacote: o jeito rápido, pela placa de vídeo ou pelo processador. */
+async function* quadrosPorPacotes(Mb: typeof Mediabunny, faixa: Mediabunny.InputVideoTrack, tempos: number[], largura: number, semPlaca: boolean): AsyncGenerator<QuadroLido> {
   const inicio = await faixa.getFirstTimestamp()
-  const sink = new Mb.CanvasSink(faixa, { width: largura, poolSize: 1 })
+  const sink = new Mb.CanvasSink(faixa, { width: largura, poolSize: 1, ...(semPlaca && { decoderOptions: { hardwareAcceleration: 'prefer-software' as const } }) })
   for await (const q of sink.canvasesAtTimestamps(tempos.map((t) => inicio + t))) yield q && q.canvas
 }
 /** Os quadros pelo <video>: para o que o navegador toca mas não abre quadro a quadro (um codec sem WebCodecs). */
@@ -108,12 +158,63 @@ export async function* quadrosPeloNavegador(url: string, tempos: number[], erro?
   const v = await abrirVideo(url, erro)
   try {
     for (const t of tempos) {
-      await quadroEm(v, t)
+      if (!(await quadroEm(v, t))) throw new Error(SEM_IMAGEM)
       yield v
     }
   } finally {
     fecharVideo(v)
   }
+}
+
+/** Sem um quadro novo depois disto (ms), a leitura travou: o decodificador nem sempre avisa. */
+const ESPERA_LEITURA = 15000
+/** Os quadros de g, com um limite de espera para cada um. */
+async function* semTravar<T>(g: AsyncGenerator<T>): AsyncGenerator<T> {
+  let limite = 0
+  let preso = false
+  try {
+    for (;;) {
+      preso = true
+      const r = await Promise.race([g.next(), new Promise<never>((_, ruim) => (limite = window.setTimeout(() => ruim(new Error(SEM_IMAGEM)), ESPERA_LEITURA)))])
+      preso = false
+      clearTimeout(limite)
+      if (r.done) return
+      yield r.value
+    }
+  } finally {
+    clearTimeout(limite)
+    // (o travado só fecharia quando destravasse)
+    const fechou = g.return(undefined).catch(() => undefined)
+    if (!preso) await fechou
+  }
+}
+/** Depois de uma falha da placa de vídeo, por quanto tempo a leitura já começa pelo processador (ms). */
+const SEM_PLACA = 60000
+let semPlacaAte = 0
+/**
+ * Os quadros de uma faixa que o navegador decodifica. A placa de vídeo às vezes falha ou trava por um tempo: do quadro em que ela parou em
+ * diante, eles vêm do processador e, se ele não abre este formato, do <video> (url = o que ele toca).
+ */
+export async function* quadrosDaFaixa(Mb: typeof Mediabunny, faixa: Mediabunny.InputVideoTrack, tempos: number[], largura: number, url?: string): AsyncGenerator<QuadroLido> {
+  const placa = (ts: number[]) => semTravar(quadrosPorPacotes(Mb, faixa, ts, largura, false))
+  const processador = (ts: number[]) => semTravar(quadrosPorPacotes(Mb, faixa, ts, largura, true))
+  const jeitos: ((ts: number[]) => AsyncGenerator<QuadroLido>)[] = performance.now() < semPlacaAte ? [processador, placa] : [placa, processador]
+  if (url) jeitos.push((ts) => quadrosPeloNavegador(url, ts))
+  let feitos = 0
+  let erro: unknown
+  for (const ler of jeitos) {
+    try {
+      for await (const q of ler(tempos.slice(feitos))) {
+        feitos++
+        yield q
+      }
+      return
+    } catch (e) {
+      erro ??= e
+      if (ler === placa) semPlacaAte = performance.now() + SEM_PLACA
+    }
+  }
+  throw erro
 }
 
 export interface ArquivoDeVideo {
@@ -124,14 +225,15 @@ export interface ArquivoDeVideo {
   toca: boolean
 }
 /** Os quadros de um arquivo nos tempos dados (s, em ordem), pelo jeito mais rápido que ele permitir. */
-export async function* quadrosEm({ file, url, toca }: ArquivoDeVideo, tempos: number[], largura: number): AsyncGenerator<HTMLCanvasElement | OffscreenCanvas | HTMLVideoElement | null> {
+export async function* quadrosEm({ file, url, toca }: ArquivoDeVideo, tempos: number[], largura: number): AsyncGenerator<QuadroLido> {
   const Mb = await import('mediabunny')
   const inp = new Mb.Input({ formats: Mb.ALL_FORMATS, source: new Mb.BlobSource(file) })
   try {
     const faixa = await inp.getPrimaryVideoTrack().catch(() => null)
     const abre = !!faixa && (await faixa.canDecode().catch(() => false))
-    if (!abre && !(url && toca)) throw new Error('ainda não dá para ler este vídeo')
-    yield* abre ? quadrosPorPacotes(Mb, faixa, tempos, largura) : quadrosPeloNavegador(url!, tempos)
+    const doNavegador = toca ? url : undefined
+    if (!abre && !doNavegador) throw new Error('ainda não dá para ler este vídeo')
+    yield* abre ? quadrosDaFaixa(Mb, faixa, tempos, largura, doNavegador) : quadrosPeloNavegador(doNavegador!, tempos)
   } finally {
     ;(inp as unknown as { dispose?: () => void }).dispose?.()
   }
@@ -139,6 +241,8 @@ export async function* quadrosEm({ file, url, toca }: ArquivoDeVideo, tempos: nu
 /** O tamanho de um destes quadros. */
 export const medidasDe = (q: HTMLCanvasElement | OffscreenCanvas | HTMLVideoElement): [number, number] => ('videoWidth' in q ? [q.videoWidth, q.videoHeight] : [q.width, q.height])
 
+/** A largura da miniatura (px). */
+const LARG_MINI = 640
 function sondarVideo(file: Blob): Promise<Sonda> {
   return new Promise((res) => {
     let feito = false
@@ -148,7 +252,8 @@ function sondarVideo(file: Blob): Promise<Sonda> {
     const fim = (r: Omit<Sonda, 'url'>) => {
       if (!feito) {
         feito = true
-        abertos.delete(v)
+        // (solta já o decodificador: com muitos vídeos abertos à toa, falta para a prévia)
+        fecharVideo(v)
         res({ url, ...r })
       }
     }
@@ -157,6 +262,8 @@ function sondarVideo(file: Blob): Promise<Sonda> {
     v.playsInline = true
     v.onerror = () => fim({ ok: false })
     v.onloadedmetadata = async () => {
+      // (o navegador abre o arquivo: o que vem agora tem o limite de tempo dele)
+      clearTimeout(limite)
       if (!v.videoWidth) {
         fim({ ok: false, dur: v.duration })
         return
@@ -164,22 +271,23 @@ function sondarVideo(file: Blob): Promise<Sonda> {
       // sem duração no cabeçalho (ex.: WebM gravado no navegador) o <video> diz Infinity: a miniatura sai do 1º segundo
       // e a duração vem depois, da Mediabunny, na extração do áudio
       const d = isFinite(v.duration) && v.duration > 0 ? v.duration : 10
-      await quadroEm(v, Math.min(Math.max(1, d * 0.1), Math.max(0, d - 0.1)))
+      const [w, h] = [v.videoWidth, v.videoHeight]
+      const q = await quadroDe(v, file, Math.min(Math.max(1, d * 0.1), Math.max(0, d - 0.1)), LARG_MINI).catch(() => null)
       const dur = isFinite(v.duration) ? v.duration : undefined
-      const base: Omit<Sonda, 'url'> = { ok: true, dur, w: v.videoWidth, h: v.videoHeight }
+      const base: Omit<Sonda, 'url'> = { ok: true, dur, w, h }
       try {
         const c = document.createElement('canvas')
-        c.width = 640
-        c.height = Math.round((640 * v.videoHeight) / v.videoWidth)
-        c.getContext('2d')!.drawImage(v, 0, 0, c.width, c.height)
-        base.thumb = c.toDataURL('image/jpeg', 0.85)
+        c.width = LARG_MINI
+        c.height = Math.round((LARG_MINI * h) / w)
+        if (q) c.getContext('2d')!.drawImage(q, 0, 0, c.width, c.height)
+        if (q) base.thumb = c.toDataURL('image/jpeg', 0.85)
       } catch {
         /* sem miniatura */
       }
       fim(base)
     }
     v.src = url
-    setTimeout(() => fim({ ok: false }), 20000)
+    const limite = setTimeout(() => fim({ ok: false }), 20000)
   })
 }
 

@@ -387,11 +387,12 @@ button.vzci:hover:not(:disabled){transform:scale(1.08)}
 :is(.vzgrad,.vzoutra) em{font-style:normal}
 .vzgrad:hover:not(:disabled){filter:brightness(1.1)}
 .vzgrad:disabled{opacity:.45;box-shadow:none}
-.vzgrad.indo:disabled{opacity:1;cursor:progress;background:color-mix(in srgb,var(--accent) 30%,var(--panel))}
+/* (no claro, mais cor: o texto branco precisa se ler também na parte que falta encher) */
+.vzgrad.indo:disabled{opacity:1;cursor:progress;background:color-mix(in srgb,var(--accent) var(--indo,62%),var(--panel))}
 /* o que roda no computador do usuário */
 .vzgrad.local{background:var(--grad-local);box-shadow:0 8px 22px -8px color-mix(in srgb,#1c74fd 80%,transparent)}
 .vzgrad.local:disabled{box-shadow:none}
-.vzgrad.local.indo:disabled{background:color-mix(in srgb,#1c74fd 26%,var(--panel))}
+.vzgrad.local.indo:disabled{background:color-mix(in srgb,#1c74fd var(--indo,62%),var(--panel))}
 .vzpronta{display:flex;flex-direction:column;gap:12px}
 .vzliga2{display:flex;align-items:center;gap:12px;padding:0;border:0;background:none;text-align:left}
 .vzliga2 span{display:flex;flex-direction:column}

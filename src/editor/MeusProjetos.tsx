@@ -12,6 +12,7 @@ import { enqEstilo, fmtT, quadroFinal } from './enquadramento'
 import { pedirVideos, videosSoltos } from './escolherVideo'
 import { ETAPAS } from './etapas'
 import { Ilustra } from './Ilustra'
+import { useLateral } from './lateral'
 import { fmtTamanho } from './processar'
 import { abrirProjeto, apagarProjeto, avisoLido, carregarProjetos, nomeAtual, projetoNovo, renomearProjeto, useProjetos, useVoltando } from './projetos'
 import { haQuanto, type ResumoProjeto } from './projetosDados'
@@ -26,6 +27,7 @@ const IC_VIDEO = 'M5.5 6h8A2.5 2.5 0 0 1 16 8.5v7a2.5 2.5 0 0 1-2.5 2.5h-8A2.5 2
 const IC_MAIS = 'M12 5.5v13M5.5 12h13'
 const IC_LUPA = 'M10.8 4.5a6.3 6.3 0 1 0 0 12.6 6.3 6.3 0 0 0 0-12.6zM15.5 15.5l4.5 4.5'
 const IC_OK = 'M5.5 12.6l4.3 4.2L18.6 7.6'
+const IC_ATENCAO = 'M12 8v5M12 16.5h.01M12 3.5a8.5 8.5 0 1 1 0 17a8.5 8.5 0 0 1 0-17z'
 
 /** A janela com todos os projetos (abre de qualquer etapa). */
 const useJanela = create<{ aberta: boolean }>(() => ({ aberta: false }))
@@ -63,9 +65,13 @@ function useNovoProjeto() {
     })
 }
 /** Começar do zero, em qualquer etapa. */
-function BotaoNovoProjeto() {
+function BotaoNovoProjeto({ mini }: { mini?: boolean }) {
   const novo = useNovoProjeto()
-  return (
+  return mini ? (
+    <button type="button" aria-label="Novo projeto" data-dica="Novo projeto" data-sub="O que está aberto fica salvo" onClick={novo}>
+      <Traco d={IC_MAIS} />
+    </button>
+  ) : (
     <button type="button" className="mebt" title="Começar outro vídeo. O que está aberto fica salvo em Meus projetos." onClick={novo}>
       <Traco d={IC_MAIS} />
       Novo projeto
@@ -418,15 +424,32 @@ export function CartaoProjeto() {
   const { carregado, atual, fase, erro, abrindo, falta, aviso } = useProjetos()
   const voltando = useVoltando()
   const aberta = useJanela((s) => s.aberta)
+  const mini = useLateral((s) => s.recolhida)
   const [escrevendo, setEscrevendo] = useState(false)
   useEffect(() => {
     if (!useProjetos.getState().carregado) void carregarProjetos()
   }, [])
   const ruim = fase === 'erro'
+  const salvo = !ruim && !!(atual || voltando)
+  const estado = ruim ? erro : salvo ? 'Salvo neste computador' : fase === 'salvando' ? 'Salvando…' : temFalas ? 'Salva sozinho quando você editar' : 'Salva sozinho depois da transcrição'
+  const aparece = !!voltando || (carregado && temVideo && !abrindo)
   return (
     <>
       {/* (sem vídeo, eles já estão no meio do Upload) */}
-      {(voltando || (carregado && temVideo && !abrindo)) && (
+      {aparece && mini && (
+        <div className={'pjmini pr-local' + (ruim || aviso ? ' ruim' : '')}>
+          <div>
+            <p className={fase === 'salvando' ? 'indo' : ''} role="status" aria-label={exibido + ': ' + (aviso || estado)} data-dica={voltando ? voltando.nome : exibido} data-sub={aviso || estado}>
+              {ruim || aviso ? <Traco d={IC_ATENCAO} /> : salvo ? <Traco d={IC_OK} /> : <i aria-hidden="true" />}
+            </p>
+            <BotaoNovoProjeto mini />
+            <button type="button" aria-label="Meus projetos" data-dica="Meus projetos" onClick={() => verProjetos()}>
+              <Traco d={IC_PROJETOS} />
+            </button>
+          </div>
+        </div>
+      )}
+      {aparece && !mini && (
         <div className={'pjlado pr-local' + (ruim ? ' ruim' : '')}>
           <div>
             {voltando ? (
@@ -442,8 +465,8 @@ export function CartaoProjeto() {
               </button>
             )}
             <p role="status" title={ruim ? erro : 'A edição fica guardada neste navegador. Nada vai para o servidor.'}>
-              {!ruim && (atual || voltando) && <Traco d={IC_OK} />}
-              <span>{ruim ? erro : atual || voltando ? 'Salvo neste computador' : fase === 'salvando' ? 'Salvando…' : temFalas ? 'Salva sozinho quando você editar' : 'Salva sozinho depois da transcrição'}</span>
+              {salvo && <Traco d={IC_OK} />}
+              <span>{estado}</span>
             </p>
             {aviso && (
               <p className="pjaviso" role="status">

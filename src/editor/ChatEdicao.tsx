@@ -57,7 +57,7 @@ export function VoltarConversa() {
   const tem = useConversa((s) => s.msgs.length > 0)
   if (!tem) return null
   return (
-    <button type="button" className="chvolta pr-api" onClick={() => abrirConversa()}>
+    <button type="button" className="chvolta pr-api" data-dica="Conversa com a Zivo IA" onClick={() => abrirConversa()}>
       <IconeIA />
       <span>Conversa com a Zivo IA</span>
     </button>
