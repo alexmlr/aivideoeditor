@@ -1,4 +1,4 @@
-// "Corrigir palavra", no "Melhorar com IA" do Tratamento de áudio: o usuário digita a palavra que saiu errada, vê no roteiro
+// "Corrigir palavra", no "Melhorar com Zivo IA" do Tratamento de áudio: o usuário digita a palavra que saiu errada, vê no roteiro
 // todas as vezes em que ela aparece e vai de uma para a outra; ao lado, escreve a certa, e a IA regrava com a voz dele
 // (palavraIA.ts). A procura é daqui e não custa. O resultado vem em cartões: como era e cada versão; clicar escolhe e toca.
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -204,12 +204,12 @@ export function CorrigirPalavra() {
               <label className="vzautorizo" ref={confirma}>
                 <input type="checkbox" checked={ok} onChange={(e) => autorizar(e.target.checked)} />
                 <span>
-                  A voz é minha ou tenho autorização. Um trecho dela vai para a ElevenLabs, só durante o pedido.
+                  A voz é minha ou tenho autorização. Um trecho dela vai para a IA, só durante o pedido.
                 </span>
               </label>
             )}
             <BotaoIA pct={gravando ? pct : null} off={!alvo} aoClicar={mandar}>
-              {gravando ? 'Regravando… ' + Math.round(pct * 100) + '%' : 'Regravar com IA'}
+              {gravando ? 'Regravando… ' + Math.round(pct * 100) + '%' : 'Regravar com Zivo IA'}
             </BotaoIA>
             {fase === 'erro' ? <p className="vzerro" role="alert" title={erro}>{erro}</p> : <CustoEstimado est={custo} />}
           </div>

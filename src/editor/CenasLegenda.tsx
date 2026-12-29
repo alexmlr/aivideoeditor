@@ -1,7 +1,7 @@
-// As cenas das funções de IA que ainda vão chegar (Legendas animadas e Para publicar): à esquerda, o que elas recebem; à direita, o
-// que devolvem. A moldura e as cores são as de CenaIA (painelVoz.css); os dois lados vão de 14 a 134 e de 226 a 346.
+// As cenas das funções de IA das legendas (LegendasComIA.tsx): à esquerda, o que elas recebem; à direita, o que devolvem. A moldura e as cores são
+// as de CenaIA (painelVoz.css); os dois lados vão de 14 a 134 e de 226 a 346.
 import type { ReactNode } from 'react'
-import { barra, circulo, fala } from './desenhosVoz'
+import { circulo } from './desenhosVoz'
 
 const cx = (x: number, y: number, w: number, h: number, r: number, cls = 'f') => <rect className={cls} x={x} y={y} width={w} height={h} rx={r} />
 /** Palavras de uma legenda, lado a lado. As acesas (cor de destaque) são maiores. */
@@ -15,7 +15,6 @@ const palavras = (x: number, y: number, larg: number[], acesas: number[] = [], c
   })
 }
 const SETA = <path className="fluxo" d="M202 52h14" />
-const batida = fala([[0, 5, 1], [6, 11, 0.62], [12, 19, 0.8]])
 
 const pilula = (x: number, y: number, w: number, t: string, on?: boolean) => (
   <>
@@ -72,58 +71,6 @@ export const CENAS_LEGENDA: Record<string, ReactNode> = {
       {pilula(226, 4, 120, 'Hi, how are you?', true)}
       {pilula(226, 38, 120, 'Hola, ¿qué tal?', true)}
       {pilula(226, 72, 120, 'Salut, ça va ?', true)}
-    </>
-  ),
-  // a linha que não cabe → duas linhas que fazem sentido
-  quebra: (
-    <>
-      {cx(26, 12, 96, 80, 14)}
-      {palavras(3, 68, [16], [], 'pal errada')}
-      {palavras(25, 68, [22, 28, 32])}
-      {palavras(131, 68, [16], [], 'pal errada')}
-      {SETA}
-      {cx(238, 12, 96, 80, 14)}
-      {palavras(252, 58, [16, 22, 18], [0, 1, 2])}
-      {palavras(256, 75, [28, 26], [0, 1])}
-    </>
-  ),
-}
-
-export const CENAS_PUBLICAR: Record<string, ReactNode> = {
-  // o vídeo inteiro, com os melhores trechos → três cortes em pé
-  reels: (
-    <>
-      {cx(14, 30, 120, 44, 10)}
-      {cx(32, 30, 22, 44, 5, 'cheio')}
-      {cx(72, 30, 16, 44, 5, 'cheio')}
-      {cx(104, 30, 20, 44, 5, 'cheio')}
-      {SETA}
-      {cx(226, 16, 36, 72, 9, 'cheio')}
-      {cx(268, 16, 36, 72, 9, 'cheio')}
-      {cx(310, 16, 36, 72, 9, 'cheio')}
-      <path className="ia2" d="M240 45v14l11-7zM282 45v14l11-7zM324 45v14l11-7z" />
-    </>
-  ),
-  // o que foi falado → o título, a descrição e os capítulos com tempo
-  titulos: (
-    <>
-      <path className="v" d="M20 24h104M20 43h72M20 62h96M20 81h58" />
-      {SETA}
-      {cx(226, 6, 120, 28, 10, 'cheio')}
-      {palavras(238, 20, [44, 28], [], 'pal clara')}
-      {palavras(228, 50, [58, 40], [], 'pal fraca')}
-      {pilula(226, 66, 56, '0:00')}
-      {pilula(290, 66, 56, '1:24')}
-    </>
-  ),
-  // a fala → a mesma fala em outro idioma, com a mesma voz
-  traducao: (
-    <>
-      {pilula(14, 14, 120, 'Bom dia!')}
-      <path className="v" d={Array.from({ length: 19 }, (_, i) => (batida(i) ? barra(17 + i * 6.4, batida(i) * 24, 74) : '')).join('')} />
-      {SETA}
-      {pilula(226, 14, 120, 'Good morning!', true)}
-      <path className="p" d={Array.from({ length: 19 }, (_, i) => (batida(i) ? barra(229 + i * 6.4, batida(i) * 24, 74) : '')).join('')} />
     </>
   ),
 }

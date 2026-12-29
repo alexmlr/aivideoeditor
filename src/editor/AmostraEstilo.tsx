@@ -1,4 +1,4 @@
-// A mesma paisagem desenhada em cada estilo do "Gerar mídias com IA": mostra o resultado de cada um sem precisar ler.
+// A mesma paisagem desenhada em cada estilo do "Gerar mídias com Zivo IA": mostra o resultado de cada um sem precisar ler.
 import type { ReactNode } from 'react'
 
 /** Os estilos das imagens e dos vídeos criados com IA (o pedido de cada um está nas funções do servidor). */

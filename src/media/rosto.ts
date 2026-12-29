@@ -1,7 +1,7 @@
 // Os rostos que aparecem em alguns instantes de um vídeo, achados no próprio computador: o arquivo não sai daqui. Os quadros são lidos
 // pequenos, e a rede (rostoRede.ts) roda num processo à parte.
 import type { Caixa } from '../editor/motionLugar'
-import { quadrosPeloNavegador, quadrosPorPacotes } from './ler'
+import { medidasDe, quadrosEm, type ArquivoDeVideo } from './ler'
 import type { Achado } from './rostoRede'
 import type { PedidoRosto, RespostaRosto } from './rostoWorker'
 
@@ -43,37 +43,21 @@ export function dePerto(achados: Achado[], w: number, h: number): Caixa[] {
   return achados.filter((a) => a.y1 - a.y0 >= Math.max(maior * AO_FUNDO, h * MINIMO)).map((a) => ({ x0: a.x0 / w, y0: a.y0 / h, x1: a.x1 / w, y1: a.y1 / h }))
 }
 
-export interface ArquivoDeVideo {
-  file: File
-  /** O endereço que o navegador toca: o do arquivo ou o da cópia leve. */
-  url?: string
-  /** Dá para tocar (o arquivo ou a cópia leve). */
-  toca: boolean
-}
 /** Os rostos em cada um dos tempos (s do arquivo), que vêm em ordem. */
-export async function* rostosNosTempos({ file, url, toca }: ArquivoDeVideo, tempos: number[]): AsyncGenerator<Caixa[]> {
-  const Mb = await import('mediabunny')
-  const inp = new Mb.Input({ formats: Mb.ALL_FORMATS, source: new Mb.BlobSource(file) })
-  try {
-    const faixa = await inp.getPrimaryVideoTrack().catch(() => null)
-    const abre = !!faixa && (await faixa.canDecode().catch(() => false))
-    if (!abre && !(url && toca)) throw new Error('ainda não dá para ler este vídeo')
-    let cv: HTMLCanvasElement | null = null
-    for await (const q of abre ? quadrosPorPacotes(Mb, faixa, tempos, LADO) : quadrosPeloNavegador(url!, tempos)) {
-      if (!q) {
-        yield []
-        continue
-      }
-      const [w, h] = 'videoWidth' in q ? [q.videoWidth, q.videoHeight] : [q.width, q.height]
-      const e = LADO / Math.max(w, h)
-      cv ??= document.createElement('canvas')
-      cv.width = Math.max(1, Math.round(w * e))
-      cv.height = Math.max(1, Math.round(h * e))
-      const c = cv.getContext('2d', { willReadFrequently: true })!
-      c.drawImage(q, 0, 0, cv.width, cv.height)
-      yield dePerto(await achar(c.getImageData(0, 0, cv.width, cv.height)), cv.width, cv.height)
+export async function* rostosNosTempos(video: ArquivoDeVideo, tempos: number[]): AsyncGenerator<Caixa[]> {
+  let cv: HTMLCanvasElement | null = null
+  for await (const q of quadrosEm(video, tempos, LADO)) {
+    if (!q) {
+      yield []
+      continue
     }
-  } finally {
-    ;(inp as unknown as { dispose?: () => void }).dispose?.()
+    const [w, h] = medidasDe(q)
+    const e = LADO / Math.max(w, h)
+    cv ??= document.createElement('canvas')
+    cv.width = Math.max(1, Math.round(w * e))
+    cv.height = Math.max(1, Math.round(h * e))
+    const c = cv.getContext('2d', { willReadFrequently: true })!
+    c.drawImage(q, 0, 0, cv.width, cv.height)
+    yield dePerto(await achar(c.getImageData(0, 0, cv.width, cv.height)), cv.width, cv.height)
   }
 }

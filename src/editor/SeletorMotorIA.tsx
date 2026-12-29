@@ -1,5 +1,6 @@
-// "Motor" de uma geração com IA (miniatura, imagem ou vídeo): o botão mostra o motor escolhido e o preço;
-// o menu lista os motores do tipo, com o que cada um faz. Sem o quadro de referência, os que não usam o quadro ficam
+// "Motor" de uma geração com IA (miniatura, imagem ou vídeo): o botão mostra o motor escolhido e o preço. Só administradores veem;
+// para as outras pessoas vale o motor padrão (motoresIA.ts), sem dizer qual é.
+// O menu lista os motores do tipo, com o que cada um faz. Sem o quadro de referência, os que não usam o quadro ficam
 // cinza (com a dica). O menu abre para baixo (ou para cima, se não couber) e, dentro de uma janela modal, fica nela.
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -16,14 +17,12 @@ export function SeletorMotorIA({
   valor,
   escolher,
   comQuadro = false,
-  rotulo = 'Motor',
 }: {
   tipo: TipoMotor
   valor: string
   escolher: (id: string) => void
   /** O quadro do vídeo vai junto: só os motores que editam a partir dele. */
   comQuadro?: boolean
-  rotulo?: string
 }) {
   const admin = useEhAdmin()
   const [lugar, setLugar] = useState<{ left: number; top?: number; bottom?: number; width: number } | null>(null)
@@ -75,12 +74,13 @@ export function SeletorMotorIA({
     else setLugar({ left, bottom: innerHeight - r.top + 6, width })
   }
 
+  if (!admin) return null
   return (
     <>
       <button ref={botao} type="button" className={'motorbt' + (lugar ? ' aberto' : '')} aria-haspopup="menu" aria-expanded={!!lugar} onClick={() => (lugar ? setLugar(null) : abrir())}>
         <Traco d={IC_MOTOR} />
         <span>
-          <small>{rotulo + (admin && atual ? ' · ' + preco(atual.usd) : '')}</small>
+          <small>{'Motor' + (atual ? ' · ' + preco(atual.usd) : '')}</small>
           <b>{atual?.nome ?? 'Escolha o motor'}</b>
         </span>
         <Traco d="M6 9.5l6 6 6-6" />
@@ -111,7 +111,7 @@ export function SeletorMotorIA({
                     </b>
                     <small>{nao ? 'Não usa o quadro do vídeo' : m.d}</small>
                   </span>
-                  {admin && <i>{preco(m.usd)}</i>}
+                  <i>{preco(m.usd)}</i>
                   {m.id === valor && (
                     <svg viewBox="0 0 24 24" aria-hidden="true">
                       <path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />

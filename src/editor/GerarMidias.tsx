@@ -1,4 +1,4 @@
-// "Gerar mídias com IA", aberto na coluna do meio no lugar de Minhas mídias: imagens e vídeos curtos para as falas. Em duas
+// "Gerar mídias com Zivo IA", aberto na coluna do meio no lugar de Minhas mídias: imagens e vídeos curtos para as falas. Em duas
 // fases: a IA (Claude) planeja as cenas a partir destas escolhas; você confere, muda ou desmarca; só então o motor escolhido
 // gera, e cada mídia entra na linha do tempo e na pasta Geradas com IA. A geração segue com o painel fechado;
 // reaberto no meio dela, ele mostra cada mídia se enchendo.
@@ -9,7 +9,7 @@ import { AmostraEstilo, ESTILOS_MIDIA } from './AmostraEstilo'
 import { BotaoIA } from './BotaoIA'
 import { BotaoSobreVideo } from './BotaoSobreVideo'
 import { Traco } from './ControleVoz'
-import { CustoEstimado } from './CustoEstimado'
+import { CustoEstimado, useEhAdmin } from './CustoEstimado'
 import { estimarPlanoCenas, somar } from './estimativaIA'
 import {
   descartarPlano,
@@ -51,6 +51,7 @@ export function GerarMidias() {
   const { ocupado, planejando, planPct, plano, tema, gerando, barra, erro } = useGeracaoIA()
   const { items, ranges, edDur } = useTrechos()
   const [ajustes, setAjustes] = useState(false)
+  const admin = useEhAdmin()
   const ref = useRef<HTMLDivElement>(null)
   const motor = motores[tipo]
   const m = motorIA(motor)
@@ -72,12 +73,12 @@ export function GerarMidias() {
 
   const pct = ocupado ? (barra?.pct ?? 0) : planejando ? planPct : null
   const rotulo = ocupado
-    ? 'Gerando com IA… ' + pctTxt(pct ?? 0)
+    ? 'Gerando com Zivo IA… ' + pctTxt(pct ?? 0)
     : planejando
-      ? 'Planejando com IA… ' + pctTxt(planPct)
+      ? 'Planejando com Zivo IA… ' + pctTxt(planPct)
       : plano
         ? 'Gerar ' + marcadas + ' ' + (video ? (marcadas === 1 ? 'vídeo' : 'vídeos') : marcadas === 1 ? 'imagem' : 'imagens')
-        : 'Planejar com IA'
+        : 'Planejar com Zivo IA'
   const fazer = () => {
     if (!plano) return void planejarComIA({ n, tipo, estilo, sobre })
     // a geração segue com o painel fechado: o andamento aparece na linha do tempo e na barra do topo
@@ -97,7 +98,7 @@ export function GerarMidias() {
             { id: 'video', n: 'Vídeo curto', ia: true, d: IC_VIDEO },
           ]}
         />
-        <SeletorMotorIA tipo={tipo} valor={motor} escolher={escolherMotor} rotulo={video ? 'Motor de vídeo' : 'Motor de imagem'} />
+        <SeletorMotorIA tipo={tipo} valor={motor} escolher={escolherMotor} />
       </div>
       <div className="megrade geestilos" role="radiogroup" aria-label="Estilo das mídias">
         {ESTILOS_MIDIA.map((e) => (
@@ -127,7 +128,7 @@ export function GerarMidias() {
             <Regua
               d={IC_DUR}
               nome="Duração"
-              nota={m && duracaoEfetiva({ motor, duracao }) !== duracao ? 'O ' + m.nome + ' faz ' + duracaoEfetiva({ motor, duracao }) + ' s' : 'De cada vídeo'}
+              nota={m && duracaoEfetiva({ motor, duracao }) !== duracao ? (admin ? 'O ' + m.nome + ' faz ' : 'Sai com ') + duracaoEfetiva({ motor, duracao }) + ' s' : 'De cada vídeo'}
               txt={duracao + ' s'}
               v={Math.max(0, DURS.indexOf(duracao))}
               min={0}
@@ -147,7 +148,7 @@ export function GerarMidias() {
           <IconeIA />
         </span>
         <div>
-          <b>Gerar mídias com IA</b>
+          <b>Gerar mídias com Zivo IA</b>
           <small>{ocupado ? 'Cada uma entra na linha do tempo ao ficar pronta' : plano ? 'Confira cada cena antes de gerar' : 'Vão para a pasta Geradas com IA'}</small>
         </div>
         <button type="button" className="mefecha" aria-label="Fechar e voltar para Minhas mídias" title="Voltar para Minhas mídias" onClick={fecharGerar}>

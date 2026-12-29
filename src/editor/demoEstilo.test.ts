@@ -34,6 +34,18 @@ describe('montarDemo', () => {
     }
     expect(d.cenas.filter((c) => c.k !== 'm').some((c) => c.motion)).toBe(false)
   })
+  it('num jogo ou num tutorial, a gravação ocupa a tela depois do começo, com os motions por cima', () => {
+    expect(cenas({ tipo: 'gameplay' })).toBe('ricic')
+    expect(cenas({ tipo: 'tutorial' })).toBe('rici')
+    expect(cenas({ tipo: 'gameplay', template: NAO })).toBe('riiii')
+    // (só com mídias criadas pela IA, ou se a pessoa não quer que cubram, é um vídeo comum)
+    for (const x of [{ midias: 'realista' }, { origem: 'ia' }, { cobrir: 'nao' }] as Partial<Escolhas>[]) expect(cenas({ tipo: 'tutorial', ...x }), JSON.stringify(x)).toBe('mirm')
+    const d = demo({ tipo: 'gameplay' })
+    for (const c of d.cenas) expect(!!c.motion).toBe(c.k === 'c')
+    // em qualquer tipo, as gravações da pessoa podem cobrir o vídeo
+    expect(cenas({ ritmo: 'medida', minhas: ['a'], cobrir: 'sim' })).toBe('rici')
+    expect(cenas({ ritmo: 'medida', minhas: ['a'] })).toBe('mirm')
+  })
   it('toda cena tem legenda; sem elas, não há blocos', () => {
     for (const { id } of TIPOS_VIDEO)
       for (const vertical of [false, true]) {
@@ -45,7 +57,9 @@ describe('montarDemo', () => {
   })
   it('diz onde começa a primeira cena de cada jeito', () => {
     const d = demo({ ritmo: 'medida' })
-    expect([inicioDe(d, 'm'), inicioDe(d, 'i')]).toEqual([0, d.cenas[1].ini])
-    expect(inicioDe(demo({ midias: NAO }), 'i')).toBe(0)
+    expect([inicioDe(d, 'motion'), inicioDe(d, 'midia')]).toEqual([0, d.cenas[1].ini])
+    expect(inicioDe(demo({ midias: NAO }), 'midia')).toBe(0)
+    const jogo = demo({ tipo: 'gameplay' })
+    expect([inicioDe(jogo, 'motion'), inicioDe(jogo, 'midia')]).toEqual([jogo.cenas[2].ini, jogo.cenas[1].ini])
   })
 })

@@ -11,7 +11,6 @@ import { ArteCena, CENAS_PRONTAS } from './cenasIntro'
 import { Traco } from './ControleVoz'
 import { CustoEstimado } from './CustoEstimado'
 import { estimarIdeias, somar } from './estimativaIA'
-import { Fila } from './FilaCartoes'
 import { abrirRegenerar, escolherMotor, roteiroMantido, useGerar } from './geracaoIA'
 import { IconeIA } from './IconeIA'
 import { DoArquivo, IC_DUR, segundos, Textos } from './IntroCampos'
@@ -21,6 +20,7 @@ import { motorIA, usdMotor } from './motoresIA'
 import { Escolha, Regua } from './PecasMeio'
 import { SeletorMotorIA } from './SeletorMotorIA'
 import { ehVertical, useEditor } from './store'
+import { useEncaixe } from './useEncaixe'
 import { modeloDe } from './vinhetaDesenho'
 import './introIA.css'
 
@@ -171,7 +171,10 @@ function Ideias({ lado, v, dentro }: { lado: LadoVinheta; v: Vinheta; dentro: bo
                   </span>
                 ))}
               </div>
-              <b>{lendo ? 'Lendo o seu vídeo…' : abre ? 'Três aberturas prontas para este vídeo' : 'Três encerramentos prontos para este vídeo'}</b>
+              <b>
+                {lendo ? 'Lendo o seu vídeo…' : abre ? 'Três aberturas prontas' : 'Três encerramentos prontos'}
+                {!lendo && <span> para este vídeo</span>}
+              </b>
               <small>{lendo ? 'A IA escreve os textos e escolhe o visual, as cores e o som.' : 'A IA lê a sua fala e escreve os textos. O visual, as cores e o som já vêm combinando.'}</small>
             </div>
           )}
@@ -210,6 +213,8 @@ export function FormCena({ lado, tipo, fundo = false, pronto }: { lado: LadoVinh
   const { cena, estilo, dur, indo, erro } = useIntroIA()
   const motor = useGerar((s) => s.motores[tipo])
   const texto = useRef<HTMLTextAreaElement>(null)
+  // (na janela do fundo, sem coluna em volta, vale só a largura)
+  const cenas = useEncaixe<HTMLDivElement>({ n: CENAS_PRONTAS.length, razao: 16 / 9, pe: 25, vao: 8, max: 190, min: 74, maxSolto: 130, cheio: true, area: '.introl' })
   const m = motorIA(motor)
   const video = tipo === 'video'
   const tempos = video && m ? temposDoMotor(m) : []
@@ -234,14 +239,14 @@ export function FormCena({ lado, tipo, fundo = false, pronto }: { lado: LadoVinh
           }}
         />
       </label>
-      <Fila rotulo="Cenas prontas" muitos={false} classe="intcenas">
+      <div ref={cenas.ref} style={cenas.estilo} className="megrade intcenas" role="radiogroup" aria-label="Cenas prontas">
         {CENAS_PRONTAS.map((c) => (
           <button key={c.id} type="button" role="radio" aria-checked={c.id === escolhida} title={c.pt} onClick={() => useIntroIA.setState({ cena: c.pt })}>
             <ArteCena c={c} />
             <b>{c.n}</b>
           </button>
         ))}
-      </Fila>
+      </div>
       <div className="intestilos" role="radiogroup" aria-label="Estilo">
         {ESTILOS_MIDIA.map((e) => (
           <button key={e.id} type="button" role="radio" aria-checked={e.id === estilo} title={'Estilo: ' + e.nome} onClick={() => useIntroIA.setState({ estilo: e.id })}>
@@ -251,7 +256,7 @@ export function FormCena({ lado, tipo, fundo = false, pronto }: { lado: LadoVinh
         ))}
       </div>
       <div className={'intmotor' + (video ? '' : ' um')}>
-        <SeletorMotorIA tipo={tipo} valor={motor} escolher={(id) => escolherMotor(id, tipo)} rotulo={video ? 'Motor' : 'Motor de imagem'} />
+        <SeletorMotorIA tipo={tipo} valor={motor} escolher={(id) => escolherMotor(id, tipo)} />
         {video && t > 0 && (
           <Regua d={IC_DUR} nome="Duração" txt={segundos(t)} v={tempos.indexOf(t)} min={0} max={Math.max(1, tempos.length - 1)} aria-valuetext={segundos(t)} mudar={(k) => useIntroIA.setState({ dur: tempos[Math.min(k, tempos.length - 1)] })} />
         )}

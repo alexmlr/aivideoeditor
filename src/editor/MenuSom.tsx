@@ -5,7 +5,7 @@ import { create } from 'zustand'
 import { Traco } from './ControleVoz'
 import { useMeusSons } from './meusSons'
 import { espacoToca } from './painelVoz'
-import { IconeLixeira } from './PoolMidias'
+import { IconeLixeira } from './IconeLixeira'
 import { apagarMeuSom, renomearMeuSom } from './somIntro'
 import { topoAcima } from './Transicoes'
 

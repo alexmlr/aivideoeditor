@@ -238,6 +238,20 @@ export function caminhoPasta(id: string | null): PastaPool[] {
   return r
 }
 
+/** A pasta e as subpastas dela (a pasta primeiro, as mais fundas por último). */
+export function pastasDentro(id: string): string[] {
+  const { pastas } = usePool.getState()
+  const out = [id]
+  for (let i = 0; i < out.length; i++) for (const p of pastas) if ((p.pai ?? null) === out[i]) out.push(p.id)
+  return out
+}
+
+/** As mídias da pasta, com as das subpastas, na ordem da tela (a pasta primeiro). */
+export function midiasDaPasta(id: string): string[] {
+  const { midias } = usePool.getState()
+  return pastasDentro(id).flatMap((pid) => midias.filter((m) => m.pasta === pid).map((m) => m.id))
+}
+
 export async function renomearPasta(id: string, nome: string) {
   const p = usePool.getState().pastas.find((x) => x.id === id)
   const n = nome.trim()

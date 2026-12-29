@@ -6,12 +6,13 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { create } from 'zustand'
-import { baixarArquivo, IconeBaixar } from './baixar'
+import { IconeBaixar } from './baixar'
+import { baixarArquivo } from './downloads'
 import { Traco } from './ControleVoz'
 import { fmtDur } from './formato'
 import {
-  apagarMidia, apagarPasta, ARRASTE_POOL, ARRASTE_VARIAS, caminhoPasta, carregarPool, criarPasta, enviarParaPool, idsArrastados, moverParaPasta,
-  renomearPasta, usePool, useSelPool, type MidiaPool, type PastaPool,
+  apagarMidia, apagarPasta, ARRASTE_POOL, ARRASTE_VARIAS, caminhoPasta, carregarPool, criarPasta, enviarParaPool, idsArrastados, midiasDaPasta,
+  moverParaPasta, pastasDentro, renomearPasta, usePool, useSelPool, type MidiaPool, type PastaPool,
 } from './pool'
 import { inserirNaAgulha, inserirVariasNaAgulha, limparPool, selecionarMidia, useSelMidia } from './insercaoPool'
 import { abrirRegenerar, PASTA_IA } from './geracaoIA'
@@ -19,11 +20,12 @@ import { topoAcima } from './Transicoes'
 import { previaAtual } from './previa'
 import { CAMADAS_MAX, insDe } from '../core/inserts'
 import type { LadoVinheta } from '../core/vinheta'
-import { abrirIntro } from './VinhetaNaLinha'
+import { abrirIntro } from './abrirIntro'
 import { soltarDasVinhetas, usarNaVinheta, vinhetasCom } from './vinhetas'
 import { removerInsert } from './buscaInserts'
 import { useEditor } from './store'
 import { IconeIA } from './IconeIA'
+import { IconeLixeira } from './IconeLixeira'
 import { Ilustra } from './Ilustra'
 import { abrirGerar } from './geracaoIA'
 // a mão aberta do cursor "grab" do Chromium (ui/resources/cursors/hand_grab.cur, licença BSD), convertida para PNG
@@ -64,7 +66,8 @@ export function PoolMidias({ abas }: { abas?: ReactNode } = {}) {
     const g = gradeRef.current!
     const ro = new ResizeObserver(() => {
       const largura = g.clientWidth - 10
-      const c = TAMANHOS.map((t) => Math.max(1, Math.floor((largura + VAO) / (t + VAO))))
+      // do tamanho de partida para baixo, nunca menos que duas por linha
+      const c = TAMANHOS.map((t) => Math.max(t <= TAM_PARTIDA ? 2 : 1, Math.floor((largura + VAO) / (t + VAO))))
       setColunas((antes) => (antes.join() === c.join() ? antes : c))
     })
     ro.observe(g)
@@ -183,6 +186,9 @@ export function PoolMidias({ abas }: { abas?: ReactNode } = {}) {
   const vazio = emArvore ? !pastas.length && !midias.length : !lista.length && !subpastas.length
   const semNada = carregado && vazio && !novaPasta && !enviando
   const achados = lista.length + subpastas.length
+  // na raiz com pouca coisa solta, as mais novas de dentro das pastas já aparecem (duas fileiras)
+  const nCol = colunas[TAMANHOS.indexOf(tam)] || 1
+  const recentes = !emLista && !q && atual == null && lista.length + subpastas.length <= nCol * 2 ? midias.filter((m) => m.pasta && pastas.some((p) => p.id === m.pasta)).slice(0, Math.max(4, nCol * 2)) : []
   const temArquivos = (e: React.DragEvent) => [...e.dataTransfer.types].includes('Files')
   // na lista, soltar uma mídia fora das pastas tira ela da pasta em que está
   const { alvo: praRaiz, ...raiz } = useAlvoPasta(
@@ -225,7 +231,9 @@ export function PoolMidias({ abas }: { abas?: ReactNode } = {}) {
         <button type="button" className="vzum" onClick={() => escolher()} title="Escolher imagens e vídeos do computador (ou arraste os arquivos e pastas para cá)">
           <Traco d={ENVIAR} />
           <span>
-            <b>Enviar mídias</b>
+            <b>
+              Enviar<i> mídias</i>
+            </b>
             <small>Imagens, vídeos ou pastas</small>
           </span>
         </button>
@@ -238,7 +246,7 @@ export function PoolMidias({ abas }: { abas?: ReactNode } = {}) {
           <IconeIA />
           <span>
             <b>
-              Gerar <i>mídias </i>com IA
+              Gerar <i>mídias </i>com Zivo IA
             </b>
             <small>Imagens e vídeos para as falas</small>
           </span>
@@ -257,6 +265,12 @@ export function PoolMidias({ abas }: { abas?: ReactNode } = {}) {
           }}
         />
       </div>
+      {/* a biblioteca: as ferramentas, o caminho e as mídias numa moldura só delas */}
+      <div
+        className="poolbib pr-local"
+        // (o primeiro clique abre a pasta; o segundo, de quem clica duas vezes, não marca o texto que está em volta)
+        onMouseDown={(e) => e.detail > 1 && !(e.target as HTMLElement).closest('input') && e.preventDefault()}
+      >
       <div className="poolfer">
         <button
           type="button"
@@ -291,7 +305,7 @@ export function PoolMidias({ abas }: { abas?: ReactNode } = {}) {
       </div>
       {/* o caminho só aparece quando diz algo que a aba ainda não disse */}
       {(q ? achados > 0 : atual != null) && (
-        <nav className="pooltrilha" aria-label="Pasta aberta">
+        <nav className={'pooltrilha' + (emArvore ? ' arvore' : '')} aria-label="Pasta aberta">
           {dentro && <BotaoVoltar pasta={pai ? pai.id : null} nome={nomePai} aoVoltar={voltar} />}
           <Degrau nome="Minhas mídias" pasta={null} atual={atual == null && !q} aoAbrir={() => abrir(null)} />
           {!q && caminho.map((p, i) => <Degrau key={p.id} nome={p.nome} pasta={p.id} ia={ehPastaIA(p)} atual={i === caminho.length - 1} aoAbrir={() => abrir(p.id)} />)}
@@ -310,7 +324,7 @@ export function PoolMidias({ abas }: { abas?: ReactNode } = {}) {
         <div
           ref={gradeRef}
           className={'poolgrade' + (emLista ? ' lista' : '') + (tam <= 76 ? ' pequenos' : '') + (semNada ? ' vazia' : '')}
-          style={{ ['--pmtam' as string]: tam + 'px' }}
+          style={{ ['--pmtam' as string]: tam <= TAM_PARTIDA ? 'min(' + tam + 'px,calc(50% - ' + VAO / 2 + 'px))' : tam + 'px' }}
           onPointerDown={(e) => caixaDeSelecao(e, gradeRef.current!, setMarq)}
           {...raiz}
         >
@@ -321,7 +335,7 @@ export function PoolMidias({ abas }: { abas?: ReactNode } = {}) {
             ) : (
               <>
                 {/* (numa coluna só ele ocuparia a tela: fica a seta do caminho) */}
-                {dentro && !semNada && colunas[TAMANHOS.indexOf(tam)] !== 1 && <CartaoVoltar pasta={pai ? pai.id : null} nome={nomePai} aoVoltar={voltar} />}
+                {dentro && !semNada && nCol !== 1 && <CartaoVoltar pasta={pai ? pai.id : null} nome={nomePai} aoVoltar={voltar} />}
                 {novaPasta && cartaoNova}
                 {subpastas.map((p) => (
                   <ItemPasta key={p.id} p={p} n={conteudo(p.id)} lista={emLista} aoAbrir={() => abrir(p.id)} />
@@ -349,6 +363,14 @@ export function PoolMidias({ abas }: { abas?: ReactNode } = {}) {
                 </div>
               </div>
             )}
+            {recentes.length > 0 && (
+              <>
+                <h3 className="metit poolrec">Mais recentes nas pastas</h3>
+                {recentes.map((m) => (
+                  <CartaoMidia key={m.id} m={m} lista={false} />
+                ))}
+              </>
+            )}
             {semNada &&
               (q ? (
                 <div className="poolvazio busca pr-local">
@@ -356,14 +378,10 @@ export function PoolMidias({ abas }: { abas?: ReactNode } = {}) {
                   <b>Nada com “{busca.trim()}”</b>
                 </div>
               ) : (
-                <button type="button" className="poolvazio pr-local" onClick={() => escolher()}>
+                <button type="button" className="poolvazio pr-local" title={dentro ? 'Arraste mídias para cá ou clique para enviar direto para esta pasta' : 'Arraste arquivos ou pastas para cá, ou clique para escolher.\nEles ficam guardados neste computador para os próximos vídeos.'} onClick={() => escolher()}>
                   <Ilustra k={dentro ? 'pasta' : 'midias'} />
                   <b>{dentro ? 'Pasta vazia' : 'Envie suas imagens e vídeos'}</b>
-                  <small>
-                    {dentro
-                      ? 'Arraste mídias para cá ou clique para enviar direto para esta pasta.'
-                      : 'Arraste arquivos ou pastas para cá, ou clique para escolher. Eles ficam guardados neste computador para os próximos vídeos.'}
-                  </small>
+                  <small>{dentro ? 'Arraste mídias para cá, ou clique para escolher' : 'Arraste arquivos ou pastas para cá, ou clique para escolher'}</small>
                 </button>
               ))}
           </div>
@@ -391,6 +409,7 @@ export function PoolMidias({ abas }: { abas?: ReactNode } = {}) {
           </div>
         )}
       </div>
+      </div>
       {/* as selecionadas vão para a linha do tempo: onde a agulha está, ou com a IA escolhendo o momento */}
       <BarraPool />
       <MenuPool aoEnviar={escolher} aoAbrir={(p) => (emArvore ? alternar(p) : abrir(p.id))} aberta={(p) => emArvore && abertas.has(p.id)} />
@@ -406,14 +425,15 @@ type ModoPool = 'grade' | 'lista'
 const CHAVE_MODO = 'pool-modo'
 /** Menor largura de um cartão da grade (px), e o vão entre eles (o de pool.css). */
 const TAMANHOS = [64, 76, 92, 112, 136, 164, 210]
+const TAM_PARTIDA = 112
 const VAO = 8
 const CHAVE_TAM = 'pool-tam'
 function lerTam(): number {
   try {
     const n = Number(localStorage.getItem(CHAVE_TAM))
-    return TAMANHOS.includes(n) ? n : 76
+    return TAMANHOS.includes(n) ? n : TAM_PARTIDA
   } catch {
-    return 76
+    return TAM_PARTIDA
   }
 }
 const CHAVE_ABERTAS = 'pool-abertas'
@@ -569,20 +589,6 @@ function usosNoVideo(ids: string[]): { uid: number; camada: number }[] {
     }
   }
   return out
-}
-
-/** A pasta e as subpastas dela (a pasta primeiro, as mais fundas por último). */
-function pastasDentro(id: string): string[] {
-  const { pastas } = usePool.getState()
-  const out = [id]
-  for (let i = 0; i < out.length; i++) for (const p of pastas) if ((p.pai ?? null) === out[i]) out.push(p.id)
-  return out
-}
-
-/** As mídias da pasta, com as das subpastas, na ordem da tela (a pasta primeiro). */
-function midiasDaPasta(id: string): string[] {
-  const { midias } = usePool.getState()
-  return pastasDentro(id).flatMap((pid) => midias.filter((m) => m.pasta === pid).map((m) => m.id))
 }
 
 /** Apaga a pasta com tudo o que está dentro (subpastas e mídias); as mídias usadas no vídeo saem da linha do tempo. */
@@ -967,13 +973,6 @@ function CampoPasta({
   )
 }
 
-/** Lixeira de remover (prévia, barra flutuante e menu da mídia). */
-export const IconeLixeira = () => (
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M4 6.5h16M9.5 6.5V4.8c0-.7.6-1.3 1.3-1.3h2.4c.7 0 1.3.6 1.3 1.3v1.7M6.2 6.5l.8 12.2c.1 1 .9 1.8 1.9 1.8h6.2c1 0 1.8-.8 1.9-1.8l.8-12.2M10.2 10.5v6M13.8 10.5v6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-  </svg>
-)
-
 // ---------- menu da mídia e da pasta (⋯ e botão direito) ----------
 
 type AlvoMenu = { midia?: string; pasta?: string; x: number; y: number }
@@ -1072,7 +1071,7 @@ function MenuPool({ aoEnviar, aoAbrir, aberta }: { aoEnviar: (pasta: string) => 
           {!varias && op(<Traco d="M5 4.5v15l7-7.5zM14 7h6M14 12h6M14 17h6" />, 'Usar como abertura', () => usarComoVinheta('abre', midia.id))}
           {!varias && op(<Traco d="M19 4.5v15l-7-7.5zM4 7h6M4 12h6M4 17h6" />, 'Usar como encerramento', () => usarComoVinheta('fecha', midia.id))}
           {!varias && <div className="mmsep" />}
-          {!varias && midia.ia && op(<IconeIA />, 'Regenerar com IA', () => abrirRegenerar(midia.id), 'mmregen')}
+          {!varias && midia.ia && op(<IconeIA />, 'Regenerar com Zivo IA', () => abrirRegenerar(midia.id), 'mmregen')}
           {!varias && op(<IconeBaixar />, 'Baixar mídia', () => baixarArquivo(midia.arquivo, midia.nome))}
           <div className="mmsep" />
           {op(<IconeLixeira />, varias ? 'Tirar as ' + varias.length + ' de Minhas mídias' : 'Tirar de Minhas mídias', () => void apagarVarias(varias ?? [midia.id], midia.nome), 'mmdel', 'Delete')}

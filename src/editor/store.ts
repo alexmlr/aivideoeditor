@@ -38,16 +38,17 @@ export interface FonteVideo {
   tr?: Transcricao | null
   assin?: string
   enq: Enquadramento
-  /** Enquadramento confirmado no botão Aplicar. */
-  enqOk?: Enquadramento
   /** Tempo do quadro de base do editor de enquadramento. */
   enqT?: number
-  quadros?: { t: number; src: string }[]
   proxy?: boolean
   proxying?: boolean
   /** Andamento (0–1) da cópia leve. */
   pxpct?: number
   pxmsg?: string
+  /** A cópia leve pronta (fica guardada com o projeto: refazer demora). */
+  leve?: File
+  /** O acesso ao arquivo que o navegador deixa guardar (escolherVideo.ts): com ele, o projeto salvo reabre sem pedir o vídeo de novo. */
+  cabo?: FileSystemFileHandle
 }
 
 export type EstadoEtapa = '' | 'run' | 'ok' | 'err'
@@ -61,8 +62,8 @@ export interface Processo {
 export const ETAPAS_PROC = [
   { t: 'Lendo o vídeo', d: 'duração, resolução e um frame' },
   { t: 'Extraindo o áudio no navegador', d: 'mono, 16 kHz' },
-  { t: 'Transcrevendo', d: 'ElevenLabs Scribe' },
-  { t: 'Decupando com IA', d: 'sugere cortes e blocos' },
+  { t: 'Transcrevendo', d: 'cada palavra, com o tempo dela' },
+  { t: 'Decupando com Zivo IA', d: 'sugere cortes e blocos' },
 ]
 
 const PREF_BLOCOS = 'ed-blocos'
@@ -178,6 +179,9 @@ const inicial = () => ({
   motorInfo: 'ElevenLabs. Se a transcrição vier com erros, troque o motor e transcreva de novo.',
 })
 
+/** Chamadas logo antes de o editor soltar o vídeo aberto (outro vídeo, projeto novo): a última chance de guardar o que falta. */
+export const antesDeLimpar = new Set<() => void>()
+
 export const useEditor = create<EstadoEditor>((set, get) => ({
   ...inicial(),
   idioma: 'PT-BR',
@@ -211,6 +215,7 @@ export const useEditor = create<EstadoEditor>((set, get) => ({
     } else set({ motor: m, motorInfo: 'ElevenLabs. Se a transcrição vier com erros, troque o motor e transcreva de novo.' })
   },
   limpar: () => {
+    for (const fazer of antesDeLimpar) fazer()
     for (const f of get().fontes) if (f.url) URL.revokeObjectURL(f.url)
     set({ ...inicial(), token: get().token + 1 })
   },
@@ -227,6 +232,8 @@ let proxUid = 1
 export function comIds(items: ItemRoteiro[]): ItemRoteiro[] {
   const vistos = new Set<number>()
   let mudou = false
+  // (num projeto reaberto, os itens já vêm com uid: os novos começam depois deles)
+  if (items.some((it) => it.uid == null)) for (const it of items) if (it.uid != null && it.uid >= proxUid) proxUid = it.uid + 1
   const out = items.map((it) => {
     if (it.uid != null && !vistos.has(it.uid)) {
       vistos.add(it.uid)

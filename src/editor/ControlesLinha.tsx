@@ -6,6 +6,8 @@ import { IconeTocar } from './IconeTocar'
 import { teclaVeloc } from './rodaLinha'
 import { mudarVeloc, useVeloc, VELOCIDADES } from './velocidade'
 
+const AVISO_VELOC = 'A velocidade de reprodução não afeta o vídeo, é somente para a visualização.'
+
 /** Título do bloco, à esquerda do zoom. */
 export function TituloLinha() {
   return (
@@ -69,7 +71,7 @@ export function Tocador({ tocando, parado, aoTocar, aoComeco, agora, total, p, r
   )
 }
 
-/** A velocidade da prévia, em %. Clicar no número volta aos 100%. */
+/** A velocidade de reprodução da prévia, em %, com o aviso de que ela não muda o vídeo. Clicar no número volta aos 100%. */
 export function VelocLinha() {
   const v = useVeloc((s) => s.v)
   const ref = useRef<HTMLDivElement>(null)
@@ -84,18 +86,24 @@ export function VelocLinha() {
     return () => removeEventListener('keydown', tecla)
   }, [])
   return (
-    <div className={'tveloc' + (v === 100 ? '' : ' fora')} ref={ref} role="group" aria-label="Velocidade da prévia" title="Só muda como você assiste: o vídeo exportado sai em 100%. Teclas < e >.">
-      <span>Velocidade</span>
-      <button type="button" aria-label="Mais devagar" aria-keyshortcuts="<" disabled={v === VELOCIDADES[0]} onClick={() => mudarVeloc(-1)}>
-        <Traco d="M6 12h12" />
-      </button>
-      <button type="button" className="num" aria-label={v + '%' + (v === 100 ? '' : ': voltar para 100%')} title={v === 100 ? undefined : 'Voltar para 100%'} disabled={v === 100} onClick={() => mudarVeloc(0)}>
-        {v}%
-      </button>
-      <button type="button" aria-label="Mais rápido" aria-keyshortcuts=">" disabled={v === VELOCIDADES[VELOCIDADES.length - 1]} onClick={() => mudarVeloc(1)}>
-        <Traco d="M6 12h12M12 6v12" />
-      </button>
-    </div>
+    <>
+      <p className="tvelnota" id="tvelnota" title={AVISO_VELOC}>
+        <Traco d="M12 20.5a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17zM12 11v5.5M12 7.8v.1" />
+        <span>{AVISO_VELOC}</span>
+      </p>
+      <div className={'tveloc' + (v === 100 ? '' : ' fora')} ref={ref} role="group" aria-label="Velocidade de reprodução" aria-describedby="tvelnota" title="Teclas < e >">
+        <span>Velocidade de reprodução</span>
+        <button type="button" aria-label="Mais devagar" aria-keyshortcuts="<" disabled={v === VELOCIDADES[0]} onClick={() => mudarVeloc(-1)}>
+          <Traco d="M6 12h12" />
+        </button>
+        <button type="button" className="num" aria-label={v + '%' + (v === 100 ? '' : ': voltar para 100%')} title={v === 100 ? undefined : 'Voltar para 100%'} disabled={v === 100} onClick={() => mudarVeloc(0)}>
+          {v}%
+        </button>
+        <button type="button" aria-label="Mais rápido" aria-keyshortcuts=">" disabled={v === VELOCIDADES[VELOCIDADES.length - 1]} onClick={() => mudarVeloc(1)}>
+          <Traco d="M6 12h12M12 6v12" />
+        </button>
+      </div>
+    </>
   )
 }
 

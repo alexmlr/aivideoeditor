@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   comEscolhas, emOrdem, escolhasDoPlano, formaDoPlano, lerPlano, ligada, ligar, MAX_MIDIAS, midiasBoas, MODELO, mudancas, NAO, outroTemplate, PARTES,
-  planoPadrao, planoParaIA, SEM_ESCOLHAS, type Escolhas, type Forma, type OpcoesEdicao,
+  origemDe, planoPadrao, planoParaIA, SEM_ESCOLHAS, TODAS, type Escolhas, type Forma, type OpcoesEdicao,
 } from './edicaoIA'
 
 const OP: OpcoesEdicao = {
@@ -75,8 +75,14 @@ describe('lerPlano', () => {
   })
   it('a ordem do que importa tem sempre todas as partes, sem repetir', () => {
     const p = lerPlano({ midias: { usar: true }, prioridade: ['Trilha', 'trilha', 'xis', 'midias', 7] }, OP, DEITADO)!
-    expect(p.prioridade.slice(0, 2)).toEqual(['trilha', 'midias'])
-    expect([...p.prioridade].sort()).toEqual([...PARTES].sort())
+    // (o que a pessoa trouxe vem sempre antes do que a IA cria)
+    expect(p.prioridade.slice(0, 3)).toEqual(['minhas', 'trilha', 'midias'])
+    expect([...p.prioridade].sort()).toEqual([...TODAS].sort())
+  })
+  it('as mídias da pessoa não são da IA: ela não as recebe no plano nem mexe nelas', () => {
+    const minhas = { usar: true, ids: ['a', 'b'], cobrir: true }
+    expect(planoParaIA({ ...DEITADO, minhas })).not.toHaveProperty('minhas')
+    expect(lerPlano({ midias: { usar: true }, minhas: { usar: false, ids: ['x'] } }, OP, { ...DEITADO, minhas })!.minhas).toEqual(minhas)
   })
   it('os quadros são números a partir de 1, no máximo três', () => {
     expect(lerPlano({ audio: { estilo: 'auto' }, quadros: [3, 3, 0, -1, 2.5, 'a', 7, 9, 11] }, OP, DEITADO)!.quadros).toEqual([3, 7, 9])
@@ -119,12 +125,22 @@ describe('o que a pessoa escolheu nos cartões', () => {
     expect(com({ legendas: 'palavra', lugar: 'meio' }).legendas).toEqual({ ...DEITADO.legendas, usar: true, estilo: 'palavra', lugar: 'meio' })
     expect(com({ trilha: 'calma', pedido: ' só piano ' }).trilha).toEqual({ usar: true, clima: 'calma', pedido: 'só piano' })
     expect(com({ midias: '3d', tipoMidia: 'video' }).midias).toMatchObject({ usar: true, estilo: '3d', tipo: 'video', n: DEITADO.midias.n })
+    expect(com({ minhas: ['a', 'b'], cobrir: 'sim' }).minhas).toEqual({ usar: true, ids: ['a', 'b'], cobrir: true })
     expect(com({ ritmo: 'muitos', cores: ['#ff0000', '#00ff00'] })).toMatchObject({ motions: { quanto: 'muitos' }, cores: ['#ff0000', '#00ff00'] })
   })
   it('"sem isto" desliga, e a opção da IA fica para quando a pessoa ligar de novo', () => {
     const p = com({ trilha: NAO, pedido: 'só piano', template: NAO, legendas: NAO, midias: NAO }, EM_PE)
     expect([p.trilha.usar, p.motions.usar, p.legendas.usar, p.midias.usar]).toEqual([false, false, false, false])
     expect([p.trilha.clima, p.motions.template, p.legendas.estilo, p.midias.estilo]).toEqual([EM_PE.trilha.clima, EM_PE.motions.template, EM_PE.legendas.estilo, EM_PE.midias.estilo])
+  })
+  it('de onde vêm as mídias: escolher uma, um estilo ou um tipo já diz', () => {
+    const de = (x: Partial<Escolhas>) => origemDe({ ...SEM_ESCOLHAS, ...x })
+    expect([de({}), de({ midias: '3d' }), de({ tipoMidia: 'video' }), de({ minhas: ['a'] }), de({ minhas: [] })]).toEqual(['', 'ia', 'ia', 'minhas', ''])
+    expect([de({ minhas: ['a'], midias: '3d' }), de({ origem: 'duas' }), de({ origem: 'minhas', midias: '3d' }), de({ origem: 'minhas', minhas: ['a'], midias: NAO })]).toEqual(['duas', 'duas', 'minhas', NAO])
+  })
+  it('só as dela: a IA não cria nenhuma; as duas: as dela e as criadas; nenhuma: o vídeo fica sem', () => {
+    const liga = (x: Partial<Escolhas>) => { const p = com(x); return [p.minhas.usar, p.midias.usar] }
+    expect([liga({ origem: 'minhas', minhas: ['a'] }), liga({ origem: 'duas', minhas: ['a'] }), liga({ origem: 'ia', minhas: ['a'] }), liga({ midias: NAO, minhas: ['a'] })]).toEqual([[true, false], [true, true], [false, true], [false, false]])
   })
   it('o template escolhido vence o "com a cara do modelo" da IA, e o contrário', () => {
     const doModelo = { ...DEITADO, motions: { ...DEITADO.motions, doModelo: true } }
@@ -137,13 +153,21 @@ describe('o que a pessoa escolheu nos cartões', () => {
   })
   it('o que ela escolheu é o último a sair se o valor não der', () => {
     const p = com({ trilha: 'calma', legendas: 'palavra' })
-    expect(p.prioridade.slice(0, 2)).toEqual(DEITADO.prioridade.filter((k) => k === 'trilha' || k === 'legendas'))
-    expect([...p.prioridade].sort()).toEqual([...PARTES].sort())
+    expect(p.prioridade.slice(0, 3)).toEqual(['minhas', ...DEITADO.prioridade.filter((k) => k === 'trilha' || k === 'legendas')])
+    expect([...p.prioridade].sort()).toEqual([...TODAS].sort())
+    // (só as mídias dela: não há mídias da IA para guardar)
+    expect(com({ origem: 'minhas', midias: '3d' }).prioridade).toEqual(DEITADO.prioridade)
   })
   it('os cartões mostram o que está no plano, e marcá-los não muda nada', () => {
     const p = { ...ligar(EM_PE, 'midias', false), cores: ['#112233', '#445566'] as [string, string], motions: { ...EM_PE.motions, doModelo: true } }
     expect(escolhasDoPlano(p)).toMatchObject({ trilha: p.trilha.clima, template: MODELO, legendas: 'palavra', midias: NAO, cores: p.cores })
     expect({ ...comEscolhas(p, escolhasDoPlano(p)), prioridade: p.prioridade }).toEqual(p)
+    // com as mídias dela, com ou sem as criadas pela IA
+    for (const usar of [true, false]) {
+      const q = { ...EM_PE, minhas: { usar: true, ids: ['a', 'b'], cobrir: usar }, midias: { ...EM_PE.midias, usar } }
+      expect(escolhasDoPlano(q)).toMatchObject({ origem: usar ? 'duas' : 'minhas', minhas: ['a', 'b'], cobrir: usar ? 'sim' : 'nao' })
+      expect({ ...comEscolhas(q, escolhasDoPlano(q)), prioridade: q.prioridade }).toEqual(q)
+    }
   })
 })
 
@@ -154,6 +178,13 @@ describe('mudancas', () => {
     expect(mudancas(DEITADO, { ...DEITADO, audio: { estilo: 'podcast', voz: 'sempre' } })).toEqual(['audio', 'voz'])
     expect(mudancas(DEITADO, { ...DEITADO, motions: { ...DEITADO.motions, quanto: 'muitos' } })).toEqual(['motions'])
     expect(mudancas(DEITADO, { ...DEITADO, miniatura: { ...DEITADO.miniatura, titulo: 'Novo' } })).toEqual(['miniatura'])
+  })
+  it('outras mídias da pessoa (ou cobrindo o vídeo) refazem só elas', () => {
+    const a = { ...DEITADO, minhas: { usar: true, ids: ['a'], cobrir: false } }
+    expect(mudancas(a, { ...a, minhas: { ...a.minhas, ids: ['a', 'b'] } })).toEqual(['minhas'])
+    expect(mudancas(a, { ...a, minhas: { ...a.minhas, cobrir: true } })).toEqual(['minhas'])
+    expect(mudancas(DEITADO, a)).toEqual(['minhas'])
+    expect(mudancas(DEITADO, { ...DEITADO, minhas: { usar: false, ids: ['a'], cobrir: false } })).toEqual([])
   })
   it('o visual novo refaz o que usa as cores dele, e só o que está ligado', () => {
     const b = { ...DEITADO, motions: { ...DEITADO.motions, template: 'jornal' } }

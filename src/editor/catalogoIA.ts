@@ -1,4 +1,4 @@
-// O que "Editar o vídeo todo com IA" pode escolher (as listas que o editor tem hoje, com uma linha sobre cada opção: é o que a IA lê), o
+// O que "Editar o vídeo todo com Zivo IA" pode escolher (as listas que o editor tem hoje, com uma linha sobre cada opção: é o que a IA lê), o
 // que a conta precisa saber do vídeo aberto e como cada parte do plano aparece na tela.
 import { ESTILOS_AUDIO, type EstiloPronto } from '../core/audio/ajustes'
 import { ligada, planoPadrao, type OpcoesEdicao, type ParteEdicao, type PlanoEdicao } from '../core/edicaoIA'
@@ -6,7 +6,7 @@ import { GRUPOS_KIT } from '../core/kits'
 import { moFalasIA } from '../core/motion'
 import { trechosDaGravacao } from './agora'
 import { ESTILOS_MIDIA } from './AmostraEstilo'
-import { alvoMotions, custoDe, jaFeita, motorDoNivel, nomeMidias, somaCustos, type ContaVideo, type Custo } from './custoEdicao'
+import { alvoMotions, custoDe, jaFeita, minhasNoVideo, motorDoNivel, nomeMidias, somaCustos, type ContaVideo, type Custo } from './custoEdicao'
 import { custosDoEnvio } from './custoEnvio'
 import { estimarSom } from './estimativaIA'
 import { fmtTempo } from './formato'
@@ -15,6 +15,8 @@ import { todosKits, useKits } from './kits'
 import { ESTILOS_LEG, semAnimacao } from './legendas'
 import { ESTILOS_MINI } from './miniatura'
 import { motorGuardado, motorIA, motorQueAtende } from './motoresIA'
+import { souAdmin } from './quemVe'
+import { midiaPorId } from './pool'
 import { CLIMAS, segundosDaTrilha, trilhaDe } from './sonsIA'
 import { CLIMAS_INTRO } from './somIntro'
 import { ehVertical, useEditor } from './store'
@@ -92,11 +94,18 @@ export function jaNoVideo(): ParteEdicao[] {
   return [...(audio.ia ? (['voz'] as const) : []), ...(trilhaDe(sons) ? (['trilha'] as const) : []), ...vinhetas.map((v) => (v.lado === 'abre' ? 'abertura' : 'encerramento') as ParteEdicao)]
 }
 
+/** As mídias da pessoa, como a conta precisa delas. */
+export const midiasDela = (ids: string[]) =>
+  ids.flatMap((id) => {
+    const m = midiaPorId(id)
+    return m ? [{ id, nome: m.nome, video: !!m.video, dur: m.dur ?? 0 }] : []
+  })
+
 export function contaDoVideo(feito: ParteEdicao[] = jaNoVideo()): ContaVideo {
   const ed = useEditor.getState()
   const { imagem, video } = useGerar.getState().motores
   const motores = { imagem: motorQueAtende(imagem, 'imagem'), video, miniatura: motorQueAtende(motorGuardado('miniatura'), 'miniatura') }
-  const comum = { vertical: ehVertical(ed.fontes), motions: ed.motions.length, motores, feito }
+  const comum = { vertical: ehVertical(ed.fontes), motions: ed.motions.length, motores, feito, minhas: midiasDela }
   if (ed.pronto) {
     const { ranges, edDur, items } = trechosDaGravacao()
     return {
@@ -153,6 +162,7 @@ export const NOMES: Record<ItemPlano, string> = {
   voz: 'Voz limpa com IA',
   trilha: 'Trilha sonora',
   abertura: 'Abertura',
+  minhas: 'Minhas mídias',
   midias: 'Mídias com IA',
   motions: 'Motion graphics',
   legendas: 'Legendas animadas',
@@ -191,8 +201,15 @@ export function detalheDe(k: ItemPlano, p: PlanoEdicao, v: ContaVideo): string {
       return junta(modelo(p.abertura.modelo), p.abertura.seg + ' s', p.abertura.lugar === 'gancho' && 'depois da primeira fala', p.abertura.titulo && '“' + p.abertura.titulo + '”')
     case 'encerramento':
       return junta(modelo(p.encerramento.modelo), p.encerramento.seg + ' s', '“' + (p.encerramento.titulo || textosDe(p.encerramento.modelo)[0]) + '”')
+    case 'minhas': {
+      const total = p.minhas.ids.length
+      if (!total) return 'Escolha quais entram no vídeo'
+      const { longas, curtas } = minhasNoVideo(p.minhas, v)
+      const n = longas.length + curtas.length || total
+      return junta(n < total ? n + ' das suas ' + total + ' mídias' : n + (n > 1 ? ' mídias' : ' mídia'), p.minhas.cobrir ? 'cobrindo quase o vídeo todo' : 'nos momentos certos')
+    }
     case 'midias':
-      return junta(maiuscula(nomeMidias(p.midias)), ESTILOS_MIDIA.find((e) => e.id === p.midias.estilo)?.nome, motorIA(motorDoNivel(p.midias, v.motores))?.nome)
+      return junta(maiuscula(nomeMidias(p.midias)), ESTILOS_MIDIA.find((e) => e.id === p.midias.estilo)?.nome, souAdmin() && motorIA(motorDoNivel(p.midias, v.motores))?.nome)
     case 'motions':
       return junta('Cerca de ' + alvoMotions(p, v), p.motions.doModelo ? 'template com a cara do modelo' : 'template ' + (todosKits().find((x) => x.id === p.motions.template)?.n ?? ''))
     case 'legendas':
@@ -202,9 +219,10 @@ export function detalheDe(k: ItemPlano, p: PlanoEdicao, v: ContaVideo): string {
   }
 }
 
-const ORDEM: ItemPlano[] = ['cortes', 'audio', 'voz', 'trilha', 'abertura', 'midias', 'motions', 'legendas', 'encerramento', 'miniatura']
-export const linhasDoPlano = (p: PlanoEdicao, v: ContaVideo): LinhaPlano[] =>
-  ORDEM.map((k) => ({
+const ORDEM: ItemPlano[] = ['cortes', 'audio', 'voz', 'trilha', 'abertura', 'minhas', 'midias', 'motions', 'legendas', 'encerramento', 'miniatura']
+/** pede = o tipo de vídeo pede as gravações da pessoa: a linha delas aparece mesmo sem nenhuma escolhida. */
+export const linhasDoPlano = (p: PlanoEdicao, v: ContaVideo, pede = false): LinhaPlano[] =>
+  ORDEM.filter((k) => k !== 'minhas' || pede || p.minhas.usar || p.minhas.ids.length > 0).map((k) => ({
     k,
     n: NOMES[k],
     d: detalheDe(k, p, v),

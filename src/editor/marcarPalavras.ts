@@ -2,7 +2,7 @@
 // o mouse; ao soltar, o traço fecha nela e a coluna do meio mostra os tipos de motion. As contas são de src/core/marcaTexto.ts.
 import type { MouseEvent as EventoMouse } from 'react'
 import { comecoMarca, marcadasAte, palavraPerto } from '../core/marcaTexto'
-import { useAbaMeio } from './ColunaMeio'
+import { useAbaMeio } from './abaMeio'
 import { marcarPalavras, pedDe, soltarMarcacao, useMotion } from './motionEstado'
 import { previaAtual } from './previa'
 

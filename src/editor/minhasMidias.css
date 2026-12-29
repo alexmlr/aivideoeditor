@@ -1,0 +1,70 @@
+/* As mídias da pessoa em "Editar o vídeo todo com Zivo IA" (MinhasMidias.tsx): as pastas e os arquivos de Minhas mídias, para marcar. O desenho
+   das pastas e o selo do tipo são os do pool.css. */
+.minhas{position:relative;flex:1 0 auto;display:flex;flex-direction:column;gap:12px;min-height:230px;animation:esmostra .3s var(--mola)}
+.minhas .mebt{flex:none}
+.minhas>header{display:flex;align-items:center;gap:8px;min-height:34px}
+.minhas>header>b{min-width:0;overflow:hidden;margin-left:5px;font-size:14.5px;font-weight:700;letter-spacing:-.01em;white-space:nowrap;text-overflow:ellipsis}
+.minhas>header>.mekvolta+b{margin-left:0}
+.minhas>header>span{flex:1}
+.minhas>p{margin:0;font-size:12.5px;line-height:1.45;white-space:pre-line;color:var(--cut)}
+.mmtudo{flex:none;min-height:28px;padding:0 11px;border:0;border-radius:99px;background:color-mix(in srgb,var(--pa) 13%,transparent);color:color-mix(in srgb,var(--pa) 40%,var(--ink));font-size:12px;font-weight:650;transition:background .18s}
+.mmtudo:hover{background:color-mix(in srgb,var(--pa) 25%,transparent)}
+
+/* as pastas: abrir ou usar inteira */
+.mmpastas{display:grid;grid-template-columns:repeat(auto-fill,minmax(272px,1fr));gap:10px}
+.mmpasta{display:flex;align-items:center;gap:6px;min-width:0;padding-right:11px;border-radius:18px;background:var(--sunk);box-shadow:var(--anel);transition:box-shadow .2s,background .2s}
+.mmpasta:hover{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 55%,var(--line))}
+.mmpasta.on{background:linear-gradient(120deg,color-mix(in srgb,var(--pa) 20%,var(--sunk)),var(--sunk) 82%);box-shadow:inset 0 0 0 1.5px var(--pa)}
+.mmpasta>button:first-child{flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:11px 0 11px 13px;border:0;border-radius:inherit;background:none;color:var(--ink);text-align:left}
+.mmpasta .pasta{width:56px}
+.mmpasta>button>span:last-child:not(.pasta){min-width:0;display:grid;gap:1px}
+.mmpasta b{overflow:hidden;font-size:13.5px;font-weight:650;line-height:1.3;white-space:nowrap;text-overflow:ellipsis}
+.mmpasta small{font-size:11.5px;color:var(--muted)}
+.mmtoda{flex:none;display:inline-flex;align-items:center;gap:5px;min-height:31px;padding:0 12px;border:0;border-radius:99px;background:color-mix(in srgb,var(--ink) 8%,transparent);box-shadow:var(--anel);color:var(--ink);font-size:12px;font-weight:650;white-space:nowrap;transition:background .18s,color .18s,box-shadow .18s}
+.mmtoda:hover{background:color-mix(in srgb,var(--pa) 22%,transparent);box-shadow:inset 0 0 0 1px var(--pa)}
+.mmtoda.on{background:color-mix(in srgb,var(--pa) 24%,transparent);box-shadow:none}
+.mmtoda[aria-pressed=true]{background:var(--grad-local);color:#fff}
+.mmtoda svg{width:14px;height:14px;stroke-width:3.2}
+
+/* os arquivos: o círculo no canto marca */
+.mmgrade{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:12px 10px}
+.mmgrade:empty{display:none}
+.mmid{min-width:0;display:grid;gap:6px;padding:0;border:0;background:none;color:var(--ink);text-align:left}
+.mmid>b{overflow:hidden;padding:0 3px;font-size:11.5px;font-weight:550;line-height:1.35;color:var(--muted);white-space:nowrap;text-overflow:ellipsis;transition:color .18s}
+.mmid:is(:hover,[aria-checked=true])>b{color:var(--ink)}
+.mmfoto{position:relative;isolation:isolate;display:grid;place-items:center;aspect-ratio:16/10;overflow:hidden;border-radius:15px;background:#14122a;color:#c9c6e2;font-size:12px;font-weight:650;font-variant-numeric:tabular-nums;transition:transform .22s var(--mola),box-shadow .2s}
+.mmfoto>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:opacity .2s}
+.mmfoto>img.thfundo{filter:blur(9px) brightness(.45) saturate(1.2);transform:scale(1.25)}
+.mmfoto>img.thvert{left:50%;right:auto;width:auto;max-width:100%;object-fit:contain;transform:translateX(-50%)}
+.mmfoto::after{content:"";position:absolute;inset:0;z-index:1;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);transition:box-shadow .2s;pointer-events:none}
+button.mmid:hover>.mmfoto{transform:translateY(-2px)}
+button.mmid:hover>.mmfoto::after{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--pa) 85%,#fff)}
+.mmid[aria-checked=true]>.mmfoto{box-shadow:0 0 0 2px var(--panel),0 0 0 4.5px var(--pa)}
+.mmfoto>i{position:absolute;right:7px;top:7px;z-index:2;display:grid;place-items:center;min-width:23px;height:23px;padding:0 5px;border-radius:99px;background:rgba(12,10,30,.34);box-shadow:inset 0 0 0 1.8px rgba(255,255,255,.88),0 2px 8px rgba(0,0,0,.35);color:#fff;font-size:12px;font-style:normal;font-weight:750;transition:background .18s,transform .28s var(--mola)}
+button.mmid:hover>.mmfoto>i{transform:scale(1.1)}
+.mmid[aria-checked=true]>.mmfoto>i{background:var(--grad-local);box-shadow:0 0 0 2px rgba(255,255,255,.92),0 4px 10px rgba(0,0,0,.4)}
+.mmfoto>i>svg{width:14px;height:14px;stroke-width:3.4}
+.mmnada{display:grid;place-items:center;flex:1;margin:0;min-height:90px;color:var(--muted)!important}
+
+/* o espaço que sobra: dá para soltar em qualquer lugar */
+.mmmarca{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;min-height:0;overflow:hidden;font-size:12.5px;font-weight:550;color:color-mix(in srgb,var(--ink) 40%,transparent);pointer-events:none}
+.mmmarca svg{width:26px;height:26px;stroke-width:1.5}
+
+/* nenhuma ainda */
+.mmvazio{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:16px;border:1.5px dashed color-mix(in srgb,var(--pa) 46%,var(--line-strong));border-radius:22px;background:radial-gradient(56% 74% at 50% 30%,color-mix(in srgb,var(--pa) 19%,transparent),transparent 78%),color-mix(in srgb,var(--sunk) 60%,transparent);text-align:center;transition:border-color .2s}
+.mmvazio:hover{border-color:var(--pa)}
+.mmvazio .ilu{width:104px;height:90px;margin-bottom:4px}
+.mmvazio>b{font-size:17px;font-weight:700;letter-spacing:-.012em;text-wrap:balance}
+.mmvazio>small{font-size:12.5px;line-height:1.45;color:var(--muted)}
+.mmvazio>div{display:flex;flex-wrap:wrap;justify-content:center;gap:9px;margin-top:11px}
+.mmvazio .mebt{min-height:40px;padding-inline:17px 19px;font-size:13px}
+
+/* arquivos por cima */
+.mmsolta{position:absolute;inset:-4px;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;border:2px dashed var(--pa);border-radius:22px;background:color-mix(in srgb,var(--panel) 80%,transparent);-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);color:var(--ink);font-size:15px;font-weight:700;pointer-events:none;animation:esmostra .2s var(--mola)}
+.mmsolta svg{width:46px;height:46px;padding:11px;border-radius:50%;background:var(--grad-local);color:#fff}
+@media (max-height:850px){
+  .minhas{gap:9px;min-height:200px}
+  .mmpasta>button:first-child{padding:8px 0 8px 10px}
+  .mmpasta .pasta{width:48px}
+  .mmvazio .ilu{width:80px;height:69px}
+}

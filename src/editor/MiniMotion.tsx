@@ -80,7 +80,8 @@ export function MiniTipo({ kit, tpl, pronto, campos = MO_TPL[tpl].demo, alto = 2
 
 /** A capa de um template: um título; com o mouse em cima, ela passa por alguns dos outros tipos. */
 const DESFILE: TplId[] = ['tt', 'nb', 'ls', 'let', 'nc', 'gb']
-export function CapaKit({ kit, parada = false }: { kit: FichaKit; parada?: boolean }) {
+/** viva = grande e em destaque: mostra todos eles uma vez, sozinha, assim que aparece. */
+export function CapaKit({ kit, parada = false, viva = false }: { kit: FichaKit; parada?: boolean; viva?: boolean }) {
   const cv = useRef<HTMLCanvasElement>(null)
   const im = useImagem()
   const perto = usePerto(cv)
@@ -98,18 +99,19 @@ export function CapaKit({ kit, parada = false }: { kit: FichaKit; parada?: boole
       (c, t, w, h) => {
         fundoMini(c, im, w, h)
         const i = Math.min(ms.length - 1, Math.floor(t / 2.6))
-        moMini(c, ms[i], t - i * 2.6, w, h, false)
+        moMini(c, ms[i], t - i * 2.6, w, h, false, 0.07)
       },
       moTEstatico(ms[0], Q),
       2.6 * ms.length,
       mesmo,
+      viva,
     )
-  }, [kit, pronto, im])
+  }, [kit, pronto, im, viva])
   return (
     <canvas
       ref={cv}
-      width={352}
-      height={220}
+      width={viva ? 640 : 352}
+      height={viva ? 400 : 220}
       onMouseEnter={parada ? undefined : (e) => girarMini(e.currentTarget, true)}
       onMouseLeave={parada ? undefined : (e) => girarMini(e.currentTarget, false)}
       aria-hidden="true"

@@ -6,6 +6,7 @@ import type { PontoComparacao } from '../core/validacao'
 import { SUPABASE_CHAVE_PUBLICA, SUPABASE_URL, supabase } from '../lib/supabase'
 import { projetoAtual, somarCustoIA } from './consumo'
 import { fmtDur } from './formato'
+import { semMarcas } from './papel'
 import { SemChave } from './transcricao'
 
 export interface ContextoPedido {
@@ -61,7 +62,7 @@ export async function decupar(segs: Trecho[], c: ContextoPedido, aoProgredir: (p
   })
   if (!r.ok) {
     const corpo: { erro?: string; codigo?: string } = await r.json().catch(() => ({}))
-    const msg = corpo.erro || 'A decupagem respondeu ' + r.status + '.'
+    const msg = semMarcas(corpo.erro || 'A decupagem respondeu ' + r.status + '.')
     if (corpo.codigo === 'sem_chave') throw new SemChave(msg)
     throw new Error(msg)
   }
@@ -81,7 +82,7 @@ export async function decupar(segs: Trecho[], c: ContextoPedido, aoProgredir: (p
       buf = buf.slice(i + 1)
       if (!l) continue
       const ev = JSON.parse(l) as { t?: string; reinicia?: boolean; fim?: string; custo?: number; erro?: string }
-      if (ev.erro) throw new Error(ev.erro)
+      if (ev.erro) throw new Error(semMarcas(ev.erro))
       if (ev.reinicia) txt = ''
       if (ev.t) {
         txt += ev.t

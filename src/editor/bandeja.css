@@ -1,0 +1,79 @@
+/* A bandeja de downloads (BandejaDownloads.tsx): o botão com o anel no alto, a lista e o aviso no canto. Azul (.pr-local): é no computador. */
+
+/* ---------- um arquivo: a folha com a ponta dobrada e o tipo escrito ---------- */
+.bjarq{--a:#1c74fd;--b:#01b8fd;position:relative;flex:none;display:block;width:34px;height:42px;color:#fff}
+.bjarq svg{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 4px 7px color-mix(in srgb,var(--a) 38%,transparent))}
+.bjarq path{fill:var(--a);fill:color-mix(in srgb,var(--a) 72%,var(--b))}
+.bjarq .dobra{fill:color-mix(in srgb,#fff 62%,var(--b))}
+.bjarq b{position:absolute;inset:auto 0 7px;font-size:9px;font-weight:800;letter-spacing:.02em;line-height:1;text-align:center;text-transform:uppercase}
+.bjarq.t-projeto{--a:#3a4fd6;--b:#7d9bff}
+.bjarq.t-legenda{--a:#0a7fa8;--b:#45d0ff}
+.bjarq.t-imagem{--a:#0a8f8c;--b:#4fe0c8}
+.bjarq.t-audio{--a:#0b6fc0;--b:#7fd6ff}
+.bjarq:is(.t-texto,.t-zip){--a:#56627f;--b:#98a5c0}
+
+/* ---------- o botão ---------- */
+.prog>.bjbt{position:relative;flex:none;display:grid;place-items:center;width:34px;height:34px;margin:-9px -8px -9px 8px;padding:0;border:0;border-radius:50%;background:none;color:var(--ink);transition:background .16s,color .16s;animation:vzentra .3s var(--mola)}
+.prog>.bjbt:hover,.prog>.bjbt[aria-expanded=true]{background:color-mix(in srgb,var(--pa) 16%,transparent)}
+.prog>.bjbt>*{grid-area:1/1}
+.bjbt>svg:first-child{width:34px;height:34px;transform:rotate(-90deg)}
+.bjbt circle{fill:none;stroke:var(--line-strong);stroke-width:2;transition:stroke-dasharray .25s linear}
+.bjbt .anel{stroke:var(--pa);stroke-width:3;stroke-linecap:round;stroke-dasharray:var(--p) 100;opacity:0}
+.bjbt:is(.indo,.novo) .anel{opacity:1}
+.bjbt>.vztraco{width:17px;height:17px;stroke-width:2.2}
+.bjbt.novo>.vztraco{color:var(--ok)}
+.bjbt.indo>.vztraco{animation:bjdesce 1.3s ease-in-out infinite}
+.bjbt.novo::after{content:"";position:absolute;right:1px;top:1px;width:9px;height:9px;border-radius:50%;background:var(--pa);box-shadow:0 0 0 2.5px var(--panel)}
+@keyframes bjdesce{0%,100%{transform:translateY(-1.5px)}50%{transform:translateY(1.5px)}}
+/* o andamento da etapa deixa o lugar dele livre */
+.prog:has(>.bjbt)>.procbar{right:68px}
+
+/* ---------- a lista ---------- */
+.bjpainel{position:fixed;inset:auto;margin:0;width:min(400px,calc(100vw - 32px));max-height:min(520px,calc(100vh - 140px));padding:16px 8px 8px 16px;border:0;border-radius:22px;background:color-mix(in srgb,var(--panel) 94%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 30%,var(--line)),0 24px 60px -18px rgba(10,14,40,.5);color:var(--ink);font-size:13px}
+.bjpainel:popover-open{display:flex;flex-direction:column;gap:10px;animation:bjabre .24s var(--mola)}
+@keyframes bjabre{from{opacity:0;transform:translateY(-8px) scale(.97)}}
+.bjpainel>header{display:flex;align-items:center;justify-content:space-between;padding-right:10px}
+.bjpainel>header b{font-size:15px;font-weight:700;letter-spacing:-.01em}
+.bjpainel>ul{flex:1;min-height:0;display:grid;align-content:start;gap:2px;margin:0 0 0 -8px;padding:0;overflow:auto;list-style:none;scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent}
+.bjpainel li{display:flex;align-items:center;gap:12px;min-width:0;padding:8px 4px 8px 8px;border-radius:14px;transition:background .16s}
+.bjpainel li:hover{background:var(--hover)}
+.bjpainel li>div{flex:1;min-width:0;display:grid;gap:4px}
+.bjpainel li b{overflow:hidden;font-size:13px;font-weight:650;line-height:1.3;white-space:nowrap;text-overflow:ellipsis}
+.bjpainel small{display:flex;flex-wrap:wrap;align-items:center;gap:1px 10px;font-size:12px;line-height:1.4;color:var(--muted);font-variant-numeric:tabular-nums}
+.bjpainel li.erro small{color:var(--cut)}
+.bjpainel li.erro .bjarq{opacity:.5;filter:grayscale(.7)}
+.bjpainel li .trx{opacity:0;transition:opacity .16s}
+.bjpainel li:is(:hover,:focus-within,.indo) .trx{opacity:1}
+.bjbarra{display:block;height:5px;border-radius:99px;overflow:hidden;background:var(--trilha)}
+.bjbarra i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--pa),var(--pb));transition:width .25s linear}
+.bjacao{display:inline-flex;align-items:center;gap:4px;padding:0;border:0;background:none;color:var(--ok);font-size:12px;font-weight:650;line-height:1.4}
+.bjacao:hover{text-decoration:underline;text-underline-offset:3px}
+.bjacao .vztraco{flex:none;width:13px;height:13px;stroke-width:2.4}
+.bjpainel>footer{margin:0 8px 0 0;padding-top:8px;background:var(--linha-x) top/100% 1px no-repeat}
+.bjpainel>footer .mechave{width:100%;min-height:38px;justify-content:space-between;padding:0 4px;background:none;box-shadow:none;font-size:12.5px}
+
+/* ---------- o aviso no canto ---------- */
+.bjavisos{position:fixed;right:max(20px,env(safe-area-inset-right,0px));bottom:20px;z-index:70;display:flex;flex-direction:column;gap:10px;width:min(380px,calc(100vw - 40px));text-align:left}
+.bjavisos.alto{bottom:auto;top:76px}
+.bjavisos>article{position:relative;display:flex;align-items:center;gap:14px;overflow:hidden;padding:14px 10px 15px 16px;border-radius:20px;background:color-mix(in srgb,var(--panel) 95%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 36%,var(--line)),0 22px 54px -16px rgba(10,14,40,.55);color:var(--ink);animation:bjchega .46s var(--mola)}
+@keyframes bjchega{from{opacity:0;transform:translateX(60px)}}
+.bjavisos .bjarq{width:40px;height:50px}
+.bjavisos .bjarq b{bottom:9px;font-size:10.5px}
+.bjavisos article>div{flex:1;min-width:0;display:grid;gap:2px}
+.bjavisos small{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:650;color:var(--ok)}
+.bjavisos small .vztraco{width:14px;height:14px;stroke-width:3}
+.bjavisos article>div>b{overflow:hidden;font-size:14px;font-weight:700;line-height:1.35;white-space:nowrap;text-overflow:ellipsis}
+.bjavisos span:not(.bjarq){display:flex;flex-wrap:wrap;gap:1px 12px;font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.bjavisos .trx{align-self:flex-start}
+.bjavisos article>i{position:absolute;left:0;bottom:0;width:100%;height:3px;background:linear-gradient(90deg,var(--pa),var(--pb));transform-origin:left;animation:bjtempo 9s linear forwards}
+@keyframes bjtempo{to{transform:scaleX(0)}}
+.bjavisos:is(:hover,:focus-within,.espera) article>i{animation-play-state:paused}
+
+/* ---------- o voo ---------- */
+.bjvoo{position:fixed;inset:auto;margin:0;padding:0;border:0;width:0;height:0;overflow:visible;background:none;pointer-events:none}
+.bjvoo .bjarq{position:absolute;left:0;top:0}
+
+/* ---------- assistir ---------- */
+.rotjan.bjver{width:auto;max-width:100%}
+.bjver>video{display:block;max-width:min(1500px,100%);max-height:calc(100vh - 190px);min-height:200px;margin-inline:auto;border-radius:18px;background:#000;outline:0}
+@media (prefers-reduced-motion:reduce){.bjbt.indo>.vztraco{animation:none}}

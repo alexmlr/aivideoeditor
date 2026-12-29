@@ -5,8 +5,9 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { create } from 'zustand'
 import { insDe } from '../core/inserts'
-import { baixarArquivo, IconeBaixar } from './baixar'
-import { IconeLixeira } from './PoolMidias'
+import { IconeBaixar } from './baixar'
+import { baixarArquivo } from './downloads'
+import { IconeLixeira } from './IconeLixeira'
 import { definirAudioInsert, definirEfeitoInsert, definirOpInsert, removerInsert, type Insert } from './buscaInserts'
 import { Traco } from './ControleVoz'
 import type { Efeito } from '../core/inserts'
@@ -206,7 +207,7 @@ export function MenuMidia() {
           <span className="mmic">
             <IconeIA />
           </span>
-          Regenerar com IA
+          Regenerar com Zivo IA
         </button>
       )}
       {v.kind === 'up' && v.file && (

@@ -44,6 +44,11 @@ export interface PalavraFala {
   r?: string
   /** É a palavra que mudou (as vizinhas que foram regravadas junto continuam com o mesmo texto). */
   nova?: boolean
+  /** Legenda, "Quebra de linha com Zivo IA": depois desta palavra, 0 = continua, 1 = outra linha, 2 = outra legenda. */
+  q?: 0 | 1 | 2
+  /** Legenda, "Destaques com Zivo IA": palavra-chave (na cor de destaque) e o emoji que entra depois dela. */
+  f?: boolean
+  em?: string
 }
 
 /**

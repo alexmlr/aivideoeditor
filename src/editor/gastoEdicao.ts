@@ -1,4 +1,4 @@
-// O dinheiro de "Editar o vídeo todo com IA": o que a conversa e a edição já gastaram de verdade, o que está reservado para as chamadas em
+// O dinheiro de "Editar o vídeo todo com Zivo IA": o que a conversa e a edição já gastaram de verdade, o que está reservado para as chamadas em
 // andamento e o que ainda cabe no valor que a pessoa autorizou. O administrador recebe das funções o custo em dólar de cada chamada; para
 // os outros, o gasto sai do extrato de créditos (e vale a estimativa, se ele não puder ser lido).
 import { create } from 'zustand'

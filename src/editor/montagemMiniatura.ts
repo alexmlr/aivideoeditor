@@ -1,3 +1,4 @@
+// (Desligada de propósito: o resultado era fraco perto do da IA. Nada chama este arquivo; para religar, é usar montarMiniatura na aba Miniatura.)
 // Miniatura montada no navegador (grátis, sem API): o quadro do vídeo vira fundo (desfocado, escurecido ou trocado por
 // cor), a pessoa é recortada (MediaPipe, segmentação de selfie, roda aqui) e vai por cima com contorno ou brilho, e o
 // texto entra com as fontes do app. Nada sai do computador; só o modelo de recorte (~250 KB) é baixado do Google na

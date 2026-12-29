@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { create } from 'zustand'
 import { avaliarComparacao } from '../core/validacao'
 import { lerRoteiro } from '../lib/roteiro'
+import { aoCancelar } from './aoCancelar'
 import { BotaoFechar } from './BotaoFechar'
 import { BotaoIA } from './BotaoIA'
 import { Traco } from './ControleVoz'
@@ -90,7 +91,7 @@ export function BotaoComparar() {
         {indo && <i style={{ width: pct + '%' }} aria-hidden="true" />}
         <IconeIA />
         <span>
-          <b>{temComparacao ? 'Comparar de novo com o roteiro' : 'Comparar com o roteiro'}</b>
+          <b>{temComparacao ? 'Comparar de novo com o seu roteiro' : 'Comparar com o seu roteiro'}</b>
           <small>{indo ? 'Comparando… ' + Math.round(pct) + '%' : msg ? 'Não deu certo. Abra para ver' : 'opcional'}</small>
         </span>
       </button>
@@ -113,11 +114,8 @@ function JanelaRoteiro({ aoFechar }: { aoFechar: () => void }) {
     <dialog
       ref={ref}
       className="trfoco rotfoco"
-      aria-label="Comparar com o roteiro"
-      onCancel={(e) => {
-        e.preventDefault()
-        fechar()
-      }}
+      aria-label="Comparar com o seu roteiro"
+      onCancel={aoCancelar(fechar)}
       onClick={(e) => e.target === e.currentTarget && fechar()}
     >
       <div className="trjan rotjan">
@@ -261,13 +259,13 @@ export function PainelComparacao({ aoFechar }: { aoFechar?: () => void }) {
   const sep = info.lastIndexOf(' · ')
   const [nome, tam] = sep > 0 ? [info.slice(0, sep), info.slice(sep + 3)] : ['Roteiro colado', info]
   return (
-    <section className={'cprot pr-api' + (aoFechar ? ' emjan' : '') + (sobre ? ' sobre' : '')} aria-label="Comparar com o roteiro" {...eventos}>
+    <section className={'cprot pr-api' + (aoFechar ? ' emjan' : '') + (sobre ? ' sobre' : '')} aria-label="Comparar com o seu roteiro" {...eventos}>
       <div className="cpin">
         <header className="cpcab">
           <i className="blic">
             <Traco d={FOLHA} />
           </i>
-          <b>Comparar com o roteiro</b>
+          <b>Comparar com o seu roteiro</b>
           <em>opcional</em>
           {aoFechar && (
             <BotaoFechar aoClicar={aoFechar} />
@@ -314,9 +312,9 @@ export function PainelComparacao({ aoFechar }: { aoFechar?: () => void }) {
                 {ocupado ? (
                   <>Comparando com a gravação… {Math.round(pct)}%</>
                 ) : temComparacao ? (
-                  'Comparar de novo com o roteiro'
+                  'Comparar de novo com o seu roteiro'
                 ) : (
-                  'Iniciar comparação com roteiro'
+                  'Comparar com o seu roteiro'
                 )}
               </BotaoIA>
               <CustoComparacao />

@@ -1,4 +1,4 @@
-// Os ícones de "Editar o vídeo todo com IA": uma forma colorida e, na frente, uma placa de vidro que desfoca o que está atrás dela.
+// Os ícones de "Editar o vídeo todo" e de "Prepare a publicação": uma forma colorida e, na frente, uma placa de vidro que desfoca o que está atrás.
 // Cada um é só o desenho das duas camadas e o traço por cima; as cores do vidro mudam com o tema. Ele enche a caixa em que estiver.
 import { useId, type CSSProperties, type ReactNode } from 'react'
 import './iconesVidro.css'
@@ -11,6 +11,9 @@ const estrela = (x: number, y: number, r: number) => {
   const c = r * 0.16
   return `M${x} ${y - r}C${x + c} ${y - c * 2} ${x + c * 2} ${y - c} ${x + r} ${y}C${x + c * 2} ${y + c} ${x + c} ${y + c * 2} ${x} ${y + r}C${x - c} ${y + c * 2} ${x - c * 2} ${y + c} ${x - r} ${y}C${x - c * 2} ${y - c} ${x - c} ${y - c * 2} ${x} ${y - r}z`
 }
+/** Uma estrela de cinco pontas. */
+const nota = (x: number, y: number, r: number) =>
+  'M' + Array.from({ length: 10 }, (_, i) => { const [a, q] = [(i * Math.PI) / 5 - Math.PI / 2, i % 2 ? r * 0.46 : r]; return (x + q * Math.cos(a)).toFixed(1) + ' ' + (y + q * Math.sin(a)).toFixed(1) }).join('L') + 'z'
 const CORACAO = 'M43 41C31.5 32.5 26 27 26 19.5A9.8 9.8 0 0 1 43 12.6A9.8 9.8 0 0 1 60 19.5C60 27 54.5 32.5 43 41z'
 const TOCA = (x: number, y: number, r: number) => `M${x - r * 0.62} ${y - r}L${x + r} ${y}L${x - r * 0.62} ${y + r}z`
 
@@ -40,6 +43,43 @@ const DESENHOS = {
   },
   youtube: {
     cores: ['#ff8a4c', '#e5247a'], fundo: <circle cx="45" cy="21" r="16" />, frente: placa(5, 17, 48, 37, 11), traco: cheio(TOCA(28, 35.5, 8.5)),
+  },
+  vlog: {
+    cores: ['#5cc8ff', '#22c7a0'], fundo: <circle cx="46" cy="18.5" r="14.5" />,
+    frente: 'M17.5 21.5l2.4-3.9a4.6 4.6 0 0 1 3.9-2.1h7.4a4.6 4.6 0 0 1 3.9 2.1l2.4 3.9H42a9.5 9.5 0 0 1 9.5 9.5v16.5A9.5 9.5 0 0 1 42 57H13.5A9.5 9.5 0 0 1 4 47.5V31a9.5 9.5 0 0 1 9.5-9.5z',
+    traco: (
+      <>
+        <circle cx="27.5" cy="38.5" r="8.6" />
+        <circle className="c" cx="27.5" cy="38.5" r="3" />
+        <circle className="c" cx="43.5" cy="29.5" r="1.9" />
+      </>
+    ),
+  },
+  gameplay: {
+    cores: ['#c8f03c', '#16b06a'], fundo: <path d="M33 7h7v5h6V7h7v5h5v9h-5v5h-5v5h-5v5h-3v-5h-5v-5h-5v-5h-5v-9h5z" strokeWidth="2.4" />,
+    frente: 'M18 24.5h22A13 13 0 0 1 52.8 35.2L55 47a7.2 7.2 0 0 1-12.7 5.7L37.6 46.5H20.4l-4.7 6.2A7.2 7.2 0 0 1 3 47l2.2-11.8A13 13 0 0 1 18 24.5z',
+    traco: (
+      <>
+        <path d="M18.5 31v8M14.5 35h8" />
+        <circle className="c" cx="37" cy="38" r="2.7" />
+        <circle className="c" cx="43" cy="32.5" r="2.7" />
+      </>
+    ),
+  },
+  tutorial: {
+    cores: ['#a08bff', '#5a3df0'], fundo: <circle cx="45" cy="20" r="15.5" />, frente: placa(4, 15, 49, 41, 10),
+    traco: (
+      <>
+        <path d="M4.5 27h48" />
+        <circle className="c" cx="12.5" cy="21" r="1.9" />
+        <circle className="c" cx="19" cy="21" r="1.9" />
+        {cheio('M23.5 32.5l16.4 6.5-6.8 2.7-2.9 6.9z')}
+      </>
+    ),
+  },
+  review: {
+    cores: ['#ffd84a', '#ff9417'], fundo: <path d={nota(43, 21, 18.5)} strokeWidth="3" />, frente: placa(5, 23, 45, 34, 10.5),
+    traco: <path d="M12.8 34.6l2.9 3 5.2-5.8M27.5 35H41M13.6 44.4l6.2 6.2M19.8 44.4l-6.2 6.2M27.5 47.5h8.5" />,
   },
   aula: {
     cores: ['#45d0ff', '#3a5cff'],
@@ -118,6 +158,17 @@ const DESENHOS = {
       </>
     ),
   },
+  // de onde elas vêm
+  minhas: {
+    cores: ['#6fd0ff', '#1c74fd'], fundo: <path d={placa(25, 5, 32, 28, 8)} transform="rotate(8 41 19)" />,
+    frente: 'M12.5 19.5h9.9a5 5 0 0 1 3.7 1.6l3.4 3.9H44a7.5 7.5 0 0 1 7.5 7.5V50a7.5 7.5 0 0 1-7.5 7.5H12.5A7.5 7.5 0 0 1 5 50V27a7.5 7.5 0 0 1 7.5-7.5z',
+    traco: <path d="M19 42.5l6.4 6.2 13-13.4" />,
+  },
+  duas: {
+    cores: MARCA, fundo: <path d={estrela(44, 20, 18.5)} strokeWidth="3" />,
+    frente: 'M12.5 19.5h9.9a5 5 0 0 1 3.7 1.6l3.4 3.9H44a7.5 7.5 0 0 1 7.5 7.5V50a7.5 7.5 0 0 1-7.5 7.5H12.5A7.5 7.5 0 0 1 5 50V27a7.5 7.5 0 0 1 7.5-7.5z',
+    traco: <path d="M28 34.5V49M20.8 41.8h14.5" />,
+  },
   // o que a IA copia de um vídeo de modelo
   ritmo: {
     cores: MARCA, fundo: <path d="M47 4L28 26h11.5l-4.5 17L55 19.5H43z" strokeWidth="4" />, frente: placa(4, 21, 48, 34, 10.5),
@@ -139,6 +190,16 @@ const DESENHOS = {
       </>
     ),
   },
+  // as abas da coluna do meio
+  abertura: {
+    cores: ['#ffb84a', '#ff4f8b'], fundo: <circle cx="45" cy="19" r="15" />, frente: placa(4, 16, 50, 40, 11),
+    traco: (
+      <>
+        {cheio(TOCA(20, 36, 8))}
+        <path d="M34.5 30.5h11M34.5 41.5h7" />
+      </>
+    ),
+  },
   // no Upload
   tudo: {
     cores: ['#c25cff', '#2f7bff'], fundo: <path d={estrela(44, 20, 18.5)} strokeWidth="3" />, frente: placa(5, 18, 45, 39, 11),
@@ -152,6 +213,35 @@ const DESENHOS = {
   modelo: {
     cores: ['#7d8cff', '#2f7bff'], fundo: <path d={placa(24, 6, 35, 31, 9)} />, frente: placa(5, 22, 38, 35, 10),
     traco: <path d="M15.5 46v-2.5a7.5 7.5 0 0 1 7.5-7.5h9.5M27.5 30.5L33 36l-5.5 5.5" />,
+  },
+  // em "Prepare a publicação" (os vídeos curtos usam o de redes)
+  capa: {
+    cores: ['#ffb84a', '#ff4f8b'], fundo: <path d={estrela(45, 19, 18)} strokeWidth="3" />, frente: placa(4, 17, 52, 38, 11),
+    traco: (
+      <>
+        <path d="M12.5 29.5h13M12.5 38h8M29.5 49.5c.8-6.6 4.6-9.8 9.9-9.8s9.1 3.2 9.9 9.8" />
+        <circle className="c" cx="39.4" cy="30.5" r="5.2" />
+      </>
+    ),
+  },
+  textos: {
+    cores: ['#5cc8ff', '#5b5cff'], fundo: <circle cx="43" cy="20" r="16" />, frente: placa(7, 9, 40, 48, 11),
+    traco: (
+      <>
+        <path d="M16.5 21.5h21M25.5 34h12M25.5 45h8.5" />
+        <circle className="c" cx="17.8" cy="34" r="2.7" />
+        <circle className="c" cx="17.8" cy="45" r="2.7" />
+      </>
+    ),
+  },
+  idiomas: {
+    cores: ['#4fe0c8', '#1c74fd'], fundo: <path d="M37 4h14.5a8.5 8.5 0 0 1 8.5 8.5v9a8.5 8.5 0 0 1-8.5 8.5H49l-6 6v-6h-6a8.5 8.5 0 0 1-8.5-8.5v-9A8.5 8.5 0 0 1 37 4z" />,
+    frente: 'M26 14.5a21.2 21.2 0 1 0 0 42.4a21.2 21.2 0 0 0 0-42.4z',
+    traco: <path d="M5.5 35.7h41M26 15.2c6 5.6 8.8 12.6 8.8 20.5S32 50.6 26 56.2c-6-5.6-8.8-12.6-8.8-20.5S20 20.8 26 15.2z" />,
+  },
+  voz: {
+    cores: ['#c25cff', '#2f7bff'], fundo: <path d="M37 4h14.5a8.5 8.5 0 0 1 8.5 8.5v9a8.5 8.5 0 0 1-8.5 8.5H49l-6 6v-6h-6a8.5 8.5 0 0 1-8.5-8.5v-9A8.5 8.5 0 0 1 37 4z" />, frente: placa(4, 18, 47, 38, 11),
+    traco: <path d="M12.5 33.5v7M20 29v16M27.5 24.5v25M35 30v14M42.5 34v6" />,
   },
 } satisfies Record<string, Vidro>
 export type IdVidro = keyof typeof DESENHOS

@@ -116,6 +116,29 @@ export async function* quadrosPeloNavegador(url: string, tempos: number[], erro?
   }
 }
 
+export interface ArquivoDeVideo {
+  file: File
+  /** O endereço que o navegador toca: o do arquivo ou o da cópia leve. */
+  url?: string
+  /** Dá para tocar (o arquivo ou a cópia leve). */
+  toca: boolean
+}
+/** Os quadros de um arquivo nos tempos dados (s, em ordem), pelo jeito mais rápido que ele permitir. */
+export async function* quadrosEm({ file, url, toca }: ArquivoDeVideo, tempos: number[], largura: number): AsyncGenerator<HTMLCanvasElement | OffscreenCanvas | HTMLVideoElement | null> {
+  const Mb = await import('mediabunny')
+  const inp = new Mb.Input({ formats: Mb.ALL_FORMATS, source: new Mb.BlobSource(file) })
+  try {
+    const faixa = await inp.getPrimaryVideoTrack().catch(() => null)
+    const abre = !!faixa && (await faixa.canDecode().catch(() => false))
+    if (!abre && !(url && toca)) throw new Error('ainda não dá para ler este vídeo')
+    yield* abre ? quadrosPorPacotes(Mb, faixa, tempos, largura) : quadrosPeloNavegador(url!, tempos)
+  } finally {
+    ;(inp as unknown as { dispose?: () => void }).dispose?.()
+  }
+}
+/** O tamanho de um destes quadros. */
+export const medidasDe = (q: HTMLCanvasElement | OffscreenCanvas | HTMLVideoElement): [number, number] => ('videoWidth' in q ? [q.videoWidth, q.videoHeight] : [q.width, q.height])
+
 function sondarVideo(file: Blob): Promise<Sonda> {
   return new Promise((res) => {
     let feito = false
@@ -279,49 +302,4 @@ export async function copiaLeve(file: Blob, aoProgredir: (p: number) => void): P
   conv.onProgress = aosPoucos(aoProgredir)
   await conv.execute()
   return new File([output.target.buffer!], 'previa.' + (mp4 ? 'mp4' : 'webm'), { type: mp4 ? 'video/mp4' : 'video/webm' })
-}
-
-/** 5 quadros parados (10, 30, 50, 70 e 90%) para a faixa da linha do tempo do enquadramento. */
-export function quadrosDe(url: string, durPadrao: number): Promise<{ t: number; src: string }[]> {
-  const POS = [0.1, 0.3, 0.5, 0.7, 0.9]
-  return new Promise((res) => {
-    const v = document.createElement('video')
-    v.muted = true
-    v.preload = 'auto'
-    v.playsInline = true
-    const out: { t: number; src: string }[] = []
-    let feito = false
-    const fim = () => {
-      if (feito) return
-      feito = true
-      try {
-        v.removeAttribute('src')
-        v.load()
-      } catch {
-        /* nada */
-      }
-      res(out)
-    }
-    v.onerror = fim
-    v.onloadedmetadata = async () => {
-      const d = isFinite(v.duration) && v.duration > 0 ? v.duration : durPadrao || 10
-      for (const p of POS) {
-        await quadroEm(v, Math.min(d - 0.05, Math.max(0, d * p)))
-        if (feito) return
-        try {
-          const c = document.createElement('canvas')
-          const W = Math.min(1280, v.videoWidth || 1280)
-          c.width = W
-          c.height = Math.round((W * (v.videoHeight || 9)) / (v.videoWidth || 16))
-          c.getContext('2d')!.drawImage(v, 0, 0, c.width, c.height)
-          out.push({ t: v.currentTime, src: c.toDataURL('image/jpeg', 0.85) })
-        } catch {
-          /* pula o quadro */
-        }
-      }
-      fim()
-    }
-    setTimeout(fim, 30000)
-    v.src = url
-  })
 }

@@ -3,20 +3,23 @@
 // soltas ali na linha do tempo: na Camada 1 se o ponto está livre; senão, na camada de cima (nunca trocam uma mídia).
 // Só sobem o texto das falas e uma imagem reduzida de cada mídia (de um vídeo, a miniatura); o vídeo nunca sai daqui.
 import { create } from 'zustand'
+import { cobrir, janelaLivre, type Reparte } from '../core/cobrir'
+import { cortesEditados } from '../core/cortesIA'
 import { insFaixas, textoMantido } from '../core/inserts'
 import { src2ed } from '../core/trechos'
 import type { Fala } from '../core/tipos'
+import { tomados } from '../core/vinheta'
 import { SUPABASE_CHAVE_PUBLICA, SUPABASE_URL, supabase } from '../lib/supabase'
 import { trechosAgora } from './agora'
 import { falasMantidas } from './cobertura'
 import { projetoAtual, somarCustoIA } from './consumo'
+import { LOTE_IA } from './estimativaIA'
 import { andamento } from './funcaoIA'
-import { soltarDaIA } from './insercaoPool'
+import { porCobertura, soltarDaIA } from './insercaoPool'
+import { semMarcas } from './papel'
 import { duracaoInsert, midiaPorId, type MidiaPool } from './pool'
 import { lerRoteiroIA, type RoteiroIA } from './roteiroIA'
 
-/** Mídias por pedido (a função recusa mais que isso): escolhendo mais, vão em vários pedidos seguidos. */
-export const LOTE_IA = 20
 /** Lado maior da imagem enviada (px): basta para a IA entender a cena e deixa o pedido leve. */
 const LADO_IMG = 768
 
@@ -86,7 +89,11 @@ async function imagemDe(m: MidiaPool): Promise<string> {
   let fonte: ImageBitmap
   if (m.video) {
     if (!m.thumb) throw new Error('O vídeo "' + m.nome + '" não tem miniatura.')
-    fonte = await createImageBitmap(await (await fetch(m.thumb)).blob())
+    // (por <img>: a política de segurança do site não deixa buscar um endereço data: com fetch)
+    const im = new Image()
+    im.src = m.thumb
+    await im.decode()
+    fonte = await createImageBitmap(im)
   } else fonte = await createImageBitmap(m.arquivo)
   const k = Math.min(1, LADO_IMG / Math.max(fonte.width, fonte.height))
   const c = document.createElement('canvas')
@@ -108,15 +115,10 @@ const durDe = (id: string) => {
 }
 
 /**
- * Manda as mídias escolhidas para a IA e insere cada uma no momento que ela escolheu. Sem limite de mídias: vão em
- * lotes de LOTE_IA, um pedido depois do outro, e cada lote já sabe onde as mídias dos anteriores entraram.
- * Se um lote falhar, entram as que já tinham momento e as que faltam continuam escolhidas para tentar de novo.
+ * Pergunta à IA o momento de cada mídia. Sem limite de mídias: vão em lotes de LOTE_IA, um pedido depois do outro, e cada lote já sabe
+ * onde as mídias dos anteriores entram. Se um lote falhar, vale o que já tinha vindo. longe = trechos em que nenhuma deve entrar.
  */
-export async function iniciarInsIA() {
-  const st = useInsIA.getState()
-  if (st.enviando || !st.sel.length) return
-  useInsIA.setState({ enviando: true, pct: 0, erro: null, lote: null })
-  const midias = st.sel.map(midiaPorId).filter((m): m is MidiaPool => !!m)
+async function momentosDaIA(midias: MidiaPool[], roteiro: RoteiroIA | null, longe: [number, number][] = []): Promise<{ cols: ColocacaoIA[]; respondidas: MidiaPool[]; erro: string | null }> {
   const cols: ColocacaoIA[] = []
   const respondidas: MidiaPool[] = []
   let erro: string | null = null
@@ -126,7 +128,7 @@ export async function iniciarInsIA() {
     const falas = falasParaIA()
     if (!falas.length) throw new Error('O roteiro está vazio.')
     const { items, fontes, fps, ranges, edDur } = trechosAgora()
-    const ocupados0 = insFaixas(items, fontes, ranges, edDur, fps, 0).map((f) => [arred(f.a), arred(f.b)])
+    const ocupados0 = [...insFaixas(items, fontes, ranges, edDur, fps, 0).map((f) => [f.a, f.b]), ...longe].map(([a, b]) => [arred(a), arred(b)])
     const { data: sessao } = await supabase.auth.getSession()
     const token = sessao.session?.access_token
     if (!token) throw new Error('Entre na sua conta de novo.')
@@ -141,7 +143,7 @@ export async function iniciarInsIA() {
         falas,
         ocupados: [...ocupados0, ...cols.map((c) => [arred(c.ini), arred(c.ini + durDe(c.id))])],
         duracao: arred(edDur),
-        ...(st.roteiro ? { planejado: st.roteiro.texto } : {}),
+        ...(roteiro ? { planejado: roteiro.texto } : {}),
         midias: await Promise.all(
           lote.map(async (m) => ({ id: m.id, nome: m.nome, tipo: m.video ? 'video' : 'imagem', dur: duracaoInsert(m), img: await imagemDe(m) })),
         ),
@@ -160,7 +162,7 @@ export async function iniciarInsIA() {
       }
       const j = await r.json().catch(() => ({}))
       somarCustoIA(j.custo)
-      if (!r.ok) throw new Error(j.erro || 'A inserção com IA respondeu ' + r.status + '.')
+      if (!r.ok) throw new Error(semMarcas(j.erro || 'A inserção com IA respondeu ' + r.status + '.'))
       cols.push(...((j.colocacoes || []) as ColocacaoIA[]).filter((c) => lote.some((m) => m.id === c.id) && !cols.some((x) => x.id === c.id)))
       respondidas.push(...lote)
     }
@@ -168,6 +170,20 @@ export async function iniciarInsIA() {
     erro = (e as Error)?.message || String(e)
   }
   pararAndamento()
+  return { cols, respondidas, erro }
+}
+
+/**
+ * Manda as mídias escolhidas para a IA e insere cada uma no momento que ela escolheu. Se um lote falhar, entram as que já tinham momento
+ * e as que faltam continuam escolhidas para tentar de novo.
+ */
+export async function iniciarInsIA() {
+  const st = useInsIA.getState()
+  if (st.enviando || !st.sel.length) return
+  useInsIA.setState({ enviando: true, pct: 0, erro: null, lote: null })
+  const midias = st.sel.map(midiaPorId).filter((m): m is MidiaPool => !!m)
+  const { cols, respondidas, erro: falha } = await momentosDaIA(midias, st.roteiro)
+  let erro = falha
   try {
     // a IA deixou alguma de fora: entra no começo da fala mais longa que ainda está livre
     for (const m of respondidas)
@@ -187,6 +203,44 @@ export async function iniciarInsIA() {
     })
   } else useInsIA.setState({ sel: [], feito })
   useInsIA.setState({ enviando: false, lote: null })
+}
+
+/**
+ * As mídias da pessoa em "Editar o vídeo todo": as longas tocam em sequência por cima da fala; as curtas entram no momento que a IA
+ * escolher (cobre: uma até a próxima; senão, só naquele momento). Nunca no comecinho nem no fim, em que quem fala aparece. Devolve
+ * quantas entraram e o erro, se a IA não respondeu (elas entram assim mesmo, espalhadas).
+ */
+export async function porMidiasDela({ longas, curtas }: Reparte, cobre: boolean): Promise<{ n: number; erro: string }> {
+  const { items, fontes, fps, ranges, edDur } = trechosAgora()
+  const falas = falasMantidas(items, fontes, fps).map((f): [number, number] => [src2ed(ranges, edDur, f.a), src2ed(ranges, edDur, f.b)])
+  if (!falas.length) return { n: 0, erro: 'O vídeo ficou sem falas.' }
+  const [ini, fim] = janelaLivre(falas)
+  const daPool = curtas.map((c) => midiaPorId(c.id)).filter((m): m is MidiaPool => !!m)
+  const momentos: Record<string, number> = {}
+  let erro = ''
+  if (daPool.length) {
+    useInsIA.setState({ enviando: true, pct: 0, erro: null, lote: null })
+    try {
+      const r = await momentosDaIA(daPool, null, [[0, ini], [fim, edDur]])
+      erro = r.erro ?? ''
+      for (const c of r.cols) momentos[c.id] = c.ini
+    } finally {
+      useInsIA.setState({ enviando: false, lote: null })
+    }
+  }
+  if (cobre) {
+    const ocupados = [...insFaixas(items, fontes, ranges, edDur, fps, 0), ...tomados(ranges)].map((f): [number, number] => [f.a, f.b])
+    return { n: porCobertura(cobrir({ longas, curtas, momentos, falas, ocupados, cortes: cortesEditados(ranges, fontes.map((f) => f.off)) })), erro }
+  }
+  // (as que ficaram sem resposta: espalhadas)
+  daPool.forEach((m, i) => (momentos[m.id] ??= ini + ((i + 0.5) / daPool.length) * (fim - ini)))
+  let n = 0
+  for (const m of [...daPool].sort((a, b) => momentos[a.id] - momentos[b.id])) {
+    // (de um vídeo longo, o pedaço que a IA viu na miniatura)
+    const mi = m.video && (m.dur ?? 0) > 8 ? Math.max(0, Math.min(m.dur! - 5, Math.max(1, m.dur! * 0.1) - 1)) : 0
+    if (await soltarDaIA(Math.max(ini, Math.min(momentos[m.id], fim - 1)), m.id, 0, { mudo: true, mi })) n++
+  }
+  return { n, erro }
 }
 
 /** Começo da fala mais longa onde cabe a duração sem encostar em mídia da Camada 1 nem nas já escolhidas. */

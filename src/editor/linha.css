@@ -4,7 +4,7 @@
 .edv .vstrip::before{content:"";position:absolute;inset:0 0 auto;height:150px;z-index:-1;pointer-events:none;border-radius:inherit;background:radial-gradient(34% 100% at 7% 0%,color-mix(in srgb,var(--accent) 21%,transparent),transparent 72%),radial-gradient(28% 80% at 97% 0%,color-mix(in srgb,#1c74fd 12%,transparent),transparent 72%)}
 
 /* ---------- cabeçalho: as pílulas das camadas, das legendas, da velocidade e do zoom ---------- */
-.edv .tlhead{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0 8px}
+.edv .tlhead{container:tlcab/inline-size;display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0 8px}
 .edv .tltit{display:inline-flex;align-items:center;gap:11px;margin-right:auto;font-size:16px;font-weight:700;letter-spacing:-.01em;white-space:nowrap}
 .edv :is(.moleg,.tzoombar,.camctl,.tveloc){flex:none;display:flex;align-items:center;height:34px;border:0;border-radius:99px;background:var(--sunk);box-shadow:var(--anel);font-size:12.5px;font-weight:600;white-space:nowrap}
 .edv .tzoombar{gap:7px;padding:0 13px 0 14px}
@@ -23,12 +23,31 @@
 .edv .tzoombar input::-moz-range-thumb{width:14px;height:14px;border:0;border-radius:50%;background:#fff;box-shadow:0 0 0 2px var(--accent)}
 .edv .camctl{gap:7px;padding:0 6px 0 14px}
 .edv .camctl b{min-width:14px;text-align:center}
-/* a velocidade: fora dos 100%, o número acende (clicar nele volta) */
+/* a velocidade, com o aviso ao lado: fora dos 100%, o número acende (clicar nele volta) */
+.edv .tvelnota{flex:none;display:flex;align-items:center;gap:7px;max-width:232px;margin:0 2px 0 0;font-size:11px;line-height:1.28;color:var(--muted);text-wrap:balance}
+.edv .tvelnota .vztraco{flex:none;width:16px;height:16px;stroke-width:1.9;color:color-mix(in srgb,var(--ok) 70%,var(--muted))}
+.edv .tvelnota:has(+.tveloc.fora){color:var(--ink)}
 .edv .tveloc{gap:3px;padding:0 6px 0 14px}
 .edv .tveloc>span{margin-right:5px}
 .edv .tveloc .num{width:48px;border-radius:99px;background:none;color:inherit;font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums;cursor:pointer}
 .edv .tveloc .num:disabled{opacity:1}
 .edv .tveloc.fora .num{background:var(--grad-btn);color:#fff}
+/* menos espaço: o nome da velocidade em duas linhas e o zoom mais curto; com as camadas ao lado, isso começa antes */
+@container tlcab (max-width:1160px){
+  .edv .tveloc>span{width:84px;white-space:normal;font-size:11.5px;line-height:1.15}
+  .edv .tzoombar label{display:none}
+  .edv .tzoombar input{width:88px}
+}
+@container tlcab (max-width:1300px){
+  .edv .camctl~.tveloc>span{width:84px;white-space:normal;font-size:11.5px;line-height:1.15}
+  .edv .camctl~.tzoombar label{display:none}
+  .edv .camctl~.tzoombar input{width:88px}
+}
+@container tlcab (max-width:1130px){
+  .edv .camctl~.tvelnota{max-width:172px;font-size:10.5px;line-height:1.2}
+  .edv .camctl~.tzoombar input{width:52px}
+}
+@container tlcab (max-width:1062px){.edv .camctl~.tzoombar input{display:none}.edv .camctl~.tzoombar{padding-inline:8px 11px}}
 /* ligar e desligar */
 .edv .moleg{gap:10px;padding:0 8px 0 14px;cursor:pointer;transition:box-shadow .18s}
 .edv .moleg:hover{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ok) 60%,var(--line))}

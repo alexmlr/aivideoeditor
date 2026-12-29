@@ -3,15 +3,15 @@
 // gráfico em uso, em kits.ts.
 import { create } from 'zustand'
 import {
-  MO_CATS, MO_DUR_MIN, MO_IDS, MO_TPL, moAparar, moAplicarAuto, moAplicarPedidos, moCamposDeTexto, moCamposPadrao, moFalaDe, moFalasIA,
-  moPedInfo, moPedidosIA, moTextoPedidos, moTextoRoteiro, moTplAuto, type Campos, type InfoPedido, type Motion, type Pedido,
+  MO_CATS, MO_DUR_MIN, MO_IDS, MO_TPL, moAcharTrecho, moAparar, moAplicarAuto, moAplicarPedidos, moCamposDeTexto, moCamposPadrao, moFalaDe,
+  moFalasIA, moPedInfo, moPedidosIA, moTextoPedidos, moTextoRoteiro, moTplAuto, type Campos, type InfoPedido, type Motion, type Pedido,
   type RespostaMotion, type TextoMo, type TplId, type Xf,
 } from '../core/motion'
 import { textoMantido } from '../core/inserts'
-import { acertarNovos, acompanha } from '../core/motionFala'
+import { acertarNovos, acompanha, palavraDita } from '../core/motionFala'
 import { guiaMotions, quantosMotions, type Quanto } from '../core/motionIA'
 import { inicioFala } from '../core/cortes'
-import { ed2src, src2ed } from '../core/trechos'
+import { ed2src, ehVinheta, src2ed, ZONA_VINHETA } from '../core/trechos'
 import type { Fala } from '../core/tipos'
 import { foraDaVinheta } from '../core/vinheta'
 import { SUPABASE_CHAVE_PUBLICA, SUPABASE_URL, supabase } from '../lib/supabase'
@@ -19,12 +19,14 @@ import { trechosAgora } from './agora'
 import { useSelMidia } from './insercaoPool'
 import { projetoAtual, somarCustoIA } from './consumo'
 import { KIT_PADRAO } from '../core/kits'
+import { useGerar } from './geracaoIA'
 import { apagarKit, useKits } from './kits'
 import { fichaDe, moBBox, moTEstatico, quadroMo, type Desenhavel, type Quadro } from './motionDesenho'
 import { situar, type NoTempo } from './motionSituado'
 import { moSomParar, moSomTocar } from './motionSom'
 import { previaAtual } from './previa'
 import { ehVertical, useEditor } from './store'
+import { semMarcas } from './papel'
 import { SemChave } from './transcricao'
 
 const CH = { som: 'edv-mosom', cat: 'edv-mocat', xf: 'edv-moxf2', quanto: 'edv-moquanto' }
@@ -155,10 +157,16 @@ export function moIr(srcT: number, tocarDepois = false) {
 
 /** Quanto o motion anda no preview parado para mostrar a entrada: já entrou, e ainda não começou a sair. */
 export const entradaDe = (m: Desenhavel) => Math.min(moTEstatico({ ...m, dito: null }, quadroAgora()), m.dur / 2)
-/** Leva a agulha até onde o motion já está todo na tela (junto com a fala, quando tudo já foi dito) e ainda não começou a sair. */
-function irAte(m: NoTempo) {
+/**
+ * Leva a agulha até onde o motion já está todo na tela (junto com a fala, quando tudo já foi dito) e ainda não começou a sair. Sem passar
+ * da fala dele, se ali ele já entrou quase todo: o roteiro não pula para a seguinte.
+ */
+function irAte(m: NoTempo, fala?: Fala | null) {
   const { ranges, edDur } = trechosAgora()
-  moIr(ed2src(ranges, src2ed(ranges, edDur, m.srcT) + moTEstatico(situar(m), quadroAgora())))
+  const x = src2ed(ranges, edDur, m.srcT)
+  const t = moTEstatico(situar(m), quadroAgora())
+  const cabe = fala ? src2ed(ranges, edDur, fala.end) - 0.06 - x : t
+  moIr(ed2src(ranges, x + (cabe >= t * 0.6 ? Math.min(t, cabe) : t)))
 }
 
 // ---------- motions ----------
@@ -240,12 +248,39 @@ export function camposNoTipo(m: Motion, k: TplId): Campos {
 export function comTempo(m: Motion): Motion {
   return acertarNovos([m], ED().motions.filter((x) => x.id !== m.id), trechosAgora(), true)[0]
 }
-/** Troca o tipo: os textos e o lugar passam a ser os dele (o kit fica). A duração das palavras marcadas também fica. */
+/** Troca o tipo: os textos e o lugar passam a ser os dele (o kit fica). O tempo das palavras marcadas também fica. */
 export function trocarTemplate(id: string, k: TplId) {
   const m = acharMotion(id)
   if (!m || m.tpl === k) return
   const n: Motion = { ...m, tpl: k, campos: camposNoTipo(m, k), dur: m.de ? m.dur : MO_TPL[k].dur, chave: null, xf: undefined, lugar: xfDe(k, m.kit) }
-  mudarMotion(id, m.de ? n : comTempo(n))
+  mudarMotion(id, m.de ? noComeco(m, n) : comTempo(n))
+}
+/** O começo (tempo T) do motion das palavras marcadas, no tipo dele. null = elas não estão mais inteiras na fala. */
+function comecoMarcado(m: Motion): number | null {
+  const { items, ranges, edDur } = trechosAgora()
+  const it = moFalaDe(items, m.srcT)
+  const inf = it && moPedInfo(it, moAcharTrecho(it, m.de), ranges, edDur)
+  return inf && inf.texto === m.de ? naHoraDele(it, inf, m).s : null
+}
+/** O Lettering espera a palavra dele; os outros começam com o texto marcado. Trocando de um para o outro, o começo muda e o fim fica. */
+function noComeco(m: Motion, n: Motion): Motion {
+  const antes = comecoMarcado(m)
+  const s = comecoMarcado(n)
+  // (a pessoa já o levou para outro lugar)
+  if (antes == null || s == null || Math.abs(antes - m.srcT) > 0.05 || Math.abs(s - antes) < 0.05) return n
+  const { ranges, edDur } = trechosAgora()
+  const x = src2ed(ranges, edDur, s)
+  const dur = Math.max(src2ed(ranges, edDur, m.srcT) + m.dur - x, Math.min(MO_DUR_MIN[n.tpl], ateProximo(x, m.id)))
+  return { ...n, srcT: s, dur: mil(dur) }
+}
+const mil = (x: number) => Math.round(x * 1000) / 1000
+/** Quanto há de `x` (s do vídeo editado) até o próximo motion ou o fim do vídeo. */
+function ateProximo(x: number, menos?: string) {
+  const { ranges, edDur } = trechosAgora()
+  return ED().motions.reduce((t, m) => {
+    const y = src2ed(ranges, edDur, m.srcT)
+    return m.id !== menos && y > x + 0.01 ? Math.min(t, y - 0.1) : t
+  }, edDur) - x
 }
 
 // ---------- templates (no código, "kits") ----------
@@ -304,9 +339,21 @@ const falaPorUid = (uid: number) => {
   const it = ED().items.find((x) => x.uid === uid)
   return it && it.type === 'row' ? it : null
 }
+/** As palavras marcadas, com a hora em que o motion delas entra. */
 export function infoPedido(it: Fala, p: Pedido): InfoPedido | null {
   const { ranges, edDur } = trechosAgora()
-  return moPedInfo(it, p.sel, ranges, edDur)
+  const inf = moPedInfo(it, p.sel, ranges, edDur)
+  if (!inf) return null
+  const tpl = tipoDoPedido(inf, p)
+  return naHoraDele(it, inf, { tpl, campos: camposDoTexto(it, tpl, inf.texto) })
+}
+/** O Lettering mostra uma palavra só: com várias marcadas, ele espera a hora em que ela é dita. */
+function naHoraDele(it: Fala, inf: InfoPedido, { tpl, campos }: Pick<Motion, 'tpl' | 'campos'>): InfoPedido {
+  const i = tpl === 'let' && inf.ix.length > 1 ? palavraDita(campos.texto, it, inf.ix) : null
+  const s = i == null ? inf.s : it.words![i].s
+  if (s <= inf.s) return inf
+  const { ranges, edDur } = trechosAgora()
+  return { ...inf, s, durPal: Math.max(0.3, src2ed(ranges, edDur, inf.e) - src2ed(ranges, edDur, s)) }
 }
 
 /** Marca exatamente estas palavras da fala (as cortadas não contam; nenhuma = desmarca). O tipo e a duração já escolhidos ficam. */
@@ -340,6 +387,12 @@ export function soltarTemplate(uid: number, k: TplId) {
   if (!pedDe(uid)) return
   mudarPedido(uid, { tpl: k })
   verRascunho(uid, true)
+}
+/** "Usar" num tipo do kit: ele vai para a fala em que a agulha está (numa pausa, a de antes; no encerramento, a última). */
+export function usarNaAgulha(k: TplId) {
+  const t = previaAtual.p?.currentTime ?? 0
+  const it = moFalaDe(trechosAgora().items, ehVinheta(t) && t >= ZONA_VINHETA.fecha - 0.5 ? Infinity : t)
+  if (it?.uid != null) soltarTemplate(it.uid, k)
 }
 export function mudarPedido(uid: number, patch: Partial<Pedido>) {
   setPeds((ps) => ps.map((p) => (p.uid === uid ? { ...p, ...patch } : p)))
@@ -383,18 +436,14 @@ export function durDoPedido(inf: InfoPedido, p: Pedido): number {
   if (p.dur && p.dur > 0) return p.dur
   const tpl = tipoDoPedido(inf, p)
   const { ranges, edDur } = trechosAgora()
-  const s = src2ed(ranges, edDur, inf.s)
-  const prox = ED().motions.reduce((t, m) => {
-    const x = src2ed(ranges, edDur, m.srcT)
-    return x > s + 0.01 ? Math.min(t, x - 0.1) : t
-  }, edDur)
-  return Math.max(inf.durPal, Math.min(Math.max(MO_DUR_MIN[tpl], acompanha(tpl) ? inf.durPal + LER_ULTIMA : 0), prox - s))
+  const cabe = ateProximo(src2ed(ranges, edDur, inf.s))
+  return Math.max(inf.durPal, Math.min(Math.max(MO_DUR_MIN[tpl], acompanha(tpl) ? inf.durPal + LER_ULTIMA : 0), cabe))
 }
 export function rascunho(it: Fala, p: Pedido): Rascunho | null {
   const inf = infoPedido(it, p)
   if (!inf) return null
   const tpl = tipoDoPedido(inf, p)
-  return { uid: it.uid!, tpl, campos: camposDoTexto(it, tpl, inf.texto), srcT: inf.s, dur: Math.round(durDoPedido(inf, p) * 1000) / 1000, kit: kitAtual(), lugar: xfDe(tpl) }
+  return { uid: it.uid!, tpl, campos: camposDoTexto(it, tpl, inf.texto), srcT: inf.s, dur: mil(durDoPedido(inf, p)), kit: kitAtual(), lugar: xfDe(tpl) }
 }
 export function rascunhos(): Rascunho[] {
   const out: Rascunho[] = []
@@ -420,7 +469,7 @@ export function verRascunho(uid: number, entrando = false) {
   const r = it && p && rascunho(it, p)
   useMotion.setState({ pedFoco: uid, marcando: null, prevTpl: null, giz: null, entra: r && entrando ? { de: uid, t0: performance.now() } : null })
   if (!r) return
-  irAte(r)
+  irAte(r, it)
   if (entrando) moSomTocar('tpl', r, 0, UI().somOn, quadroAgora())
 }
 /** "Criar agora": o rascunho vira motion como está, sem chamar a IA. */
@@ -433,7 +482,7 @@ export function criarDoRascunho(uid: number) {
   if (r.lugar) m.lugar = r.lugar
   ED().set({ motions: [...ED().motions, m], moPeds: ED().moPeds.filter((x) => x.uid !== uid) })
   useMotion.setState({ sel: m.id, entra: null, pedFoco: UI().pedFoco === uid ? null : UI().pedFoco })
-  irAte(m)
+  irAte(m, it)
 }
 
 // ---------- os tipos do kit em uso ----------
@@ -470,13 +519,18 @@ export async function chamarMotionIA(acao: 'pedidos' | 'auto' | 'kit', corpo: Re
   const j = await r.json().catch(() => ({}))
   somarCustoIA(j.custo)
   if (!r.ok) {
-    if (j.codigo === 'sem_chave') throw new SemChave('sem a chave da Anthropic')
-    throw new Falha((j.erro || 'a IA respondeu ' + r.status) + (j.cobrado === false ? ' Não houve cobrança.' : ''))
+    if (j.codigo === 'sem_chave') throw new SemChave(semMarcas('sem a chave da Anthropic'))
+    throw new Falha(semMarcas(j.erro || 'a IA respondeu ' + r.status) + (j.cobrado === false ? ' Não houve cobrança.' : ''))
   }
   return j
 }
+/** O guia dos motions e, se a pessoa contou algo do vídeo (o mesmo texto de Gerar mídias), isso como contexto. */
+export function guiaDaIA() {
+  const sobre = useGerar.getState().sobre.trim()
+  return guiaMotions() + (sobre ? '\n\nSOBRE O VÍDEO, nas palavras de quem o fez. Use para decidir o que merece destaque e o tom; nos motions só entra o que é dito na fala:\n' + sobre : '')
+}
 async function motionsDaIA(acao: 'pedidos' | 'auto', corpo: Record<string, unknown>): Promise<RespostaMotion[]> {
-  const j = await chamarMotionIA(acao, { ...corpo, tipos: MO_IDS, guia: guiaMotions() })
+  const j = await chamarMotionIA(acao, { ...corpo, tipos: MO_IDS, guia: guiaDaIA() })
   if (!Array.isArray(j.motions)) throw new Falha('resposta sem motions')
   return j.motions as RespostaMotion[]
 }
@@ -521,8 +575,17 @@ export async function gerarMarcadas(ini = 0.04, antes = '') {
   // um motion por pedido, na mesma ordem
   const kit = kitAtual()
   const criados = moAplicarPedidos(items, peds, lst, novoId).map((m, i): Motion => {
+    const { it, inf, p, digitou } = peds[i]
     const lugar = xfDe(m.tpl, kit)
-    return { ...m, kit, de: peds[i].inf.texto, ...(!m.ia && { campos: moAparar(m.campos, peds[i].inf.texto) }), ...(lugar && { lugar }) }
+    const hora = naHoraDele(it, inf, m)
+    return {
+      ...m,
+      kit,
+      de: inf.texto,
+      ...(!m.ia && { campos: moAparar(m.campos, inf.texto) }),
+      ...(lugar && { lugar }),
+      ...(hora !== inf && { srcT: hora.s, ...(!digitou && { dur: mil(durDoPedido(hora, { ...p, tpl: m.tpl, dur: null })) }) }),
+    }
   })
   const livres = criados.filter((_, i) => !peds[i].digitou)
   const certos = acertarNovos(livres, [...ED().motions, ...criados.filter((m) => !livres.includes(m))], { items, ranges, edDur }, true)

@@ -1,4 +1,4 @@
-// A IA trabalhando no som do vídeo agora: a linha do tempo e o botão "Melhorar com IA" mostram o andamento.
+// A IA trabalhando no som do vídeo agora: a linha do tempo e o botão "Melhorar com Zivo IA" mostram o andamento.
 import { usePalavraIA } from './palavraIA'
 import { useSonsIA } from './sonsIA'
 import { useVozIA } from './vozIA'

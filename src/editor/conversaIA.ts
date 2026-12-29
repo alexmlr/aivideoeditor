@@ -1,4 +1,4 @@
-// A conversa de "Editar o vídeo todo com IA" (Upload): a pessoa conta como quer o vídeo, a IA (Edge Function "editar-video") monta o plano e
+// A conversa de "Editar o vídeo todo com Zivo IA" (Upload): a pessoa conta como quer o vídeo, a IA (Edge Function "editar-video") monta o plano e
 // pergunta o que mudaria o resultado. O valor que ela autoriza quem pergunta é o aplicativo (gastoEdicao.ts), e quem edita é o editarTudo.ts.
 // À IA só vão textos (a conversa, o que é dito no vídeo) e, com um vídeo de referência, uma imagem com quadros dele.
 import { create } from 'zustand'
@@ -9,7 +9,7 @@ import { catalogo, contaDoVideo, dadosDoVideo, opcoesEdicao, planoBase } from '.
 import { somarCustoIA } from './consumo'
 import { somaCustos, type Custo } from './custoEdicao'
 import { ajustarVideo, ajustesDe, comoFoi, completar, conferirFeito, editarVideo, esquecerEdicao, NOME_PASSO, oQueFaltou, useEdicao, type Passo } from './editarTudo'
-import { marcasDe, pedidoDasEscolhas, type AbaEscolha, type Marca } from './escolhasIA'
+import { decididas, marcasDe, pedidoDasEscolhas, SEM_MIDIAS, tipoVideo, usaAsDela, type AbaEscolha, type Marca } from './escolhasIA'
 import { estimarConversa } from './estimativaIA'
 import { andamento, chamarIA } from './funcaoIA'
 import { pagar, useCaixa, zerarCaixa } from './gastoEdicao'
@@ -117,7 +117,7 @@ export function usarComoModelo() {
   if (f) void lerVideoModelo(f)
 }
 /** O vídeo que a IA vai editar, escolhido na própria janela: entra no lugar do que estava no Upload, e o que a pessoa já disse aqui fica. */
-export function escolherGravacao(fs: FileList | File[]) {
+export function escolherGravacao(fs: File[]) {
   const { rascunho, escolhas, aba, noModelo } = CO()
   ligarGrade()
   void escolherVideos(fs)
@@ -151,11 +151,21 @@ export function limparEscolhas() {
   escrito = ''
   useConversa.setState({ escolhas: SEM_ESCOLHAS, segue: TUDO_DO_MODELO, rascunho: '' })
 }
+/** As mídias da pessoa marcadas agora: no plano ou, antes dele, nos cartões. */
+export const minhasAgora = (): string[] => CO().plano?.minhas.ids ?? CO().escolhas.minhas ?? []
+/** O plano com uma parte trocada pelos cartões. As mídias vêm de dois lugares: mexer nas de um não tira as do outro. */
+export function comTroca(plano: PlanoEdicao, x: Partial<Escolhas>): PlanoEdicao {
+  const { minhas, midias } = plano
+  const origem = x.origem ?? (x.midias === NAO ? '' : x.midias || x.tipoMidia ? (minhas.usar ? 'duas' : 'ia') : x.minhas ? (midias.usar ? 'duas' : 'minhas') : '')
+  // (as primeiras dela num jogo ou num tutorial: já cobrem o vídeo)
+  const cobrir = x.cobrir ?? (x.minhas?.length && !minhas.ids.length && tipoVideo(CO().escolhas.tipo)?.cobre ? 'sim' : '')
+  return comEscolhas(plano, { ...SEM_ESCOLHAS, ...x, origem, cobrir })
+}
 /** Com o plano na tela: troca uma parte dele pelos mesmos cartões. */
 export function trocarNoPlano(x: Partial<Escolhas>) {
   const { plano, planoIA } = CO()
   if (!plano) return
-  const p = comEscolhas(plano, { ...SEM_ESCOLHAS, ...x })
+  const p = comTroca(plano, x)
   // (o que a IA pediu para a música era para o clima que ela escolheu: noutro, não serve; de volta a ele, serve)
   const daIA = planoIA?.trilha
   const eraDela = !!daIA && (!plano.trilha.pedido || plano.trilha.pedido === daIA.pedido)
@@ -187,6 +197,14 @@ const paraIA = (m: Recado) => ({
   de: m.de,
   texto: [m.pede, m.texto, ...(m.perguntas ?? []).map((q) => '- ' + q.texto + (q.opcoes.length ? ' (' + q.opcoes.join(' / ') + ')' : ''))].filter(Boolean).join('\n').slice(0, MAX_MSG),
 })
+/** As mídias da própria pessoa não estão no plano que a IA monta: ela precisa saber que existem. */
+function sobreAsDela(): string {
+  const { plano, escolhas } = CO()
+  const n = plano?.minhas.usar ? plano.minhas.ids.length : 0
+  if (n) return 'Também ' + (n > 1 ? 'entram ' + n + ' mídias' : 'entra uma mídia') + ' da própria pessoa, ' + (plano!.minhas.cobrir ? 'cobrindo quase o vídeo todo' : 'nos momentos certos') + ': em "midias" ficam só as que você cria.'
+  // (antes do plano, isso vai no recado das escolhas)
+  return !plano && usaAsDela(escolhas) ? '' : 'Se a pessoa quiser usar fotos ou gravações dela, é ela que escolhe quais, em Mídias, Minhas mídias: o plano não tem um campo para isso.'
+}
 function dados() {
   const { feito, passos, dela } = EU()
   // (depois de editado, quase tudo o que está no vídeo foi a IA que pôs)
@@ -195,7 +213,7 @@ function dados() {
   const falhas = passos.filter((x) => x.estado === 'falhou' || x.estado === 'pulou').map((x) => NOME_PASSO[x.k] + ' (' + x.txt + ')')
   return {
     conversa: CO().msgs.filter((m) => m.de !== 'app').slice(-MAX_MSGS).map(paraIA),
-    video: feito ? video + '\nVocê já editou este vídeo: o plano atual é como ele está agora.' + (falhas.length ? ' Não saiu: ' + falhas.join('; ') + '.' : '') : video,
+    video: [video, sobreAsDela(), feito && 'Você já editou este vídeo: o plano atual é como ele está agora.' + (falhas.length ? ' Não saiu: ' + falhas.join('; ') + '.' : '')].filter(Boolean).join('\n'),
     roteiro,
     modelo: arq ? textoDoModelo(arq) : '',
     imagens: arq ? [arq.mosaico] : [],
@@ -249,8 +267,8 @@ const PEDIDO_LIVRE = 'Faça o que ficar melhor para este vídeo: você escolhe o
 function primeiro() {
   const { escolhas: e, segue, rascunho, msgs } = CO()
   const modelo = !!useVideoModelo.getState().arq
-  // (o modelo veio com a conversa já andando: o tipo de vídeo e as imagens já foram no primeiro recado)
-  const escolhas = msgs.length ? { ...e, tipo: '', midias: '', tipoMidia: '' as const } : e
+  // (o modelo veio com a conversa já andando: o tipo de vídeo e as mídias já foram no primeiro recado)
+  const escolhas = decididas(msgs.length ? { ...e, ...SEM_MIDIAS, tipo: '' } : e)
   const pede = [modelo && pedidoDoModelo(segue, escolhas), pedidoDasEscolhas(escolhas)].filter(Boolean).join('\n')
   const texto = rascunho.trim() || (pede ? '' : PEDIDO_LIVRE)
   return { texto, pede, escolhas, marcas: [...(modelo ? [marcaDoModelo(segue, escolhas)] : []), ...marcasDe(escolhas)] }
@@ -314,7 +332,7 @@ export async function perguntar() {
 }
 /** Sem a IA (ela não respondeu): o plano que costuma ficar bom neste formato de vídeo, para a pessoa ligar e desligar o que quiser. */
 export function usarPlanoPadrao() {
-  useConversa.setState({ plano: comEscolhas(planoBase(opcoesEdicao(), contaDoVideo()), CO().escolhas), erro: '' })
+  useConversa.setState({ plano: comEscolhas(planoBase(opcoesEdicao(), contaDoVideo()), decididas(CO().escolhas)), erro: '' })
   recado({ de: 'app', texto: 'Este é o plano padrão para o seu vídeo, montado sem a IA. Ligue e desligue o que quiser.' })
 }
 

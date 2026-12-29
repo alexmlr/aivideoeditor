@@ -1,7 +1,6 @@
 // Peças das abas da coluna do meio e do editor do motion: a escolha que desliza, o interruptor, a régua (o cartão inteiro é o
-// controle, como no Tratamento de áudio), as cores, a lupa da busca e as funções que vão chegar.
+// controle, como no Tratamento de áudio), as cores e a lupa da busca.
 import { useRef, useState, type CSSProperties, type InputHTMLAttributes, type ReactNode } from 'react'
-import { Cena } from './CenaIA'
 import { Traco } from './ControleVoz'
 import { IconeIA } from './IconeIA'
 import './abasMeio.css'
@@ -125,69 +124,6 @@ export function Cores({ nome, amostras, atual, escolher, livre }: { nome: string
           <input type="color" aria-label={nome + ': outra cor'} value={/^#[0-9a-f]{6}$/i.test(atual) ? atual : '#ffffff'} onChange={(e) => livre(e.target.value)} />
         </label>
       </div>
-    </div>
-  )
-}
-
-const fonte = (f: FuncaoBreve) => (f.tipo === 'ia' ? 'Usa ' + f.api : 'Roda no seu computador, sem custo')
-
-export interface FuncaoBreve {
-  id: string
-  /** O nome curto, no botão. */
-  n: string
-  nome: string
-  desc: string
-  /** ia = chama uma API (roxo); local = roda aqui, sem custo (azul). */
-  tipo: 'ia' | 'local'
-  api?: string
-  /** O desenho do ícone. */
-  d: string
-}
-
-/** As funções que ainda não estão ligadas: um botão para cada e, embaixo, o que a escolhida vai fazer. Com cenas (uma por função),
- *  a escolhida fica sempre aberta, num cartão que ocupa o resto da aba. */
-export function EmBreve({ lista, cenas }: { lista: FuncaoBreve[]; cenas?: Record<string, ReactNode> }) {
-  const aberta = !!cenas
-  const [sel, setSel] = useState<string | null>(aberta ? lista[0].id : null)
-  const f = lista.find((x) => x.id === sel)
-  return (
-    <div className={'mebreve' + (aberta ? ' aberta' : '')}>
-      <div className="mebrevebts" role="group" aria-label="Em breve">
-        {lista.map((x) => (
-          <button key={x.id} type="button" className={x.tipo === 'ia' ? 'pr-api' : 'pr-local'} aria-pressed={x.id === sel} title={x.nome} onClick={() => setSel(x.id === sel && !aberta ? null : x.id)}>
-            <Traco d={x.d} />
-            <span>{x.n}</span>
-          </button>
-        ))}
-      </div>
-      {f && cenas && (
-        <article className={'vzdet ' + (f.tipo === 'ia' ? 'pr-api' : 'pr-local')} key={f.id}>
-          <div className="vzdettxt">
-            <b>
-              {f.nome} <small>em breve</small>
-            </b>
-            <p>{f.desc}</p>
-          </div>
-          <Cena k={f.id} local={f.tipo === 'local'}>
-            {cenas[f.id]}
-          </Cena>
-          <em>{fonte(f)}</em>
-        </article>
-      )}
-      {f && !cenas && (
-        <div className={'medet ' + (f.tipo === 'ia' ? 'pr-api' : 'pr-local')} key={f.id}>
-          <span className="blic">
-            <Traco d={f.d} />
-          </span>
-          <div>
-            <b>
-              {f.nome} <small>em breve</small>
-            </b>
-            <p>{f.desc}</p>
-            <em>{fonte(f)}</em>
-          </div>
-        </div>
-      )}
     </div>
   )
 }

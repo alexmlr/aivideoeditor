@@ -1,11 +1,12 @@
-// Regenerar com IA: as mídias geradas pela IA levam um iconezinho de IA. Ele abre uma janela flutuante com o texto da
+// Regenerar com Zivo IA: as mídias geradas pela IA levam um iconezinho de IA. Ele abre uma janela flutuante com o texto da
 // cena (para mudar, se quiser) e o botão Regenerar: a mídia nova entra em Geradas com IA e toma o lugar da antiga na
 // linha do tempo (mesmo trecho, transições e efeito). A antiga continua em Minhas mídias.
 import { useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { aoCancelar } from './aoCancelar'
 import { BotaoFechar } from './BotaoFechar'
 import { BotaoIA } from './BotaoIA'
-import { CustoEstimado } from './CustoEstimado'
+import { CustoEstimado, useEhAdmin } from './CustoEstimado'
 import { somar } from './estimativaIA'
 import { abrirRegenerar, duracaoEfetiva, fecharRegenerar, regenerarMidia, useRegenerar } from './geracaoIA'
 import { IconeIA } from './IconeIA'
@@ -65,6 +66,7 @@ function Janela({ m }: { m: MidiaPool & { ia: NonNullable<MidiaPool['ia']> } }) 
   const pct = useRegenerar((s) => s.indo[m.id])
   const erro = useRegenerar((s) => (s.erro?.id === m.id ? s.erro.txt : null))
   const indo = pct != null
+  const admin = useEhAdmin()
   const motor = motorIA(m.ia.motor)
   const custo = motor ? somar({ nome: '1 × ' + motor.nome + (m.ia.tipo === 'video' ? ' (' + duracaoEfetiva(m.ia) + ' s)' : ''), usd: usdMotor(motor, m.ia.duracao) }) : null
 
@@ -94,11 +96,8 @@ function Janela({ m }: { m: MidiaPool & { ia: NonNullable<MidiaPool['ia']> } }) 
     <dialog
       ref={ref}
       className="trfoco rotfoco"
-      aria-label="Regenerar com IA"
-      onCancel={(e) => {
-        e.preventDefault()
-        fechar()
-      }}
+      aria-label="Regenerar com Zivo IA"
+      onCancel={aoCancelar(fechar)}
       onKeyDown={(e) => {
         e.stopPropagation()
         if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) regenerar()
@@ -111,7 +110,7 @@ function Janela({ m }: { m: MidiaPool & { ia: NonNullable<MidiaPool['ia']> } }) 
             <IconeIA />
           </span>
           <div>
-            <b>Regenerar com IA</b>
+            <b>Regenerar com Zivo IA</b>
             <span>Mude o texto da cena, se quiser, e gere outra. A nova toma o lugar desta na linha do tempo; esta continua em Minhas mídias.</span>
           </div>
           <BotaoFechar aoClicar={fechar} />
@@ -121,7 +120,7 @@ function Janela({ m }: { m: MidiaPool & { ia: NonNullable<MidiaPool['ia']> } }) 
           <label className="mecampo">
             <span>O que a mídia vai mostrar</span>
             <textarea ref={texto} rows={5} maxLength={1400} value={txt} disabled={indo} onChange={(e) => setTxt(e.target.value)} />
-            <small>{(m.ia.tipo === 'video' ? 'Vídeo de ' + duracaoEfetiva(m.ia) + ' s' : 'Imagem') + ' · ' + (motor?.nome ?? m.ia.motor) + ' · Ctrl + Enter regenera'}</small>
+            <small>{(m.ia.tipo === 'video' ? 'Vídeo de ' + duracaoEfetiva(m.ia) + ' s' : 'Imagem') + (admin ? ' · ' + (motor?.nome ?? m.ia.motor) : '') + ' · Ctrl + Enter regenera'}</small>
           </label>
         </div>
         {erro && <p className="vzerro">{erro}</p>}

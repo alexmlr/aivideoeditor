@@ -8,6 +8,7 @@ import { MUDO, VOL_MAX } from '../core/audio/agenda'
 import { EQ_MAX, FAIXAS_EQ, type AjustesAudio, type TrechoAudio } from '../core/audio/ajustes'
 import { src2ed } from '../core/trechos'
 import { useTrechos } from './agora'
+import { aoCancelar } from './aoCancelar'
 import { BotaoFechar } from './BotaoFechar'
 import { CartaoControle, Traco } from './ControleVoz'
 import { MelhorarIA } from './MelhorarIA'
@@ -168,10 +169,7 @@ export function JanelaTrecho() {
       ref={ref}
       className="trfoco trtrecho pr-local"
       aria-label="Tratamento do trecho"
-      onCancel={(e) => {
-        e.preventDefault()
-        fechar()
-      }}
+      onCancel={aoCancelar(fechar)}
       onClick={(e) => e.target === e.currentTarget && fechar()}
       onClose={() => useJanelaTrecho.getState().t && fechar()}
     >

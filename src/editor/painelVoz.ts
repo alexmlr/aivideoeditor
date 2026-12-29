@@ -42,7 +42,7 @@ export const ABAS_VOZ: { k: AbaVoz; n: string; ic: string }[] = [
   { k: 'volume', n: 'Volume', ic: 'M4 9.5v5h3.5L12 19V5L7.5 9.5zM15.5 9a4.2 4.2 0 0 1 0 6M18.3 6.3a8 8 0 0 1 0 11.4' },
 ]
 
-/** O que a IA pode fazer pelo som (a tela do "Melhorar com IA"). */
+/** O que a IA pode fazer pelo som (a tela do "Melhorar com Zivo IA"). */
 export type OpcaoIA = 'separar' | 'pedir' | 'palavra' | 'trilha' | 'som' | 'estudio'
 
 /** A aba aberta, a tela da IA por cima das abas (com a opção escolhida) e o controle para onde um aviso levou (pisca uma vez). */

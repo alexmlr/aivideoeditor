@@ -1,8 +1,13 @@
 // Miniatura do vídeo (Finalização): pega um quadro do vídeo editado aqui no navegador e pede a capa ao motor escolhido
 // (gerarIA.ts). Só o quadro escolhido sobe, e só se o usuário quiser usá-lo; o vídeo, nunca.
 import { create } from 'zustand'
+import { nomeExportacao } from '../core/plano'
+import { permitir } from '../exportar/pasta'
 import { abrirVideo, fecharVideo, quadroEm } from '../media/ler'
+import { baixarArquivo, jaBaixado } from './downloads'
 import { gerarMidia } from './gerarIA'
+import { destinoAgora } from './ondeSalvar'
+import { useEditor } from './store'
 
 export type FormatoMini = '16:9' | '9:16'
 export const ESTILOS_MINI = [
@@ -31,9 +36,36 @@ interface Miniaturas {
   erro: string
 }
 
-/** As miniaturas geradas nesta sessão (ficam na memória até fechar a aba). */
+/** As miniaturas deste vídeo. */
 export const useMiniaturas = create<Miniaturas>(() => ({ lista: [], indo: null, erro: '' }))
+/** O que a pessoa pediu para a próxima (fica ao sair da aba). */
+export interface PedidoMini {
+  /** null = o do vídeo. */
+  formato: FormatoMini | null
+  titulo: string
+  estilo: EstiloMini
+  extra: string
+  /** Leva um quadro do vídeo, e qual: o instante dele no vídeo sem a abertura (s; null = um perto do começo). */
+  usarQuadro: boolean
+  x: number | null
+  /** O que está no palco: uma pronta (o id dela), o quadro, ou null = a mais nova. */
+  vista: number | 'quadro' | null
+}
+const PEDIDO: PedidoMini = { formato: null, titulo: '', estilo: 'impacto', extra: '', usarQuadro: true, x: null, vista: null }
+export const usePedidoMini = create<PedidoMini>(() => PEDIDO)
 let prox = 1
+// outro vídeo: as de antes ficam no projeto delas
+const semEd = useEditor.subscribe((s, a) => {
+  if (s.token === a.token) return
+  useMiniaturas.setState({ lista: [], erro: '' })
+  usePedidoMini.setState(PEDIDO)
+})
+import.meta.hot?.dispose(semEd)
+/** De volta de um projeto salvo. */
+export function porMiniaturas(lista: Miniatura[]) {
+  prox = Math.max(prox, ...lista.map((m) => m.id + 1))
+  useMiniaturas.setState({ lista })
+}
 
 /** Cria uma miniatura mostrando o andamento: ela vem de uma vez, então ele sobe pelo tempo esperado (s) e para perto do fim até
  *  ela chegar. Sair da Finalização no meio não perde nada. */
@@ -84,8 +116,13 @@ export function guardar(blob: Blob, formato: FormatoMini, titulo: string, origem
   return m
 }
 
-/** Nome do arquivo de uma miniatura (miniatura-1.png...). */
-export const nomeMiniatura = (m: Miniatura) => 'miniatura-' + m.id + (m.blob.type.includes('jpeg') ? '.jpg' : m.blob.type.includes('webp') ? '.webp' : '.png')
+export const tirarMiniatura = (id: number) => {
+  useMiniaturas.setState((s) => ({ lista: s.lista.filter((m) => m.id !== id) }))
+  usePedidoMini.setState((s) => (s.vista === id ? { vista: null } : s))
+}
+
+/** Nome do arquivo de uma miniatura (meu-video_miniatura_1.png...). */
+export const nomeMiniatura = (m: Miniatura) => nomeExportacao(useEditor.getState().fontes) + '_miniatura_' + m.id + (m.blob.type.includes('jpeg') ? '.jpg' : m.blob.type.includes('webp') ? '.webp' : '.png')
 
 /** Grava a miniatura na pasta do projeto, em "miniaturas/". */
 export async function salvarNaPasta(pasta: FileSystemDirectoryHandle, m: Miniatura): Promise<string> {
@@ -96,4 +133,14 @@ export async function salvarNaPasta(pasta: FileSystemDirectoryHandle, m: Miniatu
   await w.write(m.blob)
   await w.close()
   return 'miniaturas/' + nome
+}
+
+/** Entrega a miniatura onde a pessoa guarda os arquivos: na pasta do projeto, em "miniaturas/", ou nos Downloads. */
+export async function baixarMiniatura(m: Miniatura) {
+  const pasta = destinoAgora()
+  const nome = nomeMiniatura(m)
+  if (!pasta) return baixarArquivo(m.blob, nome)
+  if (!(await permitir(pasta, true))) throw new Error('O navegador não deu permissão para gravar na pasta.')
+  await salvarNaPasta(pasta, m)
+  jaBaixado({ nome, pasta: pasta.name + '/miniaturas', bytes: m.blob.size, ler: async () => m.blob })
 }

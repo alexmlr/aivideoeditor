@@ -6,6 +6,8 @@
 .legtx.caixa{text-transform:uppercase;letter-spacing:.01em}
 .legtx .ln{padding:.06em .3em;box-decoration-break:clone;-webkit-box-decoration-break:clone}
 .legtx .w{display:inline-block}
+/* palavra-chave ("Destaques com Zivo IA"): na cor de destaque o tempo todo */
+.legtx .w.forte{color:var(--leg-ac)}
 /* na prévia: o centro da legenda fica no ponto escolhido (left/top); dá para arrastar */
 .edv .prev .prevleg{bottom:auto;top:86%;max-width:none;transform:translate(-50%,-50%);z-index:5;pointer-events:auto;cursor:grab;touch-action:none;border-radius:6px;outline:1.5px dashed transparent;outline-offset:5px;transition:outline-color .15s,top var(--leg-anda,0s) ease}
 .edv .prev .prevleg:hover{outline-color:rgba(255,255,255,.55)}

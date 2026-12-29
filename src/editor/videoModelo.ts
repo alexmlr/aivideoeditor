@@ -1,4 +1,4 @@
-// O vídeo já editado que serve de modelo para "Editar o vídeo todo com IA". Tudo é medido aqui no navegador (o ritmo, as cores, se tem
+// O vídeo já editado que serve de modelo para "Editar o vídeo todo com Zivo IA". Tudo é medido aqui no navegador (o ritmo, as cores, se tem
 // música) e só uma imagem, com 12 quadros pequenos e numerados, vai para a IA. O vídeo nunca sobe.
 import { create } from 'zustand'
 import type * as Mediabunny from 'mediabunny'

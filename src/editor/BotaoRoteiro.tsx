@@ -1,6 +1,7 @@
 // Upload: o roteiro (opcional) fica num botão; ele abre uma janela flutuante para colar o texto ou enviar o arquivo.
 import { useLayoutEffect, useRef, useState } from 'react'
 import { lerRoteiro } from '../lib/roteiro'
+import { aoCancelar } from './aoCancelar'
 import { BotaoFechar } from './BotaoFechar'
 import { Traco } from './ControleVoz'
 import { useEditor } from './store'
@@ -80,10 +81,7 @@ export function BotaoRoteiro() {
           ref={ref}
           className="trfoco rotfoco"
           aria-label="Roteiro"
-          onCancel={(e) => {
-            e.preventDefault()
-            fechar()
-          }}
+          onCancel={aoCancelar(fechar)}
           onClick={(e) => e.target === e.currentTarget && fechar()}
         >
           <div className="trjan rotjan">

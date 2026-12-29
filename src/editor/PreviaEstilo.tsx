@@ -1,12 +1,14 @@
-// A demonstração do estilo, em "Editar o vídeo todo com IA": o quadro do vídeo da pessoa com as imagens, os motions e a legenda escolhidos,
+// A demonstração do estilo, em "Editar o vídeo todo com Zivo IA": o quadro do vídeo da pessoa com as mídias, os motions e a legenda escolhidos,
 // em movimento. Tudo é desenhado aqui, com as mesmas funções da prévia do editor: não usa a IA nem custa.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AmostraEstilo } from './AmostraEstilo'
-import { inicioDe, montarDemo } from './demoEstilo'
+import { CenaGravada } from './CenaGravada'
+import { inicioDe, montarDemo, temMidia } from './demoEstilo'
 import type { Visual } from './escolhasIA'
 import { alturaLivre, aplicarJeito, encaixe, fontePx, medirLetra, montarLegenda, palavraDaVez, posicionarLegenda, type CaixaPct } from './legendas'
 import { useVertical } from './MiniMotion'
 import { carregarKit, moBoxTela, moDesenha, moTEstatico, quadroMo } from './motionDesenho'
+import { carregarPool, usePool } from './pool'
 import { useEditor } from './store'
 import './escolhasEdicao.css'
 
@@ -67,9 +69,10 @@ export function PreviaEstilo({ visual, exemplo, aoRepetir, children }: Props) {
     const r = rel.current
     // o que acabou de mudar aparece logo: um template, no motion; um estilo de imagem, na imagem; o resto, na cena em que está
     const a = r.antes
-    if (r.zera || !a || a.motions !== v.motions || a.ritmo !== v.ritmo) r.t = 0
-    else if (a.kit !== v.kit || !igual(a.cores, v.cores)) r.t = inicioDe(demo, 'm')
-    else if (a.midia !== v.midia || a.video !== v.video) r.t = inicioDe(demo, 'i')
+    if (r.zera || !a) r.t = 0
+    else if (a.motions !== v.motions || a.ritmo !== v.ritmo || a.cobre !== v.cobre) r.t = v.cobre ? inicioDe(demo, 'midia') : 0
+    else if (a.kit !== v.kit || !igual(a.cores, v.cores)) r.t = inicioDe(demo, 'motion')
+    else if (a.midia !== v.midia || a.video !== v.video || !igual(a.minhas, v.minhas)) r.t = inicioDe(demo, 'midia')
     else if (!igual(a.legenda, v.legenda)) r.t = demo.cenas.find((x) => r.t < x.fim)?.ini ?? 0
     r.zera = false
     r.antes = v
@@ -79,20 +82,28 @@ export function PreviaEstilo({ visual, exemplo, aoRepetir, children }: Props) {
     el.replaceChildren()
     let palavra = ''
     let limpo = false
+    let vista = ''
 
     const pintar = (t: number) => {
       const n = Math.max(0, demo.cenas.findIndex((x) => t < x.fim))
-      const { k, ini, fim, motion } = demo.cenas[n]
+      const { ini, fim, motion } = demo.cenas[n]
       const u = (t - ini) / (fim - ini)
       // a pessoa: no ritmo acelerado, cada corte muda o enquadramento; no calmo, um movimento só
       const corte = v.ritmo === 'muitos' ? (n % 2 ? 1.16 : 1) : v.ritmo === 'medida' ? (n % 2 ? 1.07 : 1) : 1 + (0.09 * t) / demo.dur
       rosto.current!.style.transform = 'scale(' + (corte + 0.02 * u).toFixed(4) + ')'
-      // a imagem entra e sai numa dissolução curta e nunca fica parada
+      // a mídia entra e sai numa dissolução curta (de uma para outra, num corte) e nunca fica parada
       const passa = v.ritmo === 'muitos' ? 0.14 : 0.3
-      const op = k === 'i' ? Math.min(suave((t - ini) / passa), suave((fim - t) / passa)) : 0
+      const [antes, depois] = [demo.cenas[n - 1], demo.cenas[n + 1]].map(temMidia)
+      const op = temMidia(demo.cenas[n]) ? Math.min(antes ? 1 : suave((t - ini) / passa), depois ? 1 : suave((fim - t) / passa)) : 0
       const m = midia.current!
       m.style.opacity = op.toFixed(3)
-      if (op) m.style.transform = v.video ? 'scale(1.22) translateX(' + (6 - 12 * u).toFixed(2) + '%)' : 'scale(' + (1.02 + 0.1 * u).toFixed(4) + ')'
+      // (uma mídia em cada cena; as da pessoa podem chegar depois)
+      if (vista !== n + '|' + m.childElementCount) {
+        vista = n + '|' + m.childElementCount
+        const vez = demo.cenas.slice(0, n).filter(temMidia).length
+        for (const [i, x] of [...m.children].entries()) (x as HTMLElement).style.visibility = i === vez % m.childElementCount ? '' : 'hidden'
+      }
+      if (op) m.style.transform = v.cena ? '' : v.video && !v.minhas.length ? 'scale(1.22) translateX(' + (6 - 12 * u).toFixed(2) + '%)' : 'scale(' + (1.02 + 0.1 * u).toFixed(4) + ')'
       if (motion || !limpo) {
         c.setTransform(1, 0, 0, 1, 0, 0)
         c.clearRect(0, 0, cvs.width, cvs.height)
@@ -158,7 +169,7 @@ export function PreviaEstilo({ visual, exemplo, aoRepetir, children }: Props) {
           {thumb ? <img src={thumb} alt="" draggable={false} /> : <Silhueta />}
         </div>
         <div className="esmidia" ref={midia}>
-          {v?.midia && <AmostraEstilo id={v.midia} />}
+          {v && <Midias v={v} />}
         </div>
         <canvas ref={cv} width={Math.round(tam.w * dpr)} height={Math.round(tam.h * dpr)} />
         <div ref={leg} className="esleg" />
@@ -166,6 +177,25 @@ export function PreviaEstilo({ visual, exemplo, aoRepetir, children }: Props) {
         {children}
       </div>
     </div>
+  )
+}
+
+/** As que aparecem, uma por cena: as da pessoa, a gravação que o tipo de vídeo pede e o estilo das criadas com IA. */
+function Midias({ v }: { v: Visual }) {
+  const midias = usePool((s) => s.midias)
+  const dela = v.minhas.length > 0
+  useEffect(() => {
+    if (dela) void carregarPool()
+  }, [dela])
+  // (a mesma mídia enviada duas vezes aparece uma só)
+  const fotos = [...new Set(v.minhas.flatMap((id) => midias.find((m) => m.id === id)?.thumb || []))].slice(0, v.midia ? 1 : 4)
+  return (
+    <>
+      {fotos.map((f) => (
+        <img key={f} src={f} alt="" draggable={false} />
+      ))}
+      {v.cena ? <CenaGravada k={v.cena} /> : v.midia && <AmostraEstilo id={v.midia} />}
+    </>
   )
 }
 

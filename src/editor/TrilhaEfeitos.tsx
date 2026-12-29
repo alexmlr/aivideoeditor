@@ -1,4 +1,4 @@
-// "Trilha e efeitos", no "Melhorar com IA" do Tratamento de áudio: a música de fundo e os efeitos sonoros que a IA cria a
+// "Trilha e efeitos", no "Melhorar com Zivo IA" do Tratamento de áudio: a música de fundo e os efeitos sonoros que a IA cria a
 // partir de um clima ou de um texto (sonsIA.ts). Cada um tem duas vistas: criar e, com algo criado, ajustar o que está no
 // vídeo. Os sons também aparecem na faixa roxa da linha do tempo (FaixaSons.tsx); em Mídias, a janela dela (JanelaSom.tsx) usa
 // as mesmas peças.
@@ -24,7 +24,7 @@ const fmtT = (s: number) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)
 const mudar = useSonsIA.setState
 
 const IDS_CLIMA = Object.keys(CLIMAS) as Clima[]
-/** Quantos climas cabem de uma vez no painel. */
+/** Quantos climas aparecem por vez quando o painel é baixo demais para os doze (painelVoz.css). */
 const POR_VEZ = 6
 
 export function TrilhaEfeitos() {
@@ -47,8 +47,7 @@ export function TrilhaEfeitos() {
         </div>
         {aba === 'trilha' && criar && (
           <button type="button" className="vzoutra vzmais" title="Ver os outros climas" onClick={() => setParte(1 - parte)}>
-            <Traco d={parte ? 'M14 6.5L8.5 12l5.5 5.5' : 'M10 6.5l5.5 5.5-5.5 5.5'} />
-            <span>{parte ? 'Os primeiros' : 'Mais climas'}</span>
+            {parte ? 'Os primeiros' : 'Mais climas'}
           </button>
         )}
         {tem && (
@@ -78,14 +77,14 @@ function Criar({ tipo, segundos, off, aoClicar, children }: { tipo: SomExtra['ti
   )
 }
 
-/** parte = só seis dos climas (os primeiros ou os outros). */
+/** parte = quais seis climas aparecem quando o painel é baixo demais para os doze (os primeiros ou os outros). */
 export function CriarTrilha({ parte }: { parte?: number }) {
   const { clima, quer, criando } = useSonsIA()
   const { edDur } = useTrechos()
   return (
     <>
-      <div className="vzcartoes vzclimas" role="group" aria-label="Clima da música">
-        {(parte == null ? IDS_CLIMA : IDS_CLIMA.slice(parte * POR_VEZ, (parte + 1) * POR_VEZ)).map((k) => (
+      <div className="vzcartoes vzclimas" data-parte={parte} role="group" aria-label="Clima da música">
+        {IDS_CLIMA.map((k) => (
           <button key={k} type="button" aria-pressed={k === clima} disabled={!!criando} title={CLIMAS[k].d} onClick={() => mudar({ clima: k })}>
             <svg viewBox={`0 0 ${LARG_CLIMA} ${ALT_CLIMA}`} preserveAspectRatio="none" aria-hidden="true">
               <path d={DESENHO_CLIMA[k]} />
@@ -111,7 +110,7 @@ export function CriarTrilha({ parte }: { parte?: number }) {
         />
       </div>
       <Criar tipo="trilha" segundos={segundosDaTrilha(edDur)} aoClicar={criarTrilha}>
-        Criar trilha <em>com IA</em>
+        Criar trilha <em>com Zivo IA</em>
       </Criar>
     </>
   )

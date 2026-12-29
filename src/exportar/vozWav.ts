@@ -2,7 +2,8 @@
 //   a voz tratada de uma parte, do tamanho do arquivo original: entra no lugar do som da câmera, com os mesmos cortes. Assim dá
 //   para esticar ou encurtar um corte no Premiere sem perder o tratamento;
 //   a trilha (do ponto em que ela entra até o fim), cada efeito sonoro e o som da abertura e do encerramento, já com o volume deles e
-//   com a troca de um pelo outro.
+//   com a troca de um pelo outro;
+//   a voz dublada num idioma, do começo ao fim do vídeo, com cada fala no lugar dela.
 import { Tratador } from '../core/audio/agenda'
 import { duraNoVideo, misturar, type EfeitoNoVideo, type Mistura } from '../core/audio/sons'
 import type { VozExportar } from '../editor/vozEstado'
@@ -150,6 +151,20 @@ export async function gravarTrilha(d: Omit<Destino, 'rel'>, mix: Mistura): Promi
     return [l, r]
   })
   return { nome, duracao, inicio }
+}
+/** A voz dublada inteira: começa junto com o vídeo, com cada fala na hora dela. */
+export async function gravarVozDublada(d: Omit<Destino, 'rel'>, falas: EfeitoNoVideo[], dur: number, apelido: string): Promise<{ nome: string; duracao: number }> {
+  // (cem pontos por segundo de cada som bastam para saber se é o mesmo)
+  const nome = apelido + '_' + (await marcaDe(JSON.stringify([dur, falas.map((e) => [Math.round(e.t * 1000), e.l.length, e.g.toFixed(4)])]), ...falas.map((e) => e.l.filter((_, i) => i % 480 === 0) as Float32Array<ArrayBuffer>))) + '.wav'
+  const total = Math.max(1, Math.round(dur * SR))
+  const { duracao } = await gravarWav({ ...d, rel: 'audio/' + nome }, total, async (ja) => {
+    const n = Math.min(BLOCO, total - ja)
+    const l = new Float32Array(n)
+    const r = new Float32Array(n)
+    misturar({ dur, trilha: null, efeitos: falas }, SR, ja, l, r)
+    return [l, r]
+  })
+  return { nome, duracao }
 }
 /** Um efeito sonoro com o volume já aplicado (o mesmo som, no mesmo volume, é um arquivo só). O som de uma vinheta sai com a entrada e
  *  a saída dele já feitas, e quem diz se o arquivo da pasta serve é o próprio som. */

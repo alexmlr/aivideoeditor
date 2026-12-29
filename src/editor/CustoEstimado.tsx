@@ -2,6 +2,7 @@
 // ("Custo estimado da IA: ~R$ 0,38"); os outros usuários veem quantos créditos o uso deve descontar e, sem saldo
 // para ele, um aviso com o link para a tela Assinatura. O bloqueio de verdade é no servidor (as funções de IA
 // conferem o saldo antes de chamar a IA); aqui é só o aviso.
+import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
 import { creditosDoCusto, textoCreditos, useCreditosIA } from '../lib/creditosIA'
@@ -15,7 +16,7 @@ export function useEhAdmin(): boolean {
 /** Faixa provável em créditos (a saída da IA varia de um vídeo para outro; mesma faixa do detalhe em reais). */
 const FAIXA = { min: 0.7, max: 1.5 }
 
-export function CustoEstimado({ est, rotulo = 'Custo estimado da IA' }: { est: Estimativa | null | undefined; rotulo?: string }) {
+export function CustoEstimado({ est, rotulo = 'Custo estimado da IA' }: { est: Estimativa | null | undefined; rotulo?: ReactNode }) {
   const { perfil } = useAuth()
   const admin = perfil?.role === 'admin'
   const tem = !!est && est.usd > 0

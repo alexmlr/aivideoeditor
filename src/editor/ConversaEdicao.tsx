@@ -1,4 +1,4 @@
-// "Editar o vídeo todo com IA": a conversa ao lado do plano. O que vai e volta da IA é com o conversaIA.ts.
+// "Editar o vídeo todo com Zivo IA": a conversa ao lado do plano. O que vai e volta da IA é com o conversaIA.ts.
 import { useEffect, useMemo, useRef } from 'react'
 import { Traco } from './ControleVoz'
 import { custoDaResposta, mandar, perguntar, perguntasAbertas, textoDoEnvio, usarPlanoPadrao, useConversa, type Pergunta, type Recado } from './conversaIA'

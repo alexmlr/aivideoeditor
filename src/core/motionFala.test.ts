@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { MO_SAI, chaveDito, moAplicarAuto, moAplicarPedidos, moPedidosIA, semMarca, type Campos, type Motion, type TplId } from './motion'
-import { acertarNaFala, acertarNovos, acompanha, ditoDoMotion } from './motionFala'
+import { acertarNaFala, acertarNovos, acompanha, ditoDoMotion, palavraDita } from './motionFala'
 import { src2ed } from './trechos'
 import type { Fala, Intervalo } from './tipos'
 
@@ -224,6 +224,25 @@ describe('as marcas da IA', () => {
   it('a que não está na fala é ignorada', () => {
     const m = aplicar({ ...resposta, itens: 'Agilidade @ isso ninguém falou\nTransparência @ o preço é' })
     expect(m.diz).toEqual({ Transparência: 17 })
+  })
+})
+
+describe('a palavra do Lettering na fala', () => {
+  const qual = (texto: string, frase: string, ix?: number[]) => {
+    const it = falado(frase).items[0]
+    return palavraDita(texto, it, ix ?? it.words!.map((_, i) => i))
+  }
+  it('é a palavra igual; sem ela, uma da mesma raiz', () => {
+    expect(qual('Posicionamento', 'quem posiciona bem ganha: posicionamento é tudo')).toBe(4)
+    expect(qual('POSTAR', 'quem está postando todo dia cresce')).toBe(2)
+  })
+  it('só entre as palavras marcadas, e o número também quando é dito por extenso', () => {
+    expect(qual('marca', 'a marca certa cuida da marca', [3, 4, 5])).toBe(5)
+    expect(qual('85%', 'são oitenta e cinco por cento das pessoas')).toBe(1)
+  })
+  it('o que não é dito ali não tem lugar', () => {
+    expect(qual('Autoridade', 'quem posta todo dia cresce')).toBeNull()
+    expect(qual('', 'quem posta todo dia cresce')).toBeNull()
   })
 })
 

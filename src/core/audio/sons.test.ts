@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Intervalo } from '../tipos'
 import { comVinhetas, trechoVinheta, type TempoVinheta, type TrilhaVinheta } from '../vinheta'
 import { energiaK, lufs } from './medir'
-import { duraNoVideo, emLaco, ganhoDaTrilha, misturar, montarMistura, naVolta, ondeEntra, ondeFala, prender, prepararSom, SOBE, solta, temPausa, trocaDe, voltaDa, type Mistura, type PedidoMistura, type SomExtra, type VinhetaNaMistura } from './sons'
+import { cortarMistura, duraNoVideo, emLaco, ganhoDaTrilha, misturar, montarMistura, naVolta, ondeEntra, ondeFala, prender, prepararSom, SOBE, solta, temPausa, trocaDe, voltaDa, type Mistura, type PedidoMistura, type SomExtra, type VinhetaNaMistura } from './sons'
 
 const SR = 16000
 const tom = (f: number, dur: number, g = 0.3) => Float32Array.from({ length: Math.round(dur * SR) }, (_, i) => g * Math.sin((2 * Math.PI * f * i) / SR))
@@ -364,5 +364,42 @@ describe('a vinheta e a trilha', () => {
     const muda = monta({ lado: 'abre' }, CRUZA, { som: false }).m
     expect(muda.efeitos).toHaveLength(0)
     expect(muda.trilha!.desde).toBeGreaterThan(2)
+  })
+})
+
+describe('o som de um pedaço do vídeo', () => {
+  const sr = 1000
+  const cheio = (n: number, v: number) => new Float32Array(n).fill(v)
+  const m: Mistura = {
+    dur: 20,
+    trilha: { som: 't', nome: 't', l: cheio(20000, 1), r: cheio(20000, 1), volta: null, desde: 0, ate: 20, ganho: (t) => (t < 10 ? 0.2 : 0.4), pausas: false },
+    efeitos: [
+      { id: 'a', som: 'a', nome: 'a', l: cheio(1000, 0.5), r: cheio(1000, 0.5), t: 2, g: 1 },
+      { id: 'b', som: 'b', nome: 'b', l: cheio(2000, 0.5), r: cheio(2000, 0.5), t: 7, g: 1 },
+      { id: 'c', som: 'c', nome: 'c', l: cheio(1000, 0.5), r: cheio(1000, 0.5), t: 14, g: 1 },
+    ],
+  }
+  const tocar = (x: Mistura) => {
+    const l = new Float32Array(Math.round(x.dur * sr))
+    misturar(x, sr, 0, l, new Float32Array(l.length))
+    return l
+  }
+  it('é o mesmo som do vídeo inteiro, com a música entrando e saindo sem estalo', () => {
+    const todo = tocar(m)
+    const p = cortarMistura(m, 8, 13, sr)
+    expect(p.efeitos.map((e) => e.id)).toEqual(['b'])
+    const l = tocar(p)
+    expect(l).toHaveLength(5000)
+    for (const t of [0.3, 0.8, 1.5, 2.5, 3.9]) expect(l[t * sr]).toBeCloseTo(todo[(8 + t) * sr], 2)
+    expect(l[0]).toBeLessThan(0.55)
+    expect(Math.abs(l[4999])).toBeLessThan(0.02)
+  })
+  it('no começo do vídeo, a música já entra inteira', () => {
+    expect(tocar(cortarMistura(m, 0, 5, sr))[0]).toBeCloseTo(0.2, 2)
+  })
+  it('sem trilha naquele pedaço, só os efeitos', () => {
+    const p = cortarMistura({ ...m, trilha: { ...m.trilha!, ate: 5 } }, 6, 10, sr)
+    expect(p.trilha).toBeNull()
+    expect(tocar(p)[1500]).toBeCloseTo(0.5, 3)
   })
 })

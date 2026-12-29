@@ -11,7 +11,10 @@ import { assinaturaArquivo, copiaLeve, extrairAudio, sondar } from '../media/ler
 import { comIds, ETAPAS_PROC, useEditor, type EstadoEtapa, type FonteVideo } from './store'
 import { projetoAtual, somarCustoIA } from './consumo'
 import { decupagemExemplo, decupar } from './decupagem'
+import { enqPadrao } from './enquadramento'
+import { caboDe, ehVideo } from './escolherVideo'
 import { estimarTranscricao } from './estimativaIA'
+import { souAdmin } from './quemVe'
 import { MOTORES, registrarTranscricao, SemChave, transcrever, transcricaoExemplo } from './transcricao'
 import type { Decupagem } from '../core/montar'
 
@@ -24,8 +27,6 @@ const ED = () => useEditor.getState()
 /** Sugestão automática de blocos pela IA: desligada por enquanto (tudo começa num bloco só, "Início"). */
 export const BLOCOS_AUTO_LIGADO = false
 const blocosAuto = () => BLOCOS_AUTO_LIGADO && ED().blocosAuto
-
-export const EXTENSOES_VIDEO = /\.(mxf|mov|mp4|mkv|avi|mts|m2ts|webm)$/i
 
 function proc(estados: EstadoEtapa[], pct: number[], msgs: string[]) {
   ED().set({ proc: { estados: [...estados], pct: [...pct], msgs: [...msgs] } })
@@ -45,15 +46,30 @@ const LER_MIN = 450
 /** A leitura toda dura pelo menos isto (com um vídeo só, ler é quase instantâneo e a animação nem aparecia). */
 const LER_TOTAL_MIN = 2200
 
+/** Os vídeos de uma escolha de arquivos, na ordem dos nomes. */
+const videosDe = (lista: File[]) => ordenarPorNome(lista.filter(ehVideo))
+const novaFonte = (file: File): FonteVideo => ({ id: novoIdFonte(), file, name: file.name, size: file.size, off: 0, enq: enqPadrao(), cabo: caboDe(file) })
+
 /** Escolheu (ou soltou) os vídeos: só lê cada arquivo. O processamento começa no Enviar. */
-export async function escolherVideos(lista: FileList | File[] | null) {
-  const files = ordenarPorNome([...(lista || [])].filter((f) => /^video\//.test(f.type) || EXTENSOES_VIDEO.test(f.name)))
-  if (!files.length) return
+export async function escolherVideos(lista: File[]) {
+  const fontes = videosDe(lista).map(novaFonte)
+  if (!fontes.length) return
   ED().limpar()
-  const tk = ED().token
-  const fontes: FonteVideo[] = files.map((file) => ({ id: novoIdFonte(), file, name: file.name, size: file.size, off: 0, enq: { z: 1, ox: 0, oy: 0 } }))
   ED().set({ fontes, fonteSel: fontes[0].id })
-  const lido = await lerComAndamento(fontes, tk, (f, r) => ED().atualizarFonte(f.id, r))
+  await lerNovas(fontes)
+}
+/** Junta mais vídeos aos que já estão aqui (só antes de decupar): eles entram no fim. */
+export async function adicionarPartes(lista: File[]) {
+  const ed = ED()
+  if (!ed.fontes.length) return escolherVideos(lista)
+  if (ed.enviado || ed.pronto) return
+  const novas = videosDe(lista).map(novaFonte)
+  if (!novas.length) return
+  ed.set({ fontes: [...ed.fontes, ...novas] })
+  await lerNovas(novas)
+}
+async function lerNovas(novas: FonteVideo[]) {
+  const lido = await lerComAndamento(novas, ED().token, (f, r) => ED().atualizarFonte(f.id, r))
   if (!lido) return
   const { st, pc, ms } = lido
   const fs = ED().fontes
@@ -63,12 +79,23 @@ export async function escolherVideos(lista: FileList | File[] | null) {
   ms[0] = fs.length > 1 ? fs.length + ' vídeos' : 'pronto'
   proc(st, pc, ms)
 }
+/** Tira uma parte antes de decupar (o arquivo continua no computador). Sem nenhuma, o Upload volta ao começo. */
+export function removerParte(id: number) {
+  const { fontes, fonteSel, enviado, pronto, limpar, set } = ED()
+  const i = fontes.findIndex((f) => f.id === id)
+  if (i < 0 || enviado || pronto) return
+  if (fontes.length === 1) return limpar()
+  const fs = fontes.filter((f) => f.id !== id)
+  set({ fontes: recalcOffsets(fs, fs.map((_, k) => k)), fonteSel: fonteSel === id ? fs[Math.min(i, fs.length - 1)].id : fonteSel })
+  if (fontes[i].url) URL.revokeObjectURL(fontes[i].url)
+}
 
 /**
  * Lê cada parte (sondar) mostrando o andamento na barra e na linha do tempo. Usado ao escolher os vídeos e ao abrir
- * o vídeo de teste. Devolve o estado da barra, ou null se o projeto foi trocado no meio.
+ * o vídeo de teste ou um projeto salvo (com a cópia leve já feita, é ela que se lê). `minimo` = quanto a leitura dura pelo menos (ms).
+ * Devolve o estado da barra, ou null se o projeto foi trocado no meio.
  */
-export async function lerComAndamento(fontes: FonteVideo[], tk: number, aplicar: (f: FonteVideo, r: Awaited<ReturnType<typeof sondar>>) => void) {
+export async function lerComAndamento(fontes: FonteVideo[], tk: number, aplicar: (f: FonteVideo, r: Awaited<ReturnType<typeof sondar>>) => void, minimo = LER_TOTAL_MIN) {
   const st: EstadoEtapa[] = ['run', '', '', '']
   const pc = [2, 0, 0, 0]
   const ms: string[] = []
@@ -76,7 +103,7 @@ export async function lerComAndamento(fontes: FonteVideo[], tk: number, aplicar:
   // o andamento corre sem parar: dentro de cada parte sobe pelo tempo (até 95% dela) e completa quando ela termina;
   // cada parte fica pelo menos LER_MIN ms, para a animação aparecer mesmo quando ler é instantâneo
   const n = fontes.length
-  const minParte = Math.max(LER_MIN, LER_TOTAL_MIN / n)
+  const minParte = Math.max(Math.min(LER_MIN, minimo), minimo / n)
   // a curva de cada parte chega perto do fim dela no tempo mínimo (sem ficar parada no meio)
   const tau = minParte / 2.65
   let feitas = 0
@@ -90,7 +117,7 @@ export async function lerComAndamento(fontes: FonteVideo[], tk: number, aplicar:
   try {
     for (let i = 0; i < n; i++) {
       t0 = performance.now()
-      const r = await sondar(fontes[i].file)
+      const r = await sondar(fontes[i].leve ?? fontes[i].file)
       const falta = minParte - (performance.now() - t0)
       if (falta > 0) await new Promise((ok) => setTimeout(ok, falta))
       if (tk !== ED().token) return null
@@ -125,7 +152,7 @@ export function iniciarCopiaLeve(f: FonteVideo, tk: number) {
       const r = await sondar(arq)
       const atual = ED().fontes.find((x) => x.id === f.id)
       px(r.ok ? '✓ Cópia leve da prévia pronta (' + fmtTamanho(arq.size) + ')' : 'A cópia leve foi criada, mas o navegador não conseguiu abri-la.', {
-        url: r.url, ok: r.ok, proxy: true, thumb: atual?.thumb || r.thumb, proxying: false,
+        url: r.url, ok: r.ok, proxy: true, leve: r.ok ? arq : undefined, thumb: atual?.thumb || r.thumb, proxying: false,
       })
     })
     .catch((e) => px('Não deu para criar a cópia leve da prévia: ' + (e?.message || e), { proxying: false }))
@@ -240,7 +267,7 @@ export async function enviar(opcoes: { exemplo?: boolean; decExemplo?: boolean }
   segs.forEach((s, i) => (s.id = i))
   const nPal = ED().fontes.reduce((a, f) => a + (f.tr?.words || []).filter((w) => w.type === 'word').length, 0)
   const exemplo = ED().fontes.some((f) => f.tr?.exemplo)
-  ms[2] = segs.length + ' trechos · ' + nPal + ' palavras · ' + (exemplo ? 'transcrição de exemplo' : MOTORES[motor])
+  ms[2] = segs.length + ' trechos · ' + nPal + ' palavras · ' + (exemplo ? 'transcrição de exemplo' : souAdmin() ? MOTORES[motor] : 'transcrito')
   st[2] = 'ok'
   pc[2] = 100
   proc(st, pc, ms)
@@ -305,10 +332,10 @@ export function continuarSemIA() {
 }
 
 /** O que cada etapa está fazendo, na linha do tempo do Upload. */
-const FAZENDO = ['Lendo o vídeo…', 'Extraindo o áudio…', 'Transcrevendo…', 'Decupando com IA…']
+const FAZENDO = ['Lendo o vídeo…', 'Extraindo o áudio…', 'Transcrevendo…', 'Decupando com Zivo IA…']
 
 /** Texto e situação da barra grande. São duas cargas, cada uma de 0 a 100%: ler o vídeo ao escolher (`fase` 'ler') e, ao
- *  clicar em Decupar vídeo com IA, as outras três etapas (`fase` 'decupar'). `fazendo` = a etapa em andamento (null = nada).
+ *  clicar em Decupar com Zivo IA, as outras três etapas (`fase` 'decupar'). `fazendo` = a etapa em andamento (null = nada).
  *  `tipo`: ler o vídeo, extrair o áudio e a cópia leve rodam no navegador; transcrever e decupar são chamadas de API. */
 /** Andamento (0–100) das cópias leves em curso, ou false se nenhuma está sendo feita. */
 export function andamentoCopia(fontes: FonteVideo[]): number | false {
@@ -317,9 +344,6 @@ export function andamentoCopia(fontes: FonteVideo[]): number | false {
 }
 
 /** copiando: false, true ou o andamento (0–100) da cópia leve, que dá o número da barra. */
-/** O que as janelas de escolher vídeo mostram. */
-export const ACEITA_VIDEO = 'video/*,.mxf,.mts,.m2ts,.mkv'
-
 export function resumoProcesso(p: EstadoEditorProc, nFontes: number, copiando: boolean | number) {
   const lendo = nFontes > 1 ? 'Lendo os vídeos…' : FAZENDO[0]
   if (!p) return { txt: lendo, pct: 0, cls: '', fazendo: nFontes ? lendo : null, fase: 'ler', tipo: 'local' as TipoProc }

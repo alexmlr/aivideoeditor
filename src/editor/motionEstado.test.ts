@@ -18,6 +18,8 @@ const K = await import('./kits')
 const M = await import('./motionEstado')
 const { IDS_FONTES } = await import('./fontesMo')
 const { MO_DUR_MIN } = await import('../core/motion')
+const { previaAtual } = await import('./previa')
+const { useGerar } = await import('./geracaoIA')
 
 const fala = (uid: number, start: number, t: string) => {
   const ps = t.split(' ')
@@ -153,12 +155,43 @@ describe('criar um motion das palavras marcadas', () => {
     const longa = fala(3, 20, 'esta aqui é uma fala bem mais longa do que as outras duas')
     useEditor.setState({ items: [...ED().items, longa, fala(4, 40, 'e mais uma')] })
     M.marcarFalaInteira(3)
-    const dur = (tpl: 'hl' | 'let') => {
+    const dur = (tpl: 'hl' | 'bt') => {
       M.mudarPedido(3, { tpl })
       return M.rascunho(longa as never, M.pedDe(3)!)!.dur
     }
-    // (o Lettering é uma palavra só, que entra inteira)
-    expect(dur('hl') - dur('let')).toBeCloseTo(1.2, 1)
+    // (o botão entra inteiro)
+    expect(dur('hl') - dur('bt')).toBeCloseTo(1.2, 1)
+  })
+  it('o Lettering espera a palavra dele ser dita, e não aparece antes', () => {
+    const longa = fala(3, 20, 'hoje eu vou mostrar a inteligência que existe por trás disso')
+    useEditor.setState({ items: [...ED().items, longa, fala(4, 40, 'e mais uma')] })
+    M.marcarFalaInteira(3)
+    M.mudarPedido(3, { tpl: 'let' })
+    M.criarDoRascunho(3)
+    const [m] = ED().motions
+    expect(m.campos.texto).toBe('inteligência')
+    // (a sexta palavra, a meio segundo cada uma) e fica até o fim do que foi marcado
+    expect(m.srcT).toBeCloseTo(22.5, 5)
+    expect(m.dur).toBeGreaterThanOrEqual(2.5)
+    expect(m.srcT + m.dur).toBeLessThan(27)
+    // outro tipo mostra o texto todo: ele volta para o começo, e o fim fica
+    M.trocarTemplate(m.id, 'cx')
+    const [n] = ED().motions
+    expect(n.srcT).toBeCloseTo(20, 5)
+    expect(n.srcT + n.dur).toBeCloseTo(m.srcT + m.dur, 2)
+    M.trocarTemplate(m.id, 'let')
+    expect(ED().motions[0].srcT).toBeCloseTo(22.5, 5)
+  })
+  it('o que a pessoa levou para outro lugar não muda de lugar ao trocar o tipo', () => {
+    const longa = fala(3, 20, 'hoje eu vou mostrar a inteligência que existe por trás disso')
+    useEditor.setState({ items: [...ED().items, longa, fala(4, 40, 'e mais uma')] })
+    M.marcarFalaInteira(3)
+    M.mudarPedido(3, { tpl: 'let' })
+    M.criarDoRascunho(3)
+    const [m] = ED().motions
+    M.mudarMotion(m.id, { srcT: 21 })
+    M.trocarTemplate(m.id, 'cx')
+    expect(ED().motions[0]).toMatchObject({ srcT: 21, dur: m.dur })
   })
   it('sem passar do próximo motion, e com a duração que a pessoa escolheu', () => {
     useEditor.setState({ motions: [mo('b', { srcT: 2.6 })] })
@@ -183,5 +216,33 @@ describe('criar um motion das palavras marcadas', () => {
     M.mudarMotion(m.id, { campos: { numero: '90%', legenda: 'meu texto' } })
     M.trocarTemplate(m.id, 'nb')
     expect(ED().motions[0].campos.legenda).toBe('meu texto')
+  })
+})
+
+describe('usar um tipo na agulha', () => {
+  const na = (t: number) => {
+    previaAtual.p = { currentTime: t, pause: () => undefined, irPara: () => undefined } as never
+    M.usarNaAgulha('nb')
+    const uid = [1, 2].find((u) => M.pedDe(u))
+    if (uid) M.desmarcar(uid)
+    previaAtual.p = null
+    return uid
+  }
+  it('marca a fala que está sendo dita; numa pausa, a de antes', () => {
+    expect(na(1.5)).toBe(1)
+    expect(na(6.5)).toBe(2)
+    expect(na(4.6)).toBe(1)
+  })
+})
+
+describe('o que a IA lê antes de escolher os motions', () => {
+  it('leva o que a pessoa contou sobre o vídeo; sem nada escrito, só as regras', () => {
+    useGerar.setState({ sobre: '' })
+    const so = M.guiaDaIA()
+    expect(so).not.toContain('SOBRE O VÍDEO')
+    useGerar.setState({ sobre: '  É para quem está começando.  ' })
+    expect(M.guiaDaIA().startsWith(so)).toBe(true)
+    expect(M.guiaDaIA()).toMatch(/SOBRE O VÍDEO[^]*É para quem está começando\.$/)
+    useGerar.setState({ sobre: '' })
   })
 })

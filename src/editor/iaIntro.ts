@@ -10,6 +10,7 @@ import { CENAS_PRONTAS } from './cenasIntro'
 import { somarCustoIA } from './consumo'
 import { andamento, chamarIA } from './funcaoIA'
 import { formatoDoVideo, gerarComNovaTentativa, guardarNoPool, roteiroMantido, useGerar } from './geracaoIA'
+import { noPainel } from './gerarIA'
 import { duracaoDoMotor, esperaDoMotor, motorIA, type MotorIA } from './motoresIA'
 import { midiaPorId, usePool } from './pool'
 import { previaAtual } from './previa'
@@ -114,7 +115,7 @@ export async function criarCena(lado: LadoVinheta, tipo: 'video' | 'imagem', fun
   const { cena, estilo, dur, indo, ideias } = useIntroIA.getState()
   const texto = cena.trim()
   if (indo || !texto) return false
-  const motor = useGerar.getState().motores[tipo]
+  let motor = useGerar.getState().motores[tipo]
   const m = motorIA(motor)
   const duracao = m && tipo === 'video' ? duracaoDoMotor(m, dur) : dur
   const video = oVideo()
@@ -124,7 +125,8 @@ export async function criarCena(lado: LadoVinheta, tipo: 'video' | 'imagem', fun
   try {
     const fim = LUGAR[fundo ? 'fundo' : lado]
     const pedido = pedidoDaCena(texto, fundo ? 'fundo' : lado, [...ideias.abre.lista, ...ideias.fecha.lista])
-    const blob = await gerarComNovaTentativa({ tarefa: tipo, motor, cena: pedido, estilo, formato: formatoDoVideo(), duracao })
+    const criar = (com: string) => gerarComNovaTentativa({ tarefa: tipo, motor: com, cena: pedido, estilo, formato: formatoDoVideo(), duracao })
+    const blob = await noPainel(motor, tipo, criar, (reserva) => (motor = reserva))
     const id = await guardarNoPool(blob, { cena: pedido, cena_pt: texto, tipo, motor, estilo, duracao, fim })
     if (!id) throw new Error(usePool.getState().erro || 'Não deu para guardar a mídia em Minhas mídias.')
     parar()

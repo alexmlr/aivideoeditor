@@ -9,29 +9,43 @@
 .edv .right::before{content:"";position:absolute;inset:0 0 auto;height:200px;z-index:-1;pointer-events:none;background:radial-gradient(58% 100% at 14% 0%,color-mix(in srgb,var(--accent) 21%,transparent),transparent 72%),radial-gradient(46% 80% at 94% 0%,color-mix(in srgb,#1c74fd 12%,transparent),transparent 72%)}
 
 /* ---------- cabeçalho ---------- */
-.edv .rhead{flex:none;position:relative;container:rcab/inline-size;padding:13px 14px 12px}
+.edv .rhead{flex:none;position:relative;container:rcab/inline-size;padding:15px 16px 14px}
 .edv .rhead::after{content:"";position:absolute;inset:auto 0 0;height:1px;background:var(--linha-x)}
-.rhgrade{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:10px 11px}
-.rhtit{font-size:16px;font-weight:700;letter-spacing:-.01em;line-height:1.25;text-wrap:balance}
-.rhbts{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1fr);gap:8px}
-.edtodas{display:flex;align-items:center;gap:9px;min-width:0;min-height:42px;padding:5px 12px 5px 6px;border:0;border-radius:14px;background:var(--sunk);box-shadow:var(--anel);font-size:12.5px;font-weight:600;line-height:1.32;text-align:left;transition:background .2s,box-shadow .2s}
-.edtodas>i{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:10px;background:var(--trilha);color:var(--muted);transition:background .2s,color .2s}
-.edtodas svg{width:17px;height:17px}
-.edtodas>span{min-width:0;text-wrap:balance}
-.edtodas b{padding:0 6px 1px;border-radius:6px;font-weight:700;color:#fff;background:var(--grad-btn);box-decoration-break:clone}
-.edtodas:hover{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 60%,var(--line))}
-.edtodas:hover>i{color:var(--ink)}
-.edtodas.on{background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 30%,var(--sunk)),color-mix(in srgb,#1c74fd 12%,var(--sunk)));box-shadow:inset 0 0 0 1.5px var(--accent)}
-.edtodas.on>i{background:var(--grad-btn);color:#fff}
-.rhdicas{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:5px 18px;list-style:none;margin:0;padding:0}
-.rhdicas li{flex:1 0 auto;max-width:100%;display:flex;align-items:center;gap:8px;font-size:12px;line-height:1.35;color:var(--muted)}
-.rhdicas .vztraco{width:15px;height:15px;color:var(--accent-ink)}
+.rhgrade{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:13px 12px}
+.rhtit{font-size:17px;font-weight:700;letter-spacing:-.01em;line-height:1.25;text-wrap:balance}
+.rhbts{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+/* os dois que valem para todas as falas: exibir as cortadas (o que mais se usa: já vem aceso) e abrir os cortes finos */
+.edtodas{display:flex;align-items:center;gap:11px;min-width:0;min-height:50px;padding:7px 14px 7px 8px;border:0;border-radius:17px;background:var(--sunk);box-shadow:var(--anel);font-size:13px;font-weight:600;line-height:1.32;text-align:left;transition:background .2s,box-shadow .2s,opacity .2s}
+.edtodas>i:first-child{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:12px;background:var(--trilha);color:var(--muted);transition:background .2s,color .2s}
+.edtodas svg{width:19px;height:19px}
+.edtodas>span{flex:1;min-width:0;text-wrap:balance}
+.edtodas b{padding:0 6px 1px;border-radius:6px;font-weight:700;color:#fff;background:var(--grad-local);box-decoration-break:clone}
+.edtodas:hover{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 60%,var(--line))}
+.edtodas:hover>i:first-child{color:var(--ink)}
+.edtodas.on{background:linear-gradient(135deg,color-mix(in srgb,var(--pa) 26%,var(--sunk)),color-mix(in srgb,var(--pb) 10%,var(--sunk)));box-shadow:inset 0 0 0 1.5px var(--pa)}
+.edtodas:is(.on,.rhver)>i:first-child{background:var(--grad-local);color:#fff;box-shadow:0 7px 16px -8px var(--pa)}
+.rhver{background:linear-gradient(120deg,color-mix(in srgb,var(--pa) 27%,var(--sunk)),color-mix(in srgb,var(--pb) 11%,var(--sunk)));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--pa) 50%,transparent),0 12px 26px -20px var(--pa);font-size:14.5px;font-weight:700;letter-spacing:-.005em}
+.rhver:hover{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--pa) 85%,transparent),0 12px 26px -16px var(--pa)}
+.rhver[aria-checked=true]{background:linear-gradient(120deg,color-mix(in srgb,var(--pa) 38%,var(--sunk)),color-mix(in srgb,var(--pb) 18%,var(--sunk)));box-shadow:inset 0 0 0 2px var(--pa),0 12px 26px -16px var(--pa)}
+.rhver>em{flex:none;min-width:25px;padding:3px 8px;border-radius:99px;background:color-mix(in srgb,var(--pa) 26%,transparent);font-size:12.5px;font-style:normal;font-weight:750;line-height:1.35;text-align:center;font-variant-numeric:tabular-nums}
+.rhver:disabled{opacity:.5;cursor:default}
+.rhdicas{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 22px;list-style:none;margin:0;padding:0 2px}
+.rhdicas li{max-width:100%;display:flex;align-items:center;gap:8px;font-size:12.5px;line-height:1.35;color:var(--muted)}
+.rhdicas .vztraco{flex:none;width:24px;height:24px;padding:4.5px;border-radius:8px;background:var(--trilha);color:var(--ink);opacity:.85}
 .rhgrade:not(:has(.rhbts))>.rhdicas{grid-column:2;margin-top:-4px}
 .rhgrade:not(:has(.rhbts))>.blic{align-self:start}
-@container rcab (max-width:679px){.edlongo{display:none}.rhdicas li{flex-basis:100%}}
-@container rcab (min-width:870px){
+@container rcab (max-width:559px){
+  .edlongo{display:none}
+  .rhdicas li{flex-basis:100%}
+  .edtodas{gap:9px;padding-right:11px}
+  .edtodas>i:first-child{width:32px;height:32px;border-radius:11px}
+  .rhver{font-size:13.5px}
+}
+/* (aqui o interruptor já diz o que o olho dizia) */
+@container rcab (max-width:509px){.rhver{padding-left:15px}.rhver>i:first-child{display:none}.edtodas:not(.rhver){font-size:12.5px}}
+@container rcab (min-width:930px){
   .rhgrade:has(.rhbts){grid-template-columns:auto minmax(0,1fr) auto}
-  .rhbts{grid-column:3;grid-row:1;display:flex}
+  .rhbts{grid-column:3;grid-row:1;grid-template-columns:auto 262px}
 }
 /* tela baixa: as falas têm prioridade */
 @media (max-height:1000px) and (min-width:1101px){.edv.comroteiro.vertical .rhdicas{display:none}}

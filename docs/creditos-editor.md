@@ -23,14 +23,21 @@ Com os valores iniciais, R$ 1 de custo real desconta 30 créditos. O fator, o va
 
 - **Estimativa nos botões.** Quem não é admin vê "~N créditos", com aviso de saldo baixo e o link "Ver planos"
   (`src/editor/CustoEstimado.tsx` e `src/lib/creditosIA.ts`). O admin continua vendo em R$.
-- **Sem saldo, a IA não é chamada.** As 14 funções de IA usam `conferirSaldo` (`_shared/saldo.ts`) e respondem 402 com
+- **Sem saldo, a IA não é chamada.** As 16 funções de IA usam `conferirSaldo` (`_shared/saldo.ts`) e respondem 402 com
   `codigo: 'sem_saldo'`. Inclui a `transcricao-token`. Admin não é bloqueado; se a conferência falhar, o pedido segue.
 - A conferência exige apenas saldo, não a estimativa do pedido: o custo real só se sabe depois da resposta.
 - **Função de IA nova** precisa chamar `conferirSaldo` depois de validar a conta.
 - **`motion-kit`** (templates e motions com IA) entra no lugar da `motion`, que o editor deixou de chamar.
 - **`editar-video`** (a conversa de "Editar o vídeo todo com IA") grava o consumo na etapa `decupagem`. As etapas do vídeo
   usam as funções de sempre, cada uma com o próprio consumo.
-- **Valor autorizado:** nessa edição, a pessoa escolhe antes quanto a IA pode gastar. Quem não é admin não recebe o custo das
+- **`textos-ia`** (28/12/2026) grava o consumo na etapa `motion` nas legendas e no texto da dublagem, e na `decupagem` nos títulos e nos
+  trechos de Reels e Shorts. **`dublar`** grava na etapa `audio`: só a voz gerada é cobrada, por letra.
+  - A tabela `consumo_ia` só aceita as etapas que já existem. Se for útil ver legendas e publicação separadas no extrato, é preciso criar
+    etapas novas no banco (plataforma) e trocar o nome nas duas funções.
+  - **Custo real medido** (28/12/2026, num vídeo de 47 s com 740 letras de fala): revisar de R$ 0,04 a R$ 0,07 (cresce com o que ela corrige),
+    destaques R$ 0,06, cada idioma R$ 0,08, quebra de linha R$ 0,08, Reels e Shorts R$ 0,09, títulos e capítulos R$ 0,29 e dublagem R$ 0,38 por
+    idioma (R$ 0,32 é a voz). Títulos e Reels quase não mudam com a duração do vídeo; os outros crescem com a quantidade de fala.
+- **Valor autorizado:** na edição do vídeo todo, a pessoa escolhe antes quanto a IA pode gastar. Quem não é admin não recebe o custo das
   funções: o editor lê o gasto no extrato (`creditos_movimentos`) e, se não conseguir, conta pela estimativa
   (`src/editor/gastoEdicao.ts`).
 

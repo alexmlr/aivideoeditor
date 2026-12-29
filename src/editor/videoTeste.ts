@@ -5,7 +5,9 @@
 import { montar, type Decupagem } from '../core/montar'
 import type { Trecho } from '../core/tipos'
 import { enqPadrao } from './enquadramento'
+import { souAdmin } from './quemVe'
 import { iniciarCopiaLeve, lerComAndamento, novoIdFonte } from './processar'
+import { outrosLugares, semSalvar } from './projetos'
 import { comIds, ehVertical, useEditor, type Enquadramento, type FonteVideo } from './store'
 import type { Idioma, Motor, Transcricao } from './transcricao'
 
@@ -32,7 +34,6 @@ interface ParteSalva {
   tr?: Transcricao | null
   assin?: string
   enq: Enquadramento
-  enqOk?: Enquadramento
   enqT?: number
 }
 
@@ -84,6 +85,18 @@ async function pedido<T>(modo: IDBTransactionMode, fazer: (t: IDBObjectStore) =>
 
 const ler = (f: FormatoTeste | typeof CHAVE_ANTIGA) => pedido<VideoTeste | undefined>('readonly', (t) => t.get(f))
 
+// um projeto feito a partir de um vídeo de teste reabre com o arquivo que já está aqui, sem pedir para mostrar onde ele está
+async function oArquivo(p: { name: string; size: number }): Promise<File | null> {
+  if (!souAdmin()) return null
+  for (const f of FORMATOS_TESTE) {
+    const parte = (await ler(f).catch(() => undefined))?.partes?.find((x) => x.size === p.size && x.name === p.name)
+    if (parte) return parte.file
+  }
+  return null
+}
+outrosLugares.add(oArquivo)
+import.meta.hot?.dispose(() => outrosLugares.delete(oArquivo))
+
 let migrado = false
 /** Move o vídeo de teste da chave antiga para o espaço do formato dele (se esse espaço estiver vazio). */
 async function migrar() {
@@ -134,7 +147,6 @@ export async function salvarVideoTeste(f: FormatoTeste): Promise<void> {
       tr: f.tr,
       assin: f.assin,
       enq: f.enq,
-      enqOk: f.enqOk,
       enqT: f.enqT,
     })),
     segs: s.segs,
@@ -158,11 +170,15 @@ export async function apagarVideoTeste(f: FormatoTeste): Promise<void> {
 export async function usarVideoTeste(f: FormatoTeste): Promise<void> {
   const v = await ler(f)
   if (!v || v.versao !== 1 || !v.partes?.length) throw new Error('Nenhum vídeo de teste ' + f + ' salvo neste navegador.')
+  useEditor.getState().limpar()
+  // (abrir para testar não enche a lista de projetos: só vira um quando a pessoa edita)
+  await semSalvar(() => porVideoTeste(v, f))
+}
+async function porVideoTeste(v: VideoTeste, f: FormatoTeste): Promise<void> {
   const ED = useEditor.getState
-  ED().limpar()
   const tk = ED().token
   // como num envio normal, o vídeo abre em 100% e centralizado, mesmo que tenha sido salvo com outro enquadramento
-  const fontes: FonteVideo[] = v.partes.map((p) => ({ ...p, id: novoIdFonte(), enq: enqPadrao(), enqOk: undefined }))
+  const fontes: FonteVideo[] = v.partes.map((p) => ({ ...p, id: novoIdFonte(), enq: enqPadrao() }))
   ED().set({
     fontes,
     fonteSel: fontes[0].id,

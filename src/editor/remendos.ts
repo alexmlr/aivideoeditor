@@ -49,6 +49,14 @@ export function guardarCorrecao(c: Omit<Correcao, 'n'>): Correcao {
   guardadas.set(c.id, nova)
   return nova
 }
+/** Todas, da mais antiga à mais nova (as que saíram do roteiro também: o desfazer as traz de volta). */
+export const todasCorrecoes = () => [...guardadas.values()].sort((a, b) => a.n - b.n)
+/** De volta de um projeto salvo. */
+export function porCorrecoes(cs: Correcao[]) {
+  for (const c of cs) guardadas.set(c.id, c)
+  ordem = Math.max(ordem, ...cs.map((c) => c.n))
+  ult = null
+}
 // outro vídeo: as de antes não valem
 let token = useEditor.getState().token
 const semEd = useEditor.subscribe((s) => {

@@ -14,7 +14,9 @@ interface Mini {
   ini: number
   /** Só mudou de cor: aparece já parada, sem entrar de novo. */
   direto: boolean
-  modo: 'espera' | 'entra' | 'gira' | 'quieta'
+  /** Ao aparecer na tela, dá uma volta inteira sozinha antes de parar. */
+  volta: boolean
+  modo: 'espera' | 'entra' | 'gira' | 'volta' | 'quieta'
 }
 
 const andando = new Set<Mini>()
@@ -46,7 +48,7 @@ function laco(agora: number) {
     if (t < 0) continue
     // quem foi desenhado agora vai para o fim da fila
     andando.delete(m)
-    if (m.modo === 'entra' && t >= m.parada) parar(m)
+    if ((m.modo === 'entra' && t >= m.parada) || (m.modo === 'volta' && t >= m.dur)) parar(m)
     else {
       andando.add(m)
       pintar(m, m.modo === 'gira' ? t % (m.dur + 0.35) : t)
@@ -54,7 +56,7 @@ function laco(agora: number) {
     if (performance.now() - ini > FOLGA) break
   }
 }
-function andar(m: Mini, modo: 'entra' | 'gira', atraso: number) {
+function andar(m: Mini, modo: 'entra' | 'gira' | 'volta', atraso: number) {
   m.modo = modo
   m.atraso = atraso
   m.ini = performance.now()
@@ -76,17 +78,17 @@ const vigiar = () =>
       if (!m) continue
       if (!e.isIntersecting) {
         // saiu da tela: para (e, se nem chegou a entrar, espera a próxima vez)
-        if (m.modo === 'entra' || m.modo === 'gira') parar(m)
+        if (m.modo !== 'espera' && m.modo !== 'quieta') parar(m)
       } else if (m.modo === 'espera') {
         if (m.direto || calma()) parar(m)
-        else andar(m, 'entra', 0.05 * fila++)
+        else andar(m, m.volta ? 'volta' : 'entra', 0.05 * fila++)
       }
     }
   }))
 
-/** Liga uma miniatura: ela entra quando aparece na tela e fica parada. Devolve como desligar. */
-export function ligarMini(cv: HTMLCanvasElement, pinta: Pinta, parada: number, dur: number, direto = false): () => void {
-  const m: Mini = { cv, pinta, parada, dur, atraso: 0, ini: 0, direto, modo: 'espera' }
+/** Liga uma miniatura: ela entra quando aparece na tela (com volta, mostra tudo uma vez) e fica parada. Devolve como desligar. */
+export function ligarMini(cv: HTMLCanvasElement, pinta: Pinta, parada: number, dur: number, direto = false, volta = false): () => void {
+  const m: Mini = { cv, pinta, parada, dur, atraso: 0, ini: 0, direto, volta, modo: 'espera' }
   porCanvas.set(cv, m)
   const v = vigiar()
   v.observe(cv)

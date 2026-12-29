@@ -30,6 +30,7 @@
   .mebarra .meseg:has(:nth-child(3)) svg{display:none}
   .meseg i{position:absolute;right:5px;top:3px;box-shadow:none}
 }
+@container pool (max-width:272px){.mebarra .meseg small{display:none}.mebarra .meseg button{gap:3px;padding-inline:2px}}
 @container pool (max-width:280px){.mebarra .meseg:has(:nth-child(3)) button{padding-inline:0;font-size:10.8px;letter-spacing:-.035em}}
 
 /* ---------- interruptor, botões e sons ---------- */
@@ -142,100 +143,166 @@
 .mtxflop{content-visibility:auto;contain-intrinsic-size:auto 36px}
 .mtxflnada{padding:14px 10px;font-size:12.5px;color:var(--muted);text-align:center}
 
-/* ---------- em breve: um botão para cada função e, embaixo, o que ela vai fazer ---------- */
-.mebreve{flex:none;display:grid;gap:10px}
-.mebreve.aberta{flex:1 0 auto;grid-template-rows:auto minmax(0,1fr)}
+/* ---------- as funções lado a lado: um botão para cada uma ---------- */
 .mebrevebts{display:grid;grid-template-columns:repeat(auto-fit,minmax(80px,1fr));gap:8px}
 .mebrevebts button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:68px;padding:8px 5px;border:0;border-radius:14px;background:var(--sunk);box-shadow:var(--anel);color:var(--muted);font-size:11.5px;font-weight:600;line-height:1.25;text-align:center;text-wrap:balance;transition:background .25s,box-shadow .18s,color .18s}
 .mebrevebts .vztraco{width:20px;height:20px;color:color-mix(in srgb,var(--pa) 45%,var(--muted));transition:color .18s}
 .mebrevebts button:hover{color:var(--ink);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 60%,var(--line))}
 .mebrevebts button[aria-pressed=true]{color:var(--ink);background:linear-gradient(160deg,color-mix(in srgb,var(--pa) 25%,var(--sunk)),color-mix(in srgb,var(--pb) 10%,var(--sunk)));box-shadow:inset 0 0 0 1.5px var(--pa)}
 .mebrevebts button:is(:hover,[aria-pressed=true]) .vztraco{color:color-mix(in srgb,var(--pa) 55%,var(--ink))}
-.medet{display:flex;gap:13px;padding:14px;border-radius:18px;background:linear-gradient(160deg,color-mix(in srgb,var(--pa) 13%,transparent),color-mix(in srgb,var(--pb) 5%,transparent) 60%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 22%,transparent);animation:vzentra .3s ease-out}
-.medet>.blic{width:38px;height:38px;border-radius:13px}
-.medet.pr-api>.blic{background:linear-gradient(135deg,var(--accent),#b425d0)}
-.medet.pr-local>.blic{background:var(--grad-local)}
-.medet>div{min-width:0}
-.medet b{font-size:13.5px;line-height:1.35}
-.medet b small{display:inline-block;margin-left:5px;padding:1px 8px;border-radius:99px;background:color-mix(in srgb,var(--pa) 22%,transparent);font-size:10.5px;font-weight:600;white-space:nowrap}
-.medet p{margin:4px 0 7px;font-size:12.5px;line-height:1.5;color:var(--muted)}
-:is(.medet,.mebreve>.vzdet) em{font-size:11.5px;font-style:normal;font-weight:600;color:color-mix(in srgb,var(--pa) 45%,var(--ink))}
-/* com a cena: o cartão das funções de IA do Tratamento de áudio */
-.mebreve>.vzdet{min-height:250px;max-height:400px;animation:vzentra .3s ease-out}
-.mebreve>.vzdet>em{text-align:center}
-.mebreve>.vzdet .vzdettxt>b{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
-.mebreve>.vzdet .vzdettxt>b small{margin:0;white-space:nowrap}
-.vzdet.pr-local{background:linear-gradient(160deg,color-mix(in srgb,var(--pa) 13%,transparent),color-mix(in srgb,var(--pb) 5%,transparent) 60%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 24%,transparent)}
-.vzdet.pr-local .vzdettxt>b small{background:color-mix(in srgb,var(--pa) 22%,transparent);color:color-mix(in srgb,var(--pa) 45%,var(--ink))}
-.mebreve .vzcena .ia2{stroke:#fff;stroke-width:2.6px}
-:is(.mebreve,.ppjan) .vzcena .pal{fill:color-mix(in srgb,var(--ink) 40%,transparent)}
-:is(.mebreve,.ppjan) .vzcena .fraca{fill:color-mix(in srgb,var(--ink) 18%,transparent)}
-:is(.mebreve,.ppjan) .vzcena .errada{fill:var(--cut)}
-:is(.mebreve,.ppjan) .vzcena .clara{fill:#fff}
-:is(.mebreve,.ppjan) .vzcena .cheia{fill:color-mix(in srgb,var(--ink) 36%,transparent)}
-:is(.mebreve,.ppjan) .vzcena .semtraco{stroke:none;fill:url(#vzcena-cor)}
-:is(.mebreve,.ppjan) .vzcena .tracejada{stroke-dasharray:3 5}
 
-/* ---------- Motion graphics → Com IA: o visual, onde e quantos ---------- */
-.miacard{flex:none;display:grid;gap:12px;padding:14px;border-radius:20px;background:linear-gradient(160deg,color-mix(in srgb,var(--pa) 13%,transparent),color-mix(in srgb,var(--pb) 5%,transparent) 60%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 22%,transparent);transition:box-shadow .2s}
-.miacard.solta{box-shadow:inset 0 0 0 2px var(--pa)}
-.mialin{display:grid;grid-template-columns:62px minmax(0,1fr);align-items:center;gap:10px}
-.mialin>b{font-size:12.5px;font-weight:600;color:var(--muted)}
-.miacard .vzgrad{width:100%;min-width:0}
-.miacard .meseg::before{background:linear-gradient(160deg,color-mix(in srgb,var(--pa) 45%,var(--panel)),color-mix(in srgb,var(--pb) 18%,var(--panel)))}
-/* a fila dos visuais: rola de lado, com as pontas no degradê e uma seta em cada lado */
-.miafila{display:flex;gap:10px;min-width:0}
-.miarola{position:relative;flex:1;min-width:0;padding-left:10px;box-shadow:-1px 0 0 0 var(--line)}
-.miarola>div{display:flex;gap:9px;margin:-3px;padding:3px;overflow:auto hidden;scrollbar-width:none;scroll-padding:40px}
-@supports (animation-timeline:scroll()){
-  .miarola>div{-webkit-mask:linear-gradient(90deg,transparent,#000 var(--fe),#000 calc(100% - var(--fd)),transparent);mask:linear-gradient(90deg,transparent,#000 var(--fe),#000 calc(100% - var(--fd)),transparent);animation:vzfila linear;animation-timeline:scroll(self inline)}
-}
-.miaseta{position:absolute;z-index:1;top:25px;display:grid;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:50%;background:var(--panel);box-shadow:var(--sombra-p),var(--anel-forte);color:var(--ink);opacity:0;transition:opacity .18s,transform .18s}
-.miaseta:first-child{left:4px}
-.miaseta:not(:first-child){right:-4px}
-.miaseta .vztraco{width:15px;height:15px;stroke-width:2.2}
-.miarola:hover .miaseta,.miaseta:focus-visible{opacity:1}
-.miaseta:hover{transform:scale(1.08)}
-.miakit{flex:none;display:grid;gap:5px;width:124px;padding:0;border:0;background:none;color:var(--muted);text-align:center;transition:color .18s}
-.miakit canvas{display:block;width:100%;aspect-ratio:16/10;border-radius:12px;background:#1b2030;box-shadow:0 0 0 1px var(--line-strong);transition:box-shadow .18s}
-.miakit b{overflow:hidden;padding:0 3px;font-size:12px;font-weight:600;line-height:1.3;white-space:nowrap;text-overflow:ellipsis}
-.miakit:hover:not(:disabled){color:var(--ink)}
-.miakit:hover:not(:disabled) canvas{box-shadow:0 0 0 2px color-mix(in srgb,var(--pa) 60%,transparent)}
-.miakit[aria-pressed=true]{color:var(--ink)}
-.miakit[aria-pressed=true] canvas{box-shadow:0 0 0 2.5px var(--pa)}
-/* fixos à esquerda da fila: enviar um arquivo como modelo e a janela com todos */
-.miafixos{flex:none;display:grid;grid-auto-rows:minmax(0,1fr);gap:8px;width:134px}
-.miafixos button{display:flex;align-items:center;gap:9px;min-width:0;min-height:44px;padding:5px 10px 5px 6px;border:0;border-radius:15px;background:color-mix(in srgb,var(--pa) 9%,var(--sunk));box-shadow:var(--anel);color:var(--ink);text-align:left;transition:background .18s,box-shadow .18s,outline-color .18s}
-.miafixos i{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:10px;background:color-mix(in srgb,var(--pa) 20%,transparent) 50%/cover;color:color-mix(in srgb,var(--pa) 55%,var(--ink))}
-.miafixos .vztraco{width:17px;height:17px}
-.miafixos b{min-width:0;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere;font-size:12px;font-weight:600;line-height:1.25}
-.miafixos small{font-size:10.5px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
-.miafixos button:hover:not(:disabled){background:color-mix(in srgb,var(--pa) 20%,var(--sunk))}
-.miafixos button:disabled{opacity:.6;cursor:default}
-.miafixos .envia:not(.tem){box-shadow:none;outline:1.5px dashed color-mix(in srgb,var(--pa) 60%,transparent);outline-offset:-1.5px}
-.miafixos .envia.tem{box-shadow:0 0 0 2.5px var(--pa)}
-.miafixos .envia.lendo i{animation:mialendo 1.1s ease-in-out infinite alternate}
+/* ---------- Motion graphics → Com Zivo IA: o visual, onde e quantos, em três passos ---------- */
+.merol.mia{gap:15px;margin:0;padding:15px;border-radius:20px;background:linear-gradient(160deg,color-mix(in srgb,var(--pa) 14%,transparent),color-mix(in srgb,var(--pb) 5%,transparent) 55%,transparent),color-mix(in srgb,var(--sunk) 45%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 24%,transparent);transition:box-shadow .2s}
+.mia.solta{box-shadow:inset 0 0 0 2px var(--pa)}
+.mia>*{flex:none}
+.mia>section{display:grid;gap:10px;min-width:0}
+.miapasso{display:flex;align-items:center;gap:9px;margin:0;font-size:13.5px;font-weight:650;line-height:1.3}
+.miapasso>i{flex:none;display:grid;place-items:center;width:21px;height:21px;border-radius:50%;background:var(--grad-btn);color:#fff;font-size:11.5px;font-style:normal;font-weight:700;box-shadow:0 5px 12px -6px var(--pa)}
+.miapasso>small{margin-left:auto;font-size:11.5px;font-weight:500;color:var(--muted);font-variant-numeric:tabular-nums}
+/* a capa grande ao lado do nome e das trocas */
+.miavis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:16px;min-width:0}
+.miacapa{position:relative;display:block;min-width:0;padding:0;border:0;border-radius:16px;overflow:hidden;background:#1b2030;box-shadow:0 0 0 2px color-mix(in srgb,var(--pa) 75%,transparent),0 16px 30px -18px var(--pa);transition:box-shadow .2s,transform .25s var(--mola)}
+.miacapa:hover:not(:disabled){box-shadow:0 0 0 2.5px var(--pa),0 18px 34px -16px var(--pa)}
+.miacapa canvas,.miacapa>i{display:block;width:100%;aspect-ratio:16/10}
+.miacapa>i{background:center/contain no-repeat}
+.miavis>div{display:grid;align-content:center;gap:4px;min-width:0}
+.miavis>div>b{overflow:hidden;font-size:17px;font-weight:700;letter-spacing:-.01em;line-height:1.25;white-space:nowrap;text-overflow:ellipsis}
+.miavis p{margin:0 0 7px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:12px;line-height:1.4;color:var(--muted)}
+.miabts{display:grid;gap:7px}
+.miabts .mebt{justify-content:flex-start;min-height:36px;padding-left:12px;background:color-mix(in srgb,var(--pa) 12%,var(--panel))}
+.miabts .vztraco{flex:none;width:16px;height:16px;color:color-mix(in srgb,var(--pa) 55%,var(--ink))}
+.miabts .mebt>span{overflow:hidden;text-overflow:ellipsis}
+.miabts i{font-style:normal}
+.miabts .lendo .vztraco{animation:mialendo 1.1s ease-in-out infinite alternate}
 @keyframes mialendo{to{opacity:.45}}
-/* o arquivo escolhido: as cores medidas nele */
-.miamod{display:flex;align-items:center;gap:10px;min-width:0;font-size:12px;color:var(--muted);animation:vzentra .3s ease-out}
-.miamod>span{flex:none;display:flex}
-.miamod i{width:18px;height:18px;margin-left:-5px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px var(--panel),inset 0 0 0 1px rgba(140,140,165,.4)}
-.miamod i:first-child{margin-left:2px}
-.miamod p{flex:1;min-width:0;margin:0;line-height:1.35}
+/* as cores medidas no arquivo */
+.miacores{display:flex;margin:-2px 0 8px}
+.miacores i{width:19px;height:19px;margin-left:-5px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px var(--panel),inset 0 0 0 1px rgba(140,140,165,.4)}
+.miacores i:first-child{margin-left:2px}
 .miaerro{margin:0;padding:9px 13px;border-radius:13px;background:var(--cut-bg);color:var(--cut);font-size:12.5px;line-height:1.45}
-.miaso{justify-self:center;padding:2px 10px;border:0;background:none;color:var(--muted);font-size:12px;font-weight:600;text-decoration:underline;text-decoration-color:var(--line-strong);text-underline-offset:3px;transition:color .16s}
+/* onde: dois cartões com o desenho do que muda */
+.miaonde{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.miaonde button{position:relative;display:flex;align-items:center;gap:13px;min-width:0;min-height:68px;padding:9px 13px 9px 10px;border:0;border-radius:16px;background:var(--sunk);box-shadow:var(--anel);color:var(--muted);text-align:left;transition:background .2s,box-shadow .2s,color .2s}
+.miaonde button:hover:not(:disabled){color:var(--ink);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 60%,var(--line))}
+.miaonde button[aria-checked=true]{color:var(--ink);background:linear-gradient(160deg,color-mix(in srgb,var(--pa) 34%,var(--panel)),color-mix(in srgb,var(--pb) 12%,var(--panel)));box-shadow:inset 0 0 0 2px var(--pa),0 14px 24px -18px var(--pa)}
+.miaonde svg{flex:none;width:66px;height:46px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
+.miaonde .f{stroke-opacity:.4}
+.miaonde .t{stroke-opacity:.45}
+.miaonde .c{fill:var(--pa);stroke:none}
+.miaonde .a{stroke:var(--pa);stroke-width:6}
+.miaonde .m{fill:color-mix(in srgb,#2fc3ff 42%,transparent);stroke:none}
+.miaonde .p{fill:color-mix(in srgb,var(--pa) 45%,var(--panel));stroke-width:2}
+.miaonde span{display:grid;gap:1px;min-width:0}
+.miaonde b{font-size:13px;font-weight:650;line-height:1.25;color:var(--ink);text-wrap:balance}
+.miaonde small{font-size:11.5px;line-height:1.3;color:var(--muted)}
+.miadica{margin:0;padding:10px 14px;border-radius:14px;background:color-mix(in srgb,var(--pa) 9%,transparent);font-size:12.5px;line-height:1.45;color:var(--muted);text-wrap:balance}
+/* quantos: o número grande e, embaixo, eles espalhados pelo vídeo */
+.miaqtd{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.miaqtd button{display:grid;justify-items:center;align-content:center;gap:0;min-width:0;min-height:58px;padding:6px 4px;border:0;border-radius:15px;background:var(--sunk);box-shadow:var(--anel);color:var(--muted);transition:background .2s,box-shadow .2s,color .2s}
+.miaqtd button:hover:not(:disabled){color:var(--ink);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 60%,var(--line))}
+.miaqtd button[aria-checked=true]{color:var(--ink);background:linear-gradient(160deg,color-mix(in srgb,var(--pa) 34%,var(--panel)),color-mix(in srgb,var(--pb) 12%,var(--panel)));box-shadow:inset 0 0 0 2px var(--pa),0 14px 24px -18px var(--pa)}
+.miaqtd b{font-size:19px;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums}
+.miaqtd span{font-size:12px;font-weight:600}
+.mialinha{position:relative;height:12px;margin:1px 2px 0;border-radius:99px;background:linear-gradient(var(--line-strong),var(--line-strong)) center/100% 2px no-repeat}
+.mialinha i{position:absolute;top:1px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:var(--grad-btn);box-shadow:0 0 0 2.5px color-mix(in srgb,var(--pa) 14%,var(--panel));animation:miaponto .35s var(--mola)}
+@keyframes miaponto{from{transform:scale(0)}}
+.mia :disabled{cursor:default}
+.miape{flex:none}
+.miape .vzgrad{width:100%;min-width:0}
+.miaso{justify-self:center;align-self:center;padding:2px 10px;border:0;background:none;color:var(--muted);font-size:12px;font-weight:600;text-decoration:underline;text-decoration-color:var(--line-strong);text-underline-offset:3px;transition:color .16s}
 .miaso:hover{color:var(--ink)}
+@container pool (max-width:520px){
+  .miaonde svg{width:52px;height:37px}
+  .miaonde button{gap:10px;min-height:60px;padding:8px 9px}
+  .miavis{gap:13px}
+  .miabts .mebt{padding-inline:10px}
+}
 @container pool (max-width:440px){
-  .mialin{grid-template-columns:minmax(0,1fr);gap:6px}
-  .miaopc.quantos small{display:none}
-  /* os fixos viram uma linha em cima da fila */
-  .miafila{flex-direction:column;gap:11px}
-  .miafixos{grid-template-columns:minmax(0,1fr) minmax(0,1fr);width:auto}
-  .miafixos button{gap:7px;min-height:42px;padding:4px 7px 4px 5px;border-radius:14px}
-  .miafixos i{width:28px;height:28px;border-radius:9px}
-  .miarola{flex:none;padding-left:0;box-shadow:none}
-  .miakit{width:106px}
-  .miaseta{top:19px}
+  .merol.mia{gap:11px;padding:12px 13px}
+  .mia>section{gap:8px}
+  .miabts .mebt{min-height:33px}
+  .miavis p{-webkit-line-clamp:1;margin-bottom:5px}
+  .miavis>div>b{font-size:15.5px}
+}
+@container pool (max-width:360px){
+  .merol.mia{gap:13px;padding:11px;border-radius:17px}
+  .mia>section{gap:8px}
+  .miavis{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+  .miavis p{display:none}
+  .miavis>div{gap:6px}
+  .miavis>div>b{font-size:14px}
+  .miabts{gap:6px}
+  .miabts .mebt{gap:6px;min-height:31px;padding:3px 9px;font-size:11.5px}
+  .miabts .vztraco{width:14px;height:14px}
+  .miaonde{gap:7px}
+  .miaonde button{min-height:46px;padding:7px 9px;border-radius:14px}
+  .miaonde :is(svg,small){display:none}
+  .miaonde b{font-size:12px}
+  .miaqtd{gap:7px}
+  .miaqtd button{min-height:50px;border-radius:13px}
+  .miaqtd b{font-size:17px}
+  .miaqtd span{font-size:11.5px}
+}
+
+@media (max-height:1000px) and (min-width:1101px){
+  .merol.mia{gap:12px;padding:12px}
+  .mia>section{gap:8px}
+  .mialinha{display:none}
+  .miaqtd button{min-height:48px}
+  .miaqtd b{font-size:17px}
+  .miaonde button{min-height:48px;padding-block:6px}
+  @container pool (min-width:560px){
+    .merol.mia{display:grid;grid-template-columns:minmax(0,.86fr) minmax(0,1fr);align-content:start;gap:12px 18px}
+    .mia>section:first-child{grid-row:1/span 3;align-content:start}
+    .mia>:not(:first-child){grid-column:2}
+    .miavis{grid-template-columns:minmax(0,1fr);gap:9px}
+    .miacapa canvas,.miacapa>i{aspect-ratio:2/1;object-fit:cover}
+    .miavis p,.miacores{display:none}
+    .miavis>div>b{font-size:14.5px}
+    .miabts{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:4px}
+    .miabts .mebt{min-height:32px;padding:3px 9px;font-size:11.5px}
+    .miabts .vztraco{width:14px;height:14px}
+    .miaonde svg{width:44px;height:31px}
+    .miaonde button{gap:9px;padding-inline:8px}
+    .miaonde small{display:none}
+    .miaonde b{font-size:12.5px}
+    .mia .rotbt b{overflow:hidden;font-size:12.5px;white-space:nowrap;text-overflow:ellipsis}
+  }
+  @container pool (max-width:272px){
+    .mia .miavis{gap:8px}
+    .mia .miacapa{width:62px}
+  }
+  @container pool (min-width:560px) and (max-width:660px){
+    .miabts i{display:none}
+    .mia .rotbt{gap:9px;padding-inline:10px}
+    .mia .rotbt b{font-size:12px}
+    .mia .rotbt small{font-size:11px}
+  }
+  @container pool (max-width:440px){
+    .merol.mia{gap:9px;padding:9px 10px}
+    .mia>section{gap:5px}
+    .mia>section:nth-child(-n+2)>.miapasso,.miapasso>i{display:none}
+    .miavis{grid-template-columns:auto minmax(0,1fr)}
+    .miacapa{width:80px;border-radius:13px}
+    .miavis p,.miacores{display:none}
+    .miavis>div{gap:5px}
+    .miabts{display:flex;gap:6px}
+    .miabts .mebt{min-width:0;min-height:29px;padding:2px 10px;font-size:11.5px}
+    .miabts :is(.vztraco,i){display:none}
+    /* com um arquivo: tirar é só o x, e a linha do "Criar só o template" entra no lugar do título */
+    .miabts .tira{flex:none;justify-content:center;width:29px;padding:0}
+    .miabts .tira>span,.mia:has(.tira) .miapasso{display:none}
+    .miabts .tira>.vztraco{display:block}
+    .merol.mia:has(.tira){gap:8px;padding-block:8px}
+    .miaonde button{justify-content:center;min-height:40px;text-align:center}
+    .miaqtd button{min-height:42px}
+    .miaqtd b{font-size:15px}
+    .miaqtd span{font-size:11px}
+    .mia .rotbt{min-height:40px;padding-block:5px}
+    .mia .rotbt :is(small,.vztraco:last-child),.mia .rotbt>.vztraco:last-child{display:none}
+    .mia .rotbt b{font-size:12px;white-space:nowrap}
+    .mia .rotbt{gap:8px;padding-inline:10px}
+  }
 }
 
 /* ---------- Motion graphics → Templates: a galeria, o template aberto e os ajustes dele ---------- */
@@ -259,25 +326,63 @@
 .kitjan .megal .poollupabt{width:32px}
 .kitjan .megal .poolbusca{padding-left:34px}
 .kitjan .mekits{grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px}
-.kitjan .mekit small{min-height:0}
 .menada{margin:22px auto;max-width:300px;color:var(--muted);font-size:12.5px;line-height:1.5;text-align:center;text-wrap:balance}
-.mekits{flex:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
-.mekit{position:relative;display:flex;flex-direction:column;min-width:0;padding:0;border:0;border-radius:16px;overflow:hidden;background:var(--sunk);text-align:left;transition:transform .22s var(--mola)}
+/* os cartões: a capa inteira e o nome; o que está em uso vem primeiro, em dois por dois */
+.mekits{flex:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:12px}
+.mekit{position:relative;display:flex;flex-direction:column;min-width:0;padding:0;border:0;border-radius:16px;overflow:hidden;background:var(--sunk);text-align:left;transition:transform .22s var(--mola),box-shadow .2s}
 .mekit::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:var(--anel);pointer-events:none;transition:box-shadow .18s}
+.mekit:hover{transform:translateY(-2px);box-shadow:0 16px 26px -18px var(--pb)}
 .mekit:hover::after{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--pa) 65%,transparent)}
 .mekit[aria-pressed=true]{background:linear-gradient(160deg,color-mix(in srgb,var(--pa) 30%,var(--sunk)),color-mix(in srgb,var(--pb) 10%,var(--sunk)))}
 .mekit[aria-pressed=true]::after{box-shadow:inset 0 0 0 2px var(--pa)}
 .mekit canvas{display:block;width:100%;aspect-ratio:16/10;background:#1b2030}
-.mekit span{display:grid;gap:1px;padding:8px 12px 10px}
-.mekit b{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:13.5px;font-weight:650;line-height:1.35}
-.mekit small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;min-height:2.7em;font-size:11.5px;line-height:1.35;color:var(--muted)}
-.mekit em{flex:none;padding:0 8px;border-radius:99px;background:var(--grad-local);color:#fff;font-size:10px;font-style:normal;font-weight:650;line-height:1.7}
+.mekit>span{flex:1;display:flex;align-items:center;gap:7px;min-width:0;min-height:36px;padding:6px 8px 7px 12px}
+.mekit b{flex:1;min-width:0;overflow:hidden;font-size:13px;font-weight:650;line-height:1.35;white-space:nowrap;text-overflow:ellipsis}
+.mekit small{overflow:hidden;font-size:11.5px;line-height:1.35;color:var(--muted);white-space:nowrap;text-overflow:ellipsis}
+.mekit em{flex:none;padding:0 8px;border-radius:99px;background:var(--grad-local);color:#fff;font-size:10px;font-style:normal;font-weight:650;line-height:1.8}
 .mekit em.meu{background:color-mix(in srgb,var(--accent) 24%,var(--sunk));color:var(--ink)}
-.mekit.novo{background:linear-gradient(160deg,color-mix(in srgb,var(--pa) 20%,transparent),color-mix(in srgb,var(--pb) 7%,transparent))}
+.mekit.grande{grid-column:span 2;grid-row:span 2}
+.mekit.grande>span{display:grid;grid-template-columns:auto minmax(0,1fr);align-content:center;gap:3px 9px;padding:9px 56px 10px 15px}
+.mekit.grande b{font-size:16px;letter-spacing:-.01em}
+.mekit.grande small{grid-column:1/-1;grid-row:2;font-size:12px}
+.mekit.grande em{justify-self:start;align-self:center;font-size:10.5px}
+.mekit.grande>i{position:absolute;right:13px;bottom:16px;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--grad-local);color:#fff;transition:transform .25s var(--mola)}
+.mekit.grande:hover>i{transform:translateX(3px)}
+.mekit.grande .vztraco{width:17px;height:17px;stroke-width:2.3}
+.mekit.novo{background:linear-gradient(160deg,color-mix(in srgb,var(--pa) 22%,transparent),color-mix(in srgb,var(--pb) 8%,transparent))}
 .mekit.novo::after{box-shadow:none;border:1.5px dashed color-mix(in srgb,var(--pa) 55%,transparent)}
 .mekit.novo:hover::after{border-color:var(--pa)}
-.mekit.novo i{flex:1;display:grid;place-items:center;min-height:62px;color:color-mix(in srgb,var(--pa) 55%,var(--ink))}
-.mekit.novo i svg{width:30px;height:30px}
+.mekit.novo>i{flex:1 1 0;display:grid;place-items:center;min-height:58px;padding-top:8px}
+.mekit.novo .icvidro{width:46px;height:46px}
+.mekit.novo>span{flex:none;display:grid;justify-items:center;gap:0;padding:2px 8px 11px;text-align:center}
+.mekit.novo b{flex:none;max-width:100%}
+/* usar uma peça do template: na fala da agulha (+ Usar) ou arrastando */
+.metpl{position:relative;min-width:0;cursor:grab}
+.metpl:active{cursor:grabbing}
+.metpl>button:first-child{width:100%;height:100%}
+.metpl>.pmins{position:absolute;left:50%;top:0;z-index:2;margin-top:calc(37.5% - 14px);opacity:0;transform:translateX(-50%) scale(.9)}
+.metpl:hover>.pmins,.metpl>.pmins:focus-visible{opacity:1;transform:translateX(-50%)}
+.mekia{flex:none;display:flex;align-items:center;gap:11px;min-width:0;min-height:52px;padding:7px 13px 7px 9px;border:0;border-radius:16px;background:linear-gradient(120deg,color-mix(in srgb,var(--pa) 30%,var(--sunk)),color-mix(in srgb,var(--pb) 12%,var(--sunk)));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 48%,transparent);color:var(--ink);text-align:left;transition:box-shadow .2s}
+.mekia:hover{box-shadow:inset 0 0 0 1.5px var(--pa),0 14px 24px -18px var(--pa)}
+.mekia>svg:first-child{flex:none;width:34px;height:34px;padding:8px;border-radius:11px;background:var(--grad-btn);color:#fff}
+.mekia>span{flex:1;min-width:0;display:grid}
+.mekia b{font-size:13px;font-weight:650;line-height:1.3}
+.mekia small{overflow:hidden;font-size:11.5px;line-height:1.35;color:var(--muted);white-space:nowrap;text-overflow:ellipsis}
+.mekia>.vztraco{flex:none;width:16px;height:16px;color:var(--muted);transition:transform .25s var(--mola)}
+.mekia:hover>.vztraco{transform:translateX(3px)}
+/* janela baixa: o template em uso vira um cartão deitado, da altura dos outros */
+@media (max-height:1000px) and (min-width:1101px){
+  .mekit.grande{grid-row:auto;flex-direction:row}
+  .mekit.grande canvas{width:50%;height:100%;aspect-ratio:auto;object-fit:cover}
+  .mekit.grande>span{gap:4px 8px;padding:10px 12px 34px 13px}
+  .mekit.grande b{grid-column:1/-1;font-size:14.5px}
+  .mekit.grande em{grid-row:2;grid-column:1/-1}
+  .mekit.grande small{display:none}
+  .mekit.grande>i{right:10px;bottom:10px;width:28px;height:28px}
+  .mekia{min-height:42px;padding-block:5px}
+  .mekia>svg:first-child{width:28px;height:28px;padding:6px;border-radius:9px}
+  .mekia small{display:none}
+}
 .mekcab{flex:none;display:flex;align-items:center;gap:10px}
 .mekcab>div{flex:1;min-width:0;display:grid}
 .mekcab b{overflow:hidden;font-size:15px;line-height:1.3;white-space:nowrap;text-overflow:ellipsis}
@@ -307,7 +412,10 @@
 .mebt.apaga:hover,.mebt.apaga.certeza{background:var(--cut-bg);color:var(--cut);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--cut) 50%,transparent)}
 @container pool (max-width:440px){
   .mekits{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
-  .mekit span{padding:7px 9px 9px}
+  .mekit>span{min-height:32px;padding:5px 7px 6px 10px}
+  .mekit b{font-size:12.5px}
+  .mekit.grande{grid-row:auto}
+  .mekia small{display:none}
   .mekcab .mebt{width:34px;padding:0;font-size:0;gap:0}
   .mekfontes{grid-template-columns:minmax(0,1fr)}
   .mekcor i{width:30px;height:30px}
@@ -317,12 +425,13 @@
   .mekam>span:nth-child(n+7){display:none}
 }
 
-.mecats{flex:none;display:flex;gap:6px;overflow:auto hidden;scrollbar-width:none}
-.mecats button{flex:none;display:flex;align-items:center;gap:6px;height:28px;padding:0 12px;border:0;border-radius:99px;background:var(--sunk);box-shadow:var(--anel);color:var(--muted);font-size:12px;font-weight:600;white-space:nowrap;transition:background .18s,box-shadow .18s,color .18s}
+.mecats{flex:none;display:flex;gap:2px;overflow:auto hidden;scrollbar-width:none}
+.mecats button{flex:none;display:flex;align-items:center;gap:6px;height:28px;padding:0 9px;border:0;border-radius:99px;background:none;color:var(--muted);font-size:12.5px;font-weight:600;white-space:nowrap;transition:background .18s,color .18s}
 .mecats small{font-size:10.5px;opacity:.7;font-variant-numeric:tabular-nums}
-.mecats button:hover{color:var(--ink);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 55%,var(--line))}
-.mecats button[aria-pressed=true]{background:var(--grad-local);color:#fff;box-shadow:none}
+.mecats button:hover{color:var(--ink);background:color-mix(in srgb,var(--pa) 13%,transparent)}
+.mecats button[aria-pressed=true]{background:var(--grad-local);color:#fff}
 @container pool (min-width:500px){.mecats{flex-wrap:wrap}}
+@media (max-height:1000px){@container pool (min-width:500px){.megal .mecats{gap:0}.megal .mecats button{padding:0 7px;font-size:12px}}}
 /* a ponta em que há mais some no degradê (sem nada para rolar, a animação não vale) */
 @supports (animation-timeline:scroll()){
   .mecats{-webkit-mask:linear-gradient(90deg,transparent,#000 var(--fe),#000 calc(100% - var(--fd)),transparent);mask:linear-gradient(90deg,transparent,#000 var(--fe),#000 calc(100% - var(--fd)),transparent);animation:vzfila linear;animation-timeline:scroll(self inline)}
@@ -330,17 +439,16 @@
 .metpls,.megrade{flex:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(116px,1fr));gap:10px}
 .metpls:not(.mekam){grid-template-columns:repeat(auto-fill,minmax(132px,1fr))}
 @container pool (max-width:440px){.metpls:not(.mekam){grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}
-:is(.metpls,.megrade) button{position:relative;display:flex;flex-direction:column;min-width:0;padding:0;border:0;border-radius:14px;overflow:hidden;background:var(--sunk);box-shadow:none;color:var(--muted);transition:color .18s,transform .22s var(--mola)}
+.metpl>button:first-child,.megrade button{position:relative;display:flex;flex-direction:column;min-width:0;padding:0;border:0;border-radius:14px;overflow:hidden;background:var(--sunk);box-shadow:none;color:var(--muted);transition:color .18s,transform .22s var(--mola)}
 /* o anel por cima da miniatura */
-:is(.metpls,.megrade) button::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:var(--anel);pointer-events:none;transition:box-shadow .18s}
-:is(.metpls,.megrade) button:hover{color:var(--ink)}
-:is(.metpls,.megrade) button:hover::after{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--pa) 65%,transparent)}
+.metpl>button:first-child::after,.megrade button::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:var(--anel);pointer-events:none;transition:box-shadow .18s}
+.metpl:hover>button:first-child,.megrade button:hover{color:var(--ink)}
+.metpl:hover>button:first-child::after,.megrade button:hover::after{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--pa) 65%,transparent)}
 :is(.metpls [aria-pressed=true],.megrade [aria-checked=true]){color:var(--ink);background:linear-gradient(160deg,color-mix(in srgb,var(--pa) 30%,var(--sunk)),color-mix(in srgb,var(--pb) 10%,var(--sunk)))}
 :is(.metpls [aria-pressed=true],.megrade [aria-checked=true])::after{box-shadow:inset 0 0 0 2px var(--pa),0 0 0 0 transparent}
 :is(.metpls,.megrade) b{padding:6px 9px 7px;overflow:hidden;font-size:12px;font-weight:600;line-height:1.3;text-align:center;white-space:nowrap;text-overflow:ellipsis}
 @container pool (max-width:440px){:is(.metpls,.megrade) b{padding-inline:4px;font-size:11.5px}}
-.metpls button{cursor:grab}
-.metpls button:active{cursor:grabbing}
+.metpl>button:first-child{cursor:inherit}
 .metpls canvas{display:block;width:100%;aspect-ratio:4/3;background:#1b2030}
 
 @container pool (max-width:360px){.mecampo{padding-inline:11px 10px}}
@@ -459,5 +567,3 @@
     .legaj.pe .mtxfsel{min-height:44px}
   }
 }
-
-@media (prefers-reduced-motion:reduce){.medet{animation:none}}

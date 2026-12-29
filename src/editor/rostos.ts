@@ -3,11 +3,13 @@
 // chegam, valem os já vistos mais perto deles. A exportação espera (olharRostos), e por isso cada motion sai no mesmo lugar em que a prévia
 // o mostra.
 import { create } from 'zustand'
+import type { AmostraRosto } from '../core/clipes'
 import type { Campos } from '../core/motion'
 import { quadroNoTempo, src2ed } from '../core/trechos'
 import type { Trechos } from '../core/vinheta'
 import { rostosNosTempos } from '../media/rosto'
 import { geoMidia, girarPonto, quadroFinal } from './enquadramento'
+import { rostoDoMeio } from './enqPronto'
 import { cabecaToda, juntarCaixas, type Caixa } from './motionLugar'
 import { previaAtual } from './previa'
 import { ehVertical, type FonteVideo } from './store'
@@ -141,6 +143,37 @@ function pedir(campos: Campos, srcT: number, ps: Pedaco[]) {
 
 /** Olha todos os quadros destes motions. */
 export const olharRostos = (ms: NaTela[], cena: Cena, anda?: (u: number) => void, parar?: () => boolean) => olhar(ms.flatMap((m) => pedacosDe(m, cena)), anda, parar)
+/** O rosto de quem fala nesta parte (0 a 1 do arquivo), por alguns quadros dela. null = ninguém de perto. */
+export async function rostoDaParte(f: FonteVideo): Promise<Caixa | null> {
+  if (typeof Worker === 'undefined' || !f.dur) return null
+  const ns = [...new Set([0.12, 0.38, 0.64, 0.9].map((u) => Math.floor((f.dur! * u) / PEDACO)))]
+  await olhar(ns.map((n) => ({ f, n })))
+  const m = vistos.get(f.file)
+  return rostoDoMeio(ns.map((n) => m?.get(n) ?? []))
+}
+/** O rosto de quem fala do começo ao fim deste vídeo (o recorte de um clipe): é ele que a janela em pé segue. */
+export async function rostoAoLongo(cena: Cena, parar?: () => boolean): Promise<AmostraRosto[]> {
+  const Q = quadroFinal(ehVertical(cena.fontes))
+  const olhadas = cena.ranges.flatMap((r) => {
+    const dur = r.e - r.s
+    const n = Math.max(1, Math.round(dur / PEDACO))
+    return Array.from({ length: n }, (_, i) => ({ t: i ? r.acc + (dur * i) / n : r.acc, corte: !i, p: pedacosEm([r.acc + (dur * (i + 0.5)) / n], cena)[0] }))
+  })
+  if (typeof Worker !== 'undefined') await olhar(olhadas.flatMap((o) => (o.p ? [o.p] : [])), undefined, parar)
+  return olhadas.map(({ t, corte, p }) => {
+    // (com mais de uma pessoa no quadro, a que está mais perto da câmera)
+    const c = p && rostosNo(p).reduce<Caixa | null>((m, x) => (!m || x.y1 - x.y0 > m.y1 - m.y0 ? x : m), null)
+    const q = c && noQuadro(c, p.f, Q)
+    return { t, corte, x: q && q.x1 > q.x0 ? (q.x0 + q.x1) / 2 / Q.w : null }
+  })
+}
+/** As cabeças que aparecem em cada um destes instantes (px do quadro do vídeo). */
+export async function cabecasNoTempo(cena: Cena, xs: number[]): Promise<Caixa[][]> {
+  const Q = quadroFinal(ehVertical(cena.fontes))
+  const ps = xs.map((x) => pedacosEm([x], cena)[0])
+  if (typeof Worker !== 'undefined') await olhar(ps.filter(Boolean))
+  return ps.map((p) => (p ? rostosNo(p).map((c) => noQuadro(cabecaToda(c), p.f, Q)) : []))
+}
 /** Uma olhada rápida no vídeo todo: o primeiro motion já nasce longe do rosto. */
 export function espiarRostos(cena: Cena) {
   if (cena.edDur && typeof Worker !== 'undefined') void olhar(pedacosEm(espalhados(0.5, cena.edDur - 0.5, 8), cena))

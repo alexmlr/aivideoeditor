@@ -1,10 +1,11 @@
-// "Editar o vídeo todo com IA" (Upload): as portas de entrada e a janela, em três passos. Primeiro a pessoa escolhe a cara do vídeo
+// "Editar o vídeo todo com Zivo IA" (Upload): as portas de entrada e a janela, em três passos. Primeiro a pessoa escolhe a cara do vídeo
 // (EstiloEdicao.tsx) ou, pela outra porta, um vídeo já editado que serve de modelo (ModeloEdicao.tsx); depois confere o plano que a IA montou e
 // conversa com ela (PlanoEdicao.tsx); por fim, assiste. Editando, a janela dá lugar a um painel pequeno no canto (PainelEdicao.tsx). O que vai
 // e volta da IA é com o conversaIA.ts.
 import { useEffect, useLayoutEffect, useRef, type DragEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
+import { aoCancelar } from './aoCancelar'
 import { BotaoFechar } from './BotaoFechar'
 import { Traco } from './ControleVoz'
 import { abrirConversa, fecharConversa, limparEscolhas, recomecar, useConversa, useModeloNoUpload } from './conversaIA'
@@ -32,8 +33,8 @@ import './chatEdicao.css'
 /** No Upload, embaixo do roteiro: os dois jeitos de a IA editar tudo. */
 export const ChamadaEdicao = () => (
   <div className="chchama pr-api">
-    <Porta k="tudo" nome="Editar o vídeo todo com IA" txt="Você escolhe o estilo, ela faz o resto" principal aoClicar={() => abrirConversa()} />
-    <Porta k="modelo" nome="Com base num vídeo já editado" txt="Mostre um vídeo pronto: ela edita o seu no mesmo estilo" aoClicar={() => abrirConversa(true)} />
+    <Porta k="tudo" nome="Editar o vídeo todo com Zivo IA" txt="Você escolhe o estilo, ela faz o resto" principal aoClicar={() => abrirConversa()} />
+    <Porta k="modelo" nome="Editar com base em um vídeo já editado" txt="Ela edita o seu no mesmo estilo" aoClicar={() => abrirConversa(true)} />
   </div>
 )
 function Porta({ k, nome, txt, principal, aoClicar }: { k: IdVidro; nome: string; txt: string; principal?: boolean; aoClicar: () => void }) {
@@ -58,7 +59,7 @@ export function VoltarConversa() {
   return (
     <button type="button" className="chvolta pr-api" onClick={() => abrirConversa()}>
       <IconeIA />
-      <span>Conversa com a IA</span>
+      <span>Conversa com a Zivo IA</span>
     </button>
   )
 }
@@ -89,7 +90,7 @@ function Janela() {
   const feito = useEdicao((s) => !!s.feito)
   const parte = useConversa((s) => (noModelo ? s.parte : ''))
   const segueUm = pede || noModelo
-  const nome = segueUm ? 'Editar com base num vídeo já editado' : 'Editar o vídeo todo com IA'
+  const nome = segueUm ? 'Editar com base em um vídeo já editado' : 'Editar o vídeo todo com Zivo IA'
   useLayoutEffect(() => {
     if (ref.current && !ref.current.open) ref.current.showModal()
     // (o navegador põe o foco no primeiro botão)
@@ -113,10 +114,7 @@ function Janela() {
       tabIndex={-1}
       className="trfoco rotfoco"
       aria-label={nome}
-      onCancel={(e) => {
-        e.preventDefault()
-        fechar()
-      }}
+      onCancel={aoCancelar(fechar)}
       // (o navegador fecha sozinho no segundo Esc seguido)
       onClose={fecharConversa}
       // (os atalhos do editor ficam quietos, e um arquivo solto fora do lugar não abre no navegador)

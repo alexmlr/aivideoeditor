@@ -7,13 +7,13 @@ import { create } from 'zustand'
 import { MO_TPL, moTplAuto, moPedInfo } from '../core/motion'
 import type { Fala } from '../core/tipos'
 import { trechosAgora } from './agora'
-import { useAbaMeio } from './ColunaMeio'
+import { useAbaMeio } from './abaMeio'
 import { Traco } from './ControleVoz'
 import {
   acharMotion, criarDoRascunho, desmarcar, deslocarMotion, duplicarMotion, encaixarNaFala, inicioDaFalaDoMotion, moIr, mudarMotion, pedDe,
   removerMotion, restaurarVisual, selecionarMotion, temAjustes, useMotion, verRascunho,
 } from './motionEstado'
-import { IconeLixeira } from './PoolMidias'
+import { IconeLixeira } from './IconeLixeira'
 import { useEditor } from './store'
 import { topoAcima } from './Transicoes'
 

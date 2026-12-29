@@ -34,6 +34,9 @@ Tem modo claro e escuro: o usuário escolhe no menu da conta, e sem escolha o ap
   - No Tratamento de Áudio, a onda e os botões seguem a mesma regra: azul claro (`--ok`) no tratamento local, um azul mais fechado (`--trecho`) quando vale só num trecho e roxo só com o "Melhorar com IA".
   - O movimento é o mesmo nas duas cores e anda de forma contínua, sem parar no meio do caminho.
   - Use `BarraViva` nas barras, `FaixaCarregando` na linha do tempo e `.anelvivo` em botões e cartões. As cores são `--pa` e `--pb`.
+- **A IA se chama Zivo IA** em todo botão, título e aviso: "Decupar com Zivo IA", "Melhorar com Zivo IA", "Revisar com Zivo IA".
+  - O motor (qual modelo ou serviço faz o trabalho) só o administrador vê e escolhe. Para as outras pessoas, nada na tela diz qual é: nem seletor, nem custo, nem mensagem de erro. Quem sabe se é administrador é o `quemVe.ts`, e `semMarcas` (`papel.ts`) tira os nomes das mensagens que vêm dos serviços.
+  - O custo aparece em créditos para o público e em reais para o administrador.
 - **Editor:** todas as etapas usam o mesmo desenho de bloco (veja "Editor: os blocos").
 - **Bloco com muitos controles:** o modelo é a coluna do meio do Tratamento de Áudio (`PainelAudio.tsx` e `painelVoz.css`).
   - Do geral para o detalhe: em cima o estado, depois no máximo duas ações principais, e os ajustes em abas. Uma bolinha azul na aba mostra que há ajuste ligado nela.
@@ -47,7 +50,7 @@ Tem modo claro e escuro: o usuário escolhe no menu da conta, e sem escolha o ap
   - Procura no roteiro ("Corrigir palavra", `acharPalavra.ts`): tudo o que foi achado fica marcado em roxo claro, e a vez escolhida, no degradê roxo e rosa. A agulha e o roteiro vão até ela. As marcas somem ao sair da ferramenta.
   - Trilha e efeitos (`FaixaSons.tsx`): faixa roxa embaixo da onda, só quando há algum. A trilha é o desenho do volume dela ao longo do vídeo, e cada efeito, uma pílula no lugar em que toca. A pílula se arrasta, com o encaixe azul no início das falas, e o Delete tira. Clicar abre o cartão dela na coluna do meio. Em Mídias, a mesma faixa fica embaixo da fala, e clicar abre a janela do som (`JanelaSom.tsx`).
 - **Sem piscar nem travar:**
-  - Elemento que muda por `@container` não tem animação de entrada saindo de `opacity:0`: o Chrome pode deixar ele preso, invisível.
+  - Elemento que muda por `@container` não tem animação de entrada saindo de `opacity:0`: o Chrome pode deixar ele preso, invisível. Nele, a entrada é a `vzsobe` (só sobe), e não a `vzentra`.
   - Bloco com `container-type:size` fica solto dentro da célula da grade (`position:absolute`). Preso nela, qualquer texto que muda na página, até o relógio, faz o navegador medir o bloco todo de novo.
   - O que roda a cada quadro (relógio, medidor) só escreve na página quando o valor muda.
   - Trocar de etapa não deixa a prévia vazia: o último quadro da etapa que saiu fica na frente até o vídeo novo ter imagem (`quadroPreso.ts`).
@@ -64,21 +67,32 @@ Todas as etapas usam o desenho que nasceu no Tratamento de Áudio: blocos com lu
   - Por dentro, o contorno é o anel `--anel` (`--anel-forte` ao passar o mouse), e a divisória é a linha que some nas pontas (`--linha-x`, `--linha-y`).
   - O bloco vazio mostra um desenho de traço (`Ilustra`) ou a instrução como marca d'água, nunca um texto solto.
 - **Peças prontas** (use antes de criar outra):
-  - `PecasMeio.tsx`: `Escolha` (a pílula que desliza), `Chave` (liga e desliga), `Regua` (o cartão que se arrasta; com mínimo negativo, enche a partir do zero), `Cores` e `EmBreve`;
+  - `PecasMeio.tsx`: `Escolha` (a pílula que desliza), `Chave` (liga e desliga), `Regua` (o cartão que se arrasta; com mínimo negativo, enche a partir do zero), `Cores` e `Lupa` (a busca que se abre ao clicar);
   - `ControleVoz.tsx`: `Traco` (ícone de traço, 24 × 24) e `CartaoControle`;
   - `BotaoIA.tsx`: `BotaoIA` (roxo) e `BotaoLocal` (azul), que se enchem com o andamento;
   - `CustoEstimado`: sempre logo embaixo do botão que gasta;
   - `BarraPrevia` (os botões embaixo da prévia), `CabecalhoRoteiro`, `ControlesLinha.tsx`, `BotaoProxima` e `BotaoFechar`: iguais em todas as etapas;
   - `IconeTocar`: o triângulo que vira as barras de pausa, em todo botão de tocar;
   - `IconeVidro` (`IconesVidro.tsx`): o ícone grande, de vidro em degradê, para as escolhas que dão a cara do vídeo; `OndaClima`: as barras que mostram o clima de uma música;
-  - `Fila` (`FilaCartoes.tsx`): cartões lado a lado que rolam para o lado, com as setas nas pontas;
-  - `SeletorMotorIA`: a escolha do motor de imagem ou de vídeo (a lista está em `motoresIA.ts`);
+  - `useEncaixe` (a conta está em `encaixar.ts`): cartões do maior tamanho que cabe no lugar deles, todos à vista. Nunca uma fila que rola para o lado, nem setinhas para passar;
+  - `SeletorCores.tsx`: duas cores do logo da pessoa, em HEX ou no quadro de cores;
+  - `aoCancelar`: toda janela (`<dialog>`) fecha por ele. Sem isso, desistir de escolher um arquivo fecha a janela junto;
+  - `SeletorMotorIA`: a escolha do motor de imagem ou de vídeo, só para o administrador (a lista está em `motoresIA.ts`);
   - botões comuns: `.mebt`, com `.cheio` no principal e `.tira` no de remover.
 - **Tocar:**
   - Na linha do tempo (`Tocador`), um disco grande com o anel do quanto do vídeo já passou. "Tocar do começo" é o botão menor, preso na beira do disco, e o tempo fica embaixo.
-  - A velocidade (`VelocLinha`) é uma pílula com o número em %: "−" e "+" dão um degrau, e clicar no número volta a 100%. Vale em todas as etapas e nunca muda o vídeo exportado.
+  - A velocidade de reprodução (`VelocLinha`) é uma pílula com o número em %: "−" e "+" dão um degrau, e clicar no número volta a 100%. Vale em todas as etapas, e um aviso escrito ao lado diz que ela não afeta o vídeo.
   - Em cada fala (`TocarFala`), um botão só: um clique toca só ela, e o anel mostra quanto já passou. Com o mouse em cima ele se abre e diz as opções por extenso ("Só esta fala" e "Daqui até o fim"). Nunca o símbolo de avançar rápido para "tocar até o fim".
   - A fala que se ouve fica acesa do começo ao fim, e o roteiro não anda sozinho enquanto ela estiver à vista.
+- **Projetos salvos:** a edição é guardada sozinha no navegador, e reabre no ponto em que a pessoa parou (`projetos.ts`).
+  - Sem vídeo no Upload, eles ocupam o centro (`PainelProjetos.tsx`): o último em destaque, com "Continuar de onde parei", e os outros embaixo. Na lateral, o cartão do que está aberto mostra o nome, que dá para mudar, e se já está salvo (`MeusProjetos.tsx`).
+  - Um projeto por aba: o que está aberto em outra não abre, não muda de nome nem se apaga, e a janela diz por quê. Aviso novo entra no lugar do destaque, que encolhe: os outros cartões não saem do painel.
+  - Se o navegador não achar o vídeo sozinho, a janela mostra o nome e o tamanho do arquivo que falta.
+  - Atualizar a página com um projeto aberto: a etapa fica no lugar, com a capa, o nome e "Reabrindo o seu projeto…" (`Reabrindo.tsx`), sem passar pelo Upload vazio.
+  - "Novo projeto" fica sempre na lateral. Se algo ainda está sendo feito, uma janela pergunta antes de sair ("Continuar aqui" é o botão em destaque).
+- **Upload** (`Upload.tsx`): um clique no quadro abre o enquadramento, e o que a pessoa ajusta vale na hora, sem botão de aplicar.
+  - Com várias partes (`PartesVideo.tsx`), há um cartão para cada, na ordem do vídeo, e um botão só para repetir o enquadramento em todas. Com um vídeo, alguns quadros ao longo dele.
+- **Falas cortadas** (`CabecalhoRoteiro.tsx`): uma chave no cabeçalho da Decupagem mostra ou esconde, com quantas são.
 - **Cortes finos** (`CortesFinos.tsx`): a fala é um clipe com as palavras no tempo delas.
   - Puxar uma ponta, ou usar as setas dela, corta ou devolve frames, sempre de 1 em 1. A seta aponta para onde a ponta vai, e o número é o que muda mesmo no vídeo.
   - Ao puxar, uma lupa mostra a onda de perto com uma marca por frame, como a régua de girar a imagem: a ponta para em cada marca.
@@ -86,6 +100,7 @@ Todas as etapas usam o desenho que nasceu no Tratamento de Áudio: blocos com lu
 - **Palavra regravada** (`PalavrasNaLinha.tsx`): um pedaço roxo por cima da onda, no lugar exato dela, com a palavra na etiqueta. Clicar leva até ela e abre as versões.
 - **Aberturas** (`IntroVinhetas.tsx`; no código, os nomes começam com `Intro`): a abertura e o encerramento. Azul para pôr no vídeo e ajustar; roxo só em "Com IA".
   - Primeiro um clique põe no vídeo, e a fala anda para depois dela; o botão diz em que segundo a fala começa. Os ajustes vêm depois, em três partes: Visual, Transição e Som.
+  - Todos os modelos ficam à vista ao mesmo tempo, com a amostra grande ao lado do botão que põe no vídeo.
   - Toda escolha aparece na hora: trocar o modelo, a transição ou o som já toca só aquele pedaço, e escrever leva a agulha até um instante em que o título está inteiro na tela.
   - Na linha do tempo (`VinhetaNaLinha.tsx`), ela é um bloco da altura toda das mídias. A alça muda os segundos, o símbolo na emenda é a transição, e a curva na faixa da trilha é a troca entre o som dela e a música. Sem abertura, um convite discreto ocupa a ponta do vídeo.
   - Modelo, transição, som e mídia também se arrastam para a abertura, na linha do tempo (`arrasteAbertura.ts`): o lugar que aceita acende e diz o que vai acontecer.
@@ -93,20 +108,23 @@ Todas as etapas usam o desenho que nasceu no Tratamento de Áudio: blocos com lu
   - Os modelos são desenhados em código (`vinhetaDesenho.ts`), e os sons deles também (`vinhetaSintese.ts`): a prévia, a miniatura do cartão e a exportação usam o mesmo desenho. Mudou o desenho de um modelo: suba a `VERSAO` de `exportar/vinhetas.ts`, senão a pasta do projeto continua com o arquivo antigo.
   - Tudo abaixo das abas rola junto, com o botão de IA e o custo presos embaixo.
 - **Motion graphics** (`KitsMotion.tsx`, `GaleriaTemplates.tsx` e `MotionComIA.tsx`): a pessoa escolhe um template (no código, `kit`), e todos os tipos aparecem já no visual dele. Os templates vêm em grupos, com busca, e a janela grande mostra cada um de perto.
+  - A aba abre nos Templates; "Com Zivo IA" fica ao lado. Aberto um template, "+ Usar" leva um tipo para a fala em que a agulha está, e arrastar leva para qualquer outra.
+  - Com Zivo IA (`MotionComIA.tsx`), são três passos à vista: o visual (um template ou uma arte da pessoa), onde entram (no vídeo todo ou nas falas marcadas) e quantos.
   - Para criar à mão, a caixinha ao lado da fala pede as palavras, e a pessoa passa o marca-texto nelas: clicar e arrastar, com a tinta acompanhando o mouse (`marcarPalavras.ts`). Sem arrastar, o clique só leva a agulha até a fala.
   - Com o texto marcado, a coluna do meio mostra o visual e os tipos em cartões, já com as palavras da pessoa (`CriarMotion.tsx` e `EscolherMotion.tsx`): primeiro os que combinam com o texto, e o escolhido aparece no vídeo. Nunca um menu só com os nomes. No editor do motion (`EditorMotion.tsx`), o tipo se troca nos mesmos cartões.
   - As cores da marca ficam no motion (`tx.marca`): trocar o template não as perde. Elas entram no lugar dos destaques; num template de placa colorida, a primeira vai para a placa e a segunda vira o destaque (`coresNoPar`, em `src/core/kits.ts`).
-  - Cada palavra ou item entra na hora em que é dito (`motionFala.ts`), e o lugar do que ainda não foi dito fica vazio, sem o desenho pular. No editor do motion, "Entrada" troca entre "Com a fala" e "De uma vez".
+  - Cada palavra ou item entra na hora em que é dito (`motionFala.ts`), também no motion criado à mão, e o lugar do que ainda não foi dito fica vazio, sem o desenho pular. No editor do motion, "Entrada" troca entre "Com a fala" e "De uma vez".
   - Sem um lugar escolhido pela pessoa, o motion desvia do rosto (`motionLugar.ts`), e a posição diz "Longe do rosto" (`PosicaoMotion.tsx`). O lugar que ela escolhe é sempre respeitado.
   - A capa e as miniaturas são o próprio desenho do motion (`MiniMotion.tsx`). Elas entram uma vez, quando aparecem na tela, e param; com o mouse em cima, rodam do começo ao fim.
   - Template novo é uma ficha em `src/core/kitsProntos.ts`. Se a placa ou a letra dele ainda não existe, ela é desenhada no arquivo da família (`motionEstilo*.ts`, `motionLetras*.ts`) e entra nas opções de `src/core/kits.ts`: a IA também passa a poder usá-la.
   - Tipo novo entra em `MO_TPL` e em `motionTipos.ts`, desenhado com as peças de `motionPecas.ts` e as cores e medidas do template, nunca com um valor fixo: assim ele funciona em todos os templates e nos dois formatos.
   - O texto fica legível sobre qualquer vídeo: na placa do template ou, sem placa, com contorno ou sombra.
   - Mudou o desenho: suba o `DESENHO` de `exportar/motionMov.ts`, senão a pasta do projeto continua com o arquivo antigo.
-- **Editar o vídeo todo com IA** (`ChatEdicao.tsx`): primeiro o estilo, depois a conversa de um lado e o plano do outro.
-  - O estilo (`EstiloEdicao.tsx` e `EscolhasEdicao.tsx`) são cinco abas de cartões: estilo, trilha, motions, legendas e imagens. Cada cartão mostra ou toca o que ele é. Nada é obrigatório: o que ficar vazio a IA decide, e a aba diz isso.
+- **Editar o vídeo todo com Zivo IA** (`ChatEdicao.tsx`): primeiro o estilo, depois a conversa de um lado e o plano do outro.
+  - O estilo (`EstiloEdicao.tsx` e `EscolhasEdicao.tsx`) são seis abas de cartões: estilo (12 tipos de vídeo), cores, trilha, motions, legendas e mídias. Cada cartão mostra ou toca o que ele é. Nada é obrigatório: o que ficar vazio a IA decide, e a aba diz isso.
   - Ao lado, a demonstração (`PreviaEstilo.tsx`) mostra o quadro do vídeo da pessoa com essas escolhas, em movimento, e o cartão com o mouse em cima aparece nela na hora. É desenhada no computador com as funções da prévia do editor: não custa nada e fica como no vídeo.
-  - "Com base num vídeo já editado" tem outro primeiro passo (`ModeloEdicao.tsx`): o modelo de um lado, o vídeo da pessoa do outro e, no meio, o que passa de um para o outro. O botão de avançar está sempre à vista: enquanto falta algo, ele diz o que é, e clicar nele mostra onde.
+  - Mídias (`MidiasEdicao.tsx` e `MinhasMidias.tsx`): criadas pela IA, as da pessoa ou as duas. As dela são marcadas uma a uma ou por pasta inteira, e a conta de como elas cobrem o vídeo é do `src/core/cobrir.ts`.
+  - "Editar com base em um vídeo já editado" tem outro primeiro passo (`ModeloEdicao.tsx`): o modelo de um lado, o vídeo da pessoa do outro e, no meio, o que passa de um para o outro. O botão de avançar está sempre à vista: enquanto falta algo, ele diz o que é, e clicar nele mostra onde.
   - Ali, Cores, Legendas, Motions e Música têm o botão "Escolher" (`PainelEscolha.tsx`): a galeria da parte cresce do botão e fica no lugar do passo, com a demonstração e as outras partes ao lado. Dois cliques num cartão escolhem e voltam.
   - Roxo é o que a IA copia ou escolhe; azul, o que a pessoa definiu: a parte mostra a miniatura e o nome da escolha, com "Trocar" e um × que a devolve ao modelo.
   - Com o plano na tela (`PlanoEdicao.tsx`), os mesmos cartões trocam uma parte dele, sem outra resposta da IA.
@@ -114,20 +132,32 @@ Todas as etapas usam o desenho que nasceu no Tratamento de Áudio: blocos com lu
   - A pergunta do valor é do app, dentro da conversa. O botão de editar só acende com um valor escolhido, e o plano mostra o que não coube.
   - Editando, a janela vira um painel pequeno no canto (`PainelEdicao.tsx`): o editor fica à vista por trás, com o andamento e o gasto. No fim, o painel conta o que cada etapa fez.
   - Depois de editado, a conversa e as chaves mudam o vídeo: só o que mudou é refeito, com o custo embaixo do botão.
+- **Legendas com Zivo IA** (`LegendasComIA.tsx`): revisar nomes, traduzir, quebra de linha e destaques, um botão para cada no alto do painel.
+  - As opções ficam no meio, e o botão da IA com o custo, preso embaixo. O custo muda a cada escolha: na tradução, a cada idioma marcado.
+  - Na revisão, o que ela achou vem em lista, com o antes e o depois, e só entra o que a pessoa deixar marcado. Quebra e destaques valem na hora, com um botão para voltar. Tudo entra no desfazer.
+  - A tradução acompanha os cortes (`legendasIdiomas.ts`): se a fala muda, só ela é traduzida de novo. Cada idioma pronto é baixado dali mesmo.
+  - O painel se ajusta à própria altura, sem barra: com pouca, saem o título e as descrições, depois as cenas, e nas telas menores as telinhas vão para o lado do nome ou somem.
+- **Finalização** (`Exportacao.tsx`): o vídeo pronto para assistir, o cartão de exportar ao lado e, embaixo, "Prepare a publicação".
+  - O vídeo (`PlayerFinal.tsx`) mostra tudo no lugar, desenhado como sai na exportação (`cenaFinal.ts`). Tocando com o mouse parado, os controles saem da frente.
+  - Exportar (`CartaoExportar.tsx`): "Vídeo pronto" (MP4) e "Projeto editável" (Premiere e DaVinci), um botão só. A lista do que vai sair, o andamento, o cancelar e o resultado ficam no mesmo cartão.
+  - "Prepare a publicação" (`ParaPublicar.tsx`): quatro cartões que mostram um exemplo ou o que já foi feito e abrem uma janela só (`JanelaPublicar.tsx`), com uma aba para cada: Miniatura, Reels e Shorts, Títulos e capítulos, Outros idiomas. À esquerda, as escolhas, com o botão da IA e o custo presos embaixo; à direita, o resultado em tamanho grande.
+- **Downloads** (`downloads.ts` e `BandejaDownloads.tsx`): todo arquivo entregue à pessoa passa por aqui, como nos downloads do navegador.
+  - O arquivo voa do lugar do clique até o botão do alto, que mostra o andamento num anel. A lista traz o tempo que falta, o tamanho e onde ficou.
+  - Pronto, um aviso aparece no canto da tela (embaixo no Windows, no alto no Mac). A aba do navegador mostra a % enquanto exporta.
 - **Legenda e motion juntos na tela:** a legenda fica logo acima ou logo abaixo do motion, sem cobrir o rosto (o achado no vídeo, em `rostos.ts`), e volta ao lugar dela quando ele sai (`alturaLivre`, em `legendas.ts`).
 - **Campo novo:** o `theme.css` dá margem interna e borda a todo `input`. Caixa de marcar e régua precisam zerar as duas (`padding:0;border:0`), senão saem tortas.
 - **Janelas flutuantes:** `.trfoco` com `.trjan`, sobre um véu só (`--veu`). A janela do trecho usa `--desfoca` e `--apaga`, que deixam a linha do tempo e as falas do trecho à vista.
 - **Onde fica o estilo de cada bloco:**
   - em todas as etapas: `previa.css` (prévia), `roteiro.css` (roteiro), `linha.css` (linha do tempo), `menu.css` (menus), `ilustra.css` (desenhos);
-  - Upload: `upload.css`. Editar o vídeo todo: `chatEdicao.css` (a janela, a conversa e o plano), `escolhasEdicao.css` (os cartões do estilo e a demonstração) e `modeloEdicao.css` (o passo do modelo e o painel das escolhas dele). Decupagem: `decupagem.css`;
+  - Upload: `upload.css` e `projetos.css` (os projetos salvos, também na lateral). Editar o vídeo todo: `chatEdicao.css` (a janela, a conversa e o plano), `escolhasEdicao.css` (os cartões do estilo e a demonstração), `seletorCores.css`, `minhasMidias.css` e `modeloEdicao.css` (o passo do modelo e o painel das escolhas dele). Decupagem: `decupagem.css`;
   - Áudio: `painelVoz.css` (coluna do meio), `audio.css` (onda e equalizador), `janelaTrecho.css`;
-  - Mídias: `pool.css` (abas e Minhas mídias), `gerarMidias.css`, `regenerar.css`, `abasMeio.css` (peças das abas, templates de motion e Legendas), `criarMotion.css` (criar e editar um motion), `midiasMotion.css` (motions no roteiro e na linha do tempo), `transicoes.css`, `editarMidia.css`, `janelaSom.css` (a janela de um som);
+  - Mídias: `pool.css` (abas e Minhas mídias), `gerarMidias.css`, `regenerar.css`, `abasMeio.css` (peças das abas, templates de motion e Legendas), `legendasComIA.css`, `criarMotion.css` (criar e editar um motion), `midiasMotion.css` (motions no roteiro e na linha do tempo), `transicoes.css`, `editarMidia.css`, `janelaSom.css` (a janela de um som);
   - Abertura: `introVinhetas.css` (a aba), `introSom.css`, `introIA.css` e `vinheta.css` (na prévia e na linha do tempo);
-  - Finalização: `finalizacao.css`, `miniatura.css`, `paraPublicar.css`.
+  - Finalização: `finalizacao.css` (a tela), `playerFinal.css`, `cartaoExportar.css`, `paraPublicar.css` (os quatro cartões) e `publicacao.css` (a janela, com classes que começam com `jp`). Downloads: `bandeja.css`.
 - **Telas menos altas:** um Full HD dentro do Chrome tem cerca de 1920×945; um notebook, 1536×730 ou 1366×768. Confira também nesses tamanhos, com vídeo horizontal e vertical.
   - Até 1000 px de altura, o Upload mostra um botão principal por vez.
   - Até 900 px, somem as dicas do cabeçalho do roteiro.
-  - Até 850 px, o Upload fica compacto.
+  - Até 850 px, o Upload fica compacto. Até 790 px (um notebook de 1536×730), ele esconde os títulos dos blocos que se repetem; até 715 px, também os nomes dos campos.
   - Até 820 px, os blocos ficam mais juntos e a coluna do meio de Mídias rola inteira, com o pé preso embaixo. Bloco novo nela entra nessa regra, no fim do `pool.css`.
   - Abaixo do mínimo (600 px nas etapas e 690 px no Upload), a página rola em vez de cortar os blocos.
   - Até 1100 px de largura, fica um bloco por linha.

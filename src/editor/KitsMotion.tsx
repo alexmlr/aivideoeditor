@@ -4,11 +4,13 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import type { CoresKit, FichaKit, FontesKit } from '../core/kits'
 import { MO_CATS, MO_IDS, MO_TPL } from '../core/motion'
+import { useAbaMeio } from './abaMeio'
 import { Traco } from './ControleVoz'
 import { Galeria } from './GaleriaTemplates'
+import { IconeIA } from './IconeIA'
 import { ajustar, renomearKit, resolverKit, useKits } from './kits'
 import { MiniTipo, useKitPronto } from './MiniMotion'
-import { definirCategoria, kitDoMotion, removerKit, useMotion, usarKitNosMotions, verTemplate } from './motionEstado'
+import { definirCategoria, kitDoMotion, removerKit, useMotion, usarKitNosMotions, usarNaAgulha, verTemplate } from './motionEstado'
 import { SeletorFonte } from './MotionTexto'
 import { useEditor } from './store'
 import maoArrastar from './img/mao-arrastar.png'
@@ -49,10 +51,9 @@ function KitAberto({ k }: { k: FichaKit }) {
   useEffect(() => {
     if (grade.current) grade.current.scrollTop = 0
   }, [cat, k.id])
-  const chip = (id: string, nome: string, n: number, title?: string) => (
+  const chip = (id: string, nome: string, title?: string) => (
     <button key={id} type="button" aria-pressed={cat === id} title={title} onClick={() => definirCategoria(id)}>
       {nome}
-      <small>{n}</small>
     </button>
   )
   return (
@@ -77,19 +78,17 @@ function KitAberto({ k }: { k: FichaKit }) {
         <>
           {/* na coluna estreita as categorias ficam numa linha só: a roda do mouse anda por elas */}
           <div className="mecats" role="group" aria-label="Tipos de motion" onWheel={(e) => (e.currentTarget.scrollLeft += e.deltaY)}>
-            {chip('todos', 'Todos', MO_IDS.length)}
-            {MO_CATS.map(([id, n, xs]) => chip(id, n, xs.length, xs.map((x) => MO_TPL[x].n).join(', ')))}
+            {chip('todos', 'Todos')}
+            {MO_CATS.map(([id, n, xs]) => chip(id, n, xs.map((x) => MO_TPL[x].n).join(', ')))}
           </div>
           <div className="merol" ref={grade}>
             <div className="metpls">
               {ks.map((t) => (
-                <button
+                <div
                   key={t}
-                  type="button"
-                  aria-pressed={t === tplSel}
+                  className="metpl"
                   draggable
                   title={MO_TPL[t].n + ' · ' + MO_TPL[t].uso + '\nClique para ver na prévia ou arraste até uma fala'}
-                  onClick={() => verTemplate(t)}
                   onDragStart={(e) => {
                     e.dataTransfer.setData('text/x-motion', t)
                     e.dataTransfer.effectAllowed = 'copy'
@@ -98,9 +97,15 @@ function KitAberto({ k }: { k: FichaKit }) {
                   }}
                   onDragEnd={() => setTimeout(() => useMotion.setState({ levando: null }))}
                 >
-                  <MiniTipo kit={k} tpl={t} pronto={pronto} />
-                  <b>{MO_TPL[t].n}</b>
-                </button>
+                  <button type="button" aria-pressed={t === tplSel} onClick={() => verTemplate(t)}>
+                    <MiniTipo kit={k} tpl={t} pronto={pronto} />
+                    <b>{MO_TPL[t].n}</b>
+                  </button>
+                  <button type="button" className="pmins" title="Usar na fala em que a agulha está" onClick={() => usarNaAgulha(t)}>
+                    <Traco d="M12 5.5v13M5.5 12h13" />
+                    Usar
+                  </button>
+                </div>
               ))}
             </div>
             <div className="poolmarca" aria-hidden="true">
@@ -113,6 +118,14 @@ function KitAberto({ k }: { k: FichaKit }) {
               </p>
             </div>
           </div>
+          <button type="button" className="mekia pr-api" onClick={() => useAbaMeio.setState({ sub: 'ia' })}>
+            <IconeIA />
+            <span>
+              <b>Criar no vídeo todo com Zivo IA</b>
+              <small>Ela escolhe os momentos e escreve os textos neste visual</small>
+            </span>
+            <Traco d="M9.5 6l6 6-6 6" />
+          </button>
         </>
       )}
     </>

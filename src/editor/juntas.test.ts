@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { juntarColados } from '../core/plano'
 import type { Insert as InsXml } from '../xml/gerarXml'
-import { aplicarJuntas, type Ativo } from './juntas'
+import type { ItemRoteiro } from '../core/tipos'
+import { aplicarJuntas, midiasPorCamada, type Ativo } from './juntas'
 import type { Insert } from './buscaInserts'
 
 const DIS = { tipo: 'dissolve' as const, quadros: 12 }
@@ -77,5 +78,27 @@ describe('juntarColados (XML e MP4)', () => {
     juntarColados([[a, b]])
     expect(a).toEqual(ix(0, 5, { transicoes: undefined }))
     expect(b.cruzada).toBeUndefined()
+  })
+})
+
+describe('midiasPorCamada', () => {
+  // o vídeo editado: de 0 a 10 s e de 20 a 30 s do original
+  const ranges = [{ s: 0, e: 10, acc: 0 }, { s: 20, e: 30, acc: 10 }] as never
+  const fala = (uid: number, start: number, end: number, x: object = {}) => ({ type: 'row', uid, start, end, cut: false, t: 'oi', words: [{ t: 'oi', s: start, e: end, type: 'word' }], ...x }) as unknown as ItemRoteiro
+  const camadas = (items: ItemRoteiro[]) => midiasPorCamada({ items, fontes: [{ id: 1, off: 0, dur: 60, fps: 30 } as never], fps: 30, ranges, edDur: 20 })
+  const onde = (l: Ativo[]) => l.map((a) => [a.uid, ...a.rg])
+
+  it('cada mídia vai para a camada dela, no tempo do vídeo editado', () => {
+    const c = camadas([fala(1, 2, 6, { v: { kind: 'up', ini: 2, fim: 5 }, v1: { kind: 'up', ini: 3, fim: 4 } }), fala(2, 22, 26, { v: { kind: 'up', ini: 22, fim: 25 } })])
+    expect(c).toHaveLength(15)
+    expect(onde(c[0])).toEqual([[1, 2, 5], [2, 12, 15]])
+    expect(onde(c[1])).toEqual([[1, 3, 4]])
+    expect(c.slice(2).flat()).toEqual([])
+  })
+  it('a que passa por cima de um corte continua inteira, sem o pedaço cortado', () => {
+    expect(onde(camadas([fala(1, 6, 10, { v: { kind: 'up', ini: 8, fim: 23 } })])[0])).toEqual([[1, 8, 13]])
+  })
+  it('fala cortada, fala sem mídia e "só o apresentador" não entram', () => {
+    expect(camadas([fala(1, 2, 6, { cut: true, v: { kind: 'up', ini: 2, fim: 5 } }), fala(2, 22, 26), fala(3, 27, 29, { v: { kind: 'ap' } })]).flat()).toEqual([])
   })
 })

@@ -4,7 +4,7 @@
 import { useEffect, useState } from 'react'
 import { create } from 'zustand'
 import { LEG_LIN } from '../core/validacao'
-import type { ItemRoteiro } from '../core/tipos'
+import type { Fala, ItemRoteiro } from '../core/tipos'
 import { carregarFonte, fonteMo, ligarFonte, pesoPerto } from './fontesMo'
 import './legendas.css'
 
@@ -244,6 +244,8 @@ export interface PalLeg {
   t: string
   s: number
   e: number
+  /** Palavra-chave: fica na cor de destaque. */
+  f?: boolean
 }
 /** Um bloco: as linhas (cada uma com as palavras), mostrado de s a e (tempo T). */
 export interface BlocoLeg {
@@ -253,8 +255,9 @@ export interface BlocoLeg {
 }
 
 type PalCorte = { t: string; s?: number; e?: number }
-const FIM_FRASE = /[.?!…]["”')\]]*$/
-const VIRGULA = /[,;:—–]["”')\]]*$/
+// (um emoji depois da pontuação não conta)
+const FIM_FRASE = /[.?!…]["”')\]]*(\s\p{Extended_Pictographic}\uFE0F?)?$/u
+const VIRGULA = /[,;:—–]["”')\]]*(\s\p{Extended_Pictographic}\uFE0F?)?$/u
 /** Pausa na fala (s) a partir da qual o corte é forte. */
 const PAUSA_LONGA = 0.6
 const PAUSA_CURTA = 0.3
@@ -312,8 +315,50 @@ export function emLinhas(ws: PalLeg[], max: number): PalLeg[][] {
   return [ws.slice(0, best!.i), ws.slice(best!.i)]
 }
 
+/** Uma palavra da fala, com a quebra que a IA escolheu para depois dela (0 = nenhuma; sem o campo, ela não olhou esta). */
+type PalFala = PalLeg & { q?: 0 | 1 | 2 }
+/** Pausa em que a legenda fecha mesmo sem quebra marcada (um trecho cortado depois que a IA olhou, por exemplo). */
+const PAUSA_FECHA = 1.4
+
+/** As palavras que ficaram, como aparecem na legenda. A quebra de uma palavra cortada passa para a de antes. */
+function palavrasDe(it: Fala): PalFala[] {
+  const out: PalFala[] = []
+  for (const w of it.words!) {
+    const ant = out[out.length - 1]
+    if (w.cut) {
+      if (ant?.q != null && w.q) ant.q = Math.max(ant.q, w.q) as 0 | 1 | 2
+      continue
+    }
+    out.push({ t: w.em ? w.t + ' ' + w.em : w.t, s: w.s, e: w.e, ...(w.f && { f: true }), ...(w.q != null && { q: w.q }) })
+  }
+  return out
+}
+const semQuebra = ({ q: _q, ...w }: PalFala): PalLeg => w
+
+/** Os blocos pelas quebras da IA. O que não cabe mais no espaço da legenda (ela ficou maior, ou mais estreita) é dividido de novo. */
+function blocosMarcados(ws: PalFala[], linhas: 1 | 2, lin: number): PalLeg[][][] {
+  const out: PalLeg[][][] = []
+  let bloco: PalLeg[][] = [[]]
+  const fecha = () => {
+    const ls = bloco.filter((l) => l.length)
+    bloco = [[]]
+    if (!ls.length) return
+    const cabe = ls.every((l) => tamanho(l) <= lin * FOLGA_FIM)
+    if (cabe && ls.length <= linhas) out.push(ls)
+    else if (cabe && linhas === 1) out.push(...ls.map((l) => [l]))
+    else out.push(...blocosDasPalavras(ls.flat(), linhas, lin))
+  }
+  ws.forEach((w, j) => {
+    bloco[bloco.length - 1].push(semQuebra(w))
+    const nx = ws[j + 1]
+    if (!nx || w.q === 2 || nx.s - w.e >= PAUSA_FECHA) fecha()
+    else if (w.q === 1) bloco.push([])
+  })
+  return out
+}
+
 /**
- * Os blocos da legenda com as palavras mantidas de cada fala. Fecha:
+ * Os blocos da legenda com as palavras mantidas de cada fala. Onde a IA escolheu as quebras (legendasIA.ts), valem as dela; no resto, fecha:
  * - no fim de cada fala, e numa pausa longa na fala (a legenda acompanha o respiro);
  * - no fim da frase (com mais de 24 caracteres; 14 com 1 linha);
  * - na vírgula ou pausa curta, quando o bloco já está bem cheio;
@@ -324,70 +369,82 @@ export function blocosLegenda(items: ItemRoteiro[], linhas: 1 | 2, lin: number =
   const out: BlocoLeg[] = []
   for (const it of items) {
     if (it.type !== 'row' || it.cut || it.start == null || !it.words) continue
-    let cur: PalLeg[] = []
-    const fecha = () => {
-      if (!cur.length) return
-      out.push({ s: cur[0].s, e: cur[cur.length - 1].e, l: linhas === 1 ? [cur] : emLinhas(cur, lin) })
-      cur = []
+    const ws = palavrasDe(it)
+    if (!ws.length) continue
+    for (const l of ws.every((w) => w.q != null) ? blocosMarcados(ws, linhas, lin) : blocosDasPalavras(ws.map(semQuebra), linhas, lin)) {
+      const ps = l.flat()
+      out.push({ s: ps[0].s, e: ps[ps.length - 1].e, l })
     }
-    const ws = it.words.filter((w) => !w.cut).map((w) => ({ t: w.t, s: w.s, e: w.e }))
-    const lim = lin * linhas
-    const passa = (w: PalLeg, j: number) => {
-      const total = tamanho(cur) + 1 + w.t.length
-      if (linhas === 1) return total > lim
-      const fim = forcaCorte(ws, j) >= 1
-      return total > lim * (fim ? FOLGA_LINHA : 1) || !cabeEmDuas([...cur, w], lin * (fim ? FOLGA_FIM : FOLGA_LINHA))
-    }
-    ws.forEach((w, j) => {
-      if (cur.length && passa(w, j)) {
-        // passou: o melhor corte depois de 45% do bloco: pontuação ou pausa; sem elas, antes de "que", "mas"...;
-        // sem nada disso, a última palavra que não é presa ("de", "a", "se"...); senão fecha tudo
-        let b = -1
-        let fb = -Infinity
-        // o fim da frase que vem é curto ("na indústria."): volta mais, para ele não ficar sozinho no bloco seguinte
-        let m = j
-        while (forcaCorte(ws, m) < 2) m++
-        const cauda = tamanho(ws.slice(j, m + 1))
-        if (cauda <= Math.min(20, lin * 0.5))
-          for (let k = 0; k < cur.length - 1; k++) {
-            if (tamanho(cur.slice(0, k + 1)) < 8 || tamanho(cur.slice(k + 1)) + 1 + cauda > lim) continue
-            const p = 10 * Math.min(2, forcaCorte(cur, k)) + jeitoCorte(cur, k)
-            if (p >= fb) {
-              b = k
-              fb = p
-            }
-          }
-        const doResto = b >= 0
-        if (!doResto) fb = -Infinity
-        for (let k = 0; !doResto && k < cur.length - 1; k++) {
-          if (tamanho(cur.slice(0, k + 1)) < lim * 0.45) continue
-          const f = forcaCorte(cur, k)
-          const p = f >= 1 ? 10 * f : jeitoCorte(cur, k)
-          if (p >= 0 && p >= fb) {
+  }
+  return esticar(out)
+}
+/** Na ordem do tempo, cada bloco fica até 0,7 s depois da última palavra (sem entrar no seguinte). */
+export function esticar(blocos: BlocoLeg[]): BlocoLeg[] {
+  blocos.sort((a, b) => a.s - b.s)
+  for (let i = 0; i < blocos.length; i++) blocos[i].e = Math.min(blocos[i + 1]?.s ?? Infinity, blocos[i].e + 0.7)
+  return blocos
+}
+
+/** As palavras de uma fala divididas em blocos, cada um com as linhas dele. */
+function blocosDasPalavras(ws: PalLeg[], linhas: 1 | 2, lin: number): PalLeg[][][] {
+  const out: PalLeg[][][] = []
+  let cur: PalLeg[] = []
+  const fecha = () => {
+    if (!cur.length) return
+    out.push(linhas === 1 ? [cur] : emLinhas(cur, lin))
+    cur = []
+  }
+  const lim = lin * linhas
+  const passa = (w: PalLeg, j: number) => {
+    const total = tamanho(cur) + 1 + w.t.length
+    if (linhas === 1) return total > lim
+    const fim = forcaCorte(ws, j) >= 1
+    return total > lim * (fim ? FOLGA_LINHA : 1) || !cabeEmDuas([...cur, w], lin * (fim ? FOLGA_FIM : FOLGA_LINHA))
+  }
+  ws.forEach((w, j) => {
+    if (cur.length && passa(w, j)) {
+      // passou: o melhor corte depois de 45% do bloco: pontuação ou pausa; sem elas, antes de "que", "mas"...;
+      // sem nada disso, a última palavra que não é presa ("de", "a", "se"...); senão fecha tudo
+      let b = -1
+      let fb = -Infinity
+      // o fim da frase que vem é curto ("na indústria."): volta mais, para ele não ficar sozinho no bloco seguinte
+      let m = j
+      while (forcaCorte(ws, m) < 2) m++
+      const cauda = tamanho(ws.slice(j, m + 1))
+      if (cauda <= Math.min(20, lin * 0.5))
+        for (let k = 0; k < cur.length - 1; k++) {
+          if (tamanho(cur.slice(0, k + 1)) < 8 || tamanho(cur.slice(k + 1)) + 1 + cauda > lim) continue
+          const p = 10 * Math.min(2, forcaCorte(cur, k)) + jeitoCorte(cur, k)
+          if (p >= fb) {
             b = k
             fb = p
           }
         }
-        if (!doResto && b >= 0 && fb === 0 && !PRESA.test(limpa(cur[cur.length - 1].t))) b = -1
-        if (b >= 0) {
-          const resto = cur.slice(b + 1)
-          cur = cur.slice(0, b + 1)
-          fecha()
-          cur = resto
-        } else fecha()
+      const doResto = b >= 0
+      if (!doResto) fb = -Infinity
+      for (let k = 0; !doResto && k < cur.length - 1; k++) {
+        if (tamanho(cur.slice(0, k + 1)) < lim * 0.45) continue
+        const f = forcaCorte(cur, k)
+        const p = f >= 1 ? 10 * f : jeitoCorte(cur, k)
+        if (p >= 0 && p >= fb) {
+          b = k
+          fb = p
+        }
       }
-      cur.push(w)
-      const f = forcaCorte(ws, j)
-      const tl = tamanho(cur)
-      if (f >= 2.5 || (f >= 2 && tl > lim * (linhas === 1 ? 0.44 : 0.29)) || (f >= 1 && tl > lim * 0.6)) fecha()
-    })
-    fecha()
-  }
-  out.sort((a, b) => a.s - b.s)
-  for (let i = 0; i < out.length; i++) {
-    const nx = out[i + 1]
-    out[i].e = Math.min(nx ? nx.s : Infinity, out[i].e + 0.7)
-  }
+      if (!doResto && b >= 0 && fb === 0 && !PRESA.test(limpa(cur[cur.length - 1].t))) b = -1
+      if (b >= 0) {
+        const resto = cur.slice(b + 1)
+        cur = cur.slice(0, b + 1)
+        fecha()
+        cur = resto
+      } else fecha()
+    }
+    cur.push(w)
+    const f = forcaCorte(ws, j)
+    const tl = tamanho(cur)
+    if (f >= 2.5 || (f >= 2 && tl > lim * (linhas === 1 ? 0.44 : 0.29)) || (f >= 1 && tl > lim * 0.6)) fecha()
+  })
+  fecha()
   return out
 }
 
@@ -471,12 +528,15 @@ export function gruposLetra(ws: PalCorte[], letras = LETRA_CARACTERES): number[]
   return gs
 }
 
+const GRAFEMAS = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
+/** As letras de uma palavra como se veem: um emoji, ou uma letra com os sinais dela (hindi, tailandês), é uma só. */
+export const letrasDe = (t: string): string[] => Array.from(GRAFEMAS.segment(t), (x) => x.segment)
 /** Letra a letra: quanto cada letra espera pela anterior (s), no tempo da palavra. */
-export const passoLetra = (w: PalLeg) => Math.min(0.07, Math.max(0.025, (w.e - w.s) / Math.max(1, [...w.t].length)))
+export const passoLetra = (w: PalLeg) => Math.min(0.07, Math.max(0.025, (w.e - w.s) / Math.max(1, letrasDe(w.t).length)))
 /** As letras de uma palavra, cada uma entrando depois da outra. */
 function letras(x: HTMLElement, w: PalLeg) {
   const passo = passoLetra(w)
-  ;[...w.t].forEach((c, k) => {
+  letrasDe(w.t).forEach((c, k) => {
     const sp = document.createElement('span')
     sp.className = 'lt'
     sp.textContent = c
@@ -513,7 +573,7 @@ export function montarLegenda(el: HTMLElement, l: PalLeg[][], i: number, estilo:
     ln.forEach(({ w, est }, n) => {
       if (n) sp.append(' ')
       const x = document.createElement('span')
-      x.className = 'w ' + est
+      x.className = 'w ' + est + (w.f ? ' forte' : '')
       if (estilo === 'letra' && est === 'agora') letras(x, w)
       else x.textContent = w.t
       sp.append(x)
@@ -548,13 +608,4 @@ export function textoLegendas(blocos: BlocoLeg[], paraEd: (t: number) => number,
     return (formato === 'srt' ? i + 1 + '\n' : '') + ts + '\n' + txt
   })
   return (formato === 'vtt' ? 'WEBVTT\n\n' : '') + partes.join('\n\n') + '\n'
-}
-/** Baixa o arquivo de legenda. */
-export function baixarArquivo(nome: string, texto: string) {
-  const url = URL.createObjectURL(new Blob([texto], { type: 'text/plain;charset=utf-8' }))
-  const a = document.createElement('a')
-  a.href = url
-  a.download = nome
-  a.click()
-  setTimeout(() => URL.revokeObjectURL(url), 2000)
 }

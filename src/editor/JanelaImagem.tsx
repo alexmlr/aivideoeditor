@@ -2,9 +2,8 @@
 // Minhas mídias ou, no fundo, uma criada com IA. Abre acima do botão, como as outras janelas da etapa.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { create } from 'zustand'
 import { ehVinheta, gravados } from '../core/trechos'
-import type { LadoVinheta, MidiaVinheta } from '../core/vinheta'
+import type { MidiaVinheta } from '../core/vinheta'
 import { fonteDe } from '../core/partes'
 import { trechosAgora } from './agora'
 import { BotaoFechar } from './BotaoFechar'
@@ -12,6 +11,7 @@ import { Traco } from './ControleVoz'
 import { olhar, useIntroIA } from './iaIntro'
 import { IconeIA } from './IconeIA'
 import { FormCena } from './IntroIA'
+import { useJanelaImagem } from './janelaImagemEstado'
 import { MiniaturaMidia } from './MiniaturaMidia'
 import { capturarQuadro } from './miniatura'
 import { usePool } from './pool'
@@ -20,9 +20,6 @@ import { topoAcima } from './Transicoes'
 import { daPool, guardarNasIntros, mostrarVinheta, mudarModelo } from './vinhetas'
 
 const LARG = 420
-const useJanelaImagem = create<{ lado: LadoVinheta; k: 'logo' | 'foto'; x: number; y: number } | null>(() => null)
-/** Abre a janela acima do ponto (x, y). */
-export const abrirJanelaImagem = (lado: LadoVinheta, k: 'logo' | 'foto', x: number, y: number) => useJanelaImagem.setState({ lado, k, x, y }, true)
 const fechar = () => useJanelaImagem.setState(null, true)
 
 /** O quadro do vídeo que está na prévia (com a agulha na vinheta, o primeiro da fala). */
@@ -94,7 +91,7 @@ export function JanelaImagem() {
             <Traco d="M14.5 6l-6 6 6 6" />
           </button>
         )}
-        <b>{ia ? 'Fundo criado com IA' : titulo}</b>
+        <b>{ia ? 'Fundo criado com Zivo IA' : titulo}</b>
         <BotaoFechar aoClicar={fechar} />
       </div>
       {ia && <FormCena lado={lado} tipo="imagem" fundo pronto={fechar} />}
@@ -116,7 +113,7 @@ export function JanelaImagem() {
             {!logo && (
               <button type="button" className="pr-api intcomia" disabled={!!lendo} onClick={() => setIA(true)}>
                 <IconeIA />
-                <b>Criar com IA</b>
+                <b>Criar com Zivo IA</b>
                 <small>Uma imagem no clima do vídeo, já escura onde o texto entra</small>
               </button>
             )}

@@ -1,4 +1,4 @@
-// "Melhorar com IA" (Tratamento de áudio): a voz separada do resto do som pelo Voice Isolator da ElevenLabs, pela função
+// "Melhorar com Zivo IA" (Tratamento de áudio): a voz separada do resto do som pelo Voice Isolator da ElevenLabs, pela função
 // isolar-voz do Supabase. Só vai o áudio dos trechos usados (nunca o vídeo), em pedidos de até 1 minuto (os trechos curtos vão
 // juntos); o que volta fica guardado aqui, na memória (em 48 kHz para a prévia e a exportação, e em 16 kHz para a conta do
 // volume), e entra no lugar do som original onde a IA está ligada (src/core/audio/ia.ts). O que já foi mandado não é mandado de novo.
@@ -7,6 +7,7 @@ import { alinhar, emendarVoz, faltando, juntar, menor, mesmaAltura, pedidosVoz, 
 import { SUPABASE_CHAVE_PUBLICA, SUPABASE_URL, supabase } from '../lib/supabase'
 import { projetoAtual, somarCustoIA } from './consumo'
 import { andamento } from './funcaoIA'
+import { semMarcas } from './papel'
 import { useEditor } from './store'
 
 const SR = 48000
@@ -49,6 +50,15 @@ import.meta.hot?.dispose(semEd)
 
 export function pedacosIA(sr: 48000 | 16000): PedacoIA[] {
   return sr === SR ? p48 : p16
+}
+/** De volta de um projeto salvo: os pedaços como eram (só os de 48 kHz; os outros saem deles). */
+export async function porPedacosIA(ps: PedacoIA[]) {
+  const de = deQuem
+  const x16 = await Promise.all(ps.map(async ({ s, x }) => ({ s, x: await para16(x) })))
+  if (de !== deQuem) return
+  p48 = ps
+  p16 = x16
+  useVozIA.setState((s) => ({ versao: s.versao + 1 }))
 }
 /** Onde já há voz da IA (tempo T). */
 export function cobertoIA(): [number, number][] {
@@ -174,7 +184,7 @@ async function isolar(orig: Float32Array, parar: () => boolean): Promise<Float32
   if (!r) throw new Error('Sem conexão com o servidor.')
   if (!r.ok) {
     const corpo: { erro?: string } = await r.json().catch(() => ({}))
-    throw new Error(corpo.erro || 'A IA respondeu ' + r.status + '.')
+    throw new Error(semMarcas(corpo.erro || 'A IA respondeu ' + r.status + '.'))
   }
   somarCustoIA(Number(r.headers.get('x-custo')))
   const buf = await new OfflineAudioContext(1, 1, SR).decodeAudioData(await r.arrayBuffer())

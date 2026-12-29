@@ -4,9 +4,10 @@ import { ESTICA_MUSICA, ESTICA_VOZ, esticar } from '../core/audio/esticar'
 import { dB, duraNoVideo, naVolta, type EfeitoNoVideo, type Mistura, type Volta } from '../core/audio/sons'
 import { src2ed } from '../core/trechos'
 import { trechosAgora } from './agora'
-import { misturaAgora, SR_SONS as SR, tetoDosSons } from './sonsVideo'
+import { efeitosDaDub } from './dubEstado'
+import { misturaAgora, SR_SONS as SR, tetoDosSons, volumeDaVoz } from './sonsVideo'
 import { velocAgora } from './velocidade'
-import { vozViva } from './vozViva'
+import { calarVoz, vozViva } from './vozViva'
 
 /** Diferença que põe o som de novo no lugar (s): a trilha segue lisa pelos cortes; o efeito precisa bater com a imagem. */
 const DESVIO = { trilha: 0.6, efeito: 0.25 }
@@ -103,11 +104,22 @@ export function calarSons() {
   andou.x = NaN
 }
 
+/** O que toca junto com a voz gravada ou, na Finalização, com a dublada no lugar dela. */
+let comDub: { m: Mistura | null; dub: EfeitoNoVideo[]; y: Mistura } | null = null
+function misturaDaVez(): Mistura | null {
+  const m = misturaAgora()
+  const dub = efeitosDaDub(volumeDaVoz())
+  calarVoz(!!dub)
+  if (!dub) return m
+  if (comDub?.m !== m || comDub.dub !== dub) comDub = { m, dub, y: { ...(m ?? { dur: trechosAgora().edDur, trilha: null }), efeitos: [...(m?.efeitos ?? []), ...dub] } }
+  return comDub.y
+}
+
 /** A prévia está no tempo T: põe a trilha e os efeitos no lugar. */
 export function sonsNoTempo(T: number, tocando: boolean) {
   const v = vozViva()
   if (!v) return
-  const m = misturaAgora()
+  const m = misturaDaVez()
   // o limite da soma (vai uma vez, e de novo quando muda)
   const limite = m ? dB(tetoDosSons()) : SEM_TETO
   if (v.mesa && (teto?.de !== v.mesa || teto.v !== limite)) {

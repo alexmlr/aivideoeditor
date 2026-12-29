@@ -1,14 +1,18 @@
-// Enquadramento na etapa Upload: o quadro (arrastar = posição, roda = zoom, dois cliques = modo de foco) e os controles ao
+// Enquadramento na etapa Upload: o quadro (um clique abre o modo de foco; arrastar = posição, roda = zoom) e os controles ao
 // lado. O vídeo só toca pelo play da linha do tempo das partes.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { enqEstilo, enqIgual, enqLimpa, enqPadrao, quadroFinal, zoomMinimo } from './enquadramento'
+import { enqEstilo, enqIgual, enqLimpa, quadroFinal, zoomMinimo } from './enquadramento'
 import { useEditor, type Enquadramento, type FonteVideo } from './store'
 import { pararEnq, useTocaEnq } from './tocaEnq'
 import { guardarQuadro, segurarQuadro } from './quadroPreso'
 import { LinhasGrade } from './BotaoGrade'
 import { ControlesEnq } from './ControlesEnq'
+import { Traco } from './ControleVoz'
 import { ligarSomUpload } from './somUpload'
 import { porVeloc, useVeloc } from './velocidade'
+
+/** Até onde o mouse pode andar (px) e ainda ser um clique, não um arraste. */
+const CLIQUE = 4
 
 interface Props {
   fonte: FonteVideo
@@ -19,7 +23,7 @@ interface Props {
   pecas: (p: { quadro: ReactNode; controles: ReactNode }) => ReactNode
   /** Grade escolhida no botão da prévia (0 = sem grade). */
   grade: number
-  /** Dois cliques no quadro: abre o modo de foco. */
+  /** Um clique no quadro: abre o modo de foco. */
   aoExpandir: () => void
 }
 
@@ -29,7 +33,6 @@ export function EnquadramentoEditor({ fonte: f, fontes, vertical, aoPiscar, peca
   const Q = quadroFinal(vertical)
   const stageRef = useRef<HTMLDivElement>(null)
   const [tam, setTam] = useState<{ w: number; h: number } | null>(null)
-  const [todasOk, setTodasOk] = useState(false)
   const e = f.enq
   const zMin = zoomMinimo(f.w, f.h, e.r, vertical)
 
@@ -71,8 +74,8 @@ export function EnquadramentoEditor({ fonte: f, fontes, vertical, aoPiscar, peca
     return () => ro.disconnect()
   }, [Q.w, Q.h])
 
-  // arrastar = posição; roda do mouse = zoom
-  const ini = useRef<{ x: number; y: number; ox: number; oy: number } | null>(null)
+  // arrastar = posição; roda do mouse = zoom; clicar sem arrastar = modo de foco
+  const ini = useRef<{ x: number; y: number; ox: number; oy: number; andou: boolean } | null>(null)
   const [arrasta, setArrasta] = useState(false)
   useEffect(() => {
     const st = stageRef.current
@@ -86,9 +89,12 @@ export function EnquadramentoEditor({ fonte: f, fontes, vertical, aoPiscar, peca
     return () => st.removeEventListener('wheel', roda)
   }, [f.id, f.w, f.h, vertical, mudar])
 
-  const N = fontes.length
-  const iguais = fontes.filter((o) => enqIgual(o.enq, e)).length
-  const nota = N < 2 ? '' : iguais === N ? `Mesmo enquadramento em todas as ${N} partes` : iguais > 1 ? `${iguais} de ${N} partes com este enquadramento` : 'Só esta parte está com este enquadramento'
+  // o que cada parte teria com este enquadramento (a de outro tamanho pode parar na beira dela)
+  const comEste = (o: FonteVideo) => enqLimpa({ ...e }, o.w, o.h, vertical)
+  const solta = () => {
+    ini.current = null
+    setArrasta(false)
+  }
 
   const estilo = enqEstilo(e, f.w, f.h, Q.w, Q.h) as CSSProperties
   const quadro = (
@@ -96,27 +102,29 @@ export function EnquadramentoEditor({ fonte: f, fontes, vertical, aoPiscar, peca
           ref={stageRef}
           className={'enqstage' + (arrasta ? ' arrasta' : '')}
           style={{ width: tam?.w, height: tam?.h, visibility: tam ? undefined : 'hidden' }}
-          onDoubleClick={aoExpandir}
           onPointerDown={(ev) => {
             if (ev.button !== 0) return
-            ini.current = { x: ev.clientX, y: ev.clientY, ox: e.ox, oy: e.oy }
+            ini.current = { x: ev.clientX, y: ev.clientY, ox: e.ox, oy: e.oy, andou: false }
             ev.currentTarget.setPointerCapture(ev.pointerId)
-            setArrasta(true)
           }}
           onPointerMove={(ev) => {
             const i = ini.current
             if (!i) return
+            const [dx, dy] = [ev.clientX - i.x, ev.clientY - i.y]
+            if (!i.andou) {
+              if (Math.hypot(dx, dy) < CLIQUE) return
+              i.andou = true
+              setArrasta(true)
+            }
             const st = ev.currentTarget
-            mudar({ ...e, ox: i.ox + (ev.clientX - i.x) / st.clientWidth, oy: i.oy + (ev.clientY - i.y) / st.clientHeight })
+            mudar({ ...e, ox: i.ox + dx / st.clientWidth, oy: i.oy + dy / st.clientHeight })
           }}
           onPointerUp={() => {
-            ini.current = null
-            setArrasta(false)
+            const clicou = ini.current && !ini.current.andou
+            solta()
+            if (clicou) aoExpandir()
           }}
-          onPointerCancel={() => {
-            ini.current = null
-            setArrasta(false)
-          }}
+          onPointerCancel={solta}
         >
           {f.ok && f.url ? (
             <VideoParado fonte={f} style={estilo} />
@@ -124,33 +132,23 @@ export function EnquadramentoEditor({ fonte: f, fontes, vertical, aoPiscar, peca
             <img alt="" src={f.thumb || ''} style={estilo} />
           )}
           <LinhasGrade d={grade} />
+          <span className="enqdica" aria-hidden="true">
+            <Traco d="M7 3v11.5A2.5 2.5 0 0 0 9.5 17H21M3 7h11.5A2.5 2.5 0 0 1 17 9.5V21" />
+            Clique para enquadrar
+          </span>
         </div>
   )
   const controles = (
     <ControlesEnq
-      nome={(N > 1 ? 'Parte ' + (fontes.indexOf(f) + 1) + ' · ' : '') + f.name}
-      nota={nota}
-      iguais={N > 1 && iguais === N}
-      zoom={e.z}
+      fonte={f}
+      vertical={vertical}
+      partes={fontes.length}
+      iguais={fontes.filter((o) => enqIgual(o.enq, comEste(o))).length}
       zoomMin={zMin}
-      mudarZoom={(z) => mudar({ ...e, z })}
-      centralizar={() => mudar({ ...e, ox: 0, oy: 0 })}
-      padrao={() => mudar(enqPadrao())}
-      aTodas={
-        N > 1
-          ? () => {
-              set({ fontes: useEditor.getState().fontes.map((o) => (o.id === f.id ? o : { ...o, enq: enqLimpa({ ...e }, o.w, o.h, vertical) })) })
-              setTodasOk(true)
-              setTimeout(() => setTodasOk(false), 2500)
-              aoPiscar?.(fontes.map((o) => o.id))
-            }
-          : undefined
-      }
-      feitoEmTodas={todasOk}
-      aplicado={enqIgual(f.enqOk, e)}
-      aplicar={() => {
-        atualizarFonte(f.id, { enqOk: { ...e } })
-        aoPiscar?.([f.id])
+      mudar={mudar}
+      aTodas={() => {
+        set({ fontes: useEditor.getState().fontes.map((o) => (o.id === f.id ? o : { ...o, enq: comEste(o) })) })
+        aoPiscar?.(fontes.map((o) => o.id))
       }}
     />
   )

@@ -1,4 +1,4 @@
-// "Melhorar com IA" só num trecho (na janela do trecho): manda a voz para a IA separar do resto do som (vozIA.ts). O que já
+// "Melhorar com Zivo IA" só num trecho (na janela do trecho): manda a voz para a IA separar do resto do som (vozIA.ts). O que já
 // foi mandado fica guardado: ligar e desligar não custa. O do vídeo todo fica na tela da IA do painel (VozComIA.tsx), que
 // usa as mesmas contas (useSepararVoz).
 import { USD_MINUTO_IA, faltaIA, melhorarComIA, cancelarIA, segundosDe, segundosPagos, useVozIA } from './vozIA'
@@ -49,7 +49,7 @@ export function MelhorarIA({ quer, ligada, aoLigar }: Props) {
         {enviando && <i className="vzenche" style={{ width: pct * 100 + '%' }} aria-hidden="true" />}
         <IconeIA />
         <span>
-          <b>{enviando ? 'Separando a sua voz: ' + Math.round(pct * 100) + '%' : 'Melhorar com IA só neste trecho'}</b>
+          <b>{enviando ? 'Separando a sua voz: ' + Math.round(pct * 100) + '%' : 'Melhorar com Zivo IA só neste trecho'}</b>
           <small>
             {enviando
               ? 'Os ruídos, o eco e a música saem do trecho'

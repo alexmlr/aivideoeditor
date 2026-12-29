@@ -1,7 +1,7 @@
-// "Editar o vídeo todo com IA": o que a pessoa pode escolher nos cartões antes do plano (o tipo de vídeo, a trilha, o template dos motions, as
-// legendas, as imagens e as cores), como isso vai escrito para a IA e que cara ele dá ao vídeo na demonstração (PreviaEstilo.tsx).
+// "Editar o vídeo todo com Zivo IA": o que a pessoa pode escolher nos cartões antes do plano (o tipo de vídeo, a trilha, o template dos motions, as
+// legendas, as mídias e as cores), como isso vai escrito para a IA e que cara ele dá ao vídeo na demonstração (PreviaEstilo.tsx).
 // Tudo é opcional: o que ficar vazio a IA decide. O que foi escolhido também entra no plano por cima do que ela responder (comEscolhas).
-import { MODELO, NAO, type Escolhas, type PlanoEdicao } from '../core/edicaoIA'
+import { MODELO, NAO, origemDe, type Escolhas, type PlanoEdicao } from '../core/edicaoIA'
 import { ajustarKit, coresNoPar, coresVivas, legivel, parVivo, type FichaKit } from '../core/kits'
 import type { Campos, TplId } from '../core/motion'
 import { ESTILOS_MIDIA } from './AmostraEstilo'
@@ -25,14 +25,13 @@ interface Aba {
 }
 export const ABAS: Aba[] = [
   { id: 'estilo', n: 'Estilo', campo: 'tipo', pergunta: 'Que tipo de vídeo é este?', sem: '' },
+  { id: 'cores', n: 'Cores', campo: 'cores', pergunta: 'Que cores os textos e gráficos devem ter?', sem: '' },
   { id: 'trilha', n: 'Trilha', campo: 'trilha', pergunta: 'Que clima a música deve ter?', sem: 'Sem música' },
   { id: 'motions', n: 'Motions', campo: 'template', pergunta: 'Que visual os motions devem ter?', sem: 'Sem motions' },
   { id: 'legendas', n: 'Legendas', campo: 'legendas', pergunta: 'Como as legendas devem aparecer?', sem: 'Sem legendas' },
-  { id: 'midias', n: 'Imagens', campo: 'midias', pergunta: 'Que estilo as imagens devem ter?', sem: 'Sem imagens' },
+  { id: 'midias', n: 'Mídias', campo: 'midias', pergunta: 'De onde vêm as mídias do vídeo?', sem: 'Sem mídias' },
 ]
-/** As cores têm galeria no passo do modelo (PainelEscolha.tsx); na tela do estilo, elas são as da marca, na aba dele. */
-const CORES: Aba = { id: 'cores', n: 'Cores', campo: 'cores', pergunta: 'Que cores os textos e gráficos devem ter?', sem: '' }
-export const abaDe = (id: AbaEscolha) => (id === 'cores' ? CORES : ABAS.find((a) => a.id === id)!)
+export const abaDe = (id: AbaEscolha) => ABAS.find((a) => a.id === id)!
 /** O cartão marcado ('' = nenhum) e a escolha que marcar um deles faz. */
 export const marcado = (campo: CampoEscolha, e: Escolhas): string => (campo === 'cores' ? (e.cores?.join(' ') ?? '') : e[campo])
 export const marcar = (campo: CampoEscolha, v: string): Partial<Escolhas> => (campo === 'cores' ? { cores: v ? (v.split(' ') as [string, string]) : null } : { [campo]: v })
@@ -47,6 +46,10 @@ export interface Exemplo {
   midias: string
   ritmo: PlanoEdicao['motions']['quanto']
 }
+/** Uma gravação que ocupa quase o vídeo todo enquanto a pessoa fala: a partida ou a tela do programa. */
+export type Gravacao = 'jogo' | 'tela'
+/** O que a pessoa precisa trazer. */
+export const GRAVACAO: Record<Gravacao, string> = { jogo: 'as gravações do jogo', tela: 'a gravação da tela' }
 export interface TipoVideo {
   id: string
   k: IdVidro
@@ -54,6 +57,8 @@ export interface TipoVideo {
   d: string
   /** O pedido, com as palavras da pessoa. */
   pede: string
+  /** Neste tipo, as gravações da pessoa cobrem quase o vídeo todo. */
+  cobre?: Gravacao
   exemplos: Exemplo[]
   /** Os motions da demonstração. */
   motions: [TplId, Campos][]
@@ -88,16 +93,83 @@ export const TIPOS_VIDEO: TipoVideo[] = [
     ],
   },
   {
+    id: 'vlog',
+    k: 'vlog',
+    n: 'Vlog',
+    d: 'O seu dia, leve e com música',
+    pede: 'É um vlog do meu dia: leve e natural, com o nome dos lugares na tela, cenas do que eu conto, uma música que acompanhe e poucos efeitos.',
+    exemplos: [ex('recado', 'pop', 'divertida', 'realista', 'medida'), ex('aero', 'palavra', 'inspiradora', 'cinematografico', 'medida'), ex('recortes', 'destaque', 'lofi', 'realista', 'poucos')],
+    motions: [
+      ['lo', { titulo: 'Paraty', texto: 'Sábado, 7h da manhã' }],
+      ['tt', { rotulo: 'Dia 1', titulo: 'Pé na *estrada*' }],
+      ['bt', { texto: 'Vem comigo', legenda: 'tem vlog todo domingo' }],
+    ],
+  },
+  {
+    id: 'gameplay',
+    k: 'gameplay',
+    n: 'Gameplay',
+    d: 'O jogo na tela enquanto você fala',
+    pede: 'É um vídeo de gameplay: eu falo enquanto o jogo aparece quase o tempo todo, com o meu rosto no começo e no fim. Ritmo rápido, textos curtos e uma música de jogo, baixa.',
+    cobre: 'jogo',
+    exemplos: [ex('pixel', 'pop', 'animada', '3d', 'muitos'), ex('cyber', 'palavra', 'tecnologia', '3d', 'muitos'), ex('neon', 'destaque', 'urbana', 'ilustracao', 'muitos')],
+    motions: [
+      ['tt', { rotulo: 'Fase 3', titulo: 'O chefe *final*' }],
+      ['nb', { numero: '12 a 0', legenda: 'sem perder uma vida' }],
+      ['bt', { texto: 'Inscreva-se', legenda: 'tem partida toda semana' }],
+    ],
+  },
+  {
+    id: 'tutorial',
+    k: 'tutorial',
+    n: 'Tutorial',
+    d: 'A tela do programa, passo a passo',
+    pede: 'É um tutorial: a gravação da tela do programa aparece quase o tempo todo enquanto eu explico. Calmo e claro, com os passos numerados e os atalhos na tela.',
+    cobre: 'tela',
+    exemplos: [ex('janela', 'destaque', 'calma', '3d', 'medida'), ex('painel', 'karaoke', 'tecnologia', 'minimalista', 'medida'), ex('tecnico', 'classica', 'lofi', 'ilustracao', 'medida')],
+    motions: [
+      ['et', { titulo: 'Exportar em 3 passos', itens: 'Arquivo\nExportar\nEscolher o formato' }],
+      ['hl', { texto: 'Use o atalho Ctrl + K', destaque: 'Ctrl + K' }],
+      ['ls', { titulo: 'Antes de começar', itens: 'Atualize o programa\nAbra o projeto\nSalve uma cópia' }],
+    ],
+  },
+  {
     id: 'aula',
     k: 'aula',
-    n: 'Aula ou tutorial',
+    n: 'Aula',
     d: 'Claro, com os tópicos na tela',
-    pede: 'É uma aula ou um tutorial: claro e calmo, com os tópicos, os passos e as palavras-chave na tela, e imagens só quando ajudarem a entender.',
+    pede: 'É uma aula: claro e calmo, com os tópicos, as definições e as palavras-chave na tela, e imagens só quando ajudarem a entender.',
     exemplos: [ex('caderno', 'destaque', 'calma', 'ilustracao', 'medida'), ex('lousa', 'classica', 'lofi', 'ilustracao', 'medida'), ex('painel', 'karaoke', 'calma', '3d', 'medida')],
     motions: [
       ['tt', { rotulo: 'Aula 1', titulo: 'O *básico* em minutos' }],
       ['ls', { titulo: 'Você vai aprender', itens: 'O que é\nComo fazer\nO que evitar' }],
       ['hl', { texto: 'Repetir é o que fixa o aprendizado', destaque: 'fixa' }],
+    ],
+  },
+  {
+    id: 'review',
+    k: 'review',
+    n: 'Review',
+    d: 'Prós, contras e a nota final',
+    pede: 'É um review: comece pelo que mais interessa, mostre o produto de perto, compare os prós e os contras na tela e termine com a nota e para quem vale a pena.',
+    exemplos: [ex('bloco', 'destaque', 'tecnologia', 'realista', 'medida'), ex('relevo', 'karaoke', 'urbana', '3d', 'medida'), ex('opala', 'pop', 'animada', 'realista', 'medida')],
+    motions: [
+      ['vs', { rotulo: 'Prós', texto: 'Bateria de dois dias', rotulo2: 'Contras', texto2: 'Esquenta ao filmar' }],
+      ['nb', { numero: '9,2', legenda: 'a nota final' }],
+      ['ck', { titulo: 'Para quem é', itens: 'Grava todo dia\nViaja bastante\nQuer pagar menos' }],
+    ],
+  },
+  {
+    id: 'podcast',
+    k: 'podcast',
+    n: 'Podcast',
+    d: 'As melhores frases e quem fala',
+    pede: 'É um trecho de podcast ou entrevista: o nome de quem fala, as melhores frases em destaque, legendas acompanhando a fala e poucos efeitos.',
+    exemplos: [ex('podcast', 'karaoke', 'lofi', 'realista', 'poucos'), ex('retro', 'letra', 'lofi', 'cinematografico', 'poucos'), ex('conversa', 'destaque', 'calma', 'ilustracao', 'medida')],
+    motions: [
+      ['nc', { nome: 'Ana Souza', cargo: 'Convidada de hoje' }],
+      ['qt', { texto: 'Quem conta a história primeiro fica na memória.', nome: 'Ana Souza' }],
+      ['hl', { texto: 'O erro foi esperar o momento perfeito', destaque: 'momento perfeito' }],
     ],
   },
   {
@@ -124,19 +196,6 @@ export const TIPOS_VIDEO: TipoVideo[] = [
       ['tt', { rotulo: 'Quem somos', titulo: '25 anos de *confiança*' }],
       ['nb', { numero: '12 mil', legenda: 'clientes atendidos' }],
       ['nc', { nome: 'Ana Souza', cargo: 'Diretora de operações' }],
-    ],
-  },
-  {
-    id: 'podcast',
-    k: 'podcast',
-    n: 'Podcast',
-    d: 'As melhores frases e quem fala',
-    pede: 'É um trecho de podcast ou entrevista: o nome de quem fala, as melhores frases em destaque, legendas acompanhando a fala e poucos efeitos.',
-    exemplos: [ex('podcast', 'karaoke', 'lofi', 'realista', 'poucos'), ex('retro', 'letra', 'lofi', 'cinematografico', 'poucos'), ex('conversa', 'destaque', 'calma', 'ilustracao', 'medida')],
-    motions: [
-      ['nc', { nome: 'Ana Souza', cargo: 'Convidada de hoje' }],
-      ['qt', { texto: 'Quem conta a história primeiro fica na memória.', nome: 'Ana Souza' }],
-      ['hl', { texto: 'O erro foi esperar o momento perfeito', destaque: 'momento perfeito' }],
     ],
   },
   {
@@ -275,9 +334,21 @@ export const CARA_CLIMA: Record<Clima, CaraClima> = {
 }
 export const caraClima = (id: string): CaraClima | undefined => CARA_CLIMA[id as Clima]
 
+// ---------- as mídias ----------
+
+/** Nada escolhido nas mídias: a IA decide tudo. */
+export const SEM_MIDIAS = { origem: '', midias: '', tipoMidia: '', minhas: null, cobrir: '' } as const satisfies Partial<Escolhas>
+/** Entram mídias da própria pessoa. */
+export const usaAsDela = (e: Escolhas) => ['minhas', 'duas'].includes(origemDe(e))
+/** Elas cobrem quase o vídeo todo: num jogo ou na tela de um programa sim, a não ser que a pessoa diga outra coisa. */
+export const cobreTudo = (e: Escolhas) => (e.cobrir ? e.cobrir === 'sim' : !!tipoVideo(e.tipo)?.cobre)
+/** As escolhas como o plano as recebe: com mídias dela, já vai decidido se cobrem o vídeo. */
+export const decididas = (e: Escolhas): Escolhas => (usaAsDela(e) && !e.cobrir ? { ...e, cobrir: cobreTudo(e) ? 'sim' : 'nao' } : e)
+
 // ---------- por escrito ----------
 
 const nomeMidia = (id: string) => ESTILOS_MIDIA.find((x) => x.id === id)?.nome ?? ''
+const nomeTipo = (t: Escolhas['tipoMidia']) => (t === 'video' ? 'Vídeos' : t ? 'Imagens' : 'Mídias')
 const nomeLegenda = (id: string) => ESTILOS_LEG.find((x) => x.id === id)?.n ?? ''
 const nomeDe = <T extends string>(xs: { id: T; n: string }[], id: string) => xs.find((x) => x.id === id)?.n ?? ''
 
@@ -285,15 +356,22 @@ const nomeDe = <T extends string>(xs: { id: T; n: string }[], id: string) => xs.
 export function escolhido(aba: AbaEscolha, e: Escolhas): string {
   switch (aba) {
     case 'estilo':
-      return tipoVideo(e.tipo)?.n ?? (e.ritmo ? 'Ritmo ' + nomeDe(RITMOS, e.ritmo).toLowerCase() : e.cores ? 'Com as suas cores' : '')
+      return tipoVideo(e.tipo)?.n ?? (e.ritmo ? 'Ritmo ' + nomeDe(RITMOS, e.ritmo).toLowerCase() : '')
     case 'trilha':
       return e.trilha === NAO ? 'Sem música' : (CLIMAS[e.trilha as Clima]?.n ?? (e.pedido.trim() ? 'Do seu jeito' : ''))
     case 'motions':
       return e.template === NAO ? 'Sem motions' : e.template === MODELO ? 'Como o modelo' : e.template ? resolverKit(e.template).n : ''
     case 'legendas':
       return e.legendas === NAO ? 'Sem legendas' : nomeLegenda(e.legendas) || nomeDe(LUGARES, e.lugar)
-    case 'midias':
-      return e.midias === NAO ? 'Sem imagens' : nomeMidia(e.midias) || (e.tipoMidia ? (e.tipoMidia === 'video' ? 'Vídeos' : 'Imagens') : '')
+    case 'midias': {
+      const de = origemDe(e)
+      const n = e.minhas?.length ?? 0
+      const suas = n ? n + (n > 1 ? ' suas' : ' sua') : ''
+      if (de === NAO) return 'Sem mídias'
+      if (de === 'minhas') return suas || 'Escolha quais'
+      if (de === 'duas') return (suas || 'Suas') + ' e da IA'
+      return nomeMidia(e.midias) || (e.tipoMidia ? nomeTipo(e.tipoMidia) : de && 'Criadas pela IA')
+    }
     case 'cores':
       return e.cores ? nomePaleta(e.cores) || 'As suas cores' : ''
   }
@@ -314,10 +392,24 @@ export function marcasDe(e: Escolhas): Marca[] {
   if (e.trilha || e.pedido.trim()) out.push({ k: 'trilha', txt: e.trilha === NAO ? 'Sem música' : [CLIMAS[e.trilha as Clima] && 'Trilha ' + CLIMAS[e.trilha as Clima].n.toLowerCase(), e.pedido.trim()].filter(Boolean).join(': ') })
   if (e.template) out.push({ k: 'motions', txt: e.template === NAO ? 'Sem motions' : e.template === MODELO ? 'Motions com a cara do modelo' : 'Template ' + resolverKit(e.template).n })
   if (e.legendas || e.lugar) out.push({ k: 'legendas', txt: e.legendas === NAO ? 'Sem legendas' : ['Legendas', nomeLegenda(e.legendas) && ': ' + nomeLegenda(e.legendas), e.lugar && ', ' + nomeDe(LUGARES, e.lugar).toLowerCase()].filter(Boolean).join('') })
-  if (e.midias || e.tipoMidia) out.push({ k: 'midias', txt: e.midias === NAO ? 'Sem imagens' : [e.tipoMidia === 'video' ? 'Vídeos' : 'Imagens', nomeMidia(e.midias)].filter(Boolean).join(': ') })
+  const de = origemDe(e)
+  if (de === NAO) out.push({ k: 'midias', txt: 'Sem mídias' })
+  if (usaAsDela(e)) out.push({ k: 'minhas', txt: 'Minhas mídias' + (e.minhas?.length ? ': ' + e.minhas.length : '') })
+  if (de === 'ia' || de === 'duas') out.push({ k: 'midias', txt: nomeMidia(e.midias) ? nomeTipo(e.tipoMidia) + ': ' + nomeMidia(e.midias) : nomeTipo(e.tipoMidia) + (e.tipoMidia === 'imagem' ? ' criadas' : e.tipoMidia ? ' criados' : ' criadas') + ' com IA' })
   return out
 }
 
+/** As mídias, por escrito: as que a IA cria têm campo no plano; as da pessoa, não (quem as põe é o aplicativo). */
+function pedidoDasMidias(e: Escolhas): (string | false)[] {
+  const de = origemDe(e)
+  if (!de) return []
+  const criar = de === 'ia' || de === 'duas'
+  const n = e.minhas?.length ?? 0
+  return [
+    criar ? ['midias.usar: true', e.midias && 'midias.estilo: ' + e.midias, e.tipoMidia && 'midias.tipo: ' + e.tipoMidia].filter(Boolean).join(', ') : 'midias.usar: false',
+    usaAsDela(e) && (n > 1 ? n + ' mídias minhas entram' : n ? 'uma mídia minha entra' : 'mídias minhas entram') + (cobreTudo(e) ? ' cobrindo quase o vídeo todo' : ' nos momentos certos') + ' (o aplicativo põe)' + (criar ? ': crie só as que faltarem' : ''),
+  ]
+}
 /** As escolhas por escrito, para a IA: o tipo com as palavras da pessoa e o resto com os nomes dos campos do plano. */
 export function pedidoDasEscolhas(e: Escolhas): string {
   const liga = (campo: string, v: string, mais: string) => (v === NAO ? campo + '.usar: false' : v ? campo + '.usar: true, ' + mais : '')
@@ -330,8 +422,7 @@ export function pedidoDasEscolhas(e: Escolhas): string {
     liga('motions', e.template, e.template === MODELO ? 'motions.do_modelo: true' : 'motions.template: ' + e.template + ', motions.do_modelo: false'),
     liga('legendas', e.legendas, 'legendas.estilo: ' + e.legendas),
     e.lugar && e.legendas !== NAO && 'legendas.lugar: ' + e.lugar,
-    liga('midias', e.midias, 'midias.estilo: ' + e.midias),
-    e.tipoMidia && e.midias !== NAO && 'midias.tipo: ' + e.tipoMidia,
+    ...pedidoDasMidias(e),
   ].filter(Boolean)
   return [tipoVideo(e.tipo)?.pede, campos.length && 'Já escolhi, e é para usar exatamente isto no plano:\n- ' + campos.join('\n- ') + '\nO resto você decide.'].filter(Boolean).join('\n')
 }
@@ -372,14 +463,20 @@ export interface Visual {
   legenda: CfgLeg | null
   /** '' = sem música. */
   clima: Clima | ''
-  /** O estilo das imagens ('' = sem) e se são vídeos. */
+  /** O estilo das mídias ('' = sem) e se são vídeos. */
   midia: string
   video: boolean
+  /** As da pessoa (ids de Minhas mídias), e se cobrem quase o vídeo todo. */
+  minhas: string[]
+  cobre: boolean
+  /** O que as cobre enquanto ela não as escolheu: o jogo ou a tela do programa. */
+  cena: Gravacao | ''
   ritmo: PlanoEdicao['motions']['quanto']
   cores: PlanoEdicao['cores']
 }
 /** O que está na demonstração, pelos nomes: a pessoa gosta de um exemplo e sabe o que marcar. */
-export const nomesDoVisual = (v: Visual) => [v.clima && CLIMAS[v.clima].n, v.kit && (v.modelo ? 'Como o modelo' : v.kit.n), v.legenda && nomeLegenda(v.legenda.estilo), nomeMidia(v.midia)].filter(Boolean).join(' · ')
+export const nomesDoVisual = (v: Visual) =>
+  [v.clima && CLIMAS[v.clima].n, v.kit && (v.modelo ? 'Como o modelo' : v.kit.n), v.legenda && nomeLegenda(v.legenda.estilo), v.minhas.length > 0 && 'Minhas mídias', !v.cena && nomeMidia(v.midia)].filter(Boolean).join(' · ')
 
 const vestidos = new WeakMap<FichaKit, Map<string, FichaKit>>()
 /** O template nas cores do vídeo de referência (sempre o mesmo objeto para as mesmas cores: o desenho dele fica guardado). */
@@ -398,8 +495,13 @@ export const nasCores = (kit: FichaKit, cores: PlanoEdicao['cores']) => (cores ?
 
 /** Pelas escolhas: o que falta vem de um exemplo do tipo (outro a cada volta). doModelo = as cores do vídeo de referência. */
 export function visualDasEscolhas(e: Escolhas, vertical: boolean, volta = 0, doModelo: string[] = []): Visual {
-  const { exemplos, motions } = tipoVideo(e.tipo) ?? LIVRE
+  const tipo = tipoVideo(e.tipo)
+  const { exemplos, motions } = tipo ?? LIVRE
   const x = exemplos[volta % exemplos.length]
+  const de = origemDe(e)
+  const minhas = usaAsDela(e) ? (e.minhas ?? []) : []
+  // (um jogo ou a tela de um programa: a demonstração já mostra a gravação que ela vai pôr)
+  const cobre = (usaAsDela(e) || !de) && cobreTudo(e)
   const escolheu = e.template && e.template !== NAO && e.template !== MODELO
   const kit = escolheu ? resolverKit(e.template) : vestir(resolverKit(x.template), doModelo)
   const cores = e.cores ?? (doModelo.length > 1 ? ([doModelo[0], doModelo[1]] as [string, string]) : null)
@@ -410,8 +512,11 @@ export function visualDasEscolhas(e: Escolhas, vertical: boolean, volta = 0, doM
     motions,
     legenda: estilo === NAO ? null : { ...LEG_PADRAO, ...legendaDoVideo({ estilo, tam: vertical && e.tipo === 'redes' ? 'grande' : 'media', lugar: e.lugar || 'baixo' }, cores, kit, vertical) },
     clima: e.trilha === NAO ? '' : ((e.trilha || x.trilha) as Clima),
-    midia: e.midias === NAO ? '' : e.midias || x.midias,
+    midia: de === NAO || (de === 'minhas' && minhas.length) ? '' : e.midias || x.midias,
     video: e.tipoMidia === 'video',
+    minhas,
+    cobre,
+    cena: cobre && !minhas.length ? (tipo?.cobre ?? '') : '',
     ritmo: e.ritmo || x.ritmo,
     cores: e.cores,
   }
@@ -419,14 +524,19 @@ export function visualDasEscolhas(e: Escolhas, vertical: boolean, volta = 0, doM
 /** Pelo plano pronto. tipo = o que a pessoa disse que o vídeo é. */
 export function visualDoPlano(p: PlanoEdicao, vertical: boolean, tipo = '', doModelo: string[] = []): Visual {
   const kit = p.motions.doModelo ? vestir(resolverKit(p.motions.template), doModelo) : resolverKit(p.motions.template)
+  const minhas = p.minhas.usar ? p.minhas.ids : []
+  const cobre = p.minhas.usar && p.minhas.cobrir
   return {
     kit: p.motions.usar ? kit : null,
     modelo: p.motions.doModelo,
     motions: (tipoVideo(tipo) ?? LIVRE).motions,
     legenda: p.legendas.usar ? { ...LEG_PADRAO, ...legendaDoVideo(p.legendas, p.cores, kit, vertical) } : null,
     clima: p.trilha.usar && caraClima(p.trilha.clima) ? (p.trilha.clima as Clima) : '',
-    midia: p.midias.usar ? p.midias.estilo : '',
+    midia: p.midias.usar || (p.minhas.usar && !minhas.length) ? p.midias.estilo : '',
     video: p.midias.tipo === 'video',
+    minhas,
+    cobre,
+    cena: cobre && !minhas.length ? (tipoVideo(tipo)?.cobre ?? '') : '',
     ritmo: p.motions.quanto,
     cores: p.cores,
   }

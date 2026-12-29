@@ -1,5 +1,5 @@
 // Etapa 1: Upload do vídeo (um ou vários arquivos), enquadramento, opções da transcrição e roteiro opcional.
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
 import { BarraPrevia } from './BarraPrevia'
@@ -14,13 +14,17 @@ import { CustoEstimado } from './CustoEstimado'
 import { estimativaEnvio } from './custoEnvio'
 import { BarraProcesso, EditorShell } from './EditorShell'
 import { EnquadramentoEditor } from './EnquadramentoEditor'
+import { pedirVideos, videosSoltos } from './escolherVideo'
 import { Ilustra } from './Ilustra'
 import { JanelaEnquadramento } from './JanelaEnquadramento'
 import { LinhaPartes } from './LinhaPartes'
 import { MotorTranscricao } from './MotorTranscricao'
+import { AvisoProjeto, PainelProjetos } from './PainelProjetos'
 import { PartesVideo } from './PartesVideo'
 import { Chave, Escolha } from './PecasMeio'
-import { ACEITA_VIDEO, andamentoCopia, BLOCOS_AUTO_LIGADO, continuarSemIA, enviar, escolherVideos, resumoProcesso } from './processar'
+import { andamentoCopia, BLOCOS_AUTO_LIGADO, continuarSemIA, enviar, escolherVideos, resumoProcesso } from './processar'
+import { useProjetos } from './projetos'
+import { Reabrindo } from './Reabrindo'
 import { ehVertical, useEditor } from './store'
 import { pararEnq } from './tocaEnq'
 import { IDIOMAS, MOTORES, type Idioma } from './transcricao'
@@ -29,6 +33,8 @@ import './upload.css'
 
 const IC_ENVIAR = 'M12 15.5V4.4M7.7 8.6L12 4.3l4.3 4.3M4.5 14.6v3a2.4 2.4 0 0 0 2.4 2.4h10.2a2.4 2.4 0 0 0 2.4-2.4v-3'
 const IC_QUADRO = 'M7 3v11.5A2.5 2.5 0 0 0 9.5 17H21M3 7h11.5A2.5 2.5 0 0 1 17 9.5V21'
+/** Quatro setas: mover para onde quiser. */
+const IC_LIVRE = 'M12 3.5v17M3.5 12h17M9.5 6L12 3.5 14.5 6M9.5 18l2.5 2.5 2.5-2.5M6 9.5L3.5 12 6 14.5M18 9.5l2.5 2.5-2.5 2.5'
 /** Um balão de fala com linhas: a voz que vira texto. */
 const IC_FALA = 'M6.5 4.5h11A2.5 2.5 0 0 1 20 7v7a2.5 2.5 0 0 1-2.5 2.5H12L7.5 20v-3.5h-1A2.5 2.5 0 0 1 4 14V7a2.5 2.5 0 0 1 2.5-2.5zM8 8.8h8M8 12.2h5'
 const IC_GLOBO = 'M20.5 12a8.5 8.5 0 1 1-17 0 8.5 8.5 0 0 1 17 0zM3.5 12h17M12 3.5c2.5 2.4 3.7 5.2 3.7 8.5s-1.2 6.1-3.7 8.5c-2.5-2.4-3.7-5.2-3.7-8.5S9.5 5.9 12 3.5z'
@@ -41,7 +47,7 @@ export function Upload() {
   const { perfil } = useAuth()
   const admin = perfil?.role === 'admin'
   const nav = useNavigate()
-  const inputRef = useRef<HTMLInputElement>(null)
+  const voltando = useProjetos((s) => !!s.voltando)
   // barra embaixo do quadro (como a da prévia em Cortes): enquadramento (modo de foco), grade e tela cheia
   const grade = useGrade()
   const [enqAberto, setEnqAberto] = useState(false)
@@ -49,11 +55,12 @@ export function Upload() {
   useEffect(() => setEnqAberto(false), [ed.token])
   const areaRef = useRef<HTMLDivElement>(null)
   // ao escolher os vídeos, a grade aparece no quadro (dá para desligar no botão)
-  const escolher = (files: FileList | null) => {
-    if (files?.length) ligarGrade()
-    escolherVideos(files)
+  const escolher = (files: File[]) => {
+    if (!files.length) return
+    ligarGrade()
+    void escolherVideos(files)
   }
-  const procurar = () => inputRef.current?.click()
+  const procurar = () => void pedirVideos().then(escolher)
   // o último botão da barra põe o quadro em tela cheia; Esc sai
   const [telaCheia, setTelaCheia] = useState(false)
   useEffect(() => {
@@ -70,6 +77,8 @@ export function Upload() {
     setEnqAberto(true)
   }
   const [pisca, setPisca] = useState<{ ids: number[]; n: number }>({ ids: [], n: 0 })
+  // atualizar a página não perde o projeto aberto
+  if (voltando) return <Reabrindo etapa="up" />
 
   const N = ed.fontes.length
   const vertical = ehVertical(ed.fontes)
@@ -83,14 +92,14 @@ export function Upload() {
   const parou = !rodando && !!ed.proc?.estados.includes('err')
   const r = resumoProcesso(ed.proc, N, andamentoCopia(ed.fontes))
   const transcritoAntes = ed.motorInfo.startsWith('A transcrição atual')
-  // embaixo do Decupar vídeo com IA, sempre: quanto custa em média decupar este vídeo (ou o que falta, se parou no meio)
+  // embaixo do Decupar com Zivo IA, sempre: quanto custa em média decupar este vídeo (ou o que falta, se parou no meio)
   const custo = estimativaEnvio(ed, ed.enviado && !parou)
 
   const barraQuadro = (parada: boolean) => (
     <BarraPrevia
       rotulo="Ferramentas do quadro"
       parada={parada}
-      dicaEnq="Ajustar o enquadramento (ou dois cliques no vídeo)"
+      dicaEnq="Ajustar o enquadramento (ou um clique no vídeo)"
       aoEnquadrar={abrirEnq}
       tela={{ nome: 'Tela cheia', dica: 'Tela cheia (Esc para sair)', aberta: telaCheia, aoClicar: alternarTelaCheia }}
     />
@@ -164,12 +173,12 @@ export function Upload() {
       )}
       {N > 0 && (
         <div className="upact">
-          {/* o andamento logo acima do Decupar vídeo com IA: quem clica vê ali mesmo */}
+          {/* o andamento logo acima do Decupar com Zivo IA: quem clica vê ali mesmo */}
           <BarraProcesso {...r} mini />
-          {lidos && <MotorTranscricao desabilitado={rodando} />}
+          {lidos && admin && <MotorTranscricao desabilitado={rodando} />}
           {lidos && (
             <BotaoIA pct={decupando ? r.pct / 100 : null} off={ed.enviado && !parou} aoClicar={() => enviar()}>
-              {decupando ? 'Decupando vídeo com IA…' : parou ? 'Tentar de novo' : !ed.enviado && transcritoAntes ? `Transcrever de novo com o ${MOTORES[ed.motor]}` : 'Decupar vídeo com IA'}
+              {decupando ? 'Decupando com Zivo IA…' : parou ? 'Tentar de novo' : !ed.enviado && transcritoAntes ? `Transcrever de novo com o ${MOTORES[ed.motor]}` : 'Decupar com Zivo IA'}
             </BotaoIA>
           )}
           {lidos && <CustoEstimado est={custo} rotulo={parou ? 'Custo estimado do que falta' : 'Custo médio da IA'} />}
@@ -186,17 +195,24 @@ export function Upload() {
     </aside>
   )
 
-  /** O alto do bloco do enquadramento: o que fazer agora. */
-  const cabecalhoEnq = (tit: string, txt: string) => (
-    <header className="blcab">
-      <span className="blic" aria-hidden="true">
-        <Traco d={IC_QUADRO} />
-      </span>
-      <div>
-        <b>{tit}</b>
-        <small>{txt}</small>
-      </div>
-    </header>
+  /** O bloco do enquadramento: sem abrir, para o ajuste livre (girar, puxar os cantos), tudo parado. */
+  const blocoEnq = (controles: ReactNode, abrir?: () => void) => (
+    <section className="bloco uenq pr-local" aria-label="Enquadramento">
+      <header className="blcab">
+        <span className="blic" aria-hidden="true">
+          <Traco d={IC_QUADRO} />
+        </span>
+        <div>
+          <b>Enquadramento</b>
+          <small>{abrir ? 'O que você muda aqui já fica valendo' : 'Assim que a leitura terminar'}</small>
+        </div>
+        <button type="button" className="mebt" disabled={!abrir} title="Abrir o ajuste livre: posição, zoom e giro (ou um clique no vídeo)" onClick={abrir}>
+          <Traco d={IC_LIVRE} />
+          Ajuste livre
+        </button>
+      </header>
+      {controles}
+    </section>
   )
 
   return (
@@ -206,21 +222,11 @@ export function Upload() {
           <div className="mhead">
             <h1>Envie o vídeo bruto</h1>
             <p>O vídeo fica no seu computador. Só o áudio vai para a transcrição.</p>
+            {lidos && !ed.enviado && <AvisoProjeto />}
           </div>
-          <input
-            ref={inputRef}
-            type="file"
-            accept={ACEITA_VIDEO}
-            multiple
-            hidden
-            onChange={(ev) => {
-              escolher(ev.target.files)
-              ev.target.value = ''
-            }}
-          />
           {/* o mesmo lugar para tudo, com ou sem vídeo: quadro | enquadramento e partes | opções, e a linha do tempo embaixo.
               Só o quadro e os controles mudam com a parte escolhida (o play da linha do tempo passa de uma para a outra) */}
-          <div className="ugrid">
+          <div className={'ugrid' + (N ? '' : ' uinicio')}>
             {quadroPronto ? (
               <EnquadramentoEditor
                 key={sel.id}
@@ -238,10 +244,7 @@ export function Upload() {
                       </div>
                       {barraQuadro(false)}
                     </section>
-                    <section className="bloco uenq" aria-label="Enquadramento">
-                      {cabecalhoEnq(ed.enviado ? 'Ajuste o enquadramento' : 'Ajuste o enquadramento e clique no botão Decupar vídeo com IA', 'Dois cliques no vídeo para reenquadrar, em qualquer momento.')}
-                      {controles}
-                    </section>
+                    {blocoEnq(controles, abrirEnq)}
                   </>
                 )}
               />
@@ -265,15 +268,12 @@ export function Upload() {
                       <AreaEnvio procurar={procurar} soltar={escolher} />
                     </>
                   )}
-                  {barraQuadro(true)}
+                  {N > 0 && barraQuadro(true)}
                 </section>
-                <section className="bloco uenq" aria-label="Enquadramento">
-                  {cabecalhoEnq('Enquadramento', N ? 'Em seguida, ajuste aqui a posição e o zoom do quadro.' : 'Depois de escolher o vídeo, ajuste aqui a posição e o zoom do quadro.')}
-                  <ControlesEnq parado nome={sel?.name ?? 'Nenhum vídeo ainda'} />
-                </section>
+                {N > 0 && blocoEnq(<ControlesEnq vertical={vertical} partes={N} />)}
               </>
             )}
-            <PartesVideo pisca={pisca} trocar={procurar} />
+            {N > 0 ? <PartesVideo pisca={pisca} trocar={procurar} /> : <PainelProjetos />}
             {opcoes}
             <LinhaPartes />
             {enqAberto && sel && (
@@ -298,25 +298,23 @@ export function Upload() {
 }
 
 /** Sem vídeo: soltar ou escolher os arquivos, no lugar do quadro. */
-function AreaEnvio({ procurar, soltar }: { procurar: () => void; soltar: (files: FileList | null) => void }) {
+function AreaEnvio({ procurar, soltar }: { procurar: () => void; soltar: (files: File[]) => void }) {
   const [sobre, setSobre] = useState(false)
+  const entrou = (ev: DragEvent) => {
+    ev.preventDefault()
+    setSobre(true)
+  }
   return (
     <div
       className={'usolta pr-local' + (sobre ? ' over' : '')}
       onClick={procurar}
-      onDragEnter={(ev) => {
-        ev.preventDefault()
-        setSobre(true)
-      }}
-      onDragOver={(ev) => {
-        ev.preventDefault()
-        setSobre(true)
-      }}
+      onDragEnter={entrou}
+      onDragOver={entrou}
       onDragLeave={() => setSobre(false)}
       onDrop={(ev) => {
         ev.preventDefault()
         setSobre(false)
-        soltar(ev.dataTransfer?.files ?? null)
+        void videosSoltos(ev.dataTransfer).then(soltar)
       }}
     >
       <Ilustra k="video" />

@@ -1,15 +1,15 @@
 // Aba "Legendas animadas" da coluna do meio, em três partes: o estilo (com as miniaturas animadas), os ajustes (posição, fonte,
-// tamanho, espaço, linhas, maiúsculas, cores e o arquivo .srt/.vtt) e o que a IA vai fazer. O interruptor liga a legenda no
-// vídeo e fica sempre à vista.
+// tamanho, espaço, linhas, maiúsculas, cores e o arquivo .srt/.vtt) e o que a Zivo IA faz (LegendasComIA.tsx). O interruptor liga a
+// legenda no vídeo e fica sempre à vista.
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { create } from 'zustand'
 import { useTrechos } from './agora'
-import { CENAS_LEGENDA } from './CenasBreve'
 import { Traco } from './ControleVoz'
 import { aplicarJeito, ESTILOS_LEG, PESO_ESTILO, LARG_MAX, LARG_MIN, largLegenda, LEG_PADRAO, letrasPorLinha, montarLegenda, mostrarEspacoLeg, mudarLegendas, multEstilo, pontoLegenda, useLarguraLetra, useLegendas, type CfgLeg, type EstiloLeg, type PalLeg } from './legendas'
 import { baixarLegendas } from './legendasArquivo'
+import { LegendasComIA } from './LegendasComIA'
 import { SeletorFonte, SeletorPeso } from './MotionTexto'
-import { Chave, Cores, EmBreve, Escolha, Regua, type Amostra, type FuncaoBreve } from './PecasMeio'
+import { Chave, Cores, Escolha, Regua, type Amostra } from './PecasMeio'
 import { ehVertical } from './store'
 
 // a frase das miniaturas: as palavras acendem uma a uma, em loop
@@ -31,54 +31,6 @@ const IC_ESP = 'M4 6v12M20 6v12M8 12h8M10.5 9.5L8 12l2.5 2.5M13.5 9.5L16 12l-2.5
 const IC_BAIXA = 'M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14'
 const IC_VOLTA = 'M4.5 5v5h5M5 10a7.8 7.8 0 1 1-.6 4'
 
-const BREVE: FuncaoBreve[] = [
-  {
-    id: 'chave',
-    n: 'Palavras-chave',
-    nome: 'Palavras-chave em destaque',
-    desc: 'A IA escolhe as palavras mais importantes de cada frase e pinta com a cor de destaque, sem você marcar uma a uma.',
-    tipo: 'ia',
-    api: 'Claude',
-    d: 'M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4M15 20h5',
-  },
-  {
-    id: 'emojis',
-    n: 'Emojis na fala',
-    nome: 'Emojis no ritmo da fala',
-    desc: 'Coloca um emoji que combina com a frase (💡 ideia, 🚀 crescimento, ⚠️ atenção) só onde ele ajuda.',
-    tipo: 'ia',
-    api: 'Claude',
-    d: 'M20.5 12a8.5 8.5 0 1 1-17 0 8.5 8.5 0 0 1 17 0zM8.5 14.5c1 1.3 2.1 2 3.5 2s2.5-.7 3.5-2M9 9.5h.01M15 9.5h.01',
-  },
-  {
-    id: 'revisar',
-    n: 'Revisar nomes',
-    nome: 'Revisar nomes e termos',
-    desc: 'Corrige nomes próprios, siglas e termos técnicos que a transcrição errou, e acerta a pontuação antes de legendar.',
-    tipo: 'ia',
-    api: 'Claude',
-    d: 'M5 4h10l4 4v12H5zM8.5 13l2.5 2.5 4.5-5',
-  },
-  {
-    id: 'idiomas',
-    n: 'Outros idiomas',
-    nome: 'Legendas em outros idiomas',
-    desc: 'Traduz a legenda para inglês, espanhol e outros idiomas, no mesmo tempo das falas, e baixa um arquivo para cada um.',
-    tipo: 'ia',
-    api: 'Claude',
-    d: 'M20.5 12a8.5 8.5 0 1 1-17 0 8.5 8.5 0 0 1 17 0zM3.5 12h17M12 3.5c2.5 2.6 3.5 5.4 3.5 8.5s-1 5.9-3.5 8.5c-2.5-2.6-3.5-5.4-3.5-8.5s1-5.9 3.5-8.5z',
-  },
-  {
-    id: 'quebra',
-    n: 'Quebra de linha',
-    nome: 'Quebra de linha pelo sentido',
-    desc: 'A IA quebra a legenda onde a frase faz sentido, nunca no meio de uma expressão, e encurta blocos longos demais.',
-    tipo: 'ia',
-    api: 'Claude',
-    d: 'M4 7h16M4 12h10M4 17h7M17 12v5h-3M15.5 15.5L14 17l1.5 1.5',
-  },
-]
-
 type Parte = 'estilo' | 'ajustes' | 'ia'
 /** A parte aberta continua a mesma ao trocar de aba e voltar. */
 const useParte = create<{ parte: Parte }>(() => ({ parte: 'estilo' }))
@@ -97,16 +49,28 @@ export function AbaLegendas({ abas }: { abas: ReactNode }) {
           opcoes={[
             { id: 'estilo', n: 'Estilo' },
             { id: 'ajustes', n: 'Ajustes' },
-            { id: 'ia', n: 'Com IA', ia: true },
+            {
+              id: 'ia',
+              n: (
+                <>
+                  <em>Com </em>Zivo IA
+                </>
+              ),
+              ia: true,
+            },
           ]}
         />
         <Chave on={on} rotulo={on ? 'Legendas ligadas no vídeo' : 'Legendas desligadas'} mudar={(on) => mudarLegendas({ on })}>
           {on ? 'No vídeo' : 'Desligadas'}
         </Chave>
       </div>
-      <div className="merol" key={parte}>
-        {parte === 'estilo' ? <Estilos /> : parte === 'ajustes' ? <Ajustes /> : <EmBreve lista={BREVE} cenas={CENAS_LEGENDA} />}
-      </div>
+      {parte === 'ia' ? (
+        <LegendasComIA />
+      ) : (
+        <div className="merol" key={parte}>
+          {parte === 'estilo' ? <Estilos /> : <Ajustes />}
+        </div>
+      )}
     </section>
   )
 }
@@ -122,19 +86,21 @@ export function useRelogioLeg() {
   }, [])
   return k
 }
-/** Um estilo em ação, com a fonte e as cores da legenda do vídeo ou de outra (jeito) e a frase de sempre ou uma palavra (texto). */
-export function DemoLeg({ estilo, k, jeito, texto }: { estilo: EstiloLeg; k: number; jeito?: CfgLeg; texto?: string }) {
+/** Um estilo em ação, com a fonte e as cores da legenda do vídeo ou de outra (jeito) e a frase de sempre, outra de até três palavras (frase)
+ *  ou uma palavra parada (texto). */
+export function DemoLeg({ estilo, k, jeito, texto, frase }: { estilo: EstiloLeg; k: number; jeito?: CfgLeg; texto?: string; frase?: string }) {
   const dela = useLegendas()
   const cfg = jeito ?? dela
   const ref = useRef<HTMLDivElement>(null)
   // depois da última palavra, um respiro com tudo dito (e recomeça)
-  const n = texto ? 0 : Math.min(k, N_DEMO - 1)
+  const n = texto ? 0 : Math.min(k, frase ? frase.split(' ').length - 1 : N_DEMO - 1)
   useEffect(() => {
     const el = ref.current
     if (!el) return
     aplicarJeito(el, { ...cfg, estilo }, 'legdemo')
-    montarLegenda(el, texto ? [[{ t: texto, s: 0, e: 1 }]] : DEMO, n, estilo)
-  }, [cfg, estilo, n, texto])
+    const linhas = texto ? [[{ t: texto, s: 0, e: 1 }]] : frase ? [frase.split(' ').map((t, i) => ({ t, s: i, e: i + 1 }))] : DEMO
+    montarLegenda(el, linhas, n, estilo)
+  }, [cfg, estilo, n, texto, frase])
   return <div ref={ref} aria-hidden="true" />
 }
 
