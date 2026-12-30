@@ -5,7 +5,7 @@
 //   → o áudio, como a ElevenLabs devolve (o navegador decodifica)
 // A chave fica no Vault (public.chave_servidor).
 import { createClient } from 'npm:@supabase/supabase-js@2'
-import { conferirSaldo } from '../_shared/saldo.ts'
+import { comPedidos, pedirIA } from '../_shared/saldo.ts'
 
 const ORIGENS = ['https://aivideoeditor-two.vercel.app', 'http://localhost:5173']
 const URL_SB = Deno.env.get('SUPABASE_URL')!
@@ -99,7 +99,7 @@ async function criar(chave: string, tipo: Tipo, clima: string, texto: string, se
   }
 }
 
-Deno.serve(async (req) => {
+Deno.serve(comPedidos(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors(req) })
   if (req.method !== 'POST') return resposta(req, 405, { erro: 'Método não permitido.' })
 
@@ -111,8 +111,8 @@ Deno.serve(async (req) => {
   const { data: perfil } = await servico.from('profiles').select('ativo, role').eq('id', usuario.user.id).maybeSingle()
   if (!perfil?.ativo) return resposta(req, 403, { erro: 'Sua conta não está liberada.' })
   // sem créditos, a IA não é chamada (o desconto é feito pelo banco ao gravar o uso: _shared/saldo.ts)
-  const semSaldo = await conferirSaldo(servico, usuario.user.id, perfil.role)
-  if (semSaldo) return resposta(req, 402, semSaldo)
+  const barrado = await pedirIA(req, servico, usuario.user.id, perfil.role, 'gerar-som')
+  if (barrado) return resposta(req, barrado.status, barrado.corpo)
 
   try {
     const d = await req.json().catch(() => ({}))
@@ -152,4 +152,4 @@ Deno.serve(async (req) => {
     console.error('gerar-som', e)
     return resposta(req, 502, { erro: 'Não deu para criar o som agora. Tente de novo em instantes.' })
   }
-})
+}))

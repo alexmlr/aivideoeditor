@@ -175,6 +175,7 @@ table.lista td{padding:10px;border-bottom:1px solid var(--line)}
 .rodape-legal{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 18px;font-size:12px}
 .rodape-legal a{color:var(--muted);text-decoration:none}
 .rodape-legal a:hover{color:var(--accent);text-decoration:underline}
+.login:has(.aceite) .logo{justify-content:center}
 .aceite{display:flex;align-items:flex-start;gap:10px;font-size:13px;line-height:1.5}
 .aceite input{flex:none;width:18px;height:18px;margin:1px 0 0}
 .aviso-legal{margin:0;font-size:12px;color:var(--muted)}

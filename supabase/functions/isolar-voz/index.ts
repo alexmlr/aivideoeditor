@@ -4,7 +4,7 @@
 // → o áudio com a voz separada, como a ElevenLabs devolve (o navegador decodifica). O áudio passa direto, sem ficar
 // guardado aqui; o vídeo nunca sobe. A chave fica no Vault (public.chave_servidor).
 import { createClient } from 'npm:@supabase/supabase-js@2'
-import { conferirSaldo } from '../_shared/saldo.ts'
+import { comPedidos, pedirIA } from '../_shared/saldo.ts'
 
 const ORIGENS = ['https://aivideoeditor-two.vercel.app', 'http://localhost:5173']
 const URL_SB = Deno.env.get('SUPABASE_URL')!
@@ -31,7 +31,7 @@ function resposta(req: Request, status: number, corpo: unknown) {
   return new Response(JSON.stringify(corpo), { status, headers: { ...cors(req), 'Content-Type': 'application/json' } })
 }
 
-Deno.serve(async (req) => {
+Deno.serve(comPedidos(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors(req) })
   if (req.method !== 'POST') return resposta(req, 405, { erro: 'Método não permitido.' })
   const tipo = req.headers.get('content-type') ?? ''
@@ -48,8 +48,9 @@ Deno.serve(async (req) => {
   const { data: perfil } = await servico.from('profiles').select('ativo, role').eq('id', usuario.user.id).maybeSingle()
   if (!perfil?.ativo) return resposta(req, 403, { erro: 'Sua conta não está liberada.' })
   // sem créditos, a IA não é chamada (o desconto é feito pelo banco ao gravar o uso: _shared/saldo.ts)
-  const semSaldo = await conferirSaldo(servico, usuario.user.id, perfil.role)
-  if (semSaldo) return resposta(req, 402, semSaldo)
+  const segPedidos = Math.max(0, Math.min(600, Number(req.headers.get('x-segundos') ?? '0') || 0))
+  const barrado = await pedirIA(req, servico, usuario.user.id, perfil.role, 'isolar-voz', (segPedidos / 60) * USD_MINUTO)
+  if (barrado) return resposta(req, barrado.status, barrado.corpo)
 
   const { data: chave, error: erroChave } = await servico.rpc('chave_servidor', { p_servico: 'elevenlabs' })
   if (erroChave) return resposta(req, 500, { erro: 'Não deu para ler a chave da ElevenLabs.' })
@@ -75,7 +76,7 @@ Deno.serve(async (req) => {
   if (ok && usd > 0) {
     const projeto = decodeURIComponent(req.headers.get('x-projeto') ?? '')
     const nome = decodeURIComponent(req.headers.get('x-projeto-nome') ?? '').slice(0, 200)
-    servico
+    await servico
       .from('consumo_ia')
       .insert({
         usuario_id: usuario.user.id,
@@ -108,4 +109,4 @@ Deno.serve(async (req) => {
   const h: Record<string, string> = { ...cors(req), 'Content-Type': r.headers.get('content-type') ?? 'audio/mpeg' }
   if (perfil.role === 'admin') h['x-custo'] = String(usd)
   return new Response(r.body, { status: 200, headers: h })
-})
+}))

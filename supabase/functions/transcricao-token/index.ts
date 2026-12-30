@@ -3,7 +3,7 @@
 // (fica no Vault, lida com public.chave_servidor) e o áudio não passa pelo Supabase.
 // Quem chama precisa estar logado com uma conta ativa.
 import { createClient } from 'npm:@supabase/supabase-js@2'
-import { conferirSaldo } from '../_shared/saldo.ts'
+import { comPedidos, pedirIA } from '../_shared/saldo.ts'
 
 const ORIGENS = ['https://aivideoeditor-two.vercel.app', 'http://localhost:5173']
 const URL_SB = Deno.env.get('SUPABASE_URL')!
@@ -24,7 +24,7 @@ function resposta(req: Request, status: number, corpo: unknown) {
   return new Response(JSON.stringify(corpo), { status, headers: { ...cors(req), 'Content-Type': 'application/json' } })
 }
 
-Deno.serve(async (req) => {
+Deno.serve(comPedidos(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors(req) })
   if (req.method !== 'POST') return resposta(req, 405, { erro: 'Método não permitido.' })
 
@@ -37,8 +37,8 @@ Deno.serve(async (req) => {
   const { data: perfil } = await servico.from('profiles').select('ativo, role').eq('id', usuario.user.id).maybeSingle()
   if (!perfil?.ativo) return resposta(req, 403, { erro: 'Sua conta não está liberada.' })
   // sem créditos, a IA não é chamada (o desconto é feito pelo banco ao gravar o uso: _shared/saldo.ts)
-  const semSaldo = await conferirSaldo(servico, usuario.user.id, perfil.role)
-  if (semSaldo) return resposta(req, 402, semSaldo)
+  const barrado = await pedirIA(req, servico, usuario.user.id, perfil.role, 'transcricao-token')
+  if (barrado) return resposta(req, barrado.status, barrado.corpo)
 
   const { data: chave, error: erroChave } = await servico.rpc('chave_servidor', { p_servico: 'elevenlabs' })
   if (erroChave) return resposta(req, 500, { erro: 'Não deu para ler a chave da ElevenLabs.' })
@@ -61,4 +61,4 @@ Deno.serve(async (req) => {
   const { token } = await r.json()
   if (!token) return resposta(req, 502, { erro: 'A ElevenLabs não devolveu o token.' })
   return resposta(req, 200, { token })
-})
+}))

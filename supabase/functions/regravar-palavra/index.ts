@@ -7,7 +7,7 @@
 //   → {versoes: [{audio, letras: {c, s, e}}]}  (áudio em base64 e o tempo de cada letra)
 // A cópia da voz só existe durante o pedido: é apagada antes da resposta. A chave fica no Vault (public.chave_servidor).
 import { createClient } from 'npm:@supabase/supabase-js@2'
-import { conferirSaldo } from '../_shared/saldo.ts'
+import { comPedidos, pedirIA } from '../_shared/saldo.ts'
 
 const ORIGENS = ['https://aivideoeditor-two.vercel.app', 'http://localhost:5173']
 const URL_SB = Deno.env.get('SUPABASE_URL')!
@@ -129,7 +129,7 @@ async function falar(chave: string, voz: string, p: Pedido, versao: number) {
   }
 }
 
-Deno.serve(async (req) => {
+Deno.serve(comPedidos(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors(req) })
   if (req.method !== 'POST') return resposta(req, 405, { erro: 'Método não permitido.' })
   if (Number(req.headers.get('content-length') ?? '0') > MAX_BYTES) return resposta(req, 413, { erro: 'Amostra de voz grande demais.' })
@@ -142,8 +142,8 @@ Deno.serve(async (req) => {
   const { data: perfil } = await servico.from('profiles').select('ativo, role').eq('id', usuario.user.id).maybeSingle()
   if (!perfil?.ativo) return resposta(req, 403, { erro: 'Sua conta não está liberada.' })
   // sem créditos, a IA não é chamada (o desconto é feito pelo banco ao gravar o uso: _shared/saldo.ts)
-  const semSaldo = await conferirSaldo(servico, usuario.user.id, perfil.role)
-  if (semSaldo) return resposta(req, 402, semSaldo)
+  const barrado = await pedirIA(req, servico, usuario.user.id, perfil.role, 'regravar-palavra')
+  if (barrado) return resposta(req, barrado.status, barrado.corpo)
 
   let voz = ''
   let chave = ''
@@ -195,4 +195,4 @@ Deno.serve(async (req) => {
       if (error) console.error('consumo', error.message)
     }
   }
-})
+}))

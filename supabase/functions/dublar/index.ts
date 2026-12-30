@@ -9,7 +9,7 @@
 //   3. JSON {acao:'fim', voz} → {ok}: apaga a cópia da voz. Se o navegador fechar antes disso, o próximo pedido de voz apaga a que sobrou
 // A chave fica no Vault (public.chave_servidor).
 import { createClient } from 'npm:@supabase/supabase-js@2'
-import { conferirSaldo } from '../_shared/saldo.ts'
+import { comPedidos, pedirIA } from '../_shared/saldo.ts'
 
 const ORIGENS = ['https://aivideoeditor-two.vercel.app', 'http://localhost:5173']
 const URL_SB = Deno.env.get('SUPABASE_URL')!
@@ -157,7 +157,7 @@ async function falar(chave: string, voz: string, idioma: string, f: FalaPedida) 
   }
 }
 
-Deno.serve(async (req) => {
+Deno.serve(comPedidos(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors(req) })
   if (req.method !== 'POST') return resposta(req, 405, { erro: 'Método não permitido.' })
   if (Number(req.headers.get('content-length') ?? '0') > MAX_BYTES) return resposta(req, 413, { erro: 'Amostra de voz grande demais.' })
@@ -185,8 +185,10 @@ Deno.serve(async (req) => {
   }
   if (!d || typeof d !== 'object') return resposta(req, 400, { erro: 'Pedido inválido.' })
   // sem créditos, a IA não é chamada (apagar a voz vale sempre; o desconto é feito pelo banco ao gravar o uso: _shared/saldo.ts)
-  const semSaldo = d.acao !== 'fim' && (await conferirSaldo(servico, uid, perfil.role))
-  if (semSaldo) return resposta(req, 402, semSaldo)
+  // (na fala, o custo é exato: pelas letras; copiar a voz não é cobrado)
+  const letrasPedidas = Array.isArray(d.falas) ? d.falas.reduce((a: number, f: { t?: unknown }) => a + String(f?.t ?? '').length, 0) : 0
+  const barrado = d.acao !== 'fim' && (await pedirIA(req, servico, uid, perfil.role, 'dublar', d.acao === 'falar' ? (Math.min(letrasPedidas, MAX_LOTE) * USD_MIL) / 1000 : 0))
+  if (barrado) return resposta(req, barrado.status, barrado.corpo)
 
   let letras = 0
   try {
@@ -258,4 +260,4 @@ Deno.serve(async (req) => {
       if (error) console.error('consumo', error.message)
     }
   }
-})
+}))

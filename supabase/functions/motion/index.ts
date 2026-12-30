@@ -8,7 +8,7 @@
 // (o editor monta os textos por regras). A chave fica no Vault (public.chave_servidor).
 import Anthropic from 'npm:@anthropic-ai/sdk'
 import { createClient } from 'npm:@supabase/supabase-js@2'
-import { conferirSaldo } from '../_shared/saldo.ts'
+import { comPedidos, pedirIA } from '../_shared/saldo.ts'
 import { registrarConsumo, semGasto, somarAnthropic, somarOpenRouter, type Gasto } from '../_shared/consumo.ts'
 import { custoAnthropic, custoOpenRouter, type Uso } from '../_shared/custo.ts'
 
@@ -95,7 +95,7 @@ class Falha extends Error {
   }
 }
 
-Deno.serve(async (req) => {
+Deno.serve(comPedidos(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors(req) })
   if (req.method !== 'POST') return resposta(req, 405, { erro: 'Método não permitido.' })
 
@@ -108,8 +108,8 @@ Deno.serve(async (req) => {
   const { data: perfil } = await servico.from('profiles').select('ativo, role').eq('id', usuario.user.id).maybeSingle()
   if (!perfil?.ativo) return resposta(req, 403, { erro: 'Sua conta não está liberada.' })
   // sem créditos, a IA não é chamada (o desconto é feito pelo banco ao gravar o uso: _shared/saldo.ts)
-  const semSaldo = await conferirSaldo(servico, usuario.user.id, perfil.role)
-  if (semSaldo) return resposta(req, 402, semSaldo)
+  const barrado = await pedirIA(req, servico, usuario.user.id, perfil.role, 'motion')
+  if (barrado) return resposta(req, barrado.status, barrado.corpo)
   // custo real da IA neste pedido (US$); vai na resposta só para administradores, inclusive quando falha
   const gasto = semGasto()
   const comCusto = <T extends object>(o: T) => (perfil.role === 'admin' && gasto.usd > 0 ? { ...o, custo: gasto.usd } : o)
@@ -143,7 +143,7 @@ Deno.serve(async (req) => {
     console.error('motion', e)
     return resposta(req, 502, comCusto({ erro: String((e as Error)?.message || e).slice(0, 300) }))
   }
-})
+}))
 
 /** Claude (effort low) com saída em JSON pelo esquema; chave do OpenRouter (sk-or-) passa pelo OpenRouter. */
 async function claudeJSON(chave: string, sys: string, user: string, schema: unknown, maxTokens: number, gasto: Gasto): Promise<unknown> {
