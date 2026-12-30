@@ -12,13 +12,11 @@ export type ParteEdicao = (typeof TODAS)[number]
 export const VOZ_IA = ['nunca', 'precisa', 'sempre'] as const
 /** A abertura entra no começo ou depois da primeira fala (o gancho). */
 export const LUGARES_ABRE = ['comeco', 'gancho'] as const
-export const TIPOS_MIDIA = ['imagem', 'video'] as const
-export const NIVEIS_MIDIA = ['economico', 'padrao', 'melhor'] as const
 export const QUANTOS = ['poucos', 'medida', 'muitos'] as const
 export const TAMANHOS_LEG = ['pequena', 'media', 'grande'] as const
 export const LUGARES_LEG = ['baixo', 'meio', 'alto'] as const
 
-/** Quantas mídias a IA põe num vídeo, no máximo (o limite de planejar-midias). */
+/** Quantas imagens a IA põe num vídeo, no máximo (o limite de planejar-midias). */
 export const MAX_MIDIAS = 12
 /** Quantos segundos uma abertura ou um encerramento pode ter aqui. */
 const SEG = { abre: [2, 8], fecha: [3, 10] } as const
@@ -48,8 +46,8 @@ export interface PlanoEdicao {
   encerramento: { usar: boolean; modelo: string; titulo: string; sub: string; seg: number }
   /** As mídias da pessoa (ids de Minhas mídias): nos momentos certos ou cobrindo quase o vídeo todo (um jogo, a tela gravada). */
   minhas: { usar: boolean; ids: string[]; cobrir: boolean }
-  /** As criadas com IA. */
-  midias: { usar: boolean; tipo: (typeof TIPOS_MIDIA)[number]; n: number; estilo: string; nivel: (typeof NIVEIS_MIDIA)[number] }
+  /** As criadas com IA: imagens. */
+  midias: { usar: boolean; n: number; estilo: string }
   /**
    * doModelo = um template novo com a cara do vídeo de referência; se não der, vale o `template` (o mais parecido). impacto = além dos outros, uma
    * cena de tela cheia em cada ponto alto do vídeo (motionCena.ts).
@@ -78,7 +76,7 @@ export const formaDoPlano = (op: OpcoesEdicao): Forma => ({
   abertura: { usar: 'simnao', modelo: op.abre, titulo: 'texto', sub: 'texto', clima: op.climasAbre, lugar: LUGARES_ABRE, segundos: 'inteiro' },
   // (o texto do fim a IA escreve sempre; o da abertura, o aplicativo escreve depois de ouvir o vídeo. Por isso os nomes são outros)
   encerramento: { usar: 'simnao', modelo: op.fecha, convite: 'texto', apoio: 'texto', segundos: 'inteiro' },
-  midias: { usar: 'simnao', tipo: TIPOS_MIDIA, quantas: 'inteiro', estilo: op.estilosMidia, nivel: NIVEIS_MIDIA },
+  midias: { usar: 'simnao', quantas: 'inteiro', estilo: op.estilosMidia },
   motions: { usar: 'simnao', template: op.templates, do_modelo: 'simnao', quanto: QUANTOS, impacto: 'simnao' },
   legendas: { usar: 'simnao', estilo: op.legendas, tamanho: TAMANHOS_LEG, lugar: LUGARES_LEG },
   miniatura: { usar: 'simnao', titulo: 'texto', estilo: op.miniaturas },
@@ -122,7 +120,7 @@ export function planoPadrao(op: OpcoesEdicao, v: { dur: number; vertical: boolea
     abertura: { usar: !v.vertical, modelo: tem(op.abre, 'cinetica'), titulo: '', sub: '', clima: tem(op.climasAbre, 'modelo'), lugar: 'comeco', seg: curto ? 3 : 4 },
     encerramento: { usar: !curto, modelo: tem(op.fecha, 'inscreva'), titulo: '', sub: '', seg: 6 },
     minhas: { usar: false, ids: [], cobrir: false },
-    midias: { usar: true, tipo: 'imagem', n: midiasBoas(v.dur, v.vertical), estilo: tem(op.estilosMidia, 'realista'), nivel: 'padrao' },
+    midias: { usar: true, n: midiasBoas(v.dur, v.vertical), estilo: tem(op.estilosMidia, 'realista') },
     motions: { usar: true, template: op.templates[0] ?? '', doModelo: false, quanto: 'medida', impacto: curto },
     legendas: { usar: v.vertical, estilo: tem(op.legendas, v.vertical ? 'palavra' : 'classica'), tam: 'media', lugar: 'baixo' },
     miniatura: { usar: true, titulo: '', estilo: tem(op.miniaturas, 'impacto') },
@@ -162,13 +160,7 @@ export function lerPlano(x: unknown, op: OpcoesEdicao, base: PlanoEdicao): Plano
     },
     minhas: base.minhas,
     // (nenhuma mídia é o mesmo que não usar)
-    midias: {
-      usar: sim(mi.usar, base.midias.usar) && n > 0,
-      tipo: uma(mi.tipo, TIPOS_MIDIA, base.midias.tipo),
-      n: n || base.midias.n,
-      estilo: uma(mi.estilo, op.estilosMidia, base.midias.estilo),
-      nivel: uma(mi.nivel, NIVEIS_MIDIA, base.midias.nivel),
-    },
+    midias: { usar: sim(mi.usar, base.midias.usar) && n > 0, n: n || base.midias.n, estilo: uma(mi.estilo, op.estilosMidia, base.midias.estilo) },
     motions: {
       usar: sim(mo.usar, base.motions.usar),
       template: uma(mo.template, op.templates, base.motions.template),
@@ -197,7 +189,7 @@ export const planoParaIA = (p: PlanoEdicao) => ({
   trilha: { ...p.trilha },
   abertura: { usar: p.abertura.usar, modelo: p.abertura.modelo, titulo: p.abertura.titulo, sub: p.abertura.sub, clima: p.abertura.clima, lugar: p.abertura.lugar, segundos: p.abertura.seg },
   encerramento: { usar: p.encerramento.usar, modelo: p.encerramento.modelo, convite: p.encerramento.titulo, apoio: p.encerramento.sub, segundos: p.encerramento.seg },
-  midias: { usar: p.midias.usar, tipo: p.midias.tipo, quantas: p.midias.n, estilo: p.midias.estilo, nivel: p.midias.nivel },
+  midias: { usar: p.midias.usar, quantas: p.midias.n, estilo: p.midias.estilo },
   motions: { usar: p.motions.usar, template: p.motions.template, do_modelo: p.motions.doModelo, quanto: p.motions.quanto, impacto: p.motions.impacto },
   legendas: { usar: p.legendas.usar, estilo: p.legendas.estilo, tamanho: p.legendas.tam, lugar: p.legendas.lugar },
   miniatura: { ...p.miniatura },
@@ -234,22 +226,20 @@ export interface Escolhas {
   lugar: '' | (typeof LUGARES_LEG)[number]
   /** De onde vêm as mídias: criadas pela IA, as da pessoa ou as duas. */
   origem: '' | 'ia' | 'minhas' | 'duas'
-  /** O estilo das imagens e dos vídeos criados com IA, e qual dos dois. (NAO = o vídeo sem mídia nenhuma) */
+  /** O estilo das imagens criadas com IA. (NAO = o vídeo sem mídia nenhuma) */
   midias: string
-  tipoMidia: '' | (typeof TIPOS_MIDIA)[number]
   /** As dela (ids de Minhas mídias; null = as que já estavam) e se cobrem quase o vídeo todo. */
   minhas: string[] | null
   cobrir: '' | 'sim' | 'nao'
 }
 export const NAO = 'nao'
 export const MODELO = 'modelo'
-export const SEM_ESCOLHAS: Escolhas = { tipo: '', ritmo: '', cores: null, trilha: '', pedido: '', template: '', impacto: '', legendas: '', lugar: '', origem: '', midias: '', tipoMidia: '', minhas: null, cobrir: '' }
-/** De onde vêm as mídias, pelo que está escolhido: escolher uma mídia, um estilo ou um tipo já diz. ('' = a IA decide) */
-export function origemDe(e: Pick<Escolhas, 'origem' | 'midias' | 'tipoMidia' | 'minhas'>): Escolhas['origem'] | typeof NAO {
+export const SEM_ESCOLHAS: Escolhas = { tipo: '', ritmo: '', cores: null, trilha: '', pedido: '', template: '', impacto: '', legendas: '', lugar: '', origem: '', midias: '', minhas: null, cobrir: '' }
+/** De onde vêm as mídias, pelo que está escolhido: escolher uma mídia ou um estilo já diz. ('' = a IA decide) */
+export function origemDe(e: Pick<Escolhas, 'origem' | 'midias' | 'minhas'>): Escolhas['origem'] | typeof NAO {
   if (e.midias === NAO) return NAO
   if (e.origem) return e.origem
-  const criar = !!(e.midias || e.tipoMidia)
-  return e.minhas?.length ? (criar ? 'duas' : 'minhas') : criar ? 'ia' : ''
+  return e.minhas?.length ? (e.midias ? 'duas' : 'minhas') : e.midias ? 'ia' : ''
 }
 
 /** O plano com o que a pessoa escolheu no lugar do que a IA decidiu. O que ela escolheu é a última coisa a sair se o valor não der. */
@@ -271,7 +261,7 @@ export function comEscolhas(p: PlanoEdicao, e: Escolhas): PlanoEdicao {
     },
     legendas: { ...p.legendas, usar: usar(e.legendas, p.legendas.usar), estilo: outro(e.legendas, p.legendas.estilo), lugar: e.lugar || p.legendas.lugar },
     minhas: { usar: origem ? origem === 'minhas' || origem === 'duas' : p.minhas.usar, ids: e.minhas ?? p.minhas.ids, cobrir: e.cobrir ? e.cobrir === 'sim' : p.minhas.cobrir },
-    midias: { ...p.midias, usar: origem ? origem === 'ia' || origem === 'duas' : p.midias.usar, estilo: outro(e.midias, p.midias.estilo), tipo: e.tipoMidia || p.midias.tipo },
+    midias: { ...p.midias, usar: origem ? origem === 'ia' || origem === 'duas' : p.midias.usar, estilo: outro(e.midias, p.midias.estilo) },
     cores: e.cores ?? p.cores,
     prioridade: [...p.prioridade.filter((k) => pediu.includes(k)), ...p.prioridade.filter((k) => !pediu.includes(k))],
   }
@@ -289,7 +279,6 @@ export const escolhasDoPlano = (p: PlanoEdicao): Escolhas => ({
   lugar: p.legendas.lugar,
   origem: p.minhas.usar ? (p.midias.usar ? 'duas' : 'minhas') : p.midias.usar ? 'ia' : '',
   midias: p.midias.usar || p.minhas.usar ? p.midias.estilo : NAO,
-  tipoMidia: p.midias.tipo,
   minhas: p.minhas.ids,
   cobrir: p.minhas.cobrir ? 'sim' : 'nao',
 })

@@ -156,7 +156,7 @@ export const minhasAgora = (): string[] => CO().plano?.minhas.ids ?? CO().escolh
 /** O plano com uma parte trocada pelos cartões. As mídias vêm de dois lugares: mexer nas de um não tira as do outro. */
 export function comTroca(plano: PlanoEdicao, x: Partial<Escolhas>): PlanoEdicao {
   const { minhas, midias } = plano
-  const origem = x.origem ?? (x.midias === NAO ? '' : x.midias || x.tipoMidia ? (minhas.usar ? 'duas' : 'ia') : x.minhas ? (midias.usar ? 'duas' : 'minhas') : '')
+  const origem = x.origem ?? (x.midias === NAO ? '' : x.midias ? (minhas.usar ? 'duas' : 'ia') : x.minhas ? (midias.usar ? 'duas' : 'minhas') : '')
   // (as primeiras dela num jogo ou num tutorial: já cobrem o vídeo)
   const cobrir = x.cobrir ?? (x.minhas?.length && !minhas.ids.length && tipoVideo(CO().escolhas.tipo)?.cobre ? 'sim' : '')
   return comEscolhas(plano, { ...SEM_ESCOLHAS, ...x, origem, cobrir })
@@ -310,7 +310,7 @@ export async function perguntar() {
     if (!meu()) return
     const antes = CO().plano
     const lido = lerPlano(j.plano, op, antes ?? planoBase(op, contaDoVideo()))
-    if (!lido) throw new Error('A IA não devolveu um plano. Tente de novo.')
+    if (!lido) throw new Error('A Zivo IA não devolveu um plano. Tente de novo.')
     // (no recado das escolhas, elas valem mais do que a resposta; nos seguintes, a IA já recebe o plano com isso e muda o que a pessoa pedir)
     const dela = escolhasSemResposta()
     novo = dela ? comEscolhas(semOTemplateDele(lido, CO().segue), dela) : lido
@@ -333,7 +333,7 @@ export async function perguntar() {
 /** Sem a IA (ela não respondeu): o plano que costuma ficar bom neste formato de vídeo, para a pessoa ligar e desligar o que quiser. */
 export function usarPlanoPadrao() {
   useConversa.setState({ plano: comEscolhas(planoBase(opcoesEdicao(), contaDoVideo()), decididas(CO().escolhas)), erro: '' })
-  recado({ de: 'app', texto: 'Este é o plano padrão para o seu vídeo, montado sem a IA. Ligue e desligue o que quiser.' })
+  recado({ de: 'app', texto: 'Este é o plano padrão para o seu vídeo, montado sem a Zivo IA. Ligue e desligue o que quiser.' })
 }
 
 // ---------- a edição ----------

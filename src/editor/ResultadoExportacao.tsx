@@ -1,10 +1,10 @@
-// Finalização, no cartão de exportar: o que foi gravado, o que faltou achar e os trechos do YouTube para baixar.
+// Finalização, no cartão de exportar: o que foi gravado e o que faltou achar.
 import { useState, type CSSProperties, type ReactNode } from 'react'
 import type { ResultadoExportacao as Resultado } from '../exportar/exportar'
 import { apagarLegendas, type LegendasAntigas } from '../exportar/legendaMov'
 import { assistir, IconeArquivo } from './BandejaDownloads'
 import { Traco } from './ControleVoz'
-import { fmtPeso, relogio } from './formato'
+import { fmtPeso } from './formato'
 import { idiomaDe } from './legendasIdiomas'
 
 const CERTO = 'M6 12.5l4 4 8-9'
@@ -65,7 +65,8 @@ function Antigas({ antigas, pasta }: { antigas: LegendasAntigas; pasta: FileSyst
 
 export function ResultadoExportacao({ r, pasta, deNovo }: { r: Resultado; pasta: FileSystemDirectoryHandle | null; deNovo: () => void }) {
   const [sumidos, setSumidos] = useState<string[]>([])
-  const dentro = [n(r.nCortes, 'corte', 'cortes'), r.vinhetas.includes('abre') && 'a abertura', r.vinhetas.includes('fecha') && 'o encerramento', r.nInserts && n(r.nInserts, 'mídia', 'mídias'), r.nMotions && n(r.nMotions, 'motion', 'motions'), r.nSons && n(r.nSons, 'efeito sonoro', 'efeitos sonoros'), r.trilha && 'a trilha', r.legendas?.mov && 'as legendas']
+  const dentro = [n(r.nCortes, 'corte', 'cortes'), r.vinhetas.includes('abre') && 'a abertura', r.vinhetas.includes('fecha') && 'o encerramento', r.nInserts && n(r.nInserts, 'mídia', 'mídias'), r.nMotions && n(r.nMotions, 'motion', 'motions'), r.nSons && n(r.nSons, 'efeito sonoro', 'efeitos sonoros'), r.trilha && 'a trilha']
+  const movs = r.projetos.flatMap((p) => p.legendas ?? [])
   let k = 0
   return (
     <div className="exfim">
@@ -86,33 +87,31 @@ export function ResultadoExportacao({ r, pasta, deNovo }: { r: Resultado; pasta:
                 )
               }
             >
-              {sumidos.includes(v.nome) ? 'O arquivo não está mais onde foi gravado' : [v.voz && 'Em ' + idiomaDe(v.voz).n.toLowerCase(), !v.voz && r.legendas?.noMp4 && 'Com as legendas', fmtPeso(v.bytes)].filter(Boolean).join(' · ')}
+              {sumidos.includes(v.nome) ? 'O arquivo não está mais onde foi gravado' : [v.voz && 'Em ' + idiomaDe(v.voz).n.toLowerCase(), v.comLegendas && (v.voz ? 'com' : 'Com') + ' as legendas', fmtPeso(v.bytes)].filter(Boolean).join(' · ')}
             </Arquivo>
           ))}
-          {r.nomeXml && (
-            <Arquivo k={k++} nome={r.nomeXml} grande={!r.videos.length}>
-              {dentro.filter(Boolean).join(' · ')}
-            </Arquivo>
-          )}
-          {r.legendas?.mov && (
-            <Arquivo k={k++} nome={'legendas/' + r.legendas.mov}>
-              Transparente ({fmtPeso(r.legendas.bytes)}): no projeto, já está por cima do vídeo
-            </Arquivo>
-          )}
-          {r.vozes.map((v) => (
-            <Arquivo key={v.wav} k={k++} nome={v.wav}>
-              A voz em {idiomaDe(v.voz).n.toLowerCase()}: arraste para o começo da linha do tempo
+          {r.projetos.map((p, i) => (
+            <Arquivo key={p.nome} k={k++} nome={p.nome} grande={!r.videos.length && !i}>
+              {/* (o que há dentro é igual em todos: só o primeiro conta) */}
+              {[p.voz && 'Em ' + idiomaDe(p.voz).n.toLowerCase() + ', com a voz dublada', ...(i ? [] : [...dentro, p.legendas && 'as legendas'])].filter(Boolean).join(' · ')}
             </Arquivo>
           ))}
+          {movs.length > 0 && (
+            <Arquivo k={k++} nome={'legendas/' + movs[0].nome}>
+              {movs.length > 1
+                ? 'E mais ' + (movs.length - 1) + ', transparentes (' + fmtPeso(movs.reduce((a, x) => a + x.bytes, 0)) + '): em cada projeto, já estão por cima do vídeo'
+                : 'Transparente (' + fmtPeso(movs[0].bytes) + '): no projeto, já está por cima do vídeo'}
+            </Arquivo>
+          )}
           {r.textos.length > 0 && (
             <Arquivo k={k++} nome={r.textos[0]}>
               {r.textos.length > 1 ? 'E mais ' + n(r.textos.length - 1, 'arquivo', 'arquivos') + ' de legenda' : 'A legenda, no tempo do vídeo'}
-              {r.nomeXml && ': arraste o .srt para o começo da linha do tempo'}
+              {r.projetos.length > 0 && ': arraste o .srt para o começo da linha do tempo'}
             </Arquivo>
           )}
         </ul>
-        {r.nomeXml && <Nota tipo="ok">Uma cópia do XML foi para os Downloads. No Premiere ou no DaVinci, é só importar.</Nota>}
-        {r.legendas?.antigas && pasta && <Antigas antigas={r.legendas.antigas} pasta={pasta} />}
+        {r.projetos.length > 0 && <Nota tipo="ok">Uma cópia {r.projetos.length > 1 ? 'de cada' : 'do'} XML foi para os Downloads. No Premiere ou no DaVinci, é só importar.</Nota>}
+        {r.antigas && pasta && <Antigas antigas={r.antigas} pasta={pasta} />}
         {r.offline.length > 0 && (
           <Nota>
             Não achei na pasta: <b>{r.offline.join(', ')}</b>. Coloque o arquivo na pasta do projeto e exporte de novo, ou clique em "Localizar" quando o Premiere pedir.
@@ -121,26 +120,6 @@ export function ResultadoExportacao({ r, pasta, deNovo }: { r: Resultado; pasta:
         {r.avisos.map((a) => (
           <Nota key={a}>{a[0].toUpperCase() + a.slice(1)}.</Nota>
         ))}
-        {r.youtube.length > 0 && (
-          <div className="expyt">
-            <p>
-              Trechos do YouTube para baixar: salve na pasta <b>inserts</b> com estes nomes (a lista também está em creditos_youtube.txt).
-            </p>
-            <ul>
-              {r.youtube.map((y) => (
-                <li key={y.nome}>
-                  <a href={y.link} target="_blank" rel="noreferrer noopener">
-                    {y.link.replace('https://www.', '')}
-                  </a>
-                  <span>
-                    de {relogio(y.inicio)} a {relogio(y.fim)}
-                  </span>
-                  <code>{y.nome}</code>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
       </div>
       <footer>
         <button type="button" className="mebt" onClick={deNovo}>

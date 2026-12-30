@@ -6,7 +6,7 @@ import type { Camera, Corte, Insert, Motion as MotionXml, PlanoXml, Som } from '
 import { CAMADAS_MAX, insDe, insRange, quadrosEmS, type Transicao } from './inserts'
 import { MO_FPS, MO_H, MO_TPL, MO_W, type Motion } from './motion'
 import { fonteDe } from './partes'
-import { calcRanges, keptGroups, src2ed } from './trechos'
+import { calcRanges, keptGroups, montados, noEd, semGravacao, src2ed, trechoVazio, velDo } from './trechos'
 import type { Fala, Fonte, ItemRoteiro } from './tipos'
 import { divisas, meiaCor, poses, sobrepoe, trechoVinheta, type Trechos, type Vinheta } from './vinheta'
 
@@ -86,7 +86,7 @@ export function foraDasCenas<I extends Insert>(lista: I[], cenas: [number, numbe
       const [comeca, acaba] = [i === x.inicio, f === x.fim]
       const y: I = { ...x, inicio: r3(i), fim: r3(f) }
       if (x.duracao != null && !comeca) y.desde = r3((x.desde ?? 0) + i - x.inicio)
-      if (x.efeito) y.efeitoEm = [(i - x.inicio) / L, (f - x.inicio) / L]
+      if (x.efeito || x.fx) y.efeitoEm = [(i - x.inicio) / L, (f - x.inicio) / L]
       if (x.transicoes) y.transicoes = { entrada: comeca ? x.transicoes.entrada : null, saida: acaba ? x.transicoes.saida : null }
       if (!comeca) delete y.cruzada
       if (!acaba) delete y.alem
@@ -106,16 +106,6 @@ export interface FontePlano extends Fonte {
   h?: number
   assin?: string
   enq?: { z: number; ox: number; oy: number; c?: [number, number, number, number]; r?: number }
-}
-
-/** Vídeo do banco (Pixabay ou YouTube) já salvo na pasta do projeto. */
-export interface ArquivoBanco {
-  id: string | number
-  nome: string
-  tamanho: number
-  largura: number
-  altura: number
-  duracao: number
 }
 
 /** Motion já renderizado (.mov) e o som dele (WAV), se houver. */
@@ -146,36 +136,12 @@ export interface VinhetaPronta {
   cor?: ArquivoVinheta
 }
 
-export interface PendenteBanco {
-  termo: unknown
-  inicio: number
-  fim: number
-  pixabay?: { id: number; pagina: unknown; video: unknown } | null
-  youtube?: { id: string; link: string; inicioNoVideo: number }
-  nota: string
-}
-
-export interface CreditoYoutube {
-  id: string
-  titulo: string
-  canal: string
-  link: string
-  licenca: 'CC BY'
-}
-
 export interface EntradaPlano {
   items: ItemRoteiro[]
   fontes: FontePlano[]
   fps?: number
-  /** Caminho do arquivo no disco (o vídeo, os enviados e os do banco), pelo nome. */
+  /** Caminho do arquivo no disco (o vídeo e os enviados), pelo nome. */
   caminhoDe: (nome: string) => string
-  /** Vídeo do banco já baixado desta fala (null = ainda não). */
-  arquivoBanco: (it: Fala) => ArquivoBanco | null
-  /** Vídeo do Pixabay escolhido na fala (stockHit). */
-  stockHit: (it: Fala) => { id: number; pageURL?: unknown; video?: unknown } | null
-  /** Vídeo do YouTube escolhido na fala (ytHit) e onde o trecho começa nele. */
-  ytHit: (it: Fala) => { id: string; titulo: string; canal: string } | null
-  ytInicio: (it: Fala) => number
   motions?: MotionPronto[]
   /** Efeitos sonoros ligados (botão "Sons" do Motion). */
   somOn?: boolean
@@ -190,8 +156,6 @@ export interface EntradaPlano {
 
 export interface ResultadoPlano {
   plano: PlanoXml & { camera: Camera }
-  pendentes: PendenteBanco[]
-  creditosYoutube: CreditoYoutube[]
   /** Falas mantidas (0 = nada para exportar). */
   nFalas: number
 }
@@ -217,16 +181,19 @@ export function montarPlano(e: EntradaPlano): ResultadoPlano {
       const f = fs[fi]
       const s = Math.max(r.s, f.off)
       const en = Math.min(r.e, f.off + (f.dur || Infinity))
-      return { seqInicio: r3(r.acc + (s - r.s)), seqFim: r3(r.acc + (en - r.s)), origemInicio: r3(s - f.off), camera: fi, _oIni: s, _oFim: en }
+      return { seqInicio: r3(noEd(r, s)), seqFim: r3(noEd(r, en)), origemInicio: r3(s - f.off), camera: fi, vel: velDo(r), fx: r.fx, fxEm: r.fxEm, _oIni: s, _oFim: en }
     })
     .filter((c) => c.seqFim > c.seqInicio)
+  // (na montagem, os cortes podem estar fora da ordem da gravação, e o ponto pode estar num espaço em branco)
+  const montado = montados(ranges)
   const seqDe = (t: number) => {
-    for (const c of cortes) if (t >= c._oIni - 0.01 && t <= c._oFim + 0.01) return OFF + c.seqInicio + (t - c._oIni)
+    if (montado && semGravacao(t)) return trechoVazio(ranges, t) ? OFF + src2ed(ranges, edDur, t) : null
+    for (const folga of montado ? [0, 0.01] : [0.01]) for (const c of cortes) if (t >= c._oIni - folga && t <= c._oFim + folga) return OFF + c.seqInicio + (t - c._oIni) / c.vel
     return null
   }
   const seq = new Map<Fala, number | null>()
   for (const it of keep) seq.set(it, seqDe(keptGroups(it, fontes, fps)[0].s))
-  const cortesOut: Corte[] = cortes.map((c) => ({ seqInicio: c.seqInicio, seqFim: c.seqFim, origemInicio: c.origemInicio, camera: c.camera }))
+  const cortesOut: Corte[] = cortes.map(({ seqInicio, seqFim, origemInicio, camera, vel, fx, fxEm }) => ({ seqInicio, seqFim, origemInicio, camera, ...(vel !== 1 && { vel }), ...(fx && { fx, ...(fxEm && { fxEm }) }) }))
   // enquadramento de cada parte → Movimento do Premiere: Escala = zoom × "preencher o quadro" da sequência;
   // Posição: o enquadramento desloca o centro em frações do QUADRO (ox × largura do quadro, em pixels), e o Center do
   // XML é esse deslocamento dividido pelo tamanho ORIGINAL da mídia (Premiere_XML_guia.md). O protótipo gravava ox direto,
@@ -245,8 +212,6 @@ export function montarPlano(e: EntradaPlano): ResultadoPlano {
     } as Camera
   })
   const broll: (Insert & { tamanho?: number; nota?: string })[] = []
-  const pendentes: PendenteBanco[] = []
-  const creditosYoutube: CreditoYoutube[] = []
   // camadas de cima (só mídias enviadas): cada uma vira uma faixa de vídeo acima da dos inserts
   const camadas: (Insert & { tamanho?: number; nota?: string })[][] = Array.from({ length: CAMADAS_MAX - 1 }, () => [])
   for (const it of keep) {
@@ -267,6 +232,7 @@ export function montarPlano(e: EntradaPlano): ResultadoPlano {
       if (vc.enq) ins.enq = vc.enq as Insert['enq']
       if (typeof vc.op === 'number') ins.op = vc.op
       if (vc.ef) ins.efeito = vc.ef as Insert['efeito']
+      if (vc.fx) ins.fx = vc.fx as Insert['fx']
       if (vc.aud && vc.isVideo) {
         ins.audio = true
         if (typeof vc.vol === 'number') ins.volume = vc.vol
@@ -306,6 +272,7 @@ export function montarPlano(e: EntradaPlano): ResultadoPlano {
       if (v.enq) b.enq = v.enq as Insert['enq']
       if (typeof v.op === 'number') b.op = v.op
       if (v.ef) b.efeito = v.ef as Insert['efeito']
+      if (v.fx) b.fx = v.fx as Insert['fx']
       if (v.aud && v.isVideo) {
         b.audio = true
         if (typeof v.vol === 'number') b.volume = v.vol
@@ -318,31 +285,6 @@ export function montarPlano(e: EntradaPlano): ResultadoPlano {
         if (b.duracao - mi < b.fim - b.inicio) b.fim = r3(b.inicio + Math.max(0, b.duracao - mi))
       }
       broll.push(b)
-    } else if (v.kind === 'stock' && e.arquivoBanco(it)) {
-      // vídeo do banco já baixado para a pasta "inserts" do projeto
-      const a = e.arquivoBanco(it)!
-      const b = {
-        nome: a.nome, tamanho: a.tamanho, caminho: e.caminhoDe(a.nome), largura: a.largura, altura: a.altura, inicio: ini, fim: r3(ini + dur),
-        duracao: r3(a.duracao || dur), fps: 29.97, nota: 'Pixabay ' + a.id + ' · ' + txt.slice(0, 70),
-      }
-      if (b.duracao < b.fim - b.inicio) b.fim = r3(b.inicio + b.duracao)
-      broll.push(b)
-    } else if (v.kind === 'yt' && e.arquivoBanco(it)) {
-      const a = e.arquivoBanco(it)!
-      const hy = e.ytHit(it)!
-      const b = {
-        nome: a.nome, tamanho: a.tamanho, caminho: e.caminhoDe(a.nome), largura: a.largura, altura: a.altura, inicio: ini, fim: r3(ini + dur),
-        duracao: r3(a.duracao || dur), fps: 29.97, nota: 'YouTube CC ' + hy.id + ' · ' + hy.canal + ' · ' + txt.slice(0, 60),
-      }
-      if (b.duracao < b.fim - b.inicio) b.fim = r3(b.inicio + b.duracao)
-      broll.push(b)
-      creditosYoutube.push({ id: hy.id, titulo: hy.titulo, canal: hy.canal, link: 'https://www.youtube.com/watch?v=' + hy.id, licenca: 'CC BY' })
-    } else if (v.kind === 'yt') {
-      const hy = e.ytHit(it)
-      if (hy) pendentes.push({ termo: v.q, inicio: ini, fim: r3(ini + dur), youtube: { id: hy.id, link: 'https://www.youtube.com/watch?v=' + hy.id, inicioNoVideo: e.ytInicio(it) }, nota: txt.slice(0, 80) })
-    } else if (v.kind === 'stock') {
-      const hit = e.stockHit(it)
-      pendentes.push({ termo: v.q, inicio: ini, fim: r3(ini + dur), pixabay: hit ? { id: hit.id, pagina: hit.pageURL, video: hit.video } : null, nota: txt.slice(0, 80) })
     }
     // transições escolhidas na plataforma (sem nenhuma: corte seco)
     if (broll.length > n0) {
@@ -350,6 +292,7 @@ export function montarPlano(e: EntradaPlano): ResultadoPlano {
       broll[broll.length - 1].transicoes = { entrada: tr?.e ?? null, saida: tr?.d ?? null }
     }
   }
+  if (montado) broll.sort((x, y) => x.inicio - y.inicio)
   const cenas = janelasDasCenas((e.motions ?? []).map(({ m }) => ({ m, inicio: OFF + src2ed(ranges, edDur, m.srcT) })))
   if (cenas.length) for (const l of [broll, ...camadas]) l.splice(0, l.length, ...foraDasCenas(l, cenas))
   const plano: ResultadoPlano['plano'] = {
@@ -364,7 +307,7 @@ export function montarPlano(e: EntradaPlano): ResultadoPlano {
   const [mw, mh] = QH > QW ? [MO_H, MO_W] : [MO_W, MO_H]
   plano.motions = (e.motions || [])
     .slice()
-    .sort((a, b) => a.m.srcT - b.m.srcT)
+    .sort((a, b) => src2ed(ranges, edDur, a.m.srcT) - src2ed(ranges, edDur, b.m.srcT) || a.m.srcT - b.m.srcT)
     .map(({ m, arq, som }) => {
       const ini = r3(OFF + src2ed(ranges, edDur, m.srcT))
       const fr = Math.max(1, Math.round(m.dur * MO_FPS))
@@ -372,7 +315,7 @@ export function montarPlano(e: EntradaPlano): ResultadoPlano {
       const o: MotionXml & { tamanho: number; nota: string } = {
         nome: arq.nome, tamanho: arq.tamanho, caminho: arq.caminho, largura: mw, altura: mh, inicio: ini, fim: r3(Math.min(ini + du, OFF + edDur)),
         duracao: du, fps: 29.97,
-        nota: MO_TPL[m.tpl].n + ' · ' + Object.entries(m.campos).filter(([k]) => k !== 'pos').map(([, v]) => String(v).replace(/\n/g, ' / ')).join(' — ').slice(0, 90),
+        nota: MO_TPL[m.tpl].n + ' · ' + Object.entries(m.campos).filter(([k]) => k !== 'pos' && !k.includes('@')).map(([, v]) => String(v).replace(/\n/g, ' / ')).join(' — ').slice(0, 90),
       }
       if (som && m.som !== false && e.somOn !== false) o.som = som
       return o
@@ -385,7 +328,7 @@ export function montarPlano(e: EntradaPlano): ResultadoPlano {
     const clipe: Insert & { tamanho: number; nota: string } = { nome, tamanho, caminho, largura: QW, altura: QH, inicio: OFF, fim: r3(OFF + edDur), duracao: ((quadros + 0.5) * 1001) / 30000, fps: 29.97, nota: 'Legendas animadas' }
     plano.legenda = clipe
   }
-  return { plano, pendentes, creditosYoutube, nFalas: keep.length }
+  return { plano, nFalas: keep.length }
 }
 
 /** As faixas da abertura e do encerramento: uma para cada camada deles e, na mais alta, a cor da passagem. `ar` = a proporção do quadro. */

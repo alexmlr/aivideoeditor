@@ -1,5 +1,5 @@
 /* Decupagem: a comparação com o roteiro (coluna do meio no vídeo vertical, janela no horizontal), a ordem das partes e o resumo
-   dos cortes no alto da tela. O desenho é o do Tratamento de áudio; roxo (.pr-api) porque a comparação usa IA. */
+   dos cortes no alto da tela. O desenho é o do Tratamento da Voz; roxo (.pr-api) porque a comparação usa IA. */
 
 /* ---------- comparar com o roteiro ---------- */
 .cprot{position:relative;isolation:isolate;container:cprot/size;min-width:0;min-height:0;border:1px solid var(--line);border-radius:16px;background:var(--panel);overflow:hidden;color:var(--ink);font-size:13px;transition:border-color .2s}

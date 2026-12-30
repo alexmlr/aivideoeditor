@@ -1,11 +1,12 @@
-// Motion graphics → "Crie o template": o que a pessoa enviou de referência, a direção que ela escolheu e os templates que a Zivo IA criou a partir
+// Motion Graphics → "Crie o template": o que a pessoa enviou de referência, a direção que ela escolheu e os templates que a Zivo IA criou a partir
 // disso. As referências são lidas no computador dela; para a IA vão só imagens pequenas (de um vídeo, alguns momentos). Os criados ficam aqui
-// até ela guardar em "Meus templates" ou tirar.
+// até ela guardar em "Meus templates" ou tirar. As referências servem também para a abertura feita da arte dela (criacaoArte.ts).
 import { create } from 'zustand'
 import { comDirecao, direcaoGuardada, SEM_DIRECAO, textoDirecao, textoMudancas, type DirecaoKit, type MudancaKit } from '../core/direcaoKit'
 import { kitGuardado, type FichaKit } from '../core/kits'
 import { coresDaCara } from '../core/paleta'
 import { deOnde, fichaParaIA, imagensDasRefs, MAX_REFS, nomeLivre, type Referencia } from '../core/pedidoKit'
+import type { LogoAchada } from '../core/arteAbertura'
 import { useAbaMeio } from './abaMeio'
 import { estimarKits, type Parte } from './estimativaIA'
 import { IDS_FONTES } from './fontesMo'
@@ -15,6 +16,8 @@ import { barraAndando, chamarMotionIA, terminarBarra, useMotion } from './motion
 
 export interface Ref extends Referencia {
   id: number
+  /** A logo da pessoa que há nela (logosDasRefs.ts). null = nenhuma; sem isto, ainda não se procurou. */
+  logo?: LogoAchada | null
 }
 export type Quantos = 1 | 2 | 3
 export const MAX_IDEIA = 1500
@@ -28,6 +31,8 @@ interface EstCriacao {
   /** Quantos templates a IA está criando agora. */
   pedindo: number
   erro: string
+  /** Um arquivo que não deu para ler. */
+  erroRef: string
   dir: DirecaoKit
   ideia: string
   quantos: Quantos
@@ -67,6 +72,7 @@ function inicial(): EstCriacao {
     lendo: 0,
     pedindo: 0,
     erro: '',
+    erroRef: '',
     dir: direcaoGuardada(d.dir),
     ideia: typeof d.ideia === 'string' ? d.ideia.slice(0, MAX_IDEIA) : '',
     quantos: quantosDe(d.quantos),
@@ -101,26 +107,40 @@ const porRefs = (refs: Ref[]) => {
   useCriacao.setState({ refs })
   gravar(daAba, CH.refs, refs)
 }
+/** Os arquivos delas, inteiros, enquanto a página está aberta: é deles que a logo sai grande. */
+const originais = new Map<number, Blob>()
+/** A imagem de uma referência: o arquivo dela ou, depois de atualizar a página, a que ficou guardada. */
+export function imagemDaRef({ id, imagens }: Pick<Ref, 'id' | 'imagens'>): Blob {
+  const b = originais.get(id) ?? new Blob([Uint8Array.from(atob(imagens[0] ?? ''), (c) => c.charCodeAt(0))], { type: 'image/jpeg' })
+  originais.set(id, b)
+  return b
+}
+/** Muda a logo de uma delas; só uma por vez é a da pessoa. */
+export const porLogoNaRef = (id: number, logo: LogoAchada | null) =>
+  porRefs(E().refs.map((r) => (r.id === id ? { ...r, logo } : logo?.usar && r.logo?.usar ? { ...r, logo: { ...r.logo, usar: false } } : r)))
 let seq = Date.now()
 /** Lê os arquivos enviados, um por vez (um PSD ou um vídeo ocupam a máquina). */
 export async function enviarRefs(arquivos: readonly File[]) {
   const cabem = MAX_REFS - E().refs.length - E().lendo
   const usa = arquivos.slice(0, Math.max(0, cabem))
-  useCriacao.setState((s) => ({ lendo: s.lendo + usa.length, erro: arquivos.length > usa.length ? 'São até ' + MAX_REFS + ' referências por vez.' : '' }))
+  useCriacao.setState((s) => ({ lendo: s.lendo + usa.length, erroRef: arquivos.length > usa.length ? 'São até ' + MAX_REFS + ' referências por vez.' : '' }))
   for (const f of usa) {
     try {
-      const r = await lerReferencia(f)
-      porRefs([...E().refs, { ...r, id: ++seq }])
+      const { arquivo, ...r } = await lerReferencia(f)
+      const id = ++seq
+      if (!r.video) originais.set(id, arquivo)
+      porRefs([...E().refs, { ...r, id }])
     } catch (e) {
-      useCriacao.setState({ erro: f.name + ': ' + ((e as Error).message || 'não deu para ler este arquivo.') })
+      useCriacao.setState({ erroRef: f.name + ': ' + ((e as Error).message || 'não deu para ler este arquivo.') })
     } finally {
       useCriacao.setState((s) => ({ lendo: s.lendo - 1 }))
     }
   }
 }
 export function tirarRef(id: number) {
+  originais.delete(id)
   porRefs(E().refs.filter((r) => r.id !== id))
-  useCriacao.setState({ erro: '' })
+  useCriacao.setState({ erroRef: '' })
 }
 /** As cores que mais marcam nas referências, juntas. */
 export const coresDasRefs = (refs: readonly Referencia[], n = 6): string[] => coresDaCara(refs.flatMap((r) => r.cores), n)
@@ -156,9 +176,9 @@ export const custoVariar = (v: Variacao): Parte => parte('Variações do templat
 async function criar(p: Pedido, vestir: (k: FichaKit, i: number) => FichaKit) {
   if (useMotion.getState().ocupado) return
   const { quantos } = p
-  useCriacao.setState({ erro: '', pedindo: quantos })
+  useCriacao.setState({ erro: '', erroRef: '', pedindo: quantos })
   useMotion.setState({ ocupado: true, fazendo: 'kit', msg: '' })
-  const parar = barraAndando(quantos > 1 ? 'A IA está criando ' + quantos + ' templates…' : 'A IA está criando o template…', 0.04, 0.96, 12 + 8 * quantos)
+  const parar = barraAndando(quantos > 1 ? 'A Zivo IA está criando ' + quantos + ' templates…' : 'A Zivo IA está criando o template…', 0.04, 0.96, 12 + 8 * quantos)
   try {
     const j = await chamarMotionIA('kit', { ...p, ...partesKit() })
     const usados = [...E().novos, ...todosKits()].map((k) => k.n)

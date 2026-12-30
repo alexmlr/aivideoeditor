@@ -1,6 +1,7 @@
 // A lateral das etapas, inteira ou recolhida (só as miniaturas). A escolha fica guardada no navegador e vale para todas as etapas.
 import { flushSync } from 'react-dom'
 import { create } from 'zustand'
+import { semMovimento } from './preferencias'
 
 const CHAVE = 'edv-lateral'
 const CHAVE_LETRA = 'edv-logo-letra'
@@ -52,7 +53,7 @@ export function alternarLateral() {
     // (as larguras de sempre das etapas agora são outras: elas conferem de novo, como quando a janela muda)
     dispatchEvent(new Event('resize'))
   }
-  if (!document.startViewTransition || document.hidden || matchMedia('(prefers-reduced-motion:reduce)').matches) return muda()
+  if (!document.startViewTransition || document.hidden || semMovimento()) return muda()
   const raiz = document.documentElement
   raiz.classList.add('lado-anda')
   const tirar = nomear()

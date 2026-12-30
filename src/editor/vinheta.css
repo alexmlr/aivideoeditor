@@ -8,14 +8,11 @@
 .edv .prev .vincapa{position:absolute;inset:0;z-index:8;pointer-events:none}
 
 /* ---------- na linha do tempo ---------- */
-/* a faixa da fala vira o fundo, e a fala, um pedaço em cima dela */
-.edv.compool .tline .tl.comvin{background:var(--sunk);box-shadow:var(--anel)}
-.edv .tline .tl .tfala{position:absolute;top:0;bottom:0;border-radius:inherit;background:linear-gradient(180deg,#ad9bff,#806ae8);box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
 /* sem ela: o convite na ponta livre da faixa, no lugar em que entraria */
-.edv .inslane>.tconv{position:absolute;z-index:4;top:5px;bottom:5px}
+.edv .inslane>.tconv{position:absolute;z-index:4;top:3px;bottom:3px}
 .edv .tconv{display:flex;align-items:center;justify-content:center;gap:6px;width:126px;padding:0 10px;border:1.5px dashed color-mix(in srgb,var(--ok) 42%,var(--line));border-radius:8px;background:color-mix(in srgb,var(--ok) 6%,var(--panel));color:var(--muted);font-size:12px;font-weight:600;white-space:nowrap;cursor:pointer;transition:color .16s,background .16s,border-color .16s,opacity .16s,transform .2s var(--mola)}
-.edv .inslane>.tconv.abre{left:5px}
-.edv .inslane>.tconv.fecha{right:5px}
+.edv .inslane>.tconv.abre{left:3px}
+.edv .inslane>.tconv.fecha{right:3px}
 .edv .tconv .vztraco{flex:none;width:15px;height:15px;color:var(--ok);stroke-width:2.5}
 .edv .tconv:is(:hover,:focus-visible){color:var(--ink);border-color:var(--ok);background:color-mix(in srgb,var(--ok) 18%,var(--panel))}
 .edv .tconv.curto{width:30px;padding:0}
@@ -27,7 +24,7 @@
 .edv .tconv.em .vztraco{color:#fff}
 .edv .tconv.nao{opacity:.35}
 /* a mídia que vem pode entrar na faixa: os convites saem de cima dela, sempre à vista nas duas pontas */
-.edv .tline .vdocas{position:absolute;z-index:8;left:0;right:0;bottom:calc(100% + 12px + var(--famid));display:flex;justify-content:space-between;pointer-events:none}
+.edv .tline .vdocas{position:absolute;z-index:8;left:0;right:0;bottom:calc(100% + 2px + var(--famid) + var(--vao)*2);display:flex;justify-content:space-between;pointer-events:none}
 .edv .vdocas>.tconv{position:sticky;height:42px;pointer-events:auto;box-shadow:0 10px 24px -12px rgba(0,0,0,.7);animation:vsobe .24s var(--mola) backwards}
 .edv .vdocas>.abre{left:0}
 .edv .vdocas>.fecha{right:0}
@@ -36,23 +33,23 @@
 .edv .tconv.indo{isolation:isolate;overflow:hidden;border-style:solid;border-color:color-mix(in srgb,var(--pb) 55%,var(--accent));background:color-mix(in srgb,var(--accent) 16%,var(--panel));color:#fff;font-variant-numeric:tabular-nums;text-shadow:0 1px 2px rgba(0,0,0,.45)}
 .edv .tconv.indo svg{flex:none;width:14px;height:14px}
 /* o bloco: a altura toda da faixa das mídias, por cima das camadas */
-.edv .tline .tl .vib{container-type:size;position:absolute;z-index:6;top:calc(-6px - var(--famid));height:var(--famid);min-width:12px;overflow:hidden;border-radius:10px;background:linear-gradient(135deg,var(--c1),var(--c2));box-shadow:inset 0 0 0 1px rgba(255,255,255,.22);cursor:pointer;touch-action:none;transition:box-shadow .16s}
+.edv .tline .tl .vib{container-type:size;position:absolute;z-index:6;top:calc(-1*(var(--famid) + var(--vao)));height:var(--famid);min-width:12px;overflow:hidden;border-radius:var(--rf);background:linear-gradient(135deg,var(--c1),var(--c2));box-shadow:inset 0 0 0 1px rgba(255,255,255,.22);cursor:pointer;touch-action:none;transition:box-shadow .16s}
 .edv .tline .tl .vib:hover{box-shadow:0 0 0 1.5px color-mix(in srgb,var(--ink) 45%,transparent)}
 .edv .tline .tl .vib:is(.on,.puxando){box-shadow:0 0 0 2px var(--ink),0 10px 26px -10px var(--c1)}
 .edv .vib .vtira{position:absolute;inset:0;width:100%;height:100%}
-.edv .vib::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(transparent 30%,rgba(6,4,16,.86) 88%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
+.edv .vib::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(transparent 40%,rgba(4,12,26,.78) 94%),linear-gradient(160deg,color-mix(in srgb,var(--cor-abre) 44%,transparent),color-mix(in srgb,var(--cor-abre) 26%,transparent));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--cor-abre) 72%,transparent)}
 /* algo que serve nela vem sendo arrastado: o bloco se acende, e a etiqueta em cima diz o que muda */
 .edv .vib::before{content:"";position:absolute;z-index:4;inset:0;border:2px dashed transparent;border-radius:inherit;pointer-events:none;transition:background .16s,border-color .16s}
 .edv .vib.alvo::before{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 20%,transparent)}
 .edv .vib.em::before{border-style:solid;background:color-mix(in srgb,var(--ok) 48%,transparent)}
 .edv .tline .tl .vib.em{box-shadow:0 0 0 2px var(--ok),0 0 26px -2px var(--ok)}
-.edv .tline .vsolta{position:absolute;z-index:9;bottom:calc(100% + 13px + var(--famid));padding:5px 12px;border-radius:99px;background:color-mix(in srgb,var(--ok) 22%,var(--panel));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ok) 60%,transparent),0 8px 20px -10px rgba(0,0,0,.7);color:var(--ink);font-size:12px;font-weight:600;line-height:1.35;white-space:nowrap;pointer-events:none;animation:vsobe .24s var(--mola) backwards;transition:background .16s,color .16s}
+.edv .tline .vsolta{position:absolute;z-index:9;bottom:calc(100% + 3px + var(--famid) + var(--vao)*2);padding:5px 12px;border-radius:99px;background:color-mix(in srgb,var(--ok) 22%,var(--panel));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ok) 60%,transparent),0 8px 20px -10px rgba(0,0,0,.7);color:var(--ink);font-size:12px;font-weight:600;line-height:1.35;white-space:nowrap;pointer-events:none;animation:vsobe .24s var(--mola) backwards;transition:background .16s,color .16s}
 .edv .tline .vsolta.em{background:var(--grad-local);color:#fff}
 .edv .vemenda.alvo>i{box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 55%,transparent),0 0 18px var(--ok)}
 /* levando a abertura para depois de uma fala: o risco mostra onde ela entra */
 .edv .tline .tl .vib.abre{cursor:grab}
 .edv .tline .tl .vib.indo{z-index:8;opacity:.82;box-shadow:0 0 0 2px var(--ink),0 18px 34px -10px rgba(0,0,0,.8);transition:none}
-.edv .tline .vlugar{position:absolute;z-index:9;top:calc(-12px - var(--famid));bottom:-3px;width:3px;margin-left:-1.5px;border-radius:9px;background:var(--ok);box-shadow:0 0 14px var(--ok);pointer-events:none;transition:left .14s ease-out}
+.edv .tline .vlugar{position:absolute;z-index:9;top:calc(-1*(var(--famid) + var(--vao)*2 + 2px));bottom:-3px;width:3px;margin-left:-1.5px;border-radius:9px;background:var(--ok);box-shadow:0 0 14px var(--ok);pointer-events:none;transition:left .14s ease-out}
 .edv .vlugar b{position:absolute;left:50%;bottom:calc(100% + 1px);padding:5px 12px;border-radius:99px;background:var(--grad-local);color:#fff;font-size:12px;font-style:normal;font-weight:600;line-height:1.35;white-space:nowrap;transform:translateX(-50%)}
 .edv .vlugar.ini b{left:0;transform:none}
 body.levandovin,body.levandovin *{cursor:grabbing!important}
@@ -87,12 +84,11 @@ body.levandovin,body.levandovin *{cursor:grabbing!important}
 .edv .vib.puxando .vrot :is(b,svg){display:none}
 .edv .vib.puxando .vrot em{display:block;padding:4px 11px;border-radius:99px;background:rgba(8,6,18,.78);font-size:13px;opacity:1}
 body.puxandovin,body.puxandovin *{cursor:ew-resize!important}
-.edv.compool .tline .tl .vemenda{top:calc(-6px - var(--famid) + 6px)}
+.edv.compool .tline .tl .vemenda{top:calc(6px - var(--famid) - var(--vao))}
 
-/* ---------- o som dela na faixa da trilha (SomVinhetaNaLinha.tsx): azul; roxo, se veio da IA ---------- */
-.edv .tsvin{--cs:var(--ok);position:absolute;top:0;bottom:0;padding:0;overflow:hidden;border:0;border-radius:7px;background:color-mix(in srgb,var(--cs) 13%,transparent);color:var(--ink);cursor:pointer;transition:background .15s}
-.edv .tsvin.ia{--cs:var(--roxo)}
-.edv .tsvin:hover{background:color-mix(in srgb,var(--cs) 25%,transparent)}
+/* ---------- o som dela na faixa da trilha (SomVinhetaNaLinha.tsx): azul, como ela ---------- */
+.edv .tsvin{--cs:var(--ok);position:absolute;padding:0;overflow:hidden;border:0;border-radius:max(3px,var(--rf) - 2px);background:color-mix(in srgb,var(--cs) 24%,var(--sunk));color:var(--ink);cursor:pointer;transition:background .15s}
+.edv .tsvin:hover{background:color-mix(in srgb,var(--cs) 36%,var(--sunk))}
 .edv .tsvin.on{box-shadow:inset 0 0 0 1.5px var(--cs)}
 .edv .tsvin.alvo{box-shadow:inset 0 0 0 1.5px var(--ok),0 0 14px -3px var(--ok)}
 .edv .tsvin.em{background:color-mix(in srgb,var(--ok) 48%,transparent)}
@@ -102,7 +98,7 @@ body.puxandovin,body.puxandovin *{cursor:ew-resize!important}
 .edv .tsvin b{min-width:0;padding:0 2px 0 7px;overflow:hidden;font-size:10.5px;font-weight:600;white-space:nowrap;text-overflow:ellipsis;text-shadow:0 0 4px var(--sunk),0 0 4px var(--sunk)}
 @container (max-width:57px){.edv .tsvin b{display:none}}
 /* onde ele e a trilha se cruzam, com a alça que muda a troca */
-.edv .tstroca{position:absolute;z-index:2;top:0;bottom:0;pointer-events:none}
+.edv .tstroca{position:absolute;z-index:2;pointer-events:none}
 .edv .tstroca .tsx{position:absolute;inset:2px 0;width:100%;height:calc(100% - 4px);overflow:visible}
 .edv .tstroca .tsx path{fill:none;stroke:var(--ink);stroke-width:1.4;opacity:.7}
 .edv .tstroca i{position:absolute;top:50%;width:14px;height:14px;margin:-7px;border-radius:50%;border:2.5px solid var(--trecho);background:#fff;box-shadow:0 1px 5px rgba(0,0,0,.6);cursor:ew-resize;pointer-events:auto;touch-action:none;transition:transform .18s var(--mola)}

@@ -82,9 +82,9 @@
 .upquadro>img{max-width:none}
 /* a beira do quadro, por cima da imagem */
 .upquadro::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px color-mix(in srgb,#fff 17%,transparent);pointer-events:none;transition:box-shadow .2s}
-:is(.upparte:hover .upquadro,.uptira>button:hover)::after{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--pa) 70%,#fff)}
-:is(.upparte.sel .upquadro,.uptira>button[aria-pressed=true])::after{box-shadow:inset 0 0 0 2.5px var(--pa),inset 0 0 0 4px rgba(0,0,0,.35)}
-:is(.upparte:focus-visible .upquadro,.uptira>button:focus-visible)::after{box-shadow:inset 0 0 0 3px var(--ink)}
+.upparte:hover .upquadro::after{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--pa) 70%,#fff)}
+.upparte.sel .upquadro::after{box-shadow:inset 0 0 0 2.5px var(--pa),inset 0 0 0 4px rgba(0,0,0,.35)}
+.upparte:focus-visible .upquadro::after{box-shadow:inset 0 0 0 3px var(--ink)}
 .upparte.arrastando{opacity:.4}
 .upparte.alvo .upquadro::after{box-shadow:inset 0 0 0 3px var(--pb)}
 @keyframes upisca{0%{box-shadow:inset 0 0 0 0 var(--pb)}35%{box-shadow:inset 0 0 0 6px var(--pb)}}
@@ -111,16 +111,41 @@
 .upmais:hover .upquadro{background:color-mix(in srgb,var(--pa) 18%,var(--sunk))}
 .upmais:hover .upquadro::after{box-shadow:none;border-color:var(--pa)}
 .upmais .vztraco{width:26px;height:26px;stroke-width:1.9}
-/* um vídeo só: ele do começo ao fim, e o que ele é */
-.upum{flex:1;min-height:0;display:flex;flex-direction:column;gap:11px}
-/* (o fundo só escurece depois que o quadro chegou) */
-.uptira>.upquadro{transition:background 0s .5s}
-.uptira>.vindo{background:color-mix(in srgb,var(--ink) 6%,var(--sunk));transition:none}
-.uptira>button:not(.vindo)>img{animation:uchega .35s ease-out}
-@keyframes uchega{from{opacity:0}}
-.upfatos{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0}
-.upfatos>span{padding:5px 11px;border-radius:99px;background:var(--sunk);box-shadow:var(--anel);font-size:12px;font-weight:600;line-height:1.3;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
-.upfatos>.mebt{flex:none;margin-left:auto}
+/* um vídeo só: a imagem dele e o que ele é. O arranjo segue o lugar que há: num bloco alto, a imagem em cima; num baixo ou largo, ao lado */
+.upum{flex:1;min-height:0;display:flex;flex-direction:column;gap:9px;container:upum/size}
+.upum.resumido{flex:none;container-type:normal}
+.upso{flex:1;min-height:0;display:flex;flex-direction:column;gap:11px}
+.upcena{flex:0 1 auto;min-height:0;width:100%;aspect-ratio:var(--ar);display:grid;place-items:center;container-type:size}
+/* (a maior que cabe, inteira) */
+.upcena>.upquadro{width:min(100cqw,calc(100cqh*var(--r)));border-radius:16px}
+.upcena>.upquadro>.vztraco{width:30px;height:30px}
+.upfatos{flex:none;display:flex;gap:8px;margin:0}
+.upfatos>div{flex:1 1 0;min-width:0;display:grid;gap:2px;padding:9px 13px 10px;border-radius:14px;background:var(--sunk);box-shadow:var(--anel)}
+.upfatos dt{font-size:11.5px;line-height:1.35;color:var(--muted)}
+.upfatos dd{margin:0;overflow:hidden;font-size:15px;font-weight:700;letter-spacing:-.01em;line-height:1.3;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap;text-overflow:ellipsis}
+.upso>.mebt{flex:none;min-height:38px}
+/* baixo e estreito: a imagem, o que ele é ao lado, e o botão embaixo dos dois */
+@container upum (max-height:270px) and (max-width:599px){
+  .upso{display:grid;grid-template:"v f" minmax(0,1fr) "b b" auto/minmax(0,1fr) auto;gap:10px 14px}
+  .upcena{grid-area:v;width:auto;height:100%;aspect-ratio:auto;place-items:center start}
+  .upfatos{grid-area:f;flex-direction:column;justify-content:center;gap:9px}
+  .upfatos>div{flex:none;gap:0;padding:0;background:none;box-shadow:none}
+  .upfatos dd{font-size:14px}
+  .upso>.mebt{grid-area:b}
+}
+/* mais baixo ainda (notebook): só a imagem e o botão */
+@container upum (max-height:125px) and (max-width:599px){
+  .upso{grid-template:"v b" minmax(0,1fr)/minmax(0,1fr) auto}
+  .upfatos{display:none}
+  .upso>.mebt{align-self:center}
+}
+/* largo (o bloco de um vídeo em pé): tudo numa linha */
+@container upum (min-width:600px){
+  .upso{flex-direction:row;align-items:center;gap:18px}
+  .upcena{flex:none;width:auto;height:100%}
+  .upfatos>div{flex:none;min-width:112px}
+  .upso>.mebt{margin-left:auto;padding-inline:18px}
+}
 .uppx{flex:none;margin:0;font-size:12px;line-height:1.4;color:var(--muted)}
 /* o convite do clique, quando o mouse passa no quadro */
 .enqdica{position:absolute;left:50%;bottom:16px;z-index:3;display:flex;align-items:center;gap:8px;padding:9px 16px 9px 13px;border-radius:99px;background:rgba(10,8,24,.64);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),0 10px 30px -12px rgba(0,0,0,.7);color:#fff;font-size:13px;font-weight:600;white-space:nowrap;pointer-events:none;opacity:0;transform:translate(-50%,6px);transition:opacity .18s,transform .25s var(--mola)}
@@ -222,9 +247,7 @@
   .ulay:not(.vertical) .upprinc:has(.enqtodas){min-height:640px}
   .ugrid{row-gap:12px;grid-template-rows:auto minmax(0,1fr) auto}
   .upartes{max-height:none}
-  :is(.uenq,.uopts)>.blcab,.upum>.upfatos:not(:has(>.mebt)),.upfatos>span,.ulay:not(.vertical) .uptira>:nth-child(even){display:none}
-  .ulay:not(.vertical) .uptira{min-height:44px;overflow:hidden}
-  .upum{gap:9px}
+  :is(.uenq,.uopts)>.blcab{display:none}
   .uajustes.pe .enqprontos button>span{height:74px}
   .ulay .usolta{gap:7px;padding:10px 16px}
   .ulay .usolta .ilu{width:86px;height:74px}
@@ -238,11 +261,37 @@
   .enqzoom>*{min-height:40px}
   .upartes{gap:9px;padding-block:10px}
   .ulay .usolta .ilu{width:65px;height:56px}
+  /* todas as opções à vista, sem rolar (o motor, que só o administrador vê, fica numa linha só) */
+  .bloco.uopts{gap:7px;padding-block:11px}
+  .uopts>.chchama{flex-basis:52px;min-height:52px}
+  .ulingua{height:36px}
+  .uduo .meseg button{min-height:30px}
+  .uopts>.rotbt{min-height:36px}
+  .upact{bottom:-11px;gap:6px;margin-bottom:-11px;padding:9px 14px 11px}
+  .upact .procbar.mini{padding:0 0 1px}
+  .upact .pbtxt{margin-bottom:4px}
+  .upact :is(.vzgrad,.export){min-height:40px}
+  .motorsel>.motorbt{min-height:34px;padding-block:2px;border-radius:12px}
+  .motorsel>.motorbt>span{display:flex;align-items:baseline;gap:8px}
+  .motorsel>.motorbt small{flex:none}
 }
 @media (max-width:1100px){
   .upprinc{display:block;height:auto}
   .ugrid,.ulay.vertical .ugrid{grid-template:"q" "l" "e" "p" "o"/minmax(0,1fr)}
   .ulay .prevbarra{display:none}
   .uopts{overflow:visible}
+  /* aqui a página é que rola: o cartão tem a altura do que está dentro (a imagem não pode depender dela) */
+  .upum:not(.resumido){flex:none;container-type:normal}
+  .upum:not(.resumido)>.upso{display:grid;grid-template:"v f" auto "v b" auto/auto minmax(0,1fr);gap:12px 18px;align-items:center;justify-items:start}
+  .upum:not(.resumido) .upcena{grid-area:v;width:auto;height:clamp(120px,24vw,190px)}
+  .upum:not(.resumido) .upfatos{grid-area:f;align-self:end}
+  .upum:not(.resumido) .upfatos>div{flex:none;min-width:112px}
+  .upum:not(.resumido)>.upso>.mebt{grid-area:b;align-self:start;padding-inline:18px}
   .vteste-lista{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:860px){
+  .upum:not(.resumido,.pe)>.upso{grid-template:"v" auto "f" auto "b" auto/minmax(0,1fr);justify-items:stretch}
+  .upum:not(.resumido,.pe) .upcena{width:100%;height:auto}
+  .upum:not(.resumido,.pe) .upfatos>div{flex:1 1 0}
+  .upum.pe:not(.resumido) .upfatos{flex-direction:column}
 }

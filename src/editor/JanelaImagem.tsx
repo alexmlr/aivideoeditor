@@ -2,7 +2,7 @@
 // Minhas mídias ou, no fundo, uma criada com IA. Abre acima do botão, como as outras janelas da etapa.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { ehVinheta, gravados } from '../core/trechos'
+import { gravados, semGravacao } from '../core/trechos'
 import type { MidiaVinheta } from '../core/vinheta'
 import { fonteDe } from '../core/partes'
 import { trechosAgora } from './agora'
@@ -22,11 +22,11 @@ import { daPool, guardarNasIntros, mostrarVinheta, mudarModelo } from './vinheta
 const LARG = 420
 const fechar = () => useJanelaImagem.setState(null, true)
 
-/** O quadro do vídeo que está na prévia (com a agulha na vinheta, o primeiro da fala). */
+/** O quadro do vídeo que está na prévia (com a agulha na vinheta ou num espaço em branco, o primeiro da fala). */
 async function quadroDoVideo(): Promise<MidiaVinheta> {
   const { fontes, ranges } = trechosAgora()
   const t = previaAtual.p?.currentTime ?? 0
-  const T = ehVinheta(t) ? (gravados(ranges)[0]?.s ?? 0) + 0.3 : t
+  const T = semGravacao(t) ? (gravados(ranges)[0]?.s ?? 0) + 0.3 : t
   const f = fontes[fontes.length > 1 ? fonteDe(fontes, T) : 0]
   const b = await capturarQuadro(f.url!, f.leve ?? f.file, Math.max(0, T - f.off), 1920)
   const im = await createImageBitmap(b)
@@ -53,8 +53,7 @@ export function JanelaImagem() {
     const { indo } = useIntroIA.getState()
     setIA(j.k === 'foto' && !!indo?.fundo && indo.lado === j.lado)
     olhar(j.lado)
-    // (o menu do motor abre fora dela)
-    const fora = (e: PointerEvent) => !(e.target as HTMLElement).closest('.intjan,.mmenu') && fechar()
+    const fora = (e: PointerEvent) => !(e.target as HTMLElement).closest('.intjan') && fechar()
     const esc = (e: KeyboardEvent) => e.key === 'Escape' && fechar()
     addEventListener('pointerdown', fora, true)
     addEventListener('keydown', esc)
@@ -94,7 +93,7 @@ export function JanelaImagem() {
         <b>{ia ? 'Fundo criado com Zivo IA' : titulo}</b>
         <BotaoFechar aoClicar={fechar} />
       </div>
-      {ia && <FormCena lado={lado} tipo="imagem" fundo pronto={fechar} />}
+      {ia && <FormCena lado={lado} fundo pronto={fechar} />}
       {!ia && (
         <>
           <div className={'somde' + (logo ? ' um' : '')}>

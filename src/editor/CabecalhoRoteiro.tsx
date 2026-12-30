@@ -1,4 +1,4 @@
-// Cabeçalho do roteiro (Decupagem e Tratamento de áudio): o ícone e o título, os dois botões que valem para todas as falas
+// Cabeçalho do roteiro (Decupagem e Tratamento da Voz): o ícone e o título, os dois botões que valem para todas as falas
 // (só na Decupagem) e as dicas. Nas outras etapas o roteiro começa direto nas falas.
 import type { ReactNode } from 'react'
 import { alternarCortadas, useCortadas } from './cortadas'

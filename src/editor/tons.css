@@ -1,0 +1,43 @@
+/* Os temas de cores do editor (Configurações → Aparência). Cada um muda só o matiz e a força da cor dos tons de fundo: a claridade de cada um
+   deles é a mesma do tema de sempre, e por isso tudo continua legível nos dois modos. As cores com significado (roxo = IA, azul = no
+   computador, âmbar = falta algo) não mudam. A mesma conta pinta a página (:root) e a miniatura de cada tema (.cftom).
+   --th = matiz, --tc = força da cor, --tl = claridade dos fundos; --a1 a --a3 = as luzes atrás de tudo. */
+:root,.m-light{--n-bg:#f6f4fb;--n-panel:#fff;--n-sunk:#f3f1f9;--n-band:#f1eefb;--n-ink:#1c1830;--n-muted:#5d5875;--n-faint:#9c97b2;--n-line:#ece9f4;--n-line2:#dcd7ea;--n-veu:rgba(228,225,246,.66);--n-apaga:rgba(247,246,252,.74);--luz1:46%;--luz2:44%;--luz3:38%}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--n-bg:#0f0d17;--n-panel:#1a1726;--n-sunk:#15121f;--n-band:#221d33;--n-ink:#f3f0fa;--n-muted:#b2abc8;--n-faint:#6f6889;--n-line:#29243a;--n-line2:#3a3450;--n-veu:rgba(9,7,20,.56);--n-apaga:rgba(9,7,20,.62);--luz1:34%;--luz2:24%;--luz3:20%}}
+:root[data-theme=dark],.m-dark{--n-bg:#0f0d17;--n-panel:#1a1726;--n-sunk:#15121f;--n-band:#221d33;--n-ink:#f3f0fa;--n-muted:#b2abc8;--n-faint:#6f6889;--n-line:#29243a;--n-line2:#3a3450;--n-veu:rgba(9,7,20,.56);--n-apaga:rgba(9,7,20,.62);--luz1:34%;--luz2:24%;--luz3:20%}
+
+[data-tom=aurora]{--th:292;--tc:1;--a1:#8c6cf0;--a2:#6eaaeb;--a3:#e46aa6}
+[data-tom=oceano]{--th:243;--tc:1.55;--a1:#2b7bff;--a2:#17c3e6;--a3:#4b5dff}
+[data-tom=floresta]{--th:166;--tc:1.15;--a1:#1fb980;--a2:#9fd64a;--a3:#12a3b8}
+[data-tom=por]{--th:334;--tc:1.35;--a1:#ff8a3c;--a2:#ff4d8d;--a3:#8a3ffc}
+[data-tom=vinho]{--th:12;--tc:1.4;--a1:#d6315f;--a2:#ff7a59;--a3:#9a2fd0}
+[data-tom=cafe]{--th:64;--tc:1.05;--a1:#c98a4b;--a2:#e8c27a;--a3:#a3543a}
+[data-tom=grafite]{--th:270;--tc:.12;--a1:#8a90a0;--a2:#aab4c6;--a3:#767c8c}
+[data-tom=puro]{--th:0;--tc:0;--tl:.42;--a1:transparent;--a2:transparent;--a3:transparent}
+
+:root:root[data-tom]:has(.shell),.cftom{
+  --bg:oklch(from var(--n-bg) calc(l*var(--tl,1)) calc(c*var(--tc)) var(--th));
+  --panel:oklch(from var(--n-panel) calc(l*var(--tl,1)) calc(c*var(--tc)) var(--th));
+  --sunk:oklch(from var(--n-sunk) calc(l*var(--tl,1)) calc(c*var(--tc)) var(--th));
+  --band:oklch(from var(--n-band) l calc(c*var(--tc)) var(--th));
+  --ink:oklch(from var(--n-ink) l calc(c*var(--tc)) var(--th));
+  --muted:oklch(from var(--n-muted) l calc(c*var(--tc)) var(--th));
+  --faint:oklch(from var(--n-faint) l calc(c*var(--tc)) var(--th));
+  --line:oklch(from var(--n-line) l calc(c*var(--tc)) var(--th));
+  --line-strong:oklch(from var(--n-line2) l calc(c*var(--tc)) var(--th));
+  --veu:oklch(from var(--n-veu) l calc(c*var(--tc)) var(--th)/alpha);
+  --apaga:oklch(from var(--n-apaga) l calc(c*var(--tc)) var(--th)/alpha);
+  --aurora:radial-gradient(900px 620px at 8% -8%,color-mix(in srgb,var(--a1) var(--luz1),transparent),transparent 62%),radial-gradient(760px 520px at 96% 0%,color-mix(in srgb,var(--a2) var(--luz2),transparent),transparent 60%),radial-gradient(820px 600px at 58% 112%,color-mix(in srgb,var(--a3) var(--luz3),transparent),transparent 62%)
+}
+/* a barra do alto da página acompanha */
+:root[data-tom]:has(.shell) .top{background:color-mix(in srgb,var(--panel) 62%,transparent);border-color:var(--line)}
+/* contraste no claro: fundos brancos, linhas mais fortes */
+@media (prefers-color-scheme:light){:root:not([data-theme=dark]) [data-tom=puro],:root[data-tom=puro]:not([data-theme=dark]){--tl:1;--n-bg:#fff;--n-sunk:#f4f4f4;--n-line:#d6d6d6;--n-line2:#bdbdbd}}
+:root[data-theme=light] [data-tom=puro],:root[data-tom=puro][data-theme=light],.cfmini.cftom.m-light[data-tom=puro]{--tl:1;--n-bg:#fff;--n-sunk:#f4f4f4;--n-line:#d6d6d6;--n-line2:#bdbdbd}
+
+.cfmini.cftom.m-dark[data-tom=puro]{--tl:.42;--n-bg:#0f0d17;--n-panel:#1a1726;--n-sunk:#15121f;--n-band:#221d33;--n-ink:#f3f0fa;--n-muted:#b2abc8;--n-faint:#6f6889;--n-line:#29243a;--n-line2:#3a3450;--n-veu:rgba(9,7,20,.56);--n-apaga:rgba(9,7,20,.62);--luz1:34%;--luz2:24%;--luz3:20%}
+
+/* Editor mais leve: sem desfoque atrás das janelas e sem animação. A prévia do vídeo fica de fora: lá, a animação é o conteúdo. */
+:root[data-leve]{--desfoca:opacity(.42)}
+:root[data-leve] :is(*,*::before,*::after):not(:is(.prev,.fpcx) *){-webkit-backdrop-filter:none!important;backdrop-filter:none!important;animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01ms!important;transition-delay:0s!important}
+:root[data-leve] dialog::backdrop{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;animation:none!important}

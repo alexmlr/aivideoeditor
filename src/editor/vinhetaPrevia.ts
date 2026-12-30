@@ -155,9 +155,8 @@ export class VinhetaPrevia {
     this.capa?.remove()
     this.capa = null
   }
-  /** x = a agulha no vídeo editado (s). `some`: ouvindo uma fala cortada, que não é do vídeo editado. */
-  pintar(ranges: Intervalo[], edDur: number, x: number, tocando: boolean, some = false) {
-    const { vinhetas } = useEditor.getState()
+  /** x = a agulha no vídeo editado (s). `some`: ouvindo uma fala cortada, que não é do vídeo editado. `vinhetas`: no vídeo pronto, as do idioma dele. */
+  pintar(ranges: Intervalo[], edDur: number, x: number, tocando: boolean, some = false, vinhetas = useEditor.getState().vinhetas) {
     let cor = ''
     let quanto = 0
     for (const lado of ['abre', 'fecha'] as const) {

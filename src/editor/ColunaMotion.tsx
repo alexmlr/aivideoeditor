@@ -1,27 +1,28 @@
-// Linha do tempo do roteiro em Mídias e Motion Graphics: a coluna ao lado do texto recebe só os motions (as mídias ficam
+// Linha do tempo do roteiro em Mídias, Trilha Sonora, Efeitos e Motion: a coluna ao lado do texto recebe só os motions (as mídias ficam
 // na linha do tempo de baixo). É a linha do tempo deitada na vertical, como a das mídias: cada motion começa e termina
 // na altura do tempo dele. Arrastar a caixa muda o começo; as alças mudam o começo ou o fim. As caixinhas "+" das falas
 // recebem um motion arrastado de um kit; clicar numa delas deixa a fala pronta para o marca-texto (marcarPalavras.ts).
 import { useRef, useState } from 'react'
 import { ehTpl, MO_TPL, moArrastaDur, moFmt, type Motion } from '../core/motion'
-import { ed2src, src2ed } from '../core/trechos'
+import { ed2srcIni, src2ed } from '../core/trechos'
 import { foraDaVinheta } from '../core/vinheta'
 import type { Fala } from '../core/tipos'
 import { trechosAgora, useTrechos } from './agora'
 import { useAbaMeio } from './abaMeio'
 import { Traco } from './ControleVoz'
-import { tempoDoY, useLinhasRoteiro, yDoTempo, type Linha } from './ColunaPool'
+import { tempoDoY, useLinhasRoteiro, yDoTempo, type Linha } from './linhasRoteiro'
 import { imaMotion, irParaFala, largarImaMotion, largarMira, mirarFala, useImaMotion } from './irFala'
 import { abrirMenuMotion, abrirMenuPedido, BotaoMaisMotion, useMotionDoMenu, usePedidoDoMenu } from './MenuMotion'
 import { resolverKit, useKits } from './kits'
 import { MiniDoVideo } from './MiniMotion'
-import { esperarMarcacao, moIr, mudarMotion, rascunho, selecionarMotion, soltarTemplate, useMotion, verRascunho, type Rascunho } from './motionEstado'
+import { irAoBloco } from './montagemVideo'
+import { criarNoEspaco, esperarMarcacao, moIrEm, mudarMotion, rascunho, selecionarMotion, soltarTemplate, useMotion, verRascunho, type Rascunho } from './motionEstado'
 import { useEditor } from './store'
 
 const PAD = 6 // folga entre a caixa e a borda da linha
-const MIN_H = 40 // motion muito curto ainda aparece
-const MAIS_H = 84 // caixinha "+" inteira
-const MAIS_MIN = 40 // menor que isso, a caixinha "+" some
+const MIN_H = 34 // motion muito curto ainda aparece
+const MAIS_H = 54 // caixinha "+" inteira
+const MAIS_MIN = 30 // menor que isso, a caixinha "+" some
 const TIPO = 'text/x-motion'
 
 type Caixa = { m: Motion; a: number; b: number; top: number; bot: number }
@@ -46,8 +47,7 @@ export function ColunaMotion() {
 
   // os motions em ordem de tempo; um curto (com a altura mínima) não passa por cima do seguinte: o seguinte desce
   const caixas: Caixa[] = []
-  for (const m of [...motions].sort((p, q) => p.srcT - q.srcT)) {
-    const a = ed(m.srcT)
+  for (const { m, a } of motions.map((m) => ({ m, a: ed(m.srcT) })).sort((p, q) => p.a - q.a || p.m.srcT - q.m.srcT)) {
     const b = Math.min(edDur, a + m.dur)
     const ant = caixas[caixas.length - 1]
     const top = Math.max(yDoTempo(g, a) + PAD, ant ? ant.bot + 4 : -Infinity)
@@ -65,17 +65,17 @@ export function ColunaMotion() {
   }
   // caixinha "+" de cada fala, no espaço da linha que sobra fora dos motions (em cima; senão, embaixo deles)
   const ocupadas = [...caixas, ...marcadas]
-  const mais: { uid: number; i: number; top: number; h: number }[] = []
+  const mais: { uid: number; i: number; vao?: number; top: number; h: number }[] = []
   for (const f of g) {
     const sob = ocupadas.filter((c) => c.bot > f.top && c.top < f.bot).sort((p, q) => p.top - q.top)
-    let ini = f.top + 10
-    let fim = f.bot - 10
+    let ini = f.top + PAD
+    let fim = f.bot - PAD
     if (sob.length) {
       if (sob[0].top - 8 - ini >= MAIS_MIN) fim = sob[0].top - 8
       else ini = sob[sob.length - 1].bot + 8
     }
     const h = Math.min(MAIS_H, fim - ini)
-    if (h >= MAIS_MIN) mais.push({ uid: f.uid, i: f.i, top: ini, h })
+    if (h >= MAIS_MIN) mais.push({ uid: f.uid, i: f.i, vao: f.vao, top: ini, h })
   }
 
   // motion de um kit arrastado sobre a coluna: a fala na altura do ponteiro fica marcada como destino
@@ -105,7 +105,8 @@ export function ColunaMotion() {
       if (!ehTpl(k) || !f) return
       e.preventDefault()
       e.stopPropagation()
-      soltarTemplate(f.uid, k)
+      if (f.vao != null) criarNoEspaco(f.vao, k)
+      else soltarTemplate(f.uid, k)
     },
   }
   const fAlvo = alvo != null ? g.find((f) => f.uid === alvo) : null
@@ -114,9 +115,7 @@ export function ColunaMotion() {
     <div className="colpool colmo" ref={ref} style={{ left: geo.x, width: geo.w }} {...arrasto}>
       {imaT != null && <i className="cxmosnapline" style={{ top: yDoTempo(g, imaT) }} />}
       {fAlvo && <div className="cxmoalvo" style={{ top: fAlvo.top + PAD, height: fAlvo.bot - fAlvo.top - PAD * 2 }} />}
-      {mais.map((m) => (
-        <MaisMotion key={m.uid} uid={m.uid} i={m.i} top={m.top} h={m.h} />
-      ))}
+      {mais.map((m) => (m.vao != null ? <MaisNoEspaco key={m.uid} uid={m.vao} top={m.top} h={m.h} /> : <MaisMotion key={m.uid} uid={m.uid} i={m.i} top={m.top} h={m.h} />))}
       {marcadas.map((c) => (
         <CaixaRascunho key={'p' + c.r.uid} c={c} larg={geo.w} on={pedFoco === c.r.uid} menu={pedMenu === c.r.uid} />
       ))}
@@ -133,9 +132,9 @@ function MaisMotion({ uid, i, top, h }: { uid: number; i: number; top: number; h
   const espera = useMotion((s) => s.marcando === uid)
   if (espera)
     return (
-      <button type="button" className="cxfala cxespera" style={{ top, height: h }} title="Clique para desistir" onClick={() => esperarMarcacao(null)}>
+      <button type="button" className="cxfala cxespera" style={{ top, height: h }} title="Arraste nas palavras do roteiro para marcar. Clique aqui para desistir" onClick={() => esperarMarcacao(null)}>
         <Traco d={IC_MARCA} />
-        Arraste nas palavras
+        Arraste
       </button>
     )
   const marcar = () => {
@@ -165,9 +164,29 @@ function MaisMotion({ uid, i, top, h }: { uid: number; i: number; top: number; h
       </span>
       <span className="cxdica">
         <Traco d={IC_MARCA} />
-        Marcar no texto
       </span>
     </div>
+  )
+}
+
+/** A caixinha de um espaço em branco: não há fala para marcar, então o clique leva aos templates, com a agulha já no espaço. */
+function MaisNoEspaco({ uid, top, h }: { uid: number; top: number; h: number }) {
+  return (
+    <button
+      type="button"
+      className="cxfala vazia"
+      aria-label="Pôr um motion no espaço em branco"
+      style={{ top, height: h }}
+      title="Escolha um template para este espaço, ou arraste um motion até aqui"
+      onClick={() => {
+        irAoBloco(uid, true)
+        useAbaMeio.setState({ aba: 'motion' })
+      }}
+    >
+      <span className="mais" aria-hidden="true">
+        +
+      </span>
+    </button>
   )
 }
 
@@ -231,13 +250,12 @@ function CaixaMotion({ c, g, larg, on }: { c: Caixa; g: Linha[]; larg: number; o
       if (lado) {
         const x = moArrastaDur(lado, a0, m.dur, imaMotion(tempoDoY(g, yp), tol, ev.altKey), ranges)
         mudarMotion(m.id, { srcT: x.srcT ?? m.srcT, dur: x.dur })
-        moIr(lado === 'd' ? (x.srcT ?? m.srcT) + Math.max(0, x.dur - 0.05) : (x.srcT ?? m.srcT) + 0.02)
+        moIrEm(lado === 'd' ? x.s + Math.max(0, x.dur - 0.05) : x.s + 0.02)
       } else {
         // o começo acompanha o ponteiro (na escala da fala onde ele está)
         const t = foraDaVinheta(ranges, Math.max(0, Math.min(edDur - 0.1, imaMotion(tempoDoY(g, yDoTempo(g, a0) + dy), tol, ev.altKey))))
-        const srcT = ed2src(ranges, t)
-        mudarMotion(m.id, { srcT })
-        moIr(srcT + 0.02)
+        mudarMotion(m.id, { srcT: ed2srcIni(ranges, t) })
+        moIrEm(t + 0.02)
       }
     }
     const up = () => {

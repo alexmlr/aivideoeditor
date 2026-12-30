@@ -1,4 +1,4 @@
-// Carregamento do Tratamento de áudio: uma carga só, de 0 a 100%, para a linha do tempo e para o botão do 1 clique. Ler o
+// Carregamento do Tratamento da Voz: uma carga só, de 0 a 100%, para a linha do tempo e para o botão do 1 clique. Ler o
 // áudio diz o quanto já andou; analisar, desenhar a onda e ajustar não dizem, então a barra avança cada vez mais devagar
 // até perto do fim (como a da transcrição no Upload) e nunca volta.
 import { useEffect } from 'react'

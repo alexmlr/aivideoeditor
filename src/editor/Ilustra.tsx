@@ -1,4 +1,4 @@
-// Ilustrações de traço dos blocos (roteiro, mídias), no estilo das do Tratamento de áudio. As cores vêm do CSS (ilustra.css) e
+// Ilustrações de traço dos blocos (roteiro, mídias), no estilo das do Tratamento da Voz. As cores vêm do CSS (ilustra.css) e
 // do tipo do bloco (--pa e --pb): f = corpo cheio, a = contorno, b = o que chama a atenção, c = selo cheio, s = o sinal no selo.
 import './ilustra.css'
 

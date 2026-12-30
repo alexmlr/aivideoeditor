@@ -1,6 +1,6 @@
-// Aba "Legendas animadas" da coluna do meio, em três partes: o estilo (com as miniaturas animadas), os ajustes (posição, fonte,
-// tamanho, espaço, linhas, maiúsculas, cores e o arquivo .srt/.vtt) e o que a Zivo IA faz (LegendasComIA.tsx). O interruptor liga a
-// legenda no vídeo e fica sempre à vista.
+// Aba "Legendas Animadas" da coluna do meio, em três partes: o estilo (com as miniaturas animadas), os ajustes (posição, fonte,
+// tamanho, espaço, linhas, maiúsculas, cores e o arquivo .srt/.vtt) e o que a Zivo IA faz (LegendasComIA.tsx). O interruptor da legenda fica
+// embaixo da prévia, em todas as etapas (BarraPrevia.tsx); escolher um estilo também a liga.
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { create } from 'zustand'
 import { useTrechos } from './agora'
@@ -9,7 +9,7 @@ import { aplicarJeito, ESTILOS_LEG, PESO_ESTILO, LARG_MAX, LARG_MIN, largLegenda
 import { baixarLegendas } from './legendasArquivo'
 import { LegendasComIA } from './LegendasComIA'
 import { SeletorFonte, SeletorPeso } from './MotionTexto'
-import { Chave, Cores, Escolha, Regua, type Amostra } from './PecasMeio'
+import { Cores, Escolha, Regua, type Amostra } from './PecasMeio'
 import { ehVertical } from './store'
 
 // a frase das miniaturas: as palavras acendem uma a uma, em loop
@@ -36,14 +36,13 @@ type Parte = 'estilo' | 'ajustes' | 'ia'
 const useParte = create<{ parte: Parte }>(() => ({ parte: 'estilo' }))
 
 export function AbaLegendas({ abas }: { abas: ReactNode }) {
-  const on = useLegendas((s) => s.on)
   const parte = useParte((s) => s.parte)
   return (
-    <section className="pool mopool pr-local" aria-label="Legendas animadas">
+    <section className="pool mopool pr-local" aria-label="Legendas Animadas">
       {abas}
       <div className="mebarra">
         <Escolha
-          rotulo="Legendas animadas"
+          rotulo="Legendas Animadas"
           atual={parte}
           escolher={(p) => useParte.setState({ parte: p })}
           opcoes={[
@@ -60,9 +59,6 @@ export function AbaLegendas({ abas }: { abas: ReactNode }) {
             },
           ]}
         />
-        <Chave on={on} rotulo={on ? 'Legendas ligadas no vídeo' : 'Legendas desligadas'} mudar={(on) => mudarLegendas({ on })}>
-          {on ? 'No vídeo' : 'Desligadas'}
-        </Chave>
       </div>
       {parte === 'ia' ? (
         <LegendasComIA />
@@ -193,6 +189,14 @@ function Ajustes() {
   const letras = letrasPorLinha(cfg, vertical, useLarguraLetra(cfg).em)
   return (
     <div className={'legaj' + (vertical ? ' pe' : '')}>
+      {!cfg.on && (
+        <p className="legdesl">
+          As legendas estão desligadas.
+          <button type="button" className="vzlink" onClick={() => mudarLegendas({ on: true })}>
+            Ver no vídeo
+          </button>
+        </p>
+      )}
       <Posicao vertical={vertical} larg={larg} thumb={fontes[0]?.thumb || null} />
       <div className="legcampos">
         <div className="legfonte">

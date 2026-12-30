@@ -1,6 +1,6 @@
 // Gera src/core/__gabaritos__/inserts.json rodando as funções ORIGINAIS da etapa Inserts do protótipo (selRange,
-// insRange, selTexto, termoBusca, textoMantido, insFaixas, insArrasta, pixHits e as do YouTube), em casos aleatórios
-// com semente fixa. Uso: node scripts/gerar-gabaritos-inserts.mjs
+// insRange, textoMantido, insFaixas e insArrasta), em casos aleatórios com semente fixa.
+// Uso: node scripts/gerar-gabaritos-inserts.mjs
 import { writeFileSync } from 'node:fs'
 import { carregarInserts } from './prototipo.mjs'
 
@@ -29,7 +29,7 @@ const PALAVRAS = ['Então', 'a', 'máquina', 'corta', 'o', 'material', 'com', 'p
   '"luvas"', '(óculos)', 'porta', 'que', 'isso']
 const FINAIS = ['', '', '', '', ',', '.', '?', '!', '…', ';', ':']
 
-/** Vídeo em 1 ou 2 partes e o roteiro com inserts variados (sem insert, do banco, enviado, YouTube; com e sem trecho). */
+/** Vídeo em 1 ou 2 partes e o roteiro com e sem mídia nas falas (com e sem trecho). */
 function cenario() {
   const nPartes = chance(0.3) ? 2 : 1
   const fontes = []
@@ -69,18 +69,15 @@ function cenario() {
         if (chance(0.15)) sel.push(nw + 3)
         it.sel = sel.sort(() => rnd() - 0.5)
       }
-      const tipo = sorteio(['ap', 'ap', 'stock', 'up', 'yt'])
+      const tipo = sorteio(['ap', 'ap', 'up', 'up', 'up'])
       it.v = { kind: tipo }
-      if (tipo !== 'ap') {
-        if (tipo !== 'up') it.v.q = 'termo'
-        if (chance(0.55) && nw) {
-          const ws = words.filter((w) => !w.cut)
-          if (ws.length) {
-            const a = inteiro(0, ws.length)
-            const b = Math.min(ws.length - 1, a + inteiro(0, 4))
-            it.v.ini = ws[a].s
-            it.v.fim = ws[b].e
-          }
+      if (tipo !== 'ap' && chance(0.55) && nw) {
+        const ws = words.filter((w) => !w.cut)
+        if (ws.length) {
+          const a = inteiro(0, ws.length)
+          const b = Math.min(ws.length - 1, a + inteiro(0, 4))
+          it.v.ini = ws[a].s
+          it.v.fim = ws[b].e
         }
       }
       items.push(it)
@@ -102,8 +99,7 @@ for (let c = 0; c < 120; c++) {
   const falas = cen.items.map((it, i) => {
     if (it.type !== 'row') return null
     const x = comSet([it])[0]
-    const st = p.selTexto(x)
-    return { i, sel: p.selRange(x), ins: p.insRange(x), st, termo: st ? p.termoBusca(st) : null, tm: p.textoMantido(x) }
+    return { i, sel: p.selRange(x), ins: p.insRange(x), tm: p.textoMantido(x) }
   }).filter(Boolean)
   const itemsP = comSet(copia(cen.items))
   p.definir({ items: itemsP })
@@ -129,41 +125,6 @@ for (let c = 0; c < 120; c++) {
   casos.push({ ...cen, falas, faixas, edDur, arrastes })
 }
 
-// Pixabay: as tentativas (termo, alternativas, palavras mais longas) e o filtro pelas tags
-const TAGS = ['factory', 'machine', 'machines', 'worker', 'industry', 'safety', 'glove', 'gloves', 'door', 'water', 'pressure',
-  'factory machine', 'safety gloves', 'circuit', 'electricity', 'running', 'people', 'máquina', 'segurança', 'água']
-const QS = ['factory machine', 'safety gloves', 'water pressure', 'machine', 'electric circuit board', 'máquina segurança porta',
-  'luvas proteção', 'água', 'a é de', 'industry worker safety']
-const pix = []
-for (let k = 0; k < 80; k++) {
-  const v = { q: sorteio(QS), idx: 0 }
-  if (chance(0.4)) v.alts = Array.from({ length: inteiro(1, 4) }, () => sorteio(QS))
-  if (chance(0.4)) v.pt = true
-  const respostas = {}
-  const termos = [v.q, ...(v.alts || []), ...QS.flatMap((q) => q.split(' '))]
-  for (const q of new Set(termos)) {
-    if (chance(0.35)) continue
-    respostas[q] = Array.from({ length: inteiro(0, 7) }, (_, n) => ({
-      id: k * 100 + n,
-      tags: Array.from({ length: inteiro(1, 5) }, () => sorteio(TAGS)).join(', '),
-      duration: inteiro(5, 40),
-    }))
-  }
-  // os pares de 2 palavras também
-  for (const q of QS) for (const a of q.split(' ')) for (const b of q.split(' ')) if (a !== b && chance(0.3)) respostas[a + ' ' + b] = [{ id: k * 100 + 50, tags: sorteio(TAGS) + ', ' + sorteio(TAGS), duration: 9 }]
-  const vv = copia(v)
-  p.definir({ respostas })
-  await p.pixHits(vv)
-  pix.push({ v, respostas, pedidos: [...p.pedidos], hits: vv.hits.map((h) => h.id), qUsada: vv.qUsada ?? null, err: vv.err ?? null })
-}
-
-const yt = {
-  dur: ['PT1M30S', 'PT45S', 'PT2H3M', 'P1DT1H', 'PT0S', '', 'xyz', 'PT10M', 'PT1H0M5S', null].map((s) => ({ s, r: p.ytDurSeg(s) })),
-  fmt: [0, 5, 59.4, 59.6, 61, 3599, 3600, 3725, -3, null, 7322.5].map((s) => ({ s, r: p.ytFmt(s) })),
-  ler: ['1:30', '0:05', '90', '1:02:03', '1,5', 'a:10', '', ' 2:00 ', '1:', '-1:00'].map((s) => ({ s, r: p.ytLerTempo(s) })),
-}
-
-writeFileSync(DESTINO, JSON.stringify({ casos, pix, yt }))
+writeFileSync(DESTINO, JSON.stringify({ casos }))
 console.log('inserts.json:', casos.length, 'casos,', casos.reduce((a, c) => a + c.falas.length, 0), 'falas,',
-  casos.reduce((a, c) => a + c.faixas.length, 0), 'faixas,', casos.reduce((a, c) => a + c.arrastes.length, 0), 'arrastes,',
-  pix.length, 'buscas no Pixabay (', pix.filter((x) => x.hits.length).length, 'com resultado,', pix.filter((x) => x.qUsada).length, 'com outra busca )')
+  casos.reduce((a, c) => a + c.faixas.length, 0), 'faixas,', casos.reduce((a, c) => a + c.arrastes.length, 0), 'arrastes')

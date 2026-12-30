@@ -13,6 +13,9 @@
 .esabas b{font-size:13.5px;font-weight:650;line-height:1.3}
 .esabas small{overflow:hidden;font-size:11.5px;line-height:1.35;color:var(--muted);white-space:nowrap;text-overflow:ellipsis}
 .esabas .tem small{color:var(--accent-ink);font-weight:600}
+/* (sem escolha: quem decide é a Zivo IA) */
+.esabas .livre{display:flex;align-items:center;gap:4px}
+.esabas .livre svg{flex:none;width:11px;height:11px;color:var(--accent-ink)}
 
 /* ---------- uma galeria ---------- */
 .esgal{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px}
@@ -110,26 +113,27 @@
 .esc[aria-checked=true]::after{box-shadow:inset 0 0 0 2.5px var(--pa)}
 [aria-checked=true]>.esselo{opacity:1;transform:none}
 [aria-checked=true]>.esselo.ia{background:var(--grad-btn);color:#fff}
-/* imagens ou vídeos: a mesma cena parada e em movimento */
+/* o que a IA cria: imagens; vídeos, quando houver motor */
 .esdaia{flex:1 0 auto;display:flex;flex-direction:column;gap:12px;animation:esmostra .3s var(--mola)}
 .esquetipo{flex:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .esquetipo .esc{flex-direction:row;align-items:center;gap:15px;height:clamp(84px,11vh,112px)}
 .esquetipo .esc>span{position:relative;align-self:stretch;flex:0 0 44%;overflow:hidden}
 .esquetipo .geamostra{position:absolute;inset:0;width:100%;height:100%}
-.esquetipo .video .geamostra{animation:espasseia 5s ease-in-out infinite alternate}
 .esquetipo .esc>span>.vztraco{position:absolute;inset:0;margin:auto;width:42px;height:42px;padding:10px;border-radius:50%;background:rgba(10,10,26,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);color:#fff}
 .esquetipo .video>span>.vztraco{fill:currentColor}
 .esquetipo b{font-size:17px;font-weight:700;letter-spacing:-.012em}
 .esquetipo small{margin-top:3px;font-size:12.5px;font-weight:500;font-variant-numeric:tabular-nums}
-.esquetipo .esc[aria-checked=true]{background:linear-gradient(100deg,transparent 40%,color-mix(in srgb,var(--pa) 26%,transparent)),var(--sunk)}
+.esquetipo .esc:hover{transform:none;box-shadow:none}
+.esquetipo .vale{background:linear-gradient(100deg,transparent 40%,color-mix(in srgb,var(--pa) 26%,transparent)),var(--sunk)}
+.esquetipo .esc.vale::after{box-shadow:inset 0 0 0 2.5px var(--pa)}
+.esquetipo .esc.breve::after{box-shadow:var(--anel)}
+.esquetipo .breve{color:var(--muted)}
+.esquetipo .breve>span{opacity:.45;filter:saturate(.35)}
 
-/* os estilos: a mesma paisagem em cada um; em vídeo, ela se move */
+/* os estilos: a mesma paisagem em cada um */
 .imagens .esc>span{position:relative;flex:1;min-height:0;overflow:hidden}
 .imagens .geamostra{position:absolute;inset:0;width:100%;height:100%;transition:transform .5s var(--mola)}
 .imagens .esc:hover .geamostra{transform:scale(1.05)}
-.imagens.video .geamostra{animation:espasseia 7s ease-in-out infinite alternate}
-@keyframes espasseia{from{transform:scale(1.18) translateX(4%)}to{transform:scale(1.18) translateX(-4%)}}
-.imagens .esc>span>.vztraco{position:absolute;left:12px;bottom:11px;width:30px;height:30px;padding:6px;border-radius:50%;background:rgba(10,10,26,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);color:#fff;fill:currentColor}
 
 /* as cores: os dois tons chapados por cima da mistura deles; com o mouse em cima, eles se separam */
 .cores .esc>span,.esmini.duas{position:relative;background:radial-gradient(115% 135% at 0 0,var(--c1) 12%,transparent 74%),radial-gradient(115% 135% at 100% 100%,var(--c2) 12%,transparent 74%),color-mix(in oklab,var(--c1),var(--c2))}
@@ -385,4 +389,4 @@
   .chdir>footer>small:not(.aviso){display:none}
   .especas button{flex-basis:50px}
 }
-@media (prefers-reduced-motion:reduce){.imagens.video .geamostra,.esquetipo .video .geamostra,.montando.indo .vaga::after{animation:none}}
+@media (prefers-reduced-motion:reduce){.montando.indo .vaga::after{animation:none}}

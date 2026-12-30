@@ -1,4 +1,4 @@
-// "Pedir por texto" (Tratamento de áudio): o usuário escreve o que quer no som da voz e o Claude, direto na API
+// "Pedir por texto" (Tratamento da Voz): o usuário escreve o que quer no som da voz e o Claude, direto na API
 // da Anthropic pela Edge Function "ajustar-audio" (a chave fica no servidor), devolve os ajustes. Só vai texto: o pedido, o
 // que a análise mediu e os ajustes de agora. O áudio e o vídeo não saem do computador, e o tratamento roda aqui.
 import { create } from 'zustand'
@@ -68,7 +68,7 @@ export async function pedirAjuste(pedido: string): Promise<void> {
     const j: { custo?: number } = await r.json().catch(() => ({}))
     somarCustoIA(j.custo)
     const lido = lerAjuste(j)
-    if (!lido) throw new Error('A IA respondeu num formato inesperado.')
+    if (!lido) throw new Error('A Zivo IA respondeu num formato inesperado.')
     parar()
     useAjusteIA.setState({ pct: 1 })
     await new Promise((ok) => setTimeout(ok, 350))

@@ -1,6 +1,7 @@
 // Os estilos de papel e de mão: risografia, jornal, recados, álbum, recortes, lousa, pincel, aquarela, spray, quadrinhos, mangá, cupom,
 // ingresso e bordado.
 import { alfa, brilho, mistura } from '../core/kits'
+import { fixaNo } from '../core/palavrasFixas'
 import { acaso, caixa, degrade, disco, icone, malha, mancha, pincelSeco, rasgado, texturizar, trama, treme, type C } from './motionBase'
 import { semSombra, sombra, type Ctx } from './motionEscrita'
 import { bilhete, codigoBarras, costura, dentes, estilo, explosao, letreiro, listradas, ondulada, pontas, porDentro, redondo, reticula, soSombra, tela, tesoura, type Corpo } from './motionEstilo'
@@ -160,7 +161,7 @@ export const jornal = estilo({
     g.save()
     g.clip(p)
     letreiro(g, X, 'Nº ' + Math.floor(1000 + acaso(q.n) * 8000), f, 22 * e, 17 * e, cor, { papel: 'texto', caixa: false })
-    letreiro(g, X, 'Edição extra', w - f, 22 * e, 17 * e, cor, { papel: 'texto', al: 'dir', caixa: false })
+    letreiro(g, X, fixaNo('Edição extra', X.idioma), w - f, 22 * e, 17 * e, cor, { papel: 'texto', al: 'dir', caixa: false })
     g.fillStyle = cor
     pontas(g, w / 2, 22 * e, 9 * e)
     g.fill()
@@ -1136,7 +1137,7 @@ export const cupom = estilo({
       const e = X.e
       const f = 26
       const num = String(Math.floor(100000 + acaso(q.n) * 899999))
-      letreiro(g, X, 'CUPOM Nº ' + num, w / 2, 30 * e, 19 * e, cor, { al: 'centro' })
+      letreiro(g, X, (X.idioma ? fixaNo('Cupom nº', X.idioma) : 'CUPOM Nº') + ' ' + num, w / 2, 30 * e, 19 * e, cor, { al: 'centro' })
       tracejada(g, f, 49 * e, w - f * 2, alfa(cor, 0.75))
       tracejada(g, f, h - 72 * e, w - f * 2, alfa(cor, 0.75))
       const bw = Math.min(w - f * 2, 250 * e)

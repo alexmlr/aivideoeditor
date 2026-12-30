@@ -15,7 +15,7 @@ import { caboDe, lembrarCabo } from './escolherVideo'
 import { ETAPAS, type Etapa } from './etapas'
 import { useGeracaoIA, type ItemPlano } from './geracaoIA'
 import { escolherKit, todosKits, useKits } from './kits'
-import { mudarLegendas, useLegendas } from './legendas'
+import { mudarLegendas, useLegendas, zerarLegendas } from './legendas'
 import { useTraducoes, type Traducao } from './legendasIdiomas'
 import { porMiniaturas, useMiniaturas, type Miniatura } from './miniatura'
 import { carregarPool, usePool } from './pool'
@@ -31,6 +31,7 @@ import { supabase } from '../lib/supabase'
 import { porCorrecoes, todasCorrecoes, type Correcao } from './remendos'
 import { useCriados, type Criado } from './sonsVideo'
 import { antesDeLimpar, comIds, ehVertical, useEditor, type EstadoEditor, type EstadoEtapa, type FonteVideo } from './store'
+import { useTela, type EstadoTela } from './telaTraduzida'
 import type { Transcricao } from './transcricao'
 import { pedacosIA, porPedacosIA, useVozIA } from './vozIA'
 
@@ -220,6 +221,16 @@ const EXTRAS: Record<string, Extra> = {
     por: (v: { noVideo: string | null; lista: Traducao[] }, { ids }) => useTraducoes.setState({ noVideo: v.noVideo, lista: v.lista.map((t) => ({ ...t, l: t.l.map((x) => ({ ...x, f: ids[x.f] ?? -1 })) })) }),
     versao: () => useTraducoes.getState(),
     ouvir: (f) => useTraducoes.subscribe(f),
+  },
+  // o que está escrito na tela, em cada idioma (preso ao texto original, e não ao lugar dele)
+  tela: {
+    ler: () => {
+      const { on, lista } = useTela.getState()
+      return !on || Object.keys(lista).length ? { on, lista } : undefined
+    },
+    por: (v: EstadoTela) => useTela.setState(v),
+    versao: () => useTela.getState(),
+    ouvir: (f) => useTela.subscribe(f),
   },
   // a Finalização: os textos para publicar, os momentos escolhidos e as dublagens (tudo preso a pontos da gravação)
   publicar: {
@@ -765,6 +776,7 @@ function aoSair() {
   lembrarAberto(null)
   por({ nome: '', fase: '', erro: '', aviso: '' })
   if (useGeracaoIA.getState().plano) useGeracaoIA.setState({ plano: null, tema: '' })
+  zerarLegendas()
 }
 const ouvintes = [useEditor.subscribe(mexeu), useLegendas.subscribe(mexeu), useKits.subscribe(mexeu), ...Object.values(EXTRAS).map((x) => x.ouvir(mexeu))]
 /** A pessoa saiu da aba (ou vai fechá-la): guarda já, com o lugar em que ela estava. */

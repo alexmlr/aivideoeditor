@@ -1,5 +1,5 @@
 // Casca do editor: na lateral, a logo e as etapas; barra de progresso em segmentos e barra grande do processamento.
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, type CSSProperties, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { BandejaDownloads } from './BandejaDownloads'
 import { BarraViva } from './BarraViva'
@@ -12,18 +12,23 @@ import { exportando, useExporta } from './exportaEstado'
 import { useBarraFinal } from './barraFinal'
 import { useBarraIntro } from './iaIntro'
 import { useBarraLeg } from './legendasIA'
+import { useBarraSons } from './iaNoSom'
 import { IconeIA } from './IconeIA'
-import { motoresDaPessoa, useGeracaoIA } from './geracaoIA'
+import { coresVidro, IconeVidro } from './IconesVidro'
+import { useGeracaoIA } from './geracaoIA'
 import { TXT_INS_IA, useInsIA } from './insercaoIA'
 import { useLateral } from './lateral'
 import { useMotion } from './motionEstado'
 import { marcarAdmin } from './quemVe'
 import { andamentoCopia, resumoProcesso } from './processar'
 import { useAtalhosHistorico } from './historico'
+import { useAvisoFim } from './avisoFim'
 import { useProjetos, useVoltando } from './projetos'
 import { CartaoProjeto } from './MeusProjetos'
+import { PeLateral } from './PeLateral'
 import { useEditor } from './store'
 import { CHECK, ETAPAS, type Etapa } from './etapas'
+import './tons.css'
 
 export type { Etapa }
 const Check = () => (
@@ -48,6 +53,7 @@ export function EditorShell({ etapa, children, lateral }: { etapa: Etapa; childr
   const moBarra = useMotion((s) => s.barra)
   const introBarra = useBarraIntro()
   const legBarra = useBarraLeg()
+  const somBarra = useBarraSons()
   const expProg = useExporta((s) => (exportando(s) ? s.prog : null))
   const saiu = useExporta((s) => s.saiu)
   const token = useEditor((s) => s.token)
@@ -59,7 +65,6 @@ export function EditorShell({ etapa, children, lateral }: { etapa: Etapa; childr
   const mini = useLateral((s) => s.recolhida)
   // (as mensagens dos serviços de IA também mudam conforme quem lê)
   marcarAdmin(admin)
-  useEffect(motoresDaPessoa, [admin])
   // fechar ou atualizar a página com a IA trabalhando: o navegador pergunta antes
   useEffect(() => {
     const segura = (e: BeforeUnloadEvent) => void (emAndamento() && e.preventDefault())
@@ -69,6 +74,7 @@ export function EditorShell({ etapa, children, lateral }: { etapa: Etapa; childr
   const nav = useNavigate()
   // Ctrl+Z e Ctrl+Shift+Z: da Decupagem em diante (os botões ficam no título de cada etapa)
   useAtalhosHistorico(etapa !== 'up' && pronto)
+  useAvisoFim()
 
   const como: Partial<Record<Etapa, { liberado: boolean; feito: boolean }>> = {
     up: { liberado: true, feito: pronto },
@@ -87,12 +93,12 @@ export function EditorShell({ etapa, children, lateral }: { etapa: Etapa; childr
   const r = resumoProcesso(proc, nFontes, copiando)
   // lendo, decupando ou copiando a prévia, em qualquer etapa (e se parar com erro)
   const mostraBarra = proc ? proc.estados.includes('run') || proc.estados.includes('err') || copiando !== false : etapa === 'up' && nFontes > 0
-  // a IA trabalhando na etapa aberta (planejando, gerando ou inserindo mídias, criando motions ou a abertura, mexendo nas legendas; na
+  // a IA trabalhando na etapa aberta (planejando, gerando ou inserindo mídias, criando motions, a abertura ou a trilha, mexendo nas legendas; na
   // Finalização, preparando a publicação): a barra de cima anda junto, em roxo. A exportação é no computador: em azul, e em qualquer etapa
   const iaBarra =
     etapa === 'ed'
       ? (geBarra ??
-        (planejando ? { txt: 'A IA está lendo as falas e planejando as mídias…', pct: planPct } : insPct != null ? { txt: TXT_INS_IA, pct: insPct } : (moBarra ?? introBarra ?? legBarra)))
+        (planejando ? { txt: 'A Zivo IA está lendo as falas e planejando as mídias…', pct: planPct } : insPct != null ? { txt: TXT_INS_IA, pct: insPct } : (moBarra ?? introBarra ?? legBarra ?? somBarra)))
       : etapa === 'ex'
         ? finalBarra
         : null
@@ -139,8 +145,8 @@ export function EditorShell({ etapa, children, lateral }: { etapa: Etapa; childr
                     }
                   }}
                 >
-                  <span className="dot">
-                    <svg viewBox="0 0 24 24" aria-hidden="true">{p.ico}</svg>
+                  <span className="dot" style={{ '--c1': coresVidro(p.k)[0], '--c2': coresVidro(p.k)[1] } as CSSProperties}>
+                    <IconeVidro k={p.k} />
                     {p.feito && (
                       <i className="stok">
                         <Check />
@@ -171,6 +177,7 @@ export function EditorShell({ etapa, children, lateral }: { etapa: Etapa; childr
           <VoltarConversa />
           {lateral}
           <CartaoProjeto />
+          <PeLateral />
           <DicaLateral />
         </aside>
         <BotaoLateral />

@@ -14,6 +14,8 @@ interface Valor {
 interface Textos {
   /** O nome do botão e da janela, e o que aparece embaixo dele enquanto nada foi escrito. */
   nome: string
+  /** O fim do nome: onde ele fica numa linha só, some inteiro se não couber, em vez de o nome sair cortado. */
+  fim?: string
   nota: string
   /** Na janela: para que serve, o nome do campo e um exemplo. */
   ajuda: string
@@ -26,20 +28,22 @@ interface Textos {
 export const BotaoSobreVideo = (p: Valor) => (
   <BotaoContar
     {...p}
-    nome="Contar mais sobre o vídeo para IA"
+    nome="Contar mais sobre o vídeo"
+    fim="para a Zivo IA"
     nota="Opcional: público, objetivo, o que evitar"
-    ajuda="A IA lê isto junto com a transcrição, para acertar nas mídias, nos motions, na abertura e no encerramento."
+    ajuda="A Zivo IA lê isto junto com a transcrição, para acertar nas mídias, nos motions, na abertura e no encerramento."
     campo="Sobre o vídeo"
     exemplo="Ex.: vídeo para donos de pequenas empresas sobre posicionamento de marca nas redes sociais. Prefiro fotos de pessoas reais e ambientes de trabalho; nada de ilustração ou de logos."
   />
 )
 
-export function BotaoContar({ valor, mudar, nome, nota, ajuda, campo, exemplo, classe, children }: Valor & Textos) {
+export function BotaoContar({ valor, mudar, nome, fim, nota, ajuda, campo, exemplo, classe, children }: Valor & Textos) {
   const [aberto, setAberto] = useState(false)
   const [rascunho, setRascunho] = useState(valor)
   const ref = useRef<HTMLDialogElement>(null)
   const texto = useRef<HTMLTextAreaElement>(null)
   const tem = valor.trim().length > 0
+  const inteiro = nome + (fim ? ' ' + fim : '')
 
   useLayoutEffect(() => {
     const d = ref.current
@@ -72,7 +76,9 @@ export function BotaoContar({ valor, mudar, nome, nota, ajuda, campo, exemplo, c
           <>
             <Traco d="M7 5h10a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3h-5l-4.5 3.5V17H7a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3zM8.5 9.5h7M8.5 12.5h4" />
             <span>
-              <b>{nome}</b>
+              <b>
+                <span>{nome}</span> {fim && <span>{fim}</span>}
+              </b>
               <small>{tem ? valor : nota}</small>
             </span>
             <Traco d={tem ? 'M4.5 19.5l.9-4L15.9 5a1.9 1.9 0 0 1 2.7 0l.4.4a1.9 1.9 0 0 1 0 2.7L8.5 18.6zM14.2 6.7l3.1 3.1' : 'M12 5.5v13M5.5 12h13'} />
@@ -84,7 +90,7 @@ export function BotaoContar({ valor, mudar, nome, nota, ajuda, campo, exemplo, c
           <dialog
             ref={ref}
             className="trfoco rotfoco"
-            aria-label={nome}
+            aria-label={inteiro}
             onCancel={aoCancelar(fechar)}
             // o Esc daqui não fecha o painel de IA por baixo
             onKeyDown={(e) => {
@@ -99,7 +105,7 @@ export function BotaoContar({ valor, mudar, nome, nota, ajuda, campo, exemplo, c
                   <IconeIA />
                 </span>
                 <div>
-                  <b>{nome}</b>
+                  <b>{inteiro}</b>
                   <span>{ajuda}</span>
                 </div>
                 <BotaoFechar aoClicar={fechar} />

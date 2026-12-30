@@ -5,7 +5,7 @@ import { ABAS_VOZ, abaAtiva, abaDoAviso, avisosDaVoz, conferirReceita, controles
 
 const d = (k: Diagnostico['k'], grau: 0 | 1 | 2, txt = 'x'): Diagnostico => ({ k, n: k, grau, txt })
 
-describe('abas do Tratamento de áudio', () => {
+describe('abas do Tratamento da Voz', () => {
   it('todo controle aparece em uma aba, e só em uma', () => {
     const nasAbas = ABAS_VOZ.flatMap((x) => controlesDaAba(x.k))
     expect([...nasAbas].sort()).toEqual([...CONTROLES_AUDIO].sort())

@@ -1,4 +1,4 @@
-// Um controle do Tratamento de áudio: o cartão inteiro é o controle. Arrastar para os lados muda o quanto entra; com ele
+// Um controle do Tratamento da Voz: o cartão inteiro é o controle. Arrastar para os lados muda o quanto entra; com ele
 // desligado, um clique liga no valor que a gravação pede. O ícone liga e desliga sem perder o valor.
 import { memo, useRef, useState, type ReactNode } from 'react'
 import type { Diagnostico } from '../core/audio/agenda'

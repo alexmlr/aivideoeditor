@@ -1,10 +1,10 @@
-// Coluna do meio de "Mídias e Motion Graphics", em quatro abas: Minhas mídias, Aberturas (a abertura e o encerramento), Motion graphics
-// (a criação com a IA e os templates) e Legendas animadas. Com um texto marcado no roteiro, a aba Motion graphics mostra o criador
-// (CriarMotion.tsx); com um motion selecionado (na prévia, na faixa ou na coluna do roteiro), a coluna mostra o editor dele, e
-// "Concluir" volta para a aba.
+// Coluna do meio de "Mídias, Trilha Sonora, Efeitos e Motion", em seis abas: Minhas mídias, Controle de Efeitos (os controles do que está escolhido na
+// linha do tempo: clicar em algo já a abre), Aberturas (Vinhetas) (a abertura e o encerramento), Motion Graphics (a criação com a IA e os templates), Trilha e
+// Efeitos Sonoros e Legendas Animadas. Com um texto marcado no roteiro, a aba Motion Graphics mostra o criador (CriarMotion.tsx).
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { KITS } from '../core/kits'
 import { useAbaMeio, type AbaMeio } from './abaMeio'
+import { useAlvo } from './controle'
 import { useKits } from './kits'
 import { JanelaTemplates } from './GaleriaTemplates'
 import { KitsMotion } from './KitsMotion'
@@ -18,7 +18,6 @@ import { Traco } from './ControleVoz'
 import { Escolha } from './PecasMeio'
 import { ConviteMarcar, CriarMotion } from './CriarMotion'
 import { CriarTemplate } from './CriarTemplate'
-import { EditorMotion } from './EditorMotion'
 import { IconeVidro } from './IconesVidro'
 import { Pasta } from './Pasta'
 import { carregarPool, usePool } from './pool'
@@ -28,15 +27,15 @@ import { useEditor } from './store'
 import './midiasMotion.css'
 import './pool.css'
 import './editarMidia.css'
-// (por último: ela traz as folhas de estilo do Tratamento de áudio, que vêm depois das de cima)
-import { AbaIntro } from './IntroVinhetas'
+// (por último: ela traz as folhas de estilo do Tratamento da Voz, que vêm depois das de cima)
+import { AbaAberturas } from './AbaAberturas'
+import { AbaSons } from './AbaSons'
+import { AbaEfeitos } from './AbaEfeitos'
 
-const ABAS: AbaMeio[] = ['midias', 'intro', 'motion', 'legendas']
+const ABAS: AbaMeio[] = ['midias', 'efeitos', 'intro', 'motion', 'sons', 'legendas']
 
 export function ColunaMeio() {
   const aba = useAbaMeio((s) => s.aba)
-  const sel = useMotion((s) => s.sel)
-  const m = useEditor((s) => (sel ? s.motions.find((x) => x.id === sel) : undefined))
   // a fala marcada por último (no roteiro, na coluna dos motions ou soltando um motion do template)
   const pedFoco = useMotion((s) => s.pedFoco)
   // Gerar mídias com Zivo IA: abre aqui dentro, no lugar de Minhas mídias
@@ -54,22 +53,16 @@ export function ColunaMeio() {
     },
     [],
   )
-  // marcou uma fala: a coluna vai para a aba Motion graphics
+  // marcou uma fala: a coluna vai para a aba Motion Graphics
   useEffect(() => {
     if (ped) useAbaMeio.setState({ aba: 'motion' })
   }, [pedFoco, !!ped]) // eslint-disable-line react-hooks/exhaustive-deps
-  const abas = <Abas editando={!!m} />
-  if (m)
-    return (
-      <section className="pool moedcol pr-local" aria-label="Editar motion">
-        {abas}
-        <EditorMotion key={m.id} m={m} />
-        <JanelaTemplates />
-      </section>
-    )
+  const abas = <Abas />
   const criando = fala?.type !== 'row' ? null : ped ? <CriarMotion key={ped.uid} it={fala} p={ped} /> : <ConviteMarcar key={fala.uid} it={fala} />
+  if (aba === 'efeitos') return <AbaEfeitos abas={abas} />
   if (aba === 'legendas') return <AbaLegendas abas={abas} />
-  if (aba === 'intro') return <AbaIntro abas={abas} />
+  if (aba === 'intro') return <AbaAberturas abas={abas} />
+  if (aba === 'sons') return <AbaSons abas={abas} />
   if (aba === 'midias' && gerar) return <AbaGerar abas={abas} />
   return aba === 'motion' ? <AbaMotion abas={abas} criando={criando} /> : <PoolMidias abas={abas} />
 }
@@ -112,44 +105,50 @@ function AbaGerar({ abas }: { abas: ReactNode }) {
 }
 
 /** As abas: a de Minhas mídias é a própria pasta da pessoa, com as mídias mais novas dela à vista. */
-function Abas({ editando }: { editando: boolean }) {
+function Abas() {
   const aba = useAbaMeio((s) => s.aba)
+  const alvo = useAlvo()
   const midias = usePool((s) => s.midias)
   const fotos = useMemo(() => midias.flatMap((m) => m.thumb || []).slice(0, 3).reverse(), [midias])
   useEffect(() => void carregarPool(), [])
   const nMotions = useEditor((s) => s.motions.length)
   const legOn = useLegendas((s) => s.on)
+  const nSons = useEditor((s) => s.sons.length)
   const ir = (a: AbaMeio) => {
     // trocar de aba fecha o Gerar mídias com Zivo IA (o plano da IA continua guardado)
     if (a !== 'midias') fecharGerar()
-    useMotion.setState({ sel: null, prevTpl: null, marcando: null, ...(a === aba && { pedFoco: null }) })
-    useAbaMeio.setState({ aba: a })
+    useMotion.setState({ prevTpl: null, marcando: null, ...(a === aba && { pedFoco: null }) })
+    useAbaMeio.setState({ aba: a, antes: null })
   }
-  const bt = (a: AbaMeio, nome: string, ico: ReactNode, selo: ReactNode) => (
-    <button type="button" role="tab" aria-selected={aba === a && !editando} className={'ma-' + a} onClick={() => ir(a)}>
+  // (na coluna estreita entra o nome curto)
+  const bt = (a: AbaMeio, nome: string, curto: ReactNode, ico: ReactNode, selo: ReactNode) => (
+    <button type="button" role="tab" aria-selected={aba === a} aria-label={nome} title={nome} className={'ma-' + a} onClick={() => ir(a)}>
       <span className="maico" aria-hidden="true">
         {ico}
         {selo}
       </span>
-      <span>{nome}</span>
+      <span className="manome">{nome}</span>
+      <span className="macurto">{curto}</span>
     </button>
   )
   return (
     <div
-      className={'mabas pr-local' + (editando ? ' nenhuma' : '')}
+      className="mabas pr-local"
       role="tablist"
-      aria-label="Mídias e motion graphics"
+      aria-label="Mídias, controle de efeitos, aberturas, motions, trilha e legendas"
       style={{ '--i': ABAS.indexOf(aba) } as CSSProperties}
     >
-      {bt('midias', 'Minhas mídias', <Pasta fotos={fotos} />, midias.length > 0 && <em>{midias.length}</em>)}
-      {bt('intro', 'Aberturas', <IconeVidro k="abertura" />, null)}
-      {bt('motion', 'Motion graphics', <IconeVidro k="motions" />, nMotions > 0 && <em>{nMotions}</em>)}
-      {bt('legendas', 'Legendas animadas', <IconeVidro k="legendas" />, legOn && <i title="Legendas ligadas no vídeo" />)}
+      {bt('midias', 'Minhas mídias', 'Mídias', <Pasta fotos={fotos} />, midias.length > 0 && <em>{midias.length}</em>)}
+      {bt('efeitos', 'Controle de Efeitos', 'Efeitos', <IconeVidro k="efeitos" />, alvo && <i title="Tem algo escolhido na linha do tempo" />)}
+      {bt('intro', 'Aberturas (Vinhetas)', <>Aberturas<small>(Vinhetas)</small></>, <IconeVidro k="abertura" />, null)}
+      {bt('motion', 'Motion Graphics', 'Motion', <IconeVidro k="motions" />, nMotions > 0 && <em>{nMotions}</em>)}
+      {bt('sons', 'Trilha e Efeitos Sonoros', 'Trilha', <IconeVidro k="trilha" />, nSons > 0 && <em>{nSons}</em>)}
+      {bt('legendas', 'Legendas Animadas', 'Legendas', <IconeVidro k="legendas" />, legOn && <i title="Legendas ligadas no vídeo" />)}
     </div>
   )
 }
 
-/** Aba Motion graphics: os templates, a criação de um novo ou os motions com a IA, com os sons em cima. criando = o motion do texto marcado toma o lugar deles. */
+/** Aba Motion Graphics: os templates, a criação de um novo ou os motions com a IA, com os sons em cima. criando = o motion do texto marcado toma o lugar deles. */
 function AbaMotion({ abas, criando }: { abas: ReactNode; criando: ReactNode }) {
   const somOn = useMotion((s) => s.somOn)
   const sub = useAbaMeio((s) => s.sub)
@@ -163,11 +162,11 @@ function AbaMotion({ abas, criando }: { abas: ReactNode; criando: ReactNode }) {
       </section>
     )
   return (
-    <section className="pool mopool pr-local" aria-label="Motion graphics">
+    <section className="pool mopool pr-local" aria-label="Motion Graphics">
       {abas}
       <div className="mebarra motres">
         <Escolha
-          rotulo="Motion graphics"
+          rotulo="Motion Graphics"
           atual={sub}
           escolher={(s) => {
             useAbaMeio.setState({ sub: s })

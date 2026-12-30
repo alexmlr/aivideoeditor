@@ -1,4 +1,4 @@
-// "Corrigir palavra" (Melhorar com Zivo IA, no Tratamento de áudio). A frase vai para a Edge Function "regravar-palavra" com até um
+// "Corrigir palavra" (Melhorar com Zivo IA, no Tratamento da Voz). A frase vai para a Edge Function "regravar-palavra" com até um
 // minuto da voz de quem fala; a ElevenLabs fala a frase com a palavra certa, e daqui sai só a palavra, encaixada na gravação
 // (core/audio/palavra.ts). O vídeo não sobe. Cada pedido traz três versões: trocar de uma para outra não custa.
 import { create } from 'zustand'
@@ -134,7 +134,7 @@ export async function lerAmostra(quem: Fala, fonte: FonteVideo, s: Roteiro): Pro
     usa.push({ ...f, b: Math.min(f.b, f.a + AMOSTRA * 1.2 - total) })
     total += f.b - f.a
   }
-  if (total < AMOSTRA_MIN) throw new Error('Este vídeo tem pouca fala para a IA aprender a sua voz: são precisos uns ' + AMOSTRA_MIN + ' segundos.')
+  if (total < AMOSTRA_MIN) throw new Error('Este vídeo tem pouca fala para a Zivo IA aprender a sua voz: são precisos uns ' + AMOSTRA_MIN + ' segundos.')
   usa.sort((x, y) => x.a - y.a)
   const sons = await Promise.all(usa.map((f) => lerOriginal(f.a, f.b)))
   const out = new Float32Array(sons.reduce((n, x) => n + x.length, 0))
@@ -167,7 +167,7 @@ async function pedirFala(frase: Frase, amostra: Float32Array): Promise<VersaoFal
   }
   const r = await chamarIA('regravar-palavra', dados, { amostra: wav(amostra) })
   const j: { versoes?: VersaoFalada[]; custo?: number } = await r.json().catch(() => ({}))
-  if (!j.versoes?.length) throw new Error('A IA respondeu num formato inesperado.')
+  if (!j.versoes?.length) throw new Error('A Zivo IA respondeu num formato inesperado.')
   somarCustoIA(j.custo)
   return j.versoes
 }
@@ -316,7 +316,7 @@ export async function regravar(x: Achado | undefined, certa: string): Promise<vo
     if (agora.token !== s.token) return
     // (numa palavra que já tinha sido regravada, a da gravação volta antes)
     const c = guardarCorrecao({ ...nova, errada, certa: frase.novas.join(' ') })
-    if (!por(c, 0, alvo.velha)) throw new Error('A fala mudou enquanto a IA gravava. Tente de novo.')
+    if (!por(c, 0, alvo.velha)) throw new Error('A fala mudou enquanto a Zivo IA gravava. Tente de novo.')
     usePalavraIA.setState({ ...vazio, feita: c.id })
     if (naTela()) ouvir(c.id)
   } catch (e) {

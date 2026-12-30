@@ -1,14 +1,17 @@
 // Os WAVs (48 kHz, 16 bits) que o XML usa:
 //   a voz tratada de uma parte, do tamanho do arquivo original: entra no lugar do som da câmera, com os mesmos cortes. Assim dá
 //   para esticar ou encurtar um corte no Premiere sem perder o tratamento;
+//   a voz dos blocos com outra velocidade, um depois do outro, já no passo de cada um e com o mesmo tom: o programa não precisa esticar nada;
 //   a trilha (do ponto em que ela entra até o fim), cada efeito sonoro e o som da abertura e do encerramento, já com o volume deles e
 //   com a troca de um pelo outro;
 //   a voz dublada num idioma, do começo ao fim do vídeo, com cada fala no lugar dela.
 import { Tratador } from '../core/audio/agenda'
 import { duraNoVideo, misturar, type EfeitoNoVideo, type Mistura } from '../core/audio/sons'
 import type { VozExportar } from '../editor/vozEstado'
+import type { Corte } from '../xml/gerarXml'
 import { lerArquivo } from './pasta'
 import { ARQ_LADO } from './vinhetas'
+import { VozDosCortes, VozTratada, type SomDaCamera } from './vozCortes'
 
 const SR = 48000
 const BLOCO = 10 * SR
@@ -132,12 +135,60 @@ export async function gravarVozTratada(o: PedidoWav): Promise<{ duracao: number 
   }
 }
 
+/** Quanto som a mais fica antes e depois de cada bloco (quadros): dá para puxar um pouco a ponta dele no programa de edição. */
+const SOBRA = 15
+/**
+ * A voz dos cortes com outra velocidade, um depois do outro num arquivo só. `lugar` = onde cada um começa nele (s), num começo de quadro.
+ */
+export async function gravarVozNaVelocidade(
+  d: Omit<Destino, 'rel'>,
+  cortes: Corte[],
+  partes: { arquivo: Blob; off: number; marca: string }[],
+  voz: VozExportar | null,
+  apelido: string,
+): Promise<{ nome: string; duracao: number; lugar: number[] }> {
+  let q = 0
+  const lugar: number[] = []
+  const lista = cortes.map((c): Corte => {
+    const a = q
+    q += Math.ceil((c.seqFim - c.seqInicio) * FPS) + 2 * SOBRA
+    lugar.push((a + SOBRA) / FPS)
+    return { seqInicio: a / FPS, seqFim: q / FPS, origemInicio: c.origemInicio - (SOBRA / FPS) * (c.vel ?? 1), camera: c.camera ?? 0, vel: c.vel }
+  })
+  const nome = apelido + '_velocidade_' + (await marcaDe(JSON.stringify([lista, partes.map((p) => [p.off, p.marca]), voz && (await marcaVoz(voz))]))) + '.wav'
+  const total = Math.round((q / FPS) * SR)
+  const Mb = await import('mediabunny')
+  const abertos: { dispose?: () => void }[] = []
+  const sons = new Map<number, SomDaCamera | null>()
+  for (const k of new Set(lista.map((c) => c.camera!))) {
+    const inp = new Mb.Input({ formats: Mb.ALL_FORMATS, source: new Mb.BlobSource(partes[k].arquivo) })
+    abertos.push(inp as unknown as { dispose?: () => void })
+    const faixa = await inp.getPrimaryAudioTrack()
+    sons.set(k, faixa && (await faixa.canDecode()) ? new Mb.AudioBufferSink(faixa) : null)
+  }
+  const crua = new VozDosCortes({ cortes: lista, som: (k) => sons.get(k) ?? null, off: (k) => partes[k].off, ia: voz?.ia, passagens: true })
+  const tratada = voz && new VozTratada(crua, voz)
+  try {
+    const { duracao } = await gravarWav({ ...d, rel: 'audio/' + nome }, total, async (ja) => {
+      const n = Math.min(BLOCO, total - ja)
+      if (tratada) return tratada.pedaco(ja, ja + n)
+      const ctx = new OfflineAudioContext(2, n, SR)
+      await crua.ligar(ctx, ja / SR, (ja + n) / SR)
+      const b = await ctx.startRendering()
+      return [b.getChannelData(0), b.getChannelData(1)]
+    })
+    return { nome, duracao, lugar }
+  } finally {
+    abertos.forEach((x) => x.dispose?.())
+  }
+}
+
 /** O volume da trilha ao longo do vídeo, para saber se o WAV que já está na pasta serve. */
 const curva = (m: Mistura) => Array.from({ length: Math.ceil(m.dur * 20) }, (_, i) => Math.round(m.trilha!.ganho(i / 20) * 1e4))
 /** A trilha inteira, de onde ela entra (`inicio`) até onde acaba, repetida se precisar e com o volume já aplicado. */
 export async function gravarTrilha(d: Omit<Destino, 'rel'>, mix: Mistura): Promise<{ nome: string; duracao: number; inicio: number }> {
-  const { som, desde, ate } = mix.trilha!
-  const nome = 'trilha_' + (await marcaDe(JSON.stringify([som, mix.dur, curva(mix)]))) + '.wav'
+  const { som, desde, ate, zero } = mix.trilha!
+  const nome = 'trilha_' + (await marcaDe(JSON.stringify([som, mix.dur, zero, curva(mix)]))) + '.wav'
   const so = { ...mix, efeitos: [] }
   // (parte do começo de um quadro: no programa de edição, ela fica exatamente no lugar)
   const inicio = Math.floor(desde * FPS + 1e-6) / FPS

@@ -1,4 +1,4 @@
-// Tratamento de áudio: o estado que não é do projeto (análise da gravação, volume final calculado, desenho da onda) e as
+// Tratamento da Voz: o estado que não é do projeto (análise da gravação, volume final calculado, desenho da onda) e as
 // contas em segundo plano. Os ajustes ficam no estado do editor (useEditor.audio), que o desfazer acompanha.
 import { create } from 'zustand'
 import { ajustesDosTrechos, falasNoEditado, montarAgenda, type AjusteTrecho, type ResultadoVolume, type TrechoGanho } from '../core/audio/agenda'
@@ -46,7 +46,7 @@ export function pedir(p: SemId<PedidoVoz>, levar: Transferable[] = []): Promise<
       else x?.ok(e.data)
     }
     worker.onerror = (e) => {
-      for (const x of espera.values()) x.falhou(new Error(e.message || 'O tratamento de áudio parou.'))
+      for (const x of espera.values()) x.falhou(new Error(e.message || 'O tratamento da voz parou.'))
       espera.clear()
     }
   }
@@ -281,7 +281,7 @@ export async function vozParaExportar(): Promise<VozExportar | null> {
   }
   await calcularVoz()
   const { analise, volume, erro } = useVoz.getState()
-  if (!analise || !volume) throw new Error('O áudio não foi tratado: ' + (erro || 'a análise não terminou') + '. Volte ao Tratamento de áudio ou desligue-o.')
+  if (!analise || !volume) throw new Error('O áudio não foi tratado: ' + (erro || 'a análise não terminou') + '. Volte ao Tratamento da Voz ou desligue-o.')
   const a = useEditor.getState().audio
   const faixas = faixasIA(a.ia, a.trechos)
   const pedacos = faixas.length ? pedacosIA(48000) : []

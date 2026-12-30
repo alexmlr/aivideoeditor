@@ -158,8 +158,10 @@ function MiniComum({ kit, tpl, pronto, campos = MO_TPL[tpl].demo, larg = 320, al
 
 /** A capa de um template: um título; com o mouse em cima, ela passa por alguns dos outros tipos. */
 const DESFILE: TplId[] = ['tt', 'nb', 'ls', 'let', 'nc', 'gb']
-/** viva = grande e em destaque: mostra todos eles uma vez, sozinha, assim que aparece. */
-export function CapaKit({ kit, parada = false, viva = false }: { kit: FichaKit; parada?: boolean; viva?: boolean }) {
+/** Quanto cada tipo fica na capa (s). */
+export const TEMPO_CAPA = 2.6
+/** tipos = os que ela mostra; viva = grande e em destaque: passa por eles uma vez, sozinha, assim que aparece. */
+export function CapaKit({ kit, tipos = DESFILE, parada = false, viva = false }: { kit: FichaKit; tipos?: TplId[]; parada?: boolean; viva?: boolean }) {
   const cv = useRef<HTMLCanvasElement>(null)
   const im = useImagem()
   const perto = usePerto(cv)
@@ -171,20 +173,20 @@ export function CapaKit({ kit, parada = false, viva = false }: { kit: FichaKit; 
     const mesmo = antes.current === kit.id
     antes.current = kit.id
     const Q = quadroMo(false)
-    const ms = DESFILE.map((tpl): Desenhavel => ({ tpl, campos: MO_TPL[tpl].demo, dur: 2.6, kit }))
+    const ms = tipos.map((tpl): Desenhavel => ({ tpl, campos: MO_TPL[tpl].demo, dur: TEMPO_CAPA, kit }))
     return ligarMini(
       cv.current,
       (c, t, w, h) => {
         fundoMini(c, im, w, h)
-        const i = Math.min(ms.length - 1, Math.floor(t / 2.6))
-        moMini(c, ms[i], t - i * 2.6, w, h, false, 0.07)
+        const i = Math.min(ms.length - 1, Math.floor(t / TEMPO_CAPA))
+        moMini(c, ms[i], t - i * TEMPO_CAPA, w, h, false, 0.07)
       },
       moTEstatico(ms[0], Q),
-      2.6 * ms.length,
+      TEMPO_CAPA * ms.length,
       mesmo,
       viva,
     )
-  }, [kit, pronto, im, viva])
+  }, [kit, tipos, pronto, im, viva])
   return (
     <canvas
       ref={cv}

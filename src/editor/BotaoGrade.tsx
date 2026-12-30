@@ -166,7 +166,7 @@ function MenuGrade({ x, y, foco, tipo, escolher, fechar }: { x: number; y: numbe
         </button>
       ))}
       <div className="mmsep" />
-      <p className="mgnota">Só na prévia, não vai para o vídeo. Em Mídias e Motion Graphics, com a grade ligada, a mídia gruda nas linhas ao mover (segure Alt para soltar).</p>
+      <p className="mgnota">Só na prévia, não vai para o vídeo. Na etapa das mídias, com a grade ligada, a mídia gruda nas linhas ao mover (segure Alt para soltar).</p>
     </div>,
     foco ?? document.body,
   )

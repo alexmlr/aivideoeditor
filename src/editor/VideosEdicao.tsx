@@ -72,7 +72,7 @@ export function FaltaVideo() {
       {temModelo && <VideoDeModelo />}
       <Solta
         k="video"
-        titulo={temModelo ? 'Agora, o vídeo que a IA vai editar' : 'Qual vídeo a IA vai editar?'}
+        titulo={temModelo ? 'Agora, o vídeo que a Zivo IA vai editar' : 'Qual vídeo a Zivo IA vai editar?'}
         txt="Pode ser em partes. Ele não sai do seu computador: só o áudio vai para a transcrição."
         botao="Escolher o vídeo"
         solta={solta}
@@ -137,7 +137,7 @@ function VagaModelo() {
       </span>
       <span>
         <b>Seguir um vídeo já editado</b>
-        <small>Opcional: a IA copia o ritmo e as cores dele</small>
+        <small>Opcional: a Zivo IA copia o ritmo e as cores dele</small>
       </span>
     </div>
   )

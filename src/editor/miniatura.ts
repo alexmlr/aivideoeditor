@@ -1,11 +1,12 @@
-// Miniatura do vídeo (Finalização): pega um quadro do vídeo editado aqui no navegador e pede a capa ao motor escolhido
-// (gerarIA.ts). Só o quadro escolhido sobe, e só se o usuário quiser usá-lo; o vídeo, nunca.
+// Miniatura do vídeo (Finalização): pega um quadro do vídeo editado aqui no navegador e pede a capa à IA (gerarIA.ts). Só o quadro
+// escolhido sobe, e só se o usuário quiser usá-lo; o vídeo, nunca.
 import { create } from 'zustand'
 import { nomeExportacao } from '../core/plano'
 import { permitir } from '../exportar/pasta'
 import { abrirVideo, fecharVideo, quadroDe, SEM_IMAGEM } from '../media/ler'
 import { baixarArquivo, jaBaixado } from './downloads'
 import { gerarMidia } from './gerarIA'
+import { MOTOR_IMAGEM } from './motoresIA'
 import { destinoAgora } from './ondeSalvar'
 import { useEditor } from './store'
 
@@ -32,7 +33,7 @@ export interface Miniatura {
 interface Miniaturas {
   lista: Miniatura[]
   /** A que está sendo criada agora, com o andamento (0 a 1). */
-  indo: { como: Miniatura['origem']; pct: number } | null
+  indo: { pct: number } | null
   erro: string
 }
 
@@ -67,12 +68,12 @@ export function porMiniaturas(lista: Miniatura[]) {
   useMiniaturas.setState({ lista })
 }
 
-/** Cria uma miniatura mostrando o andamento: ela vem de uma vez, então ele sobe pelo tempo esperado (s) e para perto do fim até
+/** Cria uma miniatura mostrando o andamento: ela vem de uma vez, então ele sobe pelo tempo esperado e para perto do fim até
  *  ela chegar. Sair da Finalização no meio não perde nada. */
-export async function criarMiniatura(como: Miniatura['origem'], esperado: number, fazer: () => Promise<Miniatura>): Promise<Miniatura | null> {
+export async function criarMiniatura(fazer: () => Promise<Miniatura>): Promise<Miniatura | null> {
   if (useMiniaturas.getState().indo) return null
   const t0 = performance.now()
-  const anda = () => useMiniaturas.setState({ indo: { como, pct: Math.max(0.02, 0.95 * (1 - Math.exp((-2 * (performance.now() - t0)) / 1000 / esperado))) } })
+  const anda = () => useMiniaturas.setState({ indo: { pct: Math.max(0.02, 0.95 * (1 - Math.exp((-2 * (performance.now() - t0)) / 1000 / MOTOR_IMAGEM.espera))) } })
   useMiniaturas.setState({ erro: '' })
   anda()
   const tique = setInterval(anda, 250)
@@ -105,9 +106,9 @@ export async function capturarQuadro(url: string, file: Blob, t: number, maxLado
   }
 }
 
-/** Pede uma miniatura à IA com o motor escolhido (gasta crédito) e guarda na lista. */
-export async function gerarMiniatura(p: { titulo: string; estilo: EstiloMini; extra: string; formato: FormatoMini; quadro: Blob | null; motor: string }): Promise<Miniatura> {
-  const blob = await gerarMidia({ tarefa: 'miniatura', motor: p.motor, titulo: p.titulo, estilo: p.estilo, extra: p.extra, formato: p.formato, quadro: p.quadro })
+/** Pede uma miniatura à IA (gasta crédito) e guarda na lista. */
+export async function gerarMiniatura(p: { titulo: string; estilo: EstiloMini; extra: string; formato: FormatoMini; quadro: Blob | null }): Promise<Miniatura> {
+  const blob = await gerarMidia({ tarefa: 'miniatura', ...p })
   return guardar(blob, p.formato, p.titulo, 'ia')
 }
 

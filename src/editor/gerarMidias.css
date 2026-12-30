@@ -1,5 +1,5 @@
 /* "Gerar mídias com Zivo IA" (GerarMidias, na coluna do meio) e o plano dela na linha do tempo (PlanoNaLinha). Tudo em roxo, porque
-   é IA. A escolha, a régua e as amostras são as de abasMeio.css; o botão, o do Tratamento de áudio. */
+   é IA. A escolha, a régua e as amostras são as de abasMeio.css; o botão, o do Tratamento da Voz. */
 
 /* ---------- o painel ---------- */
 .gemid{flex:1 1 0;min-height:0;display:flex;flex-direction:column;gap:11px}
@@ -26,7 +26,6 @@
 .geestilos b{padding-block:5px 6px}
 .geajustes .geestilos{flex:none}
 @container pool (min-width:480px){
-  .getipo{grid-template-columns:minmax(0,.85fr) minmax(0,1fr)}
   .mereguas.uma{grid-template-columns:minmax(0,1fr)}
 }
 @container pool (max-width:360px){

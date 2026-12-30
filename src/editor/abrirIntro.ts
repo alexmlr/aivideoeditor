@@ -1,12 +1,13 @@
-// O caminho até a aba Aberturas, de onde quer que se clique na abertura ou no encerramento.
+// O caminho até a abertura e o encerramento, de onde quer que se clique neles: quem já está no vídeo abre no Controle de Efeitos; quem ainda não está,
+// na aba Aberturas, que é onde se escolhe um.
 import type { LadoVinheta } from '../core/vinheta'
-import { useAbaMeio } from './abaMeio'
+import { abrirControle, useAbaMeio } from './abaMeio'
 import { definirSelVarias, selecionarMidia } from './insercaoPool'
 import { useMotion } from './motionEstado'
 import { useSonsIA } from './sonsIA'
-import { irParaLado, selecionarVinheta, useIntro, type ParteIntro } from './vinhetas'
+import { irParaLado, noVideo, selecionarVinheta, useIntro, type ParteIntro } from './vinhetas'
 
-/** Escolhe a vinheta e abre a aba Aberturas nela. */
+/** Escolhe a vinheta e abre o que cuida dela. */
 export function abrirIntro(lado: LadoVinheta, parte: ParteIntro = useIntro.getState().parte) {
   selecionarMidia(null)
   definirSelVarias([])
@@ -15,5 +16,6 @@ export function abrirIntro(lado: LadoVinheta, parte: ParteIntro = useIntro.getSt
   selecionarVinheta(lado)
   irParaLado(lado)
   useIntro.setState({ parte })
-  useAbaMeio.setState({ aba: 'intro' })
+  if (noVideo(lado)) abrirControle()
+  else useAbaMeio.setState({ aba: 'intro', antes: null })
 }

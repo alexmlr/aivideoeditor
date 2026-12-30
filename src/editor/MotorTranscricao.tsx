@@ -3,10 +3,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Traco } from './ControleVoz'
-import { IC_MOTOR } from './SeletorMotorIA'
 import { useEditor } from './store'
 import { MOTORES, type Motor } from './transcricao'
 
+const IC_MOTOR = 'M8.5 7h7A1.5 1.5 0 0 1 17 8.5v7a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 7 15.5v-7A1.5 1.5 0 0 1 8.5 7zM10 3.5V7M14 3.5V7M10 17v3.5M14 17v3.5M3.5 10H7M3.5 14H7M17 10h3.5M17 14h3.5'
 const OPCOES: { m: Motor; selo: string; d: string }[] = [
   { m: 'scribe_v3', selo: 'Novo', d: 'A versão mais recente da ElevenLabs' },
   { m: 'scribe_v2', selo: 'Padrão', d: 'A versão usada normalmente' },

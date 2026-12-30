@@ -1,0 +1,193 @@
+/* Aba Trilha e Efeitos Sonoros (AbaSons.tsx). O painel rola como o da aba Aberturas (introVinhetas.css) e usa as réguas de abasMeio.css. O som
+   da Zivo IA é roxo; o do computador da pessoa, azul: a cor de cada um é --cs. O bloco da trilha (.asmbloco) também está na linha do tempo, e é
+   verde nos dois lugares. */
+.sompool{--cs:var(--roxo)}
+.sompool .meu{--cs:var(--ok)}
+.sompool .vzerro{text-align:center}
+
+/* ---------- de onde vem o som ---------- */
+.sompool .somde.mais>button{min-height:38px}
+.sompool .somde.mais b{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.sompool .somde>button.on{background:color-mix(in srgb,var(--pa) 26%,var(--sunk));box-shadow:inset 0 0 0 1.5px var(--pa)}
+.sompool .somde.asmum{grid-template-columns:1fr}
+.sompool .somde.asmum>button{grid-template-columns:auto auto;justify-content:center;gap:0 13px;padding:13px 14px;text-align:left}
+.sompool .somde.asmum>button>svg{grid-row:1/3;align-self:center;width:26px;height:26px;margin:0}
+.sompool .somde.asmum :is(b,small){justify-self:start}
+
+/* ---------- pedir à Zivo IA ---------- */
+.asmia{display:grid;gap:10px;padding:12px;border-radius:18px;background:linear-gradient(160deg,color-mix(in srgb,var(--pa) 17%,transparent),color-mix(in srgb,var(--pb) 6%,transparent) 60%,transparent),color-mix(in srgb,var(--sunk) 62%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 30%,var(--line))}
+.asmia>header{display:flex;align-items:center;gap:7px;min-height:24px;min-width:0}
+.asmia>header>svg{flex:none;width:17px;height:17px;color:var(--accent-ink)}
+.asmia>header>b{font-size:13.5px;white-space:nowrap}
+.asmia>header>small{flex:1;min-width:0;overflow:hidden;font-size:12px;color:var(--muted);white-space:nowrap;text-overflow:ellipsis}
+.asmia>header>button{flex:none;display:grid;place-items:center;width:26px;height:26px;padding:0;border:0;border-radius:50%;background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink);transition:background .16s}
+.asmia>header>button:hover{background:color-mix(in srgb,var(--pa) 34%,transparent)}
+.asmia>header .vztraco{width:14px;height:14px;stroke-width:2.4}
+.asmia .vzcampo{min-height:40px}
+.asmia .vzcampo input{height:36px;font-size:13px;font-weight:500}
+.asmia .vzgrad{min-width:min(250px,100%)}
+/* os climas e os efeitos prontos: o desenho de cada um e o nome */
+.asmclimas,.asmprontos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.asmia [role=radio]{position:relative;display:grid;justify-items:center;align-content:center;gap:5px;min-width:0;padding:9px 5px 7px;border:0;border-radius:13px;background:color-mix(in srgb,var(--panel) 66%,transparent);box-shadow:inset 0 0 0 1px var(--line);color:var(--muted);transition:background .18s,box-shadow .18s,color .18s}
+.asmia [role=radio]:hover:not(:disabled){color:var(--ink);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 65%,var(--line))}
+.asmia [aria-checked=true]{color:var(--ink);background:linear-gradient(160deg,color-mix(in srgb,var(--pa) 32%,var(--sunk)),color-mix(in srgb,var(--pb) 13%,var(--sunk)));box-shadow:inset 0 0 0 1.5px var(--pa)}
+.asmia [role=radio]:disabled:not([aria-checked=true]){opacity:.5}
+.asmia [role=radio] b{max-width:100%;overflow:hidden;font-size:12px;font-weight:600;line-height:1.3;white-space:nowrap;text-overflow:ellipsis}
+.asmclimas svg{display:block;width:calc(100% - 8px);height:28px}
+.asmclimas path{fill:none;stroke:color-mix(in srgb,var(--pa) 62%,var(--muted));stroke-width:2.4px;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;opacity:.75}
+.asmclimas [aria-checked=true] path{stroke:color-mix(in srgb,var(--pb) 55%,var(--accent-ink));opacity:1}
+.asmprontos .vztraco{width:21px;height:21px;stroke-width:1.8;color:color-mix(in srgb,var(--pb) 55%,var(--muted))}
+.asmprontos [aria-checked=true] .vztraco{color:var(--pb)}
+/* já criado neste vídeo: usar de novo não custa */
+.asmprontos i{position:absolute;right:8px;top:8px;width:7px;height:7px;border-radius:50%;background:var(--pb)}
+.asmsegs{flex:none;display:flex;gap:3px}
+.asmsegs.asmsegs button{width:auto;height:26px;margin:0;padding:0 9px;border-radius:99px;font-size:12px;font-weight:600;white-space:nowrap}
+.asmsegs.asmsegs button[aria-pressed=true]{background:var(--accent);color:#fff}
+.vzoutra.asmja{min-height:40px;padding:8px 28px;font-size:13.5px}
+.asmguarda{display:flex;flex-wrap:wrap;gap:6px}
+.asmguarda button{display:inline-flex;align-items:center;gap:4px;max-width:100%;padding:4px 11px 4px 7px;overflow:hidden;border:0;border-radius:99px;background:color-mix(in srgb,var(--pa) 18%,transparent);color:var(--ink);font-size:12px;font-weight:600;white-space:nowrap;text-overflow:ellipsis;transition:background .16s}
+.asmguarda button:hover{background:color-mix(in srgb,var(--pa) 36%,transparent)}
+.asmguarda .vztraco{flex:none;width:13px;height:13px;stroke-width:2.6}
+
+/* ---------- as músicas deste vídeo ---------- */
+.asmlista{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:7px}
+.asmlista>button{display:grid;justify-items:center;gap:3px;min-width:0;padding:7px 8px 6px;border:0;border-radius:13px;background:var(--sunk);box-shadow:var(--anel);color:var(--muted);transition:background .18s,box-shadow .18s,color .18s}
+.asmlista>button:hover{color:var(--ink);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--cs) 60%,var(--line))}
+.asmlista>[aria-checked=true]{color:var(--ink);background:color-mix(in srgb,var(--cs) 20%,var(--sunk));box-shadow:inset 0 0 0 1.5px var(--cs)}
+.asmlista .sem{--cs:color-mix(in srgb,var(--ink) 55%,transparent)}
+.asmlista b{max-width:100%;overflow:hidden;font-size:12px;font-weight:600;line-height:1.35;white-space:nowrap;text-overflow:ellipsis}
+.asmlista svg{width:100%;height:22px}
+.asmlista .vztraco{width:20px}
+:is(.asmlista,.asmefs) svg:not(.vztraco,.itocar)>path{fill:none;stroke:color-mix(in srgb,var(--cs) 72%,var(--muted));stroke-width:2.2px;stroke-linecap:round;vector-effect:non-scaling-stroke}
+
+/* ---------- a trilha escolhida ---------- */
+.asmduas{display:grid;grid-template-columns:minmax(0,1fr);gap:11px}
+.asmmus,.asmvid{min-width:0;border-radius:18px;background:linear-gradient(160deg,color-mix(in srgb,var(--cs) 17%,transparent),transparent 62%),var(--sunk);box-shadow:var(--anel)}
+.asmmus{display:grid;align-content:start;gap:9px;padding:11px}
+.asmmus>header{display:flex;align-items:center;gap:10px;min-width:0}
+.asmmus>header>span{flex:1;min-width:0;display:grid;gap:1px}
+.asmmus>header b{overflow:hidden;font-size:14px;line-height:1.3;white-space:nowrap;text-overflow:ellipsis}
+.asmmus>header small{display:flex;align-items:center;gap:6px;overflow:hidden;font-size:11.5px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.asmmus>header small>i{padding:0 7px;border-radius:99px;background:color-mix(in srgb,var(--ink) 10%,transparent);font-size:10.5px;font-style:normal;font-weight:600;line-height:16px}
+.asmmus>header>.mebt>svg{width:16px;height:16px}
+.asmmus .mebt.baixa:hover{background:color-mix(in srgb,var(--ok) 22%,var(--sunk));color:var(--ink);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ok) 55%,var(--line))}
+.asmtoca{flex:none;display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;border-radius:50%;background:linear-gradient(135deg,color-mix(in srgb,var(--cs) 88%,#fff),color-mix(in srgb,var(--cs) 78%,#1c2bd0));color:#fff;box-shadow:0 8px 18px -9px var(--cs);transition:filter .16s,transform .2s var(--mola)}
+.asmtoca:hover{filter:brightness(1.12);transform:scale(1.05)}
+.asmtoca .itocar{width:22px;height:22px;fill:currentColor}
+/* a música inteira: a bandeirinha marca onde ela começa, e o que vem antes fica apagado */
+.asmonda{position:relative;height:60px;border-radius:12px;background:color-mix(in srgb,var(--panel) 58%,transparent);box-shadow:var(--anel);cursor:ew-resize;touch-action:none;user-select:none}
+.asmbarras{--o1:color-mix(in srgb,var(--cs) 42%,transparent);--o2:color-mix(in srgb,var(--cs) 90%,#fff);position:absolute;inset:7px 0;width:100%;height:calc(100% - 14px);pointer-events:none}
+.asmonda>.fora{position:absolute;inset:0 auto 0 0;width:calc(100%*var(--x));border-radius:12px 0 0 12px;background:color-mix(in srgb,var(--panel) 74%,transparent)}
+.asmonda>.ag{position:absolute;top:4px;bottom:4px;left:calc(100%*var(--ag,-1));width:2px;border-radius:2px;background:var(--ink);opacity:clamp(0,1 + var(--ag,-1)*1000,1)}
+.asmonda>span{position:absolute;top:0;bottom:0;left:calc(100%*var(--x));width:2px;margin-left:-1px;background:var(--cs);outline:none}
+.asmonda>span::before{content:"";position:absolute;top:0;left:0;width:13px;height:11px;border-radius:0 4px 4px 0;background:var(--cs);transition:transform .18s var(--mola);transform-origin:0 0}
+.asmonda:is(:hover,.puxando)>span::before,.asmonda>span:focus-visible::before{transform:scale(1.25)}
+.asmonda>span:focus-visible{box-shadow:0 0 0 2px color-mix(in srgb,var(--cs) 45%,transparent)}
+.asmcomeca{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:20px;margin:-2px 2px 0;font-size:11.5px;line-height:1.35;color:var(--muted)}
+.asmcomeca b{color:var(--ink);font-variant-numeric:tabular-nums}
+.asmcomeca button{flex:none;padding:1px 8px;border:0;border-radius:99px;background:color-mix(in srgb,var(--cs) 18%,transparent);color:var(--ink);font-size:11.5px;font-weight:600}
+.asmcomeca button:hover{background:color-mix(in srgb,var(--cs) 34%,transparent)}
+
+/* ---------- onde ela toca no vídeo ---------- */
+.asmvid{display:grid;align-content:start;overflow:hidden}
+.asmvid>header{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:10px 13px 9px}
+.asmvid>header b{font-size:13px}
+.asmvid>header small{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.asmfaixa{position:relative;height:52px;margin:0 13px 12px;border-radius:10px;background:color-mix(in srgb,var(--panel) 58%,transparent);box-shadow:var(--anel)}
+.asmfaixa>.vin{position:absolute;top:0;bottom:0;border-radius:10px;background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--ink) 9%,transparent) 0 5px,transparent 5px 10px)}
+.asmfaixa>.ag{position:absolute;z-index:2;top:-4px;bottom:-4px;left:calc(100%*var(--ag,0));width:1px;background:var(--ink);pointer-events:none}
+.asmfaixa>.ima{position:absolute;z-index:3;top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:#2f8cff;box-shadow:0 0 10px 1px rgba(47,140,255,.75);pointer-events:none}
+.asmbts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--linha-x) 0 0/100% 1px no-repeat}
+.asmbts button{min-width:0;min-height:33px;padding:3px 5px;border:0;background:none;color:var(--muted);font-size:12px;font-weight:600;line-height:1.2;text-wrap:balance;transition:background .16s,color .16s}
+.asmbts button:hover:not(:disabled){color:var(--ink);background:color-mix(in srgb,var(--pa) 14%,transparent)}
+.asmbts button:disabled{opacity:.45}
+
+/* o bloco da trilha: o corpo anda, as pontas cortam e os pontos do alto mudam a entrada e a saída */
+.asmbloco,.sompool .asmbloco.meu{--cs:var(--cor-trilha)}
+.asmbloco{position:absolute;top:0;bottom:0;border-radius:9px;background:color-mix(in srgb,var(--cs) 26%,var(--sunk));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--cs) 72%,transparent);transition:box-shadow .16s}
+.asmbloco:is(:hover,.arr){box-shadow:inset 0 0 0 1.5px var(--cs)}
+.asmbloco>.corpo{position:absolute;inset:0;width:100%;padding:0;border:0;border-radius:inherit;background:none;color:var(--ink);cursor:grab;touch-action:none}
+.asmbloco>.corpo:active{cursor:grabbing}
+.asmbloco>.corpo:focus-visible{outline:2px solid var(--cs);outline-offset:1px}
+.asmbloco>.ponta{position:absolute;top:0;bottom:0;width:13px;cursor:ew-resize;touch-action:none;outline:none}
+.asmbloco>.ponta.ini{left:0}
+.asmbloco>.ponta.fim{right:0}
+.asmbloco>.ponta::before{content:"";position:absolute;top:26%;bottom:26%;left:4px;width:4px;border-radius:9px;background:#fff;box-shadow:0 1px 5px rgba(0,0,0,.55);opacity:.75;transition:opacity .15s,transform .15s}
+.asmbloco>.ponta.fim::before{left:auto;right:4px}
+.asmbloco>.ponta:is(:hover,:focus-visible)::before{opacity:1;transform:scale(1.25)}
+.asmbloco>.rampa{position:absolute;top:0;bottom:0;pointer-events:none}
+.asmbloco>.rampa.entra{left:0}
+.asmbloco>.rampa.sai{right:0}
+.rampa>svg{position:absolute;inset:0;width:100%;height:100%;border-radius:9px 0 0 9px}
+.rampa.sai>svg{border-radius:0 9px 9px 0}
+.rampa .sombra{fill:color-mix(in srgb,var(--sunk) 66%,transparent)}
+.rampa .risco{fill:none;stroke:color-mix(in srgb,var(--ink) 62%,transparent);stroke-width:1.4;vector-effect:non-scaling-stroke}
+.rampa>i{position:absolute;top:1px;width:11px;height:11px;border-radius:50%;border:2.5px solid var(--cs);background:#fff;box-shadow:0 1px 5px rgba(0,0,0,.5);pointer-events:auto;cursor:ew-resize;touch-action:none;transition:transform .16s var(--mola);outline:none}
+.rampa.entra>i{right:-6px}
+.rampa.sai>i{left:-6px}
+.rampa>i::before{content:"";position:absolute;inset:-5px}
+.rampa>i:is(:hover,:focus-visible),.p-entra>.entra>i,.p-sai>.sai>i{transform:scale(1.3)}
+
+/* ---------- os ajustes, do tamanho das réguas ---------- */
+.asmaj>.meregua{min-height:46px}
+.asmliga,.asmtroca{display:flex;align-items:center;gap:10px;min-width:0;min-height:46px;padding:5px 12px;border:0;border-radius:14px;background:var(--sunk);box-shadow:var(--anel);color:var(--ink);font-size:13px;font-weight:600;line-height:1.3;text-align:left;transition:box-shadow .16s,background .16s}
+:is(.asmliga,.asmtroca):hover{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 55%,var(--line))}
+.asmliga.on{background:color-mix(in srgb,var(--pa) 13%,var(--sunk))}
+:is(.asmliga,.asmtroca)>.vztraco{flex:none;width:17px;height:17px;color:color-mix(in srgb,var(--pb) 66%,var(--ink))}
+:is(.asmliga,.asmtroca)>span{flex:1;min-width:0;display:grid}
+:is(.asmliga,.asmtroca) small{overflow:hidden;font-size:11px;font-weight:500;color:var(--muted);white-space:nowrap;text-overflow:ellipsis}
+.asmtroca{border-radius:14px;background:none;box-shadow:inset 0 0 0 1px var(--line)}
+.asmtroca small{color:var(--ok)}
+
+/* ---------- os efeitos do vídeo ---------- */
+.asmefs{display:grid;gap:9px}
+.asmefs ul{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.asmefs li{--cs:var(--roxo);min-width:0;border-radius:14px;background:var(--sunk);box-shadow:var(--anel);transition:box-shadow .16s,background .16s}
+.asmefs li.meu{--cs:var(--ok)}
+.asmefs li:hover{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--cs) 55%,var(--line))}
+.asmefs li.on{background:color-mix(in srgb,var(--cs) 13%,var(--sunk));box-shadow:inset 0 0 0 1.5px var(--cs)}
+.asmefs li>button{display:flex;align-items:center;gap:10px;width:100%;min-width:0;min-height:44px;padding:5px 13px 5px 7px;border:0;border-radius:14px;background:none;color:var(--ink);text-align:left}
+.asmefs li b{flex:1;min-width:0;overflow:hidden;font-size:13px;font-weight:600;white-space:nowrap;text-overflow:ellipsis}
+.asmefs li time{flex:none;min-width:44px;font-size:12px;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
+.asmefs li>button>svg{flex:none;width:clamp(44px,20cqw,120px);height:22px}
+.asmefs .asmtoca{width:31px;height:31px;box-shadow:none}
+.asmefs .asmtoca .itocar{width:18px;height:18px}
+.asmefaj{display:grid;gap:7px;padding:1px 8px 8px}
+.asmefaj .meregua{min-height:42px;background:color-mix(in srgb,var(--panel) 62%,transparent)}
+.asmefaj>div{display:flex;gap:6px}
+.asmefaj .mebt{padding-inline:8px;font-size:12px;white-space:nowrap}
+.asmefaj .mebt.tira{padding:0}
+.asmefaj .mebt svg{width:16px;height:16px}
+.sompool .inttudo>.mechave{justify-content:space-between;min-height:40px;padding:0 12px 0 14px;font-size:12.5px}
+
+/* ---------- a largura da coluna ---------- */
+@container pool (min-width:640px){
+  .asmclimas{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .asmprontos{grid-template-columns:repeat(8,minmax(0,1fr))}
+  .asmduas{grid-template-columns:1fr 1fr}
+  .asmaj{grid-column:1/-1}
+  .asmfaixa{height:62px}
+}
+@container pool (max-width:420px){
+  .sompool .somde.mais>button{gap:6px;padding-inline:8px}
+  .sompool .somde.mais>button>svg{width:15px;height:15px}
+  .sompool .somde.mais b{font-size:12px}
+  .asmclimas{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .asmia{padding:10px}
+}
+@container pool (max-width:350px){
+  .sompool .somde.mais{grid-template-columns:1fr;gap:7px}
+  .asmia>header>small{display:none}
+  .asmia>header>button{margin-left:auto}
+  .asmefaj>div{flex-wrap:wrap}
+  .asmprontos b{font-size:11px}
+  .asmbts button{font-size:11.5px}
+  .asmmus>header small>i{display:none}
+}
+/* coluna baixa: os climas numa linha mais fina */
+@container pool (max-height:620px){
+  .asmclimas svg{height:20px}
+  .asmia [role=radio]{padding-block:6px 5px;gap:3px}
+  .asmonda{height:50px}
+}
+@media (prefers-reduced-motion:reduce){.asmtoca,.rampa>i,.asmbloco>.ponta::before{transition:none}}

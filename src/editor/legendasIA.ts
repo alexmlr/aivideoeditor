@@ -79,10 +79,10 @@ const semEd = useEditor.subscribe((s, a) => {
 import.meta.hot?.dispose(semEd)
 
 const FAZENDO: Record<FnLeg, string> = {
-  revisar: 'A IA está revisando os nomes e os termos…',
-  traduzir: 'A IA está traduzindo as legendas…',
-  quebrar: 'A IA está refazendo as quebras de linha…',
-  destacar: 'A IA está escolhendo os destaques da legenda…',
+  revisar: 'A Zivo IA está revisando os nomes e os termos…',
+  traduzir: 'A Zivo IA está traduzindo as legendas…',
+  quebrar: 'A Zivo IA está refazendo as quebras de linha…',
+  destacar: 'A Zivo IA está escolhendo os destaques da legenda…',
 }
 /** O que a barra do topo e a linha do tempo dizem enquanto a IA trabalha nas legendas (null = parada). */
 export function useBarraLeg(): { txt: string; pct: number } | null {
@@ -96,7 +96,7 @@ const semAviso = IA.subscribe((s, a) => {
   if (!a.indo || s.indo || s.vendo) return
   const { erro, propostas, feito } = s
   if (erro) IA.setState({ aviso: { txt: erro.txt, erro: true } })
-  else if (a.indo.fn === 'revisar' && propostas) IA.setState({ aviso: { txt: propostas.length ? 'A IA achou ' + plural(propostas.length, 'correção', 'correções') + ': confira em Legendas animadas' : 'A IA não achou nada para corrigir nas legendas' } })
+  else if (a.indo.fn === 'revisar' && propostas) IA.setState({ aviso: { txt: propostas.length ? 'A Zivo IA achou ' + plural(propostas.length, 'correção', 'correções') + ': confira em Legendas Animadas' : 'A Zivo IA não achou nada para corrigir nas legendas' } })
   else if (feito) IA.setState({ aviso: { txt: feito.txt } })
 })
 import.meta.hot?.dispose(semAviso)
@@ -131,19 +131,18 @@ export async function revisar() {
   const propostas = acharCorrecoes(items, falas, rs.flatMap((r) => r.correcoes ?? [])).filter((p) => tipos[p.tipo])
   IA.setState({ indo: null, propostas, erro: erro ? { fn: 'revisar', txt: erro } : null })
 }
+/** Escreve estas correções no roteiro. Os trechos marcados para virar motion acompanham as palavras. */
+export const porCorrecoes = (ps: Proposta[]) =>
+  useEditor.setState((s) => {
+    const { items, mudou } = aplicarCorrecoes(s.items, ps)
+    return { items, ...(mudou.length && { moPeds: s.moPeds.map((p) => mudou.reduce((y, m) => (m.uid === y.uid ? { ...y, sel: remarcar(y.sel, m.de, m.ate, m.novas) } : y), p)) }) }
+  })
 /** Põe no roteiro as correções marcadas. */
 export function aplicarRevisao() {
   const { propostas, fora } = IA.getState()
   const ps = (propostas ?? []).filter((p) => !fora.includes(p.id))
   if (!ps.length) return
-  useEditor.setState((s) => {
-    const { items, mudou } = aplicarCorrecoes(s.items, ps)
-    return {
-      items,
-      // (os trechos marcados para virar motion acompanham as palavras)
-      ...(mudou.length && { moPeds: s.moPeds.map((p) => mudou.reduce((y, m) => (m.uid === y.uid ? { ...y, sel: remarcar(y.sel, m.de, m.ate, m.novas) } : y), p)) }),
-    }
-  })
+  porCorrecoes(ps)
   IA.setState({ propostas: null, fora: [], feito: { fn: 'revisar', txt: plural(ps.length, 'correção aplicada', 'correções aplicadas') } })
 }
 export const largarRevisao = () => IA.setState({ propostas: null, fora: [] })
@@ -163,7 +162,7 @@ export async function quebrarLinhas() {
   const { rs, erro } = await emFila(emLotes(falas, LOTE_TEXTO), (l) => 6 + letras(l) / 180, c.andar, (l) => pedir<{ falas: QuebrasIA[] }>({ acao: 'quebrar', falas: so(l), pedido }))
   if (!c.vale()) return
   const { items, n } = aplicarQuebras(useEditor.getState().items, falas, rs.flatMap((r) => r.falas ?? []))
-  if (!n) return falhou('quebrar', erro || 'A IA não devolveu as quebras. Tente de novo.')
+  if (!n) return falhou('quebrar', erro || 'A Zivo IA não devolveu as quebras. Tente de novo.')
   useEditor.setState({ items })
   IA.setState({ indo: null, erro: erro ? { fn: 'quebrar', txt: erro } : null, feito: { fn: 'quebrar', txt: 'Legendas refeitas' } })
 }
@@ -250,7 +249,7 @@ export async function traduzir(ids = IA.getState().sel) {
         for (const x of r.legendas ?? []) if (pedidas.has(x.n) && x.t?.trim()) d.novas.set(base[x.n - 1], x.t.trim().replace(/\s+/g, ' '))
         andou(1)
       } catch (e) {
-        d.erro = (e as Error).message || 'A IA não respondeu.'
+        d.erro = (e as Error).message || 'A Zivo IA não respondeu.'
       } finally {
         parar()
       }

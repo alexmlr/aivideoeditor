@@ -1,4 +1,4 @@
-// Coluna do meio do Tratamento de áudio. Em cima, a nota da voz e o que a gravação tem; depois, os dois jeitos de melhorar
+// Coluna do meio do Tratamento da Voz. Em cima, a nota da voz e o que a gravação tem; depois, os dois jeitos de melhorar
 // (1 clique, no computador do usuário, e com IA); embaixo, os ajustes em cinco abas. Tudo roda no navegador, sem custo; só
 // a tela do "Melhorar com Zivo IA" chama uma API. Cabe na coluna sem barra de rolagem.
 import { useMemo } from 'react'
@@ -70,7 +70,7 @@ export function PainelAudio() {
   const para = (k: string) => (tratado ? diag.depois?.find((d) => d.k === k) : undefined)
 
   return (
-    <div className={'painelvz pr-local' + (tratado && a.ia ? ' comia' : '')} aria-label="Tratamento de áudio">
+    <div className={'painelvz pr-local' + (tratado && a.ia ? ' comia' : '')} aria-label="Tratamento da Voz">
       <div className="vzin">
         <Tintas />
         <div className="vztopo">
@@ -131,7 +131,7 @@ export function PainelAudio() {
                 <IconeIA />
                 <span>
                   <b>Melhorar com Zivo IA</b>
-                  <small>{envio ? envio.curto + ' ' + Math.round(envio.pct * 100) + '%' : a.ia ? 'Voz da IA ligada' : valeIA ? 'Vale a pena aqui' : 'Voz, trilha e efeitos'}</small>
+                  <small>{envio ? envio.curto + ' ' + Math.round(envio.pct * 100) + '%' : a.ia ? 'Voz da Zivo IA ligada' : valeIA ? 'Vale a pena aqui' : 'Limpa e corrige a voz'}</small>
                 </span>
                 <Traco d="M9.5 6l6 6-6 6" />
               </button>

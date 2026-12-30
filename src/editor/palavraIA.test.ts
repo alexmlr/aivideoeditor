@@ -1,4 +1,4 @@
-// "Corrigir palavra" (Tratamento de áudio): o que vai para a IA, a palavra nova no roteiro e a volta para como era. O encaixe do
+// "Corrigir palavra" (Tratamento da Voz): o que vai para a IA, a palavra nova no roteiro e a volta para como era. O encaixe do
 // som na gravação tem o teste dele (core/audio/palavra.test.ts): aqui ele é simulado.
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Encaixe, PedidoEncaixe } from '../core/audio/palavra'

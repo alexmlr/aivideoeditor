@@ -1,37 +1,19 @@
-// Inserts: buscas (pela função "inserts" do Supabase, que guarda as chaves) e as ações da célula VÍDEO do roteiro.
-// O insert fica em it.v; as buscas assíncronas só gravam o resultado se o insert ainda for o mesmo (v.bid).
-import { campoCamada, insRange, selRange, selTexto, termoBusca, textoMantido, buscarPixabay, TRANSICAO_PADRAO, type Efeito, type HitPixabay, type HitYoutube, type Transicao } from '../core/inserts'
-import type { Fala, InsertFala } from '../core/tipos'
-import { SUPABASE_CHAVE_PUBLICA, SUPABASE_URL, supabase } from '../lib/supabase'
+// As mídias por cima da gravação (inserts) e o que se faz com cada uma: pôr, mover, cortar, trocar o arquivo, a transição, o efeito, o som…
+// O insert fica em it.v (camada 1) e nos campos das camadas de cima. O que chega depois (o som, o tamanho) só é gravado se o insert ainda for
+// o mesmo (v.bid).
+import { efeitoVideo } from '../core/efeitosVideo'
+import { campoCamada, insRange, selRange, TRANSICAO_PADRAO, ZOOM_EFEITO, type Efeito, type Transicao } from '../core/inserts'
+import type { EfeitoFala, Fala, InsertFala } from '../core/tipos'
 import { sondar, temAudio } from '../media/ler'
-import { projetoAtual, somarCustoIA } from './consumo'
 import type { EdicaoImagem } from './edicaoImagem'
 import { fmtDur } from './formato'
 import { previaAtual } from './previa'
 import { useEditor } from './store'
-import { semMarcas } from './papel'
-import { SemChave } from './transcricao'
 
-/** Insert como a tela usa (os campos dependem do tipo). */
+/** Insert como a tela usa. */
 export interface Insert extends InsertFala {
-  /** Nº da busca: resultados de uma busca antiga não sobrescrevem a nova. */
+  /** Nº da mídia: o que chega depois, de uma que já foi trocada, não vale para a nova. */
   bid?: number
-  q?: string
-  idx?: number
-  alts?: string[] | null
-  pt?: boolean
-  cena?: string
-  aviso?: string | null
-  qUsada?: string | null
-  preparando?: boolean
-  loading?: boolean
-  err?: string | null
-  semChave?: boolean
-  hits?: (HitPixabay | HitYoutube)[] | null
-  semPt?: boolean
-  /** YouTube: início do trecho em cada vídeo (por id). */
-  ini0?: Record<string, number>
-  // enviado do computador
   name?: string
   size?: number
   isVideo?: boolean
@@ -58,33 +40,16 @@ export interface Insert extends InsertFala {
   tr?: { e?: Transicao; d?: Transicao }
   /** Opacidade (0 a 1). Sem ela: 100%. */
   op?: number
-  /** Efeito durante a mídia (zoom lento). Sem ele: parada. */
+  /** O zoom lento com que as imagens da IA entram. Na aba Controle de Efeitos ele é um efeito como os outros (fxDaMidia). */
   ef?: Efeito
+  /** Os efeitos escolhidos para a mídia (core/efeitosVideo.ts). Nunca junto com o ef. */
+  fx?: EfeitoFala[]
   /** Áudio da mídia de vídeo ligado (sem o campo: mudo). Ao entrar, um vídeo com som já vem ligado. */
   aud?: boolean
   /** O vídeo não tem faixa de áudio (sem botão nem opções de áudio). */
   semAud?: boolean
   /** Volume do áudio da mídia (0 a 1). Sem ele: 100%. */
   vol?: number
-}
-
-async function chamar<T>(corpo: Record<string, unknown>): Promise<T> {
-  const { data: sessao } = await supabase.auth.getSession()
-  const token = sessao.session?.access_token
-  if (!token) throw new Error('Entre na sua conta de novo.')
-  const r = await fetch(SUPABASE_URL + '/functions/v1/inserts', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token, apikey: SUPABASE_CHAVE_PUBLICA },
-    body: JSON.stringify({ ...corpo, ...projetoAtual() }),
-  })
-  const j = await r.json().catch(() => ({}))
-  somarCustoIA(j.custo)
-  if (!r.ok) {
-    const msg = semMarcas(j.erro || 'A busca respondeu ' + r.status + '.')
-    if (j.codigo === 'sem_chave') throw new SemChave(msg)
-    throw new Error(msg)
-  }
-  return j as T
 }
 
 // ---------- estado ----------
@@ -95,7 +60,7 @@ const itemPorUid = (uid: number) => {
   return { items, i, it: (i >= 0 ? items[i] : null) as Fala | null }
 }
 
-/** Troca o insert da fala (uid). Com `bid`, só se o insert atual ainda for o daquela busca. */
+/** Troca o insert da fala (uid). Com `bid`, só se o insert atual ainda for aquele. */
 function mudarV(uid: number, fn: (v: Insert) => Insert | null, bid?: number, camada = 0): boolean {
   const { items, i, it } = itemPorUid(uid)
   if (!it || it.type !== 'row') return false
@@ -120,33 +85,12 @@ export function insertAtual(uid: number, camada = 0): Insert | null {
   return (it[campoCamada(camada)] as Insert | undefined) || null
 }
 
-function mudarFala(uid: number, fn: (it: Fala) => Fala) {
-  const { items, i, it } = itemPorUid(uid)
-  if (!it) return
-  const out = items.slice()
-  out[i] = fn(it)
-  useEditor.getState().setItems(out)
-}
-
 let proxBid = 1
 export const novoBid = () => proxBid++
 const trechoSel = (it: Fala) => {
   const rg = selRange(it)
   return { ini: rg ? rg[0] : null, fim: rg ? rg[1] : null }
 }
-
-/** Seleção de palavras (só as não cortadas). */
-export function marcarPalavra(uid: number, wi: number, marcar: boolean) {
-  mudarFala(uid, (it) => {
-    if (!it.words || !it.words[wi] || it.words[wi].cut) return it
-    const s = new Set(it.sel || [])
-    if (marcar === s.has(wi)) return it
-    if (marcar) s.add(wi)
-    else s.delete(wi)
-    return { ...it, sel: [...s] }
-  })
-}
-export const limparSelecao = (uid: number) => mudarFala(uid, (it) => ({ ...it, sel: [] }))
 
 /** Leva a agulha (parada) ao começo do insert, para ver como ele fica. false = sem prévia. */
 export function verInsert(uid: number, camada = 0): boolean {
@@ -160,135 +104,9 @@ export function verInsert(uid: number, camada = 0): boolean {
   return true
 }
 
-// ---------- banco de vídeos (Pixabay) ----------
-
-const buscaCache = new Map<string, { q: string; alts: string[]; cena: string }>()
-
-/** A IA já montou o termo desta seleção (a próxima busca reaproveita, sem chamar a IA de novo). */
-export const termoEmCache = (it: Fala) => buscaCache.has(selTexto(it) + '|' + textoMantido(it))
-
-/** "🔍 Buscar vídeo": a IA transforma a seleção (com o contexto da fala) num termo visual em inglês; sem IA, busca em português. */
-export async function buscarSelecao(uid: number) {
-  const { items, i, it } = itemPorUid(uid)
-  if (!it) return
-  const bid = proxBid++
-  mudarV(uid, () => ({ kind: 'stock', q: '', idx: 0, preparando: true, bid, ...trechoSel(it) }))
-  const sel = selTexto(it)
-  let bloco = ''
-  for (let k = 0; k < i; k++) {
-    const x = items[k]
-    if (x.type === 'band') bloco = x.name || ''
-  }
-  const fala = textoMantido(it)
-  const chave = sel + '|' + fala
-  try {
-    let t = buscaCache.get(chave)
-    if (!t) {
-      const ed = useEditor.getState()
-      t = await chamar<{ q: string; alts: string[]; cena: string }>({ acao: 'termo', video: ed.titulo || ed.fontes[0]?.name || '', bloco, fala, selecao: sel })
-      buscaCache.set(chave, t)
-    }
-    const r = t
-    mudarV(uid, (v) => ({ ...v, q: r.q, alts: r.alts, cena: r.cena, preparando: false }), bid)
-  } catch (e) {
-    mudarV(uid, (v) => ({ ...v, q: termoBusca(sel), pt: true, preparando: false, aviso: 'IA indisponível (' + ((e as Error)?.message || e) + '): busca em português' }), bid)
-  }
-}
-
-/** Busca no Pixabay o termo do insert (com as tentativas e o filtro pelas tags); ao achar, mostra o 1º vídeo. */
-export async function carregarPixabay(uid: number) {
-  const { it } = itemPorUid(uid)
-  const v0 = it?.v as Insert | undefined
-  if (!v0 || v0.kind !== 'stock' || v0.hits || v0.loading || v0.preparando || !v0.q) return
-  const bid = proxBid++
-  mudarV(uid, (v) => ({ ...v, bid, loading: true, err: null, semChave: false }))
-  let patch: Partial<Insert>
-  try {
-    const r = await buscarPixabay<HitPixabay>({ q: v0.q, alts: v0.alts, pt: v0.pt }, (q) => chamar<{ hits: HitPixabay[] }>({ acao: 'pixabay', q, pt: !!v0.pt }).then((x) => x.hits || []))
-    patch = { hits: r.hits, qUsada: r.qUsada }
-  } catch (e) {
-    patch = { hits: [], err: String((e as Error)?.message || e), semChave: e instanceof SemChave }
-  }
-  if (mudarV(uid, (v) => ({ ...v, ...patch, loading: false }), bid) && patch.hits?.length) verInsert(uid)
-}
-
-// ---------- YouTube (só Creative Commons) ----------
-
-export async function carregarYoutube(uid: number) {
-  const { it } = itemPorUid(uid)
-  const v0 = it?.v as Insert | undefined
-  if (!v0 || v0.kind !== 'yt' || v0.hits || v0.loading || !v0.q) return
-  const bid = proxBid++
-  mudarV(uid, (v) => ({ ...v, bid, loading: true, err: null, semChave: false }))
-  let patch: Partial<Insert>
-  try {
-    const r = await chamar<{ hits: HitYoutube[]; semPt: boolean }>({ acao: 'youtube', q: v0.q })
-    patch = { hits: r.hits || [], semPt: !!r.semPt }
-  } catch (e) {
-    patch = { hits: [], err: String((e as Error)?.message || e), semChave: e instanceof SemChave }
-  }
-  if (mudarV(uid, (v) => ({ ...v, ...patch, loading: false }), bid) && patch.hits?.length) verInsert(uid)
-}
-
-export function hitAtual<H>(v: Insert): H | null {
-  return v.hits && v.hits.length ? (v.hits[(v.idx || 0) % v.hits.length] as H) : null
-}
-
-/** Início do trecho dentro do vídeo do YouTube escolhido. */
-export function ytInicio(v: Insert): number {
-  const h = hitAtual<HitYoutube>(v)
-  return h ? (v.ini0 || {})[h.id] || 0 : 0
-}
-export function definirYtInicio(uid: number, s: number) {
-  mudarV(uid, (v) => {
-    const h = hitAtual<HitYoutube>(v)
-    if (!h) return null
-    return { ...v, ini0: { ...(v.ini0 || {}), [h.id]: Math.max(0, Math.min(s, h.dur - 1)) } }
-  })
-  verInsert(uid)
-}
-
-/** "▶ YouTube CC" com as palavras selecionadas. */
-export function buscarYoutubeSelecao(uid: number) {
-  const { it } = itemPorUid(uid)
-  if (!it) return
-  mudarV(uid, () => ({ kind: 'yt', q: termoBusca(selTexto(it)), idx: 0, bid: proxBid++, ...trechoSel(it) }))
-}
-
-// ---------- menu, troca e remoção ----------
-
-/** Menu "+ Inserir imagem ou vídeo" / "Trocar": banco de vídeos ou YouTube (o envio do computador abre o seletor de arquivo). */
-export function escolherBanco(uid: number, tipo: 'stock' | 'yt') {
-  const { it } = itemPorUid(uid)
-  if (!it) return
-  const st = selTexto(it)
-  // sem palavras selecionadas o termo fica vazio: a pessoa digita o que procurar
-  const q = st ? termoBusca(st) : ''
-  if (tipo === 'stock') mudarV(uid, () => ({ kind: 'stock', q, idx: 0, bid: proxBid++ }))
-  else mudarV(uid, () => ({ kind: 'yt', q, idx: 0, bid: proxBid++, ...trechoSel(it) }))
-  verInsert(uid)
-}
-
 export function removerInsert(uid: number, camada = 0) {
   mudarV(uid, () => ({ kind: 'ap' }), undefined, camada)
 }
-
-/** Novo termo digitado na célula: busca de novo. */
-export function trocarTermo(uid: number, q: string) {
-  mudarV(uid, (v) => {
-    const nq = q.trim() || (v.kind === 'yt' ? v.q || '' : '')
-    if (nq === v.q) return null
-    return { ...v, q: nq, idx: 0, hits: null, loading: false, err: null, semChave: false, alts: null, qUsada: null, aviso: null, pt: false, bid: proxBid++ }
-  })
-}
-
-/** "↻ Buscar outra" / "↻ Outro": o próximo vídeo da lista. */
-export function proximoVideo(uid: number) {
-  mudarV(uid, (v) => ({ ...v, idx: (v.idx || 0) + 1 }))
-  verInsert(uid)
-}
-
-// ---------- enviado do computador ----------
 
 /**
  * Troca só o arquivo da mídia (Regenerar com Zivo IA): o trecho, as transições, o efeito e o enquadramento continuam.
@@ -442,13 +260,17 @@ export function dividirInsert(uid: number, camada: number, t: number, destino: {
   const { it } = itemPorUid(uid)
   if (!it || it.type !== 'row') return false
   const v = it[campoCamada(camada)] as Insert | undefined
-  if (!v || v.kind !== 'up' || v.ini == null || v.fim == null || t <= v.ini + 0.05 || t >= v.fim - 0.05) return false
+  if (!v || v.kind !== 'up' || v.ini == null || v.fim == null) return false
+  // (tocou = quem chamou já viu, no vídeo editado, que o ponto está dentro dela)
+  if (tocou == null && (t <= v.ini + 0.05 || t >= v.fim - 0.05)) return false
   const ini = v.ini
   const { e, d } = v.tr || {}
   const dois: Insert = { ...v, ini: t, fim: v.fim, bid: proxBid++ }
   if (v.isVideo) dois.mi = (v.mi || 0) + (tocou ?? t - ini)
   if (d) dois.tr = { d }
   else delete dois.tr
+  // (o que só acontece na entrada não se repete na 2ª parte)
+  if (v.fx) comFx(dois, v.fx.filter((e) => !efeitoVideo(e.id)?.entrada))
   mudarV(uid, (v0) => {
     const n: Insert = { ...v0, fim: t }
     if (e) n.tr = { e }
@@ -468,7 +290,7 @@ export function copiarInsert(uid: number, camada: number, destino: { uid: number
   return mudarV(destino.uid, () => ({ ...v, ini, fim, bid: proxBid++ }), undefined, destino.camada)
 }
 
-/** Leva o insert (de qualquer tipo) para outra fala/camada, no trecho [ini, fim] (tempo T). */
+/** Leva o insert para outra fala/camada, no trecho [ini, fim] (tempo T). */
 export function moverInsert(uid: number, camada: number, destino: { uid: number; camada: number }, ini: number, fim: number): boolean {
   const { it } = itemPorUid(uid)
   if (!it || it.type !== 'row') return false
@@ -480,9 +302,7 @@ export function moverInsert(uid: number, camada: number, destino: { uid: number;
 }
 
 /** Nome do insert na faixa da linha do tempo. */
-export function insRotulo(v: Insert): string {
-  return v.kind === 'up' ? v.name || 'Enviado' : v.kind === 'yt' ? 'YouTube CC · ' + (v.q || '') : 'Banco · ' + (v.q || '')
-}
+export const insRotulo = (v: Insert): string => v.name || 'Mídia'
 
 /** Trecho arrastado na faixa da linha do tempo (tempo T, sempre dentro do que foi mantido). */
 export function definirTrecho(uid: number, ini: number, fim: number, camada = 0) {
@@ -526,14 +346,21 @@ export function estiloDaIA(uid: number, camada = 0) {
   mudarV(uid, (v) => (v.kind !== 'up' ? null : { ...v, tr: { e: dis, d: dis }, ...(v.isVideo ? {} : { ef: 'zoomIn' as const }) }), undefined, camada)
 }
 
-/** Efeito da mídia do insert (null = sem efeito). */
-export function definirEfeitoInsert(uid: number, ef: Efeito | null, camada = 0) {
-  mudarV(uid, (v) => {
-    const nv = { ...v }
-    if (ef) nv.ef = ef
-    else delete nv.ef
-    return nv
-  }, undefined, camada)
+/** Do meio da mídia: é dele que a câmera dos efeitos se aproxima. */
+const MEIO: [number, number] = [0.5, 0.5]
+export const fxNovo = (id: string): EfeitoFala => ({ id, c: MEIO })
+/** Os efeitos da mídia. O zoom lento da IA (ef) é um deles, com a força que dá a mesma aproximação. */
+export const fxDaMidia = (v: Insert): EfeitoFala[] => v.fx ?? (v.ef ? [{ ...fxNovo(v.ef === 'zoomIn' ? 'zoomin' : 'zoomout'), f: Math.round(((ZOOM_EFEITO - 0.05) / 0.3) * 1000) / 1000 }] : [])
+/** Põe os efeitos nela (o ef vira um deles). */
+function comFx(v: Insert, fx: EfeitoFala[]): Insert {
+  delete v.ef
+  if (fx.length) v.fx = fx
+  else delete v.fx
+  return v
+}
+/** Muda os efeitos destas mídias, a partir dos que cada uma já tem. */
+export function mudarEfeitosMidia(refs: readonly { uid: number; camada: number }[], muda: (fx: EfeitoFala[]) => EfeitoFala[]) {
+  for (const { uid, camada } of refs) mudarV(uid, (v) => (v.kind === 'up' ? comFx({ ...v }, muda(fxDaMidia(v))) : null), undefined, camada)
 }
 
 /** Opacidade da mídia do insert (0 a 1; null ou 1 = 100%, sem o campo). */

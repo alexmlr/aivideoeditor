@@ -104,7 +104,7 @@ export async function escreverTextos() {
       },
     })
   } catch (e) {
-    if (useEditor.getState().token === token) usePublicar.setState({ erro: (e as Error).message || 'A IA não respondeu.' })
+    if (useEditor.getState().token === token) usePublicar.setState({ erro: (e as Error).message || 'A Zivo IA não respondeu.' })
   } finally {
     parar()
     if (useEditor.getState().token === token) usePublicar.setState({ indo: null })

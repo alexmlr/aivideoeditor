@@ -1,7 +1,7 @@
-// Etapa Mídias e Motion Graphics: na coluna do meio, Minhas mídias (com pastas), as aberturas, os motions e as legendas. As
-// mídias vão para a linha do tempo (entram no ponto onde são soltas) ou para a caixa de uma fala; os motions entram
-// arrastando um deles do template até a fala, marcando palavras no roteiro ou pela IA.
-// Mídias e motions aparecem por cima da prévia e têm faixas próprias na linha do tempo.
+// Etapa Mídias, Trilha Sonora, Efeitos e Motion: na coluna do meio, Minhas mídias (com pastas), o Controle de Efeitos (os ajustes do que está
+// escolhido na linha do tempo), as aberturas, os motions, os sons e as legendas. As mídias vão para a linha do tempo (entram no ponto onde são
+// soltas) ou para a caixa de uma fala; os motions entram arrastando um deles do template até a fala, marcando palavras no roteiro ou pela IA.
+// Na linha do tempo, uma faixa para cada coisa: motions, abertura e mídias, o vídeo gravado e a trilha.
 import { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { AvisosIA } from './AvisosIA'
@@ -29,8 +29,8 @@ export function Inserts() {
     <TelaEdicao
       etapa="ed"
       modo="ed"
-      titulo="Mídias e Motion Graphics"
-      texto="Arraste suas mídias para a linha do tempo ou para a caixa de uma fala. Para um motion, abra um dos templates e arraste até a fala ou marque as palavras no roteiro; a IA também cria os dois para você."
+      titulo="Mídias, Trilha Sonora, Efeitos e Motion"
+      texto="Arraste suas mídias para a linha do tempo ou para a caixa de uma fala, e os motions até a fala. Para ajustar, clique em qualquer item da linha do tempo: os controles dele abrem em Controle de Efeitos. A Zivo IA cria mídias, motions e trilha para você."
       centro={<ColunaMeio />}
       cartao={
         <div className="card cutcard inscard">

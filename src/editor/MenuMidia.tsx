@@ -1,23 +1,23 @@
-// Menu da mídia: abre no botão direito ou no botão ⋯ do bloco na linha do tempo e da caixa no roteiro.
-// Menu do botão direito numa mídia (bloco da linha do tempo, caixa do roteiro ou mídia na prévia): Enquadramento, Baixar, Remover e Transição
-// (entrada ou saída, que abre o menu de transições daquele lado) e Efeitos (zoom lento para dentro ou para fora).
+// Menu da mídia: abre no botão direito ou no botão ⋯ do bloco na linha do tempo (e no botão direito em cima dela, na prévia). Traz o que se faz com
+// um clique; a transição de cada lado e os efeitos abrem no Controle de Efeitos.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { create } from 'zustand'
+import { nomeDosEfeitos } from '../core/efeitosVideo'
 import { insDe } from '../core/inserts'
 import { IconeBaixar } from './baixar'
 import { baixarArquivo } from './downloads'
 import { IconeLixeira } from './IconeLixeira'
-import { definirAudioInsert, definirEfeitoInsert, definirOpInsert, removerInsert, type Insert } from './buscaInserts'
+import { definirAudioInsert, definirOpInsert, fxDaMidia, removerInsert, type Insert } from './buscaInserts'
+import { controlarMidia, controlarTransicao, type LadoTr } from './controle'
 import { Traco } from './ControleVoz'
-import type { Efeito } from '../core/inserts'
 import { abrirEnqInsert, agulhaDentro, cortarClipe, duplicarClipe, naSelVarias, removerSelVarias, useSelVarias } from './insercaoPool'
 import { abrirEditarMidia, podeEditarMidia } from './JanelaEditarMidia'
 import { useEditor } from './store'
 import { abrirRegenerar } from './geracaoIA'
 import { IconeIA } from './IconeIA'
 import { midiaPorId } from './pool'
-import { abrirMenuTransicao, fmtDurTr, topoAcima, TRANSICOES } from './Transicoes'
+import { nomeTransicao, topoAcima } from './Transicoes'
 
 const useMenuMidia = create<{ uid: number; camada: number; x: number; y: number } | null>(() => null)
 
@@ -33,10 +33,10 @@ const fechar = () => useMenuMidia.setState(null, true)
 export function MenuMidia() {
   const m = useMenuMidia()
   const items = useEditor((s) => s.items)
-  const [sub, setSub] = useState<'tr' | 'ef' | null>(null)
+  const [sub, setSub] = useState(false)
   const varias = useSelVarias((s) => s.sel)
   useEffect(() => {
-    setSub(null)
+    setSub(false)
     if (!m) return
     const fora = (e: PointerEvent) => {
       if (!(e.target as HTMLElement).closest('.mmenu, .mmmais')) fechar()
@@ -69,25 +69,16 @@ export function MenuMidia() {
   const W = 252
   const x = Math.min(m.x, innerWidth - W - 8)
   const y = m.y
-  const nomeTr = (lado: 'e' | 'd' | 'ed') => {
-    if (lado === 'ed') {
-      const a = v.tr?.e
-      const b = v.tr?.d
-      if (!a && !b) return 'Sem transição'
-      if (!a || !b || a.tipo !== b.tipo || a.quadros !== b.quadros) return 'Diferentes na entrada e na saída'
-      return (TRANSICOES.find((q) => q.id === a.tipo)?.nome || a.tipo) + ' · ' + fmtDurTr(a.quadros)
-    }
-    const t = v.tr?.[lado]
-    return t ? (TRANSICOES.find((q) => q.id === t.tipo)?.nome || t.tipo) + ' · ' + fmtDurTr(t.quadros) : 'Sem transição'
+  const nomeTr = (lado: LadoTr) => {
+    const t = v.tr?.[lado === 'd' ? 'd' : 'e']
+    const b = v.tr?.d
+    if (lado === 'ed' && (t?.tipo !== b?.tipo || t?.quadros !== b?.quadros)) return 'Diferentes na entrada e na saída'
+    return t ? nomeTransicao(t) : 'Sem transição'
   }
+  const efeitos = nomeDosEfeitos(fxDaMidia(v))
   // o submenu abre à direita (ou à esquerda, sem espaço) e para cima (para baixo só se não couber em cima)
   const subEsq = x + W * 2 + 8 > innerWidth
   const subCima = (ref.current?.getBoundingClientRect().bottom ?? y) - 170 > 8
-  const abrirTr = (e: React.MouseEvent, lado: 'e' | 'd' | 'ed') => {
-    const r = (e.currentTarget as HTMLElement).getBoundingClientRect()
-    fechar()
-    abrirMenuTransicao(m.uid, m.camada, lado, r.left + r.width / 2, r.top - 2)
-  }
   // áudio: só nas mídias de vídeo com som (ligado quando entram)
   const ehVideo = temSom(v)
   const aud = !!v.aud
@@ -242,8 +233,8 @@ export function MenuMidia() {
         <kbd className="mmkbd">Delete</kbd>
       </button>
       <div className="mmsep" />
-      <div className="mmsubw" onMouseEnter={() => setSub('tr')} onMouseLeave={() => setSub(null)}>
-        <button type="button" role="menuitem" aria-haspopup="menu" aria-expanded={sub === 'tr'} className={sub === 'tr' ? 'on' : ''} onClick={() => setSub('tr')}>
+      <div className="mmsubw" onMouseEnter={() => setSub(true)} onMouseLeave={() => setSub(false)}>
+        <button type="button" role="menuitem" aria-haspopup="menu" aria-expanded={sub} className={sub ? 'on' : ''} onClick={() => setSub(true)}>
           <span className="mmic">
             <svg viewBox="0 0 24 24" aria-hidden="true">
                 <rect x="3" y="6" width="11" height="12" rx="2" fill="none" stroke="currentColor" strokeWidth="1.8" />
@@ -253,7 +244,7 @@ export function MenuMidia() {
           Transição
           <Traco d="M10 7l5 5-5 5" />
         </button>
-        {sub === 'tr' && (
+        {sub && (
           <div className={'mmenu mmsub' + (subEsq ? ' esq' : '') + (subCima ? ' cima' : '')} role="menu">
             {(
               [
@@ -262,7 +253,16 @@ export function MenuMidia() {
                 ['d', 'Transição de saída'],
               ] as const
             ).map(([lado, nome]) => (
-              <button key={lado} type="button" role="menuitem" className="mmef" onClick={(e) => abrirTr(e, lado)}>
+              <button
+                key={lado}
+                type="button"
+                role="menuitem"
+                className="mmef"
+                onClick={() => {
+                  fechar()
+                  controlarTransicao(m.uid, m.camada, lado)
+                }}
+              >
                 <span className="mmic">
                   <IconeLado lado={lado} />
                 </span>
@@ -276,44 +276,24 @@ export function MenuMidia() {
         )}
       </div>
       {v.kind === 'up' && (
-        <div className="mmsubw" onMouseEnter={() => setSub('ef')} onMouseLeave={() => setSub(null)}>
-          <button type="button" role="menuitem" aria-haspopup="menu" aria-expanded={sub === 'ef'} className={sub === 'ef' ? 'on' : ''} onClick={() => setSub('ef')}>
-            <span className="mmic">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6z" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" />
-                <path d="M18.5 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z" fill="currentColor" />
-              </svg>
-            </span>
-            Efeitos
-            {v.ef && <span className="mmefon">{NOMES_EFEITO[v.ef]}</span>}
-            <Traco d="M10 7l5 5-5 5" />
-          </button>
-          {sub === 'ef' && (
-            <div className={'mmenu mmsub mmefs' + (subEsq ? ' esq' : '') + (subCima ? ' cima' : '')} role="menu">
-              {EFEITOS.map((ef) => {
-                const on = v.ef === ef.id
-                return (
-                  <button
-                    key={ef.id}
-                    type="button"
-                    role="menuitemcheckbox"
-                    aria-checked={on}
-                    className={'mmef' + (on ? ' on' : '')}
-                    title={on ? 'Clique para tirar o efeito' : ef.dica}
-                    onClick={() => definirEfeitoInsert(m.uid, on ? null : ef.id, m.camada)}
-                  >
-                    <span className="mmic">{ef.ico}</span>
-                    <span className="mmtrtx">
-                      {ef.nome}
-                      <small>{on ? 'Ligado · clique para tirar' : ef.dica}</small>
-                    </span>
-                    {on && <Traco d="M5 12.5l4.5 4.5L19 7.5" />}
-                  </button>
-                )
-              })}
-            </div>
-          )}
-        </div>
+        <button
+          type="button"
+          role="menuitem"
+          title="Abre os efeitos no Controle de Efeitos"
+          onClick={() => {
+            fechar()
+            controlarMidia(m.uid, m.camada, 'efeitos')
+          }}
+        >
+          <span className="mmic">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6z" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" />
+              <path d="M18.5 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z" fill="currentColor" />
+            </svg>
+          </span>
+          Efeitos
+          {efeitos && <span className="mmefon">{efeitos}</span>}
+        </button>
       )}
       {ehVideo && (
         <>
@@ -360,41 +340,13 @@ export function MenuMidia() {
 }
 
 /** A mídia com a transição na ponta em que ela vale. */
-const IconeLado = ({ lado }: { lado: 'e' | 'd' | 'ed' }) => (
+const IconeLado = ({ lado }: { lado: LadoTr }) => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
     <rect x="3" y="6" width="18" height="12" rx="3" fill="none" stroke="currentColor" strokeWidth="1.7" />
     {lado !== 'd' && <path d="M4 7l6 5-6 5z" fill="currentColor" />}
     {lado !== 'e' && <path d="M20 7l-6 5 6 5z" fill="currentColor" />}
   </svg>
 )
-
-const NOMES_EFEITO: Record<Efeito, string> = { zoomIn: 'Zoom in', zoomOut: 'Zoom out' }
-const EFEITOS: { id: Efeito; nome: string; dica: string; ico: React.ReactNode }[] = [
-  {
-    id: 'zoomIn',
-    nome: 'Zoom in lento',
-    dica: 'A mídia se aproxima aos poucos',
-    ico: (
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <rect x="3" y="5" width="18" height="14" rx="2.5" fill="none" stroke="currentColor" strokeWidth="1.6" opacity=".5" />
-        <rect x="8" y="8.5" width="8" height="7" rx="1.5" fill="none" stroke="currentColor" strokeWidth="1.8" />
-        <path d="M5.5 7.5l2.5 2M18.5 7.5l-2.5 2M5.5 16.5l2.5-2M18.5 16.5l-2.5-2" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-      </svg>
-    ),
-  },
-  {
-    id: 'zoomOut',
-    nome: 'Zoom out lento',
-    dica: 'A mídia se afasta aos poucos',
-    ico: (
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <rect x="3" y="5" width="18" height="14" rx="2.5" fill="none" stroke="currentColor" strokeWidth="1.8" />
-        <rect x="8" y="8.5" width="8" height="7" rx="1.5" fill="none" stroke="currentColor" strokeWidth="1.6" opacity=".5" />
-        <path d="M8 9.5L5.5 7.5M16 9.5l2.5-2M8 14.5l-2.5 2M16 14.5l2.5 2" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-      </svg>
-    ),
-  },
-]
 
 /** Mídia de vídeo enviada que tem (ou pode ter) som: ganha o botão e as opções de áudio. */
 export const temSom = (v: Insert) => v.kind === 'up' && !!v.isVideo && !v.semAud

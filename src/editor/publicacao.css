@@ -9,7 +9,8 @@
 .jpjan .jpabas{display:grid;gap:0;width:clamp(640px,54vw,760px)}
 .jpabas button{justify-content:center;gap:9px;min-height:46px;padding:5px 10px;transition:color .2s}
 .jpabas button:not([aria-selected=true]):not(:hover)>b{color:var(--muted)}
-.jpjan .jpabas b{overflow:hidden;font-size:13.5px;white-space:nowrap;text-overflow:ellipsis}
+/* (o nome comprido vai em duas linhas, sem ser cortado) */
+.jpjan .jpabas b{font-size:13.5px;line-height:1.17;text-wrap:balance}
 /* trabalhando: a porcentagem fica no lugar do ícone (o nome não é cortado) */
 .jpabas small{flex:none;order:-1;min-width:30px;color:var(--accent-ink);font-weight:700;font-variant-numeric:tabular-nums;text-align:center}
 .jpabas button:has(>small)>i{display:none}
@@ -20,7 +21,7 @@
 .jpcorpo>*{min-width:0;min-height:0}
 
 /* ---------- as escolhas ---------- */
-.jplado{gap:0;padding:0;border-radius:22px}
+.bloco.jplado{gap:0;padding:0;border-radius:22px}
 .jprol{flex:1;min-height:0;display:flex;flex-direction:column;gap:14px;padding:17px 17px 12px;overflow:hidden auto;scrollbar-width:none}
 .jprol>*{flex:none}
 .jplado>footer{flex:none;position:relative;padding:14px 17px 15px}
@@ -109,7 +110,7 @@ button.jpmold:fullscreen{width:100%;height:100%;aspect-ratio:auto;border-radius:
 .jpestilos button:nth-child(n+4) .geamostra{aspect-ratio:16/8.2}
 .jpestilos b{overflow:hidden;font-size:12px;font-weight:600;line-height:1.3;white-space:nowrap;text-overflow:ellipsis}
 
-/* ---------- Reels e Shorts ---------- */
+/* ---------- Cortes para Reels e Shorts ---------- */
 .jpnota{margin:0;font-size:12.5px;line-height:1.45;color:var(--muted);text-align:center;text-wrap:balance}
 .jpnota::first-letter{text-transform:uppercase}
 .jpnota b{color:var(--ink);font-weight:650}
@@ -318,18 +319,61 @@ button.jpmold:fullscreen{width:100%;height:100%;aspect-ratio:auto;border-radius:
 .jpidiomas .lgidiomas{grid-template-columns:repeat(2,minmax(0,1fr))}
 .jpidiomas .lgidiomas button{gap:8px;padding-inline:9px 5px}
 .jpidiomas .vzautorizo{max-width:none;margin-bottom:5px}
+/* o que está escrito na tela vai junto: a chave */
+.jptela{display:grid;justify-items:start;border-radius:16px;background:var(--sunk);box-shadow:var(--anel);transition:background .2s,box-shadow .2s}
+.jptela:hover:has(>:enabled){box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 60%,var(--line))}
+.jptela:has(>[aria-checked=true]){background:linear-gradient(120deg,color-mix(in srgb,var(--pa) 24%,var(--panel)),color-mix(in srgb,var(--pb) 9%,var(--panel)));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--pa) 72%,transparent)}
+.jptela>[role=switch]{display:flex;align-items:center;gap:10px;width:100%;min-height:58px;padding:8px 12px 8px 10px;border:0;border-radius:inherit;background:none;color:var(--ink);text-align:left}
+.jptela svg{flex:none;width:54px;height:36px;transition:opacity .2s,filter .2s;fill:color-mix(in srgb,var(--pa) 55%,var(--muted))}
+.jptela [aria-checked=false] svg{opacity:.62;filter:saturate(.35)}
+.jptela .tela{fill:color-mix(in srgb,var(--pa) 26%,var(--panel));stroke:color-mix(in srgb,var(--pa) 50%,var(--line-strong));stroke-width:1.2}
+.jptela .faixa{fill:color-mix(in srgb,var(--pa) 84%,#fff 6%)}
+/* (cada palavra fica um terço da volta) */
+.jptela text{fill:#fff;font-size:11px;font-weight:750;text-anchor:middle;opacity:0;animation:jptroca 6s linear infinite}
+.jptela text:nth-of-type(2){animation-delay:-4s}
+.jptela text:nth-of-type(3){animation-delay:-2s}
+.jptela [aria-checked=false] text{animation:none}
+.jptela [aria-checked=false] text:nth-of-type(1){opacity:1}
+@keyframes jptroca{0%,31%{opacity:1}35%,96%{opacity:0}100%{opacity:1}}
+.jptela span{flex:1 1 0;min-width:0;display:grid;gap:1px}
+.jptela:has(>.vzlink)>[role=switch]{min-height:0;padding-bottom:0}
+.jptela>.vzlink{margin:-2px 0 8px 70px;padding-inline:4px}
+.jptela b{overflow:hidden;font-size:13px;font-weight:650;white-space:nowrap;text-overflow:ellipsis}
+.jptela small{font-size:11.5px;line-height:1.35;color:var(--muted);text-wrap:balance;font-variant-numeric:tabular-nums}
+/* (um idioma pronto que ainda tem algo por traduzir) */
+.lgidiomas .lgfalta{flex:none;width:7px;height:7px;margin:0 4px 0 auto;border-radius:50%;background:var(--warn);box-shadow:0 0 0 3px color-mix(in srgb,var(--warn) 22%,transparent)}
+/* cada texto da tela, para conferir e corrigir: o original em cima do traduzido */
+.jpcorrige{animation:vzentra .22s ease-out}
+.jpcorrige>header{flex:none;display:flex;align-items:center;gap:11px;padding:17px 18px 12px}
+.jpcorrige h3{overflow:hidden;margin:0;font-size:14.5px;font-weight:700;letter-spacing:-.01em;white-space:nowrap;text-overflow:ellipsis}
+.jpcorrige>.jprol{gap:9px;margin:0;padding-top:1px;list-style:none}
+.jpcorrige li{display:grid;padding:9px 12px 11px;border-radius:16px;background:var(--sunk);box-shadow:var(--anel);transition:box-shadow .18s}
+.jpcorrige li:focus-within{box-shadow:inset 0 0 0 1.5px var(--pa)}
+.jpcorrige li>button{justify-self:start;display:flex;align-items:center;gap:8px;min-height:26px;padding:0 6px 0 0;border:0;border-radius:99px;background:none;color:var(--muted);font-size:12px;font-weight:600;transition:color .16s}
+.jpcorrige li>button:hover{color:var(--ink)}
+.jpcorrige time{min-width:42px;padding:2px 8px;border-radius:99px;background:color-mix(in srgb,var(--pa) 17%,var(--panel));color:color-mix(in srgb,var(--pa) 62%,var(--ink));font-weight:700;line-height:1.45;text-align:center;font-variant-numeric:tabular-nums}
+.jpcorrige label{display:grid;gap:2px;padding-top:8px;cursor:text}
+.jpcorrige label+label{margin-top:9px;border-top:1px solid var(--line)}
+.jpcorrige label>small{font-size:12px;line-height:1.4;color:var(--muted);white-space:pre-line}
+.jpcorrige label>small b{font-weight:650;color:color-mix(in srgb,var(--pa) 40%,var(--muted))}
+.jpjan .jpcorrige textarea{field-sizing:content;width:100%;min-width:0;min-height:0;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;color:var(--ink);font:600 13.5px/1.45 var(--ui,inherit);resize:none;outline:0;scrollbar-width:none}
+.jpcorrige textarea::placeholder{color:var(--warn);font-weight:500;opacity:1}
 
 /* (o vídeo e a lista ficam juntos no meio) */
 .jpidi{container-type:size;display:flex;flex-direction:column;justify-content:center;gap:16px}
 .jpidi>.jpcine{position:relative;flex:0 1 auto;width:100%;min-height:0;aspect-ratio:16/9;display:grid;place-items:center}
 .jpidi.em-pe.so>.jpcine{flex:1 1 0;aspect-ratio:auto}
-.jplinguas{flex:none;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:8px;max-height:min(184px,38cqh);padding:1px;overflow:hidden auto;scrollbar-width:none}
+.jplinguas{flex:none;grid-template-columns:repeat(auto-fit,minmax(min(100%,500px),1fr));align-content:start;gap:8px;max-height:min(184px,38cqh);padding:1px;overflow:hidden auto;scrollbar-width:none}
 .jplinguas>li:not(.lgtodas){min-height:52px;padding-left:15px;border-radius:17px}
 .jplinguas>li>small,.jplinguas>li>em{font-size:12px;font-style:normal;font-weight:650;color:var(--ink);padding-right:12px;font-variant-numeric:tabular-nums}
 .jplinguas>.falhou>em{color:var(--cut)}
-.jplinguas li>span:not(.bandeira)>small{padding:0;font-size:11.5px;font-weight:500}
+.jplinguas li>span:not(.bandeira)>small{padding:0;font-size:11.5px;font-weight:500;white-space:nowrap}
 .jplinguas .mebt{flex:none;min-height:32px;padding-inline:9px 13px;font-size:12px}
 .jplinguas .mebt[aria-pressed=true]{background:var(--grad-local);color:#fff;box-shadow:none}
+.jplinguas .jpescreve[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 26%,var(--panel));color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--accent)}
+/* (na linha estreita ele fica só com o desenho) */
+.jplinguas>li:not(.lgtodas){container:jplingua/inline-size}
+@container jplingua (max-width:520px){.jplinguas .jpescreve{justify-content:center;width:32px;padding:0}.jpescreve>span{display:none}}
 .jplinguas .lgarq{height:32px}
 .jplinguas .lgtodas{display:grid}
 .jplinguas .lgtodas .mebt{min-height:52px;border-radius:17px}
@@ -347,6 +391,11 @@ button.jpmold:fullscreen{width:100%;height:100%;aspect-ratio:auto;border-radius:
 .jpola>span{position:absolute;left:18px;top:18px;display:flex;align-items:center;gap:10px;padding:8px 17px 8px 13px;border-radius:99px;background:rgba(14,16,36,.55);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22);font-size:14px;font-weight:650;animation:jpvem .34s var(--mola)}
 .jpola .bandeira{width:27px;height:19px;border-radius:5px}
 .jpola>div{position:absolute;inset:auto 6% 9%;display:grid;justify-items:center;gap:4cqh;text-align:center}
+/* um lettering de exemplo, no idioma da vez */
+.jpola strong{position:absolute;left:5%;top:39%;font-size:min(4.5cqw,7cqh);animation:jpentra .5s var(--mola)}
+.jpola strong em{display:block;padding:.2em .72em .26em;border-radius:.2em;transform:skewX(-9deg);background:linear-gradient(100deg,#6d5bff,#c04bf0);box-shadow:-.14em 0 0 #fff,0 .5em 1.1em -.5em rgba(10,6,40,.75);font-style:normal;font-weight:800;line-height:1.2;letter-spacing:-.02em;white-space:nowrap}
+.jpola.em-pe strong{left:50%;top:14%;translate:-50% 0;font-size:7.4cqw}
+@keyframes jpentra{from{transform:translateX(-22px) scale(.96)}}
 .jpola b{padding:.24em .62em .3em;border-radius:.42em;background:rgba(8,8,8,.72);font-size:min(6.4cqw,8.4cqh);font-weight:700;line-height:1.25;letter-spacing:-.01em;animation:jpvem .34s var(--mola)}
 .jpola.em-pe b{font-size:8cqw}
 @keyframes jpvem{from{transform:translateY(9px) scale(.97)}}
@@ -361,12 +410,6 @@ button.jpmold:fullscreen{width:100%;height:100%;aspect-ratio:auto;border-radius:
 .jpola.indo::after{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(70% 90% at 50% 40%,color-mix(in srgb,var(--accent) 42%,transparent),transparent 78%),linear-gradient(105deg,transparent 32%,rgba(255,255,255,.14) 48%,transparent 64%) 0 0/240% 100%;animation:jpbrilho 2.4s linear infinite}
 
 /* ---------- telas baixas ---------- */
-/* (com a escolha do motor, que só o admin vê, a miniatura tem uma linha a mais) */
-@media (max-height:1000px){
-  .jprol:has(.motorbt){gap:11px;padding-block:14px 9px}
-  .jprol:has(.motorbt) .jplivre{min-height:64px}
-  .jprol:has(.motorbt) .jpestilos button:nth-child(n+4) .geamostra{aspect-ratio:16/6.2}
-}
 /* (os estilos da miniatura numa linha só: o nome do escolhido vai para o lado de "Estilo") */
 @media (max-height:830px){
   .jpestilos{grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
@@ -390,6 +433,9 @@ button.jpmold:fullscreen{width:100%;height:100%;aspect-ratio:auto;border-radius:
   .jpmodos button{padding:9px 8px 8px}
   .jpmodos svg{height:28px;margin-bottom:4px}
   .jpmodos small{display:none}
+  .jptela>[role=switch]{min-height:46px;padding-block:5px}
+  .jptela svg{width:48px;height:32px}
+  .jptela>.vzlink{margin:-2px 0 6px 64px}
   .jpidiomas .lgidiomas button{min-height:33px}
   /* (as ideias de texto estão também na aba Miniatura) */
   .jpyt .jpcapas{display:none}

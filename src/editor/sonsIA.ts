@@ -1,6 +1,6 @@
-// "Trilha e efeitos" (Melhorar com Zivo IA, no Tratamento de áudio): a ElevenLabs cria a música de fundo e os efeitos sonoros a partir
-// de um texto (Edge Function "gerar-som"). Do vídeo não sobe nada. O som criado entra no vídeo (sonsVideo.ts) e já toca; mudar o
-// volume, o lugar ou repetir um som já criado não custa. A trilha também pode ser uma música do computador do usuário.
+// A aba Trilha e Efeitos Sonoros: a ElevenLabs cria a música de fundo e os efeitos a partir de um texto (Edge Function "gerar-som"). Do
+// vídeo não sobe nada. O som criado entra no vídeo (sonsVideo.ts) e já toca; mudar o volume, o lugar ou repetir um som já criado não
+// custa. A trilha e os efeitos também podem ser arquivos do computador do usuário.
 import { create } from 'zustand'
 import { ondeEntra, prender, prepararSom, VOL_SOM, type SomExtra, type SomPronto } from '../core/audio/sons'
 import { ed2src, src2ed } from '../core/trechos'
@@ -9,7 +9,7 @@ import { somarCustoIA } from './consumo'
 import { andamento, chamarIA } from './funcaoIA'
 import { marcarPrevia, tocandoAgora, tocarPassagem } from './passagem'
 import { previaAtual } from './previa'
-import { criado, SR_SONS, useCriados, type Criado } from './sonsVideo'
+import { criado, misturaAgora, SR_SONS, useCriados, type Criado } from './sonsVideo'
 import { useEditor } from './store'
 
 /** Os climas da trilha: o nome e, em poucas palavras, como ela soa. */
@@ -72,20 +72,22 @@ interface Estado {
   criando: SomExtra['tipo'] | ''
   pct: number
   erro: string
-  /** Lendo a música que o usuário escolheu no computador. */
-  lendo: boolean
+  /** Lendo o arquivo que o usuário escolheu no computador. */
+  lendo: SomExtra['tipo'] | ''
   /** O som escolhido na linha do tempo e o que está tocando numa passagem (ids em `sons`). */
   sel: string
   ouvindo: string
 }
-const vazio: Estado = { aba: 'trilha', outro: false, clima: 'calma', quer: '', descreve: '', efeito: 'passagem', seg: 3, criando: '', pct: 0, erro: '', lendo: false, sel: '', ouvindo: '' }
+const vazio: Estado = { aba: 'trilha', outro: false, clima: 'calma', quer: '', descreve: '', efeito: 'passagem', seg: 3, criando: '', pct: 0, erro: '', lendo: '', sel: '', ouvindo: '' }
 export const useSonsIA = create<Estado>(() => vazio)
-/** O volume e a subida da trilha, para quando ela volta depois do "Sem trilha". */
-let jeito: Pick<SomExtra, 'vol' | 'sobe'> = { vol: VOL_SOM.trilha.padrao }
+/** O que a pessoa ajustou na trilha: vale para a que tomar o lugar dela e para quando ela volta depois do "Sem trilha". */
+type Jeito = Pick<SomExtra, 'som' | 'vol' | 'sobe' | 'ini' | 'fim' | 'pula' | 'entra' | 'sai'>
+const PADRAO: Jeito = { som: '', vol: VOL_SOM.trilha.padrao }
+let jeito = PADRAO
 const semEd = useEditor.subscribe((s, a) => {
   if (s.token === a.token) return
   useSonsIA.setState(vazio)
-  jeito = { vol: VOL_SOM.trilha.padrao }
+  jeito = PADRAO
 })
 import.meta.hot?.dispose(semEd)
 
@@ -147,40 +149,56 @@ export async function criarTrilha(toca = true): Promise<boolean> {
 /** Quanto de uma música do usuário fica na memória (s), no mínimo: com o vídeo mais longo, ele inteiro e uma folga. */
 const MUSICA_MIN = 90
 const MUSICA_FOLGA = 60
-const MUSICA_MB = 200
-/** Os arquivos de música que o navegador lê. */
+/** O maior efeito do usuário (s); o que passar disso fica de fora. */
+const EFEITO_MAX = 60
+const ARQUIVO_MB = 200
+/** Os arquivos de som que o navegador lê. */
 export const TIPOS_MUSICA = 'audio/*,.mp3,.wav,.m4a,.aac,.ogg,.opus,.flac'
 export const ehMusica = (a: File) => a.type.startsWith('audio/') || /\.(mp3|wav|m4a|aac|ogg|opus|flac)$/i.test(a.name)
-/** Põe no vídeo uma música do computador do usuário: ela é lida aqui mesmo (nada sobe e não custa). */
-export async function usarMinhaMusica(arq: File) {
-  if (useSonsIA.getState().lendo) return
+/** Lê um som do computador do usuário aqui mesmo: nada sobe e não custa (null = não deu: o motivo fica em `erro`). */
+async function lerArquivo(arq: File, tipo: SomExtra['tipo']): Promise<Criado | null> {
   const { token } = useEditor.getState()
   const pedido = arq.name + '|' + arq.size
-  const naTela = marcarPrevia()
-  const ja = useCriados.getState().lista.find((c) => c.meu && c.pedido === pedido)
-  if (ja) return usarTrilha(ja.id, naTela())
-  useSonsIA.setState({ lendo: true, erro: '' })
+  const ja = useCriados.getState().lista.find((c) => c.meu && c.tipo === tipo && c.pedido === pedido)
+  if (ja) return ja
+  useSonsIA.setState({ lendo: tipo, erro: '' })
   try {
-    if (!ehMusica(arq)) throw new Error('Escolha um arquivo de música: MP3, WAV, M4A, OGG ou FLAC.')
-    if (arq.size > MUSICA_MB * 1024 * 1024) throw new Error('A música passa de ' + MUSICA_MB + ' MB. Escolha um arquivo menor.')
+    if (!ehMusica(arq)) throw new Error('Escolha um arquivo de som: MP3, WAV, M4A, OGG ou FLAC.')
+    if (arq.size > ARQUIVO_MB * 1024 * 1024) throw new Error('O arquivo passa de ' + ARQUIVO_MB + ' MB. Escolha um menor.')
     const dados = await arq.arrayBuffer()
     const b = await new OfflineAudioContext(2, 1, SR_SONS).decodeAudioData(dados).catch(() => {
-      throw new Error('O navegador não conseguiu ler esta música. Tente em MP3 ou WAV.')
+      throw new Error('O navegador não conseguiu ler este som. Tente em MP3 ou WAV.')
     })
-    const n = Math.min(b.length, Math.round(Math.max(MUSICA_MIN, trechosAgora().edDur + MUSICA_FOLGA) * SR_SONS))
+    const cabe = tipo === 'trilha' ? Math.max(MUSICA_MIN, trechosAgora().edDur + MUSICA_FOLGA) : EFEITO_MAX
+    const n = Math.min(b.length, Math.round(cabe * SR_SONS))
     const canal = (k: number) => b.getChannelData(Math.min(k, b.numberOfChannels - 1)).subarray(0, n)
-    const som = prepararSom(canal(0), canal(1), SR_SONS, 'trilha')
-    if (token !== useEditor.getState().token) return
-    const nome = arq.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim().slice(0, 60) || 'Minha música'
-    const c: Criado = { id: novoId(), tipo: 'trilha', nome, pedido, meu: true, som, barras: desenhar(som) }
+    const som = prepararSom(canal(0), canal(1), SR_SONS, tipo)
+    if (token !== useEditor.getState().token) return null
+    const nome = arq.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim().slice(0, 60) || (tipo === 'trilha' ? 'Minha música' : 'Meu som')
+    const c: Criado = { id: novoId(), tipo, nome, pedido, meu: true, som, barras: desenhar(som) }
     useCriados.setState((s) => ({ lista: [...s.lista, c] }))
     useSonsIA.setState({ outro: false })
-    usarTrilha(c.id, naTela())
+    return c
   } catch (e) {
     if (token === useEditor.getState().token) useSonsIA.setState({ erro: (e as Error).message || String(e) })
+    return null
   } finally {
-    useSonsIA.setState({ lendo: false })
+    useSonsIA.setState({ lendo: '' })
   }
+}
+/** Põe no vídeo uma música do computador do usuário. */
+export async function usarMinhaMusica(arq: File) {
+  if (useSonsIA.getState().lendo) return
+  const naTela = marcarPrevia()
+  const c = await lerArquivo(arq, 'trilha')
+  if (c) usarTrilha(c.id, naTela())
+}
+/** Põe um som do computador do usuário onde a agulha estava quando ele o escolheu (ou em `onde`). */
+export async function usarMeuEfeito(arq: File, onde = naAgulha()) {
+  if (useSonsIA.getState().lendo) return
+  const naTela = marcarPrevia()
+  const c = await lerArquivo(arq, 'efeito')
+  if (c) porEfeito(c.id, onde, naTela() && !tocandoAgora())
 }
 /** O efeito que o botão vai pedir (null = nada escolhido nem descrito) e, se ele já foi criado neste vídeo, o som dele. */
 export function pedidoDeEfeito({ efeito, descreve, seg }: Pick<Estado, 'efeito' | 'descreve' | 'seg'>, criados: Criado[]) {
@@ -206,19 +224,24 @@ export function usarTrilha(som: string | null, toca = true) {
   const c = som && criado(som)
   if (c && trilhaDe(useEditor.getState().sons)?.som === som) return ouvirSom('trilha')
   useEditor.setState((s) => {
-    const { vol, sobe } = trilhaDe(s.sons) ?? jeito
-    jeito = { vol, sobe }
+    const { som: era, vol, sobe, ini, fim, pula, entra, sai } = trilhaDe(s.sons) ?? jeito
+    jeito = { som: era, vol, sobe, ini, fim, pula, entra, sai }
     const resto = s.sons.filter((x) => x.tipo !== 'trilha')
-    return { sons: c ? [{ id: 'trilha', tipo: 'trilha', som: c.id, nome: c.nome, vol, sobe }, ...resto] : resto }
+    // (o começo que ficou de fora é daquela música: outra toca desde a primeira nota)
+    return { sons: c ? [{ id: 'trilha', tipo: 'trilha', nome: c.nome, ...jeito, som: c.id, pula: c.id === era ? pula : undefined }, ...resto] : resto }
   })
   if (c && toca && !tocandoAgora()) ouvirSom('trilha')
 }
 
+/** Onde a agulha está no vídeo editado (s). */
+export function agulhaNoVideo(): number {
+  const { ranges, edDur } = trechosAgora()
+  return src2ed(ranges, edDur, previaAtual.p?.currentTime ?? 0)
+}
 /** O ponto do vídeo em que a agulha está (um pouco antes do fim, para o efeito ainda tocar). */
 function naAgulha() {
   const { fontes, ranges, edDur } = trechosAgora()
-  const x = src2ed(ranges, edDur, previaAtual.p?.currentTime ?? 0)
-  return prender(Math.max(0, Math.min(x, edDur - 0.3)), fontes, ranges)
+  return prender(Math.max(0, Math.min(agulhaNoVideo(), edDur - 0.3)), fontes, ranges)
 }
 /** Põe um efeito já criado no vídeo (sem lugar: onde a agulha está). Não custa. */
 export function porEfeito(som: string, onde = naAgulha(), toca = true) {
@@ -231,8 +254,8 @@ export function porEfeito(som: string, onde = naAgulha(), toca = true) {
   useSonsIA.setState({ sel: id, outro: false })
   if (toca) ouvirSom(id)
 }
-/** Muda um som do vídeo (o volume, a subida nas pausas). */
-export const mudarSom = (id: string, p: Partial<Pick<SomExtra, 'vol' | 'sobe' | 'fonte' | 't'>>) => useEditor.setState((s) => ({ sons: s.sons.map((x) => (x.id === id ? { ...x, ...p } : x)) }))
+/** Muda um som do vídeo: o volume, o lugar e, na trilha, a entrada, a saída e a subida nas pausas. */
+export const mudarSom = (id: string, p: Partial<Omit<SomExtra, 'id' | 'tipo' | 'som' | 'nome'>>) => useEditor.setState((s) => ({ sons: s.sons.map((x) => (x.id === id ? { ...x, ...p } : x)) }))
 /** Leva o efeito para outro ponto do vídeo editado (s). */
 export function moverEfeito(id: string, x: number) {
   const { fontes, ranges, edDur } = trechosAgora()
@@ -244,16 +267,18 @@ export function tirarSom(id: string) {
   if (useSonsIA.getState().sel === id) useSonsIA.setState({ sel: '' })
 }
 
-/** Toca um pedaço do vídeo com este som: a trilha, a partir da agulha; o efeito, no lugar dele. Tocando, para. */
-export function ouvirSom(id: string) {
+/** Toca um pedaço do vídeo com este som: a trilha, a partir da agulha (ou de `de`, em s do vídeo editado); o efeito, no lugar dele. Tocando, para. */
+export function ouvirSom(id: string, de?: number) {
   const s = useEditor.getState().sons.find((x) => x.id === id)
   const c = s && criado(s.som)
   const { fontes, ranges, edDur } = trechosAgora()
-  const x = !s ? null : s.tipo === 'efeito' ? ondeEntra(s, fontes, ranges, edDur) : src2ed(ranges, edDur, previaAtual.p?.currentTime ?? 0)
+  const x = !s ? null : s.tipo === 'efeito' ? ondeEntra(s, fontes, ranges, edDur) : (de ?? agulhaNoVideo())
   if (!c || x == null) return
-  if (useSonsIA.getState().ouvindo === id) return previaAtual.p?.pause()
+  if (de == null && useSonsIA.getState().ouvindo === id) return previaAtual.p?.pause()
   const T = (y: number) => ed2src(ranges, Math.max(0, Math.min(edDur - 0.02, y)))
-  const volta = s.tipo === 'trilha' && x > edDur - 4 ? 0 : x
-  const [a, b] = s.tipo === 'trilha' ? [volta, volta + 9] : [x - 0.9, x + c.som.l.length / SR_SONS + 0.5]
+  // (onde ela não toca, ou já acabando: do começo dela)
+  const { desde, ate } = misturaAgora()?.trilha ?? { desde: 0, ate: edDur }
+  const volta = s.tipo === 'trilha' && (x < desde || x > ate - Math.min(4, (ate - desde) / 2)) ? desde : x
+  const [a, b] = s.tipo === 'trilha' ? [volta, Math.min(volta + 9, ate)] : [x - 0.9, x + c.som.l.length / SR_SONS + 0.5]
   if (tocarPassagem(T(a), T(b), T(volta), () => useSonsIA.setState({ ouvindo: '' }))) useSonsIA.setState({ ouvindo: id })
 }

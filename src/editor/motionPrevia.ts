@@ -5,6 +5,7 @@
 import type { Xf } from '../core/motion'
 import { src2ed } from '../core/trechos'
 import type { Trechos } from '../core/vinheta'
+import { abrirControle } from './abaMeio'
 import { trechosAgora } from './agora'
 import { caixasDaCena, cenasAntes, moBoxTela, moDesenha, moDesviou, moTEstatico, moXfEf, poseCena, type Desenhavel, type Quadro } from './motionDesenho'
 import { acharMotion, entradaDe, mudarMotion, mudarXfTpl, objTemplate, quadroAgora, rascunhos, salvarXfTpl, useMotion } from './motionEstado'
@@ -430,6 +431,7 @@ export class MotionPrevia {
         else if (v.m.id) {
           useMotion.setState({ giz: { tipo: 'mo', id: v.m.id }, sel: v.m.id })
         }
+        if (v.m.id) abrirControle()
         this.pintarGizmo()
       } else if (useMotion.getState().giz) {
         this.engole = true

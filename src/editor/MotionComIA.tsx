@@ -1,4 +1,4 @@
-// Aba Motion graphics → "Com Zivo IA": o template, onde entram os motions (no vídeo todo ou nas falas marcadas), quantos e os momentos de
+// Aba Motion Graphics → "Com Zivo IA": o template, onde entram os motions (no vídeo todo ou nas falas marcadas), quantos e os momentos de
 // impacto. A IA lê o texto do roteiro, escolhe os momentos e os tipos, escreve os textos e eles já entram no vídeo. O vídeo não é enviado:
 // só o texto.
 import { useMemo, useState } from 'react'
@@ -143,7 +143,7 @@ export function MotionComIA() {
         <section aria-label="Onde entram os motions">
           <Passo n={2}>Onde</Passo>
           <div className="miaonde" role="radiogroup" aria-label="Onde entram os motions">
-            {lugar('plano', 'No vídeo todo', 'A IA escolhe os momentos')}
+            {lugar('plano', 'No vídeo todo', 'A Zivo IA escolhe os momentos')}
             {lugar('marcadas', 'Nas falas marcadas', n ? (n === 1 ? '1 marcada' : n + ' marcadas') : 'Você marca no roteiro')}
           </div>
         </section>
@@ -168,7 +168,7 @@ export function MotionComIA() {
         {(!marcadas || n > 0) && <BotaoSobreVideo valor={sobre} mudar={(v) => useGerar.setState({ sobre: v })} />}
       </div>
       <footer className="miape pr-api">
-        <div className="vzacao" title={temOnde ? 'Vai para a IA só o texto do roteiro. O vídeo não é enviado.' : falta}>
+        <div className="vzacao" title={temOnde ? 'Vai para a Zivo IA só o texto do roteiro. O vídeo não é enviado.' : falta}>
           <BotaoIA pct={pct} off={!temOnde || ocupado} aoClicar={() => void (marcadas ? gerarComIA() : gerarPlanoIA())}>
             {rotulo}
           </BotaoIA>

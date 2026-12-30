@@ -1,6 +1,6 @@
 // As peças da lateral das etapas: a logo (inteira ou só a primeira letra), o botão que recolhe e abre, e o nome que aparece ao lado de
 // cada miniatura quando ela está recolhida.
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Logo } from '../components/Logo'
 import { urlMarca, useSite } from '../lib/site'
@@ -21,19 +21,27 @@ function useLetra(url: string | null) {
   return letraPronta(url)
 }
 
-export function LogoLateral() {
-  const mini = useLateral((s) => s.recolhida)
+/** Só a primeira letra da logo do site; `senao` é o que aparece quando não dá para recortar. */
+export function LetraLogo({ senao }: { senao: ReactNode }) {
   const { titulo, logo, logo_escuro } = useSite()
-  // (recortada já com a lateral aberta: ao recolher, a letra está pronta)
   const claro = useLetra(urlMarca(logo))
   const escuro = useLetra(urlMarca(logo_escuro))
-  if (!mini || !logo || claro === null) return <Logo />
+  if (!logo || claro === null) return senao
   return (
     <div className="logo letra">
       {claro && <img className={escuro ? 'so-claro' : ''} src={claro} alt={titulo} />}
       {claro && escuro && <img className="so-escuro" src={escuro} alt={titulo} />}
     </div>
   )
+}
+
+export function LogoLateral() {
+  const mini = useLateral((s) => s.recolhida)
+  const { logo, logo_escuro } = useSite()
+  // (recortada já com a lateral aberta: ao recolher, a letra está pronta)
+  useLetra(urlMarca(logo))
+  useLetra(urlMarca(logo_escuro))
+  return mini ? <LetraLogo senao={<Logo />} /> : <Logo />
 }
 
 /** Fica na borda, no canto de cima da lateral, no mesmo lugar nos dois tamanhos. */

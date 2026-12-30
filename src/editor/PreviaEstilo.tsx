@@ -12,9 +12,10 @@ import { caixaDoMotion } from './motionPrevia'
 import { carregarPool, usePool } from './pool'
 import { useQuemFala } from './quemFala'
 import { useEditor } from './store'
+import { semMovimento } from './preferencias'
 import './escolhasEdicao.css'
 
-const calma = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+const calma = () => semMovimento()
 const igual = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 const suave = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x))
 /** Os quadros por segundo da demonstração. */
@@ -80,7 +81,7 @@ export function PreviaEstilo({ visual, exemplo, aoRepetir, children }: Props) {
     else if (a.motions !== v.motions || a.ritmo !== v.ritmo || a.cobre !== v.cobre) r.t = v.cobre ? inicioDe(demo, 'midia') : 0
     else if (a.impacto !== v.impacto) r.t = inicioDe(demo, 'impacto')
     else if (a.kit !== v.kit || !igual(a.cores, v.cores)) r.t = inicioDe(demo, 'motion')
-    else if (a.midia !== v.midia || a.video !== v.video || !igual(a.minhas, v.minhas)) r.t = inicioDe(demo, 'midia')
+    else if (a.midia !== v.midia || !igual(a.minhas, v.minhas)) r.t = inicioDe(demo, 'midia')
     else if (!igual(a.legenda, v.legenda)) r.t = demo.cenas.find((x) => r.t < x.fim)?.ini ?? 0
     r.zera = false
     r.antes = v
@@ -111,7 +112,7 @@ export function PreviaEstilo({ visual, exemplo, aoRepetir, children }: Props) {
         const vez = demo.cenas.slice(0, n).filter(temMidia).length
         for (const [i, x] of [...m.children].entries()) (x as HTMLElement).style.visibility = i === vez % m.childElementCount ? '' : 'hidden'
       }
-      if (op) m.style.transform = v.cena ? '' : v.video && !v.minhas.length ? 'scale(1.22) translateX(' + (6 - 12 * u).toFixed(2) + '%)' : 'scale(' + (1.02 + 0.1 * u).toFixed(4) + ')'
+      if (op) m.style.transform = v.cena ? '' : 'scale(' + (1.02 + 0.1 * u).toFixed(4) + ')'
       if (motion || !limpo) {
         c.setTransform(1, 0, 0, 1, 0, 0)
         c.clearRect(0, 0, cvs.width, cvs.height)

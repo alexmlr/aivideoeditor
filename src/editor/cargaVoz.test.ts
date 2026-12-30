@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { etapaCarga, passoCarga } from './cargaVoz'
 
-describe('carregamento do Tratamento de áudio', () => {
+describe('carregamento do Tratamento da Voz', () => {
   it('é uma carga só, que nunca volta, do começo da leitura até a onda aparecer', () => {
     const fases = [
       { fase: '', pct: 0, volume: null },

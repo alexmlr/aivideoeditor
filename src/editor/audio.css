@@ -1,4 +1,4 @@
-/* Tratamento de áudio: equalizador, onda na linha do tempo, volume de cada fala e janela do trecho (a coluna do meio fica em
+/* Tratamento da Voz: equalizador, onda na linha do tempo, volume de cada fala e janela do trecho (a coluna do meio fica em
    painelVoz.css). O layout é o da Decupagem. */
 /* a cor diz quem tratou: azul claro (--ok) = no computador do usuário; --trecho (o azul mais fechado da logo) = só um trecho;
    roxo = Melhorar com Zivo IA */
@@ -97,33 +97,9 @@
 .edv.modo-audio .ttrecho.mudo{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--cut) 18%,transparent) 0 6px,transparent 6px 12px);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--cut) 70%,transparent)}
 .edv.modo-audio .ttrecho span{position:absolute;left:4px;top:2px;max-width:calc(100% - 8px);overflow:hidden;text-overflow:ellipsis;padding:0 5px;border-radius:5px;background:color-mix(in srgb,var(--ct) 62%,#000);color:#fff;font-size:10px;font-weight:600;line-height:15px;white-space:nowrap}
 .edv.modo-audio .ttrecho.mudo span{background:var(--cut)}
-/* a trilha e os efeitos: uma faixa roxa embaixo da onda, que sobe para dar o lugar. O desenho da trilha é o volume dela */
-.edv.modo-audio .tl.comsons{--fs:clamp(17px,20%,24px)}
-.edv.modo-audio .tline .tl.comsons>.onda{height:calc(100% - var(--fs) - 7px)}
-.edv.modo-audio .comsons>:is(.ttrecho,.tselecao,.tfoco){bottom:calc(var(--fs) + 2px)}
-.tsons{position:absolute;left:0;right:0;bottom:0;height:var(--fs);z-index:1;border-radius:7px;background:color-mix(in srgb,var(--roxo) 9%,transparent)}
-.tsons svg:not([preserveAspectRatio]){flex:none;width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
-.tstrilha{position:absolute;inset:0;width:100%;display:flex;align-items:center;overflow:clip;padding:0;border:0;border-radius:7px;background:none;color:var(--ink);transition:background .15s}
-.tstrilha:hover{background:color-mix(in srgb,var(--roxo) 14%,transparent)}
-.tstrilha>svg{position:absolute;inset:0;width:100%;height:100%}
-.tstrilha>svg path{fill:color-mix(in srgb,var(--roxo) 58%,transparent)}
-.tstrilha>span{position:sticky;left:7px;display:flex;align-items:center;gap:4px;font-size:10.5px;font-weight:600;white-space:nowrap}
-.tstrilha.on{box-shadow:inset 0 0 0 1.5px var(--roxo)}
-/* a música do usuário: azul, porque não veio da IA */
-.tstrilha.meu:hover{background:color-mix(in srgb,var(--ok) 12%,transparent)}
-.tstrilha.meu>svg path{fill:color-mix(in srgb,var(--ok) 50%,transparent)}
-.tstrilha.meu.on{box-shadow:inset 0 0 0 1.5px var(--ok)}
-.tsefeito{position:absolute;top:0;bottom:0;min-width:18px;display:flex;align-items:center;gap:4px;padding:0 3px;overflow:hidden;border:0;border-radius:6px;background:linear-gradient(120deg,var(--roxo),#b425d0);color:#fff;font-size:10.5px;white-space:nowrap;cursor:grab;touch-action:none;container-type:inline-size;box-shadow:0 0 0 1px var(--sunk);transition:filter .15s}
-.tsefeito b{font-weight:600}
-.tsefeito:hover{filter:brightness(1.12)}
-.tsefeito.on{z-index:1;box-shadow:0 0 0 1.5px var(--sunk),0 0 0 3px var(--ink)}
-.tsefeito.arr{cursor:grabbing}
-.tsefeito.ima{box-shadow:0 0 0 1.5px var(--sunk),0 0 0 3px var(--ok)}
-@container (max-width:52px){.tsefeito b{display:none}}
 /* as palavras regravadas com IA: um pedaço roxo no lugar exato (sem zoom elas são finas: nunca menos que 6 px), com a palavra
    na etiqueta; muito perto de outra, ela desce uma linha (l2) ou só aparece com o mouse em cima (so) */
 .tnovas{position:absolute;inset:0;z-index:2;pointer-events:none}
-.comsons>.tnovas{bottom:calc(var(--fs) + 2px)}
 .tnova{position:absolute;top:0;bottom:0;padding:0;border:0;background:none;color:#fff;pointer-events:auto;cursor:pointer}
 .tnova::before{content:"";position:absolute;top:0;bottom:0;left:50%;width:max(100%,6px);transform:translateX(-50%);border-radius:4px;background:linear-gradient(180deg,color-mix(in srgb,#d06bff 70%,transparent),color-mix(in srgb,var(--roxo) 34%,transparent));box-shadow:inset 0 0 0 1px color-mix(in srgb,#d06bff 80%,transparent),0 0 14px color-mix(in srgb,#b425d0 55%,transparent);transition:background .15s}
 .tnova>span{position:absolute;top:3px;left:50%;z-index:1;transform:translateX(-50%);display:flex;align-items:center;gap:3px;height:18px;padding:0 8px 0 5px;border-radius:99px;background:linear-gradient(120deg,var(--roxo),#b425d0);box-shadow:0 0 0 1.5px var(--sunk),0 4px 10px -3px rgba(0,0,0,.6);font-size:11px;font-weight:600;line-height:1;white-space:nowrap;transition:box-shadow .15s}
@@ -161,9 +137,20 @@ body.trecho-aberto .edv .right .row.notrecho{background:color-mix(in srgb,var(--
 .trtopo>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .trtopo>div b{font-size:16px}
 .trtopo>div span{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
-.trx{flex:none;display:grid;place-items:center;width:30px;height:30px;padding:0;border:0;border-radius:50%;background:none;color:var(--muted);transition:background .16s,color .16s}
-.trx .vztraco{width:17px;height:17px;stroke-width:2.1}
-.trx:hover{background:var(--accent-bg);color:var(--ink)}
+.trx{flex:none;display:grid;place-items:center;width:30px;height:30px;padding:0;border:0;border-radius:50%;background:color-mix(in srgb,var(--ink) 9%,transparent);color:color-mix(in srgb,var(--ink) 78%,var(--muted));transition:background .18s,color .18s,box-shadow .18s,scale .18s}
+.trx .vztraco{width:17px;height:17px;stroke-width:2.3}
+.trx:hover{background:color-mix(in srgb,var(--accent) 30%,var(--panel));color:var(--ink)}
+/* o da janela: de vidro, com a borda em degradê; com o mouse em cima, ele acende e o X gira */
+:is(.trtopo,.dlged>.blcab,.gemid>header)>.trx{position:relative;width:42px;height:42px;margin-left:4px;background:linear-gradient(150deg,color-mix(in srgb,var(--accent) 34%,var(--panel)),color-mix(in srgb,var(--accent) 12%,var(--panel)));box-shadow:0 12px 26px -14px rgba(10,6,34,.75);color:var(--ink)}
+:is(.trtopo,.dlged>.blcab,.gemid>header)>.trx::before{content:"";position:absolute;inset:0;padding:1.5px;border-radius:inherit;background:linear-gradient(140deg,#a88bff,#4f8bff 48%,#d85cf0);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);pointer-events:none}
+:is(.trtopo,.dlged>.blcab,.gemid>header)>.trx .vztraco{width:20px;height:20px;stroke-width:2.4;transition:rotate .38s var(--mola)}
+:is(.trtopo,.dlged>.blcab,.gemid>header)>.trx:hover{background:var(--grad-btn);box-shadow:0 12px 28px -10px color-mix(in srgb,var(--accent) 90%,transparent);color:#fff}
+:is(.trtopo,.dlged>.blcab,.gemid>header)>.trx:hover .vztraco{rotate:90deg}
+.trx:active{scale:.93}
+.trx:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+/* (nos painéis pequenos, menor) */
+:is(:is(.trpainel,.bjpainel)>.trtopo,.gemid>header)>.trx{width:34px;height:34px}
+:is(:is(.trpainel,.bjpainel)>.trtopo,.gemid>header)>.trx .vztraco{width:17px;height:17px}
 .trnota{margin:0;font-size:12px;color:var(--muted)}
 .trpe{display:flex;align-items:center;gap:10px;padding-top:4px}
 .trremover{display:inline-flex;align-items:center;gap:6px;margin-right:auto;padding:7px 14px 7px 11px;border-radius:99px;font-size:12.5px;font-weight:600}

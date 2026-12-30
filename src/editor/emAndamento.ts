@@ -14,6 +14,7 @@ import { usePalavraIA } from './palavraIA'
 import { usePublicar } from './publicar'
 import { useSonsIA } from './sonsIA'
 import { useEditor } from './store'
+import { useTelaIA } from './telaIA'
 import { useVozIA } from './vozIA'
 
 export type EmAndamento = '' | 'exportar' | 'editar' | 'decupar' | 'ia'
@@ -27,8 +28,8 @@ export function emAndamento(): EmAndamento {
   const intro = useIntroIA.getState()
   const daIA =
     midias.ocupado || midias.planejando || Object.keys(useRegenerar.getState().indo).length > 0 || useInsIA.getState().enviando ||
-    useMotion.getState().ocupado || !!intro.indo || !!intro.pensando || !!useLegIA.getState().indo || !!useDublar.getState().indo ||
-    useClipes.getState().indo != null || usePublicar.getState().indo != null || useMiniaturas.getState().indo?.como === 'ia' ||
+    useMotion.getState().ocupado || !!intro.indo || !!intro.pensando || !!useLegIA.getState().indo || !!useDublar.getState().indo || !!useTelaIA.getState().indo ||
+    useClipes.getState().indo != null || usePublicar.getState().indo != null || useMiniaturas.getState().indo != null ||
     useVozIA.getState().fase === 'enviando' || usePalavraIA.getState().fase === 'gravando' || !!useSonsIA.getState().criando
   return daIA ? 'ia' : ''
 }

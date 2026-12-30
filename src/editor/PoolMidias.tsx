@@ -32,7 +32,7 @@ import { abrirGerar } from './geracaoIA'
 import maoArrastar from './img/mao-arrastar.png'
 import { ACCEPT_MIDIAS } from '../media/converter'
 import { soltarNoPool } from './pastasPool'
-import { MiniaturaMidia, SeloTipo } from './MiniaturaMidia'
+import { CantoTipo, MiniaturaMidia } from './MiniaturaMidia'
 import { Pasta } from './Pasta'
 import { Lupa } from './PecasMeio'
 import { BarraPool } from './BarraPool'
@@ -41,7 +41,7 @@ import './pool.css'
 
 const ENVIAR = 'M12 15.5V4.5M7.5 8.8L12 4.3l4.5 4.5M4 15.5v2.3A2.2 2.2 0 0 0 6.2 20h11.6a2.2 2.2 0 0 0 2.2-2.2v-2.3'
 
-/** abas = as abas da coluna do meio (Minhas mídias, Motion graphics, Legendas e Abertura), em cima de tudo. */
+/** abas = as abas da coluna do meio (Minhas mídias, Motion Graphics, Legendas e Abertura), em cima de tudo. */
 export function PoolMidias({ abas }: { abas?: ReactNode } = {}) {
   const { carregado, midias, pastas, aberta, busca, enviando, convertendo, erro } = usePool()
   const arqRef = useRef<HTMLInputElement>(null)
@@ -89,6 +89,11 @@ export function PoolMidias({ abas }: { abas?: ReactNode } = {}) {
     }
   }
   const [abertas, setAbertas] = useState<Set<string>>(lerAbertas)
+  // os dois botões do tipo dizem o que é cada cor e, apertados, deixam só aquele tipo à vista
+  const [soTipo, setSoTipo] = useState<'video' | 'imagem' | null>(null)
+  const doisTipos = midias.some((m) => m.video) && midias.some((m) => !m.video)
+  const tipo = doisTipos ? soTipo : null
+  const doTipo = (m: MidiaPool) => !tipo || m.video === (tipo === 'video')
   const guardarAbertas = (s: Set<string>) => {
     setAbertas(s)
     try {
@@ -115,7 +120,7 @@ export function PoolMidias({ abas }: { abas?: ReactNode } = {}) {
   const q = busca.trim().toLowerCase()
   // com busca: procura em todas as pastas; sem busca: o conteúdo da pasta aberta (pastas primeiro)
   const subpastas = q ? pastas.filter((p) => p.nome.toLowerCase().includes(q)) : pastas.filter((p) => naPasta(p.pai))
-  const lista = q ? midias.filter((m) => m.nome.toLowerCase().includes(q)) : midias.filter((m) => naPasta(m.pasta))
+  const lista = midias.filter((m) => (q ? m.nome.toLowerCase().includes(q) : naPasta(m.pasta)) && doTipo(m))
   const conteudo = (id: string): Conteudo => {
     const ms = midias.filter((m) => m.pasta === id)
     // as miniaturas que saem da pasta: as três mais novas, a última por cima
@@ -170,12 +175,12 @@ export function PoolMidias({ abas }: { abas?: ReactNode } = {}) {
           <ItemPasta key={p.id} p={p} n={conteudo(p.id)} lista arvore aberta={aberto} sel={atual === p.id} aoAbrir={() => alternar(p)} />,
           aberto && (
             <div key={p.id + '/'} className="arvfilhos" role="group" aria-label={'Dentro de ' + p.nome}>
-              {dentro.length ? dentro : <div className="arvvazia">Pasta vazia · arraste mídias para cá</div>}
+              {dentro.length ? dentro : <div className="arvvazia">{tipo && conteudo(p.id).midias ? NENHUM[tipo] : 'Pasta vazia · arraste mídias para cá'}</div>}
             </div>
           ),
         ]
       }),
-    ...midias.filter((m) => (m.pasta ?? null) === pai).map((m) => <CartaoMidia key={m.id} m={m} lista />),
+    ...midias.filter((m) => (m.pasta ?? null) === pai && doTipo(m)).map((m) => <CartaoMidia key={m.id} m={m} lista />),
   ]
   // grade dentro de uma pasta: voltar para a pasta de cima (botão no caminho e o cartão "Voltar" no começo da grade)
   const dentro = !emArvore && !q && atual != null
@@ -188,7 +193,7 @@ export function PoolMidias({ abas }: { abas?: ReactNode } = {}) {
   const achados = lista.length + subpastas.length
   // na raiz com pouca coisa solta, as mais novas de dentro das pastas já aparecem (duas fileiras)
   const nCol = colunas[TAMANHOS.indexOf(tam)] || 1
-  const recentes = !emLista && !q && atual == null && lista.length + subpastas.length <= nCol * 2 ? midias.filter((m) => m.pasta && pastas.some((p) => p.id === m.pasta)).slice(0, Math.max(4, nCol * 2)) : []
+  const recentes = !emLista && !q && atual == null && lista.length + subpastas.length <= nCol * 2 ? midias.filter((m) => m.pasta && doTipo(m) && pastas.some((p) => p.id === m.pasta)).slice(0, Math.max(4, nCol * 2)) : []
   const temArquivos = (e: React.DragEvent) => [...e.dataTransfer.types].includes('Files')
   // na lista, soltar uma mídia fora das pastas tira ela da pasta em que está
   const { alvo: praRaiz, ...raiz } = useAlvoPasta(
@@ -240,7 +245,7 @@ export function PoolMidias({ abas }: { abas?: ReactNode } = {}) {
         <button
           type="button"
           className="vzcomia"
-          title="Gerar imagens e vídeos com a IA para as falas do vídeo (eles entram na pasta Geradas com IA)"
+          title="Gerar imagens com a Zivo IA para as falas do vídeo (elas entram na pasta Geradas com IA)"
           onClick={abrirGerar}
         >
           <IconeIA />
@@ -248,7 +253,7 @@ export function PoolMidias({ abas }: { abas?: ReactNode } = {}) {
             <b>
               Gerar <i>mídias </i>com Zivo IA
             </b>
-            <small>Imagens e vídeos para as falas</small>
+            <small>Imagens para as falas</small>
           </span>
           <Traco d="M9.5 6l6 6-6 6" />
         </button>
@@ -294,6 +299,16 @@ export function PoolMidias({ abas }: { abas?: ReactNode } = {}) {
           </div>
         )}
         <Lupa rotulo="Buscar em Minhas mídias" valor={busca} mudar={(v) => usePool.setState({ busca: v })} />
+        {doisTipos && (
+          <div className="pooltipos" role="group" aria-label="Mostrar só um tipo">
+            {(['video', 'imagem'] as const).map((t) => (
+              <button key={t} type="button" aria-pressed={tipo === t} title={tipo === t ? 'Mostrar tudo de novo' : t === 'video' ? 'Canto rosa: vídeo. Clique para ver só os vídeos' : 'Canto azul: imagem. Clique para ver só as imagens'} onClick={() => setSoTipo(tipo === t ? null : t)}>
+                <i className={'cantotipo' + (t === 'video' ? ' vid' : '')} aria-hidden="true" />
+                <span>{t === 'video' ? 'Vídeos' : 'Imagens'}</span>
+              </button>
+            ))}
+          </div>
+        )}
         <div className={'poolmodo' + (emLista ? ' lista' : '')} role="group" aria-label="Exibição">
           <button type="button" aria-pressed={!emLista} title="Ver em grade" aria-label="Ver em grade" onClick={() => trocarModo('grade')}>
             <Traco d="M4.5 4.5H10V10H4.5zM14 4.5h5.5V10H14zM4.5 14H10v5.5H4.5zM14 14h5.5v5.5H14z" />
@@ -323,7 +338,7 @@ export function PoolMidias({ abas }: { abas?: ReactNode } = {}) {
       <div className="poolcorpo">
         <div
           ref={gradeRef}
-          className={'poolgrade' + (emLista ? ' lista' : '') + (tam <= 76 ? ' pequenos' : '') + (semNada ? ' vazia' : '')}
+          className={'poolgrade' + (emLista ? ' lista' : '') + (semNada ? ' vazia' : '')}
           style={{ ['--pmtam' as string]: tam <= TAM_PARTIDA ? 'min(' + tam + 'px,calc(50% - ' + VAO / 2 + 'px))' : tam + 'px' }}
           onPointerDown={(e) => caixaDeSelecao(e, gradeRef.current!, setMarq)}
           {...raiz}
@@ -377,6 +392,11 @@ export function PoolMidias({ abas }: { abas?: ReactNode } = {}) {
                   <Ilustra k="busca" />
                   <b>Nada com “{busca.trim()}”</b>
                 </div>
+              ) : tipo && midias.some((m) => naPasta(m.pasta)) ? (
+                <div className="poolvazio busca pr-local">
+                  <Ilustra k="busca" />
+                  <b>{NENHUM[tipo]}</b>
+                </div>
               ) : (
                 <button type="button" className="poolvazio pr-local" title={dentro ? 'Arraste mídias para cá ou clique para enviar direto para esta pasta' : 'Arraste arquivos ou pastas para cá, ou clique para escolher.\nEles ficam guardados neste computador para os próximos vídeos.'} onClick={() => escolher()}>
                   <Ilustra k={dentro ? 'pasta' : 'midias'} />
@@ -423,9 +443,11 @@ const ehPastaIA = (p: PastaPool) => !p.pai && p.nome === PASTA_IA
 
 type ModoPool = 'grade' | 'lista'
 const CHAVE_MODO = 'pool-modo'
-/** Menor largura de um cartão da grade (px), e o vão entre eles (o de pool.css). */
-const TAMANHOS = [64, 76, 92, 112, 136, 164, 210]
-const TAM_PARTIDA = 112
+/** O que aparece quando só um tipo está à vista e a pasta não tem nenhum. */
+const NENHUM = { video: 'Nenhum vídeo aqui', imagem: 'Nenhuma imagem aqui' }
+/** Largura de partida de um cartão da grade (px): a primeira é o tamanho normal e também o menor. E o vão entre eles (o de pool.css). */
+const TAMANHOS = [104, 130, 164, 210, 270]
+const TAM_PARTIDA = 104
 const VAO = 8
 const CHAVE_TAM = 'pool-tam'
 function lerTam(): number {
@@ -458,7 +480,7 @@ function CartaoMidia({ m, lista }: { m: MidiaPool; lista: boolean }) {
   const sel = useSelPool((s) => s.ids.includes(m.id))
   const arraste = {
     draggable: true,
-    title: m.nome + (m.video ? ' · ' + fmtDur(m.dur || 0) : '') + ' · arraste para a linha do tempo ou para uma fala',
+    title: m.nome + (m.video ? ' · vídeo de ' + fmtDur(m.dur || 0) : ' · imagem') + (m.de ? ' convertida de ' + m.de : '') + ' · arraste para a linha do tempo ou para uma fala',
     onDragStart: (e: React.DragEvent) => {
       e.dataTransfer.setData(ARRASTE_POOL, m.id)
       e.dataTransfer.setData('text/plain', m.nome)
@@ -501,12 +523,13 @@ function CartaoMidia({ m, lista }: { m: MidiaPool; lista: boolean }) {
         <div className="pmth">
           {miniatura}
           <RegenerandoNaMidia id={m.id} />
+          <CantoTipo video={m.video} />
+          <BotaoRegenerarIA m={m} />
         </div>
         <div className="pminfo">
           <div className="pmn">{m.nome}</div>
           <div className="pmmeta">{(m.video ? 'Vídeo · ' + fmtDur(m.dur || 0) : 'Imagem') + (m.de ? ' · convertida de ' + m.de : '')}</div>
         </div>
-        <BotaoRegenerarIA m={m} className="pmregen" />
         {inserir}
         <BotaoMaisPool id={m.id} nome={m.nome} />
       </div>
@@ -516,12 +539,15 @@ function CartaoMidia({ m, lista }: { m: MidiaPool; lista: boolean }) {
       <div className="pmth">
         {miniatura}
         <RegenerandoNaMidia id={m.id} />
-        <SeloTipo video={m.video} dur={m.dur} de={m.de} curto />
-        <BotaoRegenerarIA m={m} className="pmregen" />
+        <CantoTipo video={m.video} />
+        <BotaoRegenerarIA m={m} />
         <BotaoMaisPool id={m.id} nome={m.nome} />
         {inserir}
       </div>
-      <div className="pmn">{m.nome}</div>
+      <div className="pmn">
+        <span>{m.nome}</span>
+        {m.video && <small>{fmtDur(m.dur || 0)}</small>}
+      </div>
     </div>
   )
 }

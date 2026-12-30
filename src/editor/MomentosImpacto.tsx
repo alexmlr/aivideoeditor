@@ -1,4 +1,4 @@
-// Aba Motion graphics → "Com Zivo IA": os momentos de impacto. O cartão liga a busca deles, e a janela mostra as cenas em ação, com a
+// Aba Motion Graphics → "Com Zivo IA": os momentos de impacto. O cartão liga a busca deles, e a janela mostra as cenas em ação, com a
 // imagem de quem fala no vídeo da pessoa e no template em uso: ela marca as de que gosta, quantas entram e se vêm junto com os outros motions.
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -48,7 +48,7 @@ export function CartaoImpacto({ parado, marcadas }: { parado: boolean; marcadas:
           <b>Momentos de impacto</b>
           <small>
             {on ? (n ? plural(n, 'cena', 'cenas') : 'Nenhuma a mais') : 'Cenas de cinema'}
-            <i>{on ? (marcadas ? ' no vídeo todo' : ' · ' + (ids.length ? plural(ids.length, 'tipo marcado', 'tipos marcados') : 'a IA escolhe')) : ' com quem fala'}</i>
+            <i>{on ? (marcadas ? ' no vídeo todo' : ' · ' + (ids.length ? plural(ids.length, 'tipo marcado', 'tipos marcados') : 'a Zivo IA escolhe')) : ' com quem fala'}</i>
           </small>
         </span>
       </button>
@@ -127,7 +127,7 @@ function JanelaCenas({ fechar }: { fechar: () => void }) {
               <>
                 <b>{plural(ids.length, 'cena marcada', 'cenas marcadas')}</b>
                 <button type="button" className="vzlink" onClick={() => definirImpacto({ ids: [] })}>
-                  Deixar com a IA
+                  Deixar com a Zivo IA
                 </button>
               </>
             ) : (
@@ -154,7 +154,7 @@ function JanelaCenas({ fechar }: { fechar: () => void }) {
             atual={so ? 'so' : 'junto'}
             escolher={(x) => definirImpacto({ so: x === 'so' })}
             opcoes={[
-              { id: 'junto', n: 'Junto com os outros', dica: 'Eles entram além dos outros motions que a IA cria' },
+              { id: 'junto', n: 'Junto com os outros', dica: 'Eles entram além dos outros motions que a Zivo IA cria' },
               { id: 'so', n: 'Só os de impacto', dica: 'Só os momentos de impacto entram no vídeo' },
             ]}
           />

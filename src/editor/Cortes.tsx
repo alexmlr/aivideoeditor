@@ -1,6 +1,6 @@
 // Etapa Cortes (igual ao protótipo): prévia editada e linha do tempo à esquerda, roteiro editável à direita.
 // Resumo ao lado do título, "Ordem das partes" (vídeo em várias partes), a comparação com o roteiro (opcional) e o botão
-// que leva ao Tratamento de áudio.
+// que leva ao Tratamento da Voz.
 import { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { resumoCortes } from '../core/cortes'
@@ -73,7 +73,7 @@ export function Cortes() {
                 nav('/audio')
               }}
             >
-              Ir para Tratamento de Áudio
+              Ir para Tratamento da Voz
             </BotaoProxima>
           </div>
         </div>

@@ -3,7 +3,8 @@
 // (O motor está em motionCenas.ts; as molduras e os enfeites, em motionCenasArte.ts.)
 import { alfa, brilho, contraste, coresMo, legivel, mistura, sobreCor } from '../core/kits'
 import { chaveDito, type Campos, type CenaId } from '../core/motion'
-import { acaso, caixa, chega, cl, cursor, curvaPor, degrade, disco, freia, icone, linhaAte, mancha, mola, penumbra, pontoEm, pr, rasgado, rr, texturizar, trama, vai, type C } from './motionBase'
+import { fixaNo } from '../core/palavrasFixas'
+import { acaso, caixa, chega, cl, cursor, curvaPor, degrade, disco, freia, icone, linhaAte, mancha, mola, penumbra, pontoEm, pr, rasgado, riscar, rr, texturizar, trama, vai, type C } from './motionBase'
 import { caixaDaJanela, contornoJanela, type Cena, type Janela, type Rosto } from './motionCenas'
 import {
   cantoDe, chuvisco, corQueLe, clarao, estouro, faiscas, fitaCorrendo, fundoDoKit, largaMoldura, moldura, pedePlaca, poeira, raios, reflexo, setaMao, soltas, tubo, velozes, vinheta, voltaMao,
@@ -342,7 +343,7 @@ export const CENAS: Record<CenaId, Monta> = {
         c.lineWidth = Math.max(5, G.px * 0.016)
         c.strokeStyle = '#ffffff'
         sombra(c, 'rgba(0,0,0,.45)', 18, 0, 5)
-        for (const p of G.ls[0].ps) c.strokeText(p.s, x + p.x, yb)
+        for (const p of G.ls[0].ps) riscar(c, p.s, x + p.x, yb)
       }
       c.restore()
     }
@@ -367,7 +368,7 @@ export const CENAS: Record<CenaId, Monta> = {
           c.scale(m, m)
           for (let i = 0; i * lin < H + lin; i++) {
             const anda = ((t * 34 * (i % 2 ? 1 : -1) + i * 97) % passo + passo) % passo
-            for (let x = anda - passo; x < W; x += passo) c.strokeText(s, x / m, (i * lin + G.cap * m) / m)
+            for (let x = anda - passo; x < W; x += passo) riscar(c, s, x / m, (i * lin + G.cap * m) / m)
           }
           c.restore()
         }
@@ -1054,7 +1055,7 @@ export const CENAS: Record<CenaId, Monta> = {
     const fundo = fundoDoKit(X)
     const pg = v ? { x: 40, y: 190, w: 1000, h: H } : { x: 130, y: 70, w: 1660, h: H + 60 }
     const m = 56
-    const M = titulo(P, f.rotulo || 'Notícia', { d: 0.3, px: v ? 108 : 104, larg: pg.w - m * 2, linhas: 1, alinha: 'centro', quando: null, cor: tinta, enf: '' })!
+    const M = titulo(P, f.rotulo || fixaNo('Notícia', X.idioma), { d: 0.3, px: v ? 108 : 104, larg: pg.w - m * 2, linhas: 1, alinha: 'centro', quando: null, cor: tinta, enf: '' })!
     const yT = pg.y + 34 + M.h + 34
     const larg = v ? pg.w - m * 2 : 760
     const T = titulo(P, f.titulo, { d: 0.55, px: v ? 100 : 96, larg, linhas: v ? 3 : 4, cor: tinta })
@@ -1180,8 +1181,8 @@ export const CENAS: Record<CenaId, Monta> = {
       const t = corpo(Y, tx, { d: d + 0.24, px: (v ? 44 : 42) * e, larg: larg - 90 * e, linhas: v ? 3 : 6, peso: Math.max(500, X.k.pesos.texto) })
       return { d, p: cabe(cartao(X, pilha([fila([m, 18 * e, r]), 18 * e, t]), { d, tom, porte: 'medio', larg, n: certo ? 3 : 1 }), larg, v ? 300 : 640) }
     }
-    const nao = lado(f.rotulo || 'Mito', f.texto, false, 0.35)
-    const sim = lado(f.rotulo2 || 'Verdade', f.texto2, true, Math.max(1.25, nao.p.fim + 0.15))
+    const nao = lado(f.rotulo || fixaNo('Mito', X.idioma), f.texto, false, 0.35)
+    const sim = lado(f.rotulo2 || fixaNo('Verdade', X.idioma), f.texto2, true, Math.max(1.25, nao.p.fim + 0.15))
     const mito: Peca = {
       ...nao.p,
       des(c, x, y, t) {

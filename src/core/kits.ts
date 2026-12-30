@@ -75,7 +75,7 @@ export const vazada = (p: PlacaKit) => VAZADAS.has(p)
 export const GRUPOS_KIT = [['limpo', 'Limpos'], ['impacto', 'Impacto'], ['luz', 'Luz e 3D'], ['tela', 'Telas'], ['mao', 'Papel e à mão'], ['retro', 'Retrô'], ['elegante', 'Elegantes']] as const
 export type GrupoKit = (typeof GRUPOS_KIT)[number][0]
 /** Sem acento nem maiúscula, para comparar na busca. */
-const simples = (s: string) =>
+export const simples = (s: string) =>
   s
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')

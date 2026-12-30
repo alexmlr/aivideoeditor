@@ -25,9 +25,9 @@ export function tocarPassagem(ini: number, fim: number, volta: number, parou: ()
   parouAnterior?.()
   parouAnterior = parou
   p.tocarAte(ini, fim)
-  // com a abertura ou o encerramento no vídeo, o T salta entre as zonas: a conta é no tempo do vídeo editado
+  // com a abertura, o encerramento ou a montagem, o T salta de um lugar para outro: a conta é no tempo do vídeo editado
   const { ranges, edDur } = trechosAgora()
-  const em = ranges.some((r) => r.vazio) ? (t: number) => src2ed(ranges, edDur, t) : (t: number) => t
+  const em = ranges.some((r) => r.vazio || r.uid != null) ? (t: number) => src2ed(ranges, edDur, t) : (t: number) => t
   const [a, b] = [em(ini), em(fim)]
   const desde = performance.now()
   vigia = setInterval(() => {

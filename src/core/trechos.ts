@@ -62,6 +62,9 @@ export function rowKeepDur(it: Fala, fontes: Fonte[], fps?: number): number {
   return keptGroups(it, fontes, fps).reduce((a, g) => a + (g.e - g.s), 0)
 }
 
+/** Entre duas falas vizinhas na gravação que a montagem separou (s): cada instante da gravação é de uma só. */
+const DIVISA = 0.001
+
 /** Um pedaço mantido no vídeo editado (tempo T), já com as margens, o respiro e o ajuste de frames da fala. */
 export interface Pedaco {
   it: Fala
@@ -145,8 +148,10 @@ function soltos(items: ItemRoteiro[], fontes: Fonte[], fps: number, prototipo: b
  *
  * `prototipo` = sem o respiro do fim e com o ajuste do jeito antigo, em que ele também trocava a margem (+3 frames no fim viravam
  * menos de 1). Só os testes usam, para comparar o resto da conta com os gabaritos.
+ *
+ * `separa` = na montagem, as duas falas não tocam mais uma depois da outra: há um corte entre elas, mesmo com uma pausa curta.
  */
-export function pedacos(items: ItemRoteiro[], fontes: Fonte[], fps?: number, prototipo = false): Pedaco[] {
+export function pedacos(items: ItemRoteiro[], fontes: Fonte[], fps?: number, prototipo = false, separa?: (a: Fala, b: Fala) => boolean): Pedaco[] {
   const q = fps || FPS_PADRAO
   const l = soltos(items, fontes, q, prototipo)
   const respiro = prototipo ? 0 : RESPIRO_BASE_FIM_F / q
@@ -158,11 +163,12 @@ export function pedacos(items: ItemRoteiro[], fontes: Fonte[], fps?: number, pro
     const b = l[n]
     let ini = b ? b.s : Infinity
     let junto = false
+    const longe = !!a && !!b && a.it !== b.it && !!separa?.(a.it, b.it)
     if (a) {
       const p = out[n - 1]
       p.fim = Math.max(fim, Math.min(fim + respiro, a.teto))
       let e = p.fim
-      const perto = !!b && ini - fim < PAUSA_CURTA && !a.he && !b.hs && !(prototipo && b.quebra)
+      const perto = !!b && ini - fim < PAUSA_CURTA && !a.he && !b.hs && !longe && !(prototipo && b.quebra)
       if (b && (perto || ini <= e)) {
         // sem corte entre os dois: a divisa fica na pausa, sem entrar na palavra do de baixo
         e = Math.max(fim, ini)
@@ -175,7 +181,7 @@ export function pedacos(items: ItemRoteiro[], fontes: Fonte[], fps?: number, pro
       junto = perto && !b.quebra
     }
     if (!b) break
-    const s = Math.max(ini - b.a0, a ? out[n - 1].e : 0, b.a0 > 0 ? Math.min(ini, b.L[0]) : 0)
+    const s = Math.max(ini - b.a0, a ? out[n - 1].e + (longe ? DIVISA : 0) : 0, b.a0 > 0 ? Math.min(ini, b.L[0]) : 0)
     out.push({ it: b.it, s, e: b.e, he: b.he, junto, ini: b.s, fim: b.e })
     fim = junto ? Math.max(fim, b.e) : b.e
   }
@@ -203,31 +209,110 @@ export function calcRanges(items: ItemRoteiro[], fontes: Fonte[], fps?: number, 
 
 /** Onde a abertura e o encerramento ficam em T, bem antes da gravação (core/vinheta.ts). */
 export const ZONA_VINHETA = { abre: -7200, fecha: -3600 }
-/** T dentro de uma vinheta, e não na gravação. */
-export const ehVinheta = (t: number) => t < -1000
+/** Os espaços em branco da montagem ficam antes ainda, cada um com um pedaço de T que é da fala que vem depois dele. */
+const ZONA_VAO = -20000
+const TAM_VAO = 1000
+export const comecoDoVao = (uid: number) => ZONA_VAO - uid * TAM_VAO
+export const donoDoVao = (t: number) => Math.ceil((ZONA_VAO - t) / TAM_VAO - 1e-6)
+/** T fora da gravação: numa vinheta, num espaço em branco ou em qualquer um dos dois. */
+export const ehVinheta = (t: number) => t < -1000 && t > -10000
+export const ehVao = (t: number) => t <= -10000
+export const semGravacao = (t: number) => t < -1000
 /** Só os trechos da gravação. */
 export const gravados = (ranges: Intervalo[]) => (ranges.some((r) => r.vazio) ? ranges.filter((r) => !r.vazio) : ranges)
-
-export function emRange(ranges: Intervalo[], t: number): Intervalo | undefined {
-  return ranges.find((r) => t >= r.s + (r.pre ?? 0) - 0.03 && t < r.e - (r.pos ?? 0))
+/** O trecho sem gravação em que t está (undefined = ele saiu do vídeo). */
+export function trechoVazio(ranges: Intervalo[], t: number): Intervalo | undefined {
+  if (ehVao(t)) {
+    const uid = donoDoVao(t)
+    return ranges.find((r) => r.vazio === 'vao' && r.uid === uid)
+  }
+  const lado = t < ZONA_VINHETA.fecha - 0.5 ? 'abre' : 'fecha'
+  return ranges.find((r) => r.vazio === lado)
 }
 
-/** Tempo do original (T) → tempo no vídeo editado. */
+// ---------- o trecho no vídeo editado (com a velocidade dele) ----------
+export const velDo = (r: Pick<Intervalo, 'vel'>) => r.vel ?? 1
+/** Quanto ele dura e onde acaba. */
+export const durEd = (r: Pick<Intervalo, 's' | 'e' | 'vel'>) => (r.e - r.s) / (r.vel ?? 1)
+export const fimEd = (r: Intervalo) => r.acc + durEd(r)
+/** Onde o instante t do trecho cai no vídeo editado, e o contrário. */
+export const noEd = (r: Intervalo, t: number) => r.acc + (t - r.s) / (r.vel ?? 1)
+export const noT = (r: Intervalo, x: number) => r.s + (x - r.acc) * (r.vel ?? 1)
+
+/** Em que trecho t está. A folga (o vídeo que ainda não chegou ao começo do trecho) só vale para quem não está dentro de nenhum. */
+export function emRange(ranges: Intervalo[], t: number): Intervalo | undefined {
+  const dentro = (folga: number) => ranges.find((r) => t >= r.s + (r.pre ?? 0) - folga && t < r.e - (r.pos ?? 0))
+  return dentro(0) ?? dentro(0.03)
+}
+
+/** Os trechos vêm da montagem (core/montagem.ts): podem estar fora da ordem da gravação. */
+export function montados(ranges: Intervalo[]): boolean {
+  const r = ranges.find((x) => x.uid != null || !x.vazio)
+  return !!r && r.uid != null
+}
+
+/**
+ * Tempo do original (T) → tempo no vídeo editado. Num pedaço cortado, é o ponto em que o vídeo segue: o começo do trecho seguinte. Se a
+ * montagem levou o vizinho para longe, é a ponta mais perto dele.
+ */
 export function src2ed(ranges: Intervalo[], edDur: number, t: number): number {
-  if (ehVinheta(t)) {
-    const lado = t < ZONA_VINHETA.fecha - 0.5 ? 'abre' : 'fecha'
-    const v = ranges.find((r) => r.vazio === lado)
-    // (sem ela: a abertura que saiu era o começo, e o encerramento, o fim)
-    return v ? v.acc + Math.max(0, Math.min(v.e - v.s, t - v.s)) : lado === 'abre' ? 0 : edDur
+  if (semGravacao(t)) {
+    const v = trechoVazio(ranges, t)
+    // (sem ele: a abertura que saiu era o começo; o encerramento e o espaço que fechou, o fim)
+    return v ? v.acc + Math.max(0, Math.min(v.e - v.s, t - v.s)) : ehVinheta(t) && t < ZONA_VINHETA.fecha - 0.5 ? 0 : edDur
   }
-  let fim = edDur
-  for (const r of ranges) {
+  if (!montados(ranges)) {
+    let fim = edDur
+    for (const r of ranges) {
+      if (r.vazio) continue
+      if (t < r.s) return r.acc
+      fim = fimEd(r)
+      if (t <= r.e) return noEd(r, t)
+    }
+    return fim
+  }
+  let antes = -1
+  let depois = -1
+  for (let i = 0; i < ranges.length; i++) {
+    const r = ranges[i]
     if (r.vazio) continue
-    if (t < r.s) return r.acc
-    fim = r.acc + (r.e - r.s)
-    if (t <= r.e) return r.acc + (t - r.s)
+    if (t < r.s) {
+      if (depois < 0 || r.s < ranges[depois].s) depois = i
+    } else if (t <= r.e) return noEd(r, t)
+    else if (antes < 0 || r.e > ranges[antes].e) antes = i
   }
-  return fim
+  if (depois < 0) return antes < 0 ? edDur : fimEd(ranges[antes])
+  if (antes < 0) return ranges[depois].acc
+  let segue = depois > antes
+  for (let i = antes + 1; segue && i < depois; i++) segue = !!ranges[i].vazio && ranges[i].vazio !== 'vao'
+  return segue || ranges[depois].s - t <= t - ranges[antes].e ? ranges[depois].acc : fimEd(ranges[antes])
+}
+
+/**
+ * Um pedaço contínuo da gravação (uma palavra, uma legenda) no vídeo editado: do ponto em que s toca até onde e chega, sem passar para um
+ * trecho que a montagem levou para outro lugar.
+ */
+export function pedacoNoEd(ranges: Intervalo[], edDur: number, s: number, e: number): [number, number] {
+  const a = src2ed(ranges, edDur, s)
+  const b = src2ed(ranges, edDur, e)
+  let k = ranges.findIndex((r) => !r.vazio && s >= r.s && s <= r.e)
+  if (k < 0 || e <= ranges[k].e) return [a, Math.max(a, b)]
+  let fim = fimEd(ranges[k])
+  for (let i = k + 1; i < ranges.length; i++) {
+    const r = ranges[i]
+    if (r.vazio || r.s < ranges[k].e - 1e-6 || r.s > e) break
+    // (o vizinho dele na gravação: nenhum outro trecho fica entre os dois)
+    if (ranges.some((x) => !x.vazio && x !== r && x.s >= ranges[k].e - 1e-6 && x.s < r.s)) break
+    fim = noEd(r, Math.min(e, r.e))
+    k = i
+  }
+  return [a, Math.max(a, fim)]
+}
+
+/** Um pouco antes (d, em s da gravação) do ponto em que t toca no vídeo editado. Na montagem, sem sair do trecho dele. */
+export function poucoAntes(ranges: Intervalo[], edDur: number, t: number, d: number): number {
+  const r = montados(ranges) ? ranges.find((x) => t >= x.s && t <= x.e) : undefined
+  return r ? noEd(r, Math.max(r.s, t - d)) : src2ed(ranges, edDur, t - d)
 }
 
 /** O arquivo de vídeo e o tempo dentro dele de um instante do vídeo editado. */
@@ -238,11 +323,16 @@ export function quadroNoTempo(fontes: Fonte[], ranges: Intervalo[], x: number): 
   return { k, t: Math.max(0, Math.min((f?.dur || 0) - 0.05, T - (f?.off || 0))) }
 }
 
-/** Tempo no vídeo editado → tempo do original (T). */
+/** Tempo no vídeo editado → tempo do original (T). Na emenda de dois trechos, é o fim do primeiro. */
 export function ed2src(ranges: Intervalo[], x: number): number {
   for (const r of ranges) {
-    const fim = r.acc + (r.e - r.s)
-    if (r.vazio ? x < fim - (r.pos ?? 0) : x <= fim) return r.s + (x - r.acc)
+    const fim = fimEd(r)
+    if (r.vazio ? x < fim - (r.pos ?? 0) : x <= fim) return noT(r, x)
   }
   return ranges.length ? ranges[ranges.length - 1].e : 0
+}
+/** O mesmo para o que começa em x: na emenda, é o começo do trecho que vem (o que entra ali acompanha ele, e não o que acabou). */
+export function ed2srcIni(ranges: Intervalo[], x: number): number {
+  for (const r of ranges) if (x < fimEd(r) - (r.pos ?? 0) - 0.0005) return noT(r, Math.max(x, r.acc))
+  return ed2src(ranges, x)
 }

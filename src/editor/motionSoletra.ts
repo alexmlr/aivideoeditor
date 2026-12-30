@@ -1,6 +1,7 @@
 // O que os Letterings têm em comum: a palavra medida letra por letra e os jeitos de montar cada letra.
-import { chega, cl, mola, pr, quica, vai, type C } from './motionBase'
-import { compor, moMed, type Ctx } from './motionEscrita'
+import { letrasDe } from '../core/escritas'
+import { chega, cl, mola, pr, quica, riscar, vai, type C } from './motionBase'
+import { compor, emTexto, moMed, type Ctx } from './motionEscrita'
 import { escalaDe, guardado } from './motionEstilo'
 import { peca, type Peca, type Som } from './motionPecas'
 
@@ -23,12 +24,12 @@ type Enfeite = (c: C, t: number, k: number, m: Medida) => void
 /** Uma palavra letra por letra, no maior tamanho que cabe na largura. */
 export function soletra(X: Ctx, s: string, px: number, larg: number, o: { ital?: boolean; esp?: number; peso?: number } = {}) {
   const B = compor(X, s, { papel: 'titulo', px, larg, linhas: 1, min: 0.2, d: 0, ital: o.ital, esp: o.esp, peso: o.peso })
-  const p = B.ls[0]?.ps.map((q) => q.s).join(' ') ?? ''
+  const p = emTexto(B.ls[0]?.ps)
   const m = moMed()
   m.font = B.font
   m.letterSpacing = B.esp + 'px'
   const ls: Letra[] = []
-  const cs = [...p]
+  const cs = letrasDe(p)
   cs.forEach((z, i) => {
     const x = i ? m.measureText(cs.slice(0, i).join('')).width : 0
     ls.push({ s: z, x, w: m.measureText(z).width - B.esp })
@@ -86,7 +87,7 @@ export function emVolume(
     g.lineJoin = 'round'
     pinta(g, (z, risco) => {
       comLetra(z, B.font, B.esp)
-      if (risco) z.strokeText(pal, 0, 0)
+      if (risco) riscar(z, pal, 0, 0)
       else z.fillText(pal, 0, 0)
     }, m)
   })
@@ -99,7 +100,7 @@ export function emVolume(
     if (t < d) return
     const s = escalaDe(c)
     c.save()
-    c.translate(x, y + (h - B.cap) / 2)
+    c.translate(x, y + (h - B.cap) / 2 - B.sobe)
     const k = cl((t - d) / (fim - d))
     if (o.baixo) {
       c.save()
@@ -206,7 +207,7 @@ export function emPecas(
       c.save()
       c.translate(x + l.x + l.lw / 2, y + h / 2)
       comLetra(c, B.font)
-      des(c, l, { lw: l.lw, h, cap: B.cap, px: B.px, i, u, t, s })
+      des(c, l, { lw: l.lw, h, cap: B.cap - B.sobe * 2, px: B.px, i, u, t, s })
       c.restore()
     })
   }, o.som ?? ps.map((_, i): Som => [d + i * passo, 'item', 0.86 + i * 0.05]))

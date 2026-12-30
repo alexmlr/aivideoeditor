@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react'
 import { MO_TPL, moFmt, moSugeridos, moUmaPalavra, type Campos, type Motion, type TplId } from '../core/motion'
 import { acompanha } from '../core/motionFala'
 import { src2ed } from '../core/trechos'
+import { sairDoControle } from './abaMeio'
 import { useTrechos } from './agora'
 import { Traco } from './ControleVoz'
 import { Segundos, TiposMotion } from './EscolherMotion'
@@ -12,7 +13,7 @@ import { resolverKit, useKits } from './kits'
 import { CapaKit, MiniTipo, useKitPronto } from './MiniMotion'
 import { TextoMotion } from './MotionTexto'
 import { Escolha } from './PecasMeio'
-import { camposNoTipo, comTempo, deslocarMotion, kitDoMotion, moIr, mostrarMotion, mudarMotion, removerMotion, trocarKit, trocarTemplate, useMotion } from './motionEstado'
+import { camposNoTipo, comTempo, deslocarMotion, kitDoMotion, mostrarMotion, mudarMotion, removerMotion, trocarKit, trocarTemplate, useMotion, verEntrada } from './motionEstado'
 import { situar } from './motionSituado'
 
 const parar = (e: React.SyntheticEvent) => e.stopPropagation()
@@ -116,7 +117,14 @@ export function EditorMotion({ m }: { m: Motion }) {
           <b>Editar motion</b>
           <small title="No tempo do vídeo editado">entra em {moFmt(src2ed(ranges, edDur, m.srcT))} s</small>
         </div>
-        <button type="button" className="mebt cheio" onClick={() => useMotion.setState({ sel: null })}>
+        <button
+          type="button"
+          className="mebt cheio"
+          onClick={() => {
+            useMotion.setState({ sel: null })
+            sairDoControle()
+          }}
+        >
           <Traco d={IC_CERTO} />
           Concluir
         </button>
@@ -216,7 +224,7 @@ export function EditorMotion({ m }: { m: Motion }) {
           title="Ver no preview"
           onClick={() => {
             useMotion.setState({ prevTpl: null })
-            moIr(Math.max(0, m.srcT - 0.4), true)
+            verEntrada(m.srcT)
           }}
         >
           <Traco d={IC_VER} />

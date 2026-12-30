@@ -1,4 +1,5 @@
 // Os Letterings de luz e de material.
+import { letrasDe } from '../core/escritas'
 import { alfa, mistura, type LetraKit } from '../core/kits'
 import { mancha, acaso, chega, cl, degrade, mola, pr, texturizar, type C } from './motionBase'
 import { semSombra, sombra, type Ctx } from './motionEscrita'
@@ -100,7 +101,7 @@ export const LETRAS_LUZ: Lets = {
   neon: (X, s) => {
     const luz = X.k.cores.destaque
     return emVolume(X, s, {
-      vem: 'acende', px: 190, fora: 110, passo: 0.13, som: [...s].map((_, i) => [0.04 + i * 0.09, 'item', 0.9 + acaso(i) * 0.3]),
+      vem: 'acende', px: 190, fora: 110, passo: 0.13, som: letrasDe(s).map((_, i) => [0.04 + i * 0.09, 'item', 0.9 + acaso(i) * 0.3]),
       // os tubos apagados, presos na parede
       baixo: (c, t, _k, m) => {
         c.globalAlpha *= chega(pr(t, 0, 0.15))

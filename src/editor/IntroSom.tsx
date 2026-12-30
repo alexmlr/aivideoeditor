@@ -6,13 +6,13 @@ import type { Intervalo } from '../core/tipos'
 import { trechoVinheta, type LadoVinheta, type Vinheta } from '../core/vinheta'
 import { useTrechos } from './agora'
 import { AlcaTroca, CurvasTroca, emS1 } from './AlcaTroca'
+import { abrirSons } from './abrirSons'
 import { arrastavel } from './arrasteAbertura'
 import { Traco } from './ControleVoz'
 import { IconeIA } from './IconeIA'
 import { IconeTocar } from './IconeTocar'
 import { usarMeuSom, usarSom, useSomIntro } from './somIntro'
 import { segundos } from './IntroCampos'
-import { abrirJanelaSom } from './JanelaSom'
 import { abrirSomIA, JanelaSomIntro } from './JanelaSomIntro'
 import { useMeusSons } from './meusSons'
 import { abrirMenuSom, MenuSom } from './MenuSom'
@@ -144,7 +144,7 @@ export function IntroSom({ lado, v }: { lado: LadoVinheta; v: Vinheta }) {
         <div className="intsons" role="radiogroup" aria-label="Meus sons">
           {meus.toReversed().map((s) => (
             <span key={s.id} className="intmeu" onContextMenu={(e) => menu(e, s.id)}>
-              {cartao({ id: s.id, n: s.nome, dica: s.pedido ? s.nome + ' (criado com IA)' : s.nome, hs: s.barras, ia: !!s.pedido })}
+              {cartao({ id: s.id, n: s.nome, dica: s.pedido ? s.nome + ' (criado com Zivo IA)' : s.nome, hs: s.barras, ia: !!s.pedido })}
               <button type="button" className="intdots" title="Renomear ou apagar" aria-label={'Opções de ' + s.nome} onClick={(e) => menu(e, s.id)}>
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M5.5 12h.01M12 12h.01M18.5 12h.01" />
@@ -253,7 +253,7 @@ function Encontro({ v, m, r, edDur }: { v: Vinheta; m: Mistura; r: Intervalo; ed
     const meio = (k: number) => t0 + (k + 0.5) * passo
     const z = e ? Math.round((e.t - (e.de ?? 0)) * SR_SONS) : 0
     const dela = e ? forca(e.l, e.r, (i) => i - z).map((x) => x * e.g) : null
-    const nota1 = Math.round(t.desde * SR_SONS)
+    const nota1 = Math.round(t.zero * SR_SONS)
     const musica = forca(t.l, t.r, (i) => naVolta(t.volta, i - nota1)).map((x, k) => x * t.ganho(meio(k)))
     // (a altura sai do som inteiro, e não da troca: puxando, só as pontas mudam)
     const max = Math.max(1e-4, dela ? Math.max(...dela) : Math.max(...musica) * 2.5)
@@ -323,21 +323,16 @@ function Encontro({ v, m, r, edDur }: { v: Vinheta; m: Mistura; r: Intervalo; ed
 function SemTrilha({ abre }: { abre: boolean }) {
   const { lendo, erro } = useSonsIA()
   const arq = useRef<HTMLInputElement>(null)
-  const criar = (e: MouseEvent<HTMLElement>) => {
-    const r = e.currentTarget.getBoundingClientRect()
-    abrirJanelaSom('trilha', r.left + r.width / 2, r.top)
-    useSonsIA.setState({ outro: true })
-  }
   return (
     <section className="intsemtr">
       <b>{abre ? 'E depois da abertura?' : 'E antes do encerramento?'}</b>
       <small>{abre ? 'Com uma trilha sonora no vídeo, este som passa para ela sem corte.' : 'Com uma trilha sonora no vídeo, ela passa para este som sem corte.'}</small>
       <div className="somde mais">
-        <button type="button" className="pr-local" disabled={lendo} onClick={() => arq.current!.click()}>
+        <button type="button" className="pr-local" disabled={!!lendo} onClick={() => arq.current!.click()}>
           <Traco d="M9 18V6l10-2v11.5M9 18a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM19 15.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z" />
-          <b>{lendo ? 'Lendo a música…' : 'Usar minha música'}</b>
+          <b>{lendo === 'trilha' ? 'Lendo a música…' : 'Usar minha música'}</b>
         </button>
-        <button type="button" className="pr-api" disabled={lendo} onClick={criar}>
+        <button type="button" className="pr-api" disabled={!!lendo} onClick={() => abrirSons('trilha', true)}>
           <IconeIA />
           <b>Criar trilha</b>
         </button>

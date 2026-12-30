@@ -45,7 +45,6 @@
 .mmenu.mmsub.esq::after{right:auto;left:100%}
 .mmenu.mmsub.cima{top:auto;bottom:-6px}
 /* efeitos (zoom lento): o escolhido fica marcado; clicar de novo tira */
-.mmenu.mmsub.mmefs{width:250px}
 .mmenu .mmef{min-height:44px}
 .mmefon{margin-left:auto;padding:1px 8px;border-radius:99px;background:color-mix(in srgb,var(--accent) 22%,transparent);font-size:10.5px;font-weight:600}
 .mmenu button>.mmefon+.vztraco{margin-left:0!important}
@@ -91,8 +90,5 @@
 .mmenu .motorconf button{justify-content:center;min-height:38px;padding:0 10px;border-radius:99px;font-weight:600;text-align:center;box-shadow:var(--anel-forte)}
 .mmenu .motorconf button.sim{background:var(--grad-btn);color:#fff;box-shadow:none}
 .mmenu .motorconf button.sim:hover{background:var(--grad-btn);filter:brightness(1.1)}
-.mmenu.hfmenu{max-height:calc(100vh - 24px);overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent;z-index:1300}
-.hfmenu>button i{margin-left:auto;font-style:normal;font-size:11px;color:var(--muted);white-space:nowrap}
-.hfmenu>button i+svg{margin-left:0}
 
 @media (prefers-reduced-motion:reduce){:is(.mmenu,.trpainel){animation:none}}

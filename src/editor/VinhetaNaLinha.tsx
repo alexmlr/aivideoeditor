@@ -1,6 +1,6 @@
 // A abertura e o encerramento na linha do tempo: um bloco na altura toda da faixa das mídias, com os quadros dela em fila, a alça que
 // muda os segundos (a fala anda junto) e o símbolo da transição na emenda. Arrastando a abertura, ela vai para depois de uma das primeiras
-// falas; e o que se arrasta até ela (arrasteAbertura.ts) troca a imagem, a transição ou o som. Na faixa da fala, a fala só ocupa o que é dela.
+// falas; e o que se arrasta até ela (arrasteAbertura.ts) troca a imagem, a transição ou o som.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { create } from 'zustand'
@@ -21,7 +21,7 @@ import { ehVertical, useEditor } from './store'
 import { SimboloTransicao, topoAcima } from './Transicoes'
 import { desenharModelo, fontesDoModelo, instanteBom } from './vinhetaDesenho'
 import { imagensDo } from './vinhetaPrevia'
-import { inserirVinheta, irNaVinheta, limitesDur, mudarVinheta, NOME_LADO, noVideo, removerVinheta, selecionarVinheta, useSelVinheta, verPassagem, verVinheta, type ParteIntro } from './vinhetas'
+import { irNaVinheta, limitesDur, mudarVinheta, NOME_LADO, noVideo, removerVinheta, selecionarVinheta, useSelVinheta, useIntro, verPassagem, verVinheta, type ParteIntro } from './vinhetas'
 import './vinheta.css'
 
 const segundos = (s: number) => s.toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' s'
@@ -30,8 +30,8 @@ const LADOS = ['abre', 'fecha'] as const
 /** A parte da aba que cuida do que foi solto. */
 const PARTE: Record<Levado['o'], ParteIntro> = { imagem: 'visual', transicao: 'passagem', som: 'som' }
 
-/** O convite nas pontas da faixa das mídias, no lugar em que ela entraria: um clique (ou soltar algo nele) põe a abertura (ou o
- *  encerramento) no vídeo. `livre` = quantos px não têm mídia no começo e no fim da faixa. */
+/** O convite nas pontas da faixa das mídias, no lugar em que ela entraria: um clique abre a aba Aberturas, para a pessoa escolher uma (nada
+ *  entra no vídeo sem ela escolher), e soltar algo nele já a põe. `livre` = quantos px não têm mídia no começo e no fim da faixa. */
 export function ConvitesVinheta({ livre }: { livre: [number, number] }) {
   const tem = useEditor((s) => s.vinhetas.map((v) => v.lado).join())
   const vem = useLevado((s) => !!s.x)
@@ -47,7 +47,7 @@ function Convite({ lado, curto }: { lado: LadoVinheta; curto?: boolean }) {
   // a IA está criando a que vai entrar aqui: o convite se enche de roxo com o andamento
   if (cria != null)
     return (
-      <button type="button" className={classe + ' indo pr-api'} title="A IA está criando: clique para ver" onPointerDown={(e) => e.stopPropagation()} onClick={() => abrirIntro(lado, 'visual')}>
+      <button type="button" className={classe + ' indo pr-api'} title="A Zivo IA está criando: clique para ver" onPointerDown={(e) => e.stopPropagation()} onClick={() => abrirIntro(lado, 'visual')}>
         <i className="ipfill" style={{ width: cria * 100 + '%' }} />
         <IconeIA />
         <span>Criando… {Math.round(cria * 100)}%</span>
@@ -58,12 +58,11 @@ function Convite({ lado, curto }: { lado: LadoVinheta; curto?: boolean }) {
       type="button"
       className={classe + (lugar.x ? ' alvo' : '') + (lugar.em ? ' em' : '') + (lugar.outro ? ' nao' : '')}
       {...lugar.alvo}
-      title={lado === 'abre' ? 'Pôr uma abertura antes da fala' : 'Pôr um encerramento depois da última fala'}
-      aria-label={lado === 'abre' ? 'Pôr uma abertura' : 'Pôr um encerramento'}
+      title={lado === 'abre' ? 'Escolher a abertura do vídeo' : 'Escolher o encerramento do vídeo'}
       onPointerDown={(e) => e.stopPropagation()}
       onClick={() => {
         abrirIntro(lado, 'visual')
-        inserirVinheta(lado)
+        useIntro.setState({ aba: null })
       }}
     >
       <Traco d={lugar.x ? 'M12 4v12M7 11.5l5 5 5-5M5 20h14' : 'M12 5v14M5 12h14'} />
@@ -90,20 +89,8 @@ function Refazendo({ lado }: { lado: LadoVinheta }) {
 export function VinhetasNaLinha({ ranges, edDur }: { ranges: Intervalo[]; edDur: number }) {
   const vs = useEditor((s) => s.vinhetas)
   const midia = usePool((s) => !!s.arrastando)
-  // os pedaços da fala entre as vinhetas
-  const falas: [number, number][] = []
-  let a = 0
-  for (const r of ranges) {
-    if (!r.vazio) continue
-    const [x, y] = [r.acc + (r.pre ?? 0), r.acc + (r.e - r.s) - (r.pos ?? 0)]
-    if (x - a > 0.01) falas.push([a, x])
-    a = y
-  }
-  if (edDur - a > 0.01) falas.push([a, edDur])
-  const pc = (x: number) => (x / edDur) * 100 + '%'
   return (
     <>
-      {falas.length > 0 && ranges.some((r) => r.vazio) && falas.map(([x, y]) => <i key={x} className="tfala" style={{ left: pc(x), width: pc(y - x) }} />)}
       {ranges.map((r) => {
         const v = r.vazio && vs.find((y) => y.lado === r.vazio)
         return v ? <Bloco key={v.lado} v={v} r={r} ranges={ranges} edDur={edDur} /> : null
@@ -307,11 +294,11 @@ function Tira({ v }: { v: Vinheta }) {
   }, [])
   useEffect(() => {
     let vivo = true
-    void fontesDoModelo(v.modelo.id).then(() => vivo && setFontes((n) => n + 1))
+    void fontesDoModelo(v.modelo).then(() => vivo && setFontes((n) => n + 1))
     return () => {
       vivo = false
     }
-  }, [v.modelo.id])
+  }, [v.modelo.id, v.modelo.arte?.kit]) // eslint-disable-line react-hooks/exhaustive-deps
   const { modelo, midia, dur } = v
   useEffect(() => {
     const cv = ref.current
@@ -349,7 +336,7 @@ function Tira({ v }: { v: Vinheta }) {
           if (capa) {
             const e = Math.max(lw / capa.naturalWidth, lh / capa.naturalHeight)
             c.drawImage(capa, (lw - capa.naturalWidth * e) / 2, (lh - capa.naturalHeight * e) / 2, capa.naturalWidth * e, capa.naturalHeight * e)
-          } else desenharModelo(c, lw, lh, n === 1 ? instanteBom(modelo.id, dur) : ((i + 0.6) / n) * dur, dur, modelo, img)
+          } else desenharModelo(c, lw, lh, n === 1 ? instanteBom(modelo, dur) : ((i + 0.6) / n) * dur, dur, modelo, img)
           c.restore()
           if (i) {
             c.fillStyle = 'rgba(8,6,18,.55)'

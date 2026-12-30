@@ -45,6 +45,8 @@ const semEd = useEditor.subscribe((s, a) => {
   if (s.token !== a.token) useDublar.setState(VAZIO)
 })
 import.meta.hot?.dispose(semEd)
+/** A última foi parada pela pessoa. */
+export const parouDublagem = () => parada
 /** Para depois do que já foi pedido: o que ficou pronto fica guardado. */
 export function pararDublagem() {
   parada = true
@@ -90,7 +92,7 @@ async function copiarVozes(quem: Voz[], fichas: string[], vale: () => boolean): 
       continue
     }
     const j: { voz?: string } = await (await chamarIA('dublar', { acao: 'voz', autorizo: true, limpar }, { amostra: wav(amostra) })).json()
-    if (!j.voz) throw new Error('A IA respondeu num formato inesperado.')
+    if (!j.voz) throw new Error('A Zivo IA respondeu num formato inesperado.')
     vozes.set(chave, j.voz)
     fichas.push(j.voz)
   }
@@ -219,7 +221,7 @@ export async function dublar(ids: string[]) {
           }
           if (j.erro) throw new Error(j.erro)
         } catch (e) {
-          erros[x.id] = (e as Error).message || 'A IA não respondeu.'
+          erros[x.id] = (e as Error).message || 'A Zivo IA não respondeu.'
           break
         } finally {
           pcts.set(x.id, ATE_TEXTO + (1 - ATE_TEXTO) * (novas.length / Math.max(1, lista.length)))
@@ -239,7 +241,7 @@ export async function dublar(ids: string[]) {
     }
     erro ||= Object.values(erros)[0] ?? ''
   } catch (e) {
-    erro = (e as Error).message || 'A IA não respondeu.'
+    erro = (e as Error).message || 'A Zivo IA não respondeu.'
   } finally {
     // (a cópia da voz sai mesmo que a pessoa tenha parado ou aberto outro projeto; o que falhar é apagado no próximo pedido)
     for (const voz of fichas) void chamarIA('dublar', { acao: 'fim', voz }).catch(() => {})

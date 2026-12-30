@@ -1,12 +1,11 @@
 // Upload: o vídeo que vai ser editado, já com o enquadramento. Com várias partes, um cartão para cada, na ordem em que vão entrar: clicar mostra
-// a parte no quadro, arrastar (ou as setas) troca a ordem. Com um vídeo só, alguns quadros ao longo dele. Antes de decupar, dá para juntar mais
+// a parte no quadro, arrastar (ou as setas) troca a ordem. Com um vídeo só, uma imagem dele e o que ele é. Antes de decupar, dá para juntar mais
 // partes (soltando os arquivos aqui, também) e tirar as que sobram. Se o processamento parar, a etapa e o motivo aparecem aqui.
 import { useState, type CSSProperties, type DragEvent } from 'react'
 import { Traco } from './ControleVoz'
 import { enqEstilo, fmtT, quadroFinal } from './enquadramento'
 import { pedirVideos, videosSoltos } from './escolherVideo'
 import { adicionarPartes, fmtDur, fmtTamanho, moverParte, removerParte } from './processar'
-import { N_QUADROS, temposDosQuadros, useQuadrosDaFonte } from './quadrosFonte'
 import { ehVertical, ETAPAS_PROC, useEditor, type FonteVideo } from './store'
 import { pararEnq } from './tocaEnq'
 import { useEncaixe } from './useEncaixe'
@@ -78,7 +77,7 @@ export function PartesVideo({ pisca, trocar }: Props) {
           {N > 1 ? 'Trocar vídeos' : 'Trocar vídeo'}
         </button>
       </header>
-      {N > 1 ? <Cartoes fontes={fontes} vertical={ehVertical(fontes)} livre={livre} pisca={pisca} juntar={juntar} /> : fontes[0] && <UmVideo f={fontes[0]} juntar={erro ? undefined : juntar} semTira={erro} />}
+      {N > 1 ? <Cartoes fontes={fontes} vertical={ehVertical(fontes)} livre={livre} pisca={pisca} juntar={juntar} /> : fontes[0] && <UmVideo f={fontes[0]} juntar={erro ? undefined : juntar} resumido={erro} />}
       {erro && proc && (
         <div className="upassos" role="alert">
           <ol>
@@ -202,55 +201,38 @@ function Cartoes({ fontes, vertical, livre, pisca, juntar }: { fontes: FonteVide
   )
 }
 
-/** Um vídeo só: ele do começo ao fim, com o enquadramento de agora. Clicar num quadro mostra aquele momento. */
-function UmVideo({ f, juntar, semTira }: { f: FonteVideo; juntar?: () => void; semTira?: boolean }) {
-  const atualizarFonte = useEditor((s) => s.atualizarFonte)
+/** Um vídeo só: uma imagem dele, com o enquadramento de agora, a duração, a resolução e o tamanho. resumido = sem a imagem (o espaço é do aviso de erro). */
+function UmVideo({ f, juntar, resumido }: { f: FonteVideo; juntar?: () => void; resumido?: boolean }) {
   const vertical = ehVertical([f])
   const Q = quadroFinal(vertical)
-  const quadros = useQuadrosDaFonte(semTira ? undefined : f)
-  const { ref, estilo } = useEncaixe<HTMLDivElement>({ n: N_QUADROS, razao: Q.w / Q.h, vao: VAO, max: vertical ? 230 : 320, min: vertical ? 34 : 60, maxSolto: 150 })
-  const tempos = temposDosQuadros(f.dur || 0)
-  const agora = f.enqT ?? (f.dur || 0) / 2
-  // aceso: o quadro mais perto da agulha
-  const perto = tempos.reduce((a, t, i) => (Math.abs(t - agora) < Math.abs(tempos[a] - agora) ? i : a), 0)
+  const fatos = [f.w && { n: 'Resolução', v: f.w + '×' + f.h }, { n: 'Tamanho', v: fmtTamanho(f.size) }].filter((x) => !!x)
   return (
-    <div className="upum">
-      {!semTira && (
-        <div className="upcartoes uptira" ref={ref} role="group" aria-label="O vídeo do começo ao fim" style={{ '--ar': Q.w + '/' + Q.h, ...estilo } as CSSProperties}>
-          {tempos.map((t, i) => {
-            const q = quadros.find((x) => x.t === t)
-            return (
-              <button
-                key={i}
-                type="button"
-                className={'upquadro' + (q ? '' : ' vindo')}
-                aria-pressed={i === perto}
-                aria-label={'Ver em ' + fmtT(t)}
-                title={'Ver em ' + fmtT(t)}
-                disabled={!f.dur}
-                onClick={() => {
-                  pararEnq()
-                  atualizarFonte(f.id, { enqT: t })
-                }}
-              >
-                {q && <img alt="" src={q.src} draggable={false} style={estiloQuadro(f, Q)} />}
-                {!!f.dur && <small>{fmtT(t)}</small>}
-              </button>
-            )
-          })}
-        </div>
-      )}
-      <p className="upfatos">
-        {[f.dur && f.dur > 0 ? fmtDur(f.dur) : '', ...medidas(f)].filter(Boolean).map((x) => (
-          <span key={x}>{x}</span>
-        ))}
+    <div className={'upum' + (vertical ? ' pe' : '') + (resumido ? ' resumido' : '')}>
+      <div className="upso" style={{ '--ar': Q.w + '/' + Q.h, '--r': Q.w / Q.h } as CSSProperties}>
+        {!resumido && (
+          <div className="upcena">
+            <span className="upquadro">
+              {f.thumb ? <img alt="" src={f.thumb} draggable={false} style={estiloQuadro(f, Q)} /> : <Traco d={IC_VIDEO} />}
+              {!!f.dur && f.dur > 0 && <small title="Duração">{fmtDur(f.dur)}</small>}
+              {f.proxying && <i className="upcopia" style={{ '--p': f.pxpct || 0 } as CSSProperties} />}
+            </span>
+          </div>
+        )}
+        <dl className="upfatos">
+          {fatos.map((x) => (
+            <div key={x.n}>
+              <dt>{x.n}</dt>
+              <dd>{x.v}</dd>
+            </div>
+          ))}
+        </dl>
         {juntar && (
           <button type="button" className="mebt" title="Juntar outra parte: elas viram um vídeo só (ou solte o arquivo aqui)" onClick={juntar}>
             <Traco d={IC_MAIS} />
             Adicionar parte
           </button>
         )}
-      </p>
+      </div>
       {f.pxmsg && <p className="uppx">{f.pxmsg}</p>}
     </div>
   )

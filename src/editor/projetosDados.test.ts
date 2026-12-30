@@ -110,7 +110,7 @@ describe('o som guardado', () => {
 })
 
 describe('ao reabrir', () => {
-  it('as mídias apagadas saem, e as buscas paradas no meio param', () => {
+  it('as mídias que não estão no computador saem', () => {
     let n = 100
     const ok = arq('ok.png')
     const [c0, c1] = [campoCamada(0), campoCamada(1)]
@@ -118,17 +118,18 @@ describe('ao reabrir', () => {
       { type: 'title', t: 'x' },
       { type: 'row', [c0]: { kind: 'ap' } },
       { type: 'row', [c0]: { kind: 'up', name: 'sumiu.png' }, [c1]: { kind: 'up', name: 'sumiu2.png' } },
-      { type: 'row', [c0]: { kind: 'up', name: 'ok.png', file: ok, bid: 3, preparando: true }, [c1]: { kind: 'yt', bid: 4, loading: true } },
+      { type: 'row', [c0]: { kind: 'up', name: 'ok.png', file: ok, bid: 3 }, [c1]: { kind: 'yt', bid: 4, q: 'mar' } },
       { type: 'row', [c0]: { kind: 'up', name: 'ed.png', file: ok, edicao: { z: 1 }, origThumb: 'x', origNome: 'y' } },
     ] as unknown as ItemRoteiro[]
     const { items: s, perdidas } = arrumarItens(items, () => ++n)
-    expect(perdidas).toEqual(['sumiu.png', 'sumiu2.png'])
+    // (a última é de um banco de vídeos, de um projeto antigo)
+    expect(perdidas).toEqual(['sumiu.png', 'sumiu2.png', 'mídia'])
     expect(s[0]).toBe(items[0])
     expect(s[1]).toBe(items[1])
     expect(s[2]).toEqual({ type: 'row', [c0]: { kind: 'ap' } })
-    expect(s[3]).toMatchObject({ [c0]: { bid: 101, preparando: false, file: ok }, [c1]: { bid: 102, loading: false } })
+    expect(s[3]).toEqual({ type: 'row', [c0]: { kind: 'up', name: 'ok.png', bid: 101, file: ok } })
     // a mídia editada fica; sem o original, não dá para voltar a ele
-    expect((s[4] as unknown as Record<string, object>)[c0]).toEqual({ kind: 'up', name: 'ed.png', file: ok, bid: 103 })
+    expect((s[4] as unknown as Record<string, object>)[c0]).toEqual({ kind: 'up', name: 'ed.png', file: ok, bid: 102 })
   })
   it('a abertura sem o vídeo dela sai; sem a logo, fica', () => {
     const f = arq('a.mp4')

@@ -1,4 +1,4 @@
-// "Corrigir palavra" (Tratamento de áudio): acha no roteiro o que o usuário digita, como um Ctrl+F. Todas as vezes ficam
+// "Corrigir palavra" (Tratamento da Voz): acha no roteiro o que o usuário digita, como um Ctrl+F. Todas as vezes ficam
 // marcadas no texto, e a agulha e o roteiro vão de uma para a outra. A procura roda no navegador, sem custo.
 import { create } from 'zustand'
 import type { ItemRoteiro } from '../core/tipos'

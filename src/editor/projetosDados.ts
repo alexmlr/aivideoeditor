@@ -219,8 +219,8 @@ export function tamanhoDe(o: object): number {
 
 // ---------- ao reabrir ----------
 /**
- * As mídias que não existem mais (apagadas de Minhas mídias) saem da edição, como quando são apagadas com o projeto aberto. As buscas que
- * estavam no meio param. `perdidas` = o nome de cada uma.
+ * As mídias que não existem mais (apagadas de Minhas mídias ou de um banco de vídeos, que o editor já não usa) saem da edição, como quando são
+ * apagadas com o projeto aberto. `perdidas` = o nome de cada uma.
  */
 export function arrumarItens(items: ItemRoteiro[], novoBid: () => number): { items: ItemRoteiro[]; perdidas: string[] } {
   const perdidas: string[] = []
@@ -232,14 +232,13 @@ export function arrumarItens(items: ItemRoteiro[], novoBid: () => number): { ite
       const v = it[campo] as Insert | undefined
       if (!v || v.kind === 'ap') continue
       n ??= { ...it }
-      if (v.kind === 'up' && !(v.file instanceof Blob)) {
+      if (!(v.file instanceof Blob)) {
         perdidas.push(v.name || 'mídia')
         if (c) delete n[campo]
         else n[campo] = { kind: 'ap' }
         continue
       }
       const w: Insert = { ...v, bid: novoBid() }
-      if (v.preparando || v.loading) Object.assign(w, { preparando: false, loading: false })
       // (a mídia editada continua; sem o original, só não dá para voltar a ele)
       if (v.edicao && !(v.orig instanceof Blob)) for (const k of ['orig', 'origNome', 'origThumb', 'edicao'] as const) delete w[k]
       n[campo] = w

@@ -2,7 +2,8 @@
 // títulos, achar os melhores momentos e dublar), os capítulos presos à gravação e o texto do YouTube. Quem pede é editor/publicar.ts.
 import { falasTexto } from './legendasIA'
 import { fonteDe } from './partes'
-import { pedacos, src2ed } from './trechos'
+import { montagem } from './montagem'
+import { montados, pedacos, src2ed } from './trechos'
 import type { Fala, Fonte, Intervalo, ItemRoteiro } from './tipos'
 
 export type Parte = Fonte & { id: number }
@@ -39,11 +40,15 @@ export interface FalaComTempo {
 }
 export function falasComTempo(items: ItemRoteiro[], fontes: Parte[], fps: number, ranges: Intervalo[], edDur: number): FalaComTempo[] {
   const deQuem = new Map<Fala, [number, number]>()
-  for (const p of pedacos(items, fontes, fps)) {
-    const x = deQuem.get(p.it)
-    if (x) x[1] = p.e
-    else deQuem.set(p.it, [p.s, p.e])
-  }
+  // (na montagem, cada fala vai de uma ponta à outra do bloco dela, e a lista segue a ordem do vídeo)
+  const montado = montados(ranges)
+  if (montado) for (const b of montagem(items, fontes, fps).blocos) deQuem.set(b.it, [b.s, b.e])
+  else
+    for (const p of pedacos(items, fontes, fps)) {
+      const x = deQuem.get(p.it)
+      if (x) x[1] = p.e
+      else deQuem.set(p.it, [p.s, p.e])
+    }
   const em = (T: number) => src2ed(ranges, edDur, T)
   const out: FalaComTempo[] = []
   for (const { i, ks, t } of falasTexto(items)) {
@@ -56,6 +61,7 @@ export function falasComTempo(items: ItemRoteiro[], fontes: Parte[], fps: number
     if (fim - ini < 0.05) continue
     out.push({ n: out.length + 1, uid: it.uid, spk: it.spk ?? null, t, ini, fim, w0, w1, T, W })
   }
+  if (montado) out.sort((a, b) => a.ini - b.ini).forEach((f, k) => (f.n = k + 1))
   return out
 }
 

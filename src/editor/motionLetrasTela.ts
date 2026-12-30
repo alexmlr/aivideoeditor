@@ -1,6 +1,7 @@
 // Os Letterings das telas.
+import { letrasDe } from '../core/escritas'
 import { alfa, brilho, mistura, sobreCor, type LetraKit } from '../core/kits'
-import { acaso, caixa, chega, cl, degrade, disco, freia, linhaAte, mola, pr, treme, vai, type C } from './motionBase'
+import { acaso, caixa, chega, cl, degrade, disco, freia, linhaAte, mola, pr, riscar, treme, vai, type C } from './motionBase'
 import { semSombra, sombra, type Ctx } from './motionEscrita'
 import { dentroDe, esculpe, fala, letreiro, listradas, soSombra } from './motionEstilo'
 import { aba, alfinete, cota, onda } from './motionEstiloTela'
@@ -125,7 +126,7 @@ export const LETRAS_TELA: Lets = {
     const passo = cadencia(ls.length, 0.07)
     return peca(B.w + u * 3, h, 0.05 + passo * ls.length + 0.42, (c, x, y, t) => {
       comLetra(c, B.font, B.esp)
-      const yb = y + (h + B.cap) / 2
+      const yb = y + (h + B.cap) / 2 - B.sobe
       ls.forEach((l, i) => {
         const k = pr(t, 0.04 + i * passo, 0.42)
         if (k <= 0) return
@@ -165,7 +166,7 @@ export const LETRAS_TELA: Lets = {
     const RAMPA = ['.', ':', '+', '#', '@']
     return peca(w, B.cap * 1.75, 1.25, (c, x, y, t) => {
       g ??= emGrade(pal, B.font, B.cap, lin, B.esp)
-      const y0 = y + (B.cap * 1.75 - B.cap) / 2 - g.topo * q
+      const y0 = y + (B.cap * 1.75 - B.cap) / 2 - B.sobe - g.topo * q
       c.save()
       // o escuro atrás, para ler em qualquer vídeo
       c.globalAlpha *= chega(pr(t, 0, 0.3))
@@ -202,7 +203,7 @@ export const LETRAS_TELA: Lets = {
     const p = peca(W, ny * q, 1.1, (c, x, y, t) => {
       g ??= emGrade(pal, B.font, B.cap, lin, B.esp)
       const corre = Math.round((1 - freia(pr(t, 0.1, 0.95))) * nx)
-      const y0 = Math.round((ny - lin) / 2) - g.topo
+      const y0 = Math.round((ny - lin) / 2 - B.sobe / q) - g.topo
       c.save()
       c.fillStyle = mistura(fundo, destaque, 0.13)
       c.beginPath()
@@ -236,7 +237,7 @@ export const LETRAS_TELA: Lets = {
   flap(X, s) {
     const { fundo, tinta, destaque } = X.k.cores
     const LT = 'ABCDEFGHIJKLMNOPRSTUVXZ0123456789'
-    const p = emPecas(X, s, { px: 150, vao: 0.05, pad: 0.13, alto: 1.78, igual: true, min: 0.62, passo: 0.07, L: 0.75, som: [...s].flatMap((_, i): Som[] => [[0.04 + i * 0.06, 'item', 0.9 + (i % 3) * 0.1], [0.4 + i * 0.06, 'tique', 1.1]]) }, (c, l, m) => {
+    const p = emPecas(X, s, { px: 150, vao: 0.05, pad: 0.13, alto: 1.78, igual: true, min: 0.62, passo: 0.07, L: 0.75, som: letrasDe(s).flatMap((_, i): Som[] => [[0.04 + i * 0.06, 'item', 0.9 + (i % 3) * 0.1], [0.4 + i * 0.06, 'tique', 1.1]]) }, (c, l, m) => {
       const [w, h] = [m.lw, m.h]
       const n = 5
       const v = m.u * n
@@ -282,7 +283,7 @@ export const LETRAS_TELA: Lets = {
     const { destaque, extra } = X.k.cores
     const h = B.cap * 1.5 + 46 * X.e
     const p = peca(w, h, 1.5, (c, x, y, t) => {
-      const yb = y + B.cap * 1.18
+      const yb = y + B.cap * 1.18 - B.sobe
       const u = vai(pr(t, 0.15, 0.55))
       c.save()
       c.strokeStyle = alfa(BR, 0.5)
@@ -309,7 +310,7 @@ export const LETRAS_TELA: Lets = {
         }, (z) => listradas(z, x - 20, y - 20, w + 40, h + 20, 13, alfa(destaque, 0.75), 0.2, 1))
         c.strokeStyle = BR
         c.lineWidth = 3.4
-        c.strokeText(pal, x, yb)
+        riscar(c, pal, x, yb)
         c.restore()
       }
       const a = pr(t, 1.05, 0.4)
@@ -424,7 +425,7 @@ export const LETRAS_TELA: Lets = {
     const passo = cadencia(ls.length, 0.05)
     return peca(w, h, 0.9, (c, x, y, t) => {
       const u = chega(pr(t, 0, 0.6))
-      const yb = y + h / 2 + B.cap / 2
+      const yb = y + h / 2 + B.cap / 2 - B.sobe
       c.save()
       c.globalAlpha *= u
       sombra(c, 'rgba(0,0,0,.4)', 12, 0, 4)
@@ -555,7 +556,7 @@ export const LETRAS_TELA: Lets = {
     const h = topo + B.cap * 1.35 + B.px * 0.42
     const cor = mistura(extra, '#1a56c4', 0.7)
     return peca(w + r * 2, h, 1.35, (c, x, y, t) => {
-      const yb = y + topo + B.cap * 1.12
+      const yb = y + topo + B.cap * 1.12 - B.sobe
       const [x0, y0] = [x + r, yb + B.px * 0.3]
       const ps: [number, number][] = Array.from({ length: 25 }, (_, i) => [x0 + (w * i) / 24, y0 + Math.sin(i * 0.52) * B.px * 0.06])
       const u = vai(pr(t, 0.05, 0.85))
@@ -608,7 +609,7 @@ export const LETRAS_TELA: Lets = {
       c.globalAlpha *= cl(m.u * 3)
       c.fillText(l.s, -l.w / 2, m.cap / 2)
     })
-    const n = [...s].length
+    const n = letrasDe(s).length
     const cw = p.w / n
     return peca(p.w, p.h + topo, p.fim + 0.2, (c, x, y, t) => {
       const u = chega(pr(t, 0, 0.2))
@@ -641,6 +642,6 @@ export const LETRAS_TELA: Lets = {
         caixa(c, x + W - 8, y + topo + p.h - 8, 16, 16, 0, destaque)
       }
       c.restore()
-    }, [...s].map((_, i): Som => [0.2 + i * 0.05, 'digita', 1 + (i % 3) * 0.05]))
+    }, letrasDe(s).map((_, i): Som => [0.2 + i * 0.05, 'digita', 1 + (i % 3) * 0.05]))
   },
 }

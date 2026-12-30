@@ -1,4 +1,4 @@
-// Contas pesadas do Tratamento de áudio, fora da tela: analisar a gravação, calcular o volume final e medir o vídeo
+// Contas pesadas do Tratamento da Voz, fora da tela: analisar a gravação, calcular o volume final e medir o vídeo
 // editado antes e depois do tratamento (a nota da voz).
 import { fecharVolume, medidasTratadas, soMedidas, tratarVideo, type Medidas, type PedidoVolume, type ResultadoVolume, type VideoTratado } from '../core/audio/agenda'
 import type { PedacoIA, Remendo } from '../core/audio/ia'

@@ -1,0 +1,14 @@
+/* O menu do bloco do vídeo base (MenuVideo.tsx), por cima do .mmenu: as fichas da velocidade e a grade das ações. */
+.mvmenu .mvtit{overflow:hidden;min-width:0;text-overflow:ellipsis;white-space:nowrap}
+.mvmenu .mmmotit small{flex:none;font-variant-numeric:tabular-nums}
+.mvmenu .mmop{padding-bottom:4px}
+.mvmenu .mvfichas{display:flex;gap:4px;padding:2px 5px 5px}
+.mvmenu .mvfichas button{flex:1;justify-content:center;min-height:28px;padding:0 2px;border-radius:99px;background:color-mix(in srgb,var(--ink) 7%,transparent);font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+.mvmenu .mvfichas button[aria-pressed=true]{background:var(--grad-local);color:#fff}
+.mvmenu .mvtodos{justify-content:center;min-height:26px;padding:0 8px;color:var(--ok);font-size:12px;font-weight:600}
+.mvmenu .mvnota{margin:2px 9px 7px;color:var(--muted);font-size:11.5px;line-height:1.4}
+.mvmenu .mvacoes{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:2px 0}
+.mvmenu .mvacoes button{flex-direction:column;justify-content:center;gap:5px;min-height:56px;padding:6px 2px 5px;font-size:11.5px;line-height:1.1;text-align:center}
+.mvmenu .mvacoes .mmic{width:30px;height:26px}
+.mvmenu .mvacoes button.on>.mmic{background:var(--grad-local);color:#fff}
+.mvmenu .mvfx .mmefon{max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

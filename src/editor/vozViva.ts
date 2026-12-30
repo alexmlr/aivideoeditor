@@ -72,7 +72,7 @@ function criar(): Viva {
       mesa.connect(lados)
       mesa.connect(ctx.destination)
     })
-    .catch((e) => console.error('tratamento de áudio', e))
+    .catch((e) => console.error('tratamento da voz', e))
   return v
 }
 
@@ -139,11 +139,10 @@ let ultI = 0
 let sinc: { t: number; c: number; tocando: boolean; v: number } | null = null
 /** Diferença que faz sincronizar de novo (s): um salto de corte, ou o relógio do vídeo e o do áudio se afastando. */
 const DESVIO = 0.04
-/** A prévia está no tempo T: os ganhos da fala de agora, e a sincronia da voz da IA. */
-export function vozNoTempo(t: number, tocando: boolean) {
+/** A prévia está no tempo T, andando na velocidade v: os ganhos da fala de agora, e a sincronia da voz da IA. */
+export function vozNoTempo(t: number, tocando: boolean, v = velocAgora()) {
   if (!viva?.no) return
   const c = viva.ctx.currentTime
-  const v = velocAgora()
   const previsto = sinc ? sinc.t + (sinc.tocando ? (c - sinc.c) * v : 0) : NaN
   if (!sinc || sinc.tocando !== tocando || sinc.v !== v || !(Math.abs(previsto - t) < DESVIO * Math.max(1, v))) {
     sinc = { t, c, tocando, v }

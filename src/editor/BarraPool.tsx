@@ -25,7 +25,7 @@ export function BarraPool() {
   const arq = useRef<HTMLInputElement>(null)
   const n = sel.length
   const chars = useMemo(() => falasParaIA().reduce((a, f) => a + f.texto.length + 24, 0), [items]) + (roteiro?.texto.length || 0)
-  const custo = n ? somar({ nome: 'Inserção com IA (Claude Opus 5.5, ' + n + ' imagem(ns))', usd: estimarMomentos(chars, n) }) : null
+  const custo = n ? somar({ nome: 'Inserção com IA (Claude Opus 5.6, ' + n + ' imagem(ns))', usd: estimarMomentos(chars, n) }) : null
 
   const comIA = () => {
     definirSelIA(sel)
@@ -43,7 +43,7 @@ export function BarraPool() {
             </span>
             <b>
               {n} <i>{n === 1 ? 'mídia ' : 'mídias '}</i>
-              {n === 1 ? 'selecionada' : 'selecionadas'}
+              <span>{n === 1 ? 'selecionada' : 'selecionadas'}</span>
             </b>
             <button type="button" className="pbx" disabled={enviando} aria-label="Limpar a seleção" title="Limpar a seleção (Esc)" onClick={() => useSelPool.setState({ ids: [], ancora: null })}>
               <Traco d="M7 7l10 10M17 7L7 17" />
@@ -57,7 +57,7 @@ export function BarraPool() {
         )}
         {/* roteiro planejado (opcional): a IA segue as indicações dele */}
         {roteiro ? (
-          <span className="pbrot tem" title={roteiro.nome + (roteiro.cortado ? ' · muito longo: vai só o começo' : ' · a IA vai seguir este roteiro')}>
+          <span className="pbrot tem" title={roteiro.nome + (roteiro.cortado ? ' · muito longo: vai só o começo' : ' · a Zivo IA vai seguir este roteiro')}>
             <Traco d={ROTEIRO} />
             <span>{roteiro.nome}</span>
             <button type="button" className="pbx" onClick={tirarRoteiroIA} disabled={enviando} aria-label="Tirar o roteiro" title="Tirar o roteiro">
@@ -69,7 +69,7 @@ export function BarraPool() {
             type="button"
             className="pbrot"
             disabled={lendoRoteiro || enviando}
-            aria-label="Guiar a IA com o meu roteiro (opcional)"
+            aria-label="Guiar a Zivo IA com o meu roteiro (opcional)"
             title="Opcional: um arquivo com duas colunas, a mídia (nome do arquivo ou uma descrição) e o texto da fala. DOCX, PDF, XLSX, CSV ou TXT."
             onClick={() => arq.current?.click()}
           >
@@ -78,7 +78,7 @@ export function BarraPool() {
               <span>Lendo o roteiro…</span>
             ) : (
               <>
-                <span>Guiar a IA com o meu roteiro (opcional)</span>
+                <span>Guiar a Zivo IA com o meu roteiro (opcional)</span>
                 {/* na coluna estreita, só isto */}
                 <span className="curto">Roteiro</span>
               </>
@@ -108,7 +108,7 @@ export function BarraPool() {
         </div>
         <div className="vzacao">
           <BotaoIA pct={enviando ? pct : null} off={!n} aoClicar={comIA}>
-            {enviando ? 'Inserindo com IA… ' + Math.round(pct * 100) + '%' + (lote ? ' (parte ' + lote.i + ' de ' + lote.n + ')' : '') : 'Inserção das mídias feitas pela IA'}
+            {enviando ? 'Inserindo com Zivo IA… ' + Math.round(pct * 100) + '%' + (lote ? ' (parte ' + lote.i + ' de ' + lote.n + ')' : '') : 'Inserção das mídias feitas pela Zivo IA'}
           </BotaoIA>
           <CustoEstimado
             est={custo}

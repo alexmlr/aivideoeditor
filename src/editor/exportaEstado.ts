@@ -115,12 +115,12 @@ export async function exportarTudo(o: PedidoExportar) {
     })
     useExporta.setState((s) => ({ res, pasta: o.pasta, saiu: s.token }))
     // (o XML está na pasta; uma cópia vai para os Downloads)
-    if (res.xml) entregar(new Blob([res.xml], { type: 'application/xml' }), res.nomeXml)
+    for (const p of res.projetos) entregar(new Blob([p.xml], { type: 'application/xml' }), p.nome)
     // registro de uso (quem chega até a exportação)
-    if (res.nomeXml) registrarEtapa('xml')
+    if (res.projetos.length) registrarEtapa('xml')
     if (res.videos.length) registrarEtapa('mp4')
     const [v] = res.videos
-    avisarSistema(v ? 'Seu vídeo está pronto' : 'Seu projeto está pronto', (v?.nome ?? res.nomeXml) + ' está em ' + (o.pasta?.name ?? 'Downloads'))
+    avisarSistema(v ? 'Seu vídeo está pronto' : 'Seu projeto está pronto', (v ?? res.projetos[0]).nome + ' está em ' + (o.pasta?.name ?? 'Downloads'))
   })
 }
 

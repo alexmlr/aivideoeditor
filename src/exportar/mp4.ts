@@ -2,21 +2,27 @@
 // enquadramento de cada parte, os inserts por cima (com o dissolve de 12 quadros do XML), os motions, as legendas, a abertura e o
 // encerramento por cima de tudo e, no áudio, a voz com os efeitos sonoros dos motions, a trilha e os efeitos. Nada sai do
 // computador: o arquivo é gravado direto na pasta do projeto.
-import { Tratador } from '../core/audio/agenda'
 import { Limitador } from '../core/audio/cadeia'
 import { misturar } from '../core/audio/sons'
+import { doCanto, momentoFx, poseDosEfeitos, temPintura } from '../core/efeitosVideo'
 import { slideDx, slideFora, zoomEfeito, type Efeito } from '../core/inserts'
 import { MO_TPL, type Motion } from '../core/motion'
-import type { Intervalo } from '../core/tipos'
-import { COR_PASSA, pinturaEm, ZONA, ZOOM_IMAGEM, type Vinheta } from '../core/vinheta'
+import type { EfeitoFala, Intervalo } from '../core/tipos'
+import { COR_PASSA, pinturaEm, ZOOM_IMAGEM, type Vinheta } from '../core/vinheta'
 import type { Corte } from '../xml/gerarXml'
 import type { Pintor } from '../editor/motionCenas'
 import { cenasAntes, moDesenha, prepararFontesMo, quadroMo } from '../editor/motionDesenho'
 import type { LegendaPronta } from '../editor/legendaDesenho'
+import { PintorFx } from '../editor/efeitosDesenho'
+import { caixaDaPintura, enqComCamera, INTEIRA, momentoDaMidia, type CaixaFx } from '../editor/efeitosMidia'
+import { cobrir } from '../editor/enquadramento'
+import { PintorMidia, temAlfa } from '../editor/pintorMidia'
 import type { SonsExportar } from '../editor/sonsVideo'
 import { desenharVinheta } from '../editor/vinhetaDesenho'
 import type { VozExportar } from '../editor/vozEstado'
 import { prepararVinheta } from './vinhetas'
+import { pecaDoCorte } from './efeitosCortes'
+import { VozDosCortes, VozTratada } from './vozCortes'
 
 const FPS = 30000 / 1001
 const SR = 48000
@@ -31,7 +37,7 @@ export interface CameraMp4 {
 export interface InsertMp4 {
   inicio: number
   fim: number
-  /** null = sem arquivo no computador (YouTube): fica de fora do MP4. */
+  /** null = sem o arquivo no computador: fica de fora do MP4. */
   arquivo: Blob | null
   imagem: boolean
   /** Enquadramento da mídia (zoom e deslocamento no quadro). */
@@ -43,8 +49,12 @@ export interface InsertMp4 {
   /** Zoom lento do começo (inicio) ao fim da mídia (fimEfeito: sem a sobra colada na seguinte). */
   efeito?: Efeito
   fimEfeito?: number
-  /** O pedaço do efeito que ela mostra (0 a 1), quando um momento de impacto a cortou. */
+  /** Os efeitos da mídia, no mesmo tempo do zoom lento (que nunca vem junto com eles). */
+  fx?: EfeitoFala[]
+  /** O pedaço dos efeitos que ela mostra (0 a 1), quando um momento de impacto a cortou. */
   efeitoEm?: [number, number]
+  /** A pintura dos efeitos já medida (o clipe de uma mídia, no projeto do Premiere e do DaVinci). */
+  caixa?: CaixaFx
   /** Vídeo com o áudio ligado e o volume (0 a 1). */
   audio?: boolean
   volume?: number
@@ -71,7 +81,7 @@ export interface EntradaMp4 {
   motions: MotionMp4[]
   /** As legendas gravadas na imagem (null = o vídeo sai sem elas). */
   legenda?: LegendaPronta | null
-  /** Tratamento de áudio da voz (null = o som da câmera como está). */
+  /** Tratamento da Voz da voz (null = o som da câmera como está). */
   voz?: VozExportar | null
   /** A trilha e os efeitos sonoros do vídeo (num vídeo dublado, a voz vem com eles e a gravada não entra). */
   sons?: SonsExportar | null
@@ -79,6 +89,8 @@ export interface EntradaMp4 {
   enqEm?: (k: number, t: number) => NonNullable<CameraMp4['enq']>
   /** Por cima de tudo, em cada instante (s). */
   porCima?: (c: CanvasRenderingContext2D, t: number) => void
+  /** Só a imagem, sem som nenhum, do quadro [0] até antes do quadro [1] deste vídeo: os clipes com os efeitos, no projeto do Premiere. */
+  soQuadros?: [number, number]
   destino: WritableStream
   prog: (p: number) => void
   /** Cancelado pelo usuário. */
@@ -89,7 +101,7 @@ type M = typeof import('mediabunny')
 type Sink = InstanceType<M['VideoSampleSink']>
 type Amostra = InstanceType<M['VideoSample']>
 
-/** Puxa os quadros de um vídeo em ordem (os tempos pedidos crescem): decodifica cada pacote uma vez só. */
+/** Puxa os quadros de um vídeo, um para cada tempo da lista. Com os tempos crescendo, cada pacote é decodificado uma vez só. */
 class Leitor {
   private gen: AsyncGenerator<Amostra | null> | null = null
   private ult: Amostra | null = null
@@ -114,52 +126,13 @@ class Leitor {
   }
 }
 
-/** Desenha cobrindo o quadro (object-fit: cover), com o zoom e o deslocamento do enquadramento. */
-function cobrir(
-  W: number,
-  H: number,
-  w: number,
-  h: number,
-  desenhar: (x: number, y: number, w: number, h: number) => void,
-  enq?: { z: number; ox: number; oy: number; c?: [number, number, number, number]; r?: number },
-  ctx?: OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D,
-) {
-  const e = enq || { z: 1, ox: 0, oy: 0 }
-  const s = Math.max(W / w, H / h) * e.z
-  const dw = w * s
-  const dh = h * s
-  const cx = W / 2 + e.ox * W
-  const cy = H / 2 + e.oy * H
-  const x = cx - dw / 2
-  const y = cy - dh / 2
-  // recorte (esquerda, cima, direita, baixo em frações da mídia): só desenha a parte que sobra; rotação em volta do centro
-  const c = e.c
-  const temC = !!c && c.some((v) => v > 1e-4)
-  const rot = e.r ? (e.r * Math.PI) / 180 : 0
-  if (ctx && (temC || rot)) {
-    ctx.save()
-    if (rot) {
-      ctx.translate(cx, cy)
-      ctx.rotate(rot)
-      ctx.translate(-cx, -cy)
-    }
-    if (temC) {
-      ctx.beginPath()
-      ctx.rect(x + dw * c![0], y + dh * c![1], dw * (1 - c![0] - c![2]), dh * (1 - c![1] - c![3]))
-      ctx.clip()
-    }
-    desenhar(x, y, dw, dh)
-    ctx.restore()
-  } else desenhar(x, y, dw, dh)
-}
-
 export async function renderizarMp4(e: EntradaMp4): Promise<{ avisos: string[] }> {
   const Mb = await import('mediabunny')
   const avisos: string[] = []
   await prepararFontesMo(e.motions.map((x) => x.m))
   const { W, H, cortes } = e
   const dur = e.dur ?? (cortes.length ? cortes[cortes.length - 1].seqFim : 0)
-  const N = Math.max(1, Math.round(dur * FPS))
+  const [de0, N] = e.soQuadros ?? [0, Math.max(1, Math.round(dur * FPS))]
   const tq = (i: number) => i / FPS
 
   // ---- entradas ----
@@ -181,6 +154,7 @@ export async function renderizarMp4(e: EntradaMp4): Promise<{ avisos: string[] }
   // o corte de cada quadro (e o tempo no arquivo original); na abertura e no encerramento não há gravação
   const noVao = (co: Corte, t: number) => t < co.seqInicio - 0.01 || t > co.seqFim + 0.01
   const corteDe: (Corte | null)[] = []
+  const lugarDe = new Map(cortes.map((co, k) => [co, k]))
   let ci = 0
   for (let i = 0; i < N; i++) {
     const t = tq(i)
@@ -191,9 +165,9 @@ export async function renderizarMp4(e: EntradaMp4): Promise<{ avisos: string[] }
   const leitoresCam = cams.map((c, k) => {
     if (!c.v) return null
     const tempos: number[] = []
-    for (let i = 0; i < N; i++) {
+    for (let i = de0; i < N; i++) {
       const co = corteDe[i]
-      if (co && (co.camera ?? 0) === k) tempos.push(co.origemInicio + (tq(i) - co.seqInicio))
+      if (co && (co.camera ?? 0) === k) tempos.push(co.origemInicio + (tq(i) - co.seqInicio) * (co.vel ?? 1))
     }
     return new Leitor(new Mb.VideoSampleSink(c.v), tempos)
   })
@@ -201,15 +175,25 @@ export async function renderizarMp4(e: EntradaMp4): Promise<{ avisos: string[] }
   // som das mídias de vídeo com o áudio ligado (o tempo da mídia começa no início do insert, como a imagem)
   const somIns: { sink: InstanceType<M['AudioBufferSink']>; ini: number; fim: number; vol: number; mi: number }[] = []
   // inserts: vídeo (leitor próprio) ou imagem (bitmap)
+  /** A pintura dos efeitos que mudam ou cobrem a imagem desta mídia (null = ela não tem nenhum). */
+  const pinturaDe = (x: InsertMp4, w: number, h: number, bmp: ImageBitmap | null) => {
+    if (!temPintura(x.fx)) return null
+    const alfa = !!bmp && temAlfa(bmp)
+    const cx = x.caixa ?? caixaDaPintura(x.enq ?? INTEIRA, w, h, W, H, { alfa })
+    return cx && { cx, alfa, pintor: new PintorMidia() }
+  }
   const ins = await Promise.all(
     e.inserts.map(async (x) => {
       const i0 = Math.ceil(x.inicio * FPS - 1e-6)
       const i1 = Math.min(N, Math.ceil(x.fim * FPS - 1e-6))
       if (!x.arquivo) return null
+      /** De onde até onde os efeitos dela vão, em quadros. */
+      const iEf = Math.ceil((x.fimEfeito ?? x.fim) * FPS - 1e-6)
+      const dela = { i0, i1, iEf, ini: x.inicio, fim: x.fim, fimFx: x.fimEfeito ?? x.fim, enq: x.enq, tr: x.transicoes, op: x.op ?? 1, ef: x.efeito, em: x.efeitoEm, fx: x.fx }
       try {
         if (x.imagem) {
           const bmp = await createImageBitmap(x.arquivo)
-          return { i0, i1, bmp, leitor: null as Leitor | null, w: bmp.width, h: bmp.height, enq: x.enq, tr: x.transicoes, camada: x.camada || 0, op: x.op ?? 1, ef: x.efeito, em: x.efeitoEm, iEf: Math.ceil((x.fimEfeito ?? x.fim) * FPS - 1e-6) }
+          return { ...dela, bmp, leitor: null as Leitor | null, w: bmp.width, h: bmp.height, pinta: pinturaDe(x, bmp.width, bmp.height, bmp) }
         }
         const inp = abrir(x.arquivo)
         const v = await inp.getPrimaryVideoTrack()
@@ -223,7 +207,7 @@ export async function renderizarMp4(e: EntradaMp4): Promise<{ avisos: string[] }
         const tempos: number[] = []
         // (num pedaço do vídeo, a mídia pode ter entrado antes dele)
         for (let i = Math.max(0, i0); i < i1; i++) tempos.push(Math.max(0, Math.min(mi + tq(i) - x.inicio, d - 0.05)))
-        return { i0, i1, bmp: null, leitor: new Leitor(new Mb.VideoSampleSink(v), tempos), w: v.displayWidth, h: v.displayHeight, enq: x.enq, tr: x.transicoes, camada: x.camada || 0, op: x.op ?? 1, ef: x.efeito, em: x.efeitoEm, iEf: Math.ceil((x.fimEfeito ?? x.fim) * FPS - 1e-6) }
+        return { ...dela, bmp: null, leitor: new Leitor(new Mb.VideoSampleSink(v), tempos), w: v.displayWidth, h: v.displayHeight, pinta: pinturaDe(x, v.displayWidth, v.displayHeight, null) }
       } catch (err) {
         avisos.push('um insert ficou de fora do MP4 (' + ((err as Error).message || err) + ')')
         return null
@@ -273,82 +257,18 @@ export async function renderizarMp4(e: EntradaMp4): Promise<{ avisos: string[] }
   const vs = new Mb.CanvasSource(cv, { codec: 'avc', bitrate: Mb.QUALITY_HIGH })
   out.addVideoTrack(vs, { frameRate: FPS })
   const as = new Mb.AudioBufferSource({ codec: codecAudio, bitrate: Mb.QUALITY_HIGH })
-  out.addAudioTrack(as)
+  if (!e.soQuadros) out.addAudioTrack(as)
   await out.start()
 
   // ---- áudio em blocos de 10 s: a voz dos cortes + os sons dos motions + a trilha e os efeitos ----
   const sinksAudio = cams.map((x) => (x.a ? new Mb.AudioBufferSink(x.a) : null))
   const BLOCO = 10
-  let audioAte = 0
-  const trat = e.voz && !e.sons?.dublado ? new Tratador(SR, e.voz.perfis, e.voz.ajustes, e.voz.agenda, e.voz.extras, e.voz.ia, e.voz.ligada) : null
-  /** Voz tratada: até onde a câmera já entrou na cadeia (amostras). A cadeia atrasa o som: entra sempre um pouco adiante. */
-  let vozAte = 0
-  /** Liga a voz dos cortes entre a e b (s) num contexto que começa em a. */
-  const vozDosCortes = async (ctx: OfflineAudioContext, a: number, b: number) => {
-    if (e.sons?.dublado) return
-    for (let i = 0; i < cortes.length; i++) {
-      const co = cortes[i]
-      if (co.seqFim <= a || co.seqInicio >= b) continue
-      const sk = sinksAudio[co.camera ?? 0]
-      if (!sk) continue
-      let saida: AudioNode = ctx.destination
-      if (trat || vins.length) {
-        // emenda: 4 ms de passagem em cada ponta tiram o estalo do corte (menos onde o som continua igual)
-        const segue = (x?: Corte, y?: Corte) => !!x && !!y && (x.camera ?? 0) === (y.camera ?? 0) && Math.abs(x.origemInicio + (x.seqFim - x.seqInicio) - y.origemInicio) < 2e-3 && y.seqInicio - x.seqFim < 2e-3
-        const g = ctx.createGain()
-        const P = 0.004
-        if (co.seqInicio >= a && !segue(cortes[i - 1], co)) {
-          g.gain.setValueAtTime(0, co.seqInicio - a)
-          g.gain.linearRampToValueAtTime(1, co.seqInicio - a + P)
-        }
-        if (co.seqFim <= b && !segue(co, cortes[i + 1])) {
-          g.gain.setValueAtTime(1, Math.max(0, co.seqFim - a - P))
-          g.gain.linearRampToValueAtTime(0, co.seqFim - a)
-        }
-        g.connect(ctx.destination)
-        saida = g
-      }
-      const s0 = co.origemInicio + (Math.max(a, co.seqInicio) - co.seqInicio)
-      const s1 = co.origemInicio + (Math.min(b, co.seqFim) - co.seqInicio)
-      for await (const wb of sk.buffers(Math.max(0, s0 - 0.1), s1)) {
-        const ini = co.seqInicio + (wb.timestamp - co.origemInicio) // no vídeo editado
-        const v0 = Math.max(ini, co.seqInicio, a)
-        const v1 = Math.min(ini + wb.duration, co.seqFim, b)
-        if (v1 - v0 <= 1e-4) continue
-        const src = ctx.createBufferSource()
-        src.buffer = wb.buffer
-        src.connect(saida)
-        src.start(v0 - a, v0 - ini, v1 - v0)
-      }
-    }
-  }
-  /** Tempo T de um ponto do vídeo editado (para os ganhos de cada fala). */
-  let ct = 0
-  const tempoT = (t: number) => {
-    if (cortes[ct] && t < cortes[ct].seqInicio) ct = 0
-    while (ct < cortes.length - 1 && t >= cortes[ct].seqFim) ct++
-    const co = cortes[ct]
-    // (na abertura e no encerramento não vale nada do que está preso a um ponto da gravação: palavra regravada, voz separada)
-    if (co && noVao(co, t)) return ZONA.abre
-    return co ? (e.cameras[co.camera ?? 0]?.off || 0) + co.origemInicio + (t - co.seqInicio) : t
-  }
-  /** A voz tratada das amostras [de, ate) do vídeo editado. */
-  const vozTratada = async (tr: Tratador, de: number, ate: number) => {
-    const at = tr.cadeia.atraso
-    const ini = vozAte
-    const n = ate + at - ini
-    const ctx = new OfflineAudioContext(2, n, SR)
-    await vozDosCortes(ctx, ini / SR, (ini + n) / SR)
-    const ent = await ctx.startRendering()
-    const l = new Float32Array(n)
-    const r = new Float32Array(n)
-    tr.processar(ent.getChannelData(0), ent.getChannelData(1), l, r, (i) => tempoT((ini + i) / SR))
-    vozAte = ate + at
-    const buf = new AudioBuffer({ numberOfChannels: 2, length: ate - de, sampleRate: SR })
-    buf.copyToChannel(l.subarray(n - (ate - de)), 0)
-    buf.copyToChannel(r.subarray(n - (ate - de)), 1)
-    return buf
-  }
+  let audioAte = e.soQuadros ? dur : 0
+  // (num vídeo dublado, a voz gravada não entra)
+  const voz = e.sons?.dublado
+    ? null
+    : new VozDosCortes({ cortes, som: (k) => sinksAudio[k], off: (k) => e.cameras[k]?.off || 0, ia: e.voz?.ia, passagens: !!e.voz || vins.length > 0 })
+  const trat = voz && e.voz ? new VozTratada(voz, e.voz) : null
   const { sons } = e
   const lim = sons ? new Limitador(SR, sons.teto) : null
   /** Soma a trilha e os efeitos ao bloco que começa na amostra `de` e segura os picos (o atraso do limitador sai da conta). */
@@ -378,11 +298,15 @@ export async function renderizarMp4(e: EntradaMp4): Promise<{ avisos: string[] }
     const ctx = new OfflineAudioContext(2, n, SR)
     if (trat) {
       const de = Math.round(a * SR)
+      const [l, r] = await trat.pedaco(de, de + n)
+      const buf = new AudioBuffer({ numberOfChannels: 2, length: n, sampleRate: SR })
+      buf.copyToChannel(l, 0)
+      buf.copyToChannel(r, 1)
       const src = ctx.createBufferSource()
-      src.buffer = await vozTratada(trat, de, de + n)
+      src.buffer = buf
       src.connect(ctx.destination)
       src.start(0)
-    } else await vozDosCortes(ctx, a, b)
+    } else await voz?.ligar(ctx, a, b)
     for (const si of somIns) {
       if (si.fim <= a || si.ini >= b || si.vol <= 0) continue
       const g = ctx.createGain()
@@ -421,8 +345,14 @@ export async function renderizarMp4(e: EntradaMp4): Promise<{ avisos: string[] }
   const my = (H - QM.h * k) / 2
   // (os momentos de impacto primeiro: o fundo deles cobre a tela, e os outros motions ficam por cima)
   const motions = cenasAntes(e.motions, (x) => x.m.tpl)
+  // os efeitos do vídeo base que mudam ou cobrem a imagem: desenhados numa tela à parte, como na prévia
+  let efeitos: { cv: HTMLCanvasElement; g: CanvasRenderingContext2D; pintor: PintorFx } | null = null
+  if (cortes.some((co) => temPintura(co.fx))) {
+    const cv = Object.assign(document.createElement('canvas'), { width: W, height: H })
+    efeitos = { cv, g: cv.getContext('2d', { alpha: false }) as CanvasRenderingContext2D, pintor: new PintorFx() }
+  }
   try {
-    for (let i = 0; i < N; i++) {
+    for (let i = de0; i < N; i++) {
       if (e.parar?.()) throw new Error('Cancelado.')
       const t = tq(i)
       while (audioAte < dur && audioAte < t + 1) await proximoAudio()
@@ -438,7 +368,21 @@ export async function renderizarMp4(e: EntradaMp4): Promise<{ avisos: string[] }
         const q = await cam.proximo()
         if (q) {
           const enq = e.enqEm?.(co.camera ?? 0, t) ?? cams[co.camera ?? 0].enq
-          const pintar = (g: CanvasRenderingContext2D) => cobrir(W, H, q.displayWidth, q.displayHeight, (x, y, w, h) => q.draw(g, x, y, w, h), enq, g)
+          const m = co.fx ? momentoFx(cortes, lugarDe.get(co)!, t, pecaDoCorte) : null
+          /** A imagem no quadro, com a câmera dos efeitos no lugar dela. */
+          const imagem = (g: CanvasRenderingContext2D, p: ReturnType<typeof poseDosEfeitos>) => {
+            g.save()
+            if (p) {
+              const { s, x, y } = doCanto(p, W, H)
+              g.transform(s, 0, 0, s, x, y)
+            }
+            cobrir(W, H, q.displayWidth, q.displayHeight, (x, y, w, h) => q.draw(g, x, y, w, h), enq, g)
+            g.restore()
+          }
+          const pinta = !!m && !!efeitos && temPintura(m.fx)
+          if (pinta) efeitos!.pintor.pintar(efeitos!.g, W, H, m, imagem)
+          const pose = m && poseDosEfeitos(m.fx, m.t, m.dur)
+          const pintar = (g: CanvasRenderingContext2D) => (pinta ? g.drawImage(efeitos!.cv, 0, 0) : imagem(g, pose))
           pintar(c)
           video = (g, p) => {
             g.setTransform(p.s, 0, 0, p.s, (1 - p.s) * mx + k * p.x, (1 - p.s) * my + k * p.y)
@@ -460,27 +404,39 @@ export async function renderizarMp4(e: EntradaMp4): Promise<{ avisos: string[] }
           continue
         }
         c.globalAlpha = a * x.op
+        // os efeitos: os da câmera movem a mídia; os que mudam ou cobrem a imagem a trocam por uma pintura, que anda no lugar dela
+        // (contados do instante em que ela começa, como na prévia, e não do primeiro quadro inteiro)
+        const [de, ate] = x.em ?? [0, 1]
+        const dura = (x.fimFx - x.ini) / Math.max(1e-6, ate - de)
+        const m = momentoDaMidia(x.fx, de * dura + t - x.ini, dura)
+        const { cx } = x.pinta ?? {}
+        const [lw0, lh0] = cx ? [cx.W, cx.H] : [x.w, x.h]
         // slide para a direita: entra pela esquerda e sai pela direita (anda o centro da mídia)
         const sE = x.tr?.entrada?.tipo === 'slide' ? x.tr.entrada.quadros : 0
         const sS = x.tr?.saida?.tipo === 'slide' ? x.tr.saida.quadros : 0
-        let enqX = x.enq
+        let enqX = cx?.enq ?? x.enq
+        let dx = 0
         if (sE || sS) {
-          const e0 = x.enq || { z: 1, ox: 0, oy: 0 }
-          const lw = e0.z * Math.max(1, x.w / x.h / (W / H))
-          const dx = slideDx(sE ? (i - x.i0) / sE : null, sS ? (x.i1 - 1 - i) / sS : null, slideFora('e', 0.5 + e0.ox, lw, e0.c), slideFora('d', 0.5 + e0.ox, lw, e0.c))
-          enqX = { ...e0, ox: e0.ox + dx }
+          const e0 = enqX || INTEIRA
+          const lw = e0.z * Math.max(1, lw0 / lh0 / (W / H))
+          dx = slideDx(sE ? ((t - x.ini) * FPS) / sE : null, sS ? ((x.fim - t) * FPS) / sS : null, slideFora('e', 0.5 + e0.ox, lw, e0.c), slideFora('d', 0.5 + e0.ox, lw, e0.c))
         }
+        if (m && !cx?.cheia) enqX = enqComCamera(enqX || INTEIRA, lw0, lh0, W, H, poseDosEfeitos(m.fx, m.t, m.dur))
+        if (dx) enqX = { ...(enqX || INTEIRA), ox: (enqX?.ox ?? 0) + dx }
         // zoom lento: o zoom do enquadramento cresce (ou diminui) do começo ao fim da mídia
         if (x.ef) {
-          const e1 = enqX || { z: 1, ox: 0, oy: 0 }
+          const e1 = enqX || INTEIRA
           const u = x.iEf > x.i0 + 1 ? (i - x.i0) / (x.iEf - 1 - x.i0) : 0
           enqX = { ...e1, z: e1.z * zoomEfeito(x.ef, x.em ? x.em[0] + (x.em[1] - x.em[0]) * u : u) }
         }
         // sem fundo: onde a mídia não cobre (PNG transparente, zoom abaixo de 100%) aparece o que está embaixo, como no XML
-        if (x.bmp) cobrir(W, H, x.w, x.h, (px, py, w, h) => c.drawImage(x.bmp!, px, py, w, h), enqX, c)
-        else if (x.leitor) {
-          const q = await x.leitor.proximo()
-          if (q) cobrir(W, H, q.displayWidth, q.displayHeight, (px, py, w, h) => q.draw(c, px, py, w, h), enqX, c)
+        const q = x.bmp ? null : await x.leitor?.proximo()
+        if (x.bmp || q) {
+          const imagem = (g: CanvasRenderingContext2D, px: number, py: number, w: number, h: number) => (q ? q.draw(g, px, py, w, h) : g.drawImage(x.bmp!, px, py, w, h))
+          if (x.pinta && m) {
+            x.pinta.pintor.pintar(x.pinta.cx, m, imagem, x.pinta.alfa)
+            cobrir(W, H, lw0, lh0, (px, py, w, h) => c.drawImage(x.pinta!.pintor.cv, px, py, w, h), enqX, c)
+          } else cobrir(W, H, q?.displayWidth ?? x.w, q?.displayHeight ?? x.h, (px, py, w, h) => imagem(c, px, py, w, h), enqX, c)
         }
         c.globalAlpha = 1
       }
@@ -517,8 +473,8 @@ export async function renderizarMp4(e: EntradaMp4): Promise<{ avisos: string[] }
         c.globalAlpha = 1
       }
       e.porCima?.(c, t)
-      await vs.add(t, 1 / FPS)
-      e.prog((i + 1) / N)
+      await vs.add(tq(i - de0), 1 / FPS)
+      e.prog((i + 1 - de0) / (N - de0))
     }
     while (audioAte < dur) await proximoAudio()
     await out.finalize()

@@ -1,5 +1,6 @@
 // O básico do desenho dos motions: o ritmo das entradas, o acaso que se repete, os papéis e traços feitos à mão, as texturas e os
 // ícones. Nada aqui sabe o que é um kit.
+import { letrasLigadas } from '../core/escritas'
 import { alfa, rgbDe } from '../core/kits'
 
 export type C = CanvasRenderingContext2D
@@ -229,6 +230,64 @@ export function pincelSeco(c: C, w: number, h: number, n: number, cor: Cor, k = 
     c.stroke()
   }
   c.restore()
+}
+
+// ---------- o contorno das letras ----------
+interface Contorno {
+  cv: HTMLCanvasElement
+  /** Do canto da folha até o ponto em que o texto começa (px do desenho). */
+  x: number
+  y: number
+  /** Pontos da folha em cada px do desenho. */
+  k: number
+}
+const contornos = new Map<string, Contorno>()
+/**
+ * O contorno de um texto, no lugar de `strokeText`. No árabe e no hindi cada letra entra um pouco na vizinha, e o risco de uma aparecia por
+ * dentro da outra: ali ele é feito à parte, só do lado de fora, e o miolo das letras é recortado. Só o traço fino pede isso: os grossos são
+ * camadas que ficam por baixo da letra cheia.
+ */
+export function riscar(c: C, s: string, x: number, y: number) {
+  const px = parseFloat(/([\d.]+)px/.exec(c.font)?.[1] ?? '0')
+  if (!letrasLigadas(s) || c.lineWidth > Math.max(4.1, px * 0.036)) return c.strokeText(s, x, y)
+  const T = c.getTransform()
+  // (a nitidez acompanha o tamanho em que a palavra aparece, em degraus: num zoom, a folha não é refeita a cada quadro)
+  const k = 2 ** (Math.ceil(Math.log2(Math.min(4, Math.max(0.1, Math.hypot(T.a, T.b)))) * 4) / 4)
+  const cor = c.strokeStyle
+  const tracos = c.getLineDash()
+  // (um degradê é desenhado de novo: ele muda com o lugar do texto)
+  const chave = typeof cor === 'string' ? [s, c.font, c.letterSpacing, c.textAlign, c.textBaseline, c.lineWidth, c.lineJoin, cor, k, ...tracos, tracos.length && c.lineDashOffset].join('|') : ''
+  let d = chave ? contornos.get(chave) : undefined
+  if (!d) {
+    const m = c.measureText(s)
+    const f = c.lineWidth * 1.5 + 2
+    const [esq, alto] = [m.actualBoundingBoxLeft + f, m.actualBoundingBoxAscent + f]
+    const cv = document.createElement('canvas')
+    cv.width = Math.max(1, Math.ceil((esq + m.actualBoundingBoxRight + f) * k))
+    cv.height = Math.max(1, Math.ceil((alto + m.actualBoundingBoxDescent + f) * k))
+    const z = cv.getContext('2d')!
+    z.setTransform(k, 0, 0, k, (esq - x) * k, (alto - y) * k)
+    z.font = c.font
+    z.letterSpacing = c.letterSpacing
+    z.textAlign = c.textAlign
+    z.textBaseline = c.textBaseline
+    z.lineJoin = c.lineJoin
+    z.lineCap = c.lineCap
+    z.miterLimit = c.miterLimit
+    z.setLineDash(tracos)
+    z.lineDashOffset = c.lineDashOffset
+    z.lineWidth = c.lineWidth * 2
+    z.strokeStyle = cor
+    z.strokeText(s, x, y)
+    z.globalCompositeOperation = 'destination-out'
+    z.fillText(s, x, y)
+    d = { cv, x: esq, y: alto, k }
+    if (chave) {
+      if (contornos.size > 11) contornos.delete(contornos.keys().next().value!)
+      contornos.set(chave, d)
+    }
+  }
+  c.drawImage(d.cv, x - d.x, y - d.y, d.cv.width / k, d.cv.height / k)
 }
 
 // ---------- texturas (um ladrilho de cada, feito uma vez) ----------

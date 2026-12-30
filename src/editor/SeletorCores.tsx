@@ -6,6 +6,7 @@ import { Traco } from './ControleVoz'
 import { hexDe, hsvDe, lerHex, type Hsv } from './corHex'
 import { coresDaImagem } from './coresLogo'
 import { IC_CERTO } from './iconesEdicao'
+import { useMarca } from './marca'
 import './seletorCores.css'
 
 type Par = [string, string]
@@ -40,9 +41,13 @@ export function SeletorCores({ cores, base, mudar }: { cores: Par | null; base: 
 
 // ---------- do logo ----------
 
-/** O logo, uma arte, uma foto: as cores que mais marcam nela. */
-function Imagem({ atual, aoLer, usar }: { atual: string; aoLer: (cores: string[]) => void; usar: (c: string) => void }) {
-  const { foto, nome, cores, lendo, erro } = useLogo()
+/** O logo, uma arte, uma foto: as cores que mais marcam nela. Sem nenhuma lida, valem as da marca da pessoa (Configurações). */
+export function Imagem({ atual, aoLer, usar }: { atual: string; aoLer: (cores: string[]) => void; usar: (c: string) => void }) {
+  const lido = useLogo()
+  const marca = useMarca()
+  const { lendo, erro } = lido
+  const daMarca = !lido.cores.length && marca.cores.length > 0
+  const { foto, cores } = daMarca ? { foto: marca.logo, cores: marca.cores } : lido
   const arquivo = useRef<HTMLInputElement>(null)
   const [solta, setSolta] = useState(false)
   const ler = async (f?: File) => {
@@ -89,7 +94,7 @@ function Imagem({ atual, aoLer, usar }: { atual: string; aoLer: (cores: string[]
       <button type="button" className="scpega" title={cores.length ? 'Trocar a imagem' : 'Escolher o logo ou uma imagem com as cores que você quer'} onClick={() => arquivo.current?.click()}>
         <i>{foto ? <img src={foto} alt="" draggable={false} /> : <Traco d={IC_IMAGEM} />}</i>
         <span>
-          <b>{lendo ? 'Lendo as cores…' : cores.length ? 'Cores de ' + nome : 'Pegar do meu logo'}</b>
+          <b>{lendo ? 'Lendo as cores…' : daMarca ? 'Cores da sua marca' : cores.length ? 'Cores de ' + lido.nome : 'Pegar do meu logo'}</b>
           <small className={erro ? 'erro' : ''}>{erro || (cores.length ? 'Clique para trocar a imagem' : 'ou de uma referência visual: arraste, cole ou clique')}</small>
         </span>
       </button>
@@ -119,7 +124,7 @@ function Imagem({ atual, aoLer, usar }: { atual: string; aoLer: (cores: string[]
 // ---------- uma cor ----------
 
 /** O nome, a amostra e o HEX: clicar em qualquer lugar passa a mudar esta. */
-function Uma({ nome, cor, on, abrir, mudar }: { nome: string; cor: string; on: boolean; abrir: () => void; mudar: (c: string) => void }) {
+export function Uma({ nome, cor, on, abrir, mudar }: { nome: string; cor: string; on: boolean; abrir: () => void; mudar: (c: string) => void }) {
   const id = useId()
   // (o que está sendo escrito; null = a cor como ela é)
   const [txt, setTxt] = useState<string | null>(null)
@@ -160,7 +165,7 @@ const contaGotas = (globalThis as unknown as { EyeDropper?: ContaGotas }).EyeDro
 
 const limita = (x: number) => Math.min(1, Math.max(0, x))
 /** O quadro (do cinza à cor viva, do preto ao claro) e o matiz. */
-function Quadro({ cor, mudar }: { cor: string; mudar: (c: string) => void }) {
+export function Quadro({ cor, mudar }: { cor: string; mudar: (c: string) => void }) {
   const [antes, setAntes] = useState<Hsv>(() => hsvDe(cor))
   const lido = hsvDe(cor)
   // (um cinza não tem matiz, e o arredondamento do HEX o faria tremer: vale o que ela deixou)

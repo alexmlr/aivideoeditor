@@ -1,4 +1,4 @@
-// Criar um motion à mão, na coluna do meio de Mídias e Motion Graphics. Primeiro a pessoa passa o marca-texto nas palavras, no roteiro
+// Criar um motion à mão, na coluna do meio da etapa das mídias. Primeiro a pessoa passa o marca-texto nas palavras, no roteiro
 // (ConviteMarcar mostra como); depois escolhe o visual e o tipo vendo cada um com as palavras dela: nos cartões e entrando no vídeo.
 import { useDeferredValue, useEffect, useMemo } from 'react'
 import { moSugeridos, type Pedido, type TplId } from '../core/motion'
@@ -13,8 +13,8 @@ import { IconeIA } from './IconeIA'
 import { escolherKit, resolverKit, useKits } from './kits'
 import { CapaKit } from './MiniMotion'
 import {
-  camposDoTexto, criarDoRascunho, desmarcar, durDoPedido, esperarMarcacao, infoPedido, marcarFalaInteira, moIr, mudarPedido, tipoDoPedido,
-  useMotion, verRascunho,
+  camposDoTexto, criarDoRascunho, desmarcar, durDoPedido, esperarMarcacao, infoPedido, marcarFalaInteira, mudarPedido, tipoDoPedido,
+  useMotion, verEntrada, verRascunho,
 } from './motionEstado'
 
 const IC_VOLTA = 'M14.5 6L8.5 12l6 6'
@@ -50,7 +50,7 @@ export function CriarMotion({ it, p }: { it: Fala; p: Pedido }) {
         <button
           type="button"
           className="mebt cria pr-api"
-          title="A IA escolhe o tipo e escreve o texto das falas marcadas"
+          title="A Zivo IA escolhe o tipo e escreve o texto das falas marcadas"
           onClick={() => {
             useAbaMeio.setState({ sub: 'ia' })
             fechar()
@@ -87,7 +87,7 @@ export function CriarMotion({ it, p }: { it: Fala; p: Pedido }) {
       />
       <footer>
         <Segundos valor={p.dur && p.dur > 0 ? p.dur : null} padrao={durDoPedido(inf, { ...p, dur: null })} dica={'Quanto o motion fica na tela' + (p.dur ? '. Apague para voltar ao tempo das palavras' : '')} mudar={(v) => mudarPedido(uid, { dur: v })} />
-        <button type="button" className="mebt crver" title="Tocar este trecho do vídeo" onClick={() => moIr(Math.max(0, inf.s - 0.4), true)}>
+        <button type="button" className="mebt crver" title="Tocar este trecho do vídeo" onClick={() => verEntrada(inf.s)}>
           <Traco d={IC_VER} />
           <span>Ver</span>
         </button>

@@ -1,5 +1,5 @@
 // Inserir mídias com IA (etapa Inserção de Mídias do editor): o usuário escolhe imagens e vídeos de Minhas mídias e a
-// IA (Claude Opus 5.5, vendo cada imagem) escolhe o melhor momento do roteiro já cortado para cada uma.
+// IA (Claude Opus 5.6, vendo cada imagem) escolhe o melhor momento do roteiro já cortado para cada uma.
 // POST JSON, conta ativa obrigatória:
 //   {falas:[{n, ini, fim, texto}], midias:[{id, nome, tipo:'imagem'|'video', dur, img}], ocupados:[[a,b]], duracao, planejado?}
 //     planejado = o roteiro que o usuário planejou (opcional), uma linha por linha da tabela: "mídia | texto"
@@ -9,8 +9,9 @@
 import Anthropic from 'npm:@anthropic-ai/sdk'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { comPedidos, pedirIA } from '../_shared/saldo.ts'
-import { registrarConsumo, semGasto, somarAnthropic, somarOpenRouter, type Gasto } from '../_shared/consumo.ts'
-import { custoAnthropic, custoOpenRouter, type Uso } from '../_shared/custo.ts'
+import { registrarConsumo, semGasto, somarOpenRouter, type Gasto } from '../_shared/consumo.ts'
+import { perguntarClaude, textoClaude } from '../_shared/claude.ts'
+import { custoOpenRouter } from '../_shared/custo.ts'
 
 const ORIGENS = ['https://aivideoeditor-two.vercel.app', 'http://localhost:5173']
 const URL_SB = Deno.env.get('SUPABASE_URL')!
@@ -217,26 +218,12 @@ async function escolher(chave: string, falas: Fala[], midias: Midia[], ocupados:
     somarOpenRouter(gasto, 'anthropic/claude-opus-5.5', j.usage, custoOpenRouter(j.usage))
     txt = j.choices?.[0]?.message?.content ?? ''
   } else {
-    const cliente = new Anthropic({ apiKey: chave })
     try {
-      const m = await cliente.beta.messages.create({
-        model: 'claude-opus-5-5',
-        max_tokens: 16000,
-        system: SYS,
-        messages: [
-          {
-            role: 'user',
-            content: partes.map((p) => (p.tipo === 'texto' ? { type: 'text', text: p.t } : { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: p.b64 } })),
-          },
-        ],
-        output_config: { effort: 'medium', format: { type: 'json_schema', schema: SCHEMA } },
-        betas: ['server-side-fallback-2026-07-01'],
-        fallbacks: 'default',
-      } as never) as unknown as { stop_reason: string; model?: string; usage?: Uso; content: { type: string; text?: string }[] }
-      somarAnthropic(gasto, m, custoAnthropic(m))
+      const user = partes.map((p) => (p.tipo === 'texto' ? { type: 'text', text: p.t } : { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: p.b64 } }))
+      const m = await perguntarClaude(chave, { system: SYS, user, schema: SCHEMA, effort: 'medium', max_tokens: 16000 }, gasto)
       if (m.stop_reason === 'refusal') throw new Falha(502, 'A IA recusou o pedido.')
       if (m.stop_reason === 'max_tokens') throw new Falha(502, 'A resposta da IA ficou longa demais. Tente com menos mídias.')
-      txt = m.content.filter((b) => b.type === 'text').map((b) => b.text).join('')
+      txt = textoClaude(m)
     } catch (e) {
       if (e instanceof Falha) throw e
       if (e instanceof Anthropic.AuthenticationError) throw new Falha(502, 'A Anthropic recusou a chave configurada.')

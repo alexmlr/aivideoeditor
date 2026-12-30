@@ -1,4 +1,4 @@
-/* Legendas animadas → Com Zivo IA (LegendasComIA.tsx): revisar, traduzir, quebra de linha e destaques. O painel roxo e o pé são os dos motions
+/* Legendas Animadas → Com Zivo IA (LegendasComIA.tsx): revisar, traduzir, quebra de linha e destaques. O painel roxo e o pé são os dos motions
    com IA (.mia e .miape, em abasMeio.css). A coluna vai de 260 px a uns 900 px, e tudo encolhe com a largura e com a altura dela (o container
    "pool") em vez de rolar. */
 .edv .pool:has(>.lgia){container-type:size}
@@ -7,7 +7,7 @@
 .lgcurto{display:none}
 .lgopc{font-style:normal}
 .mopool .mebarra .meseg em{font-style:normal}
-@container pool (min-width:440.02px) and (max-width:520px){.mopool .mebarra .meseg em{display:none}}
+@container pool ((min-width:440.02px) and (max-width:520px)) or ((min-width:360.02px) and (max-width:392px)){.mopool .mebarra .meseg em{display:none}}
 
 /* ---------- as quatro funções ---------- */
 .mebrevebts.lgfns{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}

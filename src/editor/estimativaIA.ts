@@ -4,7 +4,7 @@
 
 /** Preços em dólar e câmbio usado na conversão. */
 export const PRECOS = {
-  /** Claude Opus 5.5: US$ por milhão de tokens. */
+  /** Claude Opus 5.6 (o 5.5, de reserva, custa o mesmo): US$ por milhão de tokens. */
   claude: { entrada: 4, saida: 20 },
   /** ElevenLabs Scribe (transcrição em lote): US$ por hora de áudio. */
   scribeHora: 0.2,
@@ -26,6 +26,8 @@ const CPT_MEDIDO = 2.5
 const EXTRA_FORMATO = 300
 /** Instruções fixas de cada função (caracteres, medidos em supabase/functions). */
 const FIXO = { decupar: 5950, inserts: 1300, motion: 5500, kit: 24300, inserirIA: 1900, cenas: 2700, ajustarAudio: 3900 }
+/** O que a lista dos modelos de abertura (modelosServe.ts) acrescenta ao pedido das ideias, além dos 8 que havia na chamada medida. */
+export const LISTA_ABERTURAS = 5400
 /** Tokens de uma imagem enviada à IA (lado maior de 768 px: no máximo ~790). */
 const TOK_IMAGEM = 800
 /** A do arquivo que serve de modelo para um template (lado maior de 1.024 px). */
@@ -62,11 +64,6 @@ export function charsPedidoPorDuracao(segundos: number, charsRoteiro = 0): numbe
   return (segundos / 60) * CHARS_POR_MINUTO + Math.min(charsRoteiro, 60000) + 300
 }
 
-/** "Buscar vídeo": a IA transforma a seleção num termo em inglês. Esforço baixo, resposta curta. */
-export function estimarTermoInsert(charsFala: number): number {
-  return claude(tok(FIXO.inserts + Math.min(charsFala, 4000) + 400) + EXTRA_FORMATO, 400)
-}
-
 /**
  * "Planejar com Zivo IA" (Gerar com IA): a transcrição inteira, o que o criador escreveu e as falas sem mídia (caracteres).
  * Esforço médio; a saída é o tema e uma cena (inglês + português) por mídia, mais o raciocínio.
@@ -78,11 +75,13 @@ export function estimarPlanoCenas(charsTexto: number, nCenas: number): number {
 
 /**
  * As ideias de abertura (aba Abertura): a transcrição e o que o criador escreveu (caracteres). Medido numa chamada de verdade
- * (26/12/2026, vídeo de 4 min com 3.389 letras de fala): 3.517 tokens de entrada e 644 de saída, com folga na saída.
+ * (26/12/2026, vídeo de 4 min com 3.389 letras de fala): 3.517 tokens de entrada e 644 de saída, com folga na saída. A abertura leva
+ * também a lista dos modelos; o encerramento tem poucos.
  */
-export const estimarIdeias = (charsTexto: number): number => (charsTexto > 0 ? claude(2150 + Math.min(charsTexto, 17500) / CPT_MEDIDO, 900) : 0)
+export const estimarIdeias = (charsTexto: number, abertura = true): number =>
+  charsTexto > 0 ? claude(2150 + (Math.min(charsTexto, 17500) + (abertura ? LISTA_ABERTURAS : 0)) / CPT_MEDIDO, 900) : 0
 
-/** "Pedir por texto" (Tratamento de áudio): o pedido, as medidas da gravação e os ajustes. Esforço baixo, resposta curta. */
+/** "Pedir por texto" (Tratamento da Voz): o pedido, as medidas da gravação e os ajustes. Esforço baixo, resposta curta. */
 export function estimarAjusteAudio(charsPedido: number): number {
   return claude(tok(FIXO.ajustarAudio + Math.min(charsPedido, 600) + 900) + EXTRA_FORMATO, 750)
 }
@@ -165,9 +164,21 @@ export const estimarQuebra = (chars: number, falas: number) => textos('quebrar',
 export const estimarDestaques = (chars: number, falas: number) => textos('destacar', lotesDe(chars, LOTE_TEXTO * 2), chars, falas, 60 * lotesDe(chars, LOTE_TEXTO * 2) + 21 * falas)
 /** A legenda em outro idioma: a resposta tem o tamanho dela. */
 export const estimarTraducao = (chars: number, legendas: number) => textos('traduzir', lotesDe(chars, LOTE_TEXTO), chars, legendas, 40 * lotesDe(chars, LOTE_TEXTO) + chars / 3 + 11 * legendas)
+/** As regras dos textos da tela, que vão escritas no pedido, e o que acompanha cada motion (o tipo dele e o que é dito naquela hora). */
+const PEDIDO_TELA = { fixo: 1500, motion: 170 }
+/**
+ * O que está escrito na tela em outro idioma: n textos com estas letras, em tantos motions. A resposta é como a da legenda; a folga é do que a IA
+ * pensa para caber no espaço.
+ */
+export function estimarTela(chars: number, n: number, motions: number): number {
+  if (!(chars > 0)) return 0
+  const junto = PEDIDO_TELA.motion * motions
+  const lotes = Math.max(1, Math.ceil(chars / 3000), Math.ceil(junto / 2600))
+  return claude(((TEXTOS.traduzir + PEDIDO_TELA.fixo) * lotes + junto + chars + 7 * n) / CPT_MEDIDO + EXTRA_FORMATO * lotes, 300 * lotes + chars / 3 + 11 * n)
+}
 /** "Títulos e capítulos": a fala inteira com os tempos; voltam os títulos, a descrição, os capítulos, as tags e um texto por rede. */
 export const estimarPublicar = (chars: number, falas: number) => textos('publicar', 1, chars + 12 * falas, falas, 2200 + chars / 50)
-/** "Reels e Shorts": a fala inteira com os tempos; voltam os trechos, cada um com título, gancho e motivo. */
+/** "Cortes para Reels e Shorts": a fala inteira com os tempos; voltam os trechos, cada um com título, gancho e motivo. */
 export const estimarCortes = (chars: number, falas: number, cortes: number) => textos('cortes', 1, chars + 12 * falas, falas, 150 + 130 * cortes + chars / 40)
 /** A dublagem para um idioma: o texto que cabe no tempo (Claude) e a voz (ElevenLabs), que cobra pelas letras faladas. */
 export const estimarDublagem = (chars: number, falas: number): { texto: number; voz: number } => ({

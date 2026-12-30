@@ -35,7 +35,7 @@ export async function renderizarClipe({ clipe, lim, jeito, somOn, destino, prog,
   if (parar?.()) throw new Error('Cancelado.')
   const { plano } = montarPlano({
     items, fontes, fps: fontes[0]?.fps || FPS_PADRAO, quadro: quadroFinal(ehVertical(fontes)), trechos: { ranges, edDur },
-    caminhoDe: (n) => n, arquivoBanco: () => null, stockHit: () => null, ytHit: () => null, ytInicio: () => 0,
+    caminhoDe: (n) => n,
   })
   // as mídias enviadas que aparecem neste pedaço, com o lugar que têm na tela em pé
   const arquivos = new Map<string, File>()

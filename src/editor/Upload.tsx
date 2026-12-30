@@ -184,7 +184,7 @@ export function Upload() {
           {lidos && <CustoEstimado est={custo} rotulo={parou ? 'Custo estimado do que falta' : 'Custo médio da IA'} />}
           {ed.podeSemIA && !rodando && (
             <button type="button" className="mebt" onClick={continuarSemIA}>
-              Continuar sem a IA
+              Continuar sem a Zivo IA
             </button>
           )}
           <BotaoProxima id="irCortes" off={!ed.pronto} aoClicar={() => nav('/cortes')}>

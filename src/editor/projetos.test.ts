@@ -56,10 +56,12 @@ vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: (b: File) => 'blob:' 
 const { abrirProjeto, apagarProjeto, carregarProjetos, outrosLugares, projetoNovo, renomearProjeto, salvarAgora, semSalvar, useProjetos, voltarSozinho } = await import('./projetos')
 const { useEditor, comIds } = await import('./store')
 const { enqPadrao } = await import('./enquadramento')
+const { mudarLegendas, useLegendas } = await import('./legendas')
 const { novoIdFonte } = await import('./processar')
 
 const ED = useEditor.getState
 const EST = useProjetos.getState
+const LEG = useLegendas.getState
 const video = (nome = 'aula.mp4', n = 64) => new File([new Uint8Array(n)], nome, { type: 'video/mp4' })
 const linha = (t: string) => ({ type: 'row' as const, t, d: '', cut: false, v: { kind: 'ap' }, sid: 1, parte: 1, start: 0, end: 1, spk: 0, words: [] })
 
@@ -154,6 +156,21 @@ describe('salvar', () => {
     await salvarAgora()
     expect(EST().fase).toBe('salvo')
     expect(banco.gravacoes).toHaveLength(1)
+  })
+
+  it('as legendas são de cada vídeo: um novo começa com elas simples e desligadas, e o salvo volta com as dele', async () => {
+    editando()
+    const id = ED().projeto
+    expect(LEG()).toMatchObject({ on: false, estilo: 'classica' })
+    mudarLegendas({ on: true, estilo: 'palavra', tam: 130 })
+    projetoNovo()
+    expect(LEG()).toMatchObject({ on: false, estilo: 'classica', tam: 100 })
+    await salvarAgora()
+    editando(video('outro.mp4'))
+    await salvarAgora()
+    expect(LEG().on).toBe(false)
+    await abrirProjeto(id, { escolhidos: [video()] })
+    expect(LEG()).toMatchObject({ on: true, estilo: 'palavra', tam: 130 })
   })
 
   it('um vídeo de teste só é salvo depois que a pessoa mexe nele', async () => {
@@ -534,14 +551,17 @@ describe('a Finalização no projeto salvo', () => {
     const { usePublicar } = await import('./publicar')
     const { useClipes } = await import('./clipes')
     const { useDublagens } = await import('./dubEstado')
+    const { useTela } = await import('./telaTraduzida')
     editando()
     const f = ED().fontes[0].id
     usePublicar.setState({ tom: 'serio', pontos: 'o curso novo', r: { titulos: ['A', 'B'], sel: 1, descricao: 'd', capitulos: [{ f, s: 3, titulo: 'Começo' }], tags: [], hashtags: [], capas: [], posts: {} } })
     useClipes.setState({ dur: 'curto', lista: [{ id: 'c1', de: { f, s: 1 }, ate: { f, s: 9 }, titulo: 't', gancho: 'g', motivo: '', nota: 80 }], fora: ['c1'] })
     useDublagens.setState({ lista: [{ id: 'en', lufs: -18, falas: [{ f, s: 1, e: 2, o: 'oi', t: 'hi', ws: [], mp3: new Blob(['voz']), de: 0, dur: 0.5 }] }] })
+    useTela.setState({ on: true, lista: { en: { Oi: 'Hi' } } })
     await salvarAgora()
     const id = EST().atual!
     projetoNovo()
+    expect(useTela.getState().lista).toEqual({})
     expect(useDublagens.getState().lista).toHaveLength(0)
     expect(useClipes.getState().lista).toHaveLength(0)
     await abrirProjeto(id, { escolhidos: [video()] })
@@ -552,5 +572,13 @@ describe('a Finalização no projeto salvo', () => {
     const [d] = useDublagens.getState().lista
     expect(d.falas[0]).toMatchObject({ f: f2, t: 'hi' })
     expect(await d.falas[0].mp3.text()).toBe('voz')
+    expect(useTela.getState()).toEqual({ on: true, lista: { en: { Oi: 'Hi' } } })
+    // uma correção à mão pede para salvar, como o resto
+    useTela.setState({ on: false, lista: { en: { Oi: 'Hello' } } })
+    await salvarAgora()
+    projetoNovo()
+    expect(useTela.getState().on).toBe(true)
+    await abrirProjeto(id, { escolhidos: [video()] })
+    expect(useTela.getState()).toEqual({ on: false, lista: { en: { Oi: 'Hello' } } })
   })
 })

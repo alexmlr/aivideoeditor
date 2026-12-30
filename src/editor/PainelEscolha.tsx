@@ -13,8 +13,9 @@ import { PreviaEstilo } from './PreviaEstilo'
 import { alternar, definida, DEFINIVEIS, desfazer, origemDe, type Segue } from './seguirModelo'
 import { IC_VIDEO, useCoresModelo, useCoresSeguidas } from './VideosEdicao'
 import { useVideoModelo } from './videoModelo'
+import { semMovimento } from './preferencias'
 
-const calmo = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+const calmo = () => semMovimento()
 /** O botão que abre a parte, no passo do modelo: o painel cresce dele, e o foco volta para ele. */
 export const botaoDaParte = (id: Segue) => document.querySelector<HTMLElement>('[data-parte=' + id + ']')
 export const abrirParte = (parte: Segue) => useConversa.setState({ parte })
@@ -87,7 +88,7 @@ export function PainelEscolha({ parte }: { parte: Segue }) {
                     <b>
                       <span>{p.n}</span>
                     </b>
-                    <small>{definida(p.id, e) || (de === 'modelo' ? 'Do modelo' : 'A IA escolhe')}</small>
+                    <small>{definida(p.id, e) || (de === 'modelo' ? 'Do modelo' : 'A Zivo IA escolhe')}</small>
                   </span>
                 </button>
               )

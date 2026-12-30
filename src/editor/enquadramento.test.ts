@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { anguloComIma, enqIgual, enqLimpa, geoMidia, girarEnq, girarPonto, pousoGiro, puxarCanto, quadroFinal, valorGiro, zoomMinimo } from './enquadramento'
+import { anguloComIma, enqIgual, enqLimpa, enqNoLugar, enqPadrao, geoMidia, girarEnq, girarPonto, lugarDaMidia, pousoGiro, puxarCanto, quadroFinal, valorGiro, zoomMinimo } from './enquadramento'
 
 describe('puxar um canto do vídeo no quadro', () => {
   const e = { z: 1.5, ox: 0.1, oy: -0.05 }
@@ -68,6 +68,40 @@ describe('girar o vídeo no quadro', () => {
     expect(valorGiro(-52)).toBe(-45)
     expect(pousoGiro(-0.4)).toBe(0)
     expect(pousoGiro(3.27)).toBe(3.3)
+  })
+})
+
+describe('os lugares prontos da mídia', () => {
+  const CANTOS = ['ce', 'cd', 'be', 'bd'] as const
+  const casos = [false, true].flatMap((v) => ([[1920, 1080], [1080, 1920], [1000, 1000], [3000, 700]] as const).map(([w, h]) => [v, w, h] as const))
+  it.each(casos)('em pé = %s, mídia de %s×%s: fica inteira na tela, e o editor reconhece onde ela está', (v, w, h) => {
+    const Q = quadroFinal(v)
+    for (const l of CANTOS) {
+      const e = enqNoLugar(enqPadrao(), l, w, h, v)
+      const { vis } = geoMidia(e, w, h, Q.w, Q.h)
+      expect(Math.min(vis.l, vis.t, Q.w - vis.r, Q.h - vis.b), l).toBeGreaterThan(0)
+      // do lado certo
+      expect([(vis.t + vis.b) / 2 < Q.h / 2, (vis.l + vis.r) / 2 < Q.w / 2], l).toEqual([l[0] === 'c', l[1] === 'e'])
+      expect(lugarDaMidia(e, w, h, v), l).toBe(l)
+    }
+    expect(lugarDaMidia(enqNoLugar(enqPadrao(), 'meio', w, h, v), w, h, v)).toBe('meio')
+  })
+  it('uma que já é pequena só muda de lugar', () => {
+    const e = { z: 0.3, ox: 0.05, oy: 0.1 }
+    for (const l of CANTOS) expect(enqNoLugar(e, l, 1920, 1080, false).z).toBe(0.3)
+  })
+  it('na tela toda, volta ao começo; num lugar qualquer, nenhum fica marcado', () => {
+    expect(enqNoLugar({ z: 0.3, ox: 0.2, oy: 0 }, 'cheia', 1920, 1080, false)).toEqual(enqPadrao())
+    expect(lugarDaMidia(undefined, 1920, 1080, false)).toBe('cheia')
+    expect(lugarDaMidia({ z: 0.3, ox: 0.11, oy: 0.07 }, 1920, 1080, false)).toBeNull()
+  })
+  it('com um recorte, quem encosta no canto é a parte que se vê', () => {
+    const c: [number, number, number, number] = [0.25, 0, 0.25, 0]
+    const e = enqNoLugar({ z: 0.4, ox: 0, oy: 0, c }, 'cd', 1920, 1080, false)
+    const { vis } = geoMidia(e, 1920, 1080, 1920, 1080)
+    const sem = geoMidia(enqNoLugar({ z: 0.4, ox: 0, oy: 0 }, 'cd', 1920, 1080, false), 1920, 1080, 1920, 1080).vis
+    expect(vis.r).toBeCloseTo(sem.r, 3)
+    expect(vis.t).toBeCloseTo(sem.t, 3)
   })
 })
 

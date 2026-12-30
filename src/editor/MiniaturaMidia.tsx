@@ -18,29 +18,6 @@ export function MiniaturaMidia({ src, w, h }: { src: string; w?: number; h?: num
   )
 }
 
-/** Selo do tipo da mídia, no canto da miniatura: vídeo (câmera, rosa, com a duração) ou imagem (foto, azul). */
-export function SeloTipo({ video, dur, curto = false, de }: { video: boolean; dur?: number; curto?: boolean; de?: string }) {
-  const nome = video ? 'Vídeo' : 'Imagem'
-  return (
-    <span className={'selotipo ' + (video ? 'vid' : 'img') + (curto ? ' curto' : '')} title={nome + (de ? ' · convertida de ' + de : '')}>
-      {video ? (
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <rect x="3" y="6.5" width="12.5" height="11" rx="2.6" fill="none" stroke="currentColor" strokeWidth="2" />
-          <path d="M15.5 10.6l4.6-2.7c.4-.2.9.1.9.5v7.2c0 .4-.5.7-.9.5l-4.6-2.7z" fill="currentColor" />
-        </svg>
-      ) : (
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <rect x="3.5" y="4.5" width="17" height="15" rx="3" fill="none" stroke="currentColor" strokeWidth="2" />
-          <circle cx="9" cy="9.6" r="1.7" fill="currentColor" />
-          <path d="M4.5 17.5l5-5 3.4 3.4 2.6-2.6 4 4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
-        </svg>
-      )}
-      {video ? <b>{fmtSelo(dur || 0)}</b> : !curto && <b>{nome}</b>}
-    </span>
-  )
-}
-
-const fmtSelo = (s: number) => {
-  const t = Math.max(0, Math.round(s))
-  return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0')
-}
+/** O tipo da mídia num traço de cor, no canto de baixo da miniatura: rosa é vídeo, azul é imagem. O que cada cor quer dizer
+ *  está nos dois botões do alto de Minhas mídias. */
+export const CantoTipo = ({ video }: { video: boolean }) => <span className={'cantotipo' + (video ? ' vid' : '')} role="img" aria-label={video ? 'Vídeo' : 'Imagem'} />

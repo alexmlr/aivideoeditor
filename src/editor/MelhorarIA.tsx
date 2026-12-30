@@ -55,8 +55,8 @@ export function MelhorarIA({ quer, ligada, aoLigar }: Props) {
               ? 'Os ruídos, o eco e a música saem do trecho'
               : pronta
                 ? ligada
-                  ? 'Voz da IA ligada: clique para ouvir sem ela'
-                  : 'Pronto: clique para ligar a voz da IA'
+                  ? 'Voz da Zivo IA ligada: clique para ouvir sem ela'
+                  : 'Pronto: clique para ligar a voz da Zivo IA'
                 : ligada
                   ? 'Faltam ' + fmtMin(seg) + ' de áudio novo: clique para mandar'
                   : 'Separa a sua voz de ruídos, eco e música · ' + fmtMin(seg) + ' de áudio'}

@@ -1,4 +1,4 @@
-// O marca-texto do roteiro (Mídias e Motion Graphics): qual palavra está embaixo do mouse e o que fica marcado quando ele anda. São só
+// O marca-texto do roteiro (na etapa das mídias): qual palavra está embaixo do mouse e o que fica marcado quando ele anda. São só
 // contas: a tela está em src/editor/marcarPalavras.ts. As palavras são contadas pela posição entre as que aparecem na fala.
 
 /** Onde a palavra está na tela. */

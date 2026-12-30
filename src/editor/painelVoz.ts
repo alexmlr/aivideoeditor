@@ -1,4 +1,4 @@
-// A tela do Tratamento de áudio: os controles (nome, desenho e aba de cada um), a aba aberta, os avisos do que a gravação
+// A tela do Tratamento da Voz: os controles (nome, desenho e aba de cada um), a aba aberta, os avisos do que a gravação
 // tem e o "Meu estilo", que fica guardado neste navegador para os próximos vídeos.
 import { create } from 'zustand'
 import type { Diagnostico } from '../core/audio/agenda'
@@ -43,7 +43,7 @@ export const ABAS_VOZ: { k: AbaVoz; n: string; ic: string }[] = [
 ]
 
 /** O que a IA pode fazer pelo som (a tela do "Melhorar com Zivo IA"). */
-export type OpcaoIA = 'separar' | 'pedir' | 'palavra' | 'trilha' | 'som' | 'estudio'
+export type OpcaoIA = 'separar' | 'pedir' | 'palavra'
 
 /** A aba aberta, a tela da IA por cima das abas (com a opção escolhida) e o controle para onde um aviso levou (pisca uma vez). */
 export const usePainelVoz = create<{ aba: AbaVoz; ia: boolean; opcao: OpcaoIA; foco: ControleAudio | null }>(() => ({ aba: 'estilo', ia: false, opcao: 'separar', foco: null }))

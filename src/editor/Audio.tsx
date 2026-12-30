@@ -1,5 +1,6 @@
-// Etapa Tratamento de áudio: o layout da Decupagem, com os controles do som no meio, a onda na linha do tempo e o volume de
-// cada fala no roteiro. O som é analisado e tratado no navegador; só o "Melhorar com Zivo IA" manda o áudio (nunca o vídeo).
+// Etapa Tratamento da Voz: o layout da Decupagem, com os controles do som no meio, a onda na linha do tempo e o volume de
+// cada fala no roteiro. O som é analisado e tratado no navegador; só o "Melhorar com Zivo IA" manda o áudio (nunca o vídeo). Aqui só a voz
+// toca: a trilha e os efeitos ficam na etapa seguinte.
 // "Original" e "Tratado", no alto do painel, escolhem o que sai no vídeo (e o que se ouve nas outras etapas).
 import { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -36,7 +37,7 @@ export function Audio() {
     <TelaEdicao
       etapa="au"
       modo="au"
-      titulo="Tratamento de áudio"
+      titulo="Tratamento da Voz"
       texto={
         <>
           Aperte o <b className="destaque">play</b> e ajuste enquanto ouve: o som muda na hora.
@@ -62,7 +63,7 @@ export function Audio() {
                 nav('/inserts')
               }}
             >
-              Ir para Mídias e Motion Graphics
+              Ir para Mídias, Trilha Sonora, Efeitos e Motion
             </BotaoProxima>
           </div>
         </div>
