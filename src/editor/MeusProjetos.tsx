@@ -53,14 +53,15 @@ export function useAbrirProjeto() {
   }
   return (id: string, escolhidos?: File[]) => (id === useProjetos.getState().atual ? void abrir(id) : sairDoVideo(() => void abrir(id, escolhidos)))
 }
-/** Começa do zero: o Upload vazio, com o que estava aberto em Meus projetos. */
-function useNovoProjeto() {
+/** Começa do zero: o Upload vazio, com o que estava aberto em Meus projetos. depois = o que fazer antes de ir para o Upload. */
+export function useNovoProjeto() {
   const nav = useNavigate()
-  return () =>
+  return (depois?: () => void) =>
     sairDoVideo(() => {
       projetoNovo()
       verProjetos(false)
       avisoLido()
+      depois?.()
       nav('/editor')
     })
 }
@@ -68,11 +69,11 @@ function useNovoProjeto() {
 function BotaoNovoProjeto({ mini }: { mini?: boolean }) {
   const novo = useNovoProjeto()
   return mini ? (
-    <button type="button" aria-label="Novo projeto" data-dica="Novo projeto" data-sub="O que está aberto fica salvo" onClick={novo}>
+    <button type="button" aria-label="Novo projeto" data-dica="Novo projeto" data-sub="O que está aberto fica salvo" onClick={() => novo()}>
       <Traco d={IC_MAIS} />
     </button>
   ) : (
-    <button type="button" className="mebt" title="Começar outro vídeo. O que está aberto fica salvo em Meus projetos." onClick={novo}>
+    <button type="button" className="mebt" title="Começar outro vídeo. O que está aberto fica salvo em Meus projetos." onClick={() => novo()}>
       <Traco d={IC_MAIS} />
       Novo projeto
     </button>
@@ -411,6 +412,19 @@ function JanelaSaida() {
         </button>
       </div>
     </Janela>
+  )
+}
+
+/** As janelas dos projetos (todos, onde está o vídeo, sair com algo em andamento), para as telas fora do editor. */
+export function JanelasProjeto() {
+  const aberta = useJanela((s) => s.aberta)
+  const falta = useProjetos((s) => s.falta)
+  return (
+    <>
+      {aberta && <JanelaProjetos />}
+      {falta && <JanelaReligar />}
+      <JanelaSaida />
+    </>
   )
 }
 

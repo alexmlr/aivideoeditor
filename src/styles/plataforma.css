@@ -418,3 +418,11 @@ button.perigo:hover{border-color:transparent;filter:brightness(1.06)}
 .venda-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:12px;align-items:end;margin:12px 0 8px}
 .venda-form button{min-height:40px}
 .venda-ativo{grid-column:1/-1;display:flex;align-items:center;gap:8px;font-size:13px}
+
+/* apagar conta */
+.acoes-conta{display:flex;justify-content:flex-end;gap:8px}
+.btn-perigo{color:#d92d4a;border-color:color-mix(in srgb,#d92d4a 45%,transparent)}
+.btn-perigo:hover:not(:disabled){background:#d92d4a;border-color:#d92d4a;color:#fff}
+.modal-form p{margin:0}
+.mu-legal{display:flex;justify-content:center;gap:14px;padding:4px 0 6px;font-size:12px}
+.mu-caixa .mu-legal a{display:inline;width:auto;padding:0;background:none;color:var(--muted);text-decoration:underline;text-underline-offset:3px}

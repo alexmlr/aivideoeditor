@@ -230,6 +230,7 @@ function Confirmar({ plano, ciclo, moeda, org, aoFechar, aoAgendar }: {
             ? 'Você vai para a fatura do Asaas e escolhe Pix, boleto ou cartão. No Pix e no boleto, chega uma fatura nova a cada renovação.'
             : 'O pagamento é no cartão, pelo Stripe, em dólar. A assinatura renova sozinha a cada período.'}
         </p>
+        <p className="aviso-legal">Ao comprar, você concorda com os <a href="/termos" target="_blank" rel="noreferrer">Termos de uso</a>.</p>
         {erro && <div className="msg err" role="alert">{erro}</div>}
         <div className="modal-acoes">
           <button type="button" onClick={aoFechar}>Fechar</button>

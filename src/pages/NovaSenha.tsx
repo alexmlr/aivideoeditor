@@ -3,6 +3,7 @@ import { useAuth } from '../auth/AuthProvider'
 import { NovaSenhaForm } from '../auth/NovaSenhaForm'
 import { MfaDesafio } from '../auth/MfaDesafio'
 import { Logo } from '../components/Logo'
+import { RodapeLegal } from '../components/RodapeLegal'
 
 /** Destino do link de "esqueci minha senha": o link já abre uma sessão, aqui a pessoa define a senha nova. */
 export function NovaSenha() {
@@ -32,6 +33,7 @@ export function NovaSenha() {
         </div>
         {conteudo}
       </div>
+      <RodapeLegal />
     </div>
   )
 }
