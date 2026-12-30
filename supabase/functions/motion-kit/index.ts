@@ -13,7 +13,7 @@
 // chave_servidor('anthropic'), sempre direto na Anthropic.
 import Anthropic from 'npm:@anthropic-ai/sdk'
 import { createClient } from 'npm:@supabase/supabase-js@2'
-import { conferirSaldo } from '../_shared/saldo.ts'
+import { comPedidos, pedirIA } from '../_shared/saldo.ts'
 import { registrarConsumo, semGasto, type Gasto } from '../_shared/consumo.ts'
 import { perguntarClaude, textoClaude } from '../_shared/claude.ts'
 
@@ -208,7 +208,7 @@ function codigos(x: unknown, jeito: RegExp, max: number): string[] | null {
   return [...new Set(x as string[])]
 }
 
-Deno.serve(async (req) => {
+Deno.serve(comPedidos(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors(req) })
   if (req.method !== 'POST') return resposta(req, 405, { erro: 'Método não permitido.' })
 
@@ -220,8 +220,8 @@ Deno.serve(async (req) => {
   const { data: perfil } = await servico.from('profiles').select('ativo, role').eq('id', usuario.user.id).maybeSingle()
   if (!perfil?.ativo) return resposta(req, 403, { erro: 'Sua conta não está liberada.' })
   // sem créditos, a IA não é chamada (o desconto é feito pelo banco ao gravar o uso: _shared/saldo.ts)
-  const semSaldo = await conferirSaldo(servico, usuario.user.id, perfil.role)
-  if (semSaldo) return resposta(req, 402, semSaldo)
+  const barrado = await pedirIA(req, servico, usuario.user.id, perfil.role, 'motion-kit')
+  if (barrado) return resposta(req, barrado.status, barrado.corpo)
 
   let corpo: Solto
   try {
@@ -249,7 +249,7 @@ Deno.serve(async (req) => {
     console.error('motion-kit', e)
     return resposta(req, 502, comCusto({ erro: 'Não deu para falar com a IA agora. Tente de novo em instantes.', cobrado: doAdmin() }))
   }
-})
+}))
 
 /** O que vai para o Claude e como conferir o que volta. */
 interface Pedido {
