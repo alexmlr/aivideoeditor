@@ -22,17 +22,14 @@ let inicios: { items: unknown; ranges: unknown; t: number[]; i: number[] } | nul
 function calcInicios() {
   const { items, fontes, fps, ranges, edDur } = trechosAgora()
   if (inicios && inicios.items === items && inicios.ranges === ranges) return inicios
-  const t: number[] = []
-  const ix: number[] = []
-  items.forEach((it, i) => {
-    if (it.type !== 'row' || it.cut || it.start == null) return
+  const l = items.flatMap((it, i) => {
+    if (it.type !== 'row' || it.cut || it.start == null) return []
     const s = inicioFala(it as Fala, fontes, ranges, fps)
-    if (s != null) {
-      t.push(src2ed(ranges, edDur, s))
-      ix.push(i)
-    }
+    return s == null ? [] : [{ i, x: src2ed(ranges, edDur, s) }]
   })
-  inicios = { items, ranges, t, i: ix }
+  // (na montagem, a ordem das falas no vídeo pode ser outra)
+  l.sort((a, b) => a.x - b.x)
+  inicios = { items, ranges, t: l.map((f) => f.x), i: l.map((f) => f.i) }
   return inicios
 }
 export const iniciosFalas = (): number[] => calcInicios().t

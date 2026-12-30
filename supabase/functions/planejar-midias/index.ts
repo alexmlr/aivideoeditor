@@ -10,9 +10,9 @@
 // Só texto sobe; o vídeo nunca. Chave no Vault: chave_servidor('anthropic'), sempre direto na Anthropic.
 import Anthropic from 'npm:@anthropic-ai/sdk'
 import { createClient } from 'npm:@supabase/supabase-js@2'
-import { conferirSaldo } from '../_shared/saldo.ts'
-import { registrarConsumo, semGasto, somarAnthropic, type Gasto } from '../_shared/consumo.ts'
-import { custoAnthropic, type Uso } from '../_shared/custo.ts'
+import { comPedidos, pedirIA } from '../_shared/saldo.ts'
+import { registrarConsumo, semGasto, type Gasto } from '../_shared/consumo.ts'
+import { perguntarClaude, textoClaude } from '../_shared/claude.ts'
 
 const ORIGENS = ['https://aivideoeditor-two.vercel.app', 'http://localhost:5173']
 const URL_SB = Deno.env.get('SUPABASE_URL')!
@@ -87,7 +87,7 @@ const texto = (x: unknown, max: number) =>
     .trim()
     .slice(0, max)
 
-Deno.serve(async (req) => {
+Deno.serve(comPedidos(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors(req) })
   if (req.method !== 'POST') return resposta(req, 405, { erro: 'Método não permitido.' })
 
@@ -99,8 +99,8 @@ Deno.serve(async (req) => {
   const { data: perfil } = await servico.from('profiles').select('ativo, role').eq('id', usuario.user.id).maybeSingle()
   if (!perfil?.ativo) return resposta(req, 403, { erro: 'Sua conta não está liberada.' })
   // sem créditos, a IA não é chamada (o desconto é feito pelo banco ao gravar o uso: _shared/saldo.ts)
-  const semSaldo = await conferirSaldo(servico, usuario.user.id, perfil.role)
-  if (semSaldo) return resposta(req, 402, semSaldo)
+  const barrado = await pedirIA(req, servico, usuario.user.id, perfil.role, 'planejar-midias')
+  if (barrado) return resposta(req, barrado.status, barrado.corpo)
   const admin = perfil.role === 'admin'
 
   let corpo: Record<string, unknown>
@@ -124,7 +124,7 @@ Deno.serve(async (req) => {
     console.error('planejar-midias', e)
     return resposta(req, 502, { erro: String((e as Error)?.message || e).slice(0, 300) })
   }
-})
+}))
 
 async function planejar(chave: string, c: Record<string, unknown>, gasto: Gasto) {
   const falas = (Array.isArray(c.falas) ? c.falas : [])
@@ -147,24 +147,11 @@ async function planejar(chave: string, c: Record<string, unknown>, gasto: Gasto)
     '\n\nFalas sem mídia (escolha entre estas):\n' +
     falas.map((f) => f.uid + ': ' + f.texto).join('\n')
 
-  const cliente = new Anthropic({ apiKey: chave })
   let txt: string
   try {
-    const m = (await cliente.beta.messages.create({
-      model: 'claude-opus-5-5',
-      max_tokens: 8000,
-      system: SYS,
-      messages: [{ role: 'user', content: user }],
-      output_config: { effort: 'medium', format: { type: 'json_schema', schema: SCHEMA } },
-      betas: ['server-side-fallback-2026-07-01'],
-      fallbacks: 'default',
-    } as never)) as unknown as { stop_reason: string; model?: string; usage?: Uso; content: { type: string; text?: string }[] }
-    somarAnthropic(gasto, m, custoAnthropic(m))
+    const m = await perguntarClaude(chave, { system: SYS, user, schema: SCHEMA, effort: 'medium', max_tokens: 12000 }, gasto)
     if (m.stop_reason === 'refusal') throw new Falha(502, 'A IA recusou o pedido.')
-    txt = m.content
-      .filter((b) => b.type === 'text')
-      .map((b) => b.text)
-      .join('')
+    txt = textoClaude(m)
   } catch (e) {
     if (e instanceof Falha) throw e
     if (e instanceof Anthropic.AuthenticationError) throw new Falha(502, 'A Anthropic recusou a chave configurada.')

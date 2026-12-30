@@ -1,4 +1,4 @@
-// Aba Motion graphics → "Templates": a galeria (GaleriaTemplates.tsx) e, aberto um deles, todos os tipos de motion no visual dele, por
+// Aba Motion Graphics → "Templates": a galeria (GaleriaTemplates.tsx) e, aberto um deles, todos os tipos de motion no visual dele, por
 // assunto. O aberto é o dos próximos motions. Dá para mudar as cores e as fontes de qualquer um; nos da
 // pessoa, também o nome. (No código, um template é um "kit".)
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'

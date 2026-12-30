@@ -1,4 +1,4 @@
-// Os desenhos dos controles do Tratamento de áudio. Cada um tem a mesma voz duas vezes: com o defeito que o controle resolve
+// Os desenhos dos controles do Tratamento da Voz. Cada um tem a mesma voz duas vezes: com o defeito que o controle resolve
 // (antes) e sem ele (depois). O cartão mostra as duas, divididas no valor do controle (DesenhoVoz): arrastar limpa o desenho.
 import type { ControleAudio } from '../core/audio/ajustes'
 

@@ -1,0 +1,152 @@
+/* A logo da pessoa: a linha embaixo das artes dela (LogoDaArte.tsx), o cartão na janela das criadas (JanelaArtes.tsx) e a janela que a recorta
+   (JanelaLogo.tsx, jljan). Azul (.pr-local): é tudo no computador dela, sem gastar nada. */
+
+/* ela em miniatura, sobre a cor em que vive (sem uma cor, um xadrez neutro) */
+.jlmini,.jlver,.jlpares>div{background:var(--f,repeating-conic-gradient(#565268 0 25%,#676379 0 50%) 0 0/12px 12px)}
+.jlmini{flex:none;display:grid;place-items:center;width:66px;height:38px;border-radius:11px;box-shadow:inset 0 0 0 1px rgba(140,140,165,.34)}
+.jlmini img{width:84%;height:76%;min-height:0;object-fit:contain}
+
+/* ---------- a linha ---------- */
+.jllogo{position:relative;flex:none;display:flex;align-items:center;min-width:0;border-radius:15px;background:linear-gradient(120deg,color-mix(in srgb,var(--pa) 26%,var(--panel)),color-mix(in srgb,var(--pb) 8%,var(--panel)));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--pa) 72%,transparent);color:var(--ink);animation:esbrota .3s var(--mola)}
+.jllogo>button:first-child{flex:1;display:flex;align-items:center;gap:11px;min-width:0;padding:5px 38px 5px 5px;border:0;border-radius:inherit;background:none;color:inherit;text-align:left}
+.jllogo>button:first-child:hover:not(:disabled) .jlmini{box-shadow:inset 0 0 0 1px rgba(140,140,165,.34),0 0 0 2px var(--pb)}
+.jllogo span{display:grid;min-width:0}
+.jllogo b{overflow:hidden;font-size:13px;font-weight:700;line-height:1.3;white-space:nowrap;text-overflow:ellipsis}
+.jllogo small{overflow:hidden;font-size:11.5px;line-height:1.35;color:color-mix(in srgb,var(--pa) 30%,var(--muted));white-space:nowrap;text-overflow:ellipsis}
+.jlx{position:absolute;right:7px;top:50%;display:grid;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:50%;background:none;color:var(--muted);transform:translateY(-50%);transition:background .16s,color .16s}
+.jlx:hover:not(:disabled){background:var(--cut-bg);color:var(--cut)}
+.jlx .vztraco{width:15px;height:15px;stroke-width:2.2}
+/* na dúvida, ela responde */
+.jllogo.duvida{gap:6px;padding-right:6px;background:color-mix(in srgb,var(--warn) 13%,var(--panel));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--warn) 62%,transparent)}
+.jllogo.duvida>button:first-child{padding-right:0}
+.jllogo .jlsimnao{flex:none;display:flex;gap:5px}
+.jlsimnao>.mebt{min-height:30px;padding-inline:13px;font-size:12.5px}
+/* procurando: a luz corre pela linha */
+.jlbusca{overflow:hidden;background:linear-gradient(100deg,transparent 20%,color-mix(in srgb,var(--pb) 34%,transparent) 50%,transparent 80%) 0 0/220% 100%,color-mix(in srgb,var(--pa) 13%,var(--sunk));animation:ctlendo 1.3s linear infinite}
+.jlbusca>span{flex:1;text-align:center}
+.jlsem>.vzlink{flex:none;margin-right:5px;font-size:12px}
+.arte .jlsem:hover{box-shadow:var(--anel)}
+
+@container pool (min-width:441px) and (max-width:560px){
+  .jlmini{width:46px;height:32px;border-radius:9px}
+  .jllogo>button:first-child{gap:8px;padding-right:32px}
+  .jllogo small,.jlsem>span:nth-child(2){display:none}
+  .jlx{right:4px;width:25px;height:25px}
+  .jllogo b{font-size:12px}
+  .jllogo.duvida{flex-direction:column;align-items:stretch;gap:4px;padding:0 5px 5px}
+  /* (a pergunta ocupa duas linhas: o "mais" sobe para o lado da arte) */
+  .ctfotos.larga:has(+.duvida){grid-template:minmax(0,1fr)/minmax(0,1fr) 48px}
+  .ctfotos.larga:has(+.duvida)>.ctmais span{display:none}
+  .jllogo.duvida>button:first-child{padding:5px 0 0}
+  .jlsem{justify-content:space-between}
+  .jlsem>.vzlink{margin-right:3px;font-size:11.5px}
+}
+/* coluna estreita: vira uma coluninha ao lado das artes */
+@container pool (max-width:440px){
+  .jllogo{align-items:stretch;border-radius:12px}
+  .jllogo>button:first-child{flex-direction:column;justify-content:center;gap:5px;padding:7px 8px 6px}
+  .jllogo .jlmini{flex:0 1 38px;width:74px;height:auto;min-height:0}
+  .jllogo b{font-size:11px}
+  .jllogo small{display:none}
+  .jlx{right:3px;top:3px;width:21px;height:21px;background:color-mix(in srgb,var(--panel) 82%,transparent);transform:none}
+  .jlx .vztraco{width:12px;height:12px}
+  .jllogo.duvida{flex-direction:column;justify-content:center;gap:5px;padding:5px}
+  .jllogo.duvida>button:first-child{flex:0 1 auto;gap:4px;min-height:0;padding:0}
+  .jlsimnao{justify-content:center}
+  .jlsimnao>.mebt{min-height:24px;padding-inline:9px;font-size:11.5px}
+  .jlbusca>span{width:78px;white-space:normal}
+  .jlsem>.vzlink{margin:0;font-size:11px}
+  .jlsem>span:nth-child(2){display:none}
+  @container (max-height:90px){
+    .jllogo>button:first-child{gap:2px;padding-block:4px 3px}
+    .jllogo.duvida .jlmini{display:none}
+  }
+  @container (max-height:62px){
+    .jllogo:not(.duvida) b{display:none}
+    .jllogo .jlmini{flex-basis:34px;width:58px}
+    .jllogo.duvida{gap:2px;padding:3px 5px}
+    .jlsimnao>.mebt{min-height:20px}
+    .jlbusca>span{font-size:10px}
+  }
+}
+
+/* ---------- o cartão dela na janela das criadas ---------- */
+.jalogo{position:relative;display:flex;align-items:center;gap:12px;min-width:0;padding:9px;border:0;border-radius:18px;background:linear-gradient(120deg,color-mix(in srgb,var(--pa) 20%,var(--panel)),color-mix(in srgb,var(--pb) 6%,var(--panel)));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 46%,transparent);color:var(--ink);text-align:left}
+button.jalogo{width:100%;transition:box-shadow .18s}
+button.jalogo:hover{box-shadow:inset 0 0 0 1.5px var(--pa)}
+.jalogo>.icvidro{flex:none;width:38px;height:38px;margin:2px 0 2px 5px}
+.jalogo>.vztraco{flex:none;width:16px;height:16px;margin-right:4px;color:var(--muted);stroke-width:2.2}
+.jalogo .jlmini{width:84px;height:48px;border-radius:12px}
+.jalogo>span{flex:1;display:grid;gap:1px;min-width:0}
+.jalogo b{font-size:13.5px;font-weight:700;line-height:1.3}
+.jalogo small{font-size:12px;line-height:1.35;color:var(--muted);text-wrap:pretty}
+.jalogo>.mebt{flex:none;min-height:32px;padding-inline:13px;font-size:12px}
+.jalogo.tem{padding-right:41px}
+@media (max-width:1600px){
+  .jalogo.tem{gap:9px}
+  .jalogo.tem .jlmini{width:70px;height:42px}
+  .jalogo.tem small{display:none}
+  .jalogo.tem b{white-space:nowrap}
+}
+
+/* ---------- a janela ---------- */
+.trfoco:has(>.jljan){grid-template-rows:minmax(0,1fr);overflow:hidden}
+.rotjan.jljan{width:min(clamp(1000px,60vw,1340px),100%);height:min(clamp(580px,64vh,760px),100%);gap:16px;padding-bottom:22px}
+.jljan>.trtopo>.blic{background:var(--grad-local);box-shadow:0 8px 18px -8px color-mix(in srgb,#1c74fd 85%,transparent)}
+.jlcorpo{flex:1;min-height:0;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr) clamp(272px,26%,348px);gap:24px}
+.jlesq{display:flex;flex-direction:column;gap:12px;min-width:0;min-height:0}
+.jlenvia{flex:1}
+.jlenvia small{max-width:44ch}
+.jlpalco{flex:1 1 0;min-height:0;container-type:size;display:grid;place-items:center;border-radius:24px;background:radial-gradient(color-mix(in srgb,var(--ink) 11%,transparent) 1px,transparent 1.4px) 50% 50%/22px 22px,color-mix(in srgb,var(--sunk) 72%,transparent);box-shadow:var(--anel)}
+.jlfolha{--l:min(100cqw - 44px,(100cqh - 44px)*var(--r));position:relative;width:var(--l);height:calc(var(--l)/var(--r));touch-action:none;user-select:none;cursor:crosshair}
+.jlfolha.vem{visibility:hidden}
+.jlimg{position:absolute;inset:0;overflow:hidden;border-radius:16px;background:repeating-conic-gradient(#565268 0 25%,#676379 0 50%) 0 0/20px 20px;box-shadow:0 0 0 1px var(--line-strong),0 26px 50px -30px #000}
+.jlimg img{display:block;width:100%;height:100%}
+.jlimg>i{position:absolute;box-shadow:0 0 0 9999px rgba(8,8,22,.62);transition:opacity .2s}
+.jlfolha.busca .jlimg::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,color-mix(in srgb,var(--pb) 46%,transparent) 50%,transparent 70%) 0 0/240% 100%;animation:ctlendo 1.2s linear infinite}
+.jlmarca{position:absolute;border-radius:3px;box-shadow:0 0 0 2px var(--pb),0 0 0 3px rgba(8,8,22,.5);cursor:move;outline:0}
+.jlmarca:focus-visible{box-shadow:0 0 0 2px #fff,0 0 0 5px var(--pa)}
+.jlmarca>i{position:absolute;left:calc(50% + var(--x)*50%);top:calc(50% + var(--y)*50%);display:grid;place-items:center;width:30px;height:30px;transform:translate(-50%,-50%)}
+.jlmarca>i::after{content:"";width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px var(--pa),0 2px 8px rgba(0,0,0,.45);transition:transform .16s}
+.jlmarca>i:hover::after{transform:scale(1.18)}
+.jlmarca>.lado{height:max(30px,100% - 30px);cursor:ew-resize}
+.jlmarca>.topo{width:max(30px,100% - 30px);cursor:ns-resize}
+.jlmarca>.lado::after{width:7px;height:min(26px,60%);border-radius:9px}
+.jlmarca>.topo::after{width:min(26px,60%);height:7px;border-radius:9px}
+.jlmarca>.canto{z-index:1;cursor:nwse-resize}
+.jlmarca>.canto:is(:nth-child(3),:nth-child(7)){cursor:nesw-resize}
+.jldica{position:absolute;left:50%;bottom:18px;display:flex;align-items:center;gap:12px;margin:0;padding:7px 8px 7px 18px;border-radius:99px;background:rgba(12,10,30,.72);-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px);color:#fff;font-size:13px;font-weight:600;white-space:nowrap;transform:translateX(-50%);pointer-events:none}
+.jldica>button{min-height:30px;padding:0 13px;border:0;border-radius:99px;background:rgba(255,255,255,.16);color:#fff;font-size:12.5px;font-weight:600;pointer-events:auto;cursor:pointer;transition:background .16s}
+.jldica>button:hover{background:rgba(255,255,255,.3)}
+.jlfolhas{flex:none;display:flex;gap:9px;padding:3px}
+.jlfolhas>button{position:relative;flex:none;width:72px;height:50px;padding:0;overflow:hidden;border:0;border-radius:12px;background:var(--sunk);box-shadow:var(--anel);transition:box-shadow .18s}
+.jlfolhas img{display:block;width:100%;height:100%;object-fit:cover}
+.jlfolhas>button:hover{box-shadow:0 0 0 1.5px color-mix(in srgb,var(--pa) 60%,var(--line))}
+.jlfolhas>[aria-pressed=true]{box-shadow:0 0 0 2.5px var(--pa)}
+.jlfolhas>.ctmais{border:1.5px dashed color-mix(in srgb,var(--pa) 50%,var(--line-strong));background:color-mix(in srgb,var(--pa) 7%,transparent);box-shadow:none}
+/* do lado: como ela fica */
+.jldir{display:flex;flex-direction:column;gap:12px;min-width:0;min-height:0;padding:16px;border-radius:24px;background:linear-gradient(170deg,color-mix(in srgb,var(--pa) 16%,transparent),color-mix(in srgb,var(--pb) 5%,transparent)),color-mix(in srgb,var(--sunk) 60%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 26%,transparent)}
+.jldir h3{margin:0;font-size:14px;font-weight:700;line-height:1.3}
+.jlver{position:relative;flex:1 1 0;min-height:96px;display:grid;place-items:center;overflow:hidden;border-radius:17px;box-shadow:inset 0 0 0 1px rgba(140,140,165,.3);transition:background-color .25s}
+.jlver.vazio{background:var(--sunk)}
+.jlver>span{padding:0 16px;font-size:12.5px;color:var(--muted);text-align:center}
+.jlver img{position:absolute;inset:12%;width:76%;height:76%;object-fit:contain;transition:opacity .2s}
+.jlver.lendo img{opacity:.35}
+.jlver.lendo::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,color-mix(in srgb,var(--pb) 40%,transparent) 50%,transparent 70%) 0 0/240% 100%;animation:ctlendo 1.2s linear infinite}
+.jlpares{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.jlpares>div{position:relative;height:66px;border-radius:14px;box-shadow:inset 0 0 0 1px rgba(140,140,165,.3)}
+.jlpares img{position:absolute;inset:14%;width:72%;height:72%;object-fit:contain}
+.jldir>.mechave{justify-content:space-between;min-height:42px;padding:0 12px 0 14px;border-radius:14px;font-size:13px}
+.jlnota{margin:0;font-size:12px;line-height:1.45;color:var(--muted);text-wrap:pretty}
+.jldir>footer{flex:none;display:flex;gap:9px;margin-top:auto}
+.jldir>footer>.mebt{flex:none;min-height:44px}
+.jldir>footer>.vzgrad{flex:1;min-width:0;min-height:44px;padding-inline:12px;white-space:nowrap}
+@media (max-width:1500px){
+  .jldir>footer{gap:7px}
+  .jldir>footer>button{gap:6px;padding-inline:10px;font-size:13px}
+}
+@media (max-height:760px){
+  .rotjan.jljan{gap:11px;padding-block:18px 16px}
+  .jldir{gap:9px;padding:12px}
+  .jlpares>div{height:52px}
+}

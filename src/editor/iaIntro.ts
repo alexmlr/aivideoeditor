@@ -1,17 +1,19 @@
-// A IA na abertura e no encerramento (aba Abertura › Com IA):
+// A IA na abertura e no encerramento (aba Aberturas › Criar com Zivo IA):
+//  - Minha arte: ela nasce de uma arte que a pessoa envia. A lógica é a de criacaoArte.ts.
 //  - Ideias: o Claude (Edge Function "ideias-abertura") lê a fala do vídeo editado e devolve três vinhetas prontas, montadas com os
 //    nossos modelos: os textos, as cores, o clima do som e uma cena, para quem quiser criar a imagem dela também com IA.
-//  - Vídeo e Imagem: o motor escolhido cria a cena. Ela vai para Minhas mídias › Geradas com IA e já entra na vinheta, com o título por
-//    cima (ou, na janela do fundo, vai para trás do modelo).
+//  - Imagem: a IA cria a cena. Ela vai para Minhas mídias › Geradas com IA e já entra na vinheta, com o título por cima (ou, na janela do
+//    fundo, vai para trás do modelo). Vídeos ainda não têm motor (VideoEmBreve.tsx).
 // Só sobem textos; o vídeo da pessoa nunca sai daqui.
 import { create } from 'zustand'
 import type { LadoVinheta, ModeloVinheta, Vinheta } from '../core/vinheta'
+import { useAbaMeio } from './abaMeio'
 import { CENAS_PRONTAS } from './cenasIntro'
 import { somarCustoIA } from './consumo'
 import { andamento, chamarIA } from './funcaoIA'
 import { formatoDoVideo, gerarComNovaTentativa, guardarNoPool, roteiroMantido, useGerar } from './geracaoIA'
-import { noPainel } from './gerarIA'
-import { duracaoDoMotor, esperaDoMotor, motorIA, type MotorIA } from './motoresIA'
+import { modelosPorEscrito } from './modelosServe'
+import { MOTOR_IMAGEM } from './motoresIA'
 import { midiaPorId, usePool } from './pool'
 import { previaAtual } from './previa'
 import { CLIMAS_INTRO, useSomIntro, type ClimaIntro } from './somIntro'
@@ -19,7 +21,7 @@ import { useEditor } from './store'
 import { MODELOS, modeloDe } from './vinhetaDesenho'
 import { fundoDaIA, inserirVinheta, NOME_LADO, noVideo, useIntro, usarCriada, usarPronta, verVinheta } from './vinhetas'
 
-export type ModoIA = 'ideias' | 'video' | 'imagem'
+export type ModoIA = 'arte' | 'ideias' | 'video' | 'imagem'
 /** Uma vinheta que a IA montou para este vídeo. */
 export interface Ideia {
   /** O jeito dela, numa ou duas palavras ("Direta", "Curiosidade"). */
@@ -27,20 +29,17 @@ export interface Ideia {
   porque: string
   modelo: Pick<ModeloVinheta, 'id' | 'titulo' | 'sub' | 'c1' | 'c2'>
   clima: ClimaIntro
-  /** A cena para o motor de imagem ou de vídeo (em inglês) e a mesma em português, a que a pessoa vê. */
+  /** A cena para o motor de imagem (em inglês) e a mesma em português, a que a pessoa vê. */
   cena: string
   cena_pt: string
 }
 
 interface Estado {
   modo: ModoIA
-  /** O formulário de novo, com a vinheta já feita de uma cena da IA. */
-  outra: boolean
   cena: string
   estilo: string
-  dur: number
   /** A cena sendo criada: para a vinheta inteira ou só para o fundo do modelo. */
-  indo: { lado: LadoVinheta; tipo: 'video' | 'imagem'; fundo: boolean; pct: number } | null
+  indo: { lado: LadoVinheta; fundo: boolean; pct: number } | null
   erro: string
   /** Ficou pronta com a pessoa fazendo outra coisa: o que a etapa avisa. */
   aviso: string
@@ -51,16 +50,14 @@ interface Estado {
   /** A IA está lendo o vídeo. */
   pensando: { lado: LadoVinheta; pct: number } | null
   erroIdeias: string
-  /** O lado que a pessoa está vendo em "Com IA" (ou na janela do fundo): esperando ali, a cena pronta já toca, e o erro aparece ali. */
+  /** O lado que a pessoa está vendo na criação com a IA (ou na janela do fundo): esperando ali, a cena pronta já toca, e o erro aparece ali. */
   vendo: LadoVinheta | null
 }
 const NENHUMA = { de: '', lista: [] as Ideia[] }
 export const useIntroIA = create<Estado>(() => ({
-  modo: 'ideias',
-  outra: false,
+  modo: 'arte',
   cena: '',
   estilo: 'cinematografico',
-  dur: 5,
   indo: null,
   erro: '',
   aviso: '',
@@ -81,22 +78,24 @@ export const useIdeias = (lado: LadoVinheta): Ideia[] => {
 /** Esta vinheta é uma cena criada com IA. */
 export const ehDaIA = (v: Pick<Vinheta, 'midia'>) => !!(v.midia?.pool && midiaPorId(v.midia.pool)?.ia)
 /** A pessoa chegou ao painel (ou à janela do fundo), ou saiu (null): o erro que ela já leu ali não a segue como aviso. */
-export const olhar = (vendo: LadoVinheta | null) => useIntroIA.setState((s) => (vendo ? { vendo } : { vendo, erro: '', erroIdeias: '', outra: !!s.indo && s.outra }))
+export const olhar = (vendo: LadoVinheta | null) => useIntroIA.setState(vendo ? { vendo } : { vendo, erro: '', erroIdeias: '' })
+/** Abre a criação com a IA, na aba Aberturas (modo = o jeito que já vem escolhido). */
+export function irParaIA(modo: ModoIA = useIntroIA.getState().modo) {
+  useIntroIA.setState({ modo, erro: '' })
+  useIntro.setState({ aba: 'ia' })
+  useAbaMeio.setState({ aba: 'intro', antes: null })
+}
 
 const QUAL: Record<LadoVinheta, string> = { abre: 'a abertura', fecha: 'o encerramento' }
 /** O que a barra do topo diz enquanto a IA trabalha aqui (null = parada). */
 export function useBarraIntro(): { txt: string; pct: number } | null {
   const indo = useIntroIA((s) => s.indo)
   const pensando = useIntroIA((s) => s.pensando)
-  if (indo) return { txt: 'A IA está criando ' + (indo.fundo ? 'o fundo d' : '') + QUAL[indo.lado] + '…', pct: indo.pct }
-  return pensando && { txt: 'A IA está lendo o vídeo e escrevendo três ideias…', pct: pensando.pct }
+  if (indo) return { txt: 'A Zivo IA está criando ' + (indo.fundo ? 'o fundo d' : '') + QUAL[indo.lado] + '…', pct: indo.pct }
+  return pensando && { txt: 'A Zivo IA está lendo o vídeo e escrevendo três ideias…', pct: pensando.pct }
 }
 
-// ---------- a cena: vídeo ou imagem ----------
-/** Os segundos que o motor faz e que servem para uma vinheta. */
-export const temposDoMotor = (m: MotorIA): number[] =>
-  m.durs ?? Array.from({ length: Math.min(12, m.durMax ?? 12) - Math.max(2, m.durMin ?? 2) + 1 }, (_, i) => Math.max(2, m.durMin ?? 2) + i)
-
+// ---------- a cena ----------
 /** O que toda cena leva no fim: o lugar do título (os nossos textos entram por cima dela). */
 const LUGAR = {
   abre: 'It is the opening shot of a video, shown behind its title: one clear idea, calm composition, and a darker, uncluttered lower third where the text goes.',
@@ -111,36 +110,32 @@ export function pedidoDaCena(texto: string, onde: keyof typeof LUGAR, ideias: Id
 }
 
 /** Cria a cena (gasta crédito) e a põe na vinheta. Falso = não deu: o motivo fica em `erro`. */
-export async function criarCena(lado: LadoVinheta, tipo: 'video' | 'imagem', fundo = false): Promise<boolean> {
-  const { cena, estilo, dur, indo, ideias } = useIntroIA.getState()
+export async function criarCena(lado: LadoVinheta, fundo = false): Promise<boolean> {
+  const { cena, estilo, indo, ideias } = useIntroIA.getState()
   const texto = cena.trim()
   if (indo || !texto) return false
-  let motor = useGerar.getState().motores[tipo]
-  const m = motorIA(motor)
-  const duracao = m && tipo === 'video' ? duracaoDoMotor(m, dur) : dur
   const video = oVideo()
   const anda = (pct: number) => useIntroIA.setState((s) => ({ indo: s.indo && { ...s.indo, pct } }))
-  useIntroIA.setState({ indo: { lado, tipo, fundo, pct: 0.02 }, erro: '', aviso: '' })
-  const parar = andamento(esperaDoMotor(motor, duracao), anda)
+  useIntroIA.setState({ indo: { lado, fundo, pct: 0.02 }, erro: '', aviso: '' })
+  const parar = andamento(MOTOR_IMAGEM.espera, anda)
   try {
     const fim = LUGAR[fundo ? 'fundo' : lado]
     const pedido = pedidoDaCena(texto, fundo ? 'fundo' : lado, [...ideias.abre.lista, ...ideias.fecha.lista])
-    const criar = (com: string) => gerarComNovaTentativa({ tarefa: tipo, motor: com, cena: pedido, estilo, formato: formatoDoVideo(), duracao })
-    const blob = await noPainel(motor, tipo, criar, (reserva) => (motor = reserva))
-    const id = await guardarNoPool(blob, { cena: pedido, cena_pt: texto, tipo, motor, estilo, duracao, fim })
+    const blob = await gerarComNovaTentativa({ tarefa: 'imagem', cena: pedido, estilo, formato: formatoDoVideo() })
+    const id = await guardarNoPool(blob, { cena: pedido, cena_pt: texto, estilo, fim })
     if (!id) throw new Error(usePool.getState().erro || 'Não deu para guardar a mídia em Minhas mídias.')
     parar()
     anda(1)
     await new Promise((ok) => setTimeout(ok, 350))
     if (oVideo() !== video) {
-      useIntroIA.setState({ aviso: 'A cena criada com IA está em Minhas mídias › Geradas com IA' })
+      useIntroIA.setState({ aviso: 'A cena criada com Zivo IA está em Minhas mídias › Geradas com IA' })
       return true
     }
     // (tocando o vídeo ou em outro lugar, a pessoa segue no que está fazendo: a cena só entra, e a etapa avisa)
     const espera = useIntroIA.getState().vendo === lado && !previaAtual.p?.tocando
     if (fundo) fundoDaIA(lado, id, espera)
     else usarCriada(lado, id, espera)
-    useIntroIA.setState({ outra: false, ...(!espera && { aviso: (fundo ? 'O fundo criado com IA já está no modelo' : NOME_LADO[lado] + (lado === 'abre' ? ' criada' : ' criado') + ' com IA já no vídeo') + ' · Ctrl+Z desfaz' }) })
+    if (!espera) useIntroIA.setState({ aviso: (fundo ? 'O fundo criado com Zivo IA já está no modelo' : NOME_LADO[lado] + (lado === 'abre' ? ' criada' : ' criado') + ' com Zivo IA já no vídeo') + ' · Ctrl+Z desfaz' })
     return true
   } catch (e) {
     useIntroIA.setState({ erro: (e as Error).message || String(e) })
@@ -189,11 +184,12 @@ export async function pedirIdeias(lado: LadoVinheta) {
       roteiro: roteiroMantido(),
       titulo: useEditor.getState().titulo.trim(),
       sobre: useGerar.getState().sobre.trim(),
+      modelos: modelosPorEscrito(lado),
     })
     const j: { ideias?: unknown; custo?: number } = await r.json()
     somarCustoIA(j.custo)
     const lista = lerIdeias(j.ideias, lado)
-    if (!lista.length) throw new Error('A IA não devolveu nenhuma ideia. Tente de novo.')
+    if (!lista.length) throw new Error('A Zivo IA não devolveu nenhuma ideia. Tente de novo.')
     parar()
     anda(1)
     await new Promise((ok) => setTimeout(ok, 350))
@@ -209,8 +205,8 @@ export async function pedirIdeias(lado: LadoVinheta) {
 export function usarIdeia(lado: LadoVinheta, i: Ideia) {
   usarPronta(lado, i.modelo)
   useSomIntro.setState({ clima: i.clima })
-  useIntro.setState({ fonte: 'ia' })
-  useIntroIA.setState((s) => ({ outra: false, escolhida: { ...s.escolhida, [lado]: i }, ...(i.cena_pt && { cena: i.cena_pt }) }))
+  useIntro.setState({ fonte: null })
+  useIntroIA.setState((s) => ({ escolhida: { ...s.escolhida, [lado]: i }, ...(i.cena_pt && { cena: i.cena_pt }) }))
   if (noVideo(lado)) verVinheta(lado)
   else inserirVinheta(lado)
 }

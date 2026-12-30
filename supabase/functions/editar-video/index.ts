@@ -9,9 +9,9 @@
 // chave_servidor('anthropic'), sempre direto na Anthropic.
 import Anthropic from 'npm:@anthropic-ai/sdk'
 import { createClient } from 'npm:@supabase/supabase-js@2'
-import { conferirSaldo } from '../_shared/saldo.ts'
-import { registrarConsumo, semGasto, somarAnthropic, type Gasto } from '../_shared/consumo.ts'
-import { custoAnthropic, type Uso } from '../_shared/custo.ts'
+import { comPedidos, pedirIA } from '../_shared/saldo.ts'
+import { registrarConsumo, semGasto, type Gasto } from '../_shared/consumo.ts'
+import { perguntarClaude, textoClaude } from '../_shared/claude.ts'
 
 const ORIGENS = ['https://aivideoeditor-two.vercel.app', 'http://localhost:5173']
 const URL_SB = Deno.env.get('SUPABASE_URL')!
@@ -138,7 +138,7 @@ function codigos(x: unknown, max: number): string[] | null {
   return [...new Set(x as string[])]
 }
 
-Deno.serve(async (req) => {
+Deno.serve(comPedidos(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors(req) })
   if (req.method !== 'POST') return resposta(req, 405, { erro: 'Método não permitido.' })
 
@@ -150,8 +150,8 @@ Deno.serve(async (req) => {
   const { data: perfil } = await servico.from('profiles').select('ativo, role').eq('id', usuario.user.id).maybeSingle()
   if (!perfil?.ativo) return resposta(req, 403, { erro: 'Sua conta não está liberada.' })
   // sem créditos, a IA não é chamada (o desconto é feito pelo banco ao gravar o uso: _shared/saldo.ts)
-  const semSaldo = await conferirSaldo(servico, usuario.user.id, perfil.role)
-  if (semSaldo) return resposta(req, 402, semSaldo)
+  const barrado = await pedirIA(req, servico, usuario.user.id, perfil.role, 'editar-video')
+  if (barrado) return resposta(req, barrado.status, barrado.corpo)
 
   let corpo: Solto
   try {
@@ -179,7 +179,7 @@ Deno.serve(async (req) => {
     console.error('editar-video', e)
     return resposta(req, 502, comCusto({ erro: 'Não deu para falar com a IA agora. Tente de novo em instantes.', cobrado: doAdmin() }))
   }
-})
+}))
 
 // ---------- o pedido ----------
 
@@ -247,24 +247,15 @@ function montar(c: Solto): Pedido {
 }
 
 async function perguntar(chave: string, p: Pedido, gasto: Gasto): Promise<Solto> {
-  const cliente = new Anthropic({ apiKey: chave })
+  // (as instruções e o catálogo ficam 5 minutos na memória da IA: as próximas respostas da conversa custam menos)
+  const pergunta = { system: [{ type: 'text', text: p.sys, cache_control: { type: 'ephemeral' } }], user: p.user, schema: p.schema, effort: 'medium' as const, max_tokens: 12000 }
   // (a resposta pode sair fora do formato pedido: vale uma segunda tentativa)
   for (let vez = 1; ; vez++) {
     try {
-      const m = (await cliente.beta.messages.create({
-        model: 'claude-opus-5-5',
-        max_tokens: 12000,
-        // (as instruções e o catálogo ficam 5 minutos na memória da IA: as próximas respostas da conversa custam menos)
-        system: [{ type: 'text', text: p.sys, cache_control: { type: 'ephemeral' } }],
-        messages: [{ role: 'user', content: p.user }],
-        output_config: { effort: 'medium', format: { type: 'json_schema', schema: p.schema } },
-        betas: ['server-side-fallback-2026-07-01'],
-        fallbacks: 'default',
-      } as never)) as unknown as { stop_reason: string; model?: string; usage?: Uso; content: { type: string; text?: string }[] }
-      somarAnthropic(gasto, m, custoAnthropic(m))
+      const m = await perguntarClaude(chave, pergunta, gasto, 1)
       if (m.stop_reason === 'refusal') throw new Falha(502, 'A IA recusou o pedido.')
       if (m.stop_reason === 'max_tokens') throw new Falha(502, 'A resposta da IA ficou grande demais.')
-      const j = emJson(m.content.findLast((b) => b.type === 'text')?.text)
+      const j = emJson(textoClaude(m))
       if (texto(j.fala, 4000) && Object.keys(objeto(j.plano)).length) return { fala: texto(j.fala, 4000), perguntas: Array.isArray(j.perguntas) ? j.perguntas : [], plano: j.plano }
     } catch (e) {
       if (e instanceof Falha) throw e

@@ -1,5 +1,7 @@
 // Os momentos de impacto no projeto do Premiere e do DaVinci: o .mov da cena tem um buraco no lugar da imagem de quem fala, e quem encolhe até
-// ele é o próprio clipe da câmera, na faixa de baixo, por quadros-chave de Escala e Posição. Assim a gravação continua editável.
+// ele é o próprio clipe da câmera, na faixa de baixo, por quadros-chave de Escala e Posição. Assim a gravação continua editável. Os efeitos de câmera
+// de um bloco (o zoom lento, a câmera na mão…) saem do mesmo jeito.
+import { juntarPoses, type PoseCamera } from '../core/efeitosVideo'
 import type { Pose } from '../editor/motionCenas'
 import { FPS, type Corte, type PontoCamera } from '../xml/gerarXml'
 import { roundEven } from '../xml/numeros'
@@ -35,12 +37,26 @@ export function enxugar(ps: PontoCamera[]): PontoCamera[] {
   return out
 }
 
-/** Os cortes do plano com o movimento da câmera nas cenas. k = o tamanho do quadro do XML para cada px do quadro dos motions. */
-export function animarCortes(cortes: Corte[], cenas: CenaNoXml[], k = 1, comeco = 0): Corte[] {
+/**
+ * Os cortes do plano com o movimento da câmera nas cenas. k = o tamanho do quadro do XML para cada px do quadro dos motions. camera = onde os efeitos
+ * do corte n põem a câmera no instante x do vídeo, contada do canto (px do quadro do XML); null = ela não se mexe nele.
+ */
+export function animarCortes(cortes: Corte[], cenas: CenaNoXml[], k = 1, comeco = 0, camera?: (n: number) => ((x: number) => PoseCamera) | null): Corte[] {
   const Q = (s: number) => roundEven(s * FPS)
   const daqui = cenas.map((c) => ({ ...c, de: Q(comeco + c.inicio) })).sort((a, b) => a.de - b.de)
-  return cortes.map((c) => {
+  return cortes.map((c, i) => {
     const [st, en] = [Q(comeco + c.seqInicio), Q(comeco + c.seqFim)]
+    const cam = camera?.(i)
+    if (cam) {
+      const ps: PontoCamera[] = []
+      for (let f = st; f < en; f++) {
+        const dentro = cam(f / FPS - comeco)
+        const cena = daqui.find(({ de, n }) => f >= de && f < de + n)
+        const p = cena?.pose(f - cena.de)
+        ps.push({ q: f - st, ...(p ? juntarPoses({ s: p.s, x: p.x * k, y: p.y * k }, dentro) : dentro) })
+      }
+      return ps.length ? { ...c, anima: ps.length > 1 ? enxugar(ps) : ps } : c
+    }
     const anima = daqui.flatMap(({ de, n, pose }) => {
       const ps: PontoCamera[] = []
       for (let f = Math.max(st, de); f < Math.min(en, de + n); f++) {

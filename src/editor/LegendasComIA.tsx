@@ -1,4 +1,4 @@
-// Legendas animadas → "Com Zivo IA": revisar os nomes, traduzir, refazer as quebras de linha e destacar palavras. No alto, um botão para
+// Legendas Animadas → "Com Zivo IA": revisar os nomes, traduzir, refazer as quebras de linha e destacar palavras. No alto, um botão para
 // cada função; no meio, as opções dela ou o que ela achou; preso embaixo, o botão que chama a IA, com o custo. Quem pede é legendasIA.ts.
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { agruparPropostas, falasTexto, temDestaques, temQuebras, type TipoCorrecao } from '../core/legendasIA'
@@ -17,6 +17,7 @@ import { baixarLegendas, baixarTraducoes } from './legendasArquivo'
 import { aplicarRevisao, destacar, faltaTraduzir, JEITOS, largarRevisao, olharLegIA, quebrarLinhas, revisar, traduzir, useLegIA, voltarDestaques, voltarQuebra, type FnLeg, type Jeito } from './legendasIA'
 import { baseDaTraducao, IDIOMAS, IDIOMAS_FRENTE, idiomaDe, quantasVelhas, tirarTraducao, useTraducoes } from './legendasIdiomas'
 import { useEditor } from './store'
+import { semMovimento } from './preferencias'
 import './legendasComIA.css'
 
 const IC_CERTO = 'M5 12.5l4.5 4.5L19 7.5'
@@ -135,7 +136,7 @@ function Feito({ children, voltar, rotulo, dica }: { children: ReactNode; voltar
   )
 }
 const semFalas = 'O roteiro ainda não tem falas'
-const SO_TEXTO = 'Vai para a IA só o texto do roteiro. O vídeo não é enviado.'
+const SO_TEXTO = 'Vai para a Zivo IA só o texto do roteiro. O vídeo não é enviado.'
 
 // ---------- revisar ----------
 const TIPOS: { id: TipoCorrecao; n: string; curto: string }[] = [
@@ -165,7 +166,7 @@ function Revisar() {
           </button>
         ))}
       </div>
-      <label className="mecampo" title="Opcional: a IA usa estes nomes exatamente como você escrever">
+      <label className="mecampo" title="Opcional: a Zivo IA usa estes nomes exatamente como você escrever">
         <span>Nomes que você já sabe<i className="lgopc"> (opcional)</i></span>
         <input type="text" value={certos} maxLength={400} disabled={parado} placeholder="Ana Beatriz, WhatsApp, LGPD…" onChange={(e) => useLegIA.setState({ certos: e.target.value })} />
       </label>
@@ -450,7 +451,7 @@ function Quebrar() {
   const porPalavra = useLegendas((s) => s.estilo === 'palavra')
   const [t, setT] = useState(FIM - 1)
   useEffect(() => {
-    if (matchMedia('(prefers-reduced-motion:reduce)').matches) return
+    if (semMovimento()) return
     const id = setInterval(() => setT((x) => (x + 1) % FIM), 300)
     return () => clearInterval(id)
   }, [])

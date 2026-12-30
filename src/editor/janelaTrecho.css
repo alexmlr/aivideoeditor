@@ -1,4 +1,4 @@
-/* Janela do trecho (Tratamento de áudio): os mesmos cartões do painel, no azul do trecho (--trecho). O que o trecho herda do
+/* Janela do trecho (Tratamento da Voz): os mesmos cartões do painel, no azul do trecho (--trecho). O que o trecho herda do
    vídeo fica apagado; o que é só dele acende. Cabe acima da Linha do Tempo sem barra de rolagem. */
 .trfoco.trtrecho{--alt:clamp(80px,24vh - 130px,130px);--pa:var(--trecho);--pb:color-mix(in srgb,var(--trecho) 52%,#8fd4ff);--vzagua:color-mix(in srgb,var(--pa) 45%,var(--pb));--vzgrad:linear-gradient(135deg,#1f6fe5,#3f55e8);--accent:var(--trecho);--accent-bg:color-mix(in srgb,var(--trecho) 18%,var(--panel));--accent-ink:color-mix(in srgb,var(--trecho) 60%,var(--ink))}
 .trtrecho .trjan{width:min(640px,100%);gap:12px;padding-block:24px 20px}

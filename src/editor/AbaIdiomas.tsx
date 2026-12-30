@@ -1,8 +1,13 @@
-// "Prepare a publicação" → Outros idiomas: só a legenda traduzida, ou também a voz da pessoa falando o outro idioma. À direita, o próprio vídeo: antes,
-// com um "olá" em cada idioma; depois, tocando no idioma escolhido, com os arquivos prontos embaixo.
+// "Prepare a publicação" → Outros idiomas: só a legenda traduzida, ou também a voz da pessoa falando o outro idioma. Com as duas vem o que está escrito
+// na tela: motions, letterings, a abertura e o encerramento (telaIA.ts). À direita, o próprio vídeo: antes, com um "olá" em cada idioma; depois,
+// tocando no idioma escolhido, com os arquivos prontos embaixo.
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { create } from 'zustand'
 import type { AlvoDub } from '../core/dublagem'
+import { fixaNo } from '../core/palavrasFixas'
+import type { TextoTela } from '../core/telaIdiomas'
+import { useAbaMeio } from './abaMeio'
 import { useAbaPublicar, fecharPublicar } from './abaPublicar'
 import { useTrechos } from './agora'
 import { Bandeira } from './Bandeira'
@@ -10,21 +15,25 @@ import { BotaoIA } from './BotaoIA'
 import { Traco } from './ControleVoz'
 import { CustoEstimado } from './CustoEstimado'
 import { alvosAgora, dublagem, faltaDublar, tirarDublagem, useDublagens } from './dubEstado'
-import { dublar, pararDublagem, useDublar } from './dublagem'
-import { estimarDublagem, estimarTraducao, somar } from './estimativaIA'
+import { pararDublagem, useDublar } from './dublagem'
+import { estimarDublagem, estimarTela, estimarTraducao, somar } from './estimativaIA'
 import { exportando, exportarTudo, useExporta } from './exportaEstado'
 import { IconeLixeira } from './IconeLixeira'
 import { mudarLegendas, useLegendas } from './legendas'
 import { baixarLegendas, baixarTraducoes } from './legendasArquivo'
-import { faltaTraduzir, traduzir, useLegIA } from './legendasIA'
-import { baseDaTraducao, IDIOMAS, IDIOMAS_FRENTE, idiomaDe, quantasVelhas, tirarTraducao, useTraducoes, type BaseTrad } from './legendasIdiomas'
+import { faltaTraduzir, useLegIA } from './legendasIA'
+import { baseDaTraducao, IDIOMAS, IDIOMAS_FRENTE, idiomaDe, quantasVelhas, soEmArquivo, tirarTraducao, useTraducoes, type BaseTrad } from './legendasIdiomas'
 import { modoLegendaAgora } from './modoLegenda'
 import { destinoAgora } from './ondeSalvar'
 import { autorizar, useAutorizo } from './palavraIA'
 import { Escolhas, Grupo } from './PecasPublicar'
 import { PlayerFinal } from './PlayerFinal'
 import { useQuadroGrande } from './quadroGrande'
-import { ehVertical } from './store'
+import { ehVertical, useEditor } from './store'
+import { faltaIdioma, fazerIdiomas, textosNoVideo, useIdiomasIndo, useTelaIA } from './telaIA'
+import { faltaTela, temTela, textosDaTela, tirarTela, useTela } from './telaTraduzida'
+import { TextosDaTela } from './TextosDaTela'
+import { temDesenho } from './vinhetaDesenho'
 import { pausarVideo, tocarVideo, useVideoTocando } from './videoTocando'
 
 const TOCAR = 'M8.5 5.8v12.4L18.5 12z'
@@ -33,10 +42,16 @@ const OLHO = 'M2.5 12S6 5.5 12 5.5s9.5 6.5 9.5 6.5S18 18.5 12 18.5 2.5 12 2.5 12
 const EXPORTAR = 'M12 15V4.5M7.7 8.7L12 4.4l4.3 4.3M4.5 14v3.5A2.5 2.5 0 0 0 7 20h10a2.5 2.5 0 0 0 2.5-2.5V14'
 const MAIS = 'M12 5.5v13M5.5 12h13'
 const MENOS = 'M5.5 12h13'
+const ESCREVER = 'M5 6.5V5h11v1.5M10.5 5v12M8.5 17h4M15.4 19.8l.5-2.3 3.9-3.9 1.8 1.8-3.9 3.9z'
 
 type Modo = 'legenda' | 'voz'
-/** (guardado fora da aba: ir a outra e voltar não perde a escolha) */
-const useModo = create<{ modo: Modo; mais: boolean }>(() => ({ modo: 'legenda', mais: false }))
+/** (guardado fora da aba: ir a outra e voltar não perde a escolha; null = a pessoa ainda não escolheu) */
+const useModo = create<{ modo: Modo | null; mais: boolean }>(() => ({ modo: null, mais: false }))
+/** Antes de ela escolher, a aba se abre no que já foi feito. */
+function useModoAgora(): Modo {
+  const dubs = useDublagens((s) => s.lista.length)
+  return useModo((s) => s.modo) ?? (dubs ? 'voz' : 'legenda')
+}
 const MODOS: { id: Modo; n: string; d: string }[] = [
   { id: 'legenda', n: 'Legenda', d: 'O texto traduzido, no tempo da fala' },
   { id: 'voz', n: 'Voz e legenda', d: 'A sua voz falando o outro idioma' },
@@ -54,32 +69,48 @@ const ONDA = [28, 46, 70, 40, 88, 62, 34, 76, 100, 58, 82, 44, 66, 92, 50, 30, 7
 const emLetras = (l: { o: string }[]) => l.reduce((a, b) => a + b.o.length, 0)
 const plural = (n: number, um: string, varios: string) => n + ' ' + (n === 1 ? um : varios)
 
-/** O que está pronto, o que mudou desde então e o que está sendo feito, dos dois jeitos. */
+/** O que está pronto, o que falta nele e o que está sendo feito, dos dois jeitos. */
 interface Feito {
   id: string
   voz: boolean
+  /** Já dá para ver ou ouvir. */
+  tem: boolean
   /** As falas (ou legendas) que mudaram depois. */
   velhas: number
+  /** Os textos da tela que ainda estão no idioma original. */
+  tela: number
+  /** Quanto já andou (0 a 1). */
   indo?: number
   erro?: string
 }
-function useFeitos(base: BaseTrad[], alvos: AlvoDub[]): Feito[] {
+function useFeitos(base: BaseTrad[], alvos: AlvoDub[], textos: TextoTela[]): Feito[] {
   const dubs = useDublagens((s) => s.lista)
   const trads = useTraducoes((s) => s.lista)
   const dub = useDublar()
   const traduzindo = useLegIA((s) => s.indo?.fn === 'traduzir')
   const idiomas = useLegIA((s) => s.idiomas)
+  const tela = useTela()
+  const pedido = useTelaIA((s) => s.indo)
   return useMemo(() => {
     const ordem = (x: Feito) => IDIOMAS.findIndex((y) => y.id === x.id)
-    const juntar = (voz: boolean, prontos: { id: string; velhas: number }[], andando: Record<string, { pct: number; erro?: string }>, rodando: boolean): Feito[] => [
-      ...prontos.map((x) => ({ ...x, voz, indo: rodando && andando[x.id]?.pct < 1 ? andando[x.id].pct : undefined, erro: andando[x.id]?.erro })),
-      ...Object.entries(andando).flatMap(([id, x]) => (prontos.some((p) => p.id === id) || !(rodando || x.erro) ? [] : [{ id, voz, velhas: 0, indo: x.erro ? undefined : x.pct, erro: x.erro }])),
-    ].sort((a, b) => ordem(a) - ordem(b))
+    const juntar = (voz: boolean, prontos: { id: string; velhas: number }[], falas: Record<string, { pct: number; erro?: string }>, rodando: boolean): Feito[] => {
+      const pcts = pedido?.voz === voz ? pedido.pcts : {}
+      return [...new Set([...prontos.map((x) => x.id), ...Object.keys(falas), ...Object.keys(pcts)])]
+        .flatMap((id) => {
+          const x = prontos.find((y) => y.id === id)
+          const erro = falas[id]?.erro
+          // (a aba Legendas Animadas pede só a legenda, por fora daqui)
+          const pct = erro ? 1 : (pcts[id] ?? (rodando ? falas[id]?.pct : undefined) ?? 1)
+          if (!x && !erro && pct === 1) return []
+          return [{ id, voz, tem: !!x, velhas: x?.velhas ?? 0, tela: x && tela.on ? faltaTela(id, textos, tela).length : 0, indo: pct < 1 ? pct : undefined, erro }]
+        })
+        .sort((a, b) => ordem(a) - ordem(b))
+    }
     return [
       ...juntar(true, dubs.map((d) => ({ id: d.id, velhas: faltaDublar(d.id, alvos).length })), dub.idiomas, !!dub.indo),
       ...juntar(false, trads.map((t) => ({ id: t.id, velhas: quantasVelhas(base, t) })), idiomas, traduzindo),
     ]
-  }, [dubs, trads, dub, idiomas, traduzindo, base, alvos])
+  }, [dubs, trads, dub, idiomas, traduzindo, tela, pedido, base, alvos, textos])
 }
 
 // ---------- as escolhas ----------
@@ -100,63 +131,137 @@ function Desenho({ modo }: { modo: Modo }) {
   )
 }
 
-function Lado({ base, alvos, feitos }: { base: BaseTrad[]; alvos: AlvoDub[]; feitos: Feito[] }) {
-  const { modo, mais } = useModo()
+/** De onde vêm os textos da tela: "9 textos na tela: motions e abertura". */
+function Resumo({ textos }: { textos: TextoTela[] }) {
+  const { motions, vinhetas } = useEditor()
+  const tem = (lado: string) => vinhetas.some((v) => v.lado === lado && temDesenho(v))
+  const de = [motions.length > 0 && 'motions', tem('abre') && 'abertura', tem('fecha') && 'encerramento'].filter(Boolean)
+  return <small>{plural(textos.length, 'texto', 'textos') + ' na tela: ' + de.join(', ').replace(/, ([^,]*)$/, ' e $1')}</small>
+}
+
+/** O que está escrito no vídeo (letterings, motions, abertura e encerramento) também muda de idioma. Fica sempre à vista: sem nada escrito ainda, diz
+ *  isso e leva até onde se cria. */
+function ChaveTela({ textos, parada }: { textos: TextoTela[]; parada: boolean }) {
+  const on = useTela((s) => s.on)
+  const nav = useNavigate()
+  const n = textos.length
+  return (
+    <div className="jptela">
+      <button
+        type="button"
+        role="switch"
+        aria-checked={on}
+        disabled={parada}
+        title="Traduz também o que está escrito no vídeo: letterings, motions, abertura e encerramento"
+        onClick={() => useTela.setState({ on: !on })}
+      >
+        {/* o mesmo lettering, de um idioma para o outro */}
+        <svg viewBox="0 0 60 40" aria-hidden="true">
+          <rect x="1" y="2" width="58" height="36" rx="8" className="tela" />
+          <path d="M13.5 12.5h35.2a2.4 2.4 0 0 1 2.3 3l-2.6 9.6a2.4 2.4 0 0 1-2.3 1.8H10.9a2.4 2.4 0 0 1-2.3-3l2.6-9.6a2.4 2.4 0 0 1 2.3-1.8z" className="faixa" />
+          <text x="30" y="24">
+            Olá
+          </text>
+          <text x="30" y="24">
+            Hello
+          </text>
+          <text x="30" y="24">
+            你好
+          </text>
+          <rect x="17" y="30.6" width="26" height="2.6" rx="1.3" />
+        </svg>
+        <span>
+          <b>Traduzir letterings e motions</b>
+          {n ? <Resumo textos={textos} /> : <small>Nenhum neste vídeo ainda</small>}
+        </span>
+        <i className="vzchave" aria-hidden="true" />
+      </button>
+      {!n && (
+        <button
+          type="button"
+          className="vzlink"
+          title="Abrir os templates de Motion Graphics"
+          onClick={() => {
+            fecharPublicar()
+            useAbaMeio.setState({ aba: 'motion', sub: 'kits' })
+            nav('/inserts')
+          }}
+        >
+          Criar um motion
+        </button>
+      )}
+    </div>
+  )
+}
+
+function Lado({ base, alvos, textos, feitos }: { base: BaseTrad[]; alvos: AlvoDub[]; textos: TextoTela[]; feitos: Feito[] }) {
+  const mais = useModo((s) => s.mais)
+  const modo = useModoAgora()
   const { sel, indo: leg, erro: erroLeg } = useLegIA()
   const dub = useDublar()
+  const comTela = useTela((s) => s.on)
+  const { indo: pedido, erro: erroTela } = useTelaIA()
+  const andamento = useIdiomasIndo()
   const autorizo = useAutorizo((s) => s.ok)
   const voz = modo === 'voz'
-  const pct = voz ? (dub.indo?.pct ?? null) : leg?.fn === 'traduzir' ? leg.pct : null
-  const ocupada = !!dub.indo || !!leg
-  const erro = voz ? dub.erro : erroLeg?.fn === 'traduzir' ? erroLeg.txt : ''
+  const pct = andamento && (pedido?.voz ?? !!dub.indo) === voz ? andamento.pct : null
+  const ocupada = !!andamento || !!leg
+  const erro = erroTela || (voz ? dub.erro : erroLeg?.fn === 'traduzir' ? erroLeg.txt : '')
 
-  // para escolher: os que ainda não foram feitos deste jeito. Os mais pedidos na frente, com os que a pessoa marcou
-  const daqui = feitos.filter((x) => x.voz === voz && (!x.erro || x.velhas))
-  const resta = IDIOMAS.filter((x) => !daqui.some((y) => y.id === x.id))
-  const vistos = mais ? resta : resta.filter((x) => IDIOMAS.indexOf(x) < IDIOMAS_FRENTE || sel.includes(x.id))
+  // para escolher: os que ainda não foram feitos deste jeito e os que têm algo por fazer. Os mais pedidos na frente, com os que a pessoa marcou
+  const daqui = feitos.filter((x) => x.voz === voz && x.tem)
+  const falta = (id: string) => daqui.find((x) => x.id === id && (x.velhas || x.tela))
+  const resta = IDIOMAS.filter((x) => falta(x.id) || !daqui.some((y) => y.id === x.id))
+  const vistos = mais ? resta : resta.filter((x) => IDIOMAS.indexOf(x) < IDIOMAS_FRENTE || sel.includes(x.id) || falta(x.id))
   const marcar = (id: string) => useLegIA.setState((s) => ({ sel: s.sel.includes(id) ? s.sel.filter((x) => x !== id) : [...s.sel, id] }))
-  // (um já pronto só conta quando algo mudou nele)
-  const quais = sel.filter((id) => resta.some((x) => x.id === id) || daqui.some((x) => x.id === id && x.velhas))
+  const quais = sel.filter((id) => resta.some((x) => x.id === id))
   const n = quais.length
+  const pedeVoz = voz && (!n || quais.some((id) => faltaDublar(id, alvos).length))
 
   const est = useMemo(() => {
     if (!base.length) return null
     const um = (id: string | null) => {
       const em = id ? ' em ' + idiomaDe(id).n.toLowerCase() : ''
+      const ts = !comTela ? [] : id ? faltaTela(id, textos) : textos
+      const tela = { nome: 'Textos da tela' + em + ' (Claude)', usd: estimarTela(emLetras(ts), ts.length, textosNoVideo(ts).length) }
       if (!voz) {
         const l = id ? faltaTraduzir(base, id) : base
-        return [{ nome: 'Legenda' + em + ' (Claude)', usd: estimarTraducao(emLetras(l), l.length) }]
+        return [{ nome: 'Legenda' + em + ' (Claude)', usd: estimarTraducao(emLetras(l), l.length) }, tela]
       }
       const l = id ? faltaDublar(id, alvos) : alvos
       const c = estimarDublagem(emLetras(l), l.length)
-      return [{ nome: 'Falas' + em + ' (Claude)', usd: c.texto }, { nome: 'Voz' + em + ' (ElevenLabs)', usd: c.voz }]
+      return [{ nome: 'Falas' + em + ' (Claude)', usd: c.texto }, { nome: 'Voz' + em + ' (ElevenLabs)', usd: c.voz }, tela]
     }
     return somar(...(n ? quais : [null]).flatMap(um))
     // (o que já foi feito muda o que falta)
-  }, [base, alvos, voz, quais.join(), feitos]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [base, alvos, textos, voz, comTela, quais.join(), feitos]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const fazer = async () => {
-    if (!voz) return void traduzir(quais)
-    await dublar(quais)
-    useLegIA.setState((s) => ({ sel: s.sel.filter((id) => !quais.includes(id) || faltaDublar(id).length > 0) }))
-    // a primeira que ficou pronta já fica escolhida no tocador, se a pessoa ainda está aqui
-    const nova = quais.find((id) => dublagem(id))
+    await fazerIdiomas(quais, voz)
+    useLegIA.setState((s) => ({ sel: s.sel.filter((id) => !quais.includes(id) || faltaIdioma(id, voz)) }))
+    // a primeira voz que ficou pronta já fica escolhida no tocador, se a pessoa ainda está aqui
+    const nova = voz && quais.find((id) => dublagem(id))
     if (nova && useAbaPublicar.getState().aba === 'idiomas') useDublagens.setState({ ouvir: nova })
   }
-  const soMudou = n > 0 && quais.every((id) => daqui.some((x) => x.id === id))
-  const nome = pct != null ? (voz ? 'Dublando… ' : 'Traduzindo… ') + Math.round(pct * 100) + '%' : !n ? 'Escolha os idiomas' : (soMudou ? 'Atualizar ' : voz ? 'Dublar em ' : 'Traduzir ') + plural(n, 'idioma', 'idiomas') + ' com Zivo IA'
+  const quanto = plural(n, 'idioma', 'idiomas')
+  const nome =
+    pct != null
+      ? (voz && dub.indo ? 'Dublando… ' : 'Traduzindo… ') + Math.round(pct * 100) + '%'
+      : !n
+        ? 'Escolha os idiomas'
+        : (quais.every((id) => falta(id) && !falta(id)!.velhas) ? 'Traduzir os textos' : quais.every(falta) ? 'Atualizar ' + quanto : (voz ? 'Dublar em ' : 'Traduzir para ') + quanto) + ' com Zivo IA'
   return (
     <Escolhas
       className="jpidiomas"
       pe={
         <>
-          {voz && pct == null && (
+          {pedeVoz && pct == null && (
             <label className="vzautorizo">
               <input type="checkbox" checked={autorizo} onChange={(e) => autorizar(e.target.checked)} />
-              <span>A voz é minha ou tenho autorização. A IA recebe até 1 minuto dela e apaga no fim.</span>
+              <span>A voz é minha ou tenho autorização. A Zivo IA recebe até 1 minuto dela e apaga no fim.</span>
             </label>
           )}
-          <BotaoIA pct={pct} off={!n || ocupada || (voz && !autorizo)} aoClicar={() => void fazer()}>
+          <BotaoIA pct={pct} off={!n || ocupada || (pedeVoz && !autorizo)} aoClicar={() => void fazer()}>
             {nome}
           </BotaoIA>
           {erro && pct == null && (
@@ -164,12 +269,14 @@ function Lado({ base, alvos, feitos }: { base: BaseTrad[]; alvos: AlvoDub[]; fei
               {erro}
             </p>
           )}
-          {voz && dub.indo ? (
+          {andamento && pct != null ? (
             <p className="jpnota">
-              {dub.indo.txt}{' '}
-              <button type="button" className="vzlink" onClick={pararDublagem}>
-                Parar
-              </button>
+              {andamento.txt}{' '}
+              {dub.indo && (
+                <button type="button" className="vzlink" onClick={pararDublagem}>
+                  Parar
+                </button>
+              )}
             </p>
           ) : (
             <CustoEstimado est={est} rotulo={n ? 'Custo estimado' : 'Cada idioma'} />
@@ -186,12 +293,14 @@ function Lado({ base, alvos, feitos }: { base: BaseTrad[]; alvos: AlvoDub[]; fei
           </button>
         ))}
       </div>
+      <ChaveTela textos={textos} parada={!!pedido} />
       <Grupo nome="Idiomas" nota={n ? plural(n, 'escolhido', 'escolhidos') : 'Um ou vários'}>
         <div className={'lgidiomas' + (mais ? ' todos' : '')} role="group" aria-label="Idiomas">
           {vistos.map((x) => (
-            <button key={x.id} type="button" aria-pressed={sel.includes(x.id)} title={x.tipo === 'direita' ? x.n + ' (a legenda sai só em arquivo)' : x.n} onClick={() => marcar(x.id)}>
+            <button key={x.id} type="button" aria-pressed={sel.includes(x.id)} title={falta(x.id) ? x.n + ': falta traduzir uma parte' : x.tipo === 'direita' ? x.n + ' (a legenda sai só em arquivo)' : x.n} onClick={() => marcar(x.id)}>
               <Bandeira id={x.id} />
               <span>{x.n}</span>
+              {falta(x.id) && <i className="lgfalta" aria-hidden="true" />}
             </button>
           ))}
           {(mais || vistos.length < resta.length) && (
@@ -217,10 +326,11 @@ function useGiro(n: number): number {
   }, [n])
   return n ? k % n : 0
 }
-/** Um quadro do vídeo com o "olá" de cada idioma, na legenda (e na voz). */
+/** Um quadro do vídeo com o "olá" de cada idioma, na legenda (e na voz), e um lettering, que muda junto se a chave está ligada. */
 function Ola({ ids, voz, indo, emPe }: { ids: string[]; voz: boolean; indo: boolean; emPe: boolean }) {
   const quadro = useQuadroGrande()
   const id = ids[useGiro(ids.length)] ?? 'en'
+  const escrito = useTela((s) => s.on) ? id : 'pt-BR'
   return (
     <figure className={'jpola' + (emPe ? ' em-pe' : '') + (indo ? ' indo' : '') + (voz ? ' voz' : '')} aria-hidden="true">
       {quadro && <img src={quadro} alt="" />}
@@ -228,6 +338,9 @@ function Ola({ ids, voz, indo, emPe }: { ids: string[]; voz: boolean; indo: bool
         <Bandeira id={id} />
         {idiomaDe(id).n}
       </span>
+      <strong key={'l' + escrito} lang={escrito} dir={idiomaDe(escrito).tipo === 'direita' ? 'rtl' : undefined}>
+        <em>{fixaNo('Inscreva-se', escrito)}</em>
+      </strong>
       <div>
         <p>
           {ONDA.map((h, i) => (
@@ -242,18 +355,30 @@ function Ola({ ids, voz, indo, emPe }: { ids: string[]; voz: boolean; indo: bool
   )
 }
 
-/** Um idioma pronto: ver ou ouvir no vídeo, baixar a legenda, exportar o vídeo e tirar. */
-function Linha({ x }: { x: Feito }) {
-  const { id, voz, velhas, indo, erro } = x
-  const { n, tipo } = idiomaDe(id)
+/** Tira um idioma. Os textos da tela dele saem quando não sobra nem a voz nem a legenda. */
+function tirar(id: string, voz: boolean) {
+  ;(voz ? tirarDublagem : tirarTraducao)(id)
+  if (!dublagem(id) && !useTraducoes.getState().lista.some((t) => t.id === id)) tirarTela(id)
+}
+/** Os motivos de um idioma pronto ainda ter o que fazer, em poucas palavras. */
+const oQueFalta = ({ voz, velhas, tela }: Feito) =>
+  velhas ? (voz ? plural(velhas, 'fala mudou', 'falas mudaram') : plural(velhas, 'legenda mudou', 'legendas mudaram')) : tela === 1 ? 'Falta 1 texto' : 'Faltam ' + tela + ' textos'
+
+/** Um idioma pronto: ver ou ouvir no vídeo, corrigir os textos da tela, baixar a legenda, exportar o vídeo e tirar. */
+function Linha({ x, corrigindo, corrigir }: { x: Feito; corrigindo: boolean; corrigir: () => void }) {
+  const { id, voz, tem, velhas, tela, indo, erro } = x
+  const { n } = idiomaDe(id)
+  const traduzida = useTela((s) => s.on && temTela(id, textosDaTela(), s))
   const ouvindo = useDublagens((s) => s.ouvir)
   const vendo = useTraducoes((s) => s.noVideo)
   const leg = useLegendas((s) => s.on)
   const marcado = useLegIA((s) => s.sel.includes(id))
+  const em = n.toLowerCase()
   const saindo = useExporta(exportando)
   const toca = useVideoTocando((s) => s.toca)
-  const nele = voz ? ouvindo === id : !ouvindo && vendo === id && leg
-  const tem = voz ? !!dublagem(id) : useTraducoes.getState().lista.some((t) => t.id === id)
+  // (sem legenda no vídeo, o que muda nele são os textos da tela)
+  const desenha = !soEmArquivo(id)
+  const nele = voz ? ouvindo === id : !ouvindo && vendo === id && ((leg && desenha) || traduzida)
   // a voz: toca e pausa. A legenda: aparece no vídeo (que começa a tocar) e, de novo, volta à do idioma falado
   const mostrar = () => {
     if (voz) {
@@ -264,10 +389,9 @@ function Linha({ x }: { x: Feito }) {
     useDublagens.setState({ ouvir: null })
     useTraducoes.setState({ noVideo: nele ? null : id })
     if (nele) return
-    mudarLegendas({ on: true })
+    if (desenha) mudarLegendas({ on: true })
     if (!toca) tocarVideo()
   }
-  const em = n.toLowerCase()
   const rolando = voz && nele && toca
   return (
     <li className={(indo != null ? 'indo pr-api' : erro ? 'falhou' : nele ? 'nele' : '') || undefined} title={erro}>
@@ -275,29 +399,35 @@ function Linha({ x }: { x: Feito }) {
       <Bandeira id={id} />
       <span>
         <b>{n}</b>
-        {velhas > 0 && indo == null && tem ? (
+        {(velhas > 0 || tela > 0) && indo == null && tem ? (
           <button
             type="button"
             className="lgmudou"
             aria-pressed={marcado}
-            title={'O roteiro mudou depois. Marque para refazer só o que mudou'}
+            title={velhas ? 'O roteiro mudou depois. Marque para refazer só o que mudou' : 'O que está escrito nos motions e na abertura ainda não está em ' + em + '. Marque para traduzir só isso'}
             onClick={() => {
               useModo.setState({ modo: voz ? 'voz' : 'legenda' })
               useLegIA.setState((s) => ({ sel: marcado ? s.sel.filter((y) => y !== id) : [...s.sel, id] }))
             }}
           >
-            {marcado ? 'vai atualizar' : voz ? plural(velhas, 'fala mudou', 'falas mudaram') : plural(velhas, 'legenda mudou', 'legendas mudaram')}
+            {marcado ? 'vai atualizar' : oQueFalta(x)}
           </button>
         ) : (
-          <small>{voz ? 'Voz e legenda' : 'Legenda'}</small>
+          <small>{voz ? (traduzida ? 'Tudo traduzido' : 'Voz e legenda') : traduzida ? 'Legenda e textos' : 'Legenda'}</small>
         )}
       </span>
       {indo != null || !tem ? (
         <em>{erro ? 'Não deu certo' : Math.round((indo ?? 0) * 100) + '%'}</em>
       ) : (
         <>
-          {(voz || tipo !== 'direita') && (
-            <button type="button" className="mebt jpver1" aria-pressed={nele} title={rolando ? 'Pausar' : voz ? 'Ouvir o vídeo em ' + em : nele ? 'Voltar à legenda do idioma falado' : 'Mostrar no vídeo a legenda em ' + em} onClick={mostrar}>
+          {traduzida && (
+            <button type="button" className="mebt jpescreve" aria-pressed={corrigindo} title={'Ver e corrigir o que está escrito na tela em ' + em} onClick={corrigir}>
+              <Traco d={ESCREVER} />
+              <span>Textos</span>
+            </button>
+          )}
+          {(voz || desenha || traduzida) && (
+            <button type="button" className="mebt jpver1" aria-pressed={nele} title={rolando ? 'Pausar' : voz ? 'Ouvir o vídeo em ' + em : nele ? 'Voltar ao idioma falado' : 'Mostrar no vídeo ' + (desenha ? 'a legenda' : 'os textos') + ' em ' + em} onClick={mostrar}>
               <Traco d={rolando ? PAUSAR : voz ? TOCAR : OLHO} />
               {rolando ? 'Pausar' : voz ? 'Ouvir' : 'Ver'}
             </button>
@@ -322,7 +452,7 @@ function Linha({ x }: { x: Feito }) {
               Exportar
             </button>
           )}
-          <button type="button" className="lgx" aria-label={'Tirar ' + (voz ? 'a voz' : 'a legenda') + ' em ' + em} title="Tirar" onClick={() => (voz ? tirarDublagem : tirarTraducao)(id)}>
+          <button type="button" className="lgx" aria-label={'Tirar ' + (voz ? 'a voz' : 'a legenda') + ' em ' + em} title="Tirar" onClick={() => tirar(id, voz)}>
             <IconeLixeira />
           </button>
         </>
@@ -336,22 +466,36 @@ export function AbaIdiomas() {
   const base = useMemo(() => baseDaTraducao(items, fontes), [items, fontes])
   // (os alvos seguem os cortes)
   const alvos = useMemo(() => alvosAgora(), [items, fontes, ranges]) // eslint-disable-line react-hooks/exhaustive-deps
-  const feitos = useFeitos(base, alvos)
-  const { modo } = useModo()
+  const textos = useEditor(textosDaTela)
+  const feitos = useFeitos(base, alvos, textos)
+  const modo = useModoAgora()
   const sel = useLegIA((s) => s.sel)
   const trads = useTraducoes((s) => s.lista.length)
+  const novos = useTelaIA((s) => s.indo?.novos)
   const indo = feitos.some((x) => x.indo != null)
-  const pronto = feitos.some((x) => (x.voz ? !!dublagem(x.id) : true) && x.indo == null && !x.erro)
+  // (um que já estava pronto continua no tocador enquanto o que faltava nele é feito)
+  const pronto = feitos.some((x) => x.tem && (x.indo == null || novos?.includes(x.id) === false))
   const emPe = ehVertical(fontes)
+  /** O idioma com os textos da tela abertos para corrigir, no lugar das escolhas. */
+  const [corrige, setCorrige] = useState<{ id: string; voz: boolean } | null>(null)
+  const eEle = (x: Feito) => x.id === corrige?.id && x.voz === corrige.voz
+  const aberto = corrige && feitos.some((x) => eEle(x) && x.tem) ? corrige : null
+  const corrigir = ({ id, voz }: Feito) => {
+    if (aberto?.id === id && aberto.voz === voz) return setCorrige(null)
+    setCorrige({ id, voz })
+    // (o vídeo do lado fica nesse idioma)
+    useDublagens.setState({ ouvir: voz ? id : null })
+    if (!voz) useTraducoes.setState({ noVideo: id })
+  }
   return (
     <>
-      <Lado base={base} alvos={alvos} feitos={feitos} />
+      {aberto ? <TextosDaTela key={aberto.id + aberto.voz} {...aberto} fechar={() => setCorrige(null)} /> : <Lado base={base} alvos={alvos} textos={textos} feitos={feitos} />}
       <div className={'jpidi pr-local' + (emPe ? ' em-pe' : '') + (feitos.length ? '' : ' so')}>
         <div className="jpcine">{pronto ? <PlayerFinal legendas /> : <Ola ids={sel.length ? sel : IDIOMAS.slice(0, IDIOMAS_FRENTE).map((x) => x.id)} voz={modo === 'voz'} indo={indo} emPe={emPe} />}</div>
         {feitos.length > 0 && (
           <ul className="lgprontos jplinguas" aria-label="Idiomas prontos">
             {feitos.map((x) => (
-              <Linha key={x.id + x.voz} x={x} />
+              <Linha key={x.id + x.voz} x={x} corrigindo={!!aberto && eEle(x)} corrigir={() => corrigir(x)} />
             ))}
             {trads > 1 && (
               <li className="lgtodas">

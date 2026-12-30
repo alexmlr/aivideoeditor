@@ -9,12 +9,12 @@ import { CAMADAS_MAX, insDe } from '../core/inserts'
 import { ehCena } from '../core/motionCena'
 import { quadroNoTempo, src2ed } from '../core/trechos'
 import type { LadoVinheta } from '../core/vinheta'
-import { trechosAgora, trechosDaGravacao } from './agora'
+import { trechosAgora, trechosDaGravacao, trechosDaMontagem } from './agora'
 import { removerInsert, type Insert } from './buscaInserts'
 import { comCarga, useCargaVoz } from './cargaVoz'
 import { CLIMA_DO_MODELO, contaDoVideo, detalheDe, jaNoVideo, linhasDoPlano, NOMES, type ItemPlano } from './catalogoIA'
 import { useAbaMeio, type AbaMeio } from './abaMeio'
-import { contaDosMotions, custoDe, custoMotions, encaixar, impactoDoPlano, jaFeita, minhasNoVideo, motorDoNivel, nomeMidias, SEG_VIDEO_IA, somaCustos, usdMidia, type ContaVideo, type Custo } from './custoEdicao'
+import { contaDosMotions, custoDe, custoMotions, encaixar, impactoDoPlano, jaFeita, minhasNoVideo, nomeMidias, somaCustos, type ContaVideo, type Custo } from './custoEdicao'
 import { coresDoVideo, legendaDoVideo } from './escolhasIA'
 import { fmtTempo } from './formato'
 import { cabe, pagar, resta } from './gastoEdicao'
@@ -27,10 +27,8 @@ import { mudarLegendas, useLegendas } from './legendas'
 import { falasDeGancho } from './lugarAbertura'
 import { capturarQuadro, criarMiniatura, gerarMiniatura, useMiniaturas, type EstiloMini } from './miniatura'
 import { gerarAuto, pintarMotions, removerMotion, useMotion, usarKitNosMotions } from './motionEstado'
-import { comReserva } from './gerarIA'
-import { esperaDoMotor, motorIA } from './motoresIA'
-import { souAdmin } from './quemVe'
-import { carregarPool, midiaPorId } from './pool'
+import { MOTOR_IMAGEM } from './motoresIA'
+import { carregarPool } from './pool'
 import { previaAtual } from './previa'
 import { enviar, resumoProcesso } from './processar'
 import { ate, manterAcordado, pausa } from './relogio'
@@ -96,7 +94,8 @@ export const definirIr = (f: typeof ir) => {
   ir = f
 }
 
-async function irPara(rota: string) {
+/** Leva o editor para outra etapa e espera a tela dela. */
+export async function irPara(rota: string) {
   if (location.pathname === rota) return
   ir(rota)
   await ate(() => location.pathname === rota, 4000)
@@ -144,7 +143,7 @@ async function cortar(): Promise<string> {
   const { pronto, proc, decupagem } = ED()
   if (!pronto) throw new Error(proc?.msgs[proc.estados.indexOf('err')] || 'Não deu para transcrever e cortar o vídeo.')
   const n = decupagem?.cortes.length ?? 0
-  return (n ? n + (n > 1 ? ' cortes · ' : ' corte · ') : '') + 'o vídeo ficou com ' + fmtTempo(trechosDaGravacao().edDur)
+  return (n ? n + (n > 1 ? ' cortes · ' : ' corte · ') : '') + 'o vídeo ficou com ' + fmtTempo(trechosDaMontagem().edDur)
 }
 
 /** As medidas do som antes deste tratamento (as novas chegam um pouco depois da conta do volume). */
@@ -201,7 +200,7 @@ async function vestir(): Promise<string> {
         anota('motions', { template: atual, doModelo: false })
         return 'template “' + resolverKit(atual).n + '”, com a cara do modelo'
       }
-      txt = 'o template novo não saiu (' + (useKitDoModelo.getState().erro || 'a IA não respondeu') + ')'
+      txt = 'o template novo não saiu (' + (useKitDoModelo.getState().erro || 'a Zivo IA não respondeu') + ')'
     }
   }
   anota('motions', { doModelo: false })
@@ -223,7 +222,7 @@ function somDe(lado: LadoVinheta, clima: string) {
 /** Só depois de uma fala que já prendeu quem assiste (s). */
 const GANCHO_S = 3
 function gancho(): number | undefined {
-  const { items, fontes, fps, ranges, edDur } = trechosDaGravacao()
+  const { items, fontes, fps, ranges, edDur } = trechosDaMontagem()
   return falasDeGancho(items, fontes, fps).find((f) => src2ed(ranges, edDur, f.b) >= GANCHO_S)?.uid
 }
 const contar = (modelo: string, titulo: string) => (MODELOS.find((m) => m.id === modelo)?.n ?? '') + (titulo ? ' · “' + titulo + '”' : '')
@@ -240,7 +239,7 @@ async function abrir(): Promise<string> {
     if (i) ({ titulo, sub } = i.modelo)
   }
   titulo ||= ED().titulo.trim()
-  if (!titulo) throw new Pulou('Ficou sem um título: crie na aba Aberturas')
+  if (!titulo) throw new Pulou('Ficou sem um título: crie na aba Aberturas (Vinhetas)')
   usarPronta('abre', { id: a.modelo, titulo, sub, ...daVinheta() })
   mudarVinheta('abre', { dur: a.seg, depois: a.lugar === 'gancho' ? gancho() : undefined })
   somDe('abre', a.clima)
@@ -260,16 +259,6 @@ async function fechar(): Promise<string> {
 
 // ---------- as mídias, os motions, as legendas e a miniatura ----------
 
-/** Os motivos já contados nesta rodada: nas outras etapas, basta dizer qual motor fez. */
-let contados = new Set<string>()
-/** O motor `fez` no lugar do pedido (só em `quantas`, se não foi em todas), e por quê. Para o administrador: as outras pessoas não veem motores. */
-function comOutro(pedido: string, fez: string, motivo: string, quantas = 0): string {
-  if (!souAdmin()) return ''
-  const nome = (id: string) => motorIA(id)?.nome ?? id
-  const porque = contados.has(motivo) ? '' : '. ' + motivo.replace(/\s*Tente .*$/, '').replace(/\.?$/, '.')
-  contados.add(motivo)
-  return ', ' + (quantas ? quantas + ' ' : '') + 'com o ' + nome(fez) + ' no lugar do ' + nome(pedido) + porque
-}
 /** Põe no vídeo as mídias que a pessoa escolheu, sem o som delas. */
 async function porMinhas(): Promise<string> {
   const usa = minhasNoVideo(p.minhas, contaDoVideo([]), roteiroMantido())
@@ -285,31 +274,26 @@ function tirarMinhas() {
   for (const u of usosDe(criados.minhas)) removerInsert(u.uid, u.camada)
   criados.minhas = []
 }
-/** Cria `n` mídias do jeito do plano e as põe no vídeo. */
+/** Cria `n` imagens do jeito do plano e as põe no vídeo. */
 async function porMidias(n: number): Promise<string> {
   const m = { ...p.midias, n }
   const v = contaDoVideo([])
   if (!falasParaPlano().length) throw new Pulou('Não sobrou fala sem mídia depois do começo')
   await ate(() => !useGeracaoIA.getState().ocupado && !useGeracaoIA.getState().planejando, 10 * 60e3)
   const total = custoDe('midias', { ...p, midias: { ...m, usar: true } }, v)
-  const cada = usdMidia(m, v)
+  const cada = MOTOR_IMAGEM.usd
   const plano = { usd: total.usd - n * cada, max: total.max - n * cada }
-  await paga(plano, () => planejarComIA({ n, tipo: m.tipo, estilo: m.estilo, sobre: useGerar.getState().sobre }))
+  await paga(plano, () => planejarComIA({ n, estilo: m.estilo, sobre: useGerar.getState().sobre }))
   const cenas = useGeracaoIA.getState().plano ?? []
-  if (!cenas.length) throw new Error(useGeracaoIA.getState().erro || 'A IA não achou trechos que precisem de mídia.')
+  if (!cenas.length) throw new Error(useGeracaoIA.getState().erro || 'A Zivo IA não achou trechos que precisem de mídia.')
   // (o plano gastou mais do que o esperado: saem algumas, espalhadas)
   const cabem = cada > 0 ? Math.floor(resta() / cada + 1e-6) : cenas.length
   const ficam = espalhar(cenas, Math.max(1, cabem))
   for (const c of cenas) if (!ficam.includes(c)) mudarItemPlano(c.uid, { usar: false })
   const valor = ficam.length * cada
-  const motor = motorDoNivel(m, v.motores)
   let novas: string[]
-  let fez = ''
-  let porque = ''
   try {
-    novas = await paga({ usd: valor, max: valor }, () =>
-      gerarPlano({ tipo: m.tipo, motor, estilo: m.estilo, duracao: SEG_VIDEO_IA, aoTrocar: (...x) => ([fez, porque] = x) }),
-    )
+    novas = await paga({ usd: valor, max: valor }, () => gerarPlano(m.estilo))
   } catch (e) {
     descartarPlano()
     throw e
@@ -318,9 +302,7 @@ async function porMidias(n: number): Promise<string> {
   const { erro } = useGeracaoIA.getState()
   if (!novas.length) throw new Error(erro || PAROU)
   anota('midias', { ...m, n: criados.midias.length })
-  const dele = fez ? novas.filter((id) => midiaPorId(id)?.ia?.motor === fez).length : 0
-  const outro = dele ? comOutro(motor, fez, porque, dele < novas.length ? dele : 0) : ''
-  return maiuscula(nomeMidias({ tipo: m.tipo, n: novas.length })) + ' nas falas' + outro + (erro ? ' · ' + erro : '')
+  return nomeMidias(novas.length) + ' nas falas' + (erro ? ' · ' + erro : '')
 }
 const maiuscula = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 /** Os inserts que ainda usam uma destas mídias. */
@@ -357,7 +339,7 @@ async function porMotions(so = false): Promise<string> {
   if (!novos.length) throw new Error('Nenhum motion novo.')
   if (p.cores) pintar(novos.map((m) => m.id))
   const semIA = /^IA indisponível \((.*?)\)/.exec(useMotion.getState().msg)
-  return nomeMotions(novos.length, novos.filter((m) => ehCena(m.tpl)).length) + (semIA ? ' escolhidos sem a IA (' + semIA[1] + ')' : '')
+  return nomeMotions(novos.length, novos.filter((m) => ehCena(m.tpl)).length) + (semIA ? ' escolhidos sem a Zivo IA (' + semIA[1] + ')' : '')
 }
 /** Nas cores da pessoa, ou de volta às do template. */
 const pintar = (ids: string[]) => pintarMotions(ids, p.cores && cores())
@@ -386,18 +368,13 @@ async function capa(): Promise<string> {
   // (um quadro do começo, já com a pessoa falando)
   const { k, t } = quadroNoTempo(fontes, ranges, Math.min(edDur * 0.2, 8))
   const f = fontes[k]
-  // (o motor do plano: se ele sair da vez enquanto isto espera, o passo diz qual fez no lugar dele)
-  const { miniatura: motor } = contaDoVideo([]).motores
   const quadro = f?.url ? await capturarQuadro(f.url, f.leve ?? f.file, t, 1920).catch(() => null) : null
   const texto = (p.miniatura.titulo || p.abertura.titulo || titulo).trim().slice(0, 60)
-  const criar = (com: string) => gerarMiniatura({ titulo: texto, estilo: p.miniatura.estilo as EstiloMini, extra: '', formato: ehVertical(fontes) ? '9:16' : '16:9', quadro, motor: com })
-  let outro = ''
-  const m = await paga(custo('miniatura'), () =>
-    criarMiniatura('ia', esperaDoMotor(motor), () => comReserva(motor, 'miniatura', criar, (fez, motivo) => (outro = comOutro(motor, fez, motivo)))),
-  )
+  const pedido = { titulo: texto, estilo: p.miniatura.estilo as EstiloMini, extra: '', formato: ehVertical(fontes) ? ('9:16' as const) : ('16:9' as const), quadro }
+  const m = await paga(custo('miniatura'), () => criarMiniatura(() => gerarMiniatura(pedido)))
   if (!m) throw new Error(useMiniaturas.getState().erro || 'A miniatura não saiu.')
   anota('miniatura', { titulo: texto })
-  return 'Pronta na Finalização' + outro
+  return 'Pronta na Finalização'
 }
 
 // ---------- a edição inteira ----------
@@ -421,7 +398,6 @@ async function passo(k: ItemPasso, f: () => Promise<string>) {
 /** Começa uma rodada com estes passos; devolve como terminá-la. */
 function comecar(modo: Edicao['modo'], plano: PlanoEdicao, passos: Passo[]) {
   p = plano
-  contados = new Set()
   addEventListener('beforeunload', segura)
   const dormir = manterAcordado()
   useEdicao.setState({ rodando: true, parando: false, modo, erro: '', passos, pedido: plano })
@@ -521,7 +497,7 @@ export async function editarVideo(pedido: PlanoEdicao) {
     await parte('encerramento', q, fechar)
 
     q = agora()
-    // (num motor mais em conta, ou em menos falas, se foi o que coube)
+    // (em menos falas, se foi o que coube)
     if (ligada(q, 'midias')) {
       anota('midias', q.midias)
       if (EU().passos.find((x) => x.k === 'midias')?.estado === 'espera') muda('midias', { txt: detalheDe('midias', p, conta()) })
@@ -608,10 +584,10 @@ export interface Ajuste {
 }
 const NADA: Custo = { usd: 0, max: 0 }
 const SAI: Partial<Record<Mudanca, string>> = { voz: 'Volta a voz da gravação', miniatura: 'Sem miniatura' }
-/** Quantas mídias criar para ir de um plano ao outro (outro jeito: todas de novo). */
+/** Quantas imagens criar para ir de um plano ao outro (noutro estilo: todas de novo). */
 function midiasACriar(a: PlanoEdicao['midias'], b: PlanoEdicao['midias']): number {
   if (!b.usar) return 0
-  return a.usar && a.tipo === b.tipo && a.estilo === b.estilo && a.nivel === b.nivel ? Math.max(0, b.n - a.n) : b.n
+  return a.usar && a.estilo === b.estilo ? Math.max(0, b.n - a.n) : b.n
 }
 /** O que muda nos motions: entram mais dos comuns, entram os momentos de impacto, ficam menos dos comuns. */
 function nosMotions({ motions: a }: PlanoEdicao, { motions: b }: PlanoEdicao) {
@@ -718,7 +694,7 @@ export async function ajustarVideo(novo: PlanoEdicao) {
       const eram = criados.midias
       // de outro jeito: as antigas dão lugar às novas (e voltam, se nenhuma nova sair)
       if (!n || n === p.midias.n) deixarMidias(p.midias.usar && !n ? p.midias.n : 0)
-      if (!n) return p.midias.usar ? maiuscula(nomeMidias({ tipo: p.midias.tipo, n: criados.midias.length })) + ' no vídeo' : saiu
+      if (!n) return p.midias.usar ? nomeMidias(criados.midias.length) + ' no vídeo' : saiu
       try {
         return await porMidias(n)
       } catch (e) {

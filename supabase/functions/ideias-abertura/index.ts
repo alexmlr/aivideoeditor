@@ -2,15 +2,16 @@
 // vídeo editado e devolve três vinhetas prontas, montadas com os modelos animados do editor: os textos, as cores, o clima do som e
 // uma cena, para quem quiser trocar o modelo por um vídeo ou uma imagem criada com IA. Nada é gerado aqui.
 // POST JSON, conta ativa obrigatória:
-//   {lado:'abre'|'fecha', roteiro, titulo?, sobre?}
-//     roteiro = a transcrição do vídeo editado, uma fala por linha; titulo = o do vídeo; sobre = o que o criador contou dele
+//   {lado:'abre'|'fecha', roteiro, titulo?, sobre?, modelos?}
+//     roteiro = a transcrição do vídeo editado, uma fala por linha; titulo = o do vídeo; sobre = o que o criador contou dele;
+//     modelos = {id: uma linha sobre ele}, os que o editor tem hoje deste lado: modelo novo no editor não pede outra versão desta função
 //   → {ideias:[{jeito, porque, modelo, titulo, sub, c1, c2, clima, cena (inglês, para o gerador), cena_pt (português)}]}
 // Só texto sobe; o vídeo nunca. Chave no Vault: chave_servidor('anthropic'), sempre direto na Anthropic.
 import Anthropic from 'npm:@anthropic-ai/sdk'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { conferirSaldo } from '../_shared/saldo.ts'
-import { registrarConsumo, semGasto, somarAnthropic, type Gasto } from '../_shared/consumo.ts'
-import { custoAnthropic, type Uso } from '../_shared/custo.ts'
+import { registrarConsumo, semGasto, type Gasto } from '../_shared/consumo.ts'
+import { perguntarClaude, textoClaude } from '../_shared/claude.ts'
 
 const ORIGENS = ['https://aivideoeditor-two.vercel.app', 'http://localhost:5173']
 const URL_SB = Deno.env.get('SUPABASE_URL')!
@@ -22,7 +23,7 @@ const ROTEIRO = { comeco: 11000, fim: 5000 }
 const MAX_SOBRE = 1500
 
 type Lado = 'abre' | 'fecha'
-// os modelos de src/editor/vinhetaDesenho.ts, menos os que pedem o logo da pessoa, e os climas de src/editor/somIntro.ts
+// os climas são os de src/editor/somIntro.ts; os modelos vêm no pedido. Estes são para um editor aberto antes disso
 const MODELOS: Record<Lado, Record<string, string>> = {
   abre: {
     aurora: 'cores que se movem devagar e o título surge palavra por palavra. Calmo e moderno, serve para quase todo assunto.',
@@ -41,9 +42,19 @@ const MODELOS: Record<Lado, Record<string, string>> = {
   },
 }
 const CLIMAS = ['epica', 'tecnologia', 'alegre', 'elegante', 'urbana', 'suspense', 'retro', 'games']
+const MAX_MODELOS = 90
+const MAX_LINHA = 260
+/** Os modelos do pedido ou, sem uma lista que preste, os daqui. */
+function modelosDo(c: Solto, lado: Lado): Record<string, string> {
+  const dele = Object.entries(objeto(c.modelos))
+    .filter(([id, d]) => /^[a-z][a-z0-9]{1,23}$/.test(id) && texto(d, MAX_LINHA))
+    .slice(0, MAX_MODELOS)
+    .map(([id, d]) => [id, texto(d, MAX_LINHA).replace(/\s+/g, ' ')])
+  return dele.length > 2 ? Object.fromEntries(dele) : MODELOS[lado]
+}
 
 const CAMPOS = ['jeito', 'porque', 'modelo', 'titulo', 'sub', 'c1', 'c2', 'clima', 'cena', 'cena_pt'] as const
-const schema = (lado: Lado) => ({
+const schema = (modelos: Record<string, string>) => ({
   type: 'object',
   additionalProperties: false,
   required: ['ideias'],
@@ -56,7 +67,7 @@ const schema = (lado: Lado) => ({
         required: [...CAMPOS],
         properties: {
           ...Object.fromEntries(CAMPOS.map((k) => [k, { type: 'string' }])),
-          modelo: { type: 'string', enum: Object.keys(MODELOS[lado]) },
+          modelo: { type: 'string', enum: Object.keys(modelos) },
           clima: { type: 'string', enum: CLIMAS },
         },
       },
@@ -69,7 +80,7 @@ const QUAL: Record<Lado, string> = {
   fecha: `A vinheta é o ENCERRAMENTO: passa depois da última fala. O título é a última mensagem: um convite ligado ao assunto deste vídeo, nunca uma frase que serviria para qualquer canal.`,
 }
 
-const instrucoes = (lado: Lado) => `Você é o diretor de criação de um editor de vídeos. O vídeo é de uma pessoa falando para a câmera, e o criador quer uma vinheta para ele. Você lê a transcrição do vídeo editado e propõe três vinhetas prontas, montadas com os modelos animados do editor. O criador escolhe uma com um clique, e ela entra no vídeo exatamente como você escreveu.
+const instrucoes = (lado: Lado, modelos: Record<string, string>) => `Você é o diretor de criação de um editor de vídeos. O vídeo é de uma pessoa falando para a câmera, e o criador quer uma vinheta para ele. Você lê a transcrição do vídeo editado e propõe três vinhetas prontas, montadas com os modelos animados do editor. O criador escolhe uma com um clique, e ela entra no vídeo exatamente como você escreveu.
 
 ${QUAL[lado]}
 
@@ -87,8 +98,8 @@ Os textos que aparecem na tela:
 - Só diga o que o vídeo entrega: nenhuma promessa, número ou resultado que não esteja na transcrição.
 - Nome de pessoa, de canal ou de marca, @ e site, só os que aparecem na transcrição ou no que o criador contou. Nunca invente.
 
-"modelo", um diferente em cada ideia:
-${Object.entries(MODELOS[lado])
+"modelo", um diferente em cada ideia. Escolha pelo assunto e pelo tom do vídeo, e não os primeiros da lista:
+${Object.entries(modelos)
   .map(([id, d]) => '- ' + id + ': ' + d)
   .join('\n')}
 
@@ -176,6 +187,7 @@ function transcricao(x: unknown): string {
 
 async function propor(chave: string, c: Solto, gasto: Gasto) {
   const lado: Lado = c.lado === 'fecha' ? 'fecha' : 'abre'
+  const modelos = modelosDo(c, lado)
   const titulo = texto(c.titulo, 200)
   const sobre = texto(c.sobre, MAX_SOBRE)
   const user =
@@ -184,22 +196,13 @@ async function propor(chave: string, c: Solto, gasto: Gasto) {
     '<transcricao>\n' + transcricao(c.roteiro) + '\n</transcricao>\n\n' +
     'Proponha as três vinhetas de ' + (lado === 'abre' ? 'abertura' : 'encerramento') + '.'
 
-  const cliente = new Anthropic({ apiKey: chave })
+  const pergunta = { system: instrucoes(lado, modelos), user, schema: schema(modelos), effort: 'medium' as const, max_tokens: 12000 }
   // (a resposta pode sair fora do formato pedido: vale uma segunda tentativa)
   for (let vez = 1; ; vez++) {
     try {
-      const m = (await cliente.beta.messages.create({
-        model: 'claude-opus-5-5',
-        max_tokens: 8000,
-        system: instrucoes(lado),
-        messages: [{ role: 'user', content: user }],
-        output_config: { effort: 'medium', format: { type: 'json_schema', schema: schema(lado) } },
-        betas: ['server-side-fallback-2026-07-01'],
-        fallbacks: 'default',
-      } as never)) as unknown as { stop_reason: string; model?: string; usage?: Uso; content: { type: string; text?: string }[] }
-      somarAnthropic(gasto, m, custoAnthropic(m))
+      const m = await perguntarClaude(chave, pergunta, gasto, 1)
       if (m.stop_reason === 'refusal') throw new Falha(502, 'A IA recusou o pedido.')
-      const ideias = m.stop_reason === 'end_turn' ? ler(m.content.findLast((b) => b.type === 'text')?.text, lado) : []
+      const ideias = m.stop_reason === 'end_turn' ? ler(textoClaude(m), modelos) : []
       if (ideias.length) return ideias
     } catch (e) {
       if (e instanceof Falha) throw e
@@ -212,7 +215,7 @@ async function propor(chave: string, c: Solto, gasto: Gasto) {
 }
 
 /** As ideias que dá para usar: com título, e um modelo que existe deste lado (o navegador confere de novo). */
-function ler(txt: string | undefined, lado: Lado) {
+function ler(txt: string | undefined, modelos: Record<string, string>) {
   let lista: unknown
   try {
     lista = objeto(JSON.parse(txt ?? '')).ideias
@@ -221,7 +224,7 @@ function ler(txt: string | undefined, lado: Lado) {
   }
   return (Array.isArray(lista) ? lista : [])
     .map((x) => objeto(x))
-    .filter((x) => texto(x.titulo, 90) && Object.hasOwn(MODELOS[lado], String(x.modelo)))
+    .filter((x) => texto(x.titulo, 90) && Object.hasOwn(modelos, String(x.modelo)))
     .slice(0, 3)
     .map((x) => ({
       jeito: texto(x.jeito, 24),

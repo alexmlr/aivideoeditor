@@ -7,7 +7,7 @@ import { minhasAgora } from './conversaIA'
 import { PASTA_IA } from './geracaoIA'
 import { IC_CERTO } from './iconesEdicao'
 import { Ilustra } from './Ilustra'
-import { MiniaturaMidia, SeloTipo } from './MiniaturaMidia'
+import { CantoTipo, MiniaturaMidia } from './MiniaturaMidia'
 import { Pasta } from './Pasta'
 import { enviarPasta, soltarNoPool } from './pastasPool'
 import { Lupa } from './PecasMeio'
@@ -149,7 +149,7 @@ export function MinhasMidias({ ids, mudar, numerar, oque = '' }: { ids: string[]
                 <button key={m.id} type="button" role="checkbox" aria-checked={pos >= 0} className="mmid" title={m.nome} onClick={() => alternar([m.id])}>
                   <span className="mmfoto">
                     {m.thumb && <MiniaturaMidia src={m.thumb} w={m.w} h={m.h} />}
-                    <SeloTipo video={m.video} dur={m.dur} curto />
+                    <CantoTipo video={m.video} />
                     <i>{pos < 0 ? null : numerar ? pos + 1 : <Traco d={IC_CERTO} />}</i>
                   </span>
                   <b>{m.nome}</b>

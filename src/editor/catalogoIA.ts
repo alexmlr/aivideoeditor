@@ -5,18 +5,19 @@ import { ligada, planoPadrao, type OpcoesEdicao, type ParteEdicao, type PlanoEdi
 import { GRUPOS_KIT } from '../core/kits'
 import { moFalasIA } from '../core/motion'
 import { ehCena } from '../core/motionCena'
-import { trechosDaGravacao } from './agora'
+import { trechosDaGravacao, trechosDaMontagem } from './agora'
 import { ESTILOS_MIDIA } from './AmostraEstilo'
-import { contaDosMotions, custoDe, jaFeita, minhasNoVideo, motorDoNivel, nomeMidias, somaCustos, type ContaVideo, type Custo } from './custoEdicao'
+import { contaDosMotions, custoDe, jaFeita, minhasNoVideo, nomeMidias, somaCustos, type ContaVideo, type Custo } from './custoEdicao'
 import { custosDoEnvio } from './custoEnvio'
 import { estimarSom } from './estimativaIA'
 import { fmtTempo } from './formato'
-import { roteiroMantido, useGerar } from './geracaoIA'
+import { roteiroMantido } from './geracaoIA'
 import { todosKits, useKits } from './kits'
 import { ESTILOS_LEG, semAnimacao } from './legendas'
 import { ESTILOS_MINI } from './miniatura'
 import { useMotion } from './motionEstado'
-import { motorGuardado, motorIA, motorQueAtende } from './motoresIA'
+import { descreve } from './modelosServe'
+import { MOTOR_IMAGEM } from './motoresIA'
 import { souAdmin } from './quemVe'
 import { midiaPorId } from './pool'
 import { CLIMAS, segundosDaTrilha, trilhaDe } from './sonsIA'
@@ -63,15 +64,18 @@ export function catalogo(): string {
       ...Object.entries(ESTILOS_AUDIO).map(([id, e]): [string, string] => [id, e.n + '. ' + e.d]),
     ]),
     lista('trilha.clima (a música de fundo)', Object.entries(CLIMAS).map(([id, c]): [string, string] => [id, c.n + '. ' + c.d])),
-    lista('abertura.modelo', modelosDe('abre').map((m) => [m.id, m.n + '. ' + m.dica])),
+    lista('abertura.modelo', modelosDe('abre').map((m) => [m.id, descreve(m)])),
     lista('abertura.clima (o som da abertura)', [
       [CLIMA_DO_MODELO, 'O som feito para a animação, em sincronia com ela'],
       ...Object.entries(CLIMAS_INTRO).map(([id, c]): [string, string] => [id, c.n]),
     ]),
-    lista('encerramento.modelo', modelosDe('fecha').map((m) => [m.id, m.n + '. ' + m.dica])),
+    lista('encerramento.modelo', modelosDe('fecha').map((m) => [m.id, descreve(m)])),
     lista('encerramento.convite e encerramento.apoio (são textos, não ids: o que fica escrito na tela no fim, sem @, link nem telefone que a pessoa não deu)', [
       ['convite', 'até 40 letras. Escreva sempre: o que ela pediu ou, sem pedido, o que combina com o lugar onde o vídeo vai ser publicado ("Siga para mais dicas", "Inscreva-se no canal", "Chame no WhatsApp")'],
       ['apoio', 'uma linha menor embaixo do convite, até 50 letras. Pode ser string vazia'],
+    ]),
+    lista('midias (o que a IA cria para cobrir a fala)', [
+      ['só imagens paradas', 'elas entram com um movimento lento. Vídeos criados por IA ainda não existem no aplicativo: não ofereça, não prometa e, se a pessoa pedir, diga que eles chegam em breve e que as gravações dela podem entrar agora'],
     ]),
     lista('midias.estilo', ESTILOS_MIDIA.map((e) => [e.id, e.nome])),
     lista('motions.template (o visual dos motion graphics)', todosKits().map((k) => [k.id, k.n + (meus.includes(k) ? ' (criado pela pessoa)' : ' (' + (grupo.get(k.grupo ?? '') ?? 'outro') + ')') + '. ' + k.desc])),
@@ -109,12 +113,11 @@ export const midiasDela = (ids: string[]) =>
 
 export function contaDoVideo(feito: ParteEdicao[] = jaNoVideo()): ContaVideo {
   const ed = useEditor.getState()
-  const { imagem, video } = useGerar.getState().motores
-  const motores = { imagem: motorQueAtende(imagem, 'imagem'), video, miniatura: motorQueAtende(motorGuardado('miniatura'), 'miniatura') }
   const cenas = ed.motions.filter((m) => ehCena(m.tpl)).length
-  const comum = { vertical: ehVertical(ed.fontes), motions: ed.motions.length, cenas, gosto: useMotion.getState().impacto.ids, motores, feito, minhas: midiasDela }
+  const comum = { vertical: ehVertical(ed.fontes), motions: ed.motions.length, cenas, gosto: useMotion.getState().impacto.ids, feito, minhas: midiasDela }
   if (ed.pronto) {
-    const { ranges, edDur, items } = trechosDaGravacao()
+    const { ranges, items } = trechosDaGravacao()
+    const { edDur } = trechosDaMontagem()
     return {
       ...comum,
       dur: edDur,
@@ -151,7 +154,7 @@ export function dadosDoVideo(dela: ParteEdicao[] = jaNoVideo(), editado = false)
     'Pessoas falando: ' + (falantes > 2 ? '3 ou mais' : falantes) + '.',
     nome && 'Nome do arquivo: ' + nome,
     pronto
-      ? 'Já foi transcrita e cortada: o vídeo editado tem ' + fmtTempo(trechosDaGravacao().edDur) + '.' + (titulo.trim() ? ' Título sugerido na decupagem: “' + titulo.trim() + '”.' : '')
+      ? 'Já foi transcrita e cortada: o vídeo editado tem ' + fmtTempo(trechosDaMontagem().edDur) + '.' + (titulo.trim() ? ' Título sugerido na decupagem: “' + titulo.trim() + '”.' : '')
       : 'Ainda não foi transcrita: você não sabe o que é dito nela além do que a pessoa contar.',
     feito.length ? (editado ? 'Foi a própria pessoa que pôs no vídeo (só troque se ela pedir): ' : 'A pessoa já pôs no vídeo, e fica como está: ') + feito.join(', ') + '.' : '',
   ]
@@ -166,13 +169,13 @@ export type ItemPlano = 'cortes' | 'audio' | ParteEdicao
 export const NOMES: Record<ItemPlano, string> = {
   cortes: 'Cortes',
   audio: 'Tratamento da voz',
-  voz: 'Voz limpa com IA',
+  voz: 'Voz limpa com Zivo IA',
   trilha: 'Trilha sonora',
   abertura: 'Abertura',
   minhas: 'Minhas mídias',
-  midias: 'Mídias com IA',
-  motions: 'Motion graphics',
-  legendas: 'Legendas animadas',
+  midias: 'Mídias com Zivo IA',
+  motions: 'Motion Graphics',
+  legendas: 'Legendas Animadas',
   encerramento: 'Encerramento',
   miniatura: 'Miniatura',
 }
@@ -189,7 +192,6 @@ export interface LinhaPlano {
 const TAM: Record<PlanoEdicao['legendas']['tam'], string> = { pequena: 'pequenas', media: '', grande: 'grandes' }
 const LUGAR: Record<PlanoEdicao['legendas']['lugar'], string> = { baixo: '', meio: 'no meio da tela', alto: 'no alto' }
 const junta = (...xs: (string | false | undefined)[]) => xs.filter(Boolean).join(' · ')
-const maiuscula = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
 /** O que a IA escolheu para esta parte, numa linha. */
 export function detalheDe(k: ItemPlano, p: PlanoEdicao, v: ContaVideo): string {
@@ -216,7 +218,7 @@ export function detalheDe(k: ItemPlano, p: PlanoEdicao, v: ContaVideo): string {
       return junta(n < total ? n + ' das suas ' + total + ' mídias' : n + (n > 1 ? ' mídias' : ' mídia'), p.minhas.cobrir ? 'cobrindo quase o vídeo todo' : 'nos momentos certos')
     }
     case 'midias':
-      return junta(maiuscula(nomeMidias(p.midias)), ESTILOS_MIDIA.find((e) => e.id === p.midias.estilo)?.nome, souAdmin() && motorIA(motorDoNivel(p.midias, v.motores))?.nome)
+      return junta(nomeMidias(p.midias.n), ESTILOS_MIDIA.find((e) => e.id === p.midias.estilo)?.nome, souAdmin() && MOTOR_IMAGEM.nome)
     case 'motions': {
       const { alvo, im } = contaDosMotions(p, v)
       return junta('Cerca de ' + alvo + (im ? ', ' + im.n + ' de impacto' : ''), p.motions.doModelo ? 'template com a cara do modelo' : 'template ' + (todosKits().find((x) => x.id === p.motions.template)?.n ?? ''))

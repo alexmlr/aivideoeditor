@@ -3,10 +3,10 @@
 .edv .vstrip{position:relative;isolation:isolate;border-radius:16px;background:var(--panel)}
 .edv .vstrip::before{content:"";position:absolute;inset:0 0 auto;height:150px;z-index:-1;pointer-events:none;border-radius:inherit;background:radial-gradient(34% 100% at 7% 0%,color-mix(in srgb,var(--accent) 21%,transparent),transparent 72%),radial-gradient(28% 80% at 97% 0%,color-mix(in srgb,#1c74fd 12%,transparent),transparent 72%)}
 
-/* ---------- cabeçalho: as pílulas das camadas, das legendas, da velocidade e do zoom ---------- */
+/* ---------- cabeçalho: as pílulas da velocidade e do zoom (a das camadas fica na linha da régua, em cima do tocador) ---------- */
 .edv .tlhead{container:tlcab/inline-size;display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0 8px}
 .edv .tltit{display:inline-flex;align-items:center;gap:11px;margin-right:auto;font-size:16px;font-weight:700;letter-spacing:-.01em;white-space:nowrap}
-.edv :is(.moleg,.tzoombar,.camctl,.tveloc){flex:none;display:flex;align-items:center;height:34px;border:0;border-radius:99px;background:var(--sunk);box-shadow:var(--anel);font-size:12.5px;font-weight:600;white-space:nowrap}
+.edv :is(.tzoombar,.camctl,.tveloc){flex:none;display:flex;align-items:center;height:34px;border:0;border-radius:99px;background:var(--sunk);box-shadow:var(--anel);font-size:12.5px;font-weight:600;white-space:nowrap}
 .edv .tzoombar{gap:7px;padding:0 13px 0 14px}
 .edv .tzoombar label,.edv :is(.camctl,.tveloc)>span{color:var(--muted)}
 .edv .tzoombar b,.edv .camctl b{min-width:32px;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
@@ -21,8 +21,9 @@
 .edv .tzoombar input::-moz-range-track{height:4px;border-radius:99px;background:var(--trilha)}
 .edv .tzoombar input::-moz-range-progress{height:4px;border-radius:99px;background:var(--accent)}
 .edv .tzoombar input::-moz-range-thumb{width:14px;height:14px;border:0;border-radius:50%;background:#fff;box-shadow:0 0 0 2px var(--accent)}
-.edv .camctl{gap:7px;padding:0 6px 0 14px}
-.edv .camctl b{min-width:14px;text-align:center}
+.edv .camctl{gap:3px;width:max-content;padding:0 4px 0 13px;font-size:12px}
+.edv .camctl>span{margin-right:auto;padding-right:7px}
+.edv .camctl b{min-width:15px;text-align:center}
 /* a velocidade, com o aviso ao lado: fora dos 100%, o número acende (clicar nele volta) */
 .edv .tvelnota{flex:none;display:flex;align-items:center;gap:7px;max-width:232px;margin:0 2px 0 0;font-size:11px;line-height:1.28;color:var(--muted);text-wrap:balance}
 .edv .tvelnota .vztraco{flex:none;width:16px;height:16px;stroke-width:1.9;color:color-mix(in srgb,var(--ok) 70%,var(--muted))}
@@ -32,30 +33,22 @@
 .edv .tveloc .num{width:48px;border-radius:99px;background:none;color:inherit;font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums;cursor:pointer}
 .edv .tveloc .num:disabled{opacity:1}
 .edv .tveloc.fora .num{background:var(--grad-btn);color:#fff}
-/* menos espaço: o nome da velocidade em duas linhas e o zoom mais curto; com as camadas ao lado, isso começa antes */
+/* menos espaço: o nome da velocidade em duas linhas e o zoom mais curto */
 @container tlcab (max-width:1160px){
   .edv .tveloc>span{width:84px;white-space:normal;font-size:11.5px;line-height:1.15}
   .edv .tzoombar label{display:none}
   .edv .tzoombar input{width:88px}
 }
-@container tlcab (max-width:1300px){
-  .edv .camctl~.tveloc>span{width:84px;white-space:normal;font-size:11.5px;line-height:1.15}
-  .edv .camctl~.tzoombar label{display:none}
-  .edv .camctl~.tzoombar input{width:88px}
+/* (janela de 1280 px: o título em duas linhas e o zoom sem o número; mais estreita ainda, só o desenho do título) */
+@container tlcab (max-width:985px){
+  .edv .tltit{width:112px;font-size:14.5px;line-height:1.15;white-space:normal}
+  .edv .tzoombar b{display:none}
+  .edv .tzoombar{padding-inline:7px}
 }
-@container tlcab (max-width:1130px){
-  .edv .camctl~.tvelnota{max-width:172px;font-size:10.5px;line-height:1.2}
-  .edv .camctl~.tzoombar input{width:52px}
+@container tlcab (max-width:890px){
+  .edv .tltit{width:auto;gap:0;font-size:0}
+  .edv .tzoombar input{display:none}
 }
-@container tlcab (max-width:1062px){.edv .camctl~.tzoombar input{display:none}.edv .camctl~.tzoombar{padding-inline:8px 11px}}
-/* ligar e desligar */
-.edv .moleg{gap:10px;padding:0 8px 0 14px;cursor:pointer;transition:box-shadow .18s}
-.edv .moleg:hover{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ok) 60%,var(--line))}
-.edv .moleg i{position:relative;flex:none;width:34px;height:20px;border-radius:99px;background:var(--trilha);transition:background .2s}
-.edv .moleg i::after{content:"";position:absolute;left:3px;top:3px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35);transition:transform .24s var(--mola)}
-.edv .moleg[aria-checked=true] i{background:var(--grad-local)}
-.edv .moleg[aria-checked=true] i::after{transform:translateX(14px)}
-
 /* ---------- o tocador: tocar com o anel do quanto já passou, do começo na beira dele e o tempo embaixo ----------
    --td: o tamanho do disco, que acompanha a altura da linha do tempo; --p: quanto do vídeo já passou (0 a 1) */
 .edv .transport{--td:96px;display:flex;flex-direction:column;align-items:center;gap:9px}
@@ -130,38 +123,35 @@
 /* depois da validação: uma faixa só, com um vão fino em cada corte */
 .edv .tline .tl.validado{background:linear-gradient(180deg,#ad9bff,#806ae8);box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
 .edv .tline .tl .tcorte{position:absolute;z-index:1;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--panel);cursor:help}
-/* Tratamento de áudio: a onda ocupa a faixa */
+/* Tratamento da Voz: a onda ocupa a faixa */
 .edv.modo-audio .tline .tl.validado{background:var(--sunk);box-shadow:var(--anel)}
 .edv.modo-audio .tline .tl .tcorte{width:1px;margin-left:-.5px;background:var(--line-strong)}
 
-/* ---------- Mídias: por cima da faixa da fala, a das mídias (com as camadas) e a dos motions; embaixo dela, a da trilha ----------
-   --famid, --fafala e --fasom: a altura das mídias, da fala e da trilha;
-   --tlenc: com 3 camadas ou mais, a fala e a trilha afinam e a das mídias cresce o mesmo tanto (PainelPrevia);
-   --tlalt: o que a borda de cima da linha do tempo aumentou (AlcasLinha) */
-.edv :is(.inslane,.molane){position:absolute;left:0;right:0;border-radius:10px;background:var(--sunk);box-shadow:var(--anel)}
-.edv .inslane.alvo{background:color-mix(in srgb,var(--accent) 15%,var(--sunk));box-shadow:inset 0 0 0 1.5px var(--accent)}
-.edv.compool .tline{--fafala:calc(22px - var(--tlenc,0px)*.6);--fasom:calc(22px - var(--tlenc,0px)*.4);--famid:calc(max(56px,var(--tlh,236px) - 199px) + var(--tlenc,0px) + var(--tlalt,0px));padding-bottom:calc(var(--fasom) + 5px)}
+/* ---------- Mídias: quatro faixas da mesma altura, cada uma com a cor dela, translúcida ----------
+   De cima para baixo: os motions (rosa); a abertura (azul) e as mídias (roxo); o vídeo gravado; a trilha (verde). Cada camada de mídia a mais é
+   outra faixa da mesma altura.
+   --area: o que as faixas dividem: a altura da linha do tempo (--tlh, e o que a pessoa mudou nela pela borda: --tlalt, AlcasLinha) menos o que não
+   é faixa (--tlfixo: o cabeçalho, a régua e as folgas);
+   --ncam: as camadas de mídia à vista (PainelPrevia); --faixa: a altura de cada faixa; --famid: a das camadas juntas; --vao: entre as faixas;
+   --cf: a cor da faixa */
+.edv.compool .tline{--vao:5px;--area:calc(var(--tlh,300px) - var(--tlfixo,115px) + var(--tlalt,0px));--faixa:calc((var(--area) - var(--vao)*(2 + var(--ncam,1)))/(3 + var(--ncam,1)));--famid:calc(var(--faixa)*var(--ncam,1) + var(--vao)*(var(--ncam,1) - 1));--rf:min(10px,var(--faixa)/4);padding-bottom:calc(var(--faixa) + var(--vao))}
 .edv.compool .truler{height:36px}
 .edv.compool .thover{top:34px}
-.edv.compool .tline .tl{height:var(--fafala);margin-top:calc(var(--famid) + 38px);border-radius:calc(8px - var(--tlenc,0px)/5)}
-.edv.compool .tsons{top:calc(100% + 5px);bottom:auto;height:var(--fasom);background:var(--sunk);box-shadow:var(--anel)}
-.edv.compool .inslane{top:calc(-6px - var(--famid));height:var(--famid)}
-.edv.compool .molane{top:calc(-33px - var(--famid));height:22px}
-.edv .molane:empty::after,.edv .inslane>.insfx:only-of-type:empty::after{content:"Motion graphics";position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:11px;font-weight:600;color:var(--faint);pointer-events:none}
-/* (com uma abertura no começo, o nome vem depois dela) */
-.edv .inslane>.insfx:only-of-type:empty::after{content:"Mídias";left:calc(var(--abre,0%) + 12px)}
+.edv.compool .tline .tl{height:var(--faixa);margin-top:calc(var(--famid) + var(--faixa) + var(--vao)*3);border-radius:var(--rf);background:var(--sunk);box-shadow:var(--anel)}
+.edv :is(.inslane,.molane){position:absolute;left:0;right:0}
+.edv.compool .inslane{--cf:var(--accent);top:calc(-1*(var(--famid) + var(--vao)));height:var(--famid)}
+.edv.compool .molane{--cf:var(--cor-motion);top:calc(-1*(var(--famid) + var(--faixa) + var(--vao)*2));height:var(--faixa)}
+.edv.compool .tsons{--cf:var(--cor-trilha)}
+.edv.compool :is(.molane,.insfx,.tsons){border-radius:var(--rf);background:color-mix(in srgb,var(--cf) 12%,var(--sunk));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--cf) 27%,transparent)}
+.edv.compool .inslane.alvo .insfx{background:color-mix(in srgb,var(--cf) 24%,var(--sunk));box-shadow:inset 0 0 0 1.5px var(--cf)}
+.edv .inslane>.insfx:only-of-type:empty::after{content:"Mídias";position:absolute;left:calc(var(--abre,0%) + 12px);top:50%;transform:translateY(-50%);font-size:11px;font-weight:600;color:color-mix(in srgb,var(--cf) 45%,var(--muted));pointer-events:none}
 /* o nome da faixa abre espaço para o convite da abertura */
 .edv .inslane:has(>.tconv.abre)>.insfx:only-of-type:empty::after{left:150px}
-/* sem trilha: o convite no começo da faixa */
+/* a faixa vazia dos motions e a da trilha: o convite, sempre à vista no começo dela, com qualquer zoom */
 .edv .tsvaga{position:absolute;top:0;bottom:0}
-.edv .tssem{position:sticky;left:5px;display:inline-flex;align-items:center;gap:4px;height:100%;padding:0 10px 0 6px;border:0;border-radius:99px;background:none;color:var(--faint);font-size:11px;font-weight:600;line-height:1;white-space:nowrap;transition:color .15s}
-.edv .tssem .vztraco{width:13px;height:13px;stroke-width:2.6}
-.edv .tssem:is(:hover,:focus-visible){color:var(--ok)}
-.edv .tsons.solta{background:color-mix(in srgb,var(--ok) 16%,var(--sunk));box-shadow:inset 0 0 0 1.5px var(--ok)}
-.edv .tsons.solta>:not(.tsaviso){opacity:.25}
-.edv .tsaviso{position:absolute;inset:0;z-index:2;display:grid;place-items:center;font-size:11px;font-weight:600;pointer-events:none}
-/* janela baixa: as faixas finas, para sobrar altura para a prévia */
-@media (max-height:820px){.edv.compool .tline{--fafala:calc(17px - var(--tlenc,0px)*.35);--fasom:calc(18px - var(--tlenc,0px)*.25);--famid:calc(50px + var(--tlenc,0px) + var(--tlalt,0px))}}
+.edv .tssem{position:sticky;left:5px;display:inline-flex;align-items:center;gap:5px;height:100%;padding:0 12px 0 7px;border:0;border-radius:99px;background:none;color:color-mix(in srgb,var(--cf) 45%,var(--muted));font-size:11.5px;font-weight:600;line-height:1;white-space:nowrap;transition:color .15s}
+.edv .tssem .vztraco{width:14px;height:14px;stroke-width:2.6;color:var(--cf)}
+.edv .tssem:is(:hover,:focus-visible){color:var(--ink)}
 
 /* ---------- janela larga: a faixa de baixo, com a mesma altura em todas as etapas (280 px em Full HD) ---------- */
 @media (min-width:1101px){
@@ -173,4 +163,14 @@
   .edv .vstrip>.tscroll{grid-column:2;grid-row:2;align-self:center}
   .edv .vstrip>.mdpico{grid-column:3;grid-row:2}
   .edv:not(.compool) .vstrip .tl{height:min(128px,var(--tlh) - 126px)}
+  /* Mídias: mais alta, para as quatro faixas. As camadas ficam na linha da régua, em cima do tocador */
+  .edv.compool .vstrip{--tlh:clamp(218px,max(min(100vh - 480px,238px),39.2vh - 61.5px),470px);min-height:calc(var(--tlh) + var(--tlalt,0px))}
+  .edv.compool .vstrip>.camctl{grid-column:1;grid-row:2;align-self:start;width:auto;margin-top:1px}
+  .edv.compool .vstrip>.transport{--td:clamp(84px,calc(var(--tlh) + min(0px,var(--tlalt,0px)) - 146px),130px);margin-top:36px}
+  /* (janela baixa: as quatro faixas cabem na tela, sem rolar a etapa) */
+  .mainc>.edv.compool{flex-basis:clamp(528px,calc(100vh - 122px),600px)}
+}
+@media (min-width:1101px) and (max-height:760px){
+  .edv.compool .vstrip{--tlfixo:107px}
+  .edv.compool .vstrip>.tlhead{height:40px;margin-bottom:6px}
 }

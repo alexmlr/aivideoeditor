@@ -11,6 +11,7 @@ import { Logo } from './components/Logo'
 import { Login } from './pages/Login'
 import { Recuperar } from './pages/Recuperar'
 import { NovaSenha } from './pages/NovaSenha'
+import { AvisoConexao } from './editor/AvisoConexao'
 import { ChatEdicao } from './editor/ChatEdicao'
 import { Upload } from './editor/Upload'
 import { Cortes } from './editor/Cortes'
@@ -110,13 +111,13 @@ export function App() {
             <Route path="/admin/geral" element={<Protegido soAdmin><Geral /></Protegido>} />
           </Route>
           <Route path="/admin" element={<Navigate to="/admin/usuarios" replace />} />
-          <Route element={<Protegido><EditorLayout /><ChatEdicao /></Protegido>}>
+          <Route element={<Protegido><EditorLayout /><ChatEdicao /><AvisoConexao /></Protegido>}>
             <Route path="/editor" element={<Upload />} />
             <Route path="/cortes" element={<Cortes />} />
             <Route path="/audio" element={<Audio />} />
             <Route path="/validacao" element={<Navigate to="/cortes" replace />} />
             <Route path="/inserts" element={<Inserts />} />
-            {/* o Motion entrou em Mídias e Motion Graphics */}
+            {/* o Motion entrou em Mídias, Trilha Sonora, Efeitos e Motion */}
             <Route path="/motion" element={<Navigate to="/inserts" replace />} />
             <Route path="/exportacao" element={<Exportacao />} />
           </Route>

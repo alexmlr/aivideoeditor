@@ -1,5 +1,5 @@
 // Upload: o enquadramento ao lado do quadro. Três prontos, com o próprio vídeo da pessoa dentro (o médio e o close já em volta do rosto dela),
-// o zoom, que é um cartão que desliza (como no Tratamento de áudio), e, com várias partes, o botão que leva o ajuste para todas. O que muda
+// o zoom, que é um cartão que desliza (como no Tratamento da Voz), e, com várias partes, o botão que leva o ajuste para todas. O que muda
 // aqui já fica valendo: não há o que aplicar. Lendo o vídeo, aparecem parados.
 import { useEffect, useState, type CSSProperties } from 'react'
 import { Traco } from './ControleVoz'

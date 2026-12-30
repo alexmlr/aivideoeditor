@@ -3,6 +3,7 @@
 // exportação (cenaFinal.ts).
 import { CAMADAS_MAX } from '../core/inserts'
 import { ed2src, src2ed } from '../core/trechos'
+import { daVinheta } from '../core/vinheta'
 import type { CenaPronta, MidiasNaCena } from './cenaFinal'
 import { MO_TPL } from '../core/motion'
 import { cenasAntes, moDesenha, poseCena } from './motionDesenho'
@@ -42,7 +43,7 @@ export class TocadorFinal {
     this.p = new Previa(box, cena.fontes, this.quadro, janela)
     this.camadas = Array.from({ length: CAMADAS_MAX }, (_, c) => new Sobreposicao(box, c))
     this.rabos = Array.from({ length: CAMADAS_MAX }, (_, c) => new Sobreposicao(box, c - 0.5, true))
-    this.vin = cena.ranges.some((r) => r.vazio) ? new VinhetaPrevia(box) : null
+    this.vin = cena.ranges.some(daVinheta) ? new VinhetaPrevia(box) : null
     this.cv.className = 'moov'
     this.cv.setAttribute('aria-hidden', 'true')
     box.append(this.cv)
@@ -110,7 +111,7 @@ export class TocadorFinal {
       s.pintar(x, tocando, r, r && x < r.ate ? 0 : 1)
     })
     this.pintar(x)
-    this.vin?.pintar(ranges, edDur, x, tocando)
+    this.vin?.pintar(ranges, edDur, x, tocando, false, this.cena.vinhetas)
     moSomPreview(tocando, useMotion.getState().somOn, x, motions.map(({ id, m, inicio }) => ({ chave: id, m, s: inicio })), Q)
     this.aoAndar(x, tocando)
   }

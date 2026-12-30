@@ -1,5 +1,6 @@
 // As miniaturas animadas dos motions e dos templates. Todas andam num laço só, e cada uma se mexe apenas na hora em que entra na tela
 // e com o mouse em cima: com dezenas delas abertas, a página continua leve.
+import { semMovimento } from './preferencias'
 
 /** Desenha a miniatura w × h no instante t (s). */
 export type Pinta = (c: CanvasRenderingContext2D, t: number, w: number, h: number) => void
@@ -23,7 +24,7 @@ const andando = new Set<Mini>()
 const porCanvas = new WeakMap<Element, Mini>()
 let raf = 0
 let ult = 0
-const calma = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+const calma = () => semMovimento()
 
 function pintar(m: Mini, t: number) {
   const c = m.cv.getContext('2d')!

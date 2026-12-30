@@ -1,9 +1,10 @@
 // O texto dos motions: escolhe a letra do kit, acha o tamanho e as quebras que cabem, e desenha as palavras chegando do jeito do kit,
 // com a palavra importante destacada. Um *asterisco* de cada lado destaca a palavra; o campo "destaque" faz o mesmo.
+import { COLA, daDireita, letrasDe, letrasLigadas, ordemNaTela, prenderDirecao } from '../core/escritas'
 import { alfa, arranjoDe, brilho, coresMo, coresNoPar, legivel, mistura, sobreCor, vazada, type Arranjo, type CoresKit, type CoresMo, type EnfaseKit, type EntradaKit, type FichaKit } from '../core/kits'
 import { moNorm, type TextoMo } from '../core/motion'
 import type { Dito } from '../core/motionFala'
-import { familiaMo, fonteMo, pesoPerto, versaoFontes } from './fontesMo'
+import { altoDaLinha, AUMENTO, familiaMo, fonteMo, fonteNo, pedirLetras, pesoPerto, versaoFontes } from './fontesMo'
 import { acaso, caixa, chega, cl, degrade, freia, inclinada, linhaAte, mola, pincelada, pincelSeco, pr, quica, risco, rr, vai, volta, type C, type Cor } from './motionBase'
 
 export interface Quadro {
@@ -36,6 +37,8 @@ export interface Ctx {
   solto: boolean
   /** A hora em que cada palavra é dita, linha por linha. Sem ela, o motion entra de uma vez. */
   dito?: Dito | null
+  /** O idioma dos textos, quando eles foram traduzidos (core/telaIdiomas.ts). */
+  idioma?: string
 }
 /** As cores do texto por cima da placa do kit: no degradê, o fundo de verdade é mais claro que o da ficha (as manchas passam atrás). */
 function coresNaPlaca(k: FichaKit, cores: CoresKit): CoresMo {
@@ -45,7 +48,7 @@ function coresNaPlaca(k: FichaKit, cores: CoresKit): CoresMo {
   const le = (z: string) => legivel(z, f, 3.4)
   return { ...c, realce: le(c.realce), realce2: le(c.realce2), gradTexto: c.gradTexto.map(le), suave: legivel(c.suave, f, 5) }
 }
-export function fazCtx(k: FichaKit, Q: Quadro, n: number, tx?: TextoMo, dito?: Dito | null): Ctx {
+export function fazCtx(k: FichaKit, Q: Quadro, n: number, tx?: TextoMo, dito?: Dito | null, idioma?: string): Ctx {
   const f = tx?.fonte
   const kit: FichaKit =
     f || tx?.caixa != null
@@ -65,7 +68,7 @@ export function fazCtx(k: FichaKit, Q: Quadro, n: number, tx?: TextoMo, dito?: D
   const v = Q.h > Q.w
   const nu = tx?.bg === 'none'
   const p = arranjoDe(k.placa)
-  return { k: { ...kit, cores }, p, c, Q, v, e: v ? 1.34 : 1.25, L: v ? 936 : 720, n, dp: tx?.peso || 0, esp: tx?.esp, nu, solto: nu || p === 'nada', dito }
+  return { k: { ...kit, cores }, p, c, Q, v, e: v ? 1.34 : 1.25, L: v ? 936 : 720, n, dp: tx?.peso || 0, esp: tx?.esp, nu, solto: nu || p === 'nada', dito, idioma }
 }
 export type Tom = 'fundo' | 'tinta' | 'destaque' | 'destaque2' | 'extra'
 /** As cores quando o fundo é outra das cores do kit. */
@@ -139,9 +142,13 @@ interface Pal {
   i: number
   l0: number
   lin: number
-  /** Onde começa cada letra (só nas entradas letra a letra). */
+  /** Escrita colada na de trás. */
+  cola?: boolean
+  /** As letras dela e onde cada uma começa (só nas entradas letra a letra). */
+  cs?: string[]
   xs?: number[]
 }
+const letrasPal = (p: Pal) => (p.cs ??= letrasDe(p.s))
 export interface Bloco {
   ls: { ps: Pal[]; w: number }[]
   px: number
@@ -159,7 +166,14 @@ export interface Bloco {
   coube: number
   /** É um título: leva o acabamento das letras. */
   tit: boolean
+  /** Em árabe ou hebraico: a linha começa na direita. */
+  dir?: boolean
+  /** Quanto as letras sobem na linha (px): as do árabe descem bem mais que as nossas, e os pontos de baixo mudam a palavra. */
+  sobe: number
 }
+/** Onde começa a linha de um bloco posto em x. */
+const comecoLinha = (B: Bloco, alinha: OpTexto['alinha'], x: number, lin: number) =>
+  alinha === 'centro' ? x + (B.w - B.ls[lin].w) / 2 : alinha === 'dir' || B.dir ? x + B.w - B.ls[lin].w : x
 interface Letra {
   id: string
   peso: number
@@ -167,12 +181,12 @@ interface Letra {
   esp: number
   ital: boolean
 }
-function letraDe(X: Ctx, o: Pick<OpTexto, 'papel' | 'peso' | 'caixa' | 'esp' | 'ital'>): Letra {
+function letraDe(X: Ctx, o: Pick<OpTexto, 'papel' | 'peso' | 'caixa' | 'esp' | 'ital'>, texto: string): Letra {
   const p = o.papel ?? 'texto'
-  const id = X.k.fontes[p]
+  const { id, peso } = fonteNo(X.k.fontes[p], (o.peso ?? X.k.pesos[p]) + X.dp, X.idioma, texto)
   return {
     id,
-    peso: pesoPerto(fonteMo(id), (o.peso ?? X.k.pesos[p]) + X.dp),
+    peso: pesoPerto(fonteMo(id), peso),
     caixa: o.caixa ?? (p === 'titulo' && X.k.caixa),
     esp: o.esp ?? (p === 'titulo' ? X.k.esp : 0),
     ital: !!o.ital,
@@ -200,21 +214,30 @@ function fator(f: Letra): number {
   }
   return v
 }
+interface PalavraEscrita {
+  s: string
+  en: boolean
+  nova: boolean
+  /** Escrita colada na de trás (os idiomas sem espaço). */
+  cola?: boolean
+}
 /** As palavras do texto, com as destacadas marcadas (*assim* ou pelas palavras de `enf`). */
-export function palavrasDe(bruto: string, enf?: string): { s: string; en: boolean; nova: boolean }[] {
-  const out: { s: string; en: boolean; nova: boolean }[] = []
+export function palavrasDe(bruto: string, enf?: string): PalavraEscrita[] {
+  const out: PalavraEscrita[] = []
   let en = false
   String(bruto ?? '').split('\n').forEach((lin, li) => {
     let nova = li > 0
-    for (const p of lin.trim().split(/\s+/).filter(Boolean)) {
-      // (um asterisco solto não é destaque: "5 * 3")
-      const abre = p.startsWith('*') && p.length > 1
-      if (abre) en = true
-      const s = p.replace(/\*/g, '')
-      if (s) out.push({ s, en, nova })
-      if (s) nova = false
-      if (/\*[^\p{L}\p{N}]*$/u.test(p.slice(abre ? 1 : 0))) en = false
-    }
+    for (const junta of lin.trim().split(/\s+/))
+      junta.split(COLA).forEach((p, k) => {
+        if (!p) return
+        // (um asterisco solto não é destaque: "5 * 3")
+        const abre = p.startsWith('*') && p.length > 1
+        if (abre) en = true
+        const s = p.replace(/\*/g, '')
+        if (s) out.push({ s, en, nova, ...(k > 0 && { cola: true }) })
+        if (s) nova = false
+        if (/\*[^\p{L}\p{N}]*$/u.test(p.slice(abre ? 1 : 0))) en = false
+      })
   })
   const alvo = String(enf ?? '').split(/\s+/).map(moNorm).filter(Boolean)
   if (alvo.length && !out.some((p) => p.en))
@@ -226,8 +249,11 @@ export function palavrasDe(bruto: string, enf?: string): { s: string; en: boolea
     }
   return out
 }
+/** As palavras de uma linha, de volta num texto só. */
+export const emTexto = (ps: Pick<PalavraEscrita, 's' | 'cola'>[] = []) => ps.map((p, i) => (i ? (p.cola ? COLA : ' ') : '') + p.s).join('')
 export const semMarcas = (s: string | undefined) => String(s ?? '').replace(/\*/g, '').trim()
 
+const ARABE = /\p{Script=Arabic}/u
 /** Quanto cada ênfase afasta as palavras vizinhas (em frações do tamanho). */
 const FOLGA_ENF: Partial<Record<EnfaseKit, number>> = { caixa: 0.13, marca: 0.1, colchete: 0.11, circulo: 0.2, pincel: 0.13, raios: 0.12 }
 /** Texto menor do que isto já não se lê (px, num quadro de 1080). */
@@ -237,20 +263,28 @@ const LEGIVEL = 18
  * mais uma linha ou encolhe mais um pouco: palavra nenhuma some, a não ser que nem assim ele caiba.
  */
 export function compor(X: Ctx, bruto: string, o: OpTexto): Bloco {
-  const f = letraDe(X, o)
-  const ps = palavrasDe(bruto, o.enf).map((p) => ({ ...p, s: f.caixa ? p.s.toLocaleUpperCase('pt-BR') : p.s }))
+  const f = letraDe(X, o, bruto)
+  let ps = palavrasDe(bruto, o.enf).map((p) => ({ ...p, s: f.caixa ? p.s.toLocaleUpperCase(X.idioma ?? 'pt-BR') : p.s }))
+  const dir = !!X.idioma && ps.some((p) => daDireita(p.s))
+  if (dir) {
+    const presas = prenderDirecao(ps.map((p) => p.s))
+    ps = ps.map((p, i) => ({ ...p, s: presas[i] }))
+  }
+  // (o árabe e o hindi ligam uma letra na outra: um espaço entre elas quebraria a palavra)
+  const ligadas = !!X.idioma && ps.some((p) => letrasLigadas(p.s))
   const itEnf = X.k.enfase === 'italico' && !f.ital
   const maxL = o.linhas ?? 9
   // o que vai em volta da palavra destacada pede um respiro ao lado das vizinhas e entre as linhas
   const ha = ps.some((p) => p.en)
   const folga = ha ? (FOLGA_ENF[X.k.enfase] ?? 0) : 0
-  const px0 = o.px * fator(f)
+  const px0 = o.px * fator(f) * (X.idioma && f.id !== X.k.fontes[o.papel ?? 'texto'] ? (AUMENTO[f.id] ?? 1) : 1)
   const min = px0 * (o.min ?? 0.62)
   const m = moMed()
   const medir = (px: number) => {
-    const esp = X.esp != null ? X.esp : f.esp * px
+    const esp = ligadas ? 0 : X.esp != null ? X.esp : f.esp * px
     const font = cssDe(f, px, f.ital)
     const fontI = itEnf ? cssDe(f, px, true) : font
+    if (X.idioma) for (const z of new Set([font, fontI])) pedirLetras(z, bruto)
     m.letterSpacing = esp + 'px'
     m.font = font
     const esq = m.measureText(' ').width
@@ -258,7 +292,9 @@ export function compor(X: Ctx, bruto: string, o: OpTexto): Bloco {
       m.font = p.en ? fontI : font
       return m.measureText(p.s).width - esp
     })
-    return { esp, font, fontI, esq: esq + esp, ws, vao: (i: number) => esq + esp + (i && ps[i].en !== ps[i - 1].en ? folga * px : 0) }
+    /** O espaço entre duas palavras vizinhas (b vem depois de a). */
+    const entre = (a: number, b: number) => (ps[b].cola ? 0 : esq) + esp + (ps[a].en !== ps[b].en ? folga * px : 0)
+    return { esp, font, fontI, ws, entre, vao: (i: number) => (i ? entre(i - 1, i) : esq + esp) }
   }
   type Medida = ReturnType<typeof medir>
   const quebrar = (med: Medida, larg: number) => {
@@ -300,7 +336,7 @@ export function compor(X: Ctx, bruto: string, o: OpTexto): Bloco {
     ls = ls.slice(0, r.n)
     const u = ls[r.n - 1]
     const i = u[u.length - 1]
-    ps[i] = { ...ps[i], s: ps[i].s.replace(/[.,;:!?…]*$/, '…') }
+    ps[i] = { ...ps[i], s: ps[i].s.replace(/[.,;:!?…\u200f]*$/, dir ? '…\u200f' : '…') }
     m.letterSpacing = med.esp + 'px'
     m.font = med.font
     med.ws[i] = m.measureText(ps[i].s).width
@@ -318,21 +354,26 @@ export function compor(X: Ctx, bruto: string, o: OpTexto): Bloco {
   }
   m.font = med.font
   const cap = m.measureText('H').actualBoundingBoxAscent || px * 0.7
-  const lh = (o.lh ?? (o.papel === 'titulo' ? 1.06 : 1.3)) * (folga && o.papel === 'titulo' ? 1.1 : 1) * o.px * (px / px0)
+  const lh = (o.lh ?? (o.papel === 'titulo' ? 1.06 : 1.3)) * (folga && o.papel === 'titulo' ? 1.1 : 1) * altoDaLinha(X.idioma) * o.px * (px / px0)
   let l0 = 0
   let i0 = 0
   const linhas = ls.map((ix, lin) => {
     let x = 0
-    const out = ix.map((i, k): Pal => {
-      if (k) x += med.vao(i)
-      const p: Pal = { s: ps[i].s, x, w: med.ws[i], en: ps[i].en, i: i0++, l0, lin }
+    const xs: number[] = []
+    const naTela = dir ? ordemNaTela(ix.map((i) => ps[i].s)).map((k) => ix[k]) : ix
+    naTela.forEach((i, k) => {
+      if (k) x += dir ? med.entre(naTela[k - 1], i) : med.vao(i)
+      xs[i] = x
       x += med.ws[i]
+    })
+    const out = ix.map((i): Pal => {
+      const p: Pal = { s: ps[i].s, x: xs[i], w: med.ws[i], en: ps[i].en, i: i0++, l0, lin, ...(ps[i].cola && { cola: true }) }
       l0 += p.s.length + 1
       return p
     })
     return { ps: out, w: x }
   })
-  return { ls: linhas, px, lh, cap, w: Math.max(1, ...linhas.map((l) => l.w)), h: linhas.length * lh, font: med.font, fontI: med.fontI, esp: med.esp, np: i0, nl: Math.max(1, l0), coube: px / px0, tit: o.papel === 'titulo' }
+  return { ls: linhas, px, lh, cap, w: Math.max(1, ...linhas.map((l) => l.w)), h: linhas.length * lh, font: med.font, fontI: med.fontI, esp: med.esp, np: i0, nl: Math.max(1, l0), coube: px / px0, sobe: dir && ps.some((p) => ARABE.test(p.s)) ? cap * 0.15 : 0, tit: o.papel === 'titulo', ...(dir && { dir }) }
 }
 
 // ---------- o ritmo de cada entrada ----------
@@ -381,7 +422,7 @@ export function tempoDe(X: Ctx, B: Pick<Bloco, 'np' | 'nl' | 'ls'>, o: Pick<OpTe
 /** A mesma entrada, com cada palavra na hora em que é dita. */
 function naFala(T: Tempo, ls: Bloco['ls'], quando: number[]): Tempo {
   const ps = ls.flatMap((l) => l.ps)
-  const n = ps.map((p) => [...p.s].length)
+  const n = ps.map((p) => letrasPal(p).length)
   const hora = (i: number) => quando[Math.min(i, quando.length - 1)]
   const ws: number[] = []
   // (a palavra dita junto com a de trás a segue, no ritmo do template)
@@ -399,10 +440,13 @@ const passoPal = (T: Tempo, p: Pick<Pal, 'i'>) => (T.pl ? T.pl[p.i] : T.passo)
 export function digitado(B: Bloco, T: Tempo): { toques: number[]; ponta: (t: number) => number; linha: (t: number) => number } {
   const ps = B.ls.flatMap((l) => l.ps)
   return {
-    toques: ps.flatMap((p) => [...p.s].map((_, i) => iniPal(T, p) + i * passoPal(T, p))),
+    toques: ps.flatMap((p) => letrasPal(p).map((_, i) => iniPal(T, p) + i * passoPal(T, p))),
     ponta(t) {
       const p = ps.findLast((q) => t >= iniPal(T, q))
-      return p ? p.x + p.w * cl((Math.floor((t - iniPal(T, p)) / passoPal(T, p)) + 1) / [...p.s].length) : 0
+      // (da direita para a esquerda, a linha encosta na direita e a ponta anda para trás)
+      const x0 = B.dir ? comecoLinha(B, 'esq', 0, p?.lin ?? 0) : 0
+      if (!p) return B.dir ? B.w : 0
+      return daDireita(p.s) ? x0 + p.x - B.px * 0.16 : x0 + p.x + p.w * cl((Math.floor((t - iniPal(T, p)) / passoPal(T, p)) + 1) / letrasPal(p).length)
     },
     linha: (t) => ps.findLast((q) => t >= iniPal(T, q))?.lin ?? 0,
   }
@@ -418,7 +462,7 @@ export function letras(c: C, s: string, x: number, y: number) {
 }
 /** Cada letra da palavra, com o ponto (0 a 1) da entrada dela. */
 function porLetra(c: C, T: Tempo, p: Pal, x: number, t: number, f: (z: string, u: number, x: number, w: number, i: number) => void) {
-  const n = [...p.s]
+  const n = letrasPal(p)
   p.xs ??= [...n.map((_, i) => (i ? c.measureText(n.slice(0, i).join('')).width : 0)), p.w]
   n.forEach((z, i) => {
     const u = pr(t, T.ws ? T.ws[p.i] + i * T.pl![p.i] : T.d + (p.l0 + i) * T.passo, T.L)
@@ -431,7 +475,7 @@ function palavra(c: C, B: Bloco, T: Tempo, p: Pal, x: number, y: number, t: numb
   if (T.letras) {
     const t0 = iniPal(T, p)
     const passo = passoPal(T, p)
-    const n = [...p.s]
+    const n = letrasPal(p)
     if (T.ent === 'digita') {
       const q = Math.floor((t - t0) / passo) + 1
       if (q > 0) letras(c, q >= n.length ? p.s : n.slice(0, q).join(''), x, y)
@@ -442,11 +486,13 @@ function palavra(c: C, B: Bloco, T: Tempo, p: Pal, x: number, y: number, t: numb
       c.save()
       c.beginPath()
       // (a ponta da revelação é inclinada, como a da letra à mão)
-      const fx = x - px * 0.1 + (p.w + px * 0.35) * k
-      c.moveTo(x - px * 0.4, y - px * 1.2)
+      const volta = daDireita(p.s)
+      const fx = volta ? x + p.w + px * 0.1 - (p.w + px * 0.35) * k : x - px * 0.1 + (p.w + px * 0.35) * k
+      const borda = volta ? x + p.w + px * 0.4 : x - px * 0.4
+      c.moveTo(borda, y - px * 1.2)
       c.lineTo(fx + px * 0.18, y - px * 1.2)
       c.lineTo(fx - px * 0.18, y + px * 0.5)
-      c.lineTo(x - px * 0.4, y + px * 0.5)
+      c.lineTo(borda, y + px * 0.5)
       c.clip()
       letras(c, p.s, x, y)
       c.restore()
@@ -616,9 +662,13 @@ function trechosEnf(B: Bloco, T: Tempo) {
     let a: Pal | null = null
     let b: Pal | null = null
     // (junto com a fala, ela não espera a frase inteira: passa assim que a última palavra do trecho chega)
-    const caneta = (p: Pal) => (T.ws ? Math.max(T.ws[p.i] + (T.letras ? ([...p.s].length - 1) * T.pl![p.i] : 0) + T.L * 0.8, (out[out.length - 1]?.f ?? 0) + 0.2) : T.fim + 0.02 + out.length * 0.2)
+    const caneta = (p: Pal) => (T.ws ? Math.max(T.ws[p.i] + (T.letras ? (letrasPal(p).length - 1) * T.pl![p.i] : 0) + T.L * 0.8, (out[out.length - 1]?.f ?? 0) + 0.2) : T.fim + 0.02 + out.length * 0.2)
     const fecha = () => {
-      if (a && b) out.push({ x0: a.x, x1: b.x + b.w, lin, d: iniPal(T, a), f: caneta(b), n: a.i })
+      if (a && b) {
+        // (em árabe, a primeira palavra do trecho é a mais da direita)
+        const xs = l.ps.slice(l.ps.indexOf(a), l.ps.indexOf(b) + 1)
+        out.push({ x0: Math.min(...xs.map((q) => q.x)), x1: Math.max(...xs.map((q) => q.x + q.w)), lin, d: iniPal(T, a), f: caneta(b), n: a.i })
+      }
       a = b = null
     }
     for (const p of l.ps) {
@@ -647,8 +697,8 @@ export const somEnf = (B: Bloco, T: Tempo) => (T.ws ? trechosEnf(B, T)[0].f + 0.
 export function pintarTexto(c: C, X: Ctx, B: Bloco, T: Tempo, x: number, y: number, t: number, cor: Cor, alinha: OpTexto['alinha'] = 'esq') {
   if (t < T.d) return
   const { k, c: K } = X
-  const base = (lin: number) => y + lin * B.lh + (B.lh + B.cap) / 2
-  const ini = (lin: number) => (alinha === 'esq' ? x : alinha === 'centro' ? x + (B.w - B.ls[lin].w) / 2 : x + B.w - B.ls[lin].w)
+  const base = (lin: number) => y + lin * B.lh + (B.lh + B.cap) / 2 - B.sobe
+  const ini = (lin: number) => comecoLinha(B, alinha, x, lin)
   const es = trechosEnf(B, T)
   const pad = B.px * 0.16
   // por baixo das letras
@@ -837,8 +887,8 @@ function passadas(c: C, X: Ctx, B: Bloco, T: Tempo, x: number, y: number, t: num
   const tudo = (dx: number, dy: number) => {
     let atual = c.font
     B.ls.forEach((l, lin) => {
-      const yb = y + lin * B.lh + (B.lh + B.cap) / 2 + dy
-      const x0 = (alinha === 'esq' ? x : alinha === 'centro' ? x + (B.w - l.w) / 2 : x + B.w - l.w) + dx
+      const yb = y + lin * B.lh + (B.lh + B.cap) / 2 - B.sobe + dy
+      const x0 = comecoLinha(B, alinha, x, lin) + dx
       for (const p of l.ps) {
         // (a palavra numa caixa não leva a sombra das outras)
         if (p.en && (X.k.enfase === 'caixa' || (es.length && X.k.enfase === 'pincel')) && !riscadas) continue

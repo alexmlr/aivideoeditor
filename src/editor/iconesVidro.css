@@ -10,3 +10,5 @@
 .icvidro .b3{stop-color:var(--b3)}
 .icvidro .traco{fill:none;stroke:var(--vt);stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
 .icvidro .traco .c{fill:var(--vt);stroke-width:1.6}
+/* (por cima da forma colorida, branco nos dois temas) */
+.icvidro .traco .claro{stroke:#fff}

@@ -1,6 +1,6 @@
 // Gera src/core/__gabaritos__/plano.json rodando o exportar() ORIGINAL do protótipo (com motionsParaPlano) em casos
-// aleatórios com semente fixa: vídeo em 1 ou 2 partes, falas cortadas, inserts (enviados, do banco baixados ou não,
-// YouTube baixado ou não) e motions com e sem som. Uso: node scripts/gerar-gabaritos-plano.mjs
+// aleatórios com semente fixa: vídeo em 1 ou 2 partes, falas cortadas, mídias enviadas e motions com e sem som.
+// Uso: node scripts/gerar-gabaritos-plano.mjs
 import { writeFileSync } from 'node:fs'
 import { carregarExportacao } from './prototipo.mjs'
 
@@ -60,34 +60,12 @@ function cenario() {
         t += 2
       }
       it.d = Math.max(0.1, it.end - it.start)
-      const tipo = sorteio(['ap', 'ap', 'stock', 'up', 'yt'])
+      const tipo = sorteio(['ap', 'up'])
       it.v = { kind: tipo }
       if (tipo === 'up') {
         Object.assign(it.v, { name: sorteio(['foto.jpg', 'clipe.mp4', 'tela (2).png']), size: inteiro(1000, 9e6), isVideo: chance(0.6) })
         if (chance(0.8)) Object.assign(it.v, { w: sorteio([1280, 1920, 3840, 1080]), h: sorteio([720, 1080, 2160, 1920]) })
         if (it.v.isVideo && chance(0.8)) it.v.dur = r3(entre(0.5, 12))
-      } else if (tipo === 'stock') {
-        it.v.q = 'termo ' + k
-        if (chance(0.85)) {
-          it.v.hits = Array.from({ length: inteiro(1, 4) }, (_, n) => ({ id: 1000 + k * 10 + n, pageURL: 'https://pixabay.com/videos/' + n, videos: { large: chance(0.7) ? { url: 'https://cdn/l' + n + '.mp4' } : {}, medium: { url: 'https://cdn/m' + n + '.mp4' } } }))
-          it.v.idx = inteiro(0, 5)
-          if (chance(0.5)) {
-            const h = it.v.hits[it.v.idx % it.v.hits.length]
-            it.v.arquivo = { id: chance(0.9) ? h.id : 1, nome: 'pixabay_' + h.id + '_termo.mp4', tamanho: inteiro(1e5, 9e7), largura: 1920, altura: 1080, duracao: chance(0.8) ? r3(entre(1, 20)) : 0 }
-          }
-        } else it.v.hits = chance(0.5) ? [] : null
-      } else if (tipo === 'yt') {
-        it.v.q = 'busca ' + k
-        if (chance(0.85)) {
-          it.v.hits = Array.from({ length: inteiro(1, 4) }, (_, n) => ({ id: 'yt' + k + n, titulo: 'Título ' + n, canal: 'Canal ' + n }))
-          it.v.idx = inteiro(0, 5)
-          const h = it.v.hits[it.v.idx % it.v.hits.length]
-          if (chance(0.5)) it.v.ini0 = { [h.id]: r3(entre(0, 300)) }
-          if (chance(0.5)) {
-            const ch = h.id + ':' + Math.round(((it.v.ini0 && it.v.ini0[h.id]) || 0) * 10)
-            it.v.arquivo = { id: chance(0.9) ? ch : 'x', nome: 'youtube_' + h.id + '.mp4', tamanho: inteiro(1e5, 9e7), largura: 1280, altura: 720, duracao: r3(entre(1, 20)) }
-          }
-        }
       }
       if (tipo !== 'ap' && chance(0.55) && nw) {
         const ws = words.filter((w) => !w.cut)
@@ -146,7 +124,6 @@ for (let c = 0; c < 150; c++) {
     plano: plano && {
       nome: plano.nome, inicioConteudo: plano.inicioConteudo, camera: plano.camera, cameras: plano.cameras, cortes: plano.cortes, broll: plano.broll,
       brollDissolveQuadros: plano.brollDissolveQuadros, motions: plano.motions,
-      pendentes: plano.plataforma.brollPixabayPendentes, creditosYoutube: plano.plataforma.creditosYoutube,
     },
   })
 }
@@ -154,5 +131,5 @@ for (let c = 0; c < 150; c++) {
 writeFileSync(DESTINO, JSON.stringify(casos))
 const ok = casos.filter((c) => c.plano)
 console.log('plano.json:', casos.length, 'casos,', ok.length, 'com plano,', ok.reduce((a, c) => a + c.plano.broll.length, 0), 'inserts,',
-  ok.reduce((a, c) => a + c.plano.pendentes.length, 0), 'pendentes,', ok.reduce((a, c) => a + c.plano.motions.length, 0), 'motions,',
+  ok.reduce((a, c) => a + c.plano.motions.length, 0), 'motions,',
   ok.reduce((a, c) => a + c.plano.motions.filter((m) => m.som).length, 0), 'com som')

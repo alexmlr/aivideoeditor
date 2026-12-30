@@ -1,4 +1,4 @@
-// Tratamento de áudio: o que vale no vídeo todo é o que está no painel, na hora. "Original" e "Tratado", no alto da etapa,
+// Tratamento da Voz: o que vale no vídeo todo é o que está no painel, na hora. "Original" e "Tratado", no alto da etapa,
 // escolhem o que sai (ver useVoz.original). Os trechos têm o próprio "Aplicar" (JanelaTrecho), e o volume de cada fala
 // vale na hora.
 import { ajustesDaAnalise, consertosDaAnalise } from '../core/audio/agenda'

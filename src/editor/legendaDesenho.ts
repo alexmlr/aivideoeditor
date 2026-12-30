@@ -2,10 +2,9 @@
 // refeito no canvas, porque um vídeo não é feito de HTML; o que aparece em cada instante é a mesma conta da prévia (linhasDaVez).
 // Mudou um estilo lá, muda aqui, e VERSAO_LEG sobe (o arquivo que já está na pasta do projeto não serve mais).
 import type { Fonte, Intervalo, ItemRoteiro } from '../core/tipos'
-import { ed2src, src2ed } from '../core/trechos'
 import { carregarFonte } from './fontesMo'
 import { blocosDoVideo, type Traducao } from './legendasIdiomas'
-import { alturaLivre, encolher, fontePx, larguraLetra, letraDe, letrasDe, limitesLegenda, linhasDaVez, medirLetra, palavraDaVez, passoLetra, type BlocoLeg, type CfgLeg, type EstiloLeg, type MotionPct } from './legendas'
+import { alturaLivre, ANTES_PALAVRA, blocoEm, blocosNoVideo, encolher, fontePx, larguraLetra, letraDe, letrasDe, limitesLegenda, linhasDaVez, medirLetra, palavraDaVez, passoLetra, type BlocoNoVideo, type CfgLeg, type EstiloLeg, type MotionPct } from './legendas'
 
 export const VERSAO_LEG = 2
 /** Os quadros por segundo do MP4 e da sequência do XML. */
@@ -38,7 +37,8 @@ export interface PlanoLeg {
   H: number
   /** Quantos quadros tem o vídeo. */
   n: number
-  blocos: BlocoLeg[]
+  /** No tempo do vídeo editado. */
+  blocos: BlocoNoVideo[]
   /** As letras por linha da Letra a letra. */
   porLinha: number
   passos: PassoLeg[]
@@ -68,7 +68,7 @@ export async function planejarLegenda(o: { items: ItemRoteiro[]; cfg: CfgLeg; W:
   await medirLetra(cfg)
   const vertical = H > W
   const { bloco, letra } = limitesLegenda(cfg, vertical, larguraLetra(cfg))
-  const blocos = blocosDoVideo(items, o.fontes ?? [], cfg, bloco, o.trad)
+  const blocos = blocosNoVideo(blocosDoVideo(items, o.fontes ?? [], cfg, bloco, o.trad), ranges, edDur, !!o.trad?.blocos)
   const n = Math.max(1, Math.round(edDur * FPS))
   const passos: PassoLeg[] = []
   const alturas: AlturaLeg[] = [{ q: 0, y: cfg.y, de: cfg.y }]
@@ -76,14 +76,13 @@ export async function planejarLegenda(o: { items: ItemRoteiro[]; cfg: CfgLeg; W:
   const jaNaPrimeira = cfg.estilo === 'palavra' || cfg.estilo === 'letra'
   for (let q = 0; q < n; q++) {
     const x = q / FPS
-    const t = ed2src(ranges, x)
-    const b = blocos.findIndex((k) => t >= k.s - 0.05 && t < k.e)
-    const i = b < 0 ? -1 : Math.max(palavraDaVez(blocos[b], t), jaNaPrimeira ? 0 : -1)
+    const b = blocoEm(blocos, x)
+    const i = b < 0 ? -1 : Math.max(palavraDaVez(blocos[b], x), jaNaPrimeira ? 0 : -1)
     const ant = passos[passos.length - 1]
     if (!ant || ant.b !== b || ant.i !== i) {
       const w = b >= 0 && i >= 0 ? blocos[b].l.flat()[i] : null
       // (a hora certa costuma cair entre dois quadros: o movimento de entrada começa nela)
-      passos.push({ q, b, i, t0: w ? Math.min(x, Math.max(x - 1 / FPS, src2ed(ranges, edDur, w.s - 0.03))) : x })
+      passos.push({ q, b, i, t0: w ? Math.min(x, Math.max(x - 1 / FPS, w.s - ANTES_PALAVRA)) : x })
     }
     const alt = alturas[alturas.length - 1]
     const naTela = b >= 0 && motions.length ? motions.filter((m) => x >= m.de && x < m.ate).map((m) => m.caixa) : []

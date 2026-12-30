@@ -2,6 +2,7 @@
 // (meusSons.ts). Aqui fica o áudio pronto para tocar; qual deles toca e com que volume está na vinheta. Quem mistura (sonsVideo.ts)
 // pergunta aqui, e o que ainda não existe começa a ser feito na hora.
 import { create } from 'zustand'
+import { comLogo } from '../core/arteAbertura'
 import { prepararSom, type SomPronto, type VinhetaNaMistura } from '../core/audio/sons'
 import type { LadoVinheta, MidiaVinheta, Vinheta } from '../core/vinheta'
 import { audioDoSom, guardarSom, repetido, useMeusSons, type MeuSom } from './meusSons'
@@ -166,7 +167,7 @@ export function fichaPronta(v: Vinheta): FichaSom | null {
 // ---------- para a mistura ----------
 /** O último som pronto de cada lado: mudou só o título ou a duração, ele continua tocando enquanto o novo não chega. */
 const ultimos: Partial<Record<LadoVinheta, { id: string; audio: SomPronto }>> = {}
-const qual = (v: Vinheta) => v.som!.id + '|' + (v.midia?.url ?? v.modelo.id)
+const qual = ({ som, midia, modelo }: Vinheta) => [som!.id, midia?.url ?? modelo.id, comLogo(modelo) ? modelo.arte?.revela : modelo.arte?.arranjo, modelo.arte?.ritmo].join('|')
 let ult: VinhetaNaMistura[] = []
 const mesma = (a: VinhetaNaMistura, b: VinhetaNaMistura) => a.lado === b.lado && a.trilha === b.trilha && a.som?.audio === b.som?.audio && a.som?.vol === b.som?.vol && a.som?.de === b.som?.de
 /** As vinhetas do vídeo com o áudio de cada uma (a mesma lista, enquanto nada que conta muda). */

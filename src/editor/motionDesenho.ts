@@ -4,7 +4,7 @@
 import { MO_SAI, MO_TPL, type Campos, type TextoMo, type TplId, type Xf } from '../core/motion'
 import type { Dito } from '../core/motionFala'
 import type { FichaKit, LetraKit } from '../core/kits'
-import { carregarFonte, fonteMo, pesoPerto, versaoFontes } from './fontesMo'
+import { carregarFonte, fonteMo, letrasProntas, pesoPerto, versaoFontes } from './fontesMo'
 import { resolverKit } from './kits'
 import { acaso, cl, mola, pr, semente, vai, type C } from './motionBase'
 import { desenharCena, momentoDa, parada, rostoDe, type Momento, type Pintor, type Pose, type Rosto } from './motionCenas'
@@ -82,7 +82,7 @@ function montar(m: Desenhavel, Q: Quadro): Montagem {
   if (!M) {
     // (um momento de impacto precisa do fundo dele: tirá-lo não se aplica)
     const tx = MO_TPL[m.tpl].cena && m.tx?.bg === 'none' ? { ...m.tx, bg: undefined } : m.tx
-    const X = fazCtx(k, Q, semente(m.tpl + k.id), tx, m.dito)
+    const X = fazCtx(k, Q, semente(m.tpl + k.id), tx, m.dito, m.campos?.['@'])
     if (montagens.size > 260) montagens.clear()
     const pulsos = m.dito ? [...new Set([0, ...Object.values(m.dito).flat()])].sort((a, b) => a - b) : undefined
     montagens.set(chave, (M = { p: TIPOS[m.tpl](X, m.campos || {}, m.dur), X, vivo: vida(X, m.tpl), pulsos }))
@@ -428,7 +428,7 @@ export async function carregarKit(k: FichaKit): Promise<void> {
   for (const [id, w] of FONTES_LETRA[k.letra] ?? []) ps.push(carregarFonte(fonteMo(id), w))
   await Promise.all(ps)
 }
-/** Antes de exportar: as fontes de todos os motions já carregadas (senão os primeiros quadros saem na fonte reserva). */
+/** Antes de exportar: as fontes de todos os motions já carregadas (senão os primeiros quadros saem na fonte reserva). Nos traduzidos, também as da escrita do idioma. */
 export async function prepararFontesMo(ms: Desenhavel[]): Promise<void> {
   const kits = new Set(ms.map((m) => fichaDe(m.kit)))
   await Promise.all([
@@ -439,4 +439,9 @@ export async function prepararFontesMo(ms: Desenhavel[]): Promise<void> {
       return f.pesos.map((p) => carregarFonte(f, p))
     }),
   ])
+  const traduzidos = ms.filter((m) => m.campos?.['@'])
+  if (!traduzidos.length) return
+  // (medir o motion é o que pede as letras dele)
+  for (const m of traduzidos) moBBox(m, quadroMo(false))
+  await letrasProntas()
 }

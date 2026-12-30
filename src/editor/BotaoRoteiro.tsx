@@ -60,7 +60,7 @@ export function BotaoRoteiro() {
       <button
         type="button"
         className={'rotbt pr-local' + (tem ? ' tem' : '') + (sobreBt > 0 ? ' over' : '')}
-        title="Cole ou envie o roteiro para a IA comparar com o que foi falado"
+        title="Cole ou envie o roteiro para a Zivo IA comparar com o que foi falado"
         onClick={() => setAberto(true)}
         onDragEnter={(ev) => {
           ev.preventDefault()
@@ -91,7 +91,7 @@ export function BotaoRoteiro() {
               </span>
               <div>
                 <b>Roteiro (opcional)</b>
-                <span>A IA compara com o que foi gravado: falas puladas e trechos diferentes aparecem na Decupagem.</span>
+                <span>A Zivo IA compara com o que foi gravado: falas puladas e trechos diferentes aparecem na Decupagem.</span>
               </div>
               <BotaoFechar aoClicar={fechar} />
             </header>

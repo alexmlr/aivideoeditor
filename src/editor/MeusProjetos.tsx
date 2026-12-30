@@ -74,7 +74,8 @@ function BotaoNovoProjeto({ mini }: { mini?: boolean }) {
   ) : (
     <button type="button" className="mebt" title="Começar outro vídeo. O que está aberto fica salvo em Meus projetos." onClick={novo}>
       <Traco d={IC_MAIS} />
-      Novo projeto
+      <span className="pjlongo">Novo projeto</span>
+      <span className="pjcurto">Novo</span>
     </button>
   )
 }
@@ -431,7 +432,7 @@ export function CartaoProjeto() {
   }, [])
   const ruim = fase === 'erro'
   const salvo = !ruim && !!(atual || voltando)
-  const estado = ruim ? erro : salvo ? 'Salvo neste computador' : fase === 'salvando' ? 'Salvando…' : temFalas ? 'Salva sozinho quando você editar' : 'Salva sozinho depois da transcrição'
+  const estado = ruim ? erro : salvo ? 'Salvo neste computador' : fase === 'salvando' ? 'Salvando…' : temFalas ? 'Salva sozinho ao editar' : 'Salva depois da transcrição'
   const aparece = !!voltando || (carregado && temVideo && !abrindo)
   return (
     <>
@@ -477,7 +478,8 @@ export function CartaoProjeto() {
             <BotaoNovoProjeto />
             <button type="button" className="mebt" onClick={() => verProjetos()}>
               <Traco d={IC_PROJETOS} />
-              Meus projetos
+              <span className="pjlongo">Meus projetos</span>
+              <span className="pjcurto">Projetos</span>
             </button>
           </div>
         </div>

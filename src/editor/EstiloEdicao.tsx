@@ -171,7 +171,7 @@ export function Montar({ falta = '', apontar }: { falta?: string; apontar?: () =
         </BotaoIA>
       )}
       <CustoEstimado est={somar({ nome: 'O plano da edição', usd: custo })} rotulo="Custo do plano" />
-      <small>Você confere tudo antes de a IA editar.</small>
+      <small>Você confere tudo antes de a Zivo IA editar.</small>
     </footer>
   )
 }

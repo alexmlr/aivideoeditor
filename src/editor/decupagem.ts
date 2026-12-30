@@ -95,12 +95,12 @@ export async function decupar(segs: Trecho[], c: ContextoPedido, aoProgredir: (p
     }
   }
   if (!fim) throw new Error('A conexão com a decupagem caiu antes do fim. Clique em Tentar de novo.')
-  if (fim === 'refusal') throw new Error('A IA recusou o pedido.')
-  if (fim === 'max_tokens') throw new Error('A resposta da IA ficou longa demais.')
+  if (fim === 'refusal') throw new Error('A Zivo IA recusou o pedido.')
+  if (fim === 'max_tokens') throw new Error('A resposta da Zivo IA ficou longa demais.')
   try {
     return JSON.parse(txt)
   } catch {
-    throw new Error('A resposta da IA não veio em JSON válido.')
+    throw new Error('A resposta da Zivo IA não veio em JSON válido.')
   }
 }
 

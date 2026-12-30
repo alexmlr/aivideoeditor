@@ -61,14 +61,14 @@ export function tracado(d: unknown): string | null {
   return passos.map(([K, a]) => K + a.map((v, j) => (j % 2 ? um(v, ay, by) : um(v, ax, bx))).join(' ')).join('')
 }
 
-/** Os elementos que a IA devolveu ou que estavam guardados: só os que dão para desenhar, sem repetir. */
-export function formasDe(x: unknown): FormaKit[] {
+/** Os elementos que a IA devolveu ou que estavam guardados: só os que dão para desenhar, sem repetir, até `max`. */
+export function formasDe(x: unknown, max = MAX_FORMAS): FormaKit[] {
   if (!Array.isArray(x)) return []
   const out: FormaKit[] = []
-  for (const q of x.slice(0, MAX_FORMAS * 2)) {
+  for (const q of x.slice(0, max * 2)) {
     const o = (q ?? {}) as Partial<FormaKit>
     const d = tracado(o.d)
-    if (!d || out.length >= MAX_FORMAS || out.some((f) => f.d === d)) continue
+    if (!d || out.length >= max || out.some((f) => f.d === d)) continue
     out.push({ d, tipo: o.tipo === 'linha' ? 'linha' : 'cheia', cor: CORES_FORMA.includes(o.cor!) ? o.cor! : 'destaque' })
   }
   return out

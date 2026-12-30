@@ -9,15 +9,13 @@ import { Traco } from './ControleVoz'
 import { CustoEstimado } from './CustoEstimado'
 import { somar } from './estimativaIA'
 import { relogio } from './formato'
-import { noPainel } from './gerarIA'
 import { IconeLixeira } from './IconeLixeira'
 import { Ilustra } from './Ilustra'
 import { baixarMiniatura, capturarQuadro, criarMiniatura, ESTILOS_MINI, gerarMiniatura, tirarMiniatura, useMiniaturas, usePedidoMini, type FormatoMini, type Miniatura, type PedidoMini } from './miniatura'
-import { esperaDoMotor, guardarMotor, MOTOR_PADRAO, motorGuardado, motorIA, usdMotor } from './motoresIA'
+import { MOTOR_IMAGEM } from './motoresIA'
 import { Chave, Escolha } from './PecasMeio'
 import { Escolhas, Grupo } from './PecasPublicar'
 import { usePublicar } from './publicar'
-import { SeletorMotorIA } from './SeletorMotorIA'
 import { ehVertical } from './store'
 import { useTiraDoVideo } from './tiraDoVideo'
 
@@ -99,18 +97,6 @@ export function AbaMiniatura() {
   const x = Math.min(p.x ?? Math.min(edDur * 0.2, 8), fim)
   const perto = xs.length ? qs[xs.reduce((m, y, i) => (Math.abs(y - x) < Math.abs(xs[m] - x) ? i : m), 0)] : undefined
 
-  const [motor, setMotorEstado] = useState(() => motorGuardado('miniatura'))
-  const setMotor = (id: string) => {
-    setMotorEstado(id)
-    guardarMotor('miniatura', id)
-  }
-  // com o quadro ligado, só os motores que editam a partir dele
-  const m = motorIA(motor)
-  useEffect(() => {
-    if (p.usarQuadro && m && !m.edita) setMotorEstado(MOTOR_PADRAO.miniatura)
-  }, [p.usarQuadro, m])
-  const custo = m ? somar({ nome: 'Miniatura (' + m.nome + ')', usd: usdMotor(m) }) : null
-
   const atual = p.vista === 'quadro' ? null : typeof p.vista === 'number' ? (lista.find((y) => y.id === p.vista) ?? null) : indo ? null : (lista[0] ?? null)
   const criando = !atual && !!indo && p.vista !== 'quadro'
   const noQuadro = !atual && !criando
@@ -118,11 +104,11 @@ export function AbaMiniatura() {
 
   const criar = async () => {
     mudar({ vista: null })
-    const nova = await criarMiniatura('ia', esperaDoMotor(motor), async () => {
+    const nova = await criarMiniatura(async () => {
       const { k, t } = quadroNoTempo(fontes, ranges, x)
       const f = fontes[k]
       const quadro = p.usarQuadro && f?.url ? await capturarQuadro(f.url, f.leve ?? f.file, t, 1920) : null
-      return noPainel(motor, 'miniatura', (com) => gerarMiniatura({ titulo: p.titulo.trim(), estilo: p.estilo, extra: p.extra.trim(), formato, quadro, motor: com }))
+      return gerarMiniatura({ titulo: p.titulo.trim(), estilo: p.estilo, extra: p.extra.trim(), formato, quadro })
     })
     if (nova) mudar({ vista: nova.id })
   }
@@ -144,7 +130,7 @@ export function AbaMiniatura() {
                 {erro}
               </p>
             )}
-            <CustoEstimado est={custo} rotulo="Custo estimado" />
+            <CustoEstimado est={somar({ nome: 'Miniatura (' + MOTOR_IMAGEM.nome + ')', usd: MOTOR_IMAGEM.usd })} rotulo="Custo estimado" />
           </>
         }
       >
@@ -186,7 +172,6 @@ export function AbaMiniatura() {
           <span>Mais algum detalhe?</span>
           <textarea rows={2} maxLength={600} value={p.extra} placeholder="Ex.: fundo azul, uma seta vermelha apontando para mim" onChange={(e) => mudar({ extra: e.target.value })} />
         </label>
-        <SeletorMotorIA tipo="imagem" valor={motor} escolher={setMotor} comQuadro={p.usarQuadro} />
       </Escolhas>
 
       <section className="jppalco" aria-label="A miniatura" aria-live="polite">
@@ -235,7 +220,7 @@ export function AbaMiniatura() {
           ) : (
             <>
               <Tira x={x} dur={fim} qs={qs} parada={!p.usarQuadro} />
-              <Chave on={p.usarQuadro} mudar={(usarQuadro) => mudar({ usarQuadro })} rotulo="Usar este quadro do vídeo na miniatura (só ele vai para a IA)">
+              <Chave on={p.usarQuadro} mudar={(usarQuadro) => mudar({ usarQuadro })} rotulo="Usar este quadro do vídeo na miniatura (só ele vai para a Zivo IA)">
                 Usar este quadro
               </Chave>
             </>

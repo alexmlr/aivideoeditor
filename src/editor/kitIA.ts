@@ -62,13 +62,14 @@ async function quadros(arquivo: File, tempos?: number[]): Promise<HTMLCanvasElem
   }
 }
 
-/** Lê um arquivo que serve de referência: nada é enviado ainda. `tempos`: os quadros de um vídeo (s). */
-export async function lerReferencia(f: File, tempos?: number[]): Promise<Referencia> {
+/** Lê um arquivo que serve de referência: nada é enviado ainda. `tempos`: os quadros de um vídeo (s). `arquivo`: ele num formato que o navegador abre. */
+export async function lerReferencia(f: File, tempos?: number[]): Promise<Referencia & { arquivo: File }> {
   const { arquivo } = await converterMidia(f)
   const qs = await quadros(arquivo, tempos)
   const maior = qs[0]
   const px = reduzida(maior, maior.width, maior.height, 220)
   return {
+    arquivo,
     nome: f.name,
     video: arquivo.type.startsWith('video/'),
     capa: reduzida(maior, maior.width, maior.height, LADO_CAPA).toDataURL('image/jpeg', 0.72),
@@ -88,7 +89,7 @@ export async function kitsDaResposta(j: Record<string, unknown>, vestir: (k: Fic
     const k = kitDaIA(x, 'k' + (base + i).toString(36), IDS_FONTES)
     return k ? [vestir(k, i)] : []
   })
-  if (!kits.length) throw new Error('a IA não devolveu um template')
+  if (!kits.length) throw new Error('a Zivo IA não devolveu um template')
   await Promise.all(kits.map(carregarKit))
   return kits
 }
@@ -101,7 +102,7 @@ export async function criarKitIA(f: File, tempos?: number[]) {
   if (useMotion.getState().ocupado) return
   useKitDoModelo.setState({ erro: '' })
   useMotion.setState({ ocupado: true, fazendo: 'kit', msg: '' })
-  const parar = barraAndando('A IA está criando o template a partir de “' + f.name + '”…', 0.04, 0.95, 16)
+  const parar = barraAndando('A Zivo IA está criando o template a partir de “' + f.name + '”…', 0.04, 0.95, 16)
   try {
     const ref = await lerReferencia(f, tempos)
     const { imagens, sobre, cores } = imagensDasRefs([ref])

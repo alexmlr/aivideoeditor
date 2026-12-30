@@ -23,7 +23,7 @@ const fecha = (passa: Passagem = PASSA_PADRAO): TempoVinheta => ({ lado: 'fecha'
 const plano = (vs: TempoVinheta[], prontas: VinhetaPronta[], mais: Partial<EntradaPlano> = {}) => {
   const trechos = comVinhetas(base, vs)
   const { plano: p } = montarPlano({
-    items, fontes, fps: FPS, caminhoDe: (n) => 'C:/v/' + n, arquivoBanco: () => null, stockHit: () => null, ytHit: () => null, ytInicio: () => 0, motions: [motion], trechos, vinhetas: prontas, ...mais,
+    items, fontes, fps: FPS, caminhoDe: (n) => 'C:/v/' + n, motions: [motion], trechos, vinhetas: prontas, ...mais,
   })
   return { p, trechos }
 }
@@ -32,7 +32,7 @@ const semNada = plano([], []).p
 describe('o que já estava no vídeo', () => {
   it('sem vinheta, nada muda no plano', () => {
     expect(semNada.vinhetas).toBeUndefined()
-    expect(montarPlano({ items, fontes, fps: FPS, caminhoDe: (n) => 'C:/v/' + n, arquivoBanco: () => null, stockHit: () => null, ytHit: () => null, ytInicio: () => 0, motions: [motion] }).plano).toEqual(semNada)
+    expect(montarPlano({ items, fontes, fps: FPS, caminhoDe: (n) => 'C:/v/' + n, motions: [motion] }).plano).toEqual(semNada)
   })
   it('com a abertura, cortes, mídias e motions andam o mesmo tanto, e a gravação é a mesma', () => {
     const { p } = plano([abre()], [{ v: abre(), camadas: [arq('abertura.mp4')] }])

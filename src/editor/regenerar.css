@@ -1,12 +1,20 @@
-/* Regenerar com Zivo IA (RegenerarIA): o iconezinho nas mídias geradas, o andamento por cima da miniatura e a janela. */
-.regenbt{display:inline-flex;align-items:center;justify-content:center;gap:4px;height:22px;min-width:22px;padding:0 5px;border:0;border-radius:99px;background:linear-gradient(135deg,var(--accent),#d946ef);color:#fff;font:inherit;font-size:10px;font-weight:700;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.4);transition:transform .15s,filter .15s;font-variant-numeric:tabular-nums}
-.regenbt svg{width:13px;height:13px;flex:none}
-.regenbt:hover{transform:scale(1.08);filter:brightness(1.12)}
-.regenbt.indo{cursor:progress}
-.regenbt.indo svg{animation:iagira 2.4s linear infinite}
-/* regenerando: a miniatura enche de roxo por baixo dos botões */
+/* Regenerar com Zivo IA (RegenerarIA): o canto roxo nas mídias geradas, o andamento por cima da miniatura e a janela. */
+/* o canto de cima da miniatura, cortado na diagonal: cresce com o mouse e abre a janela */
+.cantoia{position:absolute;left:0;top:0;z-index:4;width:38px;height:38px;padding:0;border:0;color:#fff;background:linear-gradient(135deg,transparent calc(50% - 1.7px),rgba(255,255,255,.55) calc(50% - .7px)),linear-gradient(135deg,var(--accent),#d946ef 60%);clip-path:polygon(0 0,100% 0,0 100%);cursor:pointer;transition:width .28s var(--mola),height .28s var(--mola),filter .16s}
+.cantoia svg{position:absolute;left:5px;top:5px;width:14px;height:14px;transition:left .28s var(--mola),top .28s var(--mola),width .28s var(--mola),height .28s var(--mola)}
+.cantoia:is(:hover,:focus-visible){width:48px;height:48px;filter:brightness(1.12);outline:0}
+.cantoia:is(:hover,:focus-visible) svg{left:7px;top:7px;width:17px;height:17px}
+.cantoia.indo{cursor:progress}
+.cantoia.indo svg{animation:iagira 2.4s linear infinite}
+.linha .cantoia{width:27px;height:27px}
+.linha .cantoia svg{left:3px;top:3px;width:11px;height:11px}
+.linha .cantoia:is(:hover,:focus-visible){width:35px;height:35px}
+.linha .cantoia:is(:hover,:focus-visible) svg{left:4px;top:4px;width:13px;height:13px}
+/* regenerando: a miniatura enche de roxo por baixo dos botões, com o andamento no meio */
 .regenfaixa{position:absolute;inset:0;z-index:1;pointer-events:none;background:color-mix(in srgb,#05040a 45%,transparent)}
 .regenfaixa>i{position:absolute;left:0;top:0;bottom:0;opacity:.55;background:linear-gradient(100deg,var(--pa),var(--pb) 50%,var(--pa)) 0 0/200% 100%;animation:iaexecflui 1.8s linear infinite;transition:width .3s ease-out;box-shadow:4px 0 12px -3px var(--pb)}
+.regenfaixa>b{position:absolute;inset:0;display:grid;place-items:center;font-size:15px;font-weight:750;font-variant-numeric:tabular-nums;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+.linha .regenfaixa>b{font-size:11.5px}
 /* a janela: a mídia de agora ao lado do texto da cena */
 .regenjan{width:min(620px,100%)}
 .regencorpo{display:grid;grid-template-columns:210px minmax(0,1fr);gap:14px}
@@ -15,4 +23,4 @@
 .regenth img.thfundo{filter:blur(9px) brightness(.45) saturate(1.2);transform:scale(1.25)}
 .regenth img.thvert{left:50%;right:auto;width:auto;max-width:100%;object-fit:contain;transform:translateX(-50%)}
 .regenjan .trpe{justify-content:space-between}
-@media (prefers-reduced-motion:reduce){.regenbt.indo svg,.regenfaixa>i{animation-duration:8s}}
+@media (prefers-reduced-motion:reduce){.cantoia,.cantoia svg{transition:none}.cantoia.indo svg,.regenfaixa>i{animation-duration:8s}}

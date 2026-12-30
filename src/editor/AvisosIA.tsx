@@ -1,4 +1,4 @@
-// O resultado das funções de IA da etapa Mídias e Motion Graphics, acima de "Ir para a finalização": a inserção das suas
+// O resultado das funções de IA da etapa Mídias, Trilha Sonora, Efeitos e Motion, acima de "Ir para a finalização": a inserção das suas
 // mídias, os motions, as mídias geradas, a abertura e as legendas. O andamento não fica aqui: ele aparece na barra do topo, na linha do tempo e no
 // próprio botão. As funções ficam em cada aba da coluna do meio.
 import { Traco } from './ControleVoz'
@@ -24,7 +24,7 @@ export function AvisosIA() {
     <>
       {!ins.enviando && feito && (
         <Aviso dica={feito.motivos.map((m) => fmtDur(m.ini) + ' · ' + m.nome + ': ' + m.motivo).join('\n')} aoFechar={() => useInsIA.setState({ feito: null })}>
-          {(feito.n === 1 ? '1 mídia inserida pela IA' : feito.n + ' mídias inseridas pela IA') + ' · Ctrl+Z desfaz'}
+          {(feito.n === 1 ? '1 mídia inserida pela Zivo IA' : feito.n + ' mídias inseridas pela Zivo IA') + ' · Ctrl+Z desfaz'}
         </Aviso>
       )}
       {!ins.enviando && ins.erro && (

@@ -27,7 +27,6 @@ export const abrirEditarMidia = (uid: number, camada = 0) => {
   previaAtual.p?.pause()
   useEditarMidia.setState({ uid, camada })
 }
-/** Imagens e vídeos enviados (os do banco de vídeos e do YouTube não têm arquivo aqui). */
 export const podeEditarMidia = (v: Insert | undefined) => !!v && v.kind === 'up' && !!(v.orig || v.file)
 
 export function JanelaEditarMidia() {

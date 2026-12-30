@@ -1,4 +1,4 @@
-// Carregamento na linha do tempo (Upload processando e Tratamento de áudio): barrinhas fantasmas, o progresso em degradê
+// Carregamento na linha do tempo (Upload processando e Tratamento da Voz): barrinhas fantasmas, o progresso em degradê
 // por cima delas com a luz andando para a frente, a luz circulando na borda e o texto no meio. O movimento é o mesmo nas
 // duas cores (azul claro = no computador do usuário; roxo = IA). Sem texto (conta rápida), fica só a luz na borda.
 import type { TipoProc } from './BarraViva'

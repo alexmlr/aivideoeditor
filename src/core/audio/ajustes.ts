@@ -1,4 +1,4 @@
-// Ajustes do Tratamento de áudio: o que a pessoa escolhe na tela (0 a 100), os estilos prontos e os filtros do equalizador.
+// Ajustes do Tratamento da Voz: o que a pessoa escolhe na tela (0 a 100), os estilos prontos e os filtros do equalizador.
 
 /** Ponto do equalizador: frequência (Hz) e ganho (dB). */
 export interface PontoEq {

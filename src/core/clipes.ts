@@ -1,7 +1,7 @@
-// "Reels e Shorts": os melhores momentos do vídeo, cada um como um vídeo curto em pé, sem rede nem tela. Quem escolhe os trechos é a IA
+// "Cortes para Reels e Shorts": os melhores momentos do vídeo, cada um como um vídeo curto em pé, sem rede nem tela. Quem escolhe os trechos é a IA
 // (editor/clipes.ts); daqui saem os limites de cada um, o vídeo recortado e o caminho da janela em pé, que segue o rosto de quem fala.
 import { pontoDe, tempoDe, type FalaComTempo, type Parte, type Ponto } from './publicar'
-import { src2ed } from './trechos'
+import { durEd, fimEd, noT, src2ed } from './trechos'
 import type { Intervalo } from './tipos'
 
 /** Um trecho como a IA devolve: da fala `de` até a fala `ate`. */
@@ -102,9 +102,14 @@ export function recortar(ranges: Intervalo[], x0: number, x1: number): { ranges:
   const out: Intervalo[] = []
   for (const r of ranges) {
     const a = Math.max(x0, r.acc)
-    const b = Math.min(x1, r.acc + r.e - r.s)
+    const b = Math.min(x1, fimEd(r))
     if (b - a < 1e-3) continue
-    out.push({ ...r, s: r.s + (a - r.acc), e: r.s + (b - r.acc), acc })
+    const y: Intervalo = { ...r, s: noT(r, a), e: noT(r, b), acc }
+    if (r.fxEm) {
+      const em = (x: number) => r.fxEm![0] + ((r.fxEm![1] - r.fxEm![0]) * (x - r.acc)) / durEd(r)
+      y.fxEm = [em(a), em(b)]
+    }
+    out.push(y)
     acc += b - a
   }
   return { ranges: out, edDur: acc }

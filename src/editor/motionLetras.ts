@@ -1,9 +1,11 @@
 // A assinatura de cada kit: o Lettering (uma palavra só, gigante) e a tela cheia do encerramento.
+import { letrasDe } from '../core/escritas'
 import { alfa, brilho, contraste, legivel, mistura, sobreCor, type Arranjo, type LetraKit } from '../core/kits'
-import { familiaMo } from './fontesMo'
-import { acaso, caixa, chega, cl, cursor, degrade, disco, freia, linhaAte, malha, mola, pr, rasgado, risco, rr, texturizar, treme, vai, volta, type C } from './motionBase'
+import { fixaNo } from '../core/palavrasFixas'
+import { familiaMo, fonteMo, fonteNo, pedirLetras, pesoPerto } from './fontesMo'
+import { acaso, caixa, chega, cl, cursor, degrade, disco, freia, linhaAte, malha, mola, pr, rasgado, riscar, risco, rr, texturizar, treme, vai, volta, type C } from './motionBase'
 import { cartao, peca, pilha, texto, titulo, type Peca, type Som } from './motionPecas'
-import { moMed, noTom, semSombra, sombra, type Ctx } from './motionEscrita'
+import { emTexto, moMed, noTom, semSombra, sombra, type Ctx } from './motionEscrita'
 import { estiloDe } from './motionEstilos'
 import { noFundo } from './motionFormas'
 import { LETRAS_LUZ } from './motionLetrasLuz'
@@ -22,7 +24,7 @@ export const LET: Partial<Record<LetraKit, (X: Ctx, s: string) => Peca>> = {
   ...LETRAS_FORMA,
   // cada letra recortada de um lugar
   recorte(X, s) {
-    const cs = [...s]
+    const cs = letrasDe(s)
     const m = moMed()
     m.letterSpacing = '0px'
     const cores = [X.k.cores.fundo, X.k.cores.tinta, X.k.cores.destaque, X.k.cores.fundo, X.k.cores.destaque2, X.k.cores.tinta]
@@ -36,8 +38,11 @@ export const LET: Partial<Record<LetraKit, (X: Ctx, s: string) => Peca>> = {
         let cor = Math.floor(acaso(n + 9) * cores.length)
         if (cores[cor] === cores[ult]) cor = (cor + 1) % cores.length
         ult = cor
-        const letra = acaso(n + 4) > 0.24 ? z.toLocaleUpperCase('pt-BR') : z.toLocaleLowerCase('pt-BR')
-        const font = (id === 'zillaslab' ? 700 : 400) + ' ' + px * (0.86 + acaso(n + 2) * 0.22) + 'px ' + familiaMo(id, id === 'zillaslab' ? 700 : 400)
+        const letra = acaso(n + 4) > 0.24 ? z.toLocaleUpperCase(X.idioma ?? 'pt-BR') : z.toLocaleLowerCase(X.idioma ?? 'pt-BR')
+        const fn = fonteNo(id, id === 'zillaslab' ? 700 : 400, X.idioma, letra)
+        const peso = pesoPerto(fonteMo(fn.id), fn.peso)
+        const font = peso + ' ' + px * (0.86 + acaso(n + 2) * 0.22) + 'px ' + familiaMo(fn.id, peso)
+        if (X.idioma) pedirLetras(font, letra)
         m.font = font
         const q = m.measureText(letra)
         const w = q.width + px * 0.24
@@ -129,10 +134,10 @@ export const LET: Partial<Record<LetraKit, (X: Ctx, s: string) => Peca>> = {
     const passo = Math.min(0.05, 0.5 / ls.length)
     const h = B.px * 1.02
     const p = peca(w + B.px * 0.2, h, 0.3 + ls.length * passo + 0.65, (c, x, y, t) => {
-      const yb = y + (h + B.cap) / 2
+      const yb = y + (h + B.cap) / 2 - B.sobe
       c.save()
       c.beginPath()
-      c.rect(x - 40, y - B.px * 0.12, w + 120, h + B.px * 0.1)
+      c.rect(x - 40, y - B.px * 0.12, w + 120, h + B.px * 0.1 + B.sobe * 2)
       c.clip()
       comLetra(c, B.font, B.esp)
       c.fillStyle = X.c.tinta
@@ -190,7 +195,7 @@ export const LET: Partial<Record<LetraKit, (X: Ctx, s: string) => Peca>> = {
   // a palavra bate na tela e o contorno dela ecoa para cima e para baixo
   eco(X, s) {
     const { B, w } = soletra(X, s, 236 * X.e, larguraLet(X))
-    const pal = B.ls[0]?.ps[0]?.s ?? ''
+    const pal = emTexto(B.ls[0]?.ps)
     const lin = B.cap * 1.13
     const vis = 0.56
     const h = lin * (1 + vis * 2)
@@ -198,7 +203,7 @@ export const LET: Partial<Record<LetraKit, (X: Ctx, s: string) => Peca>> = {
     return peca(w, h, 0.75, (c, x, y, t) => {
       const u = pr(t, 0.02, 0.26)
       if (u <= 0) return
-      const yb = y + h / 2 + B.cap / 2
+      const yb = y + h / 2 + B.cap / 2 - B.sobe
       // o tremor da batida
       const tr = t > 0.24 && t < 0.5 ? (1 - (t - 0.24) / 0.26) * 11 : 0
       c.save()
@@ -218,7 +223,7 @@ export const LET: Partial<Record<LetraKit, (X: Ctx, s: string) => Peca>> = {
           c.lineWidth = Math.max(3, B.px * 0.018)
           c.lineJoin = 'miter'
           c.miterLimit = 3
-          c.strokeText(pal, x + (1 - e) * lado * 160, yb + lado * lin * i * e)
+          riscar(c, pal, x + (1 - e) * lado * 160, yb + lado * lin * i * e)
           c.restore()
         }
       const k = 1 + 0.9 * (1 - chega(u))
@@ -236,7 +241,7 @@ export const LET: Partial<Record<LetraKit, (X: Ctx, s: string) => Peca>> = {
     const { e } = X
     const p = titulo(X, s, { d: 0.42, px: 132 * e, larg: larguraLet(X) - 110, linhas: 1, min: 0.3 })!
     const det = (z: string, d: number, cor = X.c.suave) => texto(X, z, { papel: 'detalhe', px: 21 * e, larg: 600, linhas: 1, d, cor, ent: 'embaralha' })!
-    const [a, b] = [det('// ' + String([...s].length).padStart(2, '0') + ' LETRAS', 0.4), det('100%', 0.9, X.c.realce)]
+    const [a, b] = [det('// ' + String([...s].length).padStart(2, '0') + ' ' + fixaNo('letras', X.idioma).toLocaleUpperCase(X.idioma ?? 'pt-BR'), 0.4), det('100%', 0.9, X.c.realce)]
     const d = pilha([
       peca(p.w, a.h, 1.1, (c, x, y, t) => (a.des(c, x, y, t), undefined)),
       2 * e,
@@ -266,7 +271,7 @@ export const LET: Partial<Record<LetraKit, (X: Ctx, s: string) => Peca>> = {
     const passo = Math.min(0.055, 0.5 / ls.length)
     const h = B.cap * 1.7
     return peca(w, h, 0.1 + ls.length * passo + 0.6, (c, x, y, t) => {
-      const yb = y + (h + B.cap) / 2
+      const yb = y + (h + B.cap) / 2 - B.sobe
       const T = (Math.floor(t * VIVO_FPS) / VIVO_FPS) * 0.05
       const cor = degrade(c, x - w * (0.7 - T), y, x + w * (1.7 + T), y + h, cs)
       comLetra(c, B.font, B.esp)
@@ -305,12 +310,12 @@ export const LET: Partial<Record<LetraKit, (X: Ctx, s: string) => Peca>> = {
   // adesivo escrito à mão, com um risco embaixo e faíscas
   contorno(X, s) {
     const { B, w } = soletra(X, s, 200 * X.e, larguraLet(X) - 90)
-    const pal = B.ls[0]?.ps[0]?.s ?? ''
+    const pal = emTexto(B.ls[0]?.ps)
     const g = B.px * 0.13
     const [W, H] = [w + g * 2 + 30, B.px * 1.02 + g]
     const L = Math.min(0.9, 0.16 + pal.length * 0.06)
     return peca(W, H, L + 0.75, (c, x, y, t) => {
-      const yb = y + g + B.cap * 1.12
+      const yb = y + g + B.cap * 1.12 - B.sobe
       const n = X.n + (Math.floor(t * 5) % 3) * 7
       const u = vai(pr(t, 0.08, L))
       c.save()
@@ -337,7 +342,7 @@ export const LET: Partial<Record<LetraKit, (X: Ctx, s: string) => Peca>> = {
       c.fillText(pal, x + g + B.px * 0.035, yb + B.px * 0.03)
       c.strokeStyle = X.c.tinta
       c.lineWidth = Math.max(4, B.px * 0.034)
-      c.strokeText(pal, x + g + treme(n) * 0.8, yb + treme(n + 1) * 0.8)
+      riscar(c, pal, x + g + treme(n) * 0.8, yb + treme(n + 1) * 0.8)
       c.restore()
       c.strokeStyle = X.c.realce
       c.lineWidth = Math.max(5, B.px * 0.045)
@@ -382,7 +387,7 @@ export const LET: Partial<Record<LetraKit, (X: Ctx, s: string) => Peca>> = {
     const [W, H] = [w + q * 5 + 20, B.cap * 1.42 + q * 5]
     const fim = 0.05 + ls.length * passo + 0.5
     return peca(W, H, fim + 0.35, (c, x, y, t) => {
-      const yb = y + B.cap * 1.18
+      const yb = y + B.cap * 1.18 - B.sobe
       comLetra(c, B.font, B.esp)
       const ab = freia(pr(t, fim - 0.35, 0.55))
       const pal = ls.map((l) => l.s).join('')
@@ -768,7 +773,7 @@ export function telaCheia(X: Ctx, tit: string | undefined, sub: string | undefin
             c.strokeStyle = alfa(k.cores.tinta, 0.13 * a)
             c.lineWidth = 2.6
             const vel = Math.floor(t * VIVO_FPS) / VIVO_FPS
-            for (let i = 0; i * lin < H + lin; i++) for (let j = -1; j * passo < W + passo; j++) c.strokeText(tit!.replace(/\*/g, '').toLocaleUpperCase('pt-BR'), j * passo + (i % 2 ? 1 : -1) * vel * 26 - (i % 2) * passo * 0.4, i * lin + eco.B.cap * 0.6)
+            for (let i = 0; i * lin < H + lin; i++) for (let j = -1; j * passo < W + passo; j++) riscar(c, tit!.replace(/\*/g, '').toLocaleUpperCase(X.idioma ?? 'pt-BR'), j * passo + (i % 2 ? 1 : -1) * vel * 26 - (i % 2) * passo * 0.4, i * lin + eco.B.cap * 0.6)
             c.restore()
           }
           m0.des(c, x, y, t)

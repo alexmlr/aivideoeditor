@@ -1,0 +1,54 @@
+/* O botão das cores e o painel delas (PainelCores.tsx). O painel flutua (.trpainel, em transicoes.css); o quadro, o matiz, o logo e os códigos são
+   os do seletor de cores (seletorCores.css). */
+
+/* ---------- o botão: as quatro de agora e de onde elas vêm ---------- */
+.intcor{display:flex;align-items:center;gap:10px;min-width:0;min-height:36px;padding:0 9px 0 9px;border:0;border-radius:14px;background:var(--sunk);box-shadow:var(--anel);color:var(--ink);text-align:left;transition:background .18s,box-shadow .18s}
+.intcor:hover{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 60%,var(--line))}
+.intcor.on{background:color-mix(in srgb,var(--pa) 15%,var(--sunk));box-shadow:inset 0 0 0 1.5px var(--pa)}
+.intcor>i{flex:none;display:flex}
+.intcor>i>span{width:21px;height:21px;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 1px rgba(140,140,165,.5),0 0 0 2px var(--panel);transition:margin .25s var(--mola)}
+.intcor>i>span+span{margin-left:-7px}
+.intcor:is(:hover,.on)>i>span+span{margin-left:-3px}
+.intcor>span{flex:1;min-width:0;display:flex;align-items:baseline;gap:7px}
+.intcor b{font-size:12.5px;font-weight:650}
+.intcor small{overflow:hidden;font-size:11.5px;color:var(--muted);white-space:nowrap;text-overflow:ellipsis}
+.intcor>.vztraco{flex:none;width:15px;height:15px;color:var(--pb);stroke-width:2.3;transition:transform .25s var(--mola)}
+.intcor:is(:hover,.on)>.vztraco{transform:translateX(2px)}
+@container pool (max-width:559px){.introl:not(.pe) .intcor small{display:none}}
+@container pool (min-width:450px) and (max-width:559px){.introl.pe .intcor small{display:none}}
+
+/* ---------- o painel ---------- */
+.corpainel{gap:13px;max-height:calc(100vh - 16px);overflow:hidden auto;scrollbar-width:thin}
+.corpainel>.trtopo>.blic{background:var(--grad-local)}
+.cordois{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.cordois>div{min-width:0;display:flex;flex-direction:column;gap:10px}
+/* as paletas: o fundo, a letra e as duas cores, como ficam neste modelo */
+.corpals{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+.corpals>button{position:relative;display:grid;grid-template-columns:auto auto;place-content:center;gap:4px 3px;height:42px;padding:0;border:0;border-radius:12px;background:var(--f);box-shadow:inset 0 0 0 1px rgba(140,140,165,.34);transition:transform .2s var(--mola),box-shadow .18s}
+.corpals>button:hover{transform:translateY(-2px)}
+.corpals>[aria-checked=true]{box-shadow:inset 0 0 0 1px rgba(140,140,165,.34),0 0 0 2px var(--panel),0 0 0 4px var(--pa)}
+.corpals b{grid-column:1/-1;font-size:13px;font-weight:750;line-height:1;letter-spacing:-.02em;color:var(--t);text-align:center}
+.corpals i{width:17px;height:6px;border-radius:9px;background:var(--c)}
+.corpals i+i{background:var(--d)}
+.corqual{margin:-3px 0 1px;color:var(--muted);font-size:12px;font-weight:600;text-align:center}
+/* do logo, em menos altura */
+.corpainel .scpega{padding:8px 11px 8px 8px;gap:11px}
+.corpainel .scpega>i{width:42px;height:42px;border-radius:13px}
+.corpainel .scpega>i>svg{width:21px;height:21px}
+.corpainel .scpega b{font-size:13px}
+.corpainel .scpega small{font-size:11.5px}
+.corpainel .scachadas{gap:6px;padding:0 9px 9px}
+.corpainel .scachadas button{height:28px;border-radius:9px}
+/* uma por uma: o fundo e o texto dizem se são os automáticos */
+.corvagas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.corvaga{position:relative;min-width:0;display:grid}
+.corvaga>.scuma{grid-area:auto;grid-template-columns:34px minmax(0,1fr);column-gap:9px;padding:7px 8px 6px 7px;border-radius:14px}
+.corvaga>.scuma>button{width:34px;height:34px;border-radius:11px}
+.corvaga>.scuma>input{font-size:12.8px}
+.corvaga>em{position:absolute;right:7px;top:8px;padding:0 5px 1px;border-radius:99px;background:color-mix(in srgb,var(--pa) 18%,transparent);color:var(--muted);font-size:9.5px;font-style:normal;font-weight:650;line-height:15px;pointer-events:none}
+.corvaga>button{position:absolute;right:5px;top:4px;display:grid;place-items:center;width:22px;height:22px;padding:0;border:0;border-radius:50%;background:none;color:var(--muted);transition:background .16s,color .16s}
+.corvaga>button:hover{background:color-mix(in srgb,var(--pa) 22%,transparent);color:var(--ink)}
+.corvaga>button .vztraco{width:13px;height:13px;stroke-width:2.4}
+.corpainel .scquadro{flex:1 1 96px;min-height:84px;border-radius:14px}
+.coraviso{margin:0;padding:6px 11px;border-radius:11px;background:color-mix(in srgb,var(--warn) 15%,transparent);color:var(--ink);font-size:12px;line-height:1.35}
+@media (max-width:560px){.cordois{grid-template-columns:minmax(0,1fr)}}

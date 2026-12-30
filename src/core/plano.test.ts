@@ -4,8 +4,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import gab from './__gabaritos__/plano.json'
 import type { Motion } from './motion'
-import { montarPlano, type ArquivoBanco, type FontePlano } from './plano'
-import type { Fala, ItemRoteiro } from './tipos'
+import { montarPlano, type FontePlano } from './plano'
+import type { ItemRoteiro } from './tipos'
 
 vi.mock('./trechos', async (original) => {
   const m = await original<typeof import('./trechos')>()
@@ -21,25 +21,9 @@ type Caso = {
   moList: MotionProto[]
   moSomOn: boolean
   mensagem: string | null
-  plano: (Record<string, unknown> & { pendentes: unknown[]; creditosYoutube: unknown[] }) | null
+  plano: Record<string, unknown> | null
 }
 const casos = gab as unknown as Caso[]
-
-const hit = (v: V) => (v.hits && v.hits.length ? v.hits[v.idx % v.hits.length] : null)
-const ytInicio = (v: V) => {
-  const h = hit(v)
-  return h ? (v.ini0 && v.ini0[h.id]) || 0 : 0
-}
-const ytChave = (v: V) => {
-  const h = hit(v)
-  return h ? h.id + ':' + Math.round(ytInicio(v) * 10) : ''
-}
-function arquivoBanco(it: Fala): ArquivoBanco | null {
-  const v = it.v as V
-  if (v.kind === 'yt') return v.arquivo && v.arquivo.id === ytChave(v) ? v.arquivo : null
-  const h = hit(v)
-  return v.arquivo && h && v.arquivo.id === h.id ? v.arquivo : null
-}
 
 describe.each(casos.map((c, n) => ({ n, c })))('caso $n', ({ c }) => {
   it('plano igual ao do protótipo', () => {
@@ -48,13 +32,6 @@ describe.each(casos.map((c, n) => ({ n, c })))('caso $n', ({ c }) => {
       fontes: c.fontes,
       fps: c.vid.fps,
       caminhoDe: (n) => 'C:/MIDIA_OFFLINE/' + n,
-      arquivoBanco,
-      stockHit: (it) => {
-        const h = hit(it.v as V)
-        return h ? { id: h.id, pageURL: h.pageURL, video: (h.videos.large && h.videos.large.url) || h.videos.medium.url } : null
-      },
-      ytHit: (it) => hit(it.v as V),
-      ytInicio: (it) => ytInicio(it.v as V),
       motions: c.moList.filter((m) => m._arq && m._arq.chave !== 'velha').map((m) => ({ m, arq: m._arq!, som: m._som ?? null })),
       somOn: c.moSomOn,
     })
@@ -62,7 +39,7 @@ describe.each(casos.map((c, n) => ({ n, c })))('caso $n', ({ c }) => {
       expect(r.nFalas).toBe(0)
       return
     }
-    const { pendentes, creditosYoutube, ...plano } = c.plano
+    const plano = c.plano
     // correção intencional em relação ao protótipo: o Center do Premiere é o deslocamento em pixels do quadro
     // (ox × 1920, oy × 1080) dividido pelo tamanho original da mídia
     const corrige = (cam: V, i: number) => {
@@ -73,7 +50,5 @@ describe.each(casos.map((c, n) => ({ n, c })))('caso $n', ({ c }) => {
     // transições: agora escolhidas por insert na plataforma (o roteiro do protótipo não tem nenhuma)
     const broll = (plano.broll as V[]).map((b) => ({ ...b, transicoes: { entrada: null, saida: null } }))
     expect(r.plano).toEqual({ ...plano, broll, cameras: cams, camera: cams[0] })
-    expect(r.pendentes).toEqual(pendentes)
-    expect(r.creditosYoutube).toEqual(creditosYoutube)
   })
 })

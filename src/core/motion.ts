@@ -2,9 +2,11 @@
 // vem do kit gráfico: src/core/kits.ts e src/editor/motionDesenho.ts), os campos montados a partir da fala, a escolha automática
 // do tipo, o trecho que a IA citou, a aplicação das respostas da IA e as contas da faixa da linha do tempo.
 // Os tempos dos motions (srcT) estão no tempo T do original; a duração (dur) é no vídeo editado.
+import { ENTRE_PALAVRAS } from './escritas'
 import { textoMantido } from './inserts'
 import { CENA_DUR_MIN, CENAS_NA_TELA, CENAS_TPL, camposDaCena, ehCena, type CenaId } from './motionCena'
-import { ed2src, src2ed } from './trechos'
+import { falasEmOrdem } from './montagem'
+import { donoDoVao, ed2srcIni, ehVao, montados, src2ed } from './trechos'
 import { foraDaVinheta } from './vinheta'
 import type { Banda, Fala, Intervalo, ItemRoteiro } from './tipos'
 
@@ -262,10 +264,11 @@ export function moTempoPalavra(it: Fala, wi: number): number {
   const w = it.words && it.words[wi]
   return w ? w.s : (it.start as number)
 }
-/** A fala onde o motion entra (a que contém srcT, ou a última que começa antes dele). */
+/** A fala onde o motion entra (a que contém srcT, ou a última que começa antes dele). Num espaço em branco, é a que vem depois dele. */
 export function moFalaDe(items: ItemRoteiro[], srcT: number): Fala | null {
   let best: Fala | null = null
   const falas = moFalas(items)
+  if (ehVao(srcT)) return falas.find((it) => it.uid === donoDoVao(srcT)) ?? falas[0] ?? null
   for (const it of falas) {
     if (srcT >= (it.start as number) - 0.01 && srcT <= it.end + 0.01) return it
     if ((it.start as number) <= srcT) best = it
@@ -713,7 +716,7 @@ export function moTextoPedidos(items: ItemRoteiro[], peds: PedidoIA[]): string {
 /** As palavras de um texto do motion, como o desenho as conta (sem os asteriscos do destaque). */
 export const palavrasDito = (s: unknown): string[] =>
   String(s ?? '')
-    .split(/\s+/)
+    .split(ENTRE_PALAVRAS)
     .map((p) => p.replace(/\*/g, ''))
     .filter(Boolean)
 /** A linha como ela é guardada em Motion.diz e procurada pelo desenho. */
@@ -778,6 +781,14 @@ function camposDaIA(tpl: TplId, r: RespostaMotion): { campos: Campos; marcas: [s
   return { campos, marcas }
 }
 const vazios = (tpl: TplId, campos: Campos) => MO_TPL[tpl].campos.every(([c]) => !campos[c])
+/** Alguns textos novos para um motion que já existe, escritos por uma IA: só os que ela mandou, e quando cada um é dito (as marcas " @ "). */
+export function textosNovos(tpl: TplId, textos: Record<string, unknown>, items: ItemRoteiro[], desde: number): { campos: Campos; diz: Motion['diz'] | null } {
+  const campos: Campos = {}
+  for (const [c] of MO_TPL[tpl].campos) if (typeof textos[c] === 'string') campos[c] = (textos[c] as string).trim()
+  const marcas = lerMarcas(campos)
+  if (tpl === 'let' && campos.texto) campos.texto = moUmaPalavra(campos.texto)
+  return { campos, diz: acharMarcas(items, marcas, desde) }
+}
 
 /** Um motion por fala marcada: o tipo fixado, o da IA ou o automático; textos da IA ou das palavras marcadas. */
 export function moAplicarPedidos(items: ItemRoteiro[], peds: PedidoIA[], lst: RespostaMotion[], novoId: () => string): Motion[] {
@@ -799,13 +810,16 @@ export function moAplicarPedidos(items: ItemRoteiro[], peds: PedidoIA[], lst: Re
 
 // ---------- IA: roteiro inteiro (nada marcado) ----------
 
-/** Falas que vão para a IA (com alguma palavra mantida). */
-export function moFalasIA(items: ItemRoteiro[]): Fala[] {
-  return moFalas(items).filter((it) => !!it.words && it.words.some((w) => !w.cut))
+/** Falas que vão para a IA (com alguma palavra mantida), na ordem do vídeo. */
+export function moFalasIA(items: ItemRoteiro[], ranges: Intervalo[] = []): Fala[] {
+  const falas = moFalas(items).filter((it) => !!it.words && it.words.some((w) => !w.cut))
+  if (!montados(ranges)) return falas
+  const lugar = new Map(falasEmOrdem(items, ranges).map((it, i) => [it, i]))
+  return falas.sort((a, b) => lugar.get(a)! - lugar.get(b)!)
 }
 
 export function moTextoRoteiro(items: ItemRoteiro[], motions: Motion[], ranges: Intervalo[], edDur: number): string {
-  const falas = moFalasIA(items)
+  const falas = moFalasIA(items, ranges)
   const ocupadas = new Set(motions.map((m) => moFalaDe(items, m.srcT)))
   return (
     'Roteiro (' + moFmt(edDur) + ' s no total):\n' +
@@ -833,7 +847,7 @@ export function moAplicarAuto(
   edDur: number,
   novoId: () => string,
 ): Motion[] {
-  const falas = moFalasIA(items)
+  const falas = moFalasIA(items, ranges)
   // sem falas com palavras o protótipo nem chama a IA
   if (!falas.length) return []
   const ocupadas = new Set(motions.map((m) => moFalaDe(items, m.srcT)))
@@ -889,5 +903,5 @@ export function moArrastaDur(lado: 'e' | 'd', s0: number, dur0: number, t: numbe
   if (lado === 'd') return { srcT: null, s: s0, dur: Math.round(Math.min(30, Math.max(0.5, t - s0)) * 100) / 100 }
   const fim0 = s0 + dur0
   const s = Math.min(fim0 - 0.5, foraDaVinheta(ranges, Math.min(fim0 - 0.5, Math.max(Math.max(0, fim0 - 30), t))))
-  return { srcT: ed2src(ranges, s), s, dur: Math.round((fim0 - s) * 100) / 100 }
+  return { srcT: ed2srcIni(ranges, s), s, dur: Math.round((fim0 - s) * 100) / 100 }
 }

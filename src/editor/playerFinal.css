@@ -9,22 +9,21 @@
 .fpcx{position:absolute;inset:0;container-type:inline-size;overflow:hidden;cursor:pointer}
 .fpcx video.pv{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
 .fpcx video.pv-on{z-index:1}
-.fpcx :is(.insov,.ytov){position:absolute;inset:0;z-index:2;pointer-events:none}
+.fpcx .insov{position:absolute;inset:0;z-index:2;pointer-events:none}
 .fpcx .insov>:is(video,img){position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.fpcx .ytov :is(.ytbox,iframe){position:absolute;inset:0;width:100%;height:100%;border:0}
 .fpcx .moov{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none}
 .fpcx .vinov{position:absolute;inset:0;z-index:7;overflow:hidden;background:#000;will-change:transform,opacity}
 .fpcx .vinov>*{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .fpcx .vinov.indo{pointer-events:none}
 .fpcx .vincapa{position:absolute;inset:0;z-index:8;pointer-events:none}
-.fpcx :is(.insov,.ytov,.vinov,.vinov>*,.vincapa)[hidden]{display:none}
+.fpcx :is(.insov,.vinov,.vinov>*,.vincapa)[hidden]{display:none}
 
 /* ---------- os controles ---------- */
 .fpplay{position:absolute;left:50%;top:50%;z-index:10;display:grid;place-items:center;width:clamp(54px,8.4cqw,92px);aspect-ratio:1;padding:0;border:0;border-radius:50%;background:rgba(18,20,44,.42);-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.34),0 18px 40px -14px rgba(0,0,0,.6);color:#fff;transform:translate(-50%,-50%);transition:opacity .22s,transform .3s var(--mola),background .2s}
 .fpplay:hover{background:rgba(28,116,253,.62);transform:translate(-50%,-50%) scale(1.06)}
 .fpplay svg{width:52%;height:52%;fill:currentColor}
 .fptela.toca .fpplay{opacity:0;transform:translate(-50%,-50%) scale(.86);pointer-events:none}
-.fpctl{position:absolute;inset:auto 0 0;z-index:10;display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;padding:34px clamp(12px,1.6cqw,20px) clamp(8px,1.1cqw,14px);background:linear-gradient(transparent,rgba(5,6,16,.74));color:#fff;transition:opacity .25s}
+.fpctl{container:fpctl/inline-size;position:absolute;inset:auto 0 0;z-index:10;display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;padding:34px clamp(12px,1.6cqw,20px) clamp(8px,1.1cqw,14px);background:linear-gradient(transparent,rgba(5,6,16,.74));color:#fff;transition:opacity .25s}
 .fptela.toca:is(:not(:hover,:focus-within),[data-quieto]) :is(.fpctl,.fpidiomas){opacity:0}
 .fptela[data-quieto] .fpcx{cursor:none}
 .fpfaixa{position:relative;flex:1 0 100%;height:18px}
@@ -44,6 +43,19 @@
 .fpctl p{margin:0;font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums;color:rgba(255,255,255,.72);white-space:nowrap}
 .fpctl p span{color:#fff}
 .fpparte{flex:1;min-width:0;overflow:hidden;font-size:12.5px;font-weight:600;white-space:nowrap;text-overflow:ellipsis}
+
+/* ligar e desligar as legendas (Exportacao.tsx), como embaixo da prévia das outras etapas */
+.fpleg{flex:none;display:flex;align-items:center;gap:7px;height:32px;padding:0 8px 0 11px;border:0;border-radius:99px;background:rgba(255,255,255,.14);color:rgba(255,255,255,.8);font-size:12.5px;font-weight:600;white-space:nowrap;transition:background .16s,color .16s}
+.fpleg:hover{background:rgba(255,255,255,.24);color:#fff}
+.fpleg[aria-checked=true]{color:#fff}
+.fpleg .vztraco{flex:none;width:17px;height:17px;stroke-width:2.1}
+.fpleg>i{position:relative;flex:none;width:31px;height:18px;border-radius:99px;background:rgba(255,255,255,.3);transition:background .2s}
+.fpleg>i::after{content:"";position:absolute;left:3px;top:3px;width:12px;height:12px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35);transition:transform .24s var(--mola)}
+.fpleg[aria-checked=true]>i{background:var(--grad-local)}
+.fpleg[aria-checked=true]>i::after{transform:translateX(13px)}
+@container fpctl (max-width:440px){.fpleg>span{display:none}.fpleg{gap:6px;padding:0 7px 0 9px}}
+/* bem estreito (o vídeo em pé na janela baixa): só o essencial, numa linha */
+@container fpctl (max-width:270px){.fpfaixa+.fpbt,.fpleg>i{display:none}.fpleg{width:32px;justify-content:center;padding:0;background:none}.fpleg[aria-checked=true]{background:var(--grad-local)}}
 
 /* em que idioma a voz toca */
 .fpidiomas{position:absolute;left:0;right:0;top:12px;z-index:10;display:flex;justify-content:safe center;gap:4px;width:max-content;max-width:calc(100% - 24px);margin-inline:auto;padding:4px;overflow:auto hidden;border-radius:99px;background:rgba(14,16,36,.5);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.2);scrollbar-width:none;transition:opacity .25s}

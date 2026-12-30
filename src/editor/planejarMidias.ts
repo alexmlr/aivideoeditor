@@ -39,7 +39,7 @@ export async function planejarCenas(p: PedidoPlano): Promise<{ tema: string; cen
   if (!r) throw new Error('Sem conexão com o servidor.')
   const j: { tema?: string; cenas?: CenaPlanejada[]; custo?: number; erro?: string; codigo?: string } = await r.json().catch(() => ({}))
   if (!r.ok) {
-    const msg = semMarcas(j.erro || 'A IA respondeu ' + r.status + '.')
+    const msg = semMarcas(j.erro || 'A Zivo IA respondeu ' + r.status + '.')
     if (j.codigo === 'sem_chave') throw new SemChave(msg)
     throw new Error(msg)
   }

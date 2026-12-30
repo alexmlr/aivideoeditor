@@ -5,14 +5,14 @@
 import { create } from 'zustand'
 import type { AmostraRosto } from '../core/clipes'
 import type { Campos } from '../core/motion'
-import { quadroNoTempo, src2ed } from '../core/trechos'
+import { ed2src, quadroNoTempo, semGravacao, src2ed } from '../core/trechos'
 import type { Trechos } from '../core/vinheta'
 import { rostosNosTempos } from '../media/rosto'
 import { geoMidia, girarPonto, quadroFinal } from './enquadramento'
 import { rostoDoMeio } from './enqPronto'
 import { cabecaToda, juntarCaixas, type Caixa } from './motionLugar'
 import { previaAtual } from './previa'
-import { ehVertical, type FonteVideo } from './store'
+import { ehVertical, useEditor, type FonteVideo } from './store'
 
 export type Cena = Trechos & { fontes: FonteVideo[] }
 interface NaTela {
@@ -48,7 +48,10 @@ const falta = ({ f, n }: Pedaco) => !vistos.get(f.file)?.has(n) && !fechado(f)
 /** Os pedaços dos arquivos que aparecem nestes instantes do vídeo editado. */
 const pedacosEm = (xs: number[], { fontes, ranges, edDur }: Cena): Pedaco[] =>
   xs.flatMap((x) => {
-    const { k, t } = quadroNoTempo(fontes, ranges, Math.max(0, Math.min(edDur, x)))
+    const y = Math.max(0, Math.min(edDur, x))
+    // (num espaço em branco e na abertura não aparece ninguém)
+    if (semGravacao(ed2src(ranges, y))) return []
+    const { k, t } = quadroNoTempo(fontes, ranges, y)
     return fontes[k] ? { f: fontes[k], n: Math.floor(t / PEDACO) } : []
   })
 /** n instantes espalhados de a até b. */
@@ -165,6 +168,15 @@ export async function rostoDaParte(f: FonteVideo): Promise<Caixa | null> {
   await olhar(ns.map((n) => ({ f, n })))
   const m = vistos.get(f.file)
   return rostoDoMeio(ns.map((n) => m?.get(n) ?? []))
+}
+/** O centro do rosto de quem fala nesta parte (0 a 1 do quadro): é dele que a câmera dos efeitos se aproxima. */
+export async function centroDoRosto(f: FonteVideo): Promise<[number, number] | null> {
+  const r = await rostoDaParte(f).catch(() => null)
+  if (!r) return null
+  const Q = quadroFinal(ehVertical(useEditor.getState().fontes))
+  const c = noQuadro(r, f, Q)
+  const dentro = (x: number) => Math.round(Math.max(0.12, Math.min(0.88, x)) * 1000) / 1000
+  return [dentro((c.x0 + c.x1) / 2 / Q.w), dentro((c.y0 + c.y1) / 2 / Q.h)]
 }
 /** O rosto de quem fala do começo ao fim deste vídeo (o recorte de um clipe): é ele que a janela em pé segue. */
 export async function rostoAoLongo(cena: Cena, parar?: () => boolean): Promise<AmostraRosto[]> {

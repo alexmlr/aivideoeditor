@@ -1,6 +1,7 @@
 // O que muda de uma fala para outra: nivelar o volume entre elas, o volume escolhido em cada uma e os respiros entre as
 // palavras (os tempos vêm da transcrição). Vira uma lista de trechos no tempo T, usada igual na prévia e na exportação.
 import { fonteDe } from '../partes'
+import { noEd } from '../trechos'
 import type { Fala, Fonte, Intervalo, ItemRoteiro } from '../tipos'
 import type { AjustesAudio, ConsertoAudio, ControleAudio, TrechoAudio } from './ajustes'
 import { CadeiaVoz, type AjustesCadeia, type PerfilParte } from './cadeia'
@@ -166,8 +167,8 @@ export class Tratador {
     this.extras = extras
     this.ia = temIA(ia) && ia.sr === sr ? ia : null
   }
-  /** `tempo(i)`: tempo T da amostra i deste pedaço (i pode ser negativo: o pedaço anterior). */
-  processar(l: Float32Array, r: Float32Array, sl: Float32Array, sr: Float32Array, tempo: (i: number) => number) {
+  /** `tempo(i)`: tempo T da amostra i deste pedaço (i pode ser negativo: o pedaço anterior). `tempoIA`: o mesmo, para o que a IA põe no lugar do som. */
+  processar(l: Float32Array, r: Float32Array, sl: Float32Array, sr: Float32Array, tempo: (i: number) => number, tempoIA = tempo) {
     const { cadeia, ag } = this
     for (let p = 0; p < l.length; p += BLOCO) {
       const f = Math.min(l.length, p + BLOCO)
@@ -181,7 +182,7 @@ export class Tratador {
           cadeia.ajustar(k ? { ...this.a, ...this.extras[k - 1] } : this.a)
         }
       }
-      if (this.ia) aplicarIA(this.ia, l, r, p, f, tempo, this.cur)
+      if (this.ia) aplicarIA(this.ia, l, r, p, f, tempoIA, this.cur)
       if (!this.comecou) cadeia.assentar()
       this.comecou = true
       cadeia.processar(l.subarray(p, f), r.subarray(p, f), sl.subarray(p, f), sr.subarray(p, f))
@@ -365,7 +366,7 @@ export function falasNoEditado(items: ItemRoteiro[], ranges: Intervalo[]): Pick<
     // (as falas e os trechos estão em ordem: quase sempre é o mesmo trecho de antes)
     if (!ranges[k] || t < ranges[k].s || t > ranges[k].e) k = ranges.findIndex((r) => t >= r.s && t <= r.e)
     const r = ranges[k]
-    return r ? r.acc + (t - r.s) : null
+    return r ? noEd(r, t) : null
   }
   for (const it of items) {
     if (it.type !== 'row' || it.start == null || it.silencio || it.cut) continue

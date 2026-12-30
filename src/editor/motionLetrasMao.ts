@@ -1,5 +1,7 @@
 // Os Letterings de papel e de mão.
+import { letrasDe } from '../core/escritas'
 import { alfa, brilho, mistura, type LetraKit } from '../core/kits'
+import { fixaNo } from '../core/palavrasFixas'
 import { acaso, caixa, chega, cl, degrade, disco, freia, mancha, mola, pr, quica, rasgado, risco, linhaAte, texturizar, trama, treme, vai, type C } from './motionBase'
 import { semSombra, sombra, type Ctx } from './motionEscrita'
 import { bilhete, codigoBarras, dentes, dentroDe, esculpe, explosao, faisca, guardado, letreiro, listradas, ondulada, pontas, redondo, reticula, soSombra } from './motionEstilo'
@@ -77,14 +79,14 @@ export const LETRAS_MAO: Lets = {
       texturizar(g, 'papel', -20, -20, W + 40, H + 40, 1.4)
       const f = 26 * e
       letreiro(g, X, 'Nº ' + Math.floor(1000 + acaso(X.n) * 8000), f, topo * 0.46, 17 * e, tinta, { papel: 'texto', caixa: false })
-      letreiro(g, X, 'Edição extra', W - f, topo * 0.46, 17 * e, tinta, { papel: 'texto', al: 'dir', caixa: false })
+      letreiro(g, X, fixaNo('Edição extra', X.idioma), W - f, topo * 0.46, 17 * e, tinta, { papel: 'texto', al: 'dir', caixa: false })
       g.fillStyle = tinta
       pontas(g, W / 2, topo * 0.46, 9 * e)
       g.fill()
       g.fillRect(f, topo * 0.84, W - f * 2, 4)
       g.fillRect(f, topo * 0.84 + 7, W - f * 2, 1.4)
       comLetra(g, B.font, B.esp)
-      g.fillText(pal, (W - w) / 2, topo + B.cap * 1.42)
+      g.fillText(pal, (W - w) / 2, topo + B.cap * 1.42 - B.sobe)
       g.fillRect(f, H - pe, W - f * 2, 1.6)
       colunas(g, f, H - pe + 11 * e, W - f * 2, pe - 24 * e, 3, alfa(tinta, 0.45), 9 * e, 3)
       g.restore()
@@ -411,7 +413,7 @@ export const LETRAS_MAO: Lets = {
       esculpe(g, f, alfa(BR, 0.95), m.px * 0.012, m.px * 0.012, m.px * 0.026)
       esculpe(g, f, alfa(PT, 0.32), m.px * 0.03, -m.px * 0.01, -m.px * 0.03)
     })
-    return { ...p, fim: 1.55 + [...s].length * 0.05 }
+    return { ...p, fim: 1.55 + letrasDe(s).length * 0.05 }
   },
   // a explosão do gibi
   gibi(X, s) {
@@ -536,7 +538,7 @@ export const LETRAS_MAO: Lets = {
       letreiro(g, X, '* * * * * * * * * *', W / 2, 32 * e, 20 * e, tinta, { al: 'centro' })
       g.fillStyle = tinta
       comLetra(g, B.font, B.esp)
-      g.fillText(pal, (W - w) / 2, 58 * e + B.cap * 1.2)
+      g.fillText(pal, (W - w) / 2, 58 * e + B.cap * 1.2 - B.sobe)
       // a linha que a impressora falhou
       caixa(g, 0, 58 * e + B.cap * 0.62, W, 2.4, 0, alfa(fundo, 0.85))
       caixa(g, 0, 58 * e + B.cap * 0.95, W, 1.4, 0, alfa(fundo, 0.6))

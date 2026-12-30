@@ -1,4 +1,4 @@
-// As chamadas do Tratamento de áudio às funções de IA do servidor (Supabase Edge Functions). A conta aberta vai junto, e o erro
+// As chamadas do Tratamento da Voz às funções de IA do servidor (Supabase Edge Functions). A conta aberta vai junto, e o erro
 // que a função explica vira uma exceção com o texto dela.
 import { SUPABASE_CHAVE_PUBLICA, SUPABASE_URL, supabase } from '../lib/supabase'
 import { projetoAtual } from './consumo'
@@ -30,7 +30,7 @@ export async function chamarIA(funcao: string, dados: object, arquivos?: Record<
   if (!r) throw new Error(await semResposta(url, funcao))
   if (r.ok) return r
   const j: { erro?: string } = await r.json().catch(() => ({}))
-  throw new Error(semMarcas(j.erro || 'A IA respondeu ' + r.status + '.'))
+  throw new Error(semMarcas(j.erro || 'A Zivo IA respondeu ' + r.status + '.'))
 }
 
 /**

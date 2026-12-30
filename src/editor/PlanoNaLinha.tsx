@@ -1,6 +1,6 @@
-// A prévia do plano da IA (Gerar com IA › Preencher os trechos vazios) na linha do tempo: cada mídia planejada aparece
-// tracejada, em roxo (API), onde vai entrar. Passando o mouse, abre o plano dela por cima: a fala, a cena (para editar)
-// e se entra na geração; o clique leva a agulha para lá. Nada é gerado aqui: a geração sai do painel Mídias com IA.
+// A prévia do plano da IA (Gerar mídias com Zivo IA) na linha do tempo: cada imagem planejada aparece tracejada, em roxo (API), onde vai
+// entrar. Passando o mouse, abre o plano dela por cima: a fala, a cena (para editar) e se entra na geração; o clique leva a agulha para lá.
+// Nada é gerado aqui: a geração sai do painel.
 import { useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ed2src } from '../core/trechos'
@@ -8,26 +8,20 @@ import { trechosAgora } from './agora'
 import { useAbaMeio } from './abaMeio'
 import { useEhAdmin } from './CustoEstimado'
 import { fmtT } from './enquadramento'
-import { abrirGerar, duracaoEfetiva, mudarItemPlano, naHora, useGeracaoIA, useGerar, type ItemPlano } from './geracaoIA'
+import { abrirGerar, mudarItemPlano, naHora, useGeracaoIA, useGerar, type ItemPlano } from './geracaoIA'
 import { IconeIA } from './IconeIA'
 import { Chave } from './PecasMeio'
 import './gerarMidias.css'
 import { ondeDaIA } from './insercaoPool'
-import { motorIA } from './motoresIA'
+import { MOTOR_IMAGEM } from './motoresIA'
 import { previaAtual } from './previa'
 
-/** O tipo, o motor e a duração escolhidos no painel (os mesmos que a geração vai usar). */
-function useOpcoesGerar() {
-  const tipo = useGerar((s) => s.tipo)
-  const motor = useGerar((s) => s.motores[s.tipo])
-  const duracao = useGerar((s) => s.duracao)
-  return { tipo, motor, dur: duracaoEfetiva({ motor, duracao }) }
-}
+/** O que a IA cria: imagens. */
+const IMAGEM = { video: false, dur: undefined }
 
 /** Os fantasmas do plano na Camada 1 (dentro da faixa dela). */
 export function PlanoNaFaixa({ edDur }: { edDur: number }) {
   const plano = useGeracaoIA((s) => s.plano)
-  const { tipo, motor, dur } = useOpcoesGerar()
   const [aberto, setAberto] = useState<{ uid: number; r: DOMRect } | null>(null)
   const fecha = useRef(0)
   if (!plano?.length || !(edDur > 0)) return null
@@ -37,10 +31,9 @@ export function PlanoNaFaixa({ edDur }: { edDur: number }) {
     fecha.current = window.setTimeout(() => setAberto(null), 220)
   }
   // onde cada uma entraria agora (o mesmo cálculo da inserção pela IA); uma não passa por cima da seguinte
-  const m = { video: tipo === 'video', dur: tipo === 'video' ? dur : undefined }
   const cenas = naHora(plano)
   const pos = cenas.map((it) => {
-    const p = ondeDaIA(it.ini, m, 0)
+    const p = ondeDaIA(it.ini, IMAGEM, 0)
     return { it, a: p?.a ?? it.ini, b: p?.b ?? Math.min(edDur, it.ini + 4) }
   })
   pos.forEach((p, k) => {
@@ -71,24 +64,22 @@ export function PlanoNaFaixa({ edDur }: { edDur: number }) {
           <span>{it.cena_pt}</span>
         </div>
       ))}
-      {item && aberto && createPortal(<PlanoPop it={item} r={aberto.r} tipo={tipo} motor={motor} dur={dur} segura={segura} solta={solta} />, document.body)}
+      {item && aberto && createPortal(<PlanoPop it={item} r={aberto.r} segura={segura} solta={solta} />, document.body)}
     </>
   )
 }
 
 /**
- * As mídias do plano sendo geradas (Gerar N imagens/vídeos): cada uma fica no lugar onde vai entrar, enchendo de roxo
+ * As mídias do plano sendo geradas (Gerar N imagens): cada uma fica no lugar onde vai entrar, enchendo de roxo
  * com o andamento; quando fica pronta, a mídia de verdade entra no lugar dela.
  */
 export function GerandoNaFaixa({ edDur }: { edDur: number }) {
   const gerando = useGeracaoIA((s) => s.gerando)
-  const { tipo, dur } = useOpcoesGerar()
   if (!gerando?.length || !(edDur > 0)) return null
-  const m = { video: tipo === 'video', dur: tipo === 'video' ? dur : undefined }
   const pos = naHora(gerando)
     .sort((x, y) => x.ini - y.ini)
     .map((g) => {
-      const p = ondeDaIA(g.ini, m, 0)
+      const p = ondeDaIA(g.ini, IMAGEM, 0)
       return { g, a: p?.a ?? g.ini, b: p?.b ?? Math.min(edDur, g.ini + 4) }
     })
   pos.forEach((p, k) => {
@@ -115,23 +106,7 @@ export function GerandoNaFaixa({ edDur }: { edDur: number }) {
 }
 
 /** O plano de uma mídia, aberto por cima do fantasma (acima dele, com folga). */
-function PlanoPop({
-  it,
-  r,
-  tipo,
-  motor,
-  dur,
-  segura,
-  solta,
-}: {
-  it: ItemPlano
-  r: DOMRect
-  tipo: 'imagem' | 'video'
-  motor: string
-  dur: number
-  segura: () => void
-  solta: () => void
-}) {
+function PlanoPop({ it, r, segura, solta }: { it: ItemPlano; r: DOMRect; segura: () => void; solta: () => void }) {
   const painelAberto = useGerar((s) => s.aberto)
   const admin = useEhAdmin()
   const L = 340
@@ -143,10 +118,8 @@ function PlanoPop({
           <IconeIA />
         </span>
         <div>
-          <b>Mídia planejada pela IA</b>
-          <small>
-            {[fmtT(it.ini), tipo === 'video' ? 'Vídeo de ' + dur + ' s' : 'Imagem', admin && motorIA(motor)?.nome].filter(Boolean).join(' · ')}
-          </small>
+          <b>Mídia planejada pela Zivo IA</b>
+          <small>{[fmtT(it.ini), 'Imagem', admin && MOTOR_IMAGEM.nome].filter(Boolean).join(' · ')}</small>
         </div>
       </header>
       <q>{it.fala}</q>

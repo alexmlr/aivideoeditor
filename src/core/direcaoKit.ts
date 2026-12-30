@@ -1,4 +1,4 @@
-// Motion graphics → "Crie o template": o que a pessoa escolhe sobre o template que a Zivo IA vai criar (o estilo, a animação, as letras, as
+// Motion Graphics → "Crie o template": o que a pessoa escolhe sobre o template que a Zivo IA vai criar (o estilo, a animação, as letras, as
 // cores…). Tudo é opcional: o que fica vazio a IA decide, olhando a referência. Cada escolha vai por escrito no pedido (textoDirecao) e
 // também vale por cima do que voltar (comDirecao): o que ela marcou, o template tem. As mesmas escolhas montam a prévia, antes de gastar.
 import { brilho, contraste, coresNoPar, KITS, legivel, mistura, rgbDe, sobreCor, type CoresKit, type EnfaseKit, type EntradaKit, type FichaKit, type PlacaKit, type SomKit, type TexturaKit } from './kits'

@@ -6,9 +6,13 @@
 :root[data-theme="dark"]{--indo:30%;--seg-on-bg:#7b5ce8;--seg-on-ink:#ffffff;--veu:rgba(9,7,20,.56);--desfoca:blur(7px) brightness(.6);--apaga:rgba(9,7,20,.62)}
 /* A cor do que é do computador do usuário, do que está pronto e do que está ligado: o azul claro da logo (na plataforma continua
    o verde do tema). --ok-tx = o texto em cima de --ok; --grad-local = os botões que rodam aqui (com texto branco). */
+/* a cor de cada coisa na linha do tempo: os motions, em rosa, e a trilha, em verde (a abertura é o azul de --ok; as mídias, o roxo de --accent) */
+:root{--cor-motion:#d93a85;--cor-trilha:#0e9b67;--cor-abre:#1c9dff}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--cor-motion:#ff6bb0;--cor-trilha:#34d399}}
+:root[data-theme="dark"]{--cor-motion:#ff6bb0;--cor-trilha:#34d399}
 :root{--ok-tx:#fff;--grad-local:linear-gradient(135deg,#0a78cc,#2b62ee);--grad-marca:linear-gradient(135deg,#01b8fd,#1c74fd 52%,#6a2df5)}
 :root:root:has(.shell){--ok:#0b6fc0;--ok-bg:#e1f2ff}
-/* o desenho dos blocos (o do Tratamento de áudio): um anel fino por dentro no lugar da borda e linhas que somem nas pontas */
+/* o desenho dos blocos (o do Tratamento da Voz): um anel fino por dentro no lugar da borda e linhas que somem nas pontas */
 :root{--anel:inset 0 0 0 1px var(--line);--anel-forte:inset 0 0 0 1px var(--line-strong);--linha-x:linear-gradient(90deg,transparent,var(--line-strong) 10%,var(--line-strong) 90%,transparent);--linha-y:linear-gradient(transparent,var(--line-strong) 18%,var(--line-strong) 82%,transparent);--mola:cubic-bezier(.3,.9,.3,1)}
 @media (prefers-color-scheme: dark){:root:root:not([data-theme="light"]):has(.shell){--ok:#45c0ff;--ok-bg:#10283f;--ok-tx:#06223a}}
 :root:root[data-theme="dark"]:has(.shell){--ok:#45c0ff;--ok-bg:#10283f;--ok-tx:#06223a}
@@ -36,18 +40,21 @@
 .stepper{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
 .stepper li{position:relative;isolation:isolate;display:flex;align-items:center;gap:10px;min-height:48px;padding:7px 8px;border-radius:15px;font-size:13px;font-weight:500;color:var(--muted);cursor:pointer;transition:background .2s,color .2s,box-shadow .2s}
 /* o caminho até a próxima etapa: aceso quando a de cima está concluída */
-.stepper li:not(:last-child)::after{content:"";position:absolute;left:23px;top:43px;height:16px;width:2px;border-radius:2px;background:var(--line-strong)}
+.stepper li:not(:last-child)::after{content:"";position:absolute;left:23px;top:44px;height:14px;width:2px;border-radius:2px;background:var(--line-strong)}
 .stepper li.feita:not(:last-child)::after{background:linear-gradient(var(--ok),color-mix(in srgb,var(--ok) 45%,var(--accent)))}
 .stnome{min-width:0;line-height:1.22;text-wrap:balance}
-.stepper .dot{width:32px;height:32px;border-radius:11px;display:grid;place-items:center;flex:none;background:var(--trilha);color:var(--muted);transition:background .2s,color .2s,box-shadow .2s}
-.stepper .dot svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+/* o ícone de vidro da etapa; as cores dele (--c1 e --c2) também acendem o bloco da lateral recolhida */
+.stepper .dot{position:relative;width:32px;height:32px;border-radius:11px;display:grid;place-items:center;flex:none;transition:background .2s,box-shadow .2s}
+.stepper .dot>.icvidro{width:30px;height:30px;transition:scale .3s var(--mola),filter .25s,opacity .25s}
+.stepper li:not(.lock):hover .dot>.icvidro{scale:1.08}
 .stepper li:not(.on,.lock):hover{color:var(--ink);background:var(--hover)}
 .stepper li.done{color:var(--ink)}
-.stepper li.done .dot{color:var(--ok);background:color-mix(in srgb,var(--ok) 15%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ok) 34%,transparent)}
 .stepper li.on{color:var(--ink);font-weight:700;background:linear-gradient(105deg,color-mix(in srgb,var(--accent) 34%,transparent),color-mix(in srgb,#1c74fd 13%,transparent));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 38%,transparent)}
-.stepper li.on .dot{background:var(--grad-btn);color:#fff;box-shadow:0 6px 16px -4px color-mix(in srgb,var(--accent) 80%,transparent)}
+.stepper li.on .dot>.icvidro{filter:drop-shadow(0 5px 9px color-mix(in srgb,var(--c2) 55%,transparent))}
 .stepper li.lock{cursor:default}
-.stepper li.lock>*{opacity:.5}
+.shell:not(.mini) .stepper li.lock .stnome{opacity:.5}
+/* (fechada: sem cor) */
+.stepper li.lock .dot>.icvidro{filter:grayscale(1);opacity:.42}
 
 .mainc{background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden}
 .prog{position:relative;display:flex;align-items:center;gap:6px;padding:16px 24px}
@@ -132,7 +139,7 @@
 .anelvivo::before{content:"";position:absolute;inset:0;z-index:2;border-radius:inherit;padding:1.5px;pointer-events:none;
   background:conic-gradient(from var(--auang),transparent 0deg,transparent 40deg,color-mix(in srgb,var(--pa) 60%,transparent) 110deg,var(--pb) 170deg,color-mix(in srgb,var(--pb) 40%,transparent) 220deg,transparent 290deg);
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);animation:augiraborda 2.8s linear infinite}
-/* ---------- Linha do Tempo carregando (Upload processando e Tratamento de áudio) ---------- */
+/* ---------- Linha do Tempo carregando (Upload processando e Tratamento da Voz) ---------- */
 @keyframes tcrespira{0%,100%{opacity:.35}50%{opacity:.6}}
 .tcarrega{position:absolute;inset:0;z-index:1;overflow:hidden;border-radius:8px;pointer-events:none;
   -webkit-mask:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent);mask:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent)}

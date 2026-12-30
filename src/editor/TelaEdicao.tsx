@@ -1,4 +1,4 @@
-// Tela das etapas de edição (Decupagem, Tratamento de áudio, Inserção de Mídias e Motion): prévia e linha do tempo à esquerda,
+// Tela das etapas de edição (Decupagem, Tratamento da Voz, Inserção de Mídias e Motion): prévia e linha do tempo à esquerda,
 // roteiro à direita. Vídeo vertical (faixa da linha do tempo embaixo), "Expandir o preview" e enquadramento na janela.
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { fonteDe } from '../core/partes'
@@ -7,7 +7,7 @@ import { useTrechos } from './agora'
 import { BotoesHistorico } from './BotoesHistorico'
 import { CabecalhoRoteiro } from './CabecalhoRoteiro'
 import { useCortadas } from './cortadas'
-import { DivisorMeio, DivisorRoteiro, larguraMeioPadrao, larguraPadrao, useLargura, useLarguraMeio } from './DivisorRoteiro'
+import { DivisorMeio, DivisorRoteiro, meioMinimo, textoMinimo, useLargura, useLarguraMeio } from './DivisorRoteiro'
 import { EditorShell, type Etapa } from './EditorShell'
 import { JanelaEnquadramento } from './JanelaEnquadramento'
 import { PainelPrevia } from './PainelPrevia'
@@ -80,7 +80,7 @@ export function TelaEdicao({ etapa, modo, titulo, texto, resumo, cartao, ajuste,
       return
     }
     const confere = () => {
-      if (!document.body.classList.contains('ajustandorot')) setAbaixo(larg < larguraPadrao(tela) - 1)
+      if (!document.body.classList.contains('ajustandorot')) setAbaixo(larg < textoMinimo(tela) - 1)
     }
     confere()
     addEventListener('resize', confere)
@@ -99,7 +99,7 @@ export function TelaEdicao({ etapa, modo, titulo, texto, resumo, cartao, ajuste,
     }
     // numa janela em que a largura guardada é menor que a de sempre, vale a de sempre
     const confere = () => {
-      if (!document.body.classList.contains('ajustandorot')) setMeioAbaixo(lmeio < larguraMeioPadrao(tela) - 1)
+      if (!document.body.classList.contains('ajustandorot')) setMeioAbaixo(lmeio < meioMinimo(tela) - 1)
     }
     confere()
     addEventListener('resize', confere)

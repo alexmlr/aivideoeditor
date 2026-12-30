@@ -61,8 +61,8 @@ function pasta(nomes: Record<string, number>) {
 describe('as versões anteriores', () => {
   it('só as que o app gravou, menos a de agora', async () => {
     const h = pasta({ 'legendas_a1b2.mov': 900, 'legendas_c3d4.mov': 1000, 'legendas_atual.mov': 5, 'legendas_cliente final.mov': 7, 'outro.mov': 9, 'legendas_a1b2.srt': 2 })
-    expect(await legendasAntigas(h, 'legendas_atual.mov')).toEqual({ nomes: ['legendas_a1b2.mov', 'legendas_c3d4.mov'], bytes: 1900 })
-    expect(await legendasAntigas(pasta({ 'legendas_atual.mov': 5 }), 'legendas_atual.mov')).toBeNull()
+    expect(await legendasAntigas(h, ['legendas_atual.mov'])).toEqual({ nomes: ['legendas_a1b2.mov', 'legendas_c3d4.mov'], bytes: 1900 })
+    expect(await legendasAntigas(pasta({ 'legendas_atual.mov': 5 }), ['legendas_atual.mov'])).toBeNull()
   })
   it('apaga só o que é do app', async () => {
     const nomes = { 'legendas_a1b2.mov': 900, 'outro.mov': 9 }

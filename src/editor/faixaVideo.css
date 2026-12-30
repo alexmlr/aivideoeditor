@@ -1,0 +1,68 @@
+/* A faixa do vídeo gravado na linha do tempo (FaixaVideo.tsx): cada fala é um bloco com os quadros do vídeo, os selos (velocidade, efeitos, sem
+   som) e o texto dela; o espaço em branco é hachurado. */
+.edv .fv{position:absolute;inset:0;border-radius:inherit}
+.edv .fvb,.edv .fvvao{position:absolute;top:0;bottom:0}
+.edv .fv{z-index:2;touch-action:none}
+.edv .fv .fvb{cursor:grab;touch-action:none;outline:none}
+.edv .fvfila{position:absolute;inset:0 1px;overflow:hidden;border-radius:max(4px,var(--rf) - 2px);background:linear-gradient(180deg,#4b3f87,#2c2456);transition:box-shadow .16s,filter .16s}
+.edv .fvfila>i{position:absolute;top:0;bottom:0;background:no-repeat;background-position-y:center}
+/* os quadros escurecem embaixo, onde fica o texto da fala */
+.edv .fvfila::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(transparent 38%,rgba(10,6,26,.82) 92%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+.edv .fv .fvb:hover>.fvfila{filter:brightness(1.1)}
+.edv .fv .fvb::before{content:"";position:absolute;z-index:3;inset:0 1px;border-radius:max(4px,var(--rf) - 2px);pointer-events:none;transition:box-shadow .14s}
+.edv .fv .fvb:is(:hover,:focus-visible)::before{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55)}
+.edv .fv .fvb.on::before{box-shadow:inset 0 0 0 2px #fff,0 0 0 1px rgba(20,12,48,.6),0 6px 18px -5px rgba(0,0,0,.7)}
+.edv .fvtx{position:absolute;z-index:2;left:9px;right:8px;bottom:6px;overflow:hidden;color:#fff;font-size:11px;font-weight:550;line-height:1.2;white-space:nowrap;text-overflow:ellipsis;text-shadow:0 1px 3px rgba(0,0,0,.7);pointer-events:none}
+/* (com zoom, a frase acompanha a parte do bloco que está à vista) */
+.edv .fvb>.fvtx{display:flex;overflow:visible}
+.edv .fvb>.fvtx>b{position:sticky;left:18px;max-width:100%;overflow:hidden;font-weight:inherit;text-overflow:ellipsis}
+
+/* os selos: velocidade, efeitos e sem som */
+.edv .fvselos{position:absolute;z-index:2;left:7px;top:5px;display:flex;gap:3px}
+.edv .fvselos>b{display:grid;place-items:center;min-width:17px;height:17px;padding:0 5px;border-radius:99px;background:rgba(14,9,32,.78);box-shadow:0 0 0 1px rgba(255,255,255,.2);color:#fff;font-size:10.5px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.edv .fvselos>b:has(>svg){padding:0 2px}
+.edv .fvselos .vztraco{width:12px;height:12px;stroke-width:2.8}
+.edv .fvselos .fx .vztraco{fill:currentColor}
+/* faixas baixas: os selos vão para a direita (e dão lugar aos três pontinhos com o mouse em cima), e o texto fica no meio */
+.edv .baixas .fvselos{left:auto;right:6px;top:50%;transform:translateY(-50%);transition:opacity .14s}
+.edv .baixas .fvb:is(:hover,.on)>.fvselos{opacity:0;pointer-events:none}
+.edv .baixas .fvb>.fvtx{top:0;bottom:0;align-items:center}
+.edv .baixas :is(.fvmais,.fvx){top:50%;translate:0 -50%;width:18px;height:18px}
+
+/* os três pontinhos: aparecem com o mouse em cima, e no bloco escolhido */
+.edv .fvmais,.edv .fvx{position:absolute;z-index:4;top:4px;right:6px;display:grid;place-items:center;width:20px;height:20px;padding:0;border:0;border-radius:50%;background:rgba(14,9,32,.78);box-shadow:0 0 0 1px rgba(255,255,255,.22);color:#fff;opacity:0;cursor:pointer;transition:opacity .14s,transform .16s var(--mola),background .14s}
+.edv .fvmais>svg{width:14px;height:14px}
+.edv .fvb:is(:hover,.on,:focus-within)>.fvmais{opacity:1}
+.edv :is(.fvmais,.fvx):is(:hover,:focus-visible){opacity:1;background:#fff;color:#1b1530;transform:scale(1.1)}
+
+/* ---------- o espaço em branco ---------- */
+.edv .fvvao{border-radius:max(4px,var(--rf) - 2px)}
+.edv .fv .fvvao{cursor:pointer}
+.edv .fv .fvvao::before{content:"";position:absolute;inset:0 2px;border:1.5px dashed color-mix(in srgb,var(--ink) 26%,transparent);border-radius:max(4px,var(--rf) - 2px);background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--ink) 9%,transparent) 0 2px,transparent 2px 8px);transition:border-color .14s,background-color .14s}
+.edv .fv .fvvao:hover::before{border-color:color-mix(in srgb,var(--ok) 70%,transparent)}
+.edv .fv .fvvao.on::before{border:2px solid var(--ok);background-color:color-mix(in srgb,var(--ok) 12%,transparent)}
+.edv .fvvao .fvtx{top:0;bottom:0;display:flex;flex-direction:column;justify-content:center;gap:2px;color:var(--ink);text-align:center;text-shadow:none}
+.edv .fvvao .fvtx small{color:var(--muted);font-size:10.5px;font-variant-numeric:tabular-nums}
+.edv .fvx{right:12px;background:color-mix(in srgb,var(--panel) 86%,transparent);box-shadow:0 0 0 1px var(--line-strong);color:var(--ink)}
+.edv .fvx:is(:hover,:focus-visible){background:var(--ok);color:#06121d}
+.edv .fvx .vztraco{width:12px;height:12px;stroke-width:2.8}
+.edv .fvvao:is(:hover,.on)>.fvx{opacity:1}
+.edv .fvpuxa{position:absolute;z-index:3;top:0;bottom:0;right:-3px;width:12px;cursor:ew-resize;touch-action:none}
+.edv .fvpuxa::before{content:"";position:absolute;top:24%;bottom:24%;left:3px;width:4px;border-radius:9px;background:var(--ink);opacity:.45;transition:opacity .15s,transform .15s}
+.edv .fvpuxa:hover::before{opacity:1;transform:scaleY(1.2)}
+
+/* ---------- arrastando ---------- */
+.edv .fv.levando .fvb:not(.levado),.edv .fv.levando .fvvao{transition:left .2s cubic-bezier(.3,.8,.3,1)}
+.edv .fv.assenta :is(.fvb,.fvvao){transition:left .3s cubic-bezier(.3,.8,.3,1),width .3s cubic-bezier(.3,.8,.3,1)}
+.edv .fv .fvb.levado{z-index:6;cursor:grabbing;pointer-events:none}
+.edv .fvb.levado>.fvfila{filter:brightness(1.08);box-shadow:0 0 0 2px #fff,0 18px 30px -10px rgba(0,0,0,.85)}
+.edv .fvb.levado{transform:translateY(-7px)}
+.edv .fvb.levado>.fvmais{display:none}
+.edv .fvalvo{position:absolute;z-index:1;top:0;bottom:0;pointer-events:none}
+.edv .fvalvo::before{content:"";position:absolute;inset:0 1px;border:2px dashed var(--ok);border-radius:max(4px,var(--rf) - 2px);background:color-mix(in srgb,var(--ok) 16%,transparent)}
+.edv .fvvao.prev{pointer-events:none}
+.edv .fvrot{position:absolute;z-index:8;top:calc(100% + 7px);padding:4px 9px;border-radius:99px;background:var(--ok);color:#06121d;font-size:11.5px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap;pointer-events:none}
+.edv .fvrot.fim{transform:translateX(-100%)}
+body.levandobloco{cursor:grabbing!important}
+body.levandobloco .edv :is(.tneedle .ttip,.thover){opacity:0}
+@media (prefers-reduced-motion:reduce){.edv .fv :is(.fvb,.fvvao,.fvfila,.fvmais){transition:none!important}}

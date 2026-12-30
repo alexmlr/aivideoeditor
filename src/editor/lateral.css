@@ -28,20 +28,28 @@
 
 /* textos: somem no lugar, sem empurrar as linhas (e continuam valendo para quem usa leitor de tela) */
 .mini :is(.okline,.custoia,.chvolta)>span,.mini .stepper li>.stnome{position:absolute;left:60px;width:150px;opacity:0;pointer-events:none}
-.mini .okline{position:relative;gap:0;padding:0}
+/* o estado do vídeo: um selo redondo, com o aro em degradê */
+.mini .okline{position:relative;flex:none;gap:0;width:34px;height:34px;min-height:0;margin:-2px auto;padding:0;background:radial-gradient(circle at 34% 26%,color-mix(in srgb,var(--ok) 34%,transparent),color-mix(in srgb,var(--ok) 9%,transparent) 72%),var(--sunk);box-shadow:0 8px 18px -10px var(--ok)}
+.mini .okline::before{content:"";position:absolute;inset:0;padding:1.6px;border-radius:50%;background:conic-gradient(from 210deg,#01b8fd,#1c74fd 40%,#7a3df8 66%,#01b8fd);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.mini .okline.wait{background:var(--sunk);box-shadow:none}
+.mini .okline.wait::before{background:var(--line-strong)}
 
-/* as etapas: cada miniatura cresce um pouco, na mesma linha */
-.stepper .dot{position:relative}
+/* as etapas: cada miniatura vira um bloco de vidro com o ícone dela, na mesma linha */
 .stok{position:absolute;right:-4px;bottom:-4px;display:grid;place-items:center;width:15px;height:15px;border-radius:50%;background:var(--ok);color:var(--ok-tx);box-shadow:0 0 0 2px var(--panel)}
-.stepper .dot .stok svg{width:10px;height:10px;stroke-width:3.6}
-.mini .stepper li{gap:0;padding:3px 6px}
-.mini .stepper li:not(:last-child)::after{left:26px;top:46px;height:10px}
-.mini .stepper .dot{width:42px;height:42px;border-radius:14px}
-.mini .stepper .dot>svg{width:23px;height:23px;stroke-width:1.65}
-.mini .stepper .dot .stok{right:-3px;bottom:-3px;width:16px;height:16px}
+.stepper .dot .stok svg{width:10px;height:10px;fill:none;stroke:currentColor;stroke-width:3.6;stroke-linecap:round;stroke-linejoin:round}
+.mini .stepper li{gap:0;padding:0 4px}
+.mini .stepper li::after{display:none}
+.mini .stepper .dot{width:46px;height:46px;border-radius:16px;background:linear-gradient(155deg,color-mix(in srgb,var(--ink) 7%,transparent),transparent 60%),var(--sunk);box-shadow:inset 0 0 0 1px var(--line)}
+.mini .stepper .dot>.icvidro{width:32px;height:32px}
+.mini .stepper .dot .stok{right:-4px;bottom:-4px;width:17px;height:17px}
+.mini .stepper :is(.done,li:not(.lock)):hover .dot{background:linear-gradient(155deg,color-mix(in srgb,var(--c1) 26%,transparent),color-mix(in srgb,var(--c2) 12%,transparent)),var(--sunk);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c1) 46%,var(--line)),0 12px 24px -16px var(--c2)}
+.mini .stepper .done .dot{background:linear-gradient(155deg,color-mix(in srgb,var(--c1) 17%,transparent),color-mix(in srgb,var(--c2) 6%,transparent)),var(--sunk);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c1) 26%,var(--line))}
+/* onde a pessoa está: o bloco aceso, com a borda em degradê */
 .mini .stepper li.on{background:none;box-shadow:none}
 .mini .stepper li:not(.on,.lock):hover{background:none}
-.mini .stepper li:not(.on,.lock):hover .dot{color:var(--ink);background:color-mix(in srgb,var(--accent) 20%,var(--trilha))}
+.mini .stepper .on .dot{background:linear-gradient(155deg,color-mix(in srgb,var(--c1) 46%,var(--panel)),color-mix(in srgb,var(--c2) 24%,var(--panel)));box-shadow:0 14px 28px -12px var(--c2),0 0 0 4px color-mix(in srgb,var(--c2) 15%,transparent)}
+.mini .stepper .on .dot::before{content:"";position:absolute;inset:0;padding:1.5px;border-radius:inherit;background:linear-gradient(150deg,color-mix(in srgb,var(--c1) 70%,#fff),color-mix(in srgb,var(--c2) 80%,transparent) 55%,var(--c1));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.mini .stepper .on .dot>.icvidro{width:35px;height:35px;filter:none}
 .side :is(li,button):focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 
 .mini .custoia{position:relative;flex-direction:column;gap:3px;padding:8px 2px 7px;font-size:10.5px}
@@ -64,9 +72,60 @@
 .pjmini p .vztraco{width:19px;height:19px;stroke-width:2.7}
 .pjmini.ruim p .vztraco{stroke-width:2}
 
+/* o pé: as Conexões e as Configurações */
+.ladope{display:grid;gap:4px;margin-top:10px;padding-top:10px;background:var(--linha-x) top/100% 1px no-repeat}
+.stepper~.ladope:not(:is(.pjlado,.pjmini)~*){margin-top:auto}
+.ladope button{display:flex;align-items:center;gap:10px;min-height:42px;padding:4px 8px;border:0;border-radius:14px;background:none;color:var(--muted);font-size:13px;font-weight:500;text-align:left;transition:background .2s,color .2s}
+.ladope button:hover{background:var(--hover);color:var(--ink)}
+.ladope i{position:relative;flex:none;display:grid;place-items:center;width:32px;height:30px}
+.ladope i>.icvidro{width:27px;height:27px;transition:scale .3s var(--mola)}
+.ladope button:hover .icvidro{scale:1.08}
+/* (conectado a uma IA) */
+.ladope em{position:absolute;right:0;bottom:0;width:11px;height:11px;border-radius:50%;background:#23d18b;box-shadow:0 0 0 2.5px var(--panel)}
+.ladope em::after{content:"";position:absolute;inset:0;border-radius:50%;background:inherit;animation:ladoonda 2.4s ease-out infinite}
+@keyframes ladoonda{70%,to{transform:scale(2.3);opacity:0}}
+.mini .ladope button{justify-content:center;gap:0;padding:0;position:relative}
+.mini .ladope span{position:absolute;left:60px;width:150px;opacity:0;pointer-events:none}
+
+/* numa janela baixa, tudo cabe sem rolar: menos espaço entre as partes, e as duas do pé numa linha só */
+@media (max-height:800px){
+  .side .sidelogo{min-height:72px}
+  .side .sidelogo .logo{padding:0 0 6px}
+  .side .sidelogo .logo-img{max-width:168px}
+  .side .sidelogo .letra img{width:36px}
+  .side h2{margin:11px 10px 5px}
+  .side .stepper{gap:3px}
+  .side .stepper li{min-height:42px;padding-block:4px}
+  .side .stepper li:not(:last-child)::after{top:39px;height:9px}
+  .side .custoia{margin-top:9px;padding-block:6px}
+  .side .chvolta{margin-top:8px;padding-block:7px}
+  .side .pjlado{padding-top:10px}
+  .side .pjlado>div{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:9px}
+  .side .pjlado>div>:not(.mebt){grid-column:1/-1}
+  .side .pjlado .mebt{min-height:32px;padding-inline:4px;font-size:12px}
+  .side .pjlado .pjlongo{display:none}
+  .side .pjlado .pjcurto{display:inline}
+  .shell:not(.mini) .ladope{display:flex;gap:2px;margin:9px -4px 0;padding-top:7px}
+  .shell:not(.mini) .ladope button{flex:1 1 auto;justify-content:center;gap:4px;min-height:34px;padding:2px 3px;font-size:11.5px;letter-spacing:-.015em}
+  .shell:not(.mini) .ladope i{width:20px;height:20px}
+  .shell:not(.mini) .ladope i>.icvidro{width:19px;height:19px}
+  .shell:not(.mini) .ladope em{right:-2px;bottom:-2px;width:9px;height:9px}
+  .mini .side h2{height:7px;margin-block:5px 2px;overflow:hidden}
+  .mini .side .stepper li{min-height:41px;padding-block:0}
+  .mini .stepper .dot{width:41px;height:41px;border-radius:14px}
+  .mini .stepper .dot>.icvidro{width:29px;height:29px}
+  .mini .stepper .on .dot>.icvidro{width:31px;height:31px}
+  .mini .side .custoia{gap:1px;margin-top:7px;padding-block:4px 3px}
+  .side .pjmini{padding-top:8px}
+  .side .pjmini>div{gap:2px;padding:4px 0}
+  .side .pjmini :is(button,p){height:31px}
+  .side .pjmini p{height:22px}
+  .mini .ladope{gap:1px;margin-top:6px;padding-top:5px}
+  .mini .ladope button{min-height:33px}
+}
+
 /* numa janela baixa (Full HD para menos), o vídeo já ocupa a altura toda: o espaço que sobra vai para o meio e para o roteiro */
 @media (min-width:1101px) and (max-height:1000px){
-  .mini .edv.edv.compool:not(.vertical,.comlarg,.commeio) .main{grid-template-columns:minmax(0,1.36fr) minmax(280px,.64fr) minmax(380px,1.05fr)}
   .mini .edv.edv.edv.edv.tlbaixo:not(.comlarg) .main{grid-template-columns:minmax(0,1fr) minmax(420px,1fr)}
 }
 
@@ -84,4 +143,4 @@
 .lado-anda::view-transition-group(lado-etapas){overflow:clip;border-radius:20px}
 .lado-anda::view-transition-old(lado-etapas),.lado-anda::view-transition-new(lado-etapas){object-fit:none;object-position:0 0}
 
-@media (prefers-reduced-motion:reduce){.ladodica,.pjmini p.indo i{animation:none}}
+@media (prefers-reduced-motion:reduce){.ladodica,.pjmini p.indo i,.ladope em::after{animation:none}}

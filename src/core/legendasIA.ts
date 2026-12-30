@@ -64,6 +64,21 @@ const nua = (t: string) =>
     .replace(/[^\p{L}\p{N}]+/gu, '')
 const partes = (t: string) => t.trim().split(/\s+/).filter(Boolean)
 
+/**
+ * Onde estas palavras seguidas estão na fala (posições em `words`), sem ligar para acento, maiúscula e pontuação: entre as que ficaram ou, com
+ * `cortadas`, entre as que saíram. vez = qual delas, quando se repetem (1 = a primeira). null = não estão.
+ */
+export function acharPalavras(it: Fala, txt: string, cortadas = false, vez = 1): number[] | null {
+  const alvo = partes(txt).map(nua).filter(Boolean)
+  const ws = (it.words ?? []).flatMap((w, k) => (w.cut === cortadas && nua(w.t) ? [{ k, n: nua(w.t) }] : []))
+  for (let a = 0; alvo.length && a + alvo.length <= ws.length; a++) {
+    if (!alvo.every((x, j) => ws[a + j].n === x) || --vez > 0) continue
+    const [de, ate] = [ws[a].k, ws[a + alvo.length - 1].k]
+    return it.words!.flatMap((w, k) => (k >= de && k <= ate && w.cut === cortadas ? [k] : []))
+  }
+  return null
+}
+
 // ---------- revisar ----------
 
 export type TipoCorrecao = 'nome' | 'termo' | 'pontuacao'

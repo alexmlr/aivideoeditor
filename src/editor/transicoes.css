@@ -1,5 +1,6 @@
-/* Painel da transição (MenuTransicao): a passagem desenhada no alto, os tipos com a prévia animada, a duração e remover.
-   O fundo e a entrada são os dos menus (menu.css); a régua é a de abasMeio.css; o rodapé, o das janelas (audio.css). */
+/* Os controles da transição (EditorTransicao, na aba Controle de Efeitos): a passagem desenhada no alto, os tipos com a prévia animada e a duração. E o
+   painel que flutua (.trpainel), usado pelas cores, pela imagem e pelo som da abertura: o fundo e a entrada são os dos menus (menu.css); a régua, a
+   de abasMeio.css; o rodapé, o das janelas (audio.css). */
 .trpainel{--trcor:#5fdcff;z-index:1000;display:grid;gap:12px;padding:13px 16px 15px;border-radius:22px}
 .trpainel>.trtopo{margin:0 -6px -3px 2px}
 .trpainel>.trtopo b{flex:1;font-size:14.5px}

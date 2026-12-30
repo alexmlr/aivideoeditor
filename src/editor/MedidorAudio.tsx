@@ -69,7 +69,7 @@ function fonteDoSom(origem: 'previa' | 'upload'): AnalyserNode[] | null {
     const u = somUpload()
     return u && u.ctx.state === 'running' && useTocaEnq.getState().tocando ? u.canais : null
   }
-  // o som da prévia só passa pelo medidor depois de entrar no caminho do áudio (no Tratamento de áudio ele já entra)
+  // o som da prévia só passa pelo medidor depois de entrar no caminho do áudio (no Tratamento da Voz ele já entra)
   let v = vozViva()
   if (!v && previaAtual.p) {
     previaAtual.p.tratarSom()

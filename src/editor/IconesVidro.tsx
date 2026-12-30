@@ -1,4 +1,4 @@
-// Os ícones de "Editar o vídeo todo" e de "Prepare a publicação": uma forma colorida e, na frente, uma placa de vidro que desfoca o que está atrás.
+// Os ícones das etapas, de "Editar o vídeo todo" e de "Prepare a publicação": uma forma colorida e, na frente, uma placa de vidro que desfoca o que está atrás.
 // Cada um é só o desenho das duas camadas e o traço por cima; as cores do vidro mudam com o tema. Ele enche a caixa em que estiver.
 import { useId, type CSSProperties, type ReactNode } from 'react'
 import './iconesVidro.css'
@@ -169,6 +169,50 @@ const DESENHOS = {
     frente: 'M12.5 19.5h9.9a5 5 0 0 1 3.7 1.6l3.4 3.9H44a7.5 7.5 0 0 1 7.5 7.5V50a7.5 7.5 0 0 1-7.5 7.5H12.5A7.5 7.5 0 0 1 5 50V27a7.5 7.5 0 0 1 7.5-7.5z',
     traco: <path d="M28 34.5V49M20.8 41.8h14.5" />,
   },
+  // as etapas do editor, na lateral
+  etUpload: {
+    cores: ['#4fd6ff', '#1c74fd'], fundo: <path d={TOCA(46, 19.5, 13)} strokeWidth="7" />, frente: placa(4, 18, 47, 39, 11.5),
+    traco: <path d="M27.5 47.5V29M19 37l8.5-8.5L36 37" />,
+  },
+  etCortes: {
+    cores: ['#ff86b8', '#8b3dff'], fundo: <path d={placa(27, 5, 31, 31, 8.5)} transform="rotate(10 42 20)" />, frente: placa(4, 17, 48, 40, 11.5),
+    traco: (
+      <>
+        <circle cx="16" cy="29" r="5" />
+        <circle cx="16" cy="45.5" r="5" />
+        <path d="M20.4 32L43 47.5M20.4 42.5L43 27" />
+      </>
+    ),
+  },
+  etAudio: {
+    cores: ['#53e6c4', '#1c8bfd'], fundo: <circle cx="44.5" cy="20" r="16" />, frente: placa(4, 17, 48, 40, 11.5),
+    // um microfone de podcast, com o som saindo dele
+    traco: (
+      <>
+        {cheio(placa(22.8, 21.5, 10.4, 17.5, 5.2))}
+        <path d="M18.4 32.5v1.3a9.6 9.6 0 0 0 19.2 0v-1.3M28 43.4v6.8M22.6 50.4h10.8" />
+        <path d="M12.6 28.6v6.6M43.4 28.6v6.6" opacity=".55" />
+      </>
+    ),
+  },
+  etMidias: {
+    cores: ['#ffc04a', '#ff4f8b'], fundo: <path d={estrela(45, 19.5, 19)} strokeWidth="3" />, frente: placa(4, 17, 48, 40, 11.5),
+    traco: (
+      <>
+        <path d="M10.5 49l12-13 8 8 5.5-5.5 9.5 9.5" />
+        <circle className="c" cx="17.5" cy="28.5" r="4.2" />
+      </>
+    ),
+  },
+  etFinal: {
+    cores: ['#b57bff', '#2f7bff'], fundo: <circle cx="46" cy="18" r="15.5" />, frente: placa(4, 20, 46, 37, 11.5),
+    traco: (
+      <>
+        {cheio(TOCA(27, 38.5, 8.2))}
+        <path className="claro" d="M39.5 17.5l4.6 4.6 8.4-9" />
+      </>
+    ),
+  },
   // o que a IA copia de um vídeo de modelo
   ritmo: {
     cores: MARCA, fundo: <path d="M47 4L28 26h11.5l-4.5 17L55 19.5H43z" strokeWidth="4" />, frente: placa(4, 21, 48, 34, 10.5),
@@ -247,6 +291,43 @@ const DESENHOS = {
       <>
         {cheio(TOCA(20, 36, 8))}
         <path d="M34.5 30.5h11M34.5 41.5h7" />
+      </>
+    ),
+  },
+  // no pé da lateral
+  efeitos: {
+    cores: ['#7ee36b', '#12a9d6'], fundo: <path d={estrela(44, 20, 19.5)} />, frente: placa(5, 19, 45, 38, 11),
+    traco: (
+      <>
+        <path d="M14 31.5h27M14 44.5h27" />
+        <circle className="c" cx="33" cy="31.5" r="4.6" />
+        <circle className="c" cx="21.5" cy="44.5" r="4.6" />
+      </>
+    ),
+  },
+  config: {
+    cores: ['#8fa8ff', '#5a5cf0'],
+    fundo: (
+      <>
+        <circle cx="43" cy="21" r="12.5" />
+        <circle cx="43" cy="21" r="15" fill="none" strokeWidth="6.4" strokeLinecap="butt" strokeDasharray="5.9 5.88" />
+      </>
+    ),
+    frente: placa(5, 21, 45, 36, 11),
+    traco: (
+      <>
+        <path d="M13.5 33h8.5M34 33h7.5M13.5 45.5h15M40.5 45.5h1" />
+        <circle cx="28" cy="33" r="4.6" />
+        <circle cx="34.5" cy="45.5" r="4.6" />
+      </>
+    ),
+  },
+  conexoes: {
+    cores: ['#3fe0b0', '#1c8dfd'], fundo: <path d="M38 5h7.5v7H49V5h7.5v7H60v9.5A12.8 12.8 0 0 1 47.2 34.3 12.8 12.8 0 0 1 34.5 21.5V12H38z" strokeWidth="2.4" />, frente: placa(5, 20, 42, 37, 11),
+    traco: (
+      <>
+        <path d="M14.5 46.5l8-8M22 46.5h-7.5V39" />
+        {cheio(estrela(32.5, 33.5, 8))}
       </>
     ),
   },

@@ -62,8 +62,6 @@
 .pbidiomas:hover .pbarte>:nth-child(4){--bx:52px;--by:29px;--br:-10deg}
 .pbidiomas:hover .pbarte>:nth-child(5){--bx:-47px;--by:39px;--br:11deg}
 
-.expv.em-pe .pbcartoes{grid-template-columns:repeat(2,minmax(0,1fr))}
-
 @container (max-width:290px){
   .pubtxt{width:54%}
   .pubtxt>b{font-size:14px}
@@ -81,9 +79,11 @@
   .pbidiomas .pbarte{transform:scale(.8)}
 }
 @media (max-height:760px){.pbcartoes>button{height:88px}}
+/* cartão pequeno: o desenho inteiro, sem encostar no nome */
+@container (max-width:250px){.pbidiomas .pbarte{width:42%;transform:scale(.62)}.pbtextos .pbarte{transform:scale(.84)}}
 /* janela baixa: o ícone e o nome, um cartão ao lado do outro */
 @media (max-height:700px) and (min-width:1101px){
-  .expv .pbcartoes,.expv.em-pe .pbcartoes{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+  .pbcartoes{gap:8px}
   .pbcartoes>button{height:58px;padding:8px 14px;border-radius:17px}
   .pbico{flex:none;display:block;margin-right:12px}
   .pbico svg{display:block;width:30px;height:30px}

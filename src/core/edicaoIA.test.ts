@@ -44,10 +44,11 @@ describe('lerPlano', () => {
     expect(lerPlano(JSON.parse(JSON.stringify(planoParaIA(p))), OP, EM_PE)).toEqual({ ...p, abertura: { ...p.abertura }, resumo: p.resumo })
   })
   it('fora das opções, fica o de antes; maiúsculas não importam', () => {
-    const p = lerPlano({ motions: { usar: true, template: 'JORNAL', quanto: 'demais' }, trilha: { clima: 'nenhum' }, midias: { quantas: 99, tipo: 'Video', nivel: 1 } }, OP, DEITADO)!
+    const p = lerPlano({ motions: { usar: true, template: 'JORNAL', quanto: 'demais' }, trilha: { clima: 'nenhum' }, midias: { quantas: 99, estilo: 'nenhum', tipo: 'video' } }, OP, DEITADO)!
     expect(p.motions).toEqual({ usar: true, template: 'jornal', doModelo: false, quanto: 'medida', impacto: false })
     expect(p.trilha.clima).toBe(DEITADO.trilha.clima)
-    expect(p.midias).toMatchObject({ n: MAX_MIDIAS, tipo: 'video', nivel: 'padrao' })
+    // (um campo que o plano não tem mais, de uma conversa antiga, não entra)
+    expect(p.midias).toEqual({ ...DEITADO.midias, n: MAX_MIDIAS })
   })
   it('zero mídias é não usar mídias (e a quantidade de antes fica, para quando a pessoa ligar)', () => {
     const p = lerPlano({ midias: { usar: true, quantas: 0 } }, OP, DEITADO)!
@@ -124,7 +125,7 @@ describe('o que a pessoa escolheu nos cartões', () => {
   it('a escolha entra no lugar do que a IA decidiu e liga a parte dela', () => {
     expect(com({ legendas: 'palavra', lugar: 'meio' }).legendas).toEqual({ ...DEITADO.legendas, usar: true, estilo: 'palavra', lugar: 'meio' })
     expect(com({ trilha: 'calma', pedido: ' só piano ' }).trilha).toEqual({ usar: true, clima: 'calma', pedido: 'só piano' })
-    expect(com({ midias: '3d', tipoMidia: 'video' }).midias).toMatchObject({ usar: true, estilo: '3d', tipo: 'video', n: DEITADO.midias.n })
+    expect(com({ midias: '3d' }).midias).toEqual({ usar: true, estilo: '3d', n: DEITADO.midias.n })
     expect(com({ minhas: ['a', 'b'], cobrir: 'sim' }).minhas).toEqual({ usar: true, ids: ['a', 'b'], cobrir: true })
     expect(com({ ritmo: 'muitos', cores: ['#ff0000', '#00ff00'] })).toMatchObject({ motions: { quanto: 'muitos' }, cores: ['#ff0000', '#00ff00'] })
   })
@@ -133,9 +134,9 @@ describe('o que a pessoa escolheu nos cartões', () => {
     expect([p.trilha.usar, p.motions.usar, p.legendas.usar, p.midias.usar]).toEqual([false, false, false, false])
     expect([p.trilha.clima, p.motions.template, p.legendas.estilo, p.midias.estilo]).toEqual([EM_PE.trilha.clima, EM_PE.motions.template, EM_PE.legendas.estilo, EM_PE.midias.estilo])
   })
-  it('de onde vêm as mídias: escolher uma, um estilo ou um tipo já diz', () => {
+  it('de onde vêm as mídias: escolher uma ou um estilo já diz', () => {
     const de = (x: Partial<Escolhas>) => origemDe({ ...SEM_ESCOLHAS, ...x })
-    expect([de({}), de({ midias: '3d' }), de({ tipoMidia: 'video' }), de({ minhas: ['a'] }), de({ minhas: [] })]).toEqual(['', 'ia', 'ia', 'minhas', ''])
+    expect([de({}), de({ midias: '3d' }), de({ minhas: ['a'] }), de({ minhas: [] })]).toEqual(['', 'ia', 'minhas', ''])
     expect([de({ minhas: ['a'], midias: '3d' }), de({ origem: 'duas' }), de({ origem: 'minhas', midias: '3d' }), de({ origem: 'minhas', minhas: ['a'], midias: NAO })]).toEqual(['duas', 'duas', 'minhas', NAO])
   })
   it('só as dela: a IA não cria nenhuma; as duas: as dela e as criadas; nenhuma: o vídeo fica sem', () => {

@@ -1,4 +1,4 @@
-// "Melhorar com Zivo IA" (Tratamento de áudio): a voz separada do resto do som pelo Voice Isolator da ElevenLabs, pela função
+// "Melhorar com Zivo IA" (Tratamento da Voz): a voz separada do resto do som pelo Voice Isolator da ElevenLabs, pela função
 // isolar-voz do Supabase. Só vai o áudio dos trechos usados (nunca o vídeo), em pedidos de até 1 minuto (os trechos curtos vão
 // juntos); o que volta fica guardado aqui, na memória (em 48 kHz para a prévia e a exportação, e em 16 kHz para a conta do
 // volume), e entra no lugar do som original onde a IA está ligada (src/core/audio/ia.ts). O que já foi mandado não é mandado de novo.
@@ -184,7 +184,7 @@ async function isolar(orig: Float32Array, parar: () => boolean): Promise<Float32
   if (!r) throw new Error('Sem conexão com o servidor.')
   if (!r.ok) {
     const corpo: { erro?: string } = await r.json().catch(() => ({}))
-    throw new Error(semMarcas(corpo.erro || 'A IA respondeu ' + r.status + '.'))
+    throw new Error(semMarcas(corpo.erro || 'A Zivo IA respondeu ' + r.status + '.'))
   }
   somarCustoIA(Number(r.headers.get('x-custo')))
   const buf = await new OfflineAudioContext(1, 1, SR).decodeAudioData(await r.arrayBuffer())

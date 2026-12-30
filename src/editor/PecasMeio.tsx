@@ -1,8 +1,9 @@
 // Peças das abas da coluna do meio e do editor do motion: a escolha que desliza, o interruptor, a régua (o cartão inteiro é o
-// controle, como no Tratamento de áudio), as cores e a lupa da busca.
+// controle, como no Tratamento da Voz), as cores e a lupa da busca.
 import { useRef, useState, type CSSProperties, type InputHTMLAttributes, type ReactNode } from 'react'
 import { Traco } from './ControleVoz'
 import { IconeIA } from './IconeIA'
+import { comMarca, useMarca } from './marca'
 import './abasMeio.css'
 
 export interface OpcaoEscolha<T extends string> {
@@ -14,14 +15,19 @@ export interface OpcaoEscolha<T extends string> {
   d?: string
   /** Um ponto aceso ao lado do nome. */
   acesa?: boolean
+  /** A largura dela perto das outras (1), para um nome bem maior ou bem menor caber sem apertar o resto. */
+  peso?: number
   dica?: string
 }
 
 /** Opções lado a lado, com a pílula que desliza até a escolhida. */
 export function Escolha<T extends string>({ opcoes, atual, escolher, rotulo }: { opcoes: OpcaoEscolha<T>[]; atual: T; escolher: (id: T) => void; rotulo: string }) {
   const i = Math.max(0, opcoes.findIndex((o) => o.id === atual))
+  const pesos = opcoes.map((o) => o.peso ?? 1)
+  const n = pesos.reduce((a, p) => a + p, 0)
+  const medida = opcoes.some((o) => o.peso) && { '--c': pesos.map((p) => `minmax(0,${p}fr)`).join(' '), '--e': pesos.slice(0, i).reduce((a, p) => a + p, 0) / n, '--w': pesos[i] / n }
   return (
-    <div className={'meseg' + (opcoes[i].ia ? ' ia' : '')} role="radiogroup" aria-label={rotulo} style={{ '--n': opcoes.length, '--i': i } as CSSProperties}>
+    <div className={'meseg' + (opcoes[i].ia ? ' ia' : '') + (medida ? ' medida' : '')} role="radiogroup" aria-label={rotulo} style={{ '--n': n, '--i': i, ...medida } as CSSProperties}>
       {opcoes.map((o) => (
         <button key={o.id} type="button" role="radio" aria-checked={o.id === atual} title={o.dica} onClick={() => escolher(o.id)}>
           {o.d ? <Traco d={o.d} /> : o.ia && <IconeIA />}
@@ -121,7 +127,10 @@ export interface Amostra {
 }
 
 /** As cores prontas e, no fim, a escolha livre. atual = a cor, ou 'pad' para a do estilo. */
-export function Cores({ nome, amostras, atual, escolher, livre }: { nome: string; amostras: Amostra[]; atual: string; escolher: (a: Amostra) => void; livre: (c: string) => void }) {
+export function Cores({ nome, amostras: prontas, atual, escolher, livre }: { nome: string; amostras: Amostra[]; atual: string; escolher: (a: Amostra) => void; livre: (c: string) => void }) {
+  // (as da marca da pessoa vêm na frente)
+  const marca = useMarca((s) => s.cores)
+  const amostras: Amostra[] = comMarca(prontas, marca)
   return (
     <div className="mecor">
       <span>{nome}</span>

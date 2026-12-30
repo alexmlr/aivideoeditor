@@ -2,6 +2,7 @@
 // camada, quando passa perto.
 import { create } from 'zustand'
 import { INSERT_MIN } from '../core/inserts'
+import { usePref } from './preferencias'
 
 type Lado = 's' | 'e'
 /** A borda da mídia arrastada que está grudada (s = começo, e = fim): fica azul na linha do tempo e no roteiro. */
@@ -25,6 +26,7 @@ export function pontosSnap(camadas: { i: number; a: number; b: number }[][], cam
 
 /** O ponto mais perto de t, se estiver a até tol (o ímã da agulha); senão null. */
 export function pontoPerto(t: number, pontos: number[], tol: number): number | null {
+  if (!usePref.getState().ima) return null
   let m: number | null = null
   for (const p of pontos) if (Math.abs(p - t) <= tol && (m == null || Math.abs(p - t) < Math.abs(m - t))) m = p
   return m
@@ -32,6 +34,7 @@ export function pontoPerto(t: number, pontos: number[], tol: number): number | n
 
 /** Aplica o ímã ao trecho [s, e] arrastado (dentro de lo e hi); tol = distância (em segundos) em que ele pega. */
 export function comSnap(lado: 'm' | 'e' | 'd', r: { s: number; e: number }, pontos: number[], tol: number, lo: number, hi: number): { s: number; e: number; lado?: Lado } {
+  if (!usePref.getState().ima) return r
   const perto = (x: number): number | null => {
     let m: number | null = null
     for (const p of pontos) {

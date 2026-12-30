@@ -331,6 +331,39 @@ describe('gerarXml com a trilha e os efeitos sonoros do vídeo', () => {
   })
 })
 
+describe('gerarXml com a voz dublada', () => {
+  const base = casos.find((c) => (c.plano.motions ?? []).some((m) => m.som) && c.plano.cortes.length > 1)!.plano
+  const fim = Math.max(...base.cortes.map((c) => c.seqFim))
+  const gerar = (voz?: PlanoXml['voz']) => {
+    const seq = filho(gerarXml({ ...base, voz }, { doc: parse(REFERENCIA), lumetri: null }, 'teste').documentElement, 'sequence')!
+    const de = (tipo: string) => filhos(filho(filho(seq, 'media')!, tipo)!, 'track').map((t) => filhos(t, 'clipitem'))
+    return { seq, video: de('video'), audio: de('audio') }
+  }
+  const num = (c: Element, tag: string) => Number(texto(filho(c, tag)))
+  const [sem, com] = [gerar(), gerar({ nome: 'voz_es.wav', caminho: 'C:/v/vozes/voz_es.wav', duracao: fim })]
+  it('A1 e A2 têm um clipe só, do começo ao fim da fala, preso um ao outro', () => {
+    expect(sem.audio[0]).toHaveLength(base.cortes.length)
+    const [a, b] = [com.audio[0], com.audio[1]]
+    expect([a.length, b.length]).toEqual([1, 1])
+    expect([a[0], b[0]].map((c) => texto(filho(c, 'name')))).toEqual(['voz_es.wav', 'voz_es.wav'])
+    expect([a[0], b[0]].map((c) => texto(caminho(c, 'sourcetrack/trackindex')))).toEqual(['1', '2'])
+    expect(num(a[0], 'start')).toBe(num(sem.audio[0][0], 'start'))
+    expect(num(a[0], 'end')).toBe(Math.max(...sem.audio[0].map((c) => num(c, 'end'))))
+    expect(num(a[0], 'out') - num(a[0], 'in')).toBe(num(a[0], 'end') - num(a[0], 'start'))
+    const ids = [a[0], b[0]].map((c) => c.getAttribute('id'))
+    for (const c of [a[0], b[0]]) expect(filhos(c, 'link').map((l) => texto(filho(l, 'linkclipref')))).toEqual(ids)
+  })
+  it('a imagem da câmera é a mesma, sem o som dela', () => {
+    const lugar = (cs: Element[]) => cs.map((c) => ['start', 'end', 'in', 'out'].map((k) => num(c, k)))
+    expect(lugar(com.video[0])).toEqual(lugar(sem.video[0]))
+    for (const c of com.video[0]) expect(filhos(c, 'link')).toHaveLength(0)
+    expect(sem.video[0].every((c) => filhos(c, 'link').length === 3)).toBe(true)
+    // os sons dos motions continuam nas faixas deles
+    expect(com.audio.slice(2).map((t) => t.length)).toEqual(sem.audio.slice(2).map((t) => t.length))
+    expect(num(com.seq, 'duration')).toBe(num(sem.seq, 'duration'))
+  })
+})
+
 describe('gerarXml com a abertura e o encerramento', () => {
   const base = casos.find((c) => (c.plano.motions ?? []).length && c.plano.broll.length)!.plano
   const fim = Math.max(...base.cortes.map((c) => c.seqFim))
@@ -389,5 +422,74 @@ describe('gerarXml com a abertura e o encerramento', () => {
     const zoom = acha(montar([[clipe('abertura.mp4', 0, 4, { anima: [{ x: 0, dx: 0, z: 1 }, { x: 4, dx: 0, z: 1.08 }] })]]))
     expect(pontos(zoom, 'scale').map((k) => Number(texto(filho(k, 'value'))))).toEqual([100, 108])
     expect(pontos(zoom, 'center')).toHaveLength(0)
+  })
+})
+
+describe('gerarXml com blocos em outra velocidade', () => {
+  const base = casos.find((c) => c.plano.cortes.length > 2)!.plano
+  const gera = (p: PlanoXml) => {
+    const doc = parse(serializarXmeml(gerarXml(p, { doc: parse(REFERENCIA), lumetri: null }, 'teste')))
+    const midia = filho(filho(doc.documentElement, 'sequence')!, 'media')!
+    const clipes = (tipo: string, n = 0) => filhos(filhos(filho(midia, tipo)!, 'track')[n], 'clipitem')
+    return { v: clipes('video'), a: clipes('audio') }
+  }
+  const efeito = (c: Element) => filhos(c, 'filter').map((f) => filho(f, 'effect')!).find((e) => texto(filho(e, 'effectid')) === 'timeremap')
+  const n = (c: Element, k: string) => Number(texto(filho(c, k)))
+  it('o clipe leva o Time Remap; o in e o out contam na velocidade dele, e os ticks, na da gravação', () => {
+    const [c0, c1] = base.cortes
+    const { v, a } = gera({ ...base, cortes: [c0, { ...c1, vel: 2 }, ...base.cortes.slice(2)] })
+    expect(efeito(v[0])).toBeUndefined()
+    const e = efeito(v[1])!
+    const de = Object.fromEntries(filhos(e, 'parameter').map((p) => [texto(filho(p, 'parameterid')), texto(filho(p, 'value'))]))
+    expect(de).toEqual({ variablespeed: '0', speed: '200', reverse: 'FALSE', frameblending: 'FALSE' })
+    expect(n(v[1], 'out') - n(v[1], 'in')).toBe(n(v[1], 'end') - n(v[1], 'start'))
+    expect(n(v[1], 'in')).toBe(Math.round((c1.origemInicio / 2) * (30000 / 1001)))
+    // 254016000000 ticks por segundo
+    expect(n(v[1], 'pproTicksIn') / 254016000000).toBeCloseTo(c1.origemInicio, 1)
+    // sem a voz pronta, o som da câmera vai na mesma velocidade
+    expect(efeito(a[1])).toBeDefined()
+  })
+  it('com a voz já pronta nela, o som entra sem velocidade nenhuma', () => {
+    const [c0, c1] = base.cortes
+    const som = { nome: 'voz.wav', caminho: 'C:\\v\\voz.wav', duracao: 60, desde: 3 }
+    const { v, a } = gera({ ...base, voz: undefined, cortes: [c0, { ...c1, vel: 0.5, som }, ...base.cortes.slice(2)] } as PlanoXml)
+    expect(efeito(v[1])).toBeDefined()
+    expect(efeito(a[1])).toBeUndefined()
+    expect(texto(filho(a[1], 'name'))).toBe('voz.wav')
+    expect(n(a[1], 'in')).toBe(Math.round(3 * (30000 / 1001)))
+  })
+})
+
+describe('gerarXml com os blocos de efeitos', () => {
+  const base = casos.find((c) => c.plano.broll.length && (c.plano.motions ?? []).length)!.plano
+  const faixas = (p: PlanoXml) => {
+    const doc = parse(serializarXmeml(gerarXml(p, { doc: parse(REFERENCIA), lumetri: null }, 'teste')))
+    const midia = filho(filho(doc.documentElement, 'sequence')!, 'media')!
+    return { v: filhos(filho(midia, 'video')!, 'track'), a: filhos(filho(midia, 'audio')!, 'track') }
+  }
+  const nomes = (t: Element) => filhos(t, 'clipitem').map((c) => texto(filho(c, 'name')))
+  const n = (c: Element, k: string) => Number(texto(filho(c, k)))
+  const [c0, c1] = base.cortes
+  const tratado = (c: typeof c0, nome: string) => ({ nome, caminho: 'C:/v/efeitos/' + nome, duracao: c.seqFim - c.seqInicio, seqInicio: c.seqInicio, seqFim: c.seqFim })
+  it('ficam numa faixa logo acima da câmera, no lugar exato do bloco, e o resto sobe uma faixa', () => {
+    const antes = faixas(base)
+    const { v, a } = faixas({ ...base, tratados: [tratado(c0, 'efeito_vhs.mp4'), tratado(c1, 'efeito_pb.mp4')] })
+    expect(v).toHaveLength(antes.v.length + 1)
+    expect(nomes(v[1])).toEqual(['efeito_vhs.mp4', 'efeito_pb.mp4'])
+    const [cam, ef] = [filhos(v[0], 'clipitem'), filhos(v[1], 'clipitem')]
+    for (const k of [0, 1]) expect([n(ef[k], 'start'), n(ef[k], 'end'), n(ef[k], 'in')]).toEqual([n(cam[k], 'start'), n(cam[k], 'end'), 0])
+    // a câmera continua inteira embaixo, e os inserts e os motions são os mesmos
+    expect(nomes(v[0])).toEqual(nomes(antes.v[0]))
+    antes.v.slice(1).forEach((t, k) => expect(nomes(v[k + 2])).toEqual(nomes(t)))
+    // e o som não muda
+    expect(a.map(nomes)).toEqual(antes.a.map(nomes))
+  })
+  it('num momento de impacto, o clipe com o efeito ganha os quadros-chave da moldura', () => {
+    const { v } = faixas({ ...base, tratados: [{ ...tratado(c0, 'e.mp4'), anima: [{ q: 0, s: 1, x: 0, y: 0 }, { q: 12, s: 0.5, x: 480, y: 270 }] }] })
+    const chaves = filhos(filhos(v[1], 'clipitem')[0], 'filter').flatMap((f) => filhos(filho(f, 'effect')!, 'parameter')).filter((p) => texto(filho(p, 'parameterid')) === 'scale').flatMap((p) => filhos(p, 'keyframe'))
+    expect(chaves.map((k) => Number(texto(filho(k, 'value'))))).toEqual([100, 50])
+  })
+  it('sem efeitos, o XML é o mesmo de antes', () => {
+    expect(serializarXmeml(gerarXml({ ...base, tratados: [] }, { doc: parse(REFERENCIA), lumetri: null }, 'teste'))).toBe(serializarXmeml(gerarXml(base, { doc: parse(REFERENCIA), lumetri: null }, 'teste')))
   })
 })

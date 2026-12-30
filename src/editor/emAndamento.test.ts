@@ -12,6 +12,7 @@ const { useInsIA } = await import('./insercaoIA')
 const { useLegIA } = await import('./legendasIA')
 const { useMotion } = await import('./motionEstado')
 const { useDublar } = await import('./dublagem')
+const { useTelaIA } = await import('./telaIA')
 const { useClipes } = await import('./clipes')
 const { usePublicar } = await import('./publicar')
 const { useMiniaturas } = await import('./miniatura')
@@ -58,10 +59,11 @@ it.each<[string, () => void, () => void]>([
   ['uma mídia de novo', () => useRegenerar.setState({ indo: { a: 0.2 } }), () => useRegenerar.setState({ indo: {} })],
   ['o momento das mídias', () => useInsIA.setState({ enviando: true }), () => useInsIA.setState({ enviando: false })],
   ['motions', () => useMotion.setState({ ocupado: true }), () => useMotion.setState({ ocupado: false })],
-  ['a abertura', () => useIntroIA.setState({ indo: { lado: 'abre', tipo: 'imagem', fundo: false, pct: 0 } }), () => useIntroIA.setState({ indo: null })],
+  ['a abertura', () => useIntroIA.setState({ indo: { lado: 'abre', fundo: false, pct: 0 } }), () => useIntroIA.setState({ indo: null })],
   ['as ideias de abertura', () => useIntroIA.setState({ pensando: { pct: 0 } as never }), () => useIntroIA.setState({ pensando: null })],
   ['as legendas', () => useLegIA.setState({ indo: { fn: 'quebrar', pct: 0 } }), () => useLegIA.setState({ indo: null })],
   ['a dublagem', () => useDublar.setState({ indo: { pct: 0, txt: '' } }), () => useDublar.setState({ indo: null })],
+  ['os textos da tela', () => useTelaIA.setState({ indo: { voz: false, novos: [], txt: '', pcts: {} } }), () => useTelaIA.setState({ indo: null })],
   ['os vídeos curtos', () => useClipes.setState({ indo: 0 }), () => useClipes.setState({ indo: null })],
   ['os textos para publicar', () => usePublicar.setState({ indo: 0 }), () => usePublicar.setState({ indo: null })],
   ['a miniatura', () => useMiniaturas.setState({ indo: { como: 'ia', pct: 0 } }), () => useMiniaturas.setState({ indo: null })],

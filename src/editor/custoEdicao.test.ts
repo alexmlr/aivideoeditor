@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ligada, ligar, planoPadrao, type OpcoesEdicao, type ParteEdicao, type PlanoEdicao } from '../core/edicaoIA'
-import { cabeEm, contaDosMotions, custoDe, custoMotions, custoTotal, encaixar, midiasQueCabem, motorDoNivel, niveis, paraCima, usdMidia, type ContaVideo } from './custoEdicao'
+import { cabeEm, contaDosMotions, custoDe, custoMotions, custoTotal, encaixar, midiasQueCabem, niveis, paraCima, type ContaVideo } from './custoEdicao'
 
 const OP: OpcoesEdicao = {
   audio: ['auto'], climas: ['calma', 'inspiradora', 'animada'], abre: ['cinetica'], fecha: ['inscreva'], climasAbre: ['elegante'],
@@ -8,10 +8,9 @@ const OP: OpcoesEdicao = {
 }
 const V: ContaVideo = {
   dur: 240, vertical: false, letras: 3400, falas: 40, motions: 0, transcrever: 0.0167, decupar: 0.07, voz: 0.5, trilha: 0.15,
-  motores: { imagem: 'nano-banana-3', video: 'kling-3-turbo', miniatura: 'nano-banana-3' },
 }
 const P = planoPadrao(OP, V)
-const comVideos: PlanoEdicao = { ...P, midias: { ...P.midias, tipo: 'video', n: 6 } }
+const comMuitas: PlanoEdicao = { ...P, midias: { ...P.midias, n: 12 } }
 
 describe('custoDe', () => {
   it('o que está desligado e o que roda no computador não custam', () => {
@@ -60,39 +59,20 @@ describe('custoDe', () => {
   })
 })
 
-describe('motorDoNivel', () => {
-  it('o do meio é o da pessoa; os outros, um mais barato e um melhor', () => {
-    const m = (nivel: 'economico' | 'padrao' | 'melhor') => motorDoNivel({ tipo: 'video', nivel }, V.motores)
-    expect([m('economico'), m('padrao'), m('melhor')]).toEqual(['pixverse-v6', 'kling-3-turbo', 'seedance-2-5'])
-  })
-  it('quem já usa o mais barato (ou um mais caro) continua com o dele', () => {
-    expect(motorDoNivel({ tipo: 'imagem', nivel: 'economico' }, { ...V.motores, imagem: 'muse-image' })).toBe('muse-image')
-    expect(motorDoNivel({ tipo: 'imagem', nivel: 'melhor' }, { ...V.motores, imagem: 'soul-cinema' })).toBe('soul-cinema')
-  })
-  it('o nível mais barato nunca custa mais', () => {
-    for (const tipo of ['imagem', 'video'] as const) {
-      const [a, b, c] = (['economico', 'padrao', 'melhor'] as const).map((nivel) => usdMidia({ tipo, nivel }, V))
-      expect(a).toBeLessThanOrEqual(b)
-      expect(b).toBeLessThanOrEqual(c)
-    }
-  })
-})
-
 describe('midiasQueCabem', () => {
-  const cabe = (usd: number) => midiasQueCabem(comVideos.midias, V, usd)
-  it('com folga, fica como a IA pediu', () => expect(cabe(9)).toEqual(comVideos.midias))
-  it('menos dinheiro: poucas a menos, depois um motor mais barato, depois imagens', () => {
-    expect(cabe(1.6)).toMatchObject({ tipo: 'video', nivel: 'padrao', n: 5 })
-    expect(cabe(0.7)).toMatchObject({ tipo: 'video', nivel: 'economico', n: 6 })
-    expect(cabe(0.4)).toMatchObject({ tipo: 'imagem', nivel: 'padrao' })
-    expect(cabe(0.12)).toMatchObject({ tipo: 'imagem', nivel: 'economico' })
-    expect(cabe(0.01)).toBeNull()
-  })
-  it('nunca passa do valor', () => {
-    for (let usd = 0; usd < 4; usd += 0.037) {
-      const m = cabe(usd)
-      if (m) expect(cabeEm(custoDe('midias', { ...comVideos, midias: m }, V), usd)).toBe(true)
+  const cabe = (usd: number) => midiasQueCabem(comMuitas.midias.n, V, usd)
+  it('com folga, fica como a IA pediu; sem valor para uma, nenhuma', () => expect([cabe(9), cabe(0.01)]).toEqual([12, 0]))
+  it('com menos dinheiro, entram menos: sempre o máximo que cabe, e nunca passa do valor', () => {
+    const custo = (n: number) => custoDe('midias', { ...comMuitas, midias: { ...comMuitas.midias, n } }, V)
+    let antes = 0
+    for (let usd = 0; usd < 1.4; usd += 0.037) {
+      const n = cabe(usd)
+      expect(n).toBeGreaterThanOrEqual(antes)
+      if (n) expect(cabeEm(custo(n), usd)).toBe(true)
+      if (n < 12) expect(cabeEm(custo(n + 1), usd)).toBe(false)
+      antes = n
     }
+    expect(antes).toBe(12)
   })
 })
 
@@ -108,15 +88,15 @@ it('antes de ficar sem motions, o vídeo fica sem os momentos de impacto', () =>
 
 describe('encaixar', () => {
   it('com o valor do plano inteiro, nada muda', () => {
-    const e = encaixar(comVideos, V, custoTotal(comVideos, V).max)
-    expect(e).toMatchObject({ plano: comVideos, ajustes: [], cabe: true })
+    const e = encaixar(comMuitas, V, custoTotal(comMuitas, V).max)
+    expect(e).toMatchObject({ plano: comMuitas, ajustes: [], cabe: true })
   })
   it('nunca passa do valor autorizado, com qualquer valor e qualquer ordem', () => {
     const ordens: ParteEdicao[][] = [P.prioridade, [...P.prioridade].reverse(), ['midias', 'voz', 'trilha', 'miniatura', 'abertura', 'motions', 'legendas', 'encerramento']]
     const cortes = custoDe('cortes', P, V).max
     for (const prioridade of ordens)
       for (let usd = cortes; usd < 5; usd += 0.043) {
-        const e = encaixar({ ...comVideos, prioridade, motions: { ...P.motions, doModelo: true } }, V, usd)
+        const e = encaixar({ ...comMuitas, prioridade, motions: { ...P.motions, doModelo: true } }, V, usd)
         expect(e.cabe).toBe(true)
         expect(e.conta.max).toBeLessThanOrEqual(usd + 1e-6)
       }
@@ -161,7 +141,7 @@ describe('encaixar', () => {
   })
   it('o que já está no vídeo não guarda valor nem muda: o resto usa tudo', () => {
     const v: ContaVideo = { ...V, transcrever: 0, decupar: 0, feito: ['midias', 'trilha', 'voz', 'abertura'] }
-    const doModelo: PlanoEdicao = { ...comVideos, motions: { ...P.motions, doModelo: true } }
+    const doModelo: PlanoEdicao = { ...comMuitas, motions: { ...P.motions, doModelo: true } }
     const usd = custoTotal(doModelo, v).max
     expect(usd).toBeCloseTo(custoDe('motions', doModelo, V).max + custoDe('template', doModelo, V).max + custoDe('miniatura', doModelo, V).max)
     expect(encaixar(doModelo, v, usd)).toMatchObject({ plano: doModelo, ajustes: [] })
@@ -169,23 +149,23 @@ describe('encaixar', () => {
     expect(custoTotal(doModelo, { ...v, feito: [...v.feito!, 'motions', 'miniatura'] }).max).toBe(0)
   })
   it('conta o que mudou', () => {
-    const e = encaixar(comVideos, V, 1)
-    expect(e.ajustes.find((a) => a.k === 'midias')?.txt).toMatch(/ no lugar de 6 vídeos$/)
+    const e = encaixar(comMuitas, V, 1)
+    expect(e.ajustes.find((a) => a.k === 'midias')?.txt).toMatch(/^\d+ image(m|ns) no lugar de 12 imagens$/)
   })
 })
 
 describe('os valores sugeridos', () => {
   const reais = paraCima(5.74, 0.5)
   it('sobem, e o maior paga o plano inteiro', () => {
-    const n = niveis(comVideos, V, reais)
+    const n = niveis(comMuitas, V, reais)
     expect(n.map((x) => x.id)).toEqual(['essencial', 'equilibrado', 'completo'])
     expect(n[0].usd).toBeLessThan(n[1].usd)
     expect(n[1].usd).toBeLessThan(n[2].usd)
     // (o menor valor paga os cortes e os motions, qualquer que seja a ordem)
-    const vozAntes: PlanoEdicao = { ...comVideos, prioridade: ['voz', ...comVideos.prioridade.filter((k) => k !== 'voz')] }
+    const vozAntes: PlanoEdicao = { ...comMuitas, prioridade: ['voz', ...comMuitas.prioridade.filter((k) => k !== 'voz')] }
     expect(ligada(encaixar(vozAntes, V, n[0].usd).plano, 'motions')).toBe(true)
-    expect(encaixar(comVideos, V, n[2].usd).ajustes).toEqual([])
-    expect(encaixar(comVideos, V, n[0].usd).cabe).toBe(true)
+    expect(encaixar(comMuitas, V, n[2].usd).ajustes).toEqual([])
+    expect(encaixar(comMuitas, V, n[0].usd).cabe).toBe(true)
   })
   it('um plano barato não vira três valores iguais', () => {
     const p = (['voz', 'trilha', 'midias', 'miniatura', 'abertura'] as const).reduce((a, k) => ligar(a, k, false), P)

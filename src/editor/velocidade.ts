@@ -11,8 +11,9 @@ export function mudarVeloc(para: number) {
   const v = para ? VELOCIDADES[Math.max(0, Math.min(VELOCIDADES.length - 1, i + para))] : 100
   useVeloc.setState({ v })
 }
-/** O vídeo ou som passa a tocar na velocidade v (o tom fica o mesmo). */
+/** O vídeo ou som passa a tocar na velocidade v (o tom fica o mesmo), até onde o navegador vai. */
 export function porVeloc(el: HTMLMediaElement, v = velocAgora()) {
+  v = Math.max(0.0625, Math.min(16, v))
   if (el.playbackRate === v) return
   el.defaultPlaybackRate = v
   el.playbackRate = v

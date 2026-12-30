@@ -1,0 +1,161 @@
+/* Aba Aberturas (AbaAberturas.tsx): de um lado o destaque, dividido entre o modelo em que o mouse está e "Criar com Zivo IA", com os textos embaixo;
+   do outro, os modelos em duas colunas, com a barra de rolagem, e embaixo deles as cores e a duração. Tudo se arruma pela largura e pela altura do que
+   sobra abaixo das abas (o container "ab") e pelo formato do vídeo (.pe = em pé). As peças são as de abasMeio.css, introVinhetas.css e
+   galeriaAberturas.css. */
+.abtudo{flex:1 1 0;min-height:0;container:ab/size}
+.abgrade{--vao:9px;--cab:34px;--corpo:calc(100cqh - var(--cab) - var(--vao));height:100%;display:grid;gap:var(--vao) 14px;grid-template:var(--cab) minmax(0,1fr)/minmax(0,var(--esq)) minmax(0,1fr)}
+.abdest{min-width:0;min-height:0;display:grid;gap:var(--vao)}
+.abgal{min-width:0;min-height:0;display:flex;flex-direction:column;gap:7px}
+
+/* ---------- deitado: o quadro, a IA embaixo dele e os textos ---------- */
+.abgrade{--pe:36px;--ia:56px;--esq:min(54cqw,max(168px,(var(--corpo) - var(--pe) - var(--ia) - 2*var(--vao))*16/9))}
+.abdest{grid-template-rows:auto minmax(0,1fr) auto}
+.abdest.sem{grid-template-rows:auto minmax(0,1fr)}
+@container ab (min-height:400px){.abgrade{--pe:72px;--ia:92px}}
+/* ---------- em pé: o quadro na altura toda e, ao lado dele, a IA e os textos ---------- */
+.pe .abgrade{--quadro:calc(var(--corpo)*9/16);--esq:calc(100cqw - 14px - clamp(300px,37cqw,400px))}
+.pe .abdest,.pe .abdest.sem{grid-template:minmax(0,1fr) auto/var(--quadro) minmax(0,1fr)}
+.pe .abdest>.abamostra{grid-row:1/-1}
+.pe .abdest.sem{grid-template-rows:minmax(0,1fr)}
+/* (baixo: os textos embaixo dos dois, numa linha) */
+@container ab (max-height:399px){
+  .pe .abgrade{--quadro:calc((var(--corpo) - var(--pe) - var(--vao))*9/16);--esq:calc(100cqw - 14px - clamp(194px,38cqw,262px))}
+  .pe .abdest.sem{--quadro:calc(var(--corpo)*9/16)}
+  .pe .abdest>.abamostra{grid-row:1}
+  .abdest>.inttextos{grid-column:1/-1}
+}
+/* ---------- coluna estreita: tudo empilhado, e a aba rola ---------- */
+@container ab (max-width:359px){
+  .abgrade{height:max(100%,488px);grid-template:32px 32px auto minmax(0,1fr)/minmax(0,1fr)}
+  .pe .abgrade{height:max(100%,572px)}
+  .abdest,.pe .abdest{grid-template:auto auto/minmax(0,1.35fr) minmax(0,1fr)}
+  .pe .abdest{grid-template-columns:101px minmax(0,1fr)}
+  .abdest>.abamostra,.pe .abdest>.abamostra{grid-row:1}
+  .abdest>.inttextos{grid-column:1/-1}
+}
+
+/* ---------- o destaque ---------- */
+.abamostra{position:relative;isolation:isolate;container:abam/inline-size;width:100%;aspect-ratio:16/9;overflow:hidden;border-radius:16px;background:#0b0a14;box-shadow:0 16px 34px -20px rgba(0,0,0,.8);cursor:grab}
+.pe .abamostra{aspect-ratio:9/16}
+.abamostra:active{cursor:grabbing}
+.abamostra::after{content:"";position:absolute;inset:0;z-index:2;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);pointer-events:none;transition:box-shadow .2s}
+.abamostra.usada::after{box-shadow:inset 0 0 0 2px var(--pa)}
+.abamostra>:is(canvas,video,img){display:block;width:100%;height:100%;object-fit:cover}
+/* o nome e o que se faz com ele, por cima do quadro */
+.abpe{position:absolute;left:0;right:0;bottom:0;z-index:3;display:flex;align-items:center;justify-content:flex-end;gap:6px;padding:26px 9px 9px;background:linear-gradient(transparent,rgba(8,6,20,.62))}
+.abpe>b{flex:1;min-width:0;overflow:hidden;color:#fff;font-size:12.5px;font-weight:650;line-height:1.3;white-space:nowrap;text-overflow:ellipsis;text-shadow:0 1px 6px rgba(0,0,0,.7)}
+.abpe>em{flex:none;padding:0 9px;border-radius:99px;background:var(--grad-local);color:#fff;font-size:10.5px;font-style:normal;font-weight:650;line-height:20px}
+.abpe>.pmins{flex:none;height:28px;padding:0 13px 0 10px;font-size:12px}
+.abbt{flex:none;display:flex;align-items:center;gap:5px;height:28px;padding:0 11px 0 8px;border:0;border-radius:99px;background:rgba(14,11,30,.7);box-shadow:inset 0 0 0 1px rgba(255,255,255,.2);color:#fff;font-size:12px;font-weight:600;transition:background .16s}
+.abbt:hover{background:var(--pa)}
+.abbt svg{width:15px;height:15px}
+.abbt.tira{width:28px;padding:0;justify-content:center}
+.abbt.tira:hover{background:var(--cut)}
+.pe .abpe{flex-wrap:wrap;justify-content:center}
+.pe .abpe>b{flex:1 0 100%;text-align:center;white-space:normal;text-wrap:balance}
+/* (quadro estreito: que ela está no vídeo, a borda azul já diz) */
+@container abam (max-width:239px){
+  .abpe>em{display:none}
+  .abpe>.abbt:not(.tira){padding:0 11px}
+  .abpe>.abbt:not(.tira)>svg{display:none}
+}
+/* (o nome sairia cortado ao lado do botão) */
+@container abam (max-width:150px){
+  .abpe>b{display:none}
+  .pe .abpe>b{display:block}
+}
+/* (mais estreito ainda: só os botões) */
+@container abam (max-width:109px){
+  .pe .abpe>b{display:none}
+  .abpe>.abbt:not(.tira){width:28px;padding:0;justify-content:center}
+  .abpe>.abbt:not(.tira)>svg{display:block}
+  .abpe>.abbt>span{display:none}
+}
+.abamostra.vaga{background:none;box-shadow:none;cursor:default}
+.abamostra.vaga::after{content:none}
+.abamostra.vaga>.intsolta{width:100%;height:100%;min-height:0;padding:8px 12px}
+
+/* ---------- criar com a IA, por dentro: voltar para os modelos e os jeitos de criar, numa linha só ---------- */
+.abcab{display:flex;align-items:center;gap:7px}
+.abcab>.intmodo{flex:1;min-width:0}
+.abcab>.abvolta{flex:none;gap:3px;padding:4px 13px 4px 8px;font-size:12.5px}
+.abvolta>.vztraco{width:17px;height:17px;stroke-width:2.4}
+@container pool (max-width:559px){.abcab .meseg svg{display:none}}
+@container pool (max-width:460px){
+  .abcab>.abvolta{width:34px;padding:0}
+  .abvolta>span{display:none}
+}
+@container pool (max-width:300px){.abcab .meseg button{padding-inline:2px;font-size:11px;letter-spacing:-.025em}}
+
+/* ---------- os modelos: duas colunas, com a barra de rolagem à vista ---------- */
+.abrol{flex:1 1 0;min-height:0;margin:0 -4px 0 -2px;padding:2px 7px 2px 2px;overflow:hidden scroll;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--pa) 72%,var(--line-strong)) color-mix(in srgb,var(--ink) 7%,transparent);overscroll-behavior:contain}
+.abpool .abrol .megrade{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.abgal .mecats{flex-wrap:nowrap}
+.abgrade>.meseg button{padding-inline:4px}
+@container ab (max-width:440px){.abgrade>.meseg button{padding-inline:2px;font-size:11.5px;letter-spacing:-.015em}}
+.abgal>.megal{gap:4px}
+.edv .abgal .mecats button{height:26px;padding:0 9px;font-size:12px}
+.edv .abgal>.megal .poollupa{flex:0 0 26px;height:26px}
+.edv .abgal>.megal .poollupa.aberta{flex:1 0 100px}
+.edv .abgal>.megal :is(.poollupabt,.mebtr){width:26px;height:26px}
+.edv .abgal>.megal .poolbusca{height:26px}
+/* (com altura, as famílias todas à vista, em duas linhas) */
+@container ab (min-height:400px){
+  .abgal>.megal:not(:has(.poollupa.aberta)){flex-wrap:wrap;gap:1px 0;margin-left:-3px}
+  .abgal>.megal:not(:has(.poollupa.aberta))>.mecats{display:contents}
+  .abgal>.megal:not(:has(.poollupa.aberta))>.mebtr{margin-left:5px}
+}
+@container ab (min-height:400px) and (max-width:760px){.edv .abgal>.megal .mecats button{padding:0 7px;letter-spacing:-.015em}}
+
+/* um cartão: a amostra e o nome; com o mouse em cima, "+ Usar" no meio dela */
+.abc{position:relative;min-width:0;cursor:grab}
+.abc:active{cursor:grabbing}
+.abc>button:first-child{width:100%;height:100%;cursor:inherit}
+.abmini{display:block;overflow:hidden;background:#0b0a14}
+/* (em pé, o modelo é desenhado num quadro menos alto, com o texto inteiro: assim mais de uma fila fica à vista) */
+.abpool.pe .abrol .intmods canvas{aspect-ratio:4/5}
+@container ab (max-height:399px){.abpool.pe .abrol .intmods canvas{aspect-ratio:10/11}}
+.abc>em{position:absolute;left:6px;top:6px;z-index:2;padding:0 8px;border-radius:99px;background:var(--grad-local);color:#fff;font-size:10px;font-style:normal;font-weight:650;line-height:18px;pointer-events:none}
+.megrade .abc>.pmins{--meio:28.125%;position:absolute;left:50%;top:0;z-index:3;display:inline-flex;flex-direction:row;height:26px;margin-top:calc(var(--meio) - 13px);padding:0 11px 0 8px;overflow:visible;border-radius:99px;background:var(--grad-local);box-shadow:0 8px 18px -6px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.28);color:#fff;opacity:0;transform:translateX(-50%) scale(.9);transition:opacity .16s,transform .25s var(--mola),filter .16s}
+.megrade .abc>.pmins::after{content:none}
+.megrade .abc>.pmins>svg{flex:none;width:12px;height:12px}
+.megrade .abc:hover>.pmins,.megrade .abc>.pmins:focus-visible{opacity:1;transform:translateX(-50%)}
+.abpool.pe .abrol .intmods .abc>.pmins{--meio:62.5%}
+@container ab (max-height:399px){.abpool.pe .abrol .intmods .abc>.pmins{--meio:55%}}
+.megrade.intmidias .abc>.pmins{--meio:31.25%}
+/* (nas feitas da arte da pessoa: trocar o movimento, o cenário, o nome) */
+.megrade .abc>.abedita{position:absolute;right:6px;top:6px;z-index:3;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:rgba(14,11,30,.72);box-shadow:inset 0 0 0 1px rgba(255,255,255,.24);color:#fff;opacity:0;transition:opacity .16s,background .16s,transform .25s var(--mola)}
+.megrade .abc>.abedita::after{content:none}
+.megrade .abc:hover>.abedita,.megrade .abc>.abedita:focus-visible{opacity:1}
+.megrade .abc>.abedita:hover{background:var(--accent);transform:scale(1.1)}
+.abedita>.vztraco{width:14px;height:14px;stroke-width:2.1}
+
+/* ---------- as mídias da pessoa ---------- */
+.abminhas{flex:none;display:flex;align-items:center;gap:10px;min-height:28px}
+.abminhas>.metit{flex:1;min-width:0;white-space:nowrap}
+.abminhas>.intsolta.fina{flex:none;min-height:28px;padding:0 13px 0 10px}
+
+/* ---------- embaixo dos modelos: as cores e a duração; embaixo do destaque: os textos ---------- */
+.abajustes{flex:none;min-width:0;display:grid;gap:9px}
+.abajustes:not(.arq){grid-template-columns:minmax(0,1fr) minmax(0,1.62fr)}
+.abajustes .intcor{min-height:0;padding-inline:8px}
+/* alto: as cores em cima do nome */
+@container ab (min-height:400px){
+  .abajustes:not(.arq) .intcor{flex-direction:column;justify-content:center;gap:5px}
+  .abajustes:not(.arq) .intcor>span{flex:none;text-align:center}
+  .abajustes:not(.arq) .intcor>.vztraco,.abajustes:not(.arq) .intcor>span>small{display:none}
+}
+/* baixo: tudo numa linha só */
+@container ab (max-height:399px){
+  .abajustes:not(.arq){grid-auto-rows:var(--pe)}
+  .abajustes .intdur>div,.abajustes:not(.arq) .intcor>:is(span,.vztraco){display:none}
+  .abajustes:not(.arq) .intcor{justify-content:center}
+  @container ab (max-width:560px){
+    .abajustes .meregua>.vztraco{display:none}
+    .abajustes .meregua{padding-inline:12px 11px}
+  }
+  .edv .abdest>.inttextos{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);height:var(--pe)}
+  .edv .abdest>.inttextos>.mecampo{grid-column:auto;display:grid;grid-template-columns:minmax(0,1fr);padding:0 12px}
+  .edv .abdest>.inttextos>.mecampo+.mecampo:not(:focus-within){background:linear-gradient(var(--line),var(--line)) 0 50%/1px 18px no-repeat}
+  .edv .abdest>.inttextos>.mecampo>span{display:none}
+}

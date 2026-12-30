@@ -27,21 +27,6 @@ describe('encaixar', () => {
   it('do mesmo tamanho, com mais colunas: menos linhas', () => {
     expect(encaixar({ ...base, n: 5, W: 1000, H: 1e5, max: 150 })).toMatchObject({ cols: 5, w: 150 })
   })
-  describe('enchendo as linhas', () => {
-    const cheio = { ...base, cheio: true, vao: 8, pe: 28 }
-    it('as linhas vão de uma beira à outra', () => {
-      for (const [n, W, H] of [[9, 386, 253], [9, 654, 310], [9, 266, 203], [8, 654, 240], [8, 386, 268]]) {
-        const r = encaixar({ ...cheio, n, W, H, min: 52 })
-        expect(r.cabe).toBe(true)
-        expect(W - (r.cols * r.w + 8 * (r.cols - 1))).toBeLessThan(r.cols)
-      }
-    })
-    it('uma última linha com um cartão só, apenas quando nada mais cabe', () => {
-      expect(encaixar({ ...cheio, n: 4, W: 654, H: 290 }).cols).toBe(4)
-      expect(encaixar({ ...cheio, n: 9, W: 386, H: 160, min: 58 }).cols).toBe(5)
-      expect(encaixar({ ...cheio, n: 9, W: 266, H: 203, min: 58 }).cols).toBe(4)
-    })
-  })
   it('cartões demais: o menor tamanho, com a área rolando', () => {
     const r = encaixar({ ...base, n: 60 })
     expect(r.cabe).toBe(false)

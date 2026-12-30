@@ -1,4 +1,4 @@
-// Marcar palavras do roteiro (Mídias e Motion Graphics) como com um marca-texto: apertar numa palavra e arrastar. A última é pintada só até
+// Marcar palavras do roteiro (na etapa das mídias) como com um marca-texto: apertar numa palavra e arrastar. A última é pintada só até
 // o mouse; ao soltar, o traço fecha nela e a coluna do meio mostra os tipos de motion. As contas são de src/core/marcaTexto.ts.
 import type { MouseEvent as EventoMouse } from 'react'
 import { comecoMarca, marcadasAte, palavraPerto } from '../core/marcaTexto'

@@ -1,9 +1,9 @@
-// Inserts na prévia (pintaInsert e ytPintaInsert do protótipo): enquanto a agulha está no trecho de um insert, ele
-// aparece por cima do apresentador, sincronizado com a prévia. Vídeo do banco ou enviado (mudo) num <video>; imagem
-// num <img>; YouTube no player oficial (IFrame API, youtube-nocookie), mudo e sem controles.
-import type { HitPixabay, HitYoutube } from '../core/inserts'
-import { hitAtual, ytInicio, type Insert } from './buscaInserts'
-import { enqEstilo, geoMidia, girarPonto, type EnqMidia } from './enquadramento'
+// As mídias na prévia (pintaInsert do protótipo): enquanto a agulha está no trecho de uma, ela aparece por cima do apresentador, sincronizada
+// com a prévia. Vídeo num <video>; imagem num <img>.
+import { poseDosEfeitos, temPintura, type PoseCamera } from '../core/efeitosVideo'
+import type { Insert } from './buscaInserts'
+import { caixaDaPintura, enqComCamera, INTEIRA, momentoDaMidia } from './efeitosMidia'
+import { enqEstilo, geoMidia, girarPonto, quadroFinal, type EnqMidia } from './enquadramento'
 const chaveEnq = (e: EnqMidia) => [e.z, e.ox, e.oy, e.c ? e.c.join('/') : '', e.r || 0].join(',')
 // barra flutuante embaixo da mídia selecionada (Enquadramento, Duplicar, Remover e o menu ⋯)
 const BARRA: [string, string, string][] = [
@@ -13,62 +13,24 @@ const BARRA: [string, string, string][] = [
   ['mais', 'Mais opções', "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"6\" cy=\"12\" r=\"1.9\" fill=\"currentColor\"/><circle cx=\"12\" cy=\"12\" r=\"1.9\" fill=\"currentColor\"/><circle cx=\"18\" cy=\"12\" r=\"1.9\" fill=\"currentColor\"/></svg>"],
 ]
 const ICONE_GIRAR = "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M19 12a7 7 0 0 1-12.2 4.7M5 12a7 7 0 0 1 12.2-4.7\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\"/><path d=\"M17.6 3.6v3.8h-3.8M6.4 20.4v-3.8h3.8\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>"
+import { PintorMidia, temAlfa } from './pintorMidia'
 import { tamanhoDe } from './tamanhoCaixa'
 import { alfaTransicao, deslocTransicao, zoomAgora } from './Transicoes'
 import { porVeloc, velocAgora } from './velocidade'
 
-interface YTPlayer {
-  mute(): void
-  playVideo(): void
-  pauseVideo(): void
-  seekTo(s: number, permitir: boolean): void
-  cueVideoById(o: { videoId: string; startSeconds: number }): void
-  getCurrentTime(): number
-  getPlayerState(): number
-  destroy(): void
-}
-declare global {
-  interface Window {
-    YT?: { Player: new (el: HTMLElement, o: unknown) => YTPlayer }
-    onYouTubeIframeAPIReady?: () => void
-  }
-}
-
-let ytApi: Promise<void> | null = null
-function carregarApiYoutube(): Promise<void> {
-  if (ytApi) return ytApi
-  ytApi = new Promise((ok) => {
-    if (window.YT && window.YT.Player) return ok()
-    const ant = window.onYouTubeIframeAPIReady
-    window.onYouTubeIframeAPIReady = () => {
-      try {
-        ant?.()
-      } catch {
-        /* nada */
-      }
-      ok()
-    }
-    const s = document.createElement('script')
-    s.src = 'https://www.youtube.com/iframe_api'
-    document.head.appendChild(s)
-  })
-  return ytApi
-}
+/** A mídia sob a agulha: rg = o trecho dela no vídeo editado; ate = onde ela acaba de verdade (num rabo, rg vai um pouco além). */
+type NaAgulha = { v: Insert; rg: [number, number]; uid?: number; ate?: number }
 
 export class Sobreposicao {
   private box: HTMLElement
   private ov: HTMLDivElement | null = null
-  private yo: HTMLDivElement | null = null
-  private yp: YTPlayer | null = null
-  private ypId: string | null = null
-  private ypPronto = false
-  private ultSeek = 0
-  private vivo = true
 
   /** Camada dos inserts que esta sobreposição mostra (0 embaixo; as de cima ficam na frente). */
   private camada: number
   /** O insert na tela agora (para arrastar a mídia na prévia). */
-  private achou: { v: Insert; rg: [number, number]; uid?: number } | null = null
+  private achou: NaAgulha | null = null
+  /** Onde a agulha está (s do vídeo editado). */
+  private t = 0
   /** Enquadramento provisório enquanto a mídia é arrastada na prévia (vale no lugar do v.enq). */
   private enqTemp: EnqMidia | null = null
   /** Insert selecionado na prévia (uid): ganha a moldura de seleção enquanto está na tela. */
@@ -77,6 +39,9 @@ export class Sobreposicao {
   private barra: HTMLDivElement | null = null
   /** O enquadramento com que a mídia está desenhada agora (com o deslize do slide); null = o padrão. */
   private enqPintado: EnqMidia | null = null
+  /** Os efeitos que mudam ou cobrem a imagem: a mídia pintada com eles, na frente dela (null = não tem nenhum), e o que já está pintado. */
+  private tela: PintorMidia | null = null
+  private feito = ''
 
   /** Pedaço a mais da mídia que sai numa junção (só desenha; não recebe clique nem seleção). */
   private rabo: boolean
@@ -92,19 +57,12 @@ export class Sobreposicao {
     el.dataset.camada = String(this.camada)
     if (this.camada > 0) el.classList.add('sup')
     if (this.rabo) el.classList.add('rabo')
-    const depois = [...this.box.querySelectorAll<HTMLElement>(':scope > .insov, :scope > .ytov')].find((x) => Number(x.dataset.camada || 0) > this.camada)
+    const depois = [...this.box.querySelectorAll<HTMLElement>(':scope > .insov')].find((x) => Number(x.dataset.camada || 0) > this.camada)
     this.box.insertBefore(el, depois || null)
   }
 
   destruir() {
-    this.vivo = false
-    try {
-      this.yp?.destroy()
-    } catch {
-      /* nada */
-    }
     this.ov?.remove()
-    this.yo?.remove()
     this.moldura?.remove()
     this.barra?.remove()
   }
@@ -243,51 +201,13 @@ export class Sobreposicao {
     bar.style.left = Math.max(6, Math.min(W - bw - 6, (ax0 + ax1) / 2 - bw / 2)) + 'px'
   }
 
-  /** Ponto do vídeo do YouTube que está na tela agora (para o "usar ponto do preview"). */
-  ytAgora(): number | null {
-    if (!this.yp || !this.ypPronto || this.yo?.hidden) return null
-    try {
-      return this.yp.getCurrentTime()
-    } catch {
-      return null
-    }
-  }
-
-  private esconderYt() {
-    const o = this.yo
-    if (!o || o.hidden) return
-    o.hidden = true
-    if (this.yp && this.ypPronto)
-      try {
-        this.yp.pauseVideo()
-      } catch {
-        /* nada */
-      }
-  }
-
   /** t = a agulha no vídeo editado (s); achou = a mídia sob ela (v e o trecho dela, também no vídeo editado) ou null. */
-  pintar(t: number, tocando: boolean, achou: { v: Insert; rg: [number, number]; uid?: number } | null, mult = 1) {
+  pintar(t: number, tocando: boolean, achou: NaAgulha | null, mult = 1) {
     this.achou = achou
+    this.t = t
     let ov = this.ov
-    if (achou && achou.v.kind === 'yt') {
-      if (ov) ov.hidden = true
-      this.pintarYt(achou.v, t, achou.rg, tocando)
-      if (this.yo) this.yo.style.opacity = String(alfaTransicao(achou.v, t, achou.rg) * (achou.v.op ?? 1) * mult)
-      return
-    }
-    this.esconderYt()
-    let src: string | null = null
-    let img = false
-    if (achou) {
-      const v = achou.v
-      if (v.kind === 'stock') {
-        const h = hitAtual<HitPixabay>(v)
-        if (h) src = h.small || h.tiny || null
-      } else if (v.kind === 'up') {
-        src = v.url || v.thumb || null
-        img = !v.isVideo || !v.url
-      }
-    }
+    const src = achou?.v.url || achou?.v.thumb || null
+    const img = !!achou && (!achou.v.isVideo || !achou.v.url)
     if (!src) {
       if (ov) ov.hidden = true
       // sem mídia na agulha: nenhum vídeo da camada fica tocando (nem com som)
@@ -327,32 +247,19 @@ export class Sobreposicao {
     if (atual instanceof HTMLVideoElement && atual.readyState >= 2 && !atual.seeking) atual.dataset.viu = '1'
     const temImagem =
       atual instanceof HTMLVideoElement ? atual.dataset.viu === '1' || (atual.readyState >= 2 && !atual.seeking) : atual.complete && atual.naturalWidth > 0
+    // (a pintura dos efeitos fica depois delas)
+    const outras = [...ov.children].filter((x) => x !== atual && x !== this.tela?.cv)
     if (temImagem) {
-      while (ov.childElementCount > 1) ov.lastElementChild!.remove()
+      for (const x of outras) x.remove()
       ov.hidden = false
-    } else if (ov.childElementCount < 2) ov.hidden = true
+    } else if (!outras.length) ov.hidden = true
     // transição de entrada/saída: a mídia aparece e some aos poucos por cima do apresentador
     // (a opacidade escolhida multiplica; o clique na prévia olha só a da transição)
     const alfa = achou ? alfaTransicao(achou.v, t, achou.rg) : 1
     ov.dataset.alfa = String(alfa)
     ov.style.opacity = String(alfa * (achou?.v.op ?? 1) * mult)
-    // enquadramento da mídia (zoom e posição no quadro); sem ele, o CSS padrão (preenche o quadro)
-    const v = achou?.v
-    const enq0 = (v && this.enqTemp) || v?.enq
-    // slide para a direita: o centro anda durante a transição
-    const caixa = tamanhoDe(this.box)
-    const dx = v && achou ? deslocTransicao(v, t, achou.rg, (caixa.w || 16) / (caixa.h || 9)) : 0
-    // zoom lento (efeito): não enquanto o enquadramento está sendo arrastado
-    const zf = v && achou && !this.enqTemp ? zoomAgora(v, t, achou.rg) : 1
-    const enq = dx || zf !== 1 ? { ...(enq0 || { z: 1, ox: 0, oy: 0 }), ox: (enq0?.ox || 0) + dx, z: (enq0?.z ?? 1) * zf } : enq0
-    this.enqPintado = enq || null
-    const chave = v && enq ? [chaveEnq(enq), v.w, v.h, caixa.w, caixa.h].join(',') : ''
-    if (atual.dataset.enq !== chave) {
-      atual.dataset.enq = chave
-      atual.removeAttribute('style')
-      if (v && enq) Object.assign(atual.style, enqEstilo(enq, v.w, v.h, caixa.w || 16, caixa.h || 9))
-    }
-    ov.classList.toggle('arrastavel', !!v && v.kind === 'up' && achou?.uid != null)
+    this.situar(temImagem)
+    ov.classList.toggle('arrastavel', achou?.v.kind === 'up' && achou.uid != null)
     this.pintarMoldura()
     const iv = atual instanceof HTMLVideoElement ? atual : null
     // som: só o vídeo da vez, com o áudio ligado e tocando; os outros (a mídia anterior ainda na tela) ficam mudos
@@ -372,6 +279,81 @@ export class Sobreposicao {
         if (!iv.paused) iv.pause()
       } else if (iv.paused) iv.play().catch(() => {})
     }
+  }
+
+  /**
+   * Põe a mídia no lugar dela agora: o enquadramento (sem ele, o CSS padrão, que preenche o quadro), o slide da transição e os efeitos. Os da câmera a
+   * movem; os outros são pintados numa tela na frente dela, que anda no lugar dela.
+   */
+  private situar(temImagem: boolean) {
+    const a = this.achou
+    const ov = this.ov
+    const el = ov?.firstElementChild as HTMLVideoElement | HTMLImageElement | null
+    if (!a || !ov || !el) return
+    const { v, rg } = a
+    const caixa = tamanhoDe(this.box)
+    const [W, H] = [caixa.w || 16, caixa.h || 9]
+    const enq0 = this.enqTemp || v.enq
+    const m = momentoDaMidia(v.fx, this.t - rg[0], (a.ate ?? rg[1]) - rg[0])
+    // (enquanto a pessoa arrasta a mídia, a câmera e o zoom lento esperam)
+    const pose = m && !this.enqTemp ? poseDosEfeitos(m.fx, m.t, m.dur) : null
+    const zf = this.enqTemp ? 1 : zoomAgora(v, this.t, rg)
+    const px = Math.min(devicePixelRatio || 1, quadroFinal(H > W).w / W)
+    const alfa = !!m && temPintura(m.fx) && el instanceof HTMLImageElement && this.transparente(el)
+    const cx = m && temPintura(m.fx) ? caixaDaPintura(enq0 ?? INTEIRA, v.w, v.h, W, H, { k: px, alfa }) : null
+    // slide para a direita: o centro anda durante a transição (com efeitos pintados, o que desliza é a pintura)
+    const dx = deslocTransicao(cx ? { ...v, enq: cx.enq, w: cx.W, h: cx.H } : v, this.t, rg, W / H)
+    const andando = (e: EnqMidia | undefined, w: number | undefined, h: number | undefined, p: PoseCamera | null) => {
+      if (!dx && zf === 1 && !p) return e
+      const n = enqComCamera(e ?? INTEIRA, w, h, W, H, p)
+      return { ...n, ox: n.ox + dx, z: n.z * zf }
+    }
+    const enq = andando(enq0, v.w, v.h, cx?.cheia ? null : pose)
+    this.enqPintado = enq || null
+    if (!cx) {
+      this.vestir(el, enq, v.w, v.h, W, H)
+      if (temImagem) this.semTela()
+      return
+    }
+    // (a mídia nova ainda não tem imagem: a pintura da anterior continua na tela)
+    if (!temImagem) return
+    const video = el instanceof HTMLVideoElement ? el : null
+    const tela = (this.tela ??= new PintorMidia())
+    // parada, só pinta de novo se algo mudou; andando, no máximo uma vez por quadro do vídeo
+    const chave = [ov.dataset.src, Math.round(m!.x * 30), video?.seeking, video?.getVideoPlaybackQuality?.().totalVideoFrames, alfa, !pose, JSON.stringify([m!.fx, cx])].join()
+    if (this.feito !== chave && !(video && video.readyState < 2)) {
+      this.feito = chave
+      tela.pintar({ ...cx, cheia: cx.cheia && !!pose }, m!, (g, x, y, w, h) => g.drawImage(el, x, y, w, h), alfa)
+    }
+    if (!this.feito) return this.vestir(el, enq, v.w, v.h, W, H)
+    this.vestir(tela.cv, andando(cx.enq, cx.W, cx.H, cx.cheia ? null : pose), cx.W, cx.H, W, H)
+    if (tela.cv.parentElement !== ov) ov.append(tela.cv)
+    if (el.dataset.enq !== 'pintada') {
+      el.dataset.enq = 'pintada'
+      el.removeAttribute('style')
+      el.style.opacity = '0'
+    }
+  }
+
+  private vestir(el: HTMLElement, enq: EnqMidia | undefined, w: number | undefined, h: number | undefined, W: number, H: number) {
+    const chave = enq ? [chaveEnq(enq), w, h, W, H].join(',') : ''
+    if (el.dataset.enq === chave) return
+    el.dataset.enq = chave
+    el.removeAttribute('style')
+    if (enq) Object.assign(el.style, enqEstilo(enq, w, h, W, H))
+  }
+
+  private semTela() {
+    this.tela?.cv.remove()
+    this.tela = null
+    this.feito = ''
+  }
+
+  /** A imagem tem partes transparentes (olha uma vez cada uma). */
+  private transparente(el: HTMLImageElement): boolean {
+    if (!el.naturalWidth) return false
+    el.dataset.alfa ??= temAlfa(el) ? '1' : ''
+    return !!el.dataset.alfa
   }
 
   /**
@@ -406,93 +388,8 @@ export class Sobreposicao {
   /** Enquadramento provisório durante o arraste (null volta ao do insert); já redesenha a mídia. */
   moverTemp(enq: EnqMidia | null) {
     this.enqTemp = enq
-    const v = this.achou?.v
-    const el = this.ov?.firstElementChild as HTMLElement | null
-    if (!enq || !v || !el) return
-    const { w, h } = tamanhoDe(this.box)
-    el.dataset.enq = [chaveEnq(enq), v.w, v.h, w, h].join(',')
-    el.removeAttribute('style')
-    Object.assign(el.style, enqEstilo(enq, v.w, v.h, w || 16, h || 9))
+    if (!enq || !this.achou || !this.ov?.firstElementChild) return
+    this.situar(true)
     this.pintarMoldura()
   }
-
-  private pintarYt(v: Insert, t: number, rg: [number, number], tocando: boolean) {
-    const h = hitAtual<HitYoutube>(v)
-    if (!h) {
-      this.esconderYt()
-      return
-    }
-    let o = this.yo
-    if (!o || !o.isConnected) {
-      o = document.createElement('div')
-      o.className = 'ytov'
-      const caixa = document.createElement('div')
-      caixa.className = 'ytbox'
-      const clique = document.createElement('div')
-      clique.className = 'ytclick'
-      o.append(caixa, clique)
-      this.por(o)
-      this.yo = o
-      this.yp = null
-      this.ypId = null
-      this.ypPronto = false
-    }
-    o.hidden = false
-    const alvo = ytInicio(v) + Math.max(0, t - rg[0])
-    if (!this.yp) {
-      if (this.ypId) return // o player está sendo criado
-      this.ypId = h.id
-      const caixa = o.querySelector<HTMLElement>('.ytbox')!
-      carregarApiYoutube().then(() => {
-        if (this.yp || !this.vivo || !caixa.isConnected) return
-        this.yp = new window.YT!.Player(caixa, {
-          videoId: h.id,
-          host: 'https://www.youtube-nocookie.com',
-          playerVars: { controls: 0, disablekb: 1, modestbranding: 1, rel: 0, playsinline: 1, mute: 1, start: Math.floor(alvo), origin: location.origin },
-          events: {
-            onReady: () => {
-              this.ypPronto = true
-              try {
-                this.yp?.mute()
-              } catch {
-                /* nada */
-              }
-            },
-          },
-        })
-      })
-      return
-    }
-    if (!this.ypPronto) return
-    const p = this.yp
-    try {
-      if (this.ypId !== h.id) {
-        this.ypId = h.id
-        p.cueVideoById({ videoId: h.id, startSeconds: alvo })
-        this.ultSeek = performance.now()
-        return
-      }
-      const agora = performance.now()
-      const cur = p.getCurrentTime()
-      const st = p.getPlayerState()
-      if (!tocando) {
-        if (st === 1) p.pauseVideo()
-        if (Math.abs(cur - alvo) > 0.15 && agora - this.ultSeek > 250) {
-          p.seekTo(alvo, true)
-          this.ultSeek = agora
-        }
-      } else {
-        if (st !== 1 && st !== 3) p.playVideo()
-        if (Math.abs(cur - alvo) > 0.6 && agora - this.ultSeek > 600) {
-          p.seekTo(alvo, true)
-          this.ultSeek = agora
-        }
-      }
-    } catch {
-      /* player ainda não respondeu */
-    }
-  }
 }
-
-/** A sobreposição da prévia aberta (o "usar ponto do preview" lê o tempo do player do YouTube). */
-export const sobreposicaoAtual: { s: Sobreposicao | null } = { s: null }

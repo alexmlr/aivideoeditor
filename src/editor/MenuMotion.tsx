@@ -10,8 +10,8 @@ import { trechosAgora } from './agora'
 import { useAbaMeio } from './abaMeio'
 import { Traco } from './ControleVoz'
 import {
-  acharMotion, criarDoRascunho, desmarcar, deslocarMotion, duplicarMotion, encaixarNaFala, inicioDaFalaDoMotion, moIr, mudarMotion, pedDe,
-  removerMotion, restaurarVisual, selecionarMotion, temAjustes, useMotion, verRascunho,
+  acharMotion, criarDoRascunho, desmarcar, deslocarMotion, duplicarMotion, encaixarNaFala, inicioDaFalaDoMotion, mudarMotion, pedDe,
+  removerMotion, restaurarVisual, selecionarMotion, temAjustes, useMotion, verEntrada, verRascunho,
 } from './motionEstado'
 import { IconeLixeira } from './IconeLixeira'
 import { useEditor } from './store'
@@ -127,10 +127,7 @@ export function MenuMotion() {
       <button
         type="button"
         role="menuitem"
-        onClick={faz(() => {
-          useAbaMeio.setState({ aba: 'motion' })
-          selecionarMotion(id)
-        })}
+        onClick={faz(() => selecionarMotion(id))}
       >
         <Ic d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" />
         Editar motion
@@ -140,7 +137,7 @@ export function MenuMotion() {
         role="menuitem"
         onClick={faz(() => {
           useMotion.setState({ prevTpl: null })
-          moIr(Math.max(0, m.srcT - 0.4), true)
+          verEntrada(m.srcT)
         })}
       >
         <Ic d="M8 5.5v13l10.5-6.5z" cheio />
@@ -242,13 +239,13 @@ function MenuPedido({ uid, fala, tpl, x, y, W, refEl }: { uid: number; fala: Fal
         role="menuitem"
         onClick={faz(() => {
           abrirPainel()
-          if (inf) moIr(Math.max(0, inf.s - 0.4), true)
+          if (inf) verEntrada(inf.s)
         })}
       >
         <Ic d="M8 5.5v13l10.5-6.5z" cheio />
         Ver no preview
       </button>
-      <button type="button" role="menuitem" title="Cria o motion com o texto marcado, sem chamar a IA" onClick={faz(() => criarDoRascunho(uid))}>
+      <button type="button" role="menuitem" title="Cria o motion com o texto marcado, sem chamar a Zivo IA" onClick={faz(() => criarDoRascunho(uid))}>
         <Ic d="M5 12.5l4.5 4.5L19 7.5" />
         Criar o motion agora
       </button>

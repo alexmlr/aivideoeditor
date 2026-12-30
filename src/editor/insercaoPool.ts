@@ -6,11 +6,11 @@ import { create } from 'zustand'
 import type { Peca } from '../core/cobrir'
 import { cortesEditados, IMAGEM_MIN, longeDosCortes } from '../core/cortesIA'
 import { CAMADAS_MAX, insDe, insFaixas, insRange, limitesInsert, INSERT_MIN, TRANSICAO_PADRAO, type Transicao } from '../core/inserts'
-import { ed2src, keptGroups, src2ed } from '../core/trechos'
+import { ed2src, ed2srcIni, keptGroups, src2ed } from '../core/trechos'
 import type { Fala, ItemRoteiro } from '../core/tipos'
 import { foraDaVinheta, tomados } from '../core/vinheta'
 import { trechosAgora } from './agora'
-import { copiarInsert, dividirInsert, enviarArquivo, estiloDaIA, insertDeMidia, moverInsert, porInserts, removerInsert, verInsert, type Insert } from './buscaInserts'
+import { copiarInsert, definirTrecho, dividirInsert, enviarArquivo, estiloDaIA, insertDeMidia, moverInsert, porInserts, removerInsert, verInsert, type Insert } from './buscaInserts'
 import { duracaoInsert, midiaPorId, type MidiaPool } from './pool'
 import { previaAtual } from './previa'
 import { marcarSnap, pontosSnap, useSnap } from './snap'
@@ -25,25 +25,18 @@ const pronta = (m: MidiaPool) => ({ pool: m.id, video: m.video, thumb: m.thumb, 
 // ---------- camadas ----------
 
 /**
- * Camadas abertas na linha do tempo (1 a 10). Uma camada com mídia continua aberta.
- * ini: a primeira camada à vista quando há mais que CAMADAS_VISIVEIS (pode ser fracionária: a rolagem da linha do
- * tempo e as barras do roteiro andam juntas por ela).
+ * Camadas abertas na linha do tempo. Uma camada com mídia continua aberta.
+ * vis: quantas cabem à vista sem rolar, pela altura da linha do tempo (quem diz é a PainelPrevia).
+ * ini: a primeira à vista quando há mais que isso (fracionária enquanto rola).
  */
-export const useCamadas = create<{ n: number; ini: number }>(() => ({ n: 1, ini: 0 }))
-export const CAMADAS_VISIVEIS = 3
+export const useCamadas = create<{ n: number; ini: number; vis: number }>(() => ({ n: 1, ini: 0, vis: 3 }))
 
 /** Muda a primeira camada à vista (limitada ao que existe). */
 export function rolarCamadas(ini: number, n: number) {
-  const max = Math.max(0, n - CAMADAS_VISIVEIS)
+  const max = Math.max(0, n - useCamadas.getState().vis)
   let v = Math.max(0, Math.min(max, ini))
   if (Math.abs(v - Math.round(v)) < 0.03) v = Math.round(v) // meio pixel de rolagem não deixa a camada pela metade
   if (Math.abs(v - useCamadas.getState().ini) > 1e-3) useCamadas.setState({ ini: v })
-}
-
-/** A primeira camada à vista, já limitada pelo número de camadas. */
-export function useIniCamadas(n: number): number {
-  const ini = useCamadas((s) => s.ini)
-  return Math.max(0, Math.min(Math.max(0, n - CAMADAS_VISIVEIS), ini))
 }
 
 /** A camada mais alta que tem mídia (−1: nenhuma). */
@@ -70,7 +63,7 @@ export function adicionarCamada() {
   const n = Math.max(useCamadas.getState().n, camadaMaisAlta(useEditor.getState().items) + 1)
   const nv = Math.min(CAMADAS_MAX, n + 1)
   // a camada nova (a de cima) fica à vista
-  useCamadas.setState({ n: nv, ini: Math.max(0, nv - CAMADAS_VISIVEIS) })
+  useCamadas.setState((s) => ({ n: nv, ini: Math.max(0, nv - s.vis) }))
 }
 
 /** Tira a camada de cima (com as mídias dela). */
@@ -179,7 +172,7 @@ export async function soltarNoTempo(x: number, midiaId: string, camada = 0): Pro
   if (!d) return null
   if (d.nova) adicionarCamada()
   const { ranges } = trechosAgora()
-  await enviarArquivo(d.uid, m.arquivo, { ini: ed2src(ranges, d.a), fim: ed2src(ranges, d.b) }, pronta(m), d.camada)
+  await enviarArquivo(d.uid, m.arquivo, { ini: ed2srcIni(ranges, d.a), fim: ed2src(ranges, d.b) }, pronta(m), d.camada)
   previaAtual.p?.irPara(ed2src(ranges, d.a + 0.02), true)
   return { uid: d.uid, camada: d.camada }
 }
@@ -236,7 +229,7 @@ export async function soltarDaIA(x: number, midiaId: string, camada = 0, op: { m
   if (!d) return null
   if (d.nova) adicionarCamada()
   const { ranges } = trechosAgora()
-  await enviarArquivo(d.uid, m.arquivo, { ini: ed2src(ranges, d.a), fim: ed2src(ranges, d.b) }, pronta(m), d.camada, op)
+  await enviarArquivo(d.uid, m.arquivo, { ini: ed2srcIni(ranges, d.a), fim: ed2src(ranges, d.b) }, pronta(m), d.camada, op)
   estiloDaIA(d.uid, d.camada)
   return { uid: d.uid, camada: d.camada }
 }
@@ -264,7 +257,7 @@ export function porCobertura(pecas: Peca[]): number {
     if (!urls.has(m.id)) urls.set(m.id, URL.createObjectURL(m.arquivo))
     const tr = { ...(p.entra ? { e: dis } : {}), ...(p.sai ? { d: dis } : {}) }
     novos.set(dona.uid, {
-      ...insertDeMidia(m.arquivo, pronta(m), { ini: ed2src(ranges, p.a), fim: ed2src(ranges, p.b) }, urls.get(m.id)),
+      ...insertDeMidia(m.arquivo, pronta(m), { ini: ed2srcIni(ranges, p.a), fim: ed2src(ranges, p.b) }, urls.get(m.id)),
       ...(p.entra || p.sai ? { tr } : {}),
       ...(m.video ? (p.mi > 0.01 ? { mi: p.mi } : {}) : { ef: 'zoomIn' as const }),
     })
@@ -394,7 +387,7 @@ export function moverParaCamada(uid: number, de: number, para: number, a: number
   if (!camadaLivre([...insFaixas(items, fontes, ranges, edDur, fps, para), ...tomados(ranges)], a, b)) return false
   const u = falaLivre(para, a)
   if (u == null) return false
-  if (!moverInsert(uid, de, { uid: u, camada: para }, ed2src(ranges, a), ed2src(ranges, b))) return false
+  if (!moverInsert(uid, de, { uid: u, camada: para }, ed2srcIni(ranges, a), ed2src(ranges, b))) return false
   selecionarMidia({ uid: u, camada: para })
   const p = previaAtual.p
   if (p && p.paused) p.irPara(ed2src(ranges, a + 0.02), true)
@@ -405,11 +398,13 @@ export function moverParaCamada(uid: number, de: number, para: number, a: number
 export function agulhaDentro(uid: number, camada: number): number | null {
   const t = previaAtual.p?.currentTime
   if (t == null) return null
-  const { items, fontes, fps } = trechosAgora()
+  const { items, fontes, fps, ranges, edDur } = trechosAgora()
   const it = items.find((x) => x.uid === uid) as Fala | undefined
   const v = it ? insDe(it, camada) : undefined
   const rg = it && v?.kind === 'up' ? insRange(it, fontes, fps, camada) : null
-  return rg && t > rg[0] + 0.05 && t < rg[1] - 0.05 ? t : null
+  if (!rg) return null
+  const [x, a, b] = [t, ...rg].map((y) => src2ed(ranges, edDur, y))
+  return x > a + 0.05 && x < b - 0.05 ? t : null
 }
 
 /**
@@ -470,6 +465,24 @@ function destinoLivre(camada: number, a: number, b: number, propria: boolean): {
     }
   }
   return null
+}
+
+/** Onde a mídia está no vídeo editado (s) e até onde ela pode ir: a mídia seguinte da camada ou, num vídeo, o fim dele. */
+export function trechoDaMidia({ uid, camada }: RefMidia): { a: number; b: number; ate: number } | null {
+  const { items, fontes, fps, ranges, edDur } = trechosAgora()
+  const faixas = insFaixas(items, fontes, ranges, edDur, fps, camada)
+  const f = faixas.find((x) => items[x.i].uid === uid)
+  if (!f) return null
+  const v = insDe(items[f.i] as Fala, camada) as Insert
+  const [, hi] = limitesInsert([...faixas, ...tomados(ranges)], f.i, f.a, f.b, edDur)
+  return { a: f.a, b: f.b, ate: Math.max(f.b, v.isVideo && v.dur ? Math.min(hi, f.a + v.dur - (v.mi || 0)) : hi) }
+}
+/** A mídia passa a durar s segundos, a partir de onde ela já começa. */
+export function durarMidia(r: RefMidia, s: number) {
+  const t = trechoDaMidia(r)
+  if (!t) return
+  const { ranges } = trechosAgora()
+  definirTrecho(r.uid, ed2srcIni(ranges, t.a), ed2src(ranges, Math.min(t.ate, t.a + Math.max(INSERT_MIN, s))), r.camada)
 }
 
 /**

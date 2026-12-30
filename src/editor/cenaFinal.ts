@@ -5,6 +5,7 @@ import { caixaNaJanela, enqEmPe, enqNaJanela, janelaEm, recortar, type Clipe, ty
 import type { Motion } from '../core/motion'
 import type { Intervalo } from '../core/tipos'
 import { src2ed } from '../core/trechos'
+import type { Vinheta } from '../core/vinheta'
 import { trechosDaGravacao, trechosDoVideo } from './agora'
 import { janelaDoClipe } from './clipes'
 import { legendaDaDub } from './dubEstado'
@@ -14,13 +15,13 @@ import { prepararGancho, tempoGancho, type Gancho } from './gancho'
 import { aplicarJuntas, midiasPorCamada, type Ativo, type Rabo } from './juntas'
 import { planejarLegenda, prepararLegenda, type LegendaPronta, type PlanoLeg } from './legendaDesenho'
 import { tamanhoLegenda, useLegendas, type CfgLeg } from './legendas'
-import { idiomaDe, traducaoDoVideo } from './legendasIdiomas'
+import { soEmArquivo, traducaoDoVideo } from './legendasIdiomas'
 import { prepararFontesMo, quadroMo } from './motionDesenho'
 import { juntarCaixas, type Caixa } from './motionLugar'
 import { janelasDosMotions } from './motionPrevia'
-import { situar } from './motionSituado'
 import { cabecasNoTempo, olharRostos } from './rostos'
 import { ehVertical, useEditor, type FonteVideo } from './store'
+import { situarNoIdioma, vinhetasNoIdioma } from './telaTraduzida'
 
 const EM_PE: Tamanho = { w: 1080, h: 1920 }
 
@@ -39,6 +40,8 @@ export interface CenaPronta {
   /** O enquadramento da parte k no instante x (s da cena). Sem isto, o da parte. */
   enqEm?: (k: number, x: number) => Enq
   motions: MotionNaCena[]
+  /** A abertura e o encerramento. */
+  vinhetas: Vinheta[]
   legenda: LegendaPronta | null
   gancho: Gancho | null
 }
@@ -51,34 +54,34 @@ export interface MidiasNaCena {
 
 /** As legendas do vídeo (null = não há o que escrever). dub = as do que a voz dublada diz. */
 export async function legendaDoVideo(dub?: string | null): Promise<PlanoLeg | null> {
-  // (da direita para a esquerda, só em arquivo: aqui cada palavra é desenhada no lugar dela, da esquerda para a direita)
-  if (dub && idiomaDe(dub).tipo === 'direita') return null
-  const { motions } = useEditor.getState()
+  const trad = dub ? legendaDaDub(dub) : traducaoDoVideo()
+  if (soEmArquivo(dub ?? trad?.id)) return null
   const video = trechosDoVideo()
   const { items, fontes, ranges, edDur } = video
   const vertical = ehVertical(fontes)
   const { w: W, h: H } = quadroFinal(vertical)
+  const motions = useEditor.getState().motions.map((m) => situarNoIdioma(m, video, dub))
   await prepararFontesMo(motions)
   const p = await planejarLegenda({
-    items, fontes, W, H, ranges, edDur,
-    trad: dub ? legendaDaDub(dub) : traducaoDoVideo(),
+    items, fontes, W, H, ranges, edDur, trad,
     cfg: useLegendas.getState(),
-    motions: janelasDosMotions(motions.map((m) => situar(m, video)), { ranges, edDur }, quadroMo(vertical)),
+    motions: janelasDosMotions(motions, { ranges, edDur }, quadroMo(vertical)),
   })
   return p.passos.some((x) => x.b >= 0) ? p : null
 }
 const prontaDe = async (p: PlanoLeg | null) => p && (await prepararLegenda(p))
 
 export const midiasDoVideo = (): MidiasNaCena => aplicarJuntas(midiasPorCamada(trechosDoVideo()))
-/** O vídeo como ele sai. */
+/** O vídeo como ele sai. dub = com a voz dublada neste idioma (sem ela, a gravada). */
 export async function videoPronto({ legendas, dub }: { legendas: boolean; dub?: string | null }): Promise<CenaPronta> {
   const video = trechosDoVideo()
   const { fontes, ranges, edDur } = video
-  const { motions } = useEditor.getState()
+  const motions = useEditor.getState().motions.map((m) => situarNoIdioma(m, video, dub))
+  const vinhetas = vinhetasNoIdioma(dub)
   await prepararFontesMo(motions)
   return {
-    fontes, ranges, edDur, Q: quadroFinal(ehVertical(fontes)),
-    motions: motions.map((m) => ({ id: m.id, m: situar(m, video), inicio: src2ed(ranges, edDur, m.srcT) })),
+    fontes, ranges, edDur, Q: quadroFinal(ehVertical(fontes)), vinhetas,
+    motions: motions.map((m) => ({ id: m.id, m, inicio: src2ed(ranges, edDur, m.srcT) })),
     legenda: legendas ? await prontaDe(await legendaDoVideo(dub)) : null,
     gancho: null,
   }
@@ -117,9 +120,9 @@ export async function clipePronto(c: Pick<Clipe, 'gancho'>, lim: [number, number
   const passos = await janelaDoClipe(lim, jeito.seguir)
   const { motions } = useEditor.getState()
   const dele = motions.map((m) => ({ m, inicio: src2ed(grav.ranges, grav.edDur, m.srcT) - x0 })).filter(({ inicio }) => inicio >= -ANTES && inicio <= edDur - NO_FIM)
-  await Promise.all([prepararFontesMo(dele.map((x) => x.m)), olharRostos(dele.map((x) => x.m), grav)])
+  await Promise.all([prepararFontesMo(dele.map((x) => situarNoIdioma(x.m, grav))), olharRostos(dele.map((x) => x.m), grav)])
   const naCena: MotionNaCena[] = dele.map(({ m, inicio }) => {
-    const s = situar(m, grav)
+    const s = situarNoIdioma(m, grav)
     if (!deitado) return { id: m.id, m: s, inicio }
     // (o lugar escolhido no vídeo deitado não existe na tela em pé: ele volta para o do tipo, longe do rosto)
     const rostos = naJanela(s.rostos ?? [], [inicio, inicio + m.dur / 2, inicio + m.dur], passos, Q)
@@ -127,11 +130,12 @@ export async function clipePronto(c: Pick<Clipe, 'gancho'>, lim: [number, number
   })
   const cfg = cfgDoClipe(useLegendas.getState(), deitado)
   let plano: PlanoLeg | null = null
-  if (jeito.legendas) {
+  const trad = traducaoDoVideo()
+  if (jeito.legendas && !soEmArquivo(trad?.id)) {
     const janelas = janelasDosMotions(naCena.map((x) => x.m), grav, EM_PE).map((j) => ({ ...j, de: j.de - x0, ate: j.ate - x0 }))
     // (só as falas dele: a legenda fica na tela até a palavra seguinte, e a da fala de antes apareceria no primeiro instante)
     const dele = new Set(falasDaGravacao().filter((f) => f.w1 > x0 + 0.05 && f.w0 < x1 - 0.05).map((f) => f.uid))
-    plano = await planejarLegenda({ items: items.filter((it) => 'uid' in it && dele.has(it.uid)), fontes, trad: traducaoDoVideo(), cfg, W: EM_PE.w, H: EM_PE.h, ranges, edDur, motions: janelas })
+    plano = await planejarLegenda({ items: items.filter((it) => 'uid' in it && dele.has(it.uid)), fontes, trad, cfg, W: EM_PE.w, H: EM_PE.h, ranges, edDur, motions: janelas })
     if (!plano.passos.some((x) => x.b >= 0)) plano = null
   }
   let gancho: Gancho | null = null
@@ -152,6 +156,7 @@ export async function clipePronto(c: Pick<Clipe, 'gancho'>, lim: [number, number
         }
       : undefined,
     motions: naCena,
+    vinhetas: [],
     legenda: await prontaDe(plano),
     gancho,
   }

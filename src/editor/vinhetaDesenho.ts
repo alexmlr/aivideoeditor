@@ -1,66 +1,53 @@
 // Os modelos de abertura e de encerramento (aba Abertura): Canvas 2D, como função do tempo. A mesma função desenha a miniatura do
 // painel, a prévia e os quadros da exportação. As contas são num quadro de 1920×1080 (em pé, 1080×1920); o destino só muda a escala.
-import { contraste, legivel } from '../core/kits'
-import type { LadoVinheta, ModeloVinheta, Vinheta } from '../core/vinheta'
-import { fonteMo, ligarFonte } from './fontesMo'
+import { COLA, daDireita, ENTRE_PALAVRAS, semEspaco, toques } from '../core/escritas'
+import { contraste } from '../core/kits'
+import { fixaNo } from '../core/palavrasFixas'
+import type { ModeloVinheta, Vinheta } from '../core/vinheta'
+import { fonteMo, letrasProntas, ligarFonte } from './fontesMo'
+import {
+  acaso, alfa, bolha, bordas, type C, caixa, cheio, chega, cl, cobre, coluna, coresDoFundo, deFoto, degrade, escreve, esquecerMedidas, freia, type ImagensModelo,
+  FAMILIAS, type Letra, letraNo, luzes, mistura, type Modelo, mola, NOITE, noTom, pedir, poeLogo, porLetras, pr, type Quadro, respira, sobre, texto, tracar, usar,
+  usarIdioma, vai,
+} from './vinhetaBase'
+import { modeloDaArte } from './vinhetaArte'
+import { CINEMA } from './vinhetaCinema'
+import { LETRAS } from './vinhetaLetras'
+import { MODERNAS } from './vinhetaModernas'
+import { PAPEL } from './vinhetaPapel'
+import { RETRO } from './vinhetaRetro'
+import { TECH } from './vinhetaTech'
+import { TEMAS } from './vinhetaTemas'
 
-type C = CanvasRenderingContext2D
-/** As imagens da pessoa já carregadas. */
-export interface ImagensModelo {
-  logo?: HTMLImageElement | null
-  foto?: HTMLImageElement | null
-}
-/** O que cada modelo recebe para desenhar o instante t (s) de uma vinheta de D segundos. */
-interface Quadro {
-  c: C
-  /** O quadro (largura e altura) e o centro dele. */
-  L: number
-  A: number
-  cx: number
-  cy: number
-  /** Em pé (9:16). */
-  v: boolean
-  t: number
-  D: number
-  /** O tempo das entradas: numa vinheta curta, elas andam mais rápido. */
-  e: number
-  m: ModeloVinheta
-  logo?: HTMLImageElement | null
-  foto?: HTMLImageElement | null
-}
-
-// ---------- ritmo ----------
-const cl = (x: number) => Math.max(0, Math.min(1, x))
-/** Quanto já passou (0 a 1) de algo que começa em `ini` e dura `dur`. */
-const pr = (t: number, ini: number, dur: number) => cl((t - ini) / dur)
-const chega = (x: number) => 1 - Math.pow(1 - cl(x), 3)
-const freia = (x: number) => (x >= 1 ? 1 : 1 - Math.pow(2, -10 * cl(x)))
-const vai = (x: number) => {
-  const p = cl(x)
-  return p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2
-}
-/** Passa um pouco do ponto e volta. */
-const mola = (x: number) => {
-  const p = cl(x) - 1
-  return 1 + 2.7 * p * p * p + 1.7 * p * p
-}
-/** Um número de 0 a 1 que parece sorteado, sempre o mesmo para o mesmo n. */
-const acaso = (n: number) => {
-  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453
-  return x - Math.floor(x)
-}
+export { coresDoFundo, FAMILIAS, type Familia, type ImagensModelo, luzDosPontos, type Modelo, veuDaFoto } from './vinhetaBase'
 
 // ---------- os tempos que o som também usa (vinhetaSintese.ts) ----------
-/** Tipografia: os grupos de palavras (a de uma ou duas letras anda com a seguinte), quanto cada um fica e quando entra o título. */
-export function tempoTipografia(titulo: string, D: number) {
+/** Os grupos de palavras da Tipografia: a de uma ou duas letras anda com a seguinte. */
+const gruposDe = (titulo: string, junta = ' '): string[] => {
   const gs: string[] = []
-  for (const p of titulo.trim().split(/\s+/).filter(Boolean)) {
+  for (const p of titulo.trim().split(ENTRE_PALAVRAS).filter(Boolean)) {
     const u = gs[gs.length - 1]
-    if (u && u.length <= 2) gs[gs.length - 1] = u + ' ' + p
+    if (u && u.length <= 2) gs[gs.length - 1] = u + junta + p
     else gs.push(p)
   }
+  return gs
+}
+/** Tipografia: os grupos de palavras, quanto cada um fica e quando entra o título. */
+export function tempoTipografia(titulo: string, D: number) {
+  const gs = gruposDe(titulo)
   const passo = Math.min(0.46, (D * 0.56) / Math.max(1, gs.length))
   return { gs, passo, fimA: passo * gs.length }
+}
+/** A tradução no ritmo do original, que é o do som: em cada batida entra uma palavra (ou duas, se ela tem mais; ou a mesma, se tem menos). */
+export function noRitmo(titulo: string, n: number, idioma: string): string[] {
+  const junta = semEspaco(idioma) ? COLA : ' '
+  const gs = gruposDe(titulo, junta)
+  while (gs.length > Math.max(1, n)) {
+    let k = 0
+    for (let i = 1; i < gs.length - 1; i++) if (gs[i].length + gs[i + 1].length < gs[k].length + gs[k + 1].length) k = i
+    gs.splice(k, 2, gs[k] + junta + gs[k + 1])
+  }
+  return gs.length ? Array.from({ length: n }, (_, i) => gs[Math.floor((i * gs.length) / n)]) : gs
 }
 /** Digitação: quando a primeira letra entra e quanto a frase leva. */
 export const tempoDigita = (letras: number, D: number) => ({ ini: 0.5 * Math.min(1, D / 4), dura: Math.min(D * 0.5, letras / 15) })
@@ -72,308 +59,18 @@ export function tempoContagem(D: number) {
 /** Inscreva-se: em que ponto da duração vem o clique. */
 export const CLICA_INSCREVA = 0.46
 /** O botão dela, antes e depois do clique: "Seguir", quando o texto convida a seguir o perfil. */
-export const botaoDe = (texto: string): [string, string] => (!/inscrev/i.test(texto) && /\b(siga|sigam|segue|seguir|perfil)\b/i.test(texto) ? ['Seguir', 'Seguindo'] : ['Inscrever-se', 'Inscrito'])
+export const botaoDe = (texto: string): ['Seguir', 'Seguindo'] | ['Inscrever-se', 'Inscrito'] =>
+  !/inscrev/i.test(texto) && /\b(siga|sigam|segue|seguir|perfil)\b/i.test(texto) ? ['Seguir', 'Seguindo'] : ['Inscrever-se', 'Inscrito']
+/** As palavras do botão desta vinheta, no idioma dela. */
+function noBotao(m: ModeloVinheta): string[] {
+  const { titulo, sub } = m.de ?? m
+  const ps = botaoDe(titulo + ' ' + sub)
+  return m.idioma ? ps.map((p) => fixaNo(p === 'Inscrever-se' ? 'Inscreva-se' : p, m.idioma)) : ps
+}
 /** A cor dele depois do clique. */
 const CLICADO = '#f3f2f8'
 
-// ---------- cores ----------
-const rgb = (h: string): [number, number, number] => {
-  const n = parseInt(h.slice(1), 16) || 0
-  return [n >> 16, (n >> 8) & 255, n & 255]
-}
-const mistura = (a: string, b: string, k: number) => {
-  const x = rgb(a)
-  const y = rgb(b)
-  return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * k).toString(16).padStart(2, '0')).join('')
-}
-const alfa = (h: string, a: number) => 'rgba(' + rgb(h).join(',') + ',' + Math.max(0, a).toFixed(3) + ')'
-/** A cor do texto por cima desta. */
-const sobre = (h: string) => {
-  const [r, g, b] = rgb(h)
-  return 0.299 * r + 0.587 * g + 0.114 * b > 165 ? '#14121d' : '#ffffff'
-}
-const NOITE = '#08070f'
-/** A cor clareada para um texto em cima do escuro. Uma escura (o preto de uma marca) clareia mais, até se ler. */
-const letreiro = (h: string, k: number) => legivel(mistura(h, '#ffffff', k), NOITE, 7)
-
-// ---------- texto ----------
-interface Letra {
-  id: string
-  peso: number
-  /** Espaço entre as letras (em frações do tamanho). */
-  esp?: number
-  caixa?: boolean
-}
-interface Texto {
-  px: number
-  /** Altura de cada linha, do bloco e de uma maiúscula. */
-  lh: number
-  alt: number
-  cap: number
-  w: number
-  linhas: { w: number; ps: { s: string; x: number; w: number }[] }[]
-}
-const familia = (id: string) => '"' + fonteMo(id).fam + '","Poppins","Segoe UI",Arial,sans-serif'
-/** Como o canvas devolve cada letra que já recebeu: trocar a letra é caro, e quem já está com ela não troca. */
-const posta = new Map<string, [string, string]>()
-function usar(c: C, f: Letra, px: number) {
-  const letra = f.peso + ' ' + px + 'px ' + familia(f.id)
-  const esp = (f.esp || 0) * px + 'px'
-  const ja = posta.get(letra + esp)
-  if (!ja || c.font !== ja[0] || c.letterSpacing !== ja[1]) {
-    c.font = letra
-    c.letterSpacing = esp
-    if (posta.size > 300) posta.clear()
-    posta.set(letra + esp, [c.font, c.letterSpacing])
-  }
-  c.textBaseline = 'alphabetic'
-  c.textAlign = 'left'
-}
-const memo = new Map<string, Texto>()
-// medidas feitas antes de a fonte chegar não valem
-if (typeof document !== 'undefined')
-  document.fonts?.addEventListener?.('loadingdone', () => {
-    memo.clear()
-    posta.clear()
-  })
-
-/** O texto no maior tamanho (até px) em que cabe na largura, no número de linhas e na altura (maxA), com as linhas parecidas entre si. */
-function texto(c: C, bruto: string, f: Letra, maxW: number, maxL: number, px: number, lh = 1.08, maxA = Infinity): Texto {
-  const s = f.caixa ? bruto.toLocaleUpperCase('pt-BR') : bruto
-  const k = [s, f.id, f.peso, f.esp, maxW, maxL, px, lh, maxA].join('|')
-  const feito = memo.get(k)
-  if (feito) return feito
-  const pals = s.trim().split(/\s+/).filter(Boolean)
-  const quebra = (tam: number, larg: number) => {
-    usar(c, f, tam)
-    const esp = c.measureText(' ').width
-    const out: Texto['linhas'] = []
-    for (const p of pals) {
-      const w = c.measureText(p).width
-      const u = out[out.length - 1]
-      if (u && u.w + esp + w <= larg) {
-        u.ps.push({ s: p, x: u.w + esp, w })
-        u.w += esp + w
-      } else out.push({ w, ps: [{ s: p, x: 0, w }] })
-    }
-    return out
-  }
-  const cabe = (ini: number, max: number, min: number) => {
-    let tam = ini
-    let ls = quebra(tam, maxW)
-    while (tam > min && (ls.length > max || ls.some((l) => l.w > maxW))) ls = quebra((tam *= 0.94), maxW)
-    if (ls.length > 1) {
-      // a menor largura que ainda dá o mesmo número de linhas
-      let a = Math.max(...pals.map((p) => c.measureText(p).width))
-      let b = maxW
-      for (let i = 0; i < 9; i++) {
-        const meio = (a + b) / 2
-        if (quebra(tam, meio).length <= ls.length) b = meio
-        else a = meio
-      }
-      ls = quebra(tam, b)
-    }
-    return { tam, ls }
-  }
-  const monta = (max: number) => {
-    let { tam, ls } = cabe(px, max, px * 0.25)
-    // uma palavrinha sozinha na última linha: com uma linha a menos fica melhor, se a letra não encolher demais
-    if (ls.length > 1 && ls[ls.length - 1].w < 0.4 * Math.max(...ls.map((l) => l.w))) {
-      const n = cabe(tam, ls.length - 1, tam * 0.7)
-      if (n.ls.length < ls.length) ({ tam, ls } = n)
-    }
-    // o acento de uma linha não encosta na de cima: elas se afastam o que for preciso
-    usar(c, f, tam)
-    const med = ls.map((l) => c.measureText(l.ps.map((p) => p.s).join(' ')))
-    const alto = med.reduce((h, m, i) => (i ? Math.max(h, (med[i - 1].actualBoundingBoxDescent + m.actualBoundingBoxAscent) / tam + 0.06) : h), lh)
-    // passou da altura: encolhe tudo por igual
-    const z = Math.min(1, maxA / Math.max(1, ls.length * tam * alto))
-    return { tam: tam * z, alto, ls: z < 1 ? ls.map((l) => ({ w: l.w * z, ps: l.ps.map((p) => ({ s: p.s, x: p.x * z, w: p.w * z })) })) : ls }
-  }
-  let r = monta(maxL)
-  // quem manda é a altura: com uma linha a menos a letra pode ficar maior
-  if (maxA < Infinity)
-    for (let n = r.ls.length - 1; n > 0; n--) {
-      const o = monta(n)
-      if (o.tam > r.tam) r = o
-    }
-  const { tam, alto, ls: linhas } = r
-  usar(c, f, tam)
-  const T: Texto = { px: tam, lh: tam * alto, alt: linhas.length * tam * alto, cap: c.measureText('H').actualBoundingBoxAscent, w: Math.max(0, ...linhas.map((l) => l.w)), linhas }
-  if (memo.size > 400) memo.clear()
-  memo.set(k, T)
-  return T
-}
-interface Jeito {
-  al?: 'esq' | 'meio'
-  /** Cada palavra sobe de trás de uma linha invisível: quanto já subiu (0 a 1), pela ordem dela. */
-  sobe?: (i: number) => number
-  op?: (i: number) => number
-  /** Só o contorno, desta espessura. */
-  traco?: number
-}
-/** Escreve o bloco com o topo em y; x = a borda esquerda, ou o meio. */
-function escreve(c: C, T: Texto, f: Letra, x: number, y: number, cor: string | CanvasGradient, { al = 'meio', sobe, op, traco }: Jeito = {}) {
-  usar(c, f, T.px)
-  c.fillStyle = cor
-  c.strokeStyle = cor
-  let i = 0
-  const ga = c.globalAlpha
-  T.linhas.forEach((l, n) => {
-    const x0 = al === 'meio' ? x - l.w / 2 : x
-    const y0 = y + n * T.lh
-    // (as maiúsculas ficam no meio da linha)
-    const base = y0 + T.lh * 0.5 + T.cap * 0.5
-    if (sobe) {
-      c.save()
-      c.beginPath()
-      c.rect(x0 - T.px * 0.2, y0 - T.px * 0.12, l.w + T.px * 0.4, T.lh + T.px * 0.2)
-      c.clip()
-    }
-    for (const p of l.ps) {
-      const dy = sobe ? (1 - sobe(i)) * T.lh * 1.25 : 0
-      if (op) c.globalAlpha = ga * cl(op(i))
-      if (traco) {
-        c.lineWidth = traco
-        c.strokeText(p.s, x0 + p.x, base + dy)
-      } else c.fillText(p.s, x0 + p.x, base + dy)
-      i++
-    }
-    if (sobe) c.restore()
-  })
-  c.globalAlpha = ga
-}
-
-// ---------- peças ----------
-const caixa = (c: C, x: number, y: number, w: number, h: number, r: number) => {
-  c.beginPath()
-  c.roundRect(x, y, Math.max(0, w), Math.max(0, h), Math.max(0, r))
-}
-function cheio(q: Quadro, cor: string | CanvasGradient) {
-  q.c.fillStyle = cor
-  q.c.fillRect(0, 0, q.L, q.A)
-}
-/** Uma luz redonda que some nas bordas. */
-function bolha(c: C, x: number, y: number, r: number, cor: string, a: number) {
-  const g = c.createRadialGradient(x, y, 0, x, y, r)
-  g.addColorStop(0, alfa(cor, a))
-  g.addColorStop(0.45, alfa(cor, a * 0.5))
-  g.addColorStop(1, alfa(cor, 0))
-  c.fillStyle = g
-  c.fillRect(x - r, y - r, 2 * r, 2 * r)
-}
-const degrade = (c: C, x0: number, y0: number, x1: number, y1: number, ...cs: string[]) => {
-  const g = c.createLinearGradient(x0, y0, x1, y1)
-  cs.forEach((k, i) => g.addColorStop(cs.length > 1 ? i / (cs.length - 1) : 0, k))
-  return g
-}
-/** A imagem preenchendo a caixa, sem deformar. */
-function cobre(c: C, im: HTMLImageElement, x: number, y: number, w: number, h: number, z = 1) {
-  const iw = im.naturalWidth || 1
-  const ih = im.naturalHeight || 1
-  const k = Math.max(w / iw, h / ih) * z
-  c.drawImage(im, x + (w - iw * k) / 2, y + (h - ih * k) / 2, iw * k, ih * k)
-}
-const LUZ_CLARA = 0.85
-/** A luz das partes mais claras de uma foto (0 a 1), as que disputam com o texto. `d` = os pontos dela (RGBA). */
-export function luzDosPontos(d: ArrayLike<number>): number {
-  const ls: number[] = []
-  for (let i = 0; i < d.length; i += 4) ls.push((0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 255)
-  ls.sort((a, b) => a - b)
-  const em = (p: number) => ls[Math.min(ls.length - 1, Math.floor(p * ls.length))] ?? LUZ_CLARA
-  // (uma lâmpada pequena também conta, mas não manda sozinha)
-  return Math.max(em(0.9), 0.6 * em(0.99))
-}
-/** Quanto cobrir a foto: `peso` é o de uma foto clara. Numa mais escura o véu afina, e as partes claras ficam com o mesmo brilho atrás
- *  do texto; assim, um fundo já escuro (como o que a IA cria) não desaparece. */
-export const veuDaFoto = (peso: number, luz: number) => Math.max(0.22, Math.min(peso + 0.08, 1 - ((1 - peso) * LUZ_CLARA) / Math.max(0.05, luz)))
-const medidas = new WeakMap<HTMLImageElement, number>()
-function luzDaFoto(im: HTMLImageElement): number {
-  let luz = medidas.get(im)
-  if (luz != null) return luz
-  luz = LUZ_CLARA
-  try {
-    const c = Object.assign(document.createElement('canvas'), { width: 32, height: 18 }).getContext('2d', { willReadFrequently: true })!
-    c.drawImage(im, 0, 0, 32, 18)
-    luz = luzDosPontos(c.getImageData(0, 0, 32, 18).data)
-  } catch {
-    /* sem como medir: a de uma foto clara */
-  }
-  medidas.set(im, luz)
-  return luz
-}
-/** A foto de fundo, chegando perto bem devagar, e a cor por cima dela para o texto se ler. */
-function deFoto(q: Quadro, peso = 0.62) {
-  const { c, L, A, t, D, foto, m } = q
-  cobre(c, foto!, 0, 0, L, A, 1 + 0.08 * (t / D))
-  cheio(q, alfa(mistura(m.c1, NOITE, 0.72), veuDaFoto(peso, luzDaFoto(foto!))))
-  cheio(q, degrade(c, 0, 0, 0, A, alfa(NOITE, 0.25), alfa(NOITE, 0), alfa(NOITE, 0.5)))
-}
-/** Cores que se movem devagar atrás de tudo. */
-function luzes(q: Quadro, base: string, forca = 0.75) {
-  const { c, L, A, t, m } = q
-  cheio(q, base)
-  c.save()
-  c.globalCompositeOperation = 'screen'
-  const cores = [m.c1, m.c2, mistura(m.c1, m.c2, 0.5), mistura(m.c1, NOITE, 0.25)]
-  cores.forEach((cor, i) => {
-    const x = L * (0.5 + 0.42 * Math.cos(t * 0.33 + i * 1.7))
-    const y = A * (0.5 + 0.46 * Math.sin(t * 0.41 + i * 2.4))
-    bolha(c, x, y, Math.max(L, A) * (0.4 + 0.07 * Math.sin(t * 0.5 + i)), cor, forca * (i === 3 ? 0.6 : 1))
-  })
-  c.restore()
-}
-/** O escuro nas bordas. */
-function bordas(q: Quadro, a = 0.5) {
-  const { c, L, A, cx, cy } = q
-  const g = c.createRadialGradient(cx, cy, Math.min(L, A) * 0.35, cx, cy, Math.hypot(L, A) * 0.56)
-  g.addColorStop(0, alfa(NOITE, 0))
-  g.addColorStop(1, alfa(NOITE, a))
-  cheio(q, g)
-}
-/** O logo dentro de uma caixa centrada em (x, y). */
-function poeLogo(c: C, im: HTMLImageElement, x: number, y: number, w: number, h: number, z = 1) {
-  const k = Math.min(w / (im.naturalWidth || 1), h / (im.naturalHeight || 1)) * z
-  const a = im.naturalWidth * k
-  const b = im.naturalHeight * k
-  c.drawImage(im, x - a / 2, y - b / 2, a, b)
-}
-/** Tudo o que vem depois cresce bem devagar em volta do centro. */
-function respira(q: Quadro, quanto = 0.04) {
-  const z = 1 + quanto * (q.t / q.D)
-  q.c.translate(q.cx, q.cy)
-  q.c.scale(z, z)
-  q.c.translate(-q.cx, -q.cy)
-}
-/** Uma coluna centrada (logo, título, texto menor): devolve o topo de cada peça. */
-function coluna(q: Quadro, hs: number[], vao: number): number[] {
-  const tem = hs.filter((h) => h > 0)
-  let y = q.cy - (tem.reduce((a, b) => a + b, 0) + vao * Math.max(0, tem.length - 1)) / 2
-  return hs.map((h) => {
-    const y0 = y
-    if (h > 0) y += h + vao
-    return y0
-  })
-}
-/** Um traço que se desenha por um caminho de comprimento n. */
-function tracar(c: C, n: number, k: number) {
-  c.setLineDash([n * cl(k), n])
-}
-
 // ---------- os modelos ----------
-interface Modelo {
-  id: string
-  n: string
-  lado: LadoVinheta
-  /** O que ele tem de próprio, numa frase curta. */
-  dica: string
-  fontes: Letra[]
-  /** Duas cores que combinam com ele. */
-  cores: [string, string]
-  /** Precisa de um logo para mostrar o melhor dele. */
-  logo?: boolean
-  desenha: (q: Quadro) => void
-}
 const SORA: Letra = { id: 'sora', peso: 700, esp: -0.025 }
 const SORA_LEVE: Letra = { id: 'sora', peso: 400, esp: 0.005 }
 const ANTON: Letra = { id: 'anton', peso: 400, esp: 0.005, caixa: true }
@@ -388,18 +85,21 @@ const JAKARTA_BOTAO: Letra = { ...JAKARTA, peso: 700 }
 const SORA_MEIO: Letra = { ...SORA_LEVE, peso: 600 }
 const SORA_FORTE: Letra = { ...SORA, peso: 800 }
 
-export const MODELOS: Modelo[] = [
+const DAQUI: Modelo[] = [
   {
     id: 'aurora',
     n: 'Gradiente',
     lado: 'abre',
     dica: 'Cores que se movem e o título subindo palavra por palavra',
     fontes: [SORA, SORA_LEVE],
+    fam: 'moderna',
+    alta: true,
     cores: ['#7a5cff', '#19b4ff'],
+    fundo: (m) => mistura(m.c1, NOITE, 0.88),
     desenha(q) {
-      const { c, L, e, v, m, logo, cx } = q
+      const { c, L, e, v, m, logo, cx, tx } = q
       if (q.foto) deFoto(q)
-      else luzes(q, mistura(m.c1, NOITE, 0.88))
+      else luzes(q, q.fu)
       bordas(q)
       respira(q)
       const T = texto(c, m.titulo, SORA, L * 0.82, v ? 4 : 2, v ? 128 : 156)
@@ -407,13 +107,13 @@ export const MODELOS: Modelo[] = [
       const [y0, y1, y2] = coluna(q, [logo ? 150 : 0, T.alt, S?.alt ?? 0], v ? 44 : 38)
       if (logo) {
         c.globalAlpha = chega(pr(e, 0, 0.6))
-        poeLogo(c, logo, cx, y0 + 75, 420, 150, 0.9 + 0.1 * chega(pr(e, 0, 0.8)))
+        poeLogo(c, logo, cx, y0 + 75, 420, 150, 0.9 + 0.1 * chega(pr(e, 0, 0.8)), q.atras)
         c.globalAlpha = 1
       }
-      escreve(c, T, SORA, cx, y1, degrade(c, cx - T.w / 2, 0, cx + T.w / 2, 0, '#ffffff', letreiro(m.c2, 0.7)), { sobe: (i) => freia(pr(e, 0.2 + i * 0.08, 1)) })
+      escreve(c, T, cx, y1, degrade(c, cx - T.w / 2, 0, cx + T.w / 2, 0, tx, noTom(q, m.c2, 0.7)), { sobe: (i) => freia(pr(e, 0.2 + i * 0.08, 1)) })
       if (S) {
         c.globalAlpha = 0.86 * chega(pr(e, 0.85, 0.7))
-        escreve(c, S, SORA_LEVE, cx, y2 + 26 * (1 - chega(pr(e, 0.85, 0.8))), '#ffffff')
+        escreve(c, S, cx, y2 + 26 * (1 - chega(pr(e, 0.85, 0.8))), tx)
         c.globalAlpha = 1
       }
     },
@@ -424,13 +124,17 @@ export const MODELOS: Modelo[] = [
     lado: 'abre',
     dica: 'As palavras batem na tela uma a uma, no tamanho dela',
     fontes: [ANTON, JAKARTA_LEVE],
+    fam: 'letras',
+    alta: true,
     cores: ['#ff4d2e', '#ffd23f'],
+    fundo: (m) => m.c1,
     desenha(q) {
       const { c, L, A, t, D, v, m, cx, cy } = q
-      const { gs, passo, fimA } = tempoTipografia(m.titulo, D)
+      const { gs: daqui, passo, fimA } = tempoTipografia(m.de?.titulo ?? m.titulo, D)
+      const gs = m.idioma ? noRitmo(m.titulo, daqui.length, m.idioma) : daqui
       const pares: [string, string][] = [
-        [m.c1, sobre(m.c1)],
-        [mistura(m.c1, NOITE, 0.9), m.c2],
+        [q.fu, m.ct ?? coresDoFundo(this, m).ct],
+        m.cf ? [m.c1, sobre(m.c1)] : [mistura(m.c1, NOITE, 0.9), m.c2],
         [m.c2, sobre(m.c2)],
       ]
       if (t < fimA) {
@@ -443,7 +147,7 @@ export const MODELOS: Modelo[] = [
         const z = 1 + 0.35 * (1 - freia(p * 1.9)) + 0.04 * p
         c.scale(z, z)
         c.rotate((i % 2 ? 1 : -1) * 0.03 * (1 - freia(p * 1.6)))
-        escreve(c, T, ANTON, 0, -T.alt / 2, letra)
+        escreve(c, T, 0, -T.alt / 2, letra)
         return
       }
       const u = t - fimA
@@ -451,7 +155,7 @@ export const MODELOS: Modelo[] = [
       const [fundo, letra] = pares[0]
       if (q.foto) deFoto(q, 0.7)
       else cheio(q, fundo)
-      const claro = q.foto ? '#ffffff' : letra
+      const claro = q.foto ? q.tx : letra
       // o título repetido no fundo, só no contorno, andando para os lados
       const F = texto(c, m.titulo, ANTON, 1e6, 1, v ? 210 : 230, 1)
       if (F.w > 0) {
@@ -459,7 +163,7 @@ export const MODELOS: Modelo[] = [
         c.globalAlpha = 0.14 * chega(pr(u, 0, 0.5))
         const largo = F.w + 110
         for (let n = 0, y = -30; y < A; n++, y += F.lh * 1.04)
-          for (let x = ((n % 2 ? 1 : -1) * t * 90 - (n * 340) % largo) % largo - largo; x < L; x += largo) escreve(c, F, ANTON, x, y, claro, { al: 'esq', traco: 3 })
+          for (let x = ((n % 2 ? 1 : -1) * t * 90 - (n * 340) % largo) % largo - largo; x < L; x += largo) escreve(c, F, x, y, claro, { al: 'esq', traco: 3 })
         c.restore()
       }
       respira(q, 0.03)
@@ -470,7 +174,7 @@ export const MODELOS: Modelo[] = [
         const p = freia(pr(u, 0.05 * n * k, 0.7 * k))
         c.save()
         c.translate((n % 2 ? 1 : -1) * (1 - p) * L, 0)
-        escreve(c, { ...T, alt: T.lh, linhas: [l] }, ANTON, cx, y1 + n * T.lh, claro)
+        escreve(c, { ...T, alt: T.lh, linhas: [l] }, cx, y1 + n * T.lh, claro)
         c.restore()
       })
       if (S) {
@@ -478,10 +182,10 @@ export const MODELOS: Modelo[] = [
         const w = S.w + 84
         c.save()
         c.fillStyle = m.c2
-        caixa(c, cx - w / 2, y2, w * p, S.alt + 44, 12)
+        caixa(c, S.dir ? cx + w / 2 - w * p : cx - w / 2, y2, w * p, S.alt + 44, 12)
         c.fill()
         c.clip()
-        escreve(c, S, JAKARTA_LEVE, cx, y2 + 22, sobre(m.c2))
+        escreve(c, S, cx, y2 + 22, sobre(m.c2))
         c.restore()
       }
     },
@@ -492,7 +196,12 @@ export const MODELOS: Modelo[] = [
     lado: 'abre',
     dica: 'Um cartão de vidro sobre cores vivas ou sobre a sua foto',
     fontes: [JAKARTA, JAKARTA_LEVE],
+    fam: 'moderna',
+    alta: true,
     cores: ['#ff5fa2', '#6a5cff'],
+    fundo: (m) => mistura(m.c1, m.c2, 0.5),
+    // (o vidro clareia as cores de trás: com duas claras, o texto é escuro e sem sombra)
+    tinta: (m) => sobre(mistura(mistura(m.cf, '#ffffff', 0.23), NOITE, 0.12)),
     desenha(q) {
       const { c, L, A, t, D, e, v, m, cx, cy, logo, foto } = q
       const ceu = () => {
@@ -500,7 +209,8 @@ export const MODELOS: Modelo[] = [
           cobre(c, foto, 0, 0, L, A, 1 + 0.08 * (t / D))
           cheio(q, alfa(NOITE, 0.18))
         } else {
-          cheio(q, degrade(c, 0, 0, L, A, mistura(m.c1, '#ffffff', 0.12), mistura(m.c1, m.c2, 0.5), mistura(m.c2, NOITE, 0.15)))
+          if (m.cf) cheio(q, degrade(c, 0, 0, L, A, mistura(m.cf, '#ffffff', 0.12), m.cf, mistura(m.cf, NOITE, 0.15)))
+          else cheio(q, degrade(c, 0, 0, L, A, mistura(m.c1, '#ffffff', 0.12), mistura(m.c1, m.c2, 0.5), mistura(m.c2, NOITE, 0.15)))
           const r = Math.min(L, A)
           for (let i = 0; i < 3; i++) {
             const x = L * [0.2, 0.84, 0.62][i] + 60 * Math.sin(t * 0.6 + i * 2)
@@ -554,19 +264,18 @@ export const MODELOS: Modelo[] = [
       c.stroke()
       let y1 = y + 75
       if (logo) {
-        poeLogo(c, logo, cx, y1 + 52, 380, 105, 0.7 + 0.3 * mola(pr(e, 0.35, 0.7)))
+        poeLogo(c, logo, cx, y1 + 52, 380, 105, 0.7 + 0.3 * mola(pr(e, 0.35, 0.7)), q.atras)
         y1 += 150
       }
-      // (o vidro clareia as cores de trás: com duas claras, o texto é escuro e sem sombra)
-      const tinta = foto ? '#ffffff' : sobre(mistura(mistura(mistura(m.c1, m.c2, 0.5), '#ffffff', 0.23), NOITE, 0.12))
-      if (tinta === '#ffffff') {
+      const tinta = q.tx
+      if (sobre(tinta) !== '#ffffff') {
         c.shadowColor = alfa(NOITE, 0.35)
         c.shadowBlur = 18
       }
-      escreve(c, T, JAKARTA, cx, y1, tinta, { sobe: (i) => freia(pr(e, 0.35 + i * 0.07, 0.9)) })
+      escreve(c, T, cx, y1, tinta, { sobe: (i) => freia(pr(e, 0.35 + i * 0.07, 0.9)) })
       if (S) {
         c.globalAlpha *= 0.94 * chega(pr(e, 0.95, 0.6))
-        escreve(c, S, JAKARTA_LEVE, cx, y1 + T.alt + 26, tinta)
+        escreve(c, S, cx, y1 + T.alt + 26, tinta)
       }
       c.restore()
     },
@@ -577,10 +286,15 @@ export const MODELOS: Modelo[] = [
     lado: 'abre',
     dica: 'Faixas de cor passam pela tela e revelam o título',
     fontes: [OUTFIT, OUTFIT_LEVE],
+    fam: 'moderna',
     cores: ['#0fb58a', '#c6f23c'],
+    fundo: (m) => mistura(m.c1, NOITE, 0.86),
     desenha(q) {
       const { c, L, A, t, e, v, m, logo, foto } = q
-      const fundo = mistura(m.c1, NOITE, 0.86)
+      // (em árabe e hebraico o texto fica à direita, e o disco, à esquerda)
+      const dir = !!m.idioma && daDireita(m.titulo)
+      const lado = (x: number) => (dir ? L - x : x)
+      const fundo = q.fu
       const N = v ? 5 : 7
       const w = L / N
       const cobreTudo = (i: number) => vai(pr(e, 0.05 * i, 0.55))
@@ -590,7 +304,7 @@ export const MODELOS: Modelo[] = [
         cheio(q, fundo)
         // um disco grande que gira devagar, cortado pela borda
         const R = Math.min(L, A) * 0.62
-        const x = v ? L * 0.8 : L * 0.86
+        const x = lado(v ? L * 0.8 : L * 0.86)
         const y = v ? A * 0.2 : A * 0.52
         c.save()
         c.translate(x, y)
@@ -607,26 +321,27 @@ export const MODELOS: Modelo[] = [
         c.stroke()
         c.restore()
         // o texto passa por cima dele: a sombra vem do lado em que a frase começa
-        cheio(q, v ? degrade(c, 0, A * 0.62, 0, A * 0.12, alfa(fundo, 0.9), alfa(fundo, 0.42), alfa(fundo, 0)) : degrade(c, L * 0.4, 0, L * 0.94, 0, alfa(fundo, 0.86), alfa(fundo, 0.5), alfa(fundo, 0)))
+        cheio(q, v ? degrade(c, 0, A * 0.62, 0, A * 0.12, alfa(fundo, 0.9), alfa(fundo, 0.42), alfa(fundo, 0)) : degrade(c, lado(L * 0.4), 0, lado(L * 0.94), 0, alfa(fundo, 0.86), alfa(fundo, 0.5), alfa(fundo, 0)))
       }
-      const x0 = v ? L * 0.09 : L * 0.085
+      const x0 = lado(v ? L * 0.09 : L * 0.085)
+      const al = dir ? 'dir' : 'esq'
       const T = texto(c, m.titulo, OUTFIT, L * (v ? 0.82 : 0.7), v ? 5 : 3, v ? 136 : 164, 1.04)
       const S = m.sub ? texto(c, m.sub, OUTFIT_LEVE, L * (v ? 0.78 : 0.6), 2, v ? 46 : 50, 1.35) : null
       const [y0, y1, y2] = coluna(q, [logo ? 130 : 0, T.alt, S?.alt ?? 0], 34)
       if (logo) {
         c.globalAlpha = chega(pr(e, 0.95, 0.5))
         const k = Math.min(340 / (logo.naturalWidth || 1), 130 / (logo.naturalHeight || 1))
-        c.drawImage(logo, x0, y0, logo.naturalWidth * k, logo.naturalHeight * k)
+        c.drawImage(logo, dir ? x0 - logo.naturalWidth * k : x0, y0, logo.naturalWidth * k, logo.naturalHeight * k)
         c.globalAlpha = 1
       }
-      escreve(c, T, OUTFIT, x0, y1, '#ffffff', { al: 'esq', sobe: (i) => freia(pr(e, 0.95 + i * 0.07, 0.9)) })
+      escreve(c, T, x0, y1, q.tx, { al, sobe: (i) => freia(pr(e, 0.95 + i * 0.07, 0.9)) })
       const r = chega(pr(e, 1.1, 0.6))
       c.fillStyle = m.c2
-      caixa(c, x0, (S ? y2 + S.alt : y1 + T.alt) + 34, 170 * r, 12, 6)
+      caixa(c, dir ? x0 - 170 * r : x0, (S ? y2 + S.alt : y1 + T.alt) + 34, 170 * r, 12, 6)
       c.fill()
       if (S) {
         c.globalAlpha = 0.85 * chega(pr(e, 1.25, 0.6))
-        escreve(c, S, OUTFIT_LEVE, x0, y2, '#ffffff', { al: 'esq' })
+        escreve(c, S, x0, y2, q.tx, { al })
         c.globalAlpha = 1
       }
       for (let i = 0; i < N; i++) {
@@ -645,11 +360,13 @@ export const MODELOS: Modelo[] = [
     lado: 'abre',
     dica: 'Uma linha de luz desenha a moldura e o nome acende',
     fontes: [OUTFIT, OUTFIT_LEVE],
+    fam: 'tech',
     cores: ['#ff2bd6', '#21d4fd'],
+    fundo: (m) => mistura(m.c1, '#050409', 0.93),
     desenha(q) {
       const { c, L, t, e, v, m, cx, cy, logo, foto } = q
       if (foto) deFoto(q, 0.8)
-      else cheio(q, mistura(m.c1, '#050409', 0.93))
+      else cheio(q, q.fu)
       const T = texto(c, m.titulo, OUTFIT, L * (v ? 0.72 : 0.66), v ? 4 : 2, v ? 124 : 150)
       const S = m.sub ? texto(c, m.sub, OUTFIT_LEVE, L * 0.66, 1, v ? 40 : 42, 1.3) : null
       const hl = logo ? 150 : 0
@@ -693,20 +410,20 @@ export const MODELOS: Modelo[] = [
       const y0 = cy - dentro / 2
       if (logo) {
         c.globalAlpha = luz
-        poeLogo(c, logo, cx, y0 + 58, 360, 116)
+        poeLogo(c, logo, cx, y0 + 58, 360, 116, 1, q.atras)
         c.globalAlpha = 1
       }
       c.save()
       c.globalAlpha = 0.35 * chega(pr(e, 0.5, 0.5))
-      escreve(c, T, OUTFIT, cx, y0 + hl, mistura(m.c1, '#ffffff', 0.3), { traco: 2.5 })
+      escreve(c, T, cx, y0 + hl, mistura(m.c1, q.tx, 0.3), { traco: 2.5 })
       c.globalAlpha = luz
       c.shadowColor = m.c1
       c.shadowBlur = 46
-      escreve(c, T, OUTFIT, cx, y0 + hl, '#ffffff')
+      escreve(c, T, cx, y0 + hl, q.tx)
       c.restore()
       if (S) {
         c.globalAlpha = 0.9 * chega(pr(e, 1.35, 0.5))
-        escreve(c, S, OUTFIT_LEVE, cx, y0 + hl + T.alt + 18, letreiro(m.c2, 0.45))
+        escreve(c, S, cx, y0 + hl + T.alt + 18, noTom(q, m.c2, 0.45))
         c.globalAlpha = 1
       }
     },
@@ -717,13 +434,15 @@ export const MODELOS: Modelo[] = [
     lado: 'abre',
     dica: 'O sinal falha, as cores se separam e o nome firma',
     fontes: [SPACE, MONO],
+    fam: 'tech',
     cores: ['#ff2e63', '#08f7fe'],
+    fundo: '#0a0a10',
     desenha(q) {
       const { c, L, A, t, D, e, v, m, cx, logo, foto } = q
       if (foto) deFoto(q, 0.74)
       else {
-        cheio(q, '#0a0a10')
-        bolha(c, L * 0.5, A * 0.5, Math.max(L, A) * 0.5, mistura(m.c1, NOITE, 0.45), 0.5)
+        cheio(q, q.fu)
+        bolha(c, L * 0.5, A * 0.5, Math.max(L, A) * 0.5, mistura(m.c1, q.claro ? q.fu : NOITE, 0.45), 0.5)
       }
       const T = texto(c, m.titulo, SPACE, L * 0.84, v ? 5 : 3, v ? 150 : 190, 1)
       const S = m.sub ? texto(c, m.sub, MONO, L * 0.76, 1, v ? 36 : 40, 1.3) : null
@@ -737,15 +456,15 @@ export const MODELOS: Modelo[] = [
       const some = e < 0.12 || (falha > 0.5 && acaso(n + 3) < 0.16)
       const d = 7 + 40 * falha * (acaso(n) - 0.3)
       if (!some) {
-        if (logo) poeLogo(c, logo, cx + d * 0.4, yl + 70, 380, 140)
-        const cor = (dx: number, dy: number, k: string) => escreve(c, T, SPACE, cx + dx, y1 + dy, k)
+        if (logo) poeLogo(c, logo, cx + d * 0.4, yl + 70, 380, 140, 1, q.atras)
+        const cor = (dx: number, dy: number, k: string) => escreve(c, T, cx + dx, y1 + dy, k)
         c.save()
-        c.globalCompositeOperation = 'screen'
+        c.globalCompositeOperation = sobre(q.tx) === '#ffffff' ? 'multiply' : 'screen'
         cor(-d, 0, m.c1)
         cor(d, falha * 5, m.c2)
         c.restore()
         c.globalAlpha = 1 - 0.35 * falha
-        cor(0, 0, '#ffffff')
+        cor(0, 0, q.tx)
         c.globalAlpha = 1
         // fatias que escorregam para o lado
         const fatias = Math.round(9 * falha)
@@ -757,21 +476,24 @@ export const MODELOS: Modelo[] = [
           c.beginPath()
           c.rect(0, y, L, h)
           c.clip()
-          c.fillStyle = foto ? alfa('#0a0a10', 0.85) : '#0a0a10'
+          c.fillStyle = foto ? alfa(q.fu, 0.85) : q.fu
           c.fillRect(0, y, L, h)
-          escreve(c, T, SPACE, cx + dx, y1, [m.c1, '#ffffff', m.c2][i % 3])
+          escreve(c, T, cx + dx, y1, [m.c1, foto ? sobre(q.fu) : q.tx, m.c2][i % 3])
           c.restore()
         }
       }
       if (S) {
-        const cs = [...S.linhas.map((l) => l.ps.map((p) => p.s).join(' ')).join(' ')]
+        const cs = S.linhas.flatMap((l, i) => (i ? [' ', ...porLetras(l)] : porLetras(l)))
         const quantas = Math.round(cs.length * pr(e, 0.9, 0.8))
-        usar(c, MONO, S.px)
+        usar(c, S.f, S.px)
+        c.direction = S.dir ? 'rtl' : 'ltr'
         const inteira = c.measureText(cs.join('')).width
         const s = cs.slice(0, quantas).join('')
-        c.fillStyle = letreiro(m.c2, 0.3)
-        c.fillText(s, cx - inteira / 2, y2 + S.px)
-        if (e > 0.8 && Math.floor(t * 2.4) % 2 === 0) c.fillRect(cx - inteira / 2 + c.measureText(s).width + 8, y2 + S.px * 0.22, S.px * 0.5, S.px * 0.92)
+        const w = c.measureText(s).width
+        c.fillStyle = noTom(q, m.c2, 0.3)
+        c.fillText(s, S.dir ? cx + inteira / 2 - w : cx - inteira / 2, y2 + S.px - S.ergue)
+        c.direction = 'ltr'
+        if (e > 0.8 && Math.floor(t * 2.4) % 2 === 0) c.fillRect(S.dir ? cx + inteira / 2 - w - 8 - S.px * 0.5 : cx - inteira / 2 + w + 8, y2 + S.px * 0.22, S.px * 0.5, S.px * 0.92)
       }
       // as linhas da tela, e uma faixa clara que desce
       c.fillStyle = 'rgba(0,0,0,.2)'
@@ -787,12 +509,16 @@ export const MODELOS: Modelo[] = [
     lado: 'abre',
     dica: 'O título é digitado num campo, como um pedido para a IA',
     fontes: [JAKARTA_CAMPO, JAKARTA_LEVE],
+    fam: 'letras',
+    alta: true,
     cores: ['#8b5cff', '#1c9bff'],
+    fundo: (m) => mistura(m.c1, NOITE, 0.93),
     desenha(q) {
       const { c, L, t, D, e, v, m, cx, cy, logo, foto } = q
       const F = JAKARTA_CAMPO
       if (foto) deFoto(q, 0.6)
-      else luzes(q, mistura(m.c1, NOITE, 0.93), 0.4)
+      else luzes(q, q.fu, 0.4)
+      const campo = sobre(q.tx) === '#ffffff' ? '#ffffff' : '#12101e'
       bordas(q, 0.6)
       const w = L * (v ? 0.86 : 0.68)
       const bt = v ? 104 : 96
@@ -803,12 +529,13 @@ export const MODELOS: Modelo[] = [
       const p = mola(pr(e, 0, 0.7))
       if (logo) {
         c.globalAlpha = chega(pr(e, 0.1, 0.5))
-        poeLogo(c, logo, cx, y - 120, 360, 120)
+        poeLogo(c, logo, cx, y - 120, 360, 120, 1, q.atras)
         c.globalAlpha = 1
       }
-      const letras = T.linhas.map((l) => [...l.ps.map((z) => z.s).join(' ')])
+      const letras = T.linhas.map(porLetras)
       const total = letras.reduce((a, l) => a + l.length, 0)
-      const { ini, dura } = tempoDigita(total, D)
+      // (a tradução leva o tempo do original, que é o do som)
+      const { ini, dura } = tempoDigita(m.de ? [...m.de.titulo.trim().replace(/\s+/g, ' ')].length : total, D)
       const quantas = Math.round(total * pr(t, ini, dura))
       const clique = pr(t, ini + dura + 0.12, 0.35)
       c.save()
@@ -820,24 +547,28 @@ export const MODELOS: Modelo[] = [
       c.shadowColor = alfa(m.c1, 0.55 + 0.35 * clique)
       c.shadowBlur = 70 + 60 * Math.sin(Math.PI * clique)
       caixa(c, x, y, w, h, Math.min(h / 2, 62))
-      c.fillStyle = 'rgba(18,16,30,.94)'
+      c.fillStyle = alfa(campo, 0.94)
       c.fill()
       c.shadowColor = 'transparent'
       c.lineWidth = 3.5
       c.strokeStyle = degrade(c, x + w * (0.5 + 0.5 * Math.sin(t * 0.9)), y, x + w * (0.5 - 0.5 * Math.sin(t * 0.9)), y + h, m.c1, m.c2)
       c.stroke()
       // o texto e o cursor
-      usar(c, F, T.px)
-      c.fillStyle = '#ffffff'
+      usar(c, T.f, T.px)
+      c.direction = T.dir ? 'rtl' : 'ltr'
+      c.fillStyle = q.tx
       let resta = quantas
-      let xc = x + 66
+      // (em árabe e hebraico, a frase começa na direita e o botão fica do outro lado)
+      const x0 = T.dir ? x + w - 66 : x + 66
+      let xc = x0
       let yc = cy - T.alt / 2 + T.lh * 0.5
       letras.forEach((l, n) => {
         const s = l.slice(0, Math.max(0, resta)).join('')
         const meio = cy - T.alt / 2 + (n + 0.5) * T.lh
         if (s) {
-          c.fillText(s, x + 66, meio + T.px * 0.35)
-          xc = x + 66 + c.measureText(s).width + 7
+          const lar = c.measureText(s).width
+          c.fillText(s, T.dir ? x0 - lar : x0, meio + T.px * 0.35 - T.ergue)
+          xc = T.dir ? x0 - lar - 12 : x0 + lar + 7
           yc = meio
         }
         resta -= l.length
@@ -848,7 +579,7 @@ export const MODELOS: Modelo[] = [
         c.fill()
       }
       // o botão de enviar
-      const bx = x + w - bt / 2 - 28
+      const bx = T.dir ? x + bt / 2 + 28 : x + w - bt / 2 - 28
       const rb = (bt / 2) * (1 - 0.16 * Math.sin(Math.PI * clique))
       const aceso = quantas > 0 ? 1 : 0.35
       c.globalAlpha *= aceso
@@ -880,7 +611,7 @@ export const MODELOS: Modelo[] = [
         const S = texto(c, m.sub, JAKARTA_LEVE, L * 0.7, 2, v ? 42 : 42, 1.35)
         const a = chega(pr(t, ini + dura + 0.3, 0.5))
         c.globalAlpha = 0.88 * a
-        escreve(c, S, JAKARTA_LEVE, cx, y + h + 46 + 20 * (1 - a), '#ffffff')
+        escreve(c, S, cx, y + h + 46 + 20 * (1 - a), q.tx)
         c.globalAlpha = 1
       }
     },
@@ -891,7 +622,9 @@ export const MODELOS: Modelo[] = [
     lado: 'abre',
     dica: 'O seu logo surge com luz e anéis; o nome entra embaixo',
     fontes: [SORA, SORA_LEVE, SORA_FORTE],
+    fam: 'tema',
     cores: ['#3d5afe', '#7cf5ff'],
+    fundo: (m) => mistura(m.c1, NOITE, 0.9),
     logo: true,
     desenha: (q) => marca(q),
   },
@@ -900,18 +633,22 @@ export const MODELOS: Modelo[] = [
     n: 'Contagem',
     lado: 'abre',
     dica: 'Números grandes até o vídeo começar',
+    bom: 0.12,
     fontes: [ANTON, JAKARTA_BOTAO],
+    fam: 'letras',
     cores: ['#ffcf33', '#1b1b2f'],
+    fundo: (m) => m.c1,
+    tinta: (m) => (contraste(m.c2, m.cf) >= 2.5 ? m.c2 : sobre(m.cf)),
     desenha(q) {
       const { c, L, A, t, D, v, m, cx, cy, foto } = q
       const { n, passo } = tempoContagem(D)
       const i = Math.min(n - 1, Math.floor(t / passo))
       const p = (t - i * passo) / passo
-      const [fundo, cor] = i % 2 ? [m.c2, m.c1] : [m.c1, m.c2]
-      const tinta = contraste(cor, fundo) >= 2.5 ? cor : sobre(fundo)
+      const fundo = i % 2 ? (m.cf ? m.c1 : m.c2) : q.fu
+      const tinta = i % 2 ? ([m.ct, m.c1, m.c2].find((k) => k && contraste(k, fundo) >= 2.5) ?? sobre(fundo)) : q.tx
       if (foto) deFoto(q, 0.5)
       else cheio(q, fundo)
-      const tom = foto ? '#ffffff' : tinta
+      const tom = foto ? q.tx : tinta
       // o ponteiro que varre a tela
       c.fillStyle = alfa(tom, 0.14)
       c.beginPath()
@@ -934,12 +671,12 @@ export const MODELOS: Modelo[] = [
       c.translate(cx, cy)
       const z = 1 + 0.5 * (1 - freia(p * 2.4)) - 0.05 * p
       c.scale(z, z)
-      escreve(c, T, ANTON, 0, -T.alt / 2, tom)
+      escreve(c, T, 0, -T.alt / 2, tom)
       c.restore()
       if (m.titulo) {
         const S = texto(c, m.titulo, JAKARTA_BOTAO, L * 0.8, v ? 2 : 1, v ? 52 : 50, 1.3)
         c.globalAlpha = chega(pr(t, 0.15, 0.5))
-        escreve(c, S, JAKARTA_BOTAO, cx, cy + R + (v ? 90 : 46), tom)
+        escreve(c, S, cx, cy + R + (v ? 90 : 46), tom)
         c.globalAlpha = 1
       }
     },
@@ -950,12 +687,14 @@ export const MODELOS: Modelo[] = [
     n: 'Inscreva-se',
     lado: 'fecha',
     dica: 'O botão de inscrição (ou de seguir, se for esse o convite) é clicado e o sininho toca',
+    bom: 0.4,
     fontes: [JAKARTA, JAKARTA_BOTAO, JAKARTA_LEVE],
     cores: ['#ff2d46', '#ffb703'],
+    fundo: (m) => mistura(m.c1, NOITE, 0.92),
     desenha(q) {
       const { c, L, A, t, D, e, v, m, cx, logo, foto } = q
       if (foto) deFoto(q)
-      else luzes(q, mistura(m.c1, NOITE, 0.92), 0.42)
+      else luzes(q, q.fu, 0.42)
       bordas(q)
       const T = texto(c, m.titulo, JAKARTA, L * 0.82, v ? 3 : 2, v ? 104 : 116)
       const S = m.sub ? texto(c, m.sub, JAKARTA_LEVE, L * 0.7, 1, v ? 42 : 44, 1.3) : null
@@ -963,15 +702,15 @@ export const MODELOS: Modelo[] = [
       const [yl, y1, yb, y2] = coluna(q, [logo ? 150 : 0, T.alt, bh, S?.alt ?? 0], v ? 60 : 48)
       if (logo) {
         c.globalAlpha = chega(pr(e, 0, 0.5))
-        poeLogo(c, logo, cx, yl + 75, 400, 150)
+        poeLogo(c, logo, cx, yl + 75, 400, 150, 1, q.atras)
         c.globalAlpha = 1
       }
-      escreve(c, T, JAKARTA, cx, y1, '#ffffff', { sobe: (i) => freia(pr(e, 0.05 + i * 0.06, 0.8)) })
+      escreve(c, T, cx, y1, q.tx, { sobe: (i) => freia(pr(e, 0.05 + i * 0.06, 0.8)) })
       const clica = D * CLICA_INSCREVA
       const k = pr(t, clica, 0.32)
       const foi = t >= clica + 0.12
       const F = JAKARTA_BOTAO
-      const [antes, depois] = botaoDe(m.titulo + ' ' + m.sub)
+      const [antes, depois] = noBotao(m)
       const B = texto(c, foi ? depois : antes, F, L * 0.6, 1, v ? 62 : 58, 1)
       const largura = (x: number) => x + (v ? 170 : 160)
       const w0 = largura(texto(c, antes, F, L * 0.6, 1, v ? 62 : 58, 1).w)
@@ -991,11 +730,12 @@ export const MODELOS: Modelo[] = [
       c.fill()
       c.shadowColor = 'transparent'
       const cor = foi ? '#191726' : sobre(m.c1)
-      escreve(c, B, F, foi ? 38 : 0, -B.alt / 2, cor)
+      const ld = B.dir ? -1 : 1
+      escreve(c, B, foi ? 38 * ld : 0, -B.alt / 2, cor)
       if (foi) {
         const s = Math.sin((t - clica) * 26) * 0.32 * Math.max(0, 1 - (t - clica - 0.15) / 1)
         c.save()
-        c.translate(-w / 2 + 88, -4)
+        c.translate(ld * (88 - w / 2), -4)
         c.translate(0, -26)
         c.rotate(s)
         c.translate(0, 26)
@@ -1020,7 +760,7 @@ export const MODELOS: Modelo[] = [
         for (let i = 0; i < 26; i++) {
           const a = (i / 26) * Math.PI * 2 + acaso(i) * 0.4
           const r = 90 + (200 + 260 * acaso(i + 9)) * chega(q2)
-          c.fillStyle = alfa(i % 3 ? m.c2 : '#ffffff', 1 - q2)
+          c.fillStyle = alfa(i % 3 ? m.c2 : q.tx, 1 - q2)
           c.beginPath()
           c.arc(cx + Math.cos(a) * (w / 2 + r - 90), y + Math.sin(a) * r * 0.7, 9 * (1 - q2 * 0.7), 0, Math.PI * 2)
           c.fill()
@@ -1047,7 +787,7 @@ export const MODELOS: Modelo[] = [
       }
       if (S) {
         c.globalAlpha = 0.86 * chega(pr(e, 0.8, 0.6))
-        escreve(c, S, JAKARTA_LEVE, cx, y2, '#ffffff')
+        escreve(c, S, cx, y2, q.tx)
         c.globalAlpha = 1
       }
     },
@@ -1059,14 +799,15 @@ export const MODELOS: Modelo[] = [
     dica: 'Dois espaços e um círculo para a tela final do YouTube',
     fontes: [SORA, SORA_LEVE],
     cores: ['#6d5ff0', '#36d6ff'],
+    fundo: (m) => mistura(m.c1, NOITE, 0.9),
     desenha(q) {
       const { c, L, A, t, e, v, m, cx, logo, foto } = q
       if (foto) deFoto(q)
-      else luzes(q, mistura(m.c1, NOITE, 0.9), 0.5)
+      else luzes(q, q.fu, 0.5)
       bordas(q, 0.4)
       const T = texto(c, m.titulo, SORA, L * 0.84, v ? 2 : 1, v ? 88 : 92)
       const yt = v ? A * 0.075 : A * 0.085
-      escreve(c, T, SORA, cx, yt, '#ffffff', { sobe: (i) => freia(pr(e, i * 0.06, 0.8)) })
+      escreve(c, T, cx, yt, q.tx, { sobe: (i) => freia(pr(e, i * 0.06, 0.8)) })
       // os espaços dos vídeos (16:9) e o do canal
       const w = v ? L * 0.8 : L * 0.4
       const h = (w * 9) / 16
@@ -1078,14 +819,14 @@ export const MODELOS: Modelo[] = [
         c.globalAlpha = cl(p * 1.3)
         c.translate(0, 90 * (1 - p))
         caixa(c, x, y, w, h, 28)
-        c.fillStyle = 'rgba(255,255,255,.07)'
+        c.fillStyle = alfa(q.tx, 0.07)
         c.fill()
         c.lineWidth = 5
         const g = t * 0.9 + i * 1.6
         c.strokeStyle = degrade(c, x + w * (0.5 + 0.5 * Math.cos(g)), y + h * (0.5 + 0.5 * Math.sin(g)), x + w * (0.5 - 0.5 * Math.cos(g)), y + h * (0.5 - 0.5 * Math.sin(g)), m.c2, alfa(m.c1, 0.15))
         c.stroke()
         // o triângulo do play, bem leve
-        c.fillStyle = 'rgba(255,255,255,.3)'
+        c.fillStyle = alfa(q.tx, 0.3)
         c.beginPath()
         c.moveTo(x + w / 2 - 26, y + h / 2 - 36)
         c.lineTo(x + w / 2 + 38, y + h / 2)
@@ -1122,8 +863,8 @@ export const MODELOS: Modelo[] = [
       if (m.sub) {
         const S = texto(c, m.sub, SORA_LEVE, v ? L * 0.8 : L * 0.36, 1, v ? 40 : 38, 1.3)
         c.globalAlpha = 0.85 * chega(pr(e, 0.9, 0.6))
-        if (v) escreve(c, S, SORA_LEVE, cx, yc + R + 40, '#ffffff')
-        else escreve(c, S, SORA_LEVE, cx + R + 46, yc - S.alt / 2, '#ffffff', { al: 'esq' })
+        if (v) escreve(c, S, cx, yc + R + 40, q.tx)
+        else escreve(c, S, S.dir ? cx - R - 46 : cx + R + 46, yc - S.alt / 2, q.tx, { al: S.dir ? 'dir' : 'esq' })
         c.globalAlpha = 1
       }
     },
@@ -1135,10 +876,11 @@ export const MODELOS: Modelo[] = [
     dica: 'O agradecimento com confete e as suas redes',
     fontes: [SORA, SORA_MEIO],
     cores: ['#ff6a3d', '#ffd23f'],
+    fundo: (m) => mistura(m.c1, NOITE, 0.9),
     desenha(q) {
       const { c, L, A, t, e, v, m, cx, logo, foto } = q
       if (foto) deFoto(q)
-      else luzes(q, mistura(m.c1, NOITE, 0.9), 0.55)
+      else luzes(q, q.fu, 0.55)
       bordas(q)
       // confete caindo
       for (let i = 0; i < 70; i++) {
@@ -1151,7 +893,7 @@ export const MODELOS: Modelo[] = [
         c.translate(x, y)
         c.rotate(s * (2 + 3 * acaso(i + 7)) + i)
         c.scale(1, Math.cos(s * 5 + i))
-        c.fillStyle = alfa([m.c1, m.c2, '#ffffff', mistura(m.c1, '#ffffff', 0.45)][i % 4], 0.9)
+        c.fillStyle = alfa([m.c1, m.c2, q.tx, mistura(m.c1, '#ffffff', 0.45)][i % 4], 0.9)
         c.fillRect(-13, -7, 26, 14)
         c.restore()
       }
@@ -1159,8 +901,8 @@ export const MODELOS: Modelo[] = [
       const T = texto(c, m.titulo, SORA, L * 0.84, v ? 3 : 2, v ? 150 : 200)
       const S = m.sub ? texto(c, m.sub, SORA_MEIO, L * 0.7, 1, 46, 1.2) : null
       const [yl, y1, y2] = coluna(q, [logo ? 150 : 0, T.alt, S ? S.alt + 52 : 0], 44)
-      if (logo) poeLogo(c, logo, cx, yl + 75, 420, 150, mola(pr(e, 0, 0.6)))
-      escreve(c, T, SORA, cx, y1, degrade(c, cx - T.w / 2, 0, cx + T.w / 2, 0, '#ffffff', letreiro(m.c2, 0.35)), { sobe: (i) => freia(pr(e, 0.1 + i * 0.08, 0.9)) })
+      if (logo) poeLogo(c, logo, cx, yl + 75, 420, 150, mola(pr(e, 0, 0.6)), q.atras)
+      escreve(c, T, cx, y1, degrade(c, cx - T.w / 2, 0, cx + T.w / 2, 0, q.tx, noTom(q, m.c2, 0.35)), { sobe: (i) => freia(pr(e, 0.1 + i * 0.08, 0.9)) })
       if (S) {
         const p = mola(pr(e, 0.65, 0.6))
         c.save()
@@ -1169,7 +911,7 @@ export const MODELOS: Modelo[] = [
         caixa(c, -S.w / 2 - 52, -(S.alt + 52) / 2, S.w + 104, S.alt + 52, 99)
         c.fillStyle = m.c2
         c.fill()
-        escreve(c, S, SORA_MEIO, 0, -S.alt / 2, sobre(m.c2))
+        escreve(c, S, 0, -S.alt / 2, sobre(m.c2))
         c.restore()
       }
     },
@@ -1181,6 +923,7 @@ export const MODELOS: Modelo[] = [
     dica: 'O seu logo assina o vídeo e a luz se apaga',
     fontes: [SORA, SORA_LEVE, SORA_FORTE],
     cores: ['#3d5afe', '#7cf5ff'],
+    fundo: (m) => mistura(m.c1, NOITE, 0.9),
     logo: true,
     desenha(q) {
       marca(q)
@@ -1190,19 +933,28 @@ export const MODELOS: Modelo[] = [
   },
 ]
 
+/** Nestes idiomas as letras se ligam, ou cada uma já é uma palavra: duas juntas diriam outra coisa. */
+const UMA_SO = /^(ja|zh|ko|th|hi|ar)/
+/** As iniciais do título. */
+export function iniciais({ titulo, idioma: id }: Pick<ModeloVinheta, 'titulo' | 'idioma'>): string {
+  const primeira = titulo.match(/\p{L}/u)?.[0] ?? ''
+  if (id && UMA_SO.test(id) && !/\p{Script=Latin}/u.test(primeira)) return toques(titulo.slice(titulo.indexOf(primeira)))[0] ?? ''
+  return titulo.trim().split(ENTRE_PALAVRAS).filter((x) => x.length > 2 || /^\p{Lu}/u.test(x)).slice(0, 2).map((x) => x[0]).join('').toLocaleUpperCase(id ?? 'pt-BR')
+}
 /** O logo (ou, sem ele, as iniciais do título) no centro de uma luz, com anéis que se abrem. */
 function marca(q: Quadro) {
   const { c, L, A, t, e, v, m, cx, logo, foto } = q
   if (foto) deFoto(q)
-  else cheio(q, mistura(m.c1, NOITE, 0.9))
+  else cheio(q, q.fu)
+  const luz = q.claro && !foto ? 0.5 : 1
   const T = m.titulo ? texto(c, m.titulo, SORA, L * 0.8, 2, v ? 84 : 84, 1.12) : null
   const S = m.sub ? texto(c, m.sub, SORA_LEVE, L * 0.7, 1, v ? 40 : 40, 1.3) : null
   const lado = Math.min(L, A) * (v ? 0.42 : 0.36)
   const [y0, y1, y2] = coluna(q, [lado, T?.alt ?? 0, S?.alt ?? 0], 42)
   const y = y0 + lado / 2
   c.save()
-  c.globalCompositeOperation = 'screen'
-  bolha(c, cx, y, Math.max(L, A) * 0.55, m.c1, 0.75 * chega(pr(e, 0, 0.9)))
+  if (luz === 1) c.globalCompositeOperation = 'screen'
+  bolha(c, cx, y, Math.max(L, A) * 0.55, m.c1, 0.75 * luz * chega(pr(e, 0, 0.9)))
   bolha(c, cx, y, lado * 1.5, m.c2, 0.5 * chega(pr(e, 0.15, 0.7)))
   // raios que giram devagar
   c.translate(cx, y)
@@ -1235,16 +987,15 @@ function marca(q: Quadro) {
   c.shadowColor = alfa(NOITE, 0.55)
   c.shadowBlur = 50
   c.shadowOffsetY = 20
-  if (logo) poeLogo(c, logo, 0, 0, lado * 1.7, lado * 0.92)
+  if (logo) poeLogo(c, logo, 0, 0, lado * 1.7, lado * 0.92, 1, q.atras)
   else {
     const k = lado * 0.78
     caixa(c, -k / 2, -k / 2, k, k, k * 0.27)
     c.fillStyle = degrade(c, -k / 2, -k / 2, k / 2, k / 2, m.c1, m.c2)
     c.fill()
     c.shadowColor = 'transparent'
-    const ini = m.titulo.trim().split(/\s+/).filter((x) => x.length > 2 || /^\p{Lu}/u.test(x)).slice(0, 2).map((x) => x[0]).join('').toLocaleUpperCase('pt-BR')
-    const I = texto(c, ini || '★', SORA_FORTE, k * 0.8, 1, k * 0.44, 1)
-    escreve(c, I, SORA_FORTE, 0, -I.alt / 2, sobre(mistura(m.c1, m.c2, 0.5)))
+    const I = texto(c, iniciais(m) || '★', SORA_FORTE, k * 0.8, 1, k * 0.44, 1)
+    escreve(c, I, 0, -I.alt / 2, sobre(mistura(m.c1, m.c2, 0.5)))
     // o reflexo que passa
     c.save()
     caixa(c, -k / 2, -k / 2, k, k, k * 0.27)
@@ -1255,21 +1006,26 @@ function marca(q: Quadro) {
     c.restore()
   }
   c.restore()
-  if (T) escreve(c, T, SORA, cx, y1, '#ffffff', { sobe: (i) => freia(pr(e, 0.65 + i * 0.07, 0.9)) })
+  if (T) escreve(c, T, cx, y1, q.tx, { sobe: (i) => freia(pr(e, 0.65 + i * 0.07, 0.9)) })
   if (S) {
     c.globalAlpha = 0.82 * chega(pr(e, 1.05, 0.6))
-    escreve(c, S, SORA_LEVE, cx, y2, '#ffffff')
+    escreve(c, S, cx, y2, q.tx)
     c.globalAlpha = 1
   }
 }
 
-export const modeloDe = (id: string) => MODELOS.find((x) => x.id === id) ?? MODELOS[0]
+/** Todos: as aberturas por família e, no fim, os encerramentos. */
+export const MODELOS: Modelo[] = [...FAMILIAS.flatMap(([f]) => [...DAQUI, ...MODERNAS, ...CINEMA, ...LETRAS, ...PAPEL, ...RETRO, ...TECH, ...TEMAS].filter((x) => x.fam === f)), ...DAQUI.filter((x) => x.lado === 'fecha')]
+/** O modelo de uma vinheta: um dos prontos ou a arte da pessoa, que vai junto com ela. */
+export const modeloDe = (m: string | Pick<ModeloVinheta, 'id' | 'arte'>): Modelo =>
+  typeof m !== 'string' && m.arte ? modeloDaArte(m.arte) : (MODELOS.find((x) => x.id === (typeof m === 'string' ? m : m.id)) ?? MODELOS[0])
 
 /** Prepara o quadro de 1920×1080 (ou 1080×1920) na tela W×H e chama quem desenha nele. */
 function noQuadro(c: C, W: number, H: number, t: number, D: number, m: ModeloVinheta, img: ImagensModelo, desenha: (q: Quadro) => void) {
   const v = H > W * 1.05
   const [L, A] = v ? [1080, 1920] : [1920, 1080]
   const T = Math.max(0, Math.min(D, t))
+  usarIdioma(m.idioma)
   c.save()
   try {
     // (o quadro de destino pode ter outra proporção: preenche, e o que sobra fica de fora)
@@ -1280,14 +1036,19 @@ function noQuadro(c: C, W: number, H: number, t: number, D: number, m: ModeloVin
     c.rect(0, 0, L, A)
     c.clip()
     const ok = (im?: HTMLImageElement | null) => (im && im.complete && im.naturalWidth ? im : null)
-    desenha({ c, L, A, cx: L / 2, cy: A / 2, v, t: T, D, e: T / Math.min(1, D / 4), m, logo: ok(img.logo), foto: ok(img.foto) })
+    const foto = ok(img.foto)
+    const M = modeloDe(m)
+    const { cf: fu, ct } = coresDoFundo(M, m)
+    const tx = m.ct ?? (foto && !M.emoldura ? '#ffffff' : ct)
+    desenha({ c, L, A, cx: L / 2, cy: A / 2, v, t: T, D, e: T / Math.min(1, D / 4), m, fu, tx, claro: sobre(fu) !== '#ffffff', atras: foto && !M.emoldura ? (sobre(tx) === '#ffffff' ? '#ececec' : '#1d1d26') : fu, logo: ok(img.logo), foto })
   } finally {
+    usarIdioma()
     c.restore()
   }
 }
 /** Desenha o modelo no instante t (s) de uma vinheta de D segundos, ocupando a tela W×H inteira. */
 export function desenharModelo(c: C, W: number, H: number, t: number, D: number, m: ModeloVinheta, img: ImagensModelo = {}) {
-  noQuadro(c, W, H, t, D, m, img, modeloDe(m.id).desenha)
+  noQuadro(c, W, H, t, D, m, img, (q) => modeloDe(m).desenha(q))
 }
 
 /** O título por cima do vídeo ou da imagem da pessoa: só ele e um escuro suave atrás (o resto fica transparente). */
@@ -1299,28 +1060,31 @@ export function desenharTitulo(c: C, W: number, H: number, t: number, D: number,
     const T = texto(c, m.titulo, SORA_FORTE, larg, v ? 4 : 2, v ? 112 : 124, 1.1)
     const S = m.sub.trim() ? texto(c, m.sub, JAKARTA_LEVE, larg, 2, v ? 46 : 48, 1.3) : null
     // em pé, no meio e acima da legenda; deitado, no canto de baixo
-    const al = v ? 'meio' : 'esq'
-    const x = v ? cx : L * 0.065
+    const al = v ? 'meio' : T.dir ? 'dir' : 'esq'
+    const x = v ? cx : T.dir ? L * 0.935 : L * 0.065
     const y2 = A * (v ? 0.8 : 0.91) - (S?.alt ?? 0)
     const y1 = y2 - (S ? 20 : 0) - T.alt
     const k = chega(pr(e, 0, 0.7))
-    cheio(q, degrade(c, 0, Math.max(0, y1 - A * 0.24), 0, A, alfa(NOITE, 0), alfa(NOITE, 0.62 * k), alfa(NOITE, 0.84 * k)))
+    const cor = m.ct ?? '#ffffff'
+    const veu = sobre(cor) === '#ffffff' ? '#ffffff' : NOITE
+    cheio(q, degrade(c, 0, Math.max(0, y1 - A * 0.24), 0, A, alfa(veu, 0), alfa(veu, 0.62 * k), alfa(veu, 0.84 * k)))
     const w = (v ? 170 : 150) * freia(pr(e, 0.15, 0.8))
-    c.fillStyle = degrade(c, v ? x - w / 2 : x, 0, (v ? x - w / 2 : x) + Math.max(1, w), 0, m.c1, m.c2)
-    caixa(c, v ? x - w / 2 : x, y1 - 40, w, 11, 6)
+    const xf = al === 'meio' ? x - w / 2 : al === 'dir' ? x - w : x
+    c.fillStyle = degrade(c, xf, 0, xf + Math.max(1, w), 0, m.c1, m.c2)
+    caixa(c, xf, y1 - 40, w, 11, 6)
     c.fill()
-    escreve(c, T, SORA_FORTE, x, y1, '#ffffff', { al, sobe: (i) => freia(pr(e, 0.25 + i * 0.07, 0.95)) })
+    escreve(c, T, x, y1, cor, { al, sobe: (i) => freia(pr(e, 0.25 + i * 0.07, 0.95)) })
     if (S) {
       const s = chega(pr(e, 0.75, 0.7))
       c.globalAlpha = 0.9 * s
-      escreve(c, S, JAKARTA_LEVE, x, y2 + 22 * (1 - s), '#ffffff', { al })
+      escreve(c, S, x, y2 + 22 * (1 - s), cor, { al })
       c.globalAlpha = 1
     }
   })
 }
 /** Quando o título acaba de entrar (s): dali em diante ele fica parado. */
 export const tituloParado = (v: Pick<Vinheta, 'modelo' | 'dur'>) =>
-  Math.max(1.45, 1.2 + 0.07 * v.modelo.titulo.trim().split(/\s+/).length) * Math.min(1, v.dur / 4)
+  Math.max(1.45, 1.2 + 0.07 * v.modelo.titulo.trim().split(ENTRE_PALAVRAS).length) * Math.min(1, v.dur / 4)
 /** O que se desenha da vinheta no instante t: o modelo inteiro ou, com um arquivo da pessoa, só o título por cima dele. */
 export function desenharVinheta(c: C, W: number, H: number, t: number, v: Pick<Vinheta, 'modelo' | 'midia' | 'dur'>, img: ImagensModelo = {}) {
   if (!v.midia) desenharModelo(c, W, H, t, v.dur, v.modelo, img)
@@ -1329,11 +1093,23 @@ export function desenharVinheta(c: C, W: number, H: number, t: number, v: Pick<V
 /** Tem o que desenhar por cima (ou no lugar) do arquivo. */
 export const temDesenho = (v: Pick<Vinheta, 'midia'>) => !v.midia || !!v.midia.titulo
 /** Um instante em que tudo já entrou (a miniatura parada). */
-export const instanteBom = (id: string, D: number) => (id === 'contagem' ? D * 0.12 : id === 'inscreva' ? D * 0.4 : D * 0.8)
+export const instanteBom = (m: Parameters<typeof modeloDe>[0], D: number) => D * (modeloDe(m).bom ?? 0.8)
 
 /** As fontes do desenho da vinheta, prontas para o canvas (na exportação, o primeiro quadro já sai com elas). */
-export const fontesDaVinheta = (v: Pick<Vinheta, 'modelo' | 'midia'>) => (v.midia ? ligarFontes(v.midia.titulo ? [SORA_FORTE, JAKARTA_LEVE] : []) : fontesDoModelo(v.modelo.id))
-export const fontesDoModelo = (id: string) => ligarFontes(modeloDe(id).fontes)
+export async function fontesDaVinheta({ modelo: m, midia }: Pick<Vinheta, 'modelo' | 'midia'>): Promise<void> {
+  const fontes = !midia ? modeloDe(m).fontes : midia.titulo ? [SORA_FORTE, JAKARTA_LEVE] : []
+  await ligarFontes(fontes)
+  if (!m.idioma || !fontes.length) return
+  // (as letras das outras escritas vêm em arquivos à parte, às vezes de outra fonte)
+  for (const f of fontes)
+    for (const s of [m.titulo, m.sub, ...(m.id === 'inscreva' && !midia ? noBotao(m) : [])]) {
+      const x = f.caixa ? s.toLocaleUpperCase(m.idioma) : s
+      pedir(letraNo(f, x, m.idioma), x)
+    }
+  await letrasProntas()
+  esquecerMedidas()
+}
+export const fontesDoModelo = (m: Parameters<typeof modeloDe>[0]) => ligarFontes(modeloDe(m).fontes)
 async function ligarFontes(fontes: Letra[]): Promise<void> {
   if (typeof document === 'undefined' || !document.fonts) return
   await Promise.all(
