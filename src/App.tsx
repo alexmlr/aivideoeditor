@@ -29,6 +29,9 @@ import { Usuarios } from './pages/admin/Usuarios'
 import { Chaves } from './pages/admin/Chaves'
 import { Organizacoes } from './pages/admin/Organizacoes'
 import { Geral } from './pages/admin/Geral'
+import { Termos } from './pages/admin/Termos'
+import { Legal } from './pages/Legal'
+import { ExigeAceite } from './auth/ExigeAceite'
 
 function Etapa({ titulo, sub, children }: { titulo: string; sub?: string; children: ReactNode }) {
   const { sair } = useAuth()
@@ -98,7 +101,9 @@ export function App() {
           <Route path="/recuperar" element={<Recuperar />} />
           <Route path="/nova-senha" element={<NovaSenha />} />
           <Route path="/convite" element={<Convite />} />
-          <Route element={<Protegido><PlataformaLayout /></Protegido>}>
+          <Route path="/termos" element={<Legal tipo="termos" />} />
+          <Route path="/privacidade" element={<Legal tipo="privacidade" />} />
+          <Route element={<Protegido><ExigeAceite><PlataformaLayout /></ExigeAceite></Protegido>}>
             <Route path="/" element={<Inicio />} />
             <Route path="/conta" element={<Conta />} />
             <Route path="/assinatura" element={<Assinatura />} />
@@ -109,9 +114,10 @@ export function App() {
             <Route path="/admin/planos" element={<Protegido soAdmin><Planos /></Protegido>} />
             <Route path="/admin/chaves" element={<Protegido soAdmin><Chaves /></Protegido>} />
             <Route path="/admin/geral" element={<Protegido soAdmin><Geral /></Protegido>} />
+            <Route path="/admin/termos" element={<Protegido soAdmin><Termos /></Protegido>} />
           </Route>
           <Route path="/admin" element={<Navigate to="/admin/usuarios" replace />} />
-          <Route element={<Protegido><EditorLayout /><ChatEdicao /><AvisoConexao /></Protegido>}>
+          <Route element={<Protegido><ExigeAceite><EditorLayout /><ChatEdicao /><AvisoConexao /></ExigeAceite></Protegido>}>
             <Route path="/editor" element={<Upload />} />
             <Route path="/cortes" element={<Cortes />} />
             <Route path="/audio" element={<Audio />} />

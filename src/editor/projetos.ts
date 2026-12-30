@@ -27,6 +27,7 @@ import {
   type DadosProjeto, type DaPool, type Edicao, type ParteSalva, type Peso, type ResumoProjeto,
 } from './projetosDados'
 import { usePublicar, type Publicacao, type Tom } from './publicar'
+import { supabase } from '../lib/supabase'
 import { porCorrecoes, todasCorrecoes, type Correcao } from './remendos'
 import { useCriados, type Criado } from './sonsVideo'
 import { antesDeLimpar, comIds, ehVertical, useEditor, type EstadoEditor, type EstadoEtapa, type FonteVideo } from './store'
@@ -74,19 +75,42 @@ const EST = useProjetos.getState
 const por = useProjetos.setState
 const ED = () => useEditor.getState()
 
+// ---------- de quem são ----------
+// O navegador guarda os projetos de todas as contas que o usam: cada uma só vê e abre os seus.
+/** A conta que está usando o app ('' = ninguém). */
+let dono = ''
+/** Saiu ou trocou de conta: o que estava aberto é salvo (ainda no nome de quem saiu) e sai da tela. */
+const { data: conta } = supabase.auth.onAuthStateChange((_evento, sessao) => {
+  const novo = sessao?.user.id ?? ''
+  if (novo === dono) return
+  if (!dono) return void (dono = novo)
+  // (fora do aviso do Supabase: dentro dele o cliente está travado)
+  setTimeout(() => {
+    projetoNovo()
+    dono = novo
+    por({ lista: [], carregado: false, falta: null })
+  })
+})
+
 // ---------- a lista ----------
 /** Lê a lista do navegador (na vez dela: o que está sendo apagado não pode voltar). */
 export async function carregarProjetos() {
   await (fila = fila.then(async () => {
     try {
-      por({ lista: await listarResumos(), carregado: true })
+      dono = (await supabase.auth.getSession()).data.session?.user.id ?? ''
+      const todos = await listarResumos()
+      // (os salvos antes de haver dono ficam com a primeira conta que abrir a lista neste navegador)
+      for (const r of todos) if (!r.dono && dono) await gravarResumo(Object.assign(r, { dono }))
+      por({ lista: todos.filter((r) => r.dono === dono), carregado: true })
     } catch {
       // sem IndexedDB (janela anônima de alguns navegadores): o editor funciona, só não salva
       por({ carregado: true })
     }
   }))
 }
-const naLista = (r: ResumoProjeto) => por((s) => ({ lista: [r, ...s.lista.filter((x) => x.id !== r.id)].sort((a, b) => b.mudou - a.mudou) }))
+const naLista = (r: ResumoProjeto) =>
+  r.dono === dono &&
+  por((s) => ({ lista: [r, ...s.lista.filter((x) => x.id !== r.id)].sort((a, b) => b.mudou - a.mudou) }))
 
 const EM_OUTRA_ABA = 'Este projeto já está aberto em outra aba. Continue por lá, ou feche a outra aba e tente de novo.'
 /** Deu certo desta vez: o aviso da outra aba sai (os outros ficam). */
@@ -414,6 +438,7 @@ function fotografar(): Foto {
     },
     resumo: {
       id: s.projeto,
+      dono: antes?.dono ?? dono,
       nome: nomeAtual(s),
       nomeado: !!EST().nome,
       criado: antes?.criado ?? agora,
@@ -581,7 +606,7 @@ export async function abrirProjeto(id: string, { escolhidos = [], pedir = true }
   try {
     // (ele pode ter acabado de sair da tela, e ainda estar sendo gravado; o nome e a data dele vêm da lista)
     await (EST().carregado ? fila : carregarProjetos())
-    const d = await lerDados(id)
+    const d = (await lerResumo(id))?.dono === dono ? await lerDados(id) : undefined
     if (!segue()) return null
     if (!d?.partes.length) {
       // (a pessoa só recarregou a página: ela não pediu nada)
@@ -776,6 +801,7 @@ if (import.meta.hot) {
 }
 import.meta.hot?.dispose(() => {
   antesDeLimpar.delete(aoSair)
+  conta.subscription.unsubscribe()
   for (const parar of ouvintes) parar()
   document.removeEventListener('visibilitychange', aoEsconder)
   removeEventListener('beforeunload', aoFechar)

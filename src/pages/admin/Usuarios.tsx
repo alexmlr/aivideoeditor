@@ -3,6 +3,7 @@ import { FunctionsHttpError } from '@supabase/supabase-js'
 import { supabase, type Perfil, type Papel } from '../../lib/supabase'
 import { useAuth } from '../../auth/AuthProvider'
 import { Avatar } from '../../components/Avatar'
+import { ApagarConta } from './ApagarConta'
 
 interface Credencial {
   email: string
@@ -50,6 +51,8 @@ export function Usuarios() {
   const [novoNome, setNovoNome] = useState('')
   const [novoPapel, setNovoPapel] = useState<Papel>('user')
   const [ocupado, setOcupado] = useState(false)
+  const [apagando, setApagando] = useState<Perfil | null>(null)
+  const [aviso, setAviso] = useState('')
 
   async function carregar() {
     const { data, error } = await supabase.from('profiles').select('*').order('created_at')
@@ -110,6 +113,20 @@ export function Usuarios() {
 
       {gerada && <SenhaGerada cred={gerada} aoFechar={() => setGerada(null)} />}
       {erro && <div className="msg err" role="alert">{erro}</div>}
+      {aviso && <div className="msg ok" role="status">{aviso}</div>}
+      {apagando && (
+        <ApagarConta
+          conta={apagando}
+          chamar={chamarAdmin}
+          aoFechar={() => setApagando(null)}
+          aoApagar={(historico) => {
+            setAviso(`Conta ${apagando.email} apagada.` + (historico ? ' O histórico financeiro ficou guardado.' : ''))
+            setApagando(null)
+            setGerada(null)
+            carregar()
+          }}
+        />
+      )}
 
       <table className="lista">
         <thead>
@@ -144,9 +161,14 @@ export function Usuarios() {
                 <td>{new Date(p.created_at).toLocaleDateString('pt-BR')}</td>
                 <td>
                   {!souEu && (
-                    <button disabled={ocupado} onClick={() => executar({ acao: 'redefinir', id: p.id })} title="Gera uma senha provisória nova">
-                      Senha provisória
-                    </button>
+                    <div className="acoes-conta">
+                      <button disabled={ocupado} onClick={() => executar({ acao: 'redefinir', id: p.id })} title="Gera uma senha provisória nova">
+                        Senha provisória
+                      </button>
+                      <button className="btn-perigo" disabled={ocupado} onClick={() => { setAviso(''); setApagando(p) }}>
+                        Apagar
+                      </button>
+                    </div>
                   )}
                 </td>
               </tr>

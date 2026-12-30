@@ -91,6 +91,7 @@ export function CompraCreditos({ organizacao, moeda, atualizar }: {
           </button>
         </div>
       </form>
+      <p className="aviso-legal">Ao comprar, você concorda com os <a href="/termos" target="_blank" rel="noreferrer">Termos de uso</a>.</p>
       {erro && <div className="msg err" role="alert">{erro}</div>}
       {!!compras.length && (
         <ul className="assin-historico avulsos-lista">

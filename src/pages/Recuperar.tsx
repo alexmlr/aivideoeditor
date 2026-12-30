@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { traduzErroAuth } from '../auth/senha'
 import { Logo } from '../components/Logo'
+import { RodapeLegal } from '../components/RodapeLegal'
 
 export function Recuperar() {
   const [email, setEmail] = useState('')
@@ -47,6 +48,7 @@ export function Recuperar() {
         )}
         <Link to="/login" className="link-sec">Voltar para o login</Link>
       </form>
+      <RodapeLegal />
     </div>
   )
 }
