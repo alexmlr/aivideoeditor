@@ -12,7 +12,8 @@ vi.mock('../lib/supabase', () => ({
 const { useEditor } = await import('./store')
 const { trechosAgora, trechosDaGravacao, trechosDoVideo } = await import('./agora')
 const { usePool } = await import('./pool')
-const { botaoDe, modeloDe } = await import('./vinhetaDesenho')
+const { botaoDe, iniciais, modeloDe, noRitmo, tempoTipografia } = await import('./vinhetaDesenho')
+const { COLA, separar } = await import('../core/escritas')
 const V = await import('./vinhetas')
 
 const fala = (uid: number, start: number, end: number) => ({ type: 'row', uid, start, end, cut: false, t: 'oi', words: [{ t: 'oi', s: start, e: end, type: 'word' }] }) as unknown as ItemRoteiro
@@ -98,6 +99,31 @@ describe('o botão do encerramento', () => {
   it.each(['Inscreva-se no canal', 'Se inscreve e siga o canal', 'Obrigado por assistir!', 'Você consegue', 'Consiga mais clientes', ''])('"%s": o de inscrição', (t) => expect(botaoDe(t)[0]).toBe('Inscrever-se'))
 })
 
+describe('em outro idioma', () => {
+  const { gs } = tempoTipografia('Por que algumas marcas estão em todo lugar', 4)
+  it('a Tipografia continua nas batidas do som: uma por grupo de palavras do original', () => {
+    expect(gs).toEqual(['Por', 'que', 'algumas', 'marcas', 'estão', 'em todo', 'lugar'])
+    // com menos palavras, uma fica por mais de uma batida; com mais, as curtas entram juntas
+    expect(noRitmo('Why brands win', 7, 'en')).toEqual(['Why', 'Why', 'Why', 'brands', 'brands', 'win', 'win'])
+    const mais = noRitmo('Por qué algunas marcas siempre están en todas las partes', 7, 'es')
+    expect(mais).toHaveLength(7)
+    expect(mais.join(' ')).toBe('Por qué algunas marcas siempre están en todas las partes')
+  })
+  it('sem espaço entre as palavras, elas também entram juntas sem ele', () => {
+    const t = separar('なぜあのブランドはどこにでもあるのか', 'ja')
+    expect(noRitmo(t, 2, 'ja').join('').replaceAll(COLA, '')).toBe('なぜあのブランドはどこにでもあるのか')
+    expect(noRitmo(t, 2, 'ja').join('')).not.toContain(' ')
+  })
+  it('as iniciais do logo: uma letra só onde duas diriam outra coisa', () => {
+    const de = (titulo: string, idioma?: string) => iniciais({ titulo, idioma })
+    expect(de('Marketing sem Mistério')).toBe('MS')
+    expect(de('Почему одни бренды', 'ru')).toBe('ПО')
+    expect(de('「なぜあのブランド」', 'ja')).toBe('な')
+    expect(de('कुछ ब्रांड', 'hi')).toBe('कु')
+    expect(de('Zivo Studio', 'ja')).toBe('ZS')
+  })
+})
+
 describe('as cores', () => {
   it('as do modelo dão lugar às do outro; as que a pessoa escolheu ficam', () => {
     V.trocarModelo('abre', 'neon')
@@ -105,6 +131,19 @@ describe('as cores', () => {
     V.mudarModelo('abre', { c1: '#112233' })
     V.trocarModelo('abre', 'vidro')
     expect(abre().modelo).toMatchObject({ id: 'vidro', c1: '#112233', c2: modeloDe('neon').cores[1] })
+  })
+  it('o fundo e o texto só existem quando a pessoa os escolhe, e acompanham a troca de modelo', () => {
+    V.trocarModelo('abre', 'super8')
+    expect(abre().modelo).toMatchObject({ c1: modeloDe('super8').cores[0] })
+    expect([abre().modelo.cf, abre().modelo.ct]).toEqual([undefined, undefined])
+    V.mudarModelo('abre', { cf: '#fff4e0', ct: '#201000' })
+    V.trocarModelo('abre', 'grafite')
+    // a principal e o destaque eram do modelo antigo: dão lugar aos do novo; o fundo e o texto são da pessoa
+    expect(abre().modelo).toMatchObject({ id: 'grafite', c1: modeloDe('grafite').cores[0], c2: modeloDe('grafite').cores[1], cf: '#fff4e0', ct: '#201000' })
+    // "automática" volta a deixar o modelo escolher
+    V.mudarModelo('abre', { cf: undefined, ct: undefined })
+    V.inserirVinheta('abre', false)
+    expect([V.noVideo('abre')!.modelo.cf, V.noVideo('abre')!.modelo.ct]).toEqual([undefined, undefined])
   })
 })
 
@@ -200,5 +239,10 @@ describe('uma ideia da IA', () => {
     useEditor.setState({ titulo: 'Outro' })
     V.inserirVinheta('abre', false)
     expect(V.noVideo('abre')!.modelo.titulo).toBe('Por que ela não floresce?')
+  })
+  it('o fundo e o texto que a pessoa tinha pintado saem: eram das cores de antes', () => {
+    V.mudarModelo('abre', { cf: '#ffffff', ct: '#ffffff' })
+    V.usarPronta('abre', { id: 'cinema', titulo: 'Oi', sub: '', c1: '#112233', c2: '#445566' })
+    expect([abre().modelo.cf, abre().modelo.ct]).toEqual([undefined, undefined])
   })
 })

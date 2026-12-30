@@ -1,5 +1,5 @@
 /* Bloco do roteiro (coluna da direita), o mesmo em todas as etapas: o cabeçalho, as falas em cartões e o botão da próxima
-   etapa. O desenho é o do Tratamento de áudio: uma luz no alto do painel, anel fino por dentro no lugar das bordas, linhas que
+   etapa. O desenho é o do Tratamento da Voz: uma luz no alto do painel, anel fino por dentro no lugar das bordas, linhas que
    somem nas pontas, ícones de linha e degradê no que está ligado. */
 
 /* o ícone que abre o título de um bloco (roteiro, linha do tempo, comparação, ordem das partes) */
@@ -66,13 +66,13 @@
 
 /* ---------- a fala: um cartão com colunas separadas por linhas que somem nas pontas ----------
    Decupagem: tesoura | tocar | texto | lápis · Áudio: tocar | texto | onda · Mídias: (motions) tocar | texto.
-   O cartão é a linha toda; em Mídias e Motion Graphics, só a parte do texto (a coluna dos motions fica fora dele) */
+   O cartão é a linha toda; em Mídias, Trilha Sonora, Efeitos e Motion, só a parte do texto (a coluna dos motions fica fora dele) */
 .edv .row{position:relative;display:grid;grid-template-columns:44px minmax(0,1fr);margin-bottom:7px}
 .edv .row>.vc{display:none}
 .edv:not(.modo-cortes) .row,.edv.modo-audio .row{grid-template-columns:minmax(0,1fr)}
 .edv:not(.modo-cortes) .row>.gut,.edv.modo-audio .row>.gut{display:none}
 .edv.compool .row{grid-template-columns:var(--vcol) minmax(0,1fr)}
-.edv.compool .row>.vc{display:block;min-width:0;min-height:104px}
+.edv.compool .row>.vc{display:block;min-width:0;min-height:66px}
 .edv:not(.compool) .row,.edv.compool .row>.ac{border-radius:14px;background:var(--sunk);box-shadow:var(--anel);transition:background .18s,box-shadow .18s}
 .edv:not(.compool) .row:hover,.edv.compool .row>.ac:hover{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 46%,var(--line))}
 .edv:not(.compool) .row.playing,.edv.compool .row.playing>.ac{background:linear-gradient(105deg,color-mix(in srgb,var(--accent) 27%,var(--sunk)),color-mix(in srgb,#1c74fd 9%,var(--sunk)) 85%);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--accent) 88%,transparent)}
@@ -292,7 +292,7 @@
 
 /* ---------- embaixo: o tempo total (tela estreita) e o botão da próxima etapa ---------- */
 .edv .foot{flex:none;padding:10px 16px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-variant-numeric:tabular-nums}
-.export{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:46px;margin-top:14px;padding:8px 20px;border:0;border-radius:15px;background:var(--grad-btn);color:#fff;font-size:14px;font-weight:700;line-height:1.25;box-shadow:0 10px 24px -12px color-mix(in srgb,var(--accent) 95%,transparent);transition:filter .16s,box-shadow .16s}
+.export{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:46px;margin-top:14px;padding:8px 20px;border:0;border-radius:15px;background:var(--grad-btn);color:#fff;font-size:14px;font-weight:700;line-height:1.25;text-wrap:balance;box-shadow:0 10px 24px -12px color-mix(in srgb,var(--accent) 95%,transparent);transition:filter .16s,box-shadow .16s}
 .export svg{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s var(--mola)}
 .export:disabled{opacity:.4;box-shadow:none}
 .export:hover:not(:disabled){filter:brightness(1.08);box-shadow:0 12px 28px -10px color-mix(in srgb,var(--accent) 95%,transparent)}

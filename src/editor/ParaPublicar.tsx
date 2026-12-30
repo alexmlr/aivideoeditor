@@ -9,15 +9,14 @@ import { Bandeira } from './Bandeira'
 import { useClipes } from './clipes'
 import { Traco } from './ControleVoz'
 import { useDublagens } from './dubEstado'
-import { useDublar } from './dublagem'
 import { IconeIA } from './IconeIA'
 import { IconeVidro, type IdVidro } from './IconesVidro'
 import { idiomaDe, useTraducoes } from './legendasIdiomas'
-import { useLegIA } from './legendasIA'
 import { useMiniaturas } from './miniatura'
 import { usePosters } from './postersClipes'
 import { capitulosAgora, usePublicar } from './publicar'
 import { useQuadrosDaFonte } from './quadrosFonte'
+import { useIdiomasIndo } from './telaIA'
 import './paraPublicar.css'
 
 const CERTO = 'M6 12.5l4 4 8-9'
@@ -70,7 +69,7 @@ function Cortes() {
   // (o do meio na frente)
   const fotos = lista.length ? posters : [quadros[2], quadros[0], quadros[4]].map((q) => q?.src)
   return (
-    <Cartao aba="cortes" ico="redes" nome="Reels e Shorts" diz="Os melhores momentos, em pé" pct={indo} feito={lista.length ? plural(lista.length, 'momento', 'momentos') : ''}>
+    <Cartao aba="cortes" ico="redes" nome="Cortes para Reels e Shorts" diz="Os melhores momentos, em pé" pct={indo} feito={lista.length ? plural(lista.length, 'momento', 'momentos') : ''}>
       {[0, 1, 2].map((i) => (
         <span key={i} style={{ backgroundImage: fotos[i] ? `url("${fotos[i]}")` : undefined }} />
       ))}
@@ -102,12 +101,11 @@ function Textos() {
 function Idiomas() {
   const trads = useTraducoes((s) => s.lista)
   const dubs = useDublagens((s) => s.lista)
-  const dub = useDublar((s) => s.indo)
-  const leg = useLegIA((s) => (s.indo?.fn === 'traduzir' ? s.indo.pct : null))
+  const indo = useIdiomasIndo()
   const ids = [...new Set([...dubs.map((d) => d.id), ...trads.map((t) => t.id)])]
   const nomes = ids.map((id) => idiomaDe(id).n)
   return (
-    <Cartao aba="idiomas" ico="idiomas" nome="Outros idiomas" diz="Legenda e voz dublada" pct={dub ? dub.pct : leg} feito={nomes.length > 2 ? nomes[0] + ' e mais ' + (nomes.length - 1) : nomes.join(' e ')}>
+    <Cartao aba="idiomas" ico="idiomas" nome="Outros idiomas" diz="Legenda, voz e textos da tela" pct={indo?.pct ?? null} feito={nomes.length > 2 ? nomes[0] + ' e mais ' + (nomes.length - 1) : nomes.join(' e ')}>
       {(ids.length ? ids : ['en', 'es', 'fr', 'ja', 'de']).slice(0, 5).map((id) => (
         <Bandeira key={id} id={id} />
       ))}

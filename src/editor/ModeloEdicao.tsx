@@ -19,6 +19,7 @@ import { alternar, definida, desfazer, detalheDe, medidaDe, origemDe, PARTES_MOD
 import { ehVertical, useEditor } from './store'
 import { BolinhasCores, IC_VIDEO, Solta, tirarModelo, useCoresModelo, useCoresSeguidas, useSolta } from './VideosEdicao'
 import { lerVideoModelo, useVideoModelo } from './videoModelo'
+import { semMovimento } from './preferencias'
 import './modeloEdicao.css'
 
 const IC_ESQUERDA = 'M19 12H5.5M11.2 6.2L5.4 12l5.8 5.8'
@@ -39,10 +40,10 @@ export function ModeloEdicao() {
   /** Clicou em "Montar o plano" antes da hora: o cartão do que falta se mexe. */
   const apontar = () => {
     const el = fluxo.current?.querySelector<HTMLElement>('[data-falta]')
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) el?.animate({ transform: [0, -7, 6, -4, 0].map((x) => 'translateX(' + x + 'px)') }, { duration: 400, easing: 'ease-out' })
+    if (!semMovimento()) el?.animate({ transform: [0, -7, 6, -4, 0].map((x) => 'translateX(' + x + 'px)') }, { duration: 400, easing: 'ease-out' })
     el?.querySelector<HTMLElement>('.vzgrad, .mebt')?.focus({ focusVisible: true } as FocusOptions)
   }
-  const falta = temModelo ? (temVideo ? '' : 'Falta o vídeo que a IA vai editar') : naoAbriu ? 'O modelo não abriu: escolha outro' : temVideo ? 'Falta escolher o modelo' : 'Faltam o modelo e o seu vídeo'
+  const falta = temModelo ? (temVideo ? '' : 'Falta o vídeo que a Zivo IA vai editar') : naoAbriu ? 'O modelo não abriu: escolha outro' : temVideo ? 'Falta escolher o modelo' : 'Faltam o modelo e o seu vídeo'
   return (
     <>
       <div className="mdfluxo" ref={fluxo}>
@@ -154,7 +155,7 @@ function SeuVideo({ falta }: { falta: boolean }) {
   return (
     <Cartao
       nome="Seu vídeo"
-      papel="a IA edita este"
+      papel="a Zivo IA edita este"
       falta={falta}
       classe={luz ? ' veste' : ''}
       style={luz ? ({ '--m1': cores[0], '--m2': cores[1] ?? cores[0] } as CSSProperties) : undefined}
@@ -246,7 +247,7 @@ function Copiada({ p, on }: { p: Parte; on: boolean }) {
         role="switch"
         aria-checked={on}
         data-parte={p.aba ? undefined : p.id}
-        title={so ? 'Pelo menos uma parte vem do modelo' : on ? 'Não copiar: a IA escolhe' : 'Copiar do modelo'}
+        title={so ? 'Pelo menos uma parte vem do modelo' : on ? 'Não copiar: a Zivo IA escolhe' : 'Copiar do modelo'}
         onClick={() => useConversa.setState((s) => ({ segue: alternar(s.segue, p.id, s.escolhas) }))}
       >
         <span>
@@ -255,7 +256,7 @@ function Copiada({ p, on }: { p: Parte; on: boolean }) {
           </i>
           <span>
             <b>{p.n}</b>
-            {on && p.id === 'cores' && cores.length ? <BolinhasCores cores={cores} /> : <small className={mede ? 'medido' : ''}>{[on ? mede || p.d : 'A IA escolhe', detalhe].filter(Boolean).join(' · ')}</small>}
+            {on && p.id === 'cores' && cores.length ? <BolinhasCores cores={cores} /> : <small className={mede ? 'medido' : ''}>{[on ? mede || p.d : 'A Zivo IA escolhe', detalhe].filter(Boolean).join(' · ')}</small>}
           </span>
         </span>
         <em>
@@ -303,7 +304,7 @@ function Definida({ p, visual, copiava }: { p: Parte; visual: Visual; copiava: b
       ) : (
         <div>{dentro}</div>
       )}
-      <BotaoFechar dica={copiava ? 'Voltar a copiar do modelo' : 'Deixar a IA escolher'} aoClicar={devolver} />
+      <BotaoFechar dica={copiava ? 'Voltar a copiar do modelo' : 'Deixar a Zivo IA escolher'} aoClicar={devolver} />
     </div>
   )
 }
@@ -315,8 +316,8 @@ function Conte() {
   const texto = useConversa((s) => s.rascunho)
   const escolhas = useConversa((s) => s.escolhas)
   const temMsgs = useConversa((s) => s.msgs.length > 0)
-  const { tipo, origem, midias, tipoMidia, minhas, cobrir } = escolhas
-  const marcas = temMsgs ? [] : marcasDe({ ...SEM_ESCOLHAS, tipo, origem, midias, tipoMidia, minhas, cobrir })
+  const { tipo, origem, midias, minhas, cobrir } = escolhas
+  const marcas = temMsgs ? [] : marcasDe({ ...SEM_ESCOLHAS, tipo, origem, midias, minhas, cobrir })
   return (
     <div className="mdconte">
       <label>
@@ -349,7 +350,7 @@ function Conte() {
           </ul>
         </div>
       ) : (
-        <small>Os vídeos ficam no seu computador. Do modelo, a IA só vê 12 quadros pequenos.</small>
+        <small>Os vídeos ficam no seu computador. Do modelo, a Zivo IA só vê 12 quadros pequenos.</small>
       )}
     </div>
   )

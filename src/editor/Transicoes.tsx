@@ -1,19 +1,16 @@
-// Transições dos inserts: o botão de cada lado da mídia (entrada e saída) põe ou tira a transição padrão, e o botão
-// pequeno embaixo dele abre o menu com as transições disponíveis. Por enquanto só a Dissolução Cruzada.
-// Vale para o bloco da linha do tempo e para a caixa do roteiro (é o mesmo dado: v.tr do insert).
-import { useEffect, useLayoutEffect, useRef, type CSSProperties } from 'react'
-import { createPortal } from 'react-dom'
+// As transições das mídias: o marcador de cada ponta (ou do encontro de duas), que aparece na linha do tempo, e o editor delas, na aba Controle de
+// Efeitos (AbaEfeitos.tsx), com as prévias animadas e a duração. É o mesmo dado: v.tr do insert.
+import type { CSSProperties } from 'react'
 import { create } from 'zustand'
-import { insDe, insRange, quadrosEmS, slideDx, slideFora, zoomEfeito, TRANSICAO_DURACOES, TRANSICAO_PADRAO, type HitYoutube, type TipoTransicao, type Transicao } from '../core/inserts'
+import { insDe, insRange, quadrosEmS, slideDx, slideFora, zoomEfeito, TRANSICAO_DURACOES, TRANSICAO_PADRAO, type TipoTransicao, type Transicao } from '../core/inserts'
 import { src2ed } from '../core/trechos'
 import type { Fala, ItemRoteiro } from '../core/tipos'
 import { trechosAgora } from './agora'
-import { BotaoFechar } from './BotaoFechar'
-import { definirTransicao, hitAtual, insRotulo, type Insert } from './buscaInserts'
-import { Traco } from './ControleVoz'
-import { selecionarMidia } from './insercaoPool'
+import { definirTransicao, insertAtual, insRotulo, type Insert } from './buscaInserts'
+import { controlarTransicao, useControle, useTransicaoAberta, type LadoTr } from './controle'
+import type { RefMidia } from './insercaoPool'
 import { JUNTA } from './juntas'
-import { Regua } from './PecasMeio'
+import { Escolha, Regua } from './PecasMeio'
 import { useEditor } from './store'
 import './transicoes.css'
 
@@ -21,16 +18,12 @@ export const TRANSICOES: { id: TipoTransicao; nome: string; dica: string }[] = [
   { id: 'dissolve', nome: 'Dissolução Cruzada', dica: 'Uma vira a outra' },
   { id: 'slide', nome: 'Slide para a direita', dica: 'Entra deslizando' },
 ]
-const PADRAO: Transicao = { tipo: 'dissolve', quadros: TRANSICAO_PADRAO }
-const nomeDe = (t: TipoTransicao) => TRANSICOES.find((x) => x.id === t)?.nome || t
 /** "0,2s" */
 export const fmtDurTr = (q: number) => quadrosEmS(q).toFixed(1).replace('.', ',') + 's'
-const rotulo = (t: Transicao) => nomeDe(t.tipo) + ' · ' + fmtDurTr(t.quadros)
+/** "Dissolução Cruzada · 0,2s" */
+export const nomeTransicao = (t: Transicao) => (TRANSICOES.find((x) => x.id === t.tipo)?.nome || t.tipo) + ' · ' + fmtDurTr(t.quadros)
 
 type Lado = 'e' | 'd'
-/** No menu: 'ed' = a mesma transição na entrada e na saída. */
-type LadoMenu = Lado | 'ed'
-const useMenuTr = create<{ uid: number; camada: number; lado: LadoMenu; x: number; y: number; junta?: boolean } | null>(() => null)
 
 /**
  * Topo de um menu que abre acima do ponto y (o ponteiro): a borda de baixo fica logo acima dele. Sem espaço em cima,
@@ -40,12 +33,6 @@ export function topoAcima(y: number, h: number, folga = 32): number {
   const cima = y - h - folga
   if (cima >= 8) return cima
   return Math.max(8, Math.min(y + folga, innerHeight - h - 8))
-}
-
-/** Abre o menu de transições de um lado, com a ponta em (x, y) (usado pelo menu do botão direito). */
-/** junta: a entrada de uma mídia colada na anterior (a transição entre as duas). */
-export function abrirMenuTransicao(uid: number, camada: number, lado: LadoMenu, x: number, y: number, junta = false) {
-  useMenuTr.setState({ uid, camada, lado, x, y, junta }, true)
 }
 
 /** Opacidade da mídia no instante x do vídeo editado, com as transições dela; rg = o trecho dela, também no vídeo editado. */
@@ -105,28 +92,30 @@ export function bordasTransicao(faixas: { i: number; a: number; b: number }[], i
   return out
 }
 
-/** Abre o painel de transição de uma borda (na junção, a transição é uma só: fica na entrada da mídia de depois). */
-export function abrirTransicaoBorda(b: Borda, camada: number, x: number, y: number) {
-  if (!b.junta) return abrirMenuTransicao(b.uid, camada, b.lado, x, y)
-  const [ua, ub] = b.uids
-  const items = useEditor.getState().items
-  const va = insDe(items.find((it) => it.uid === ua) as Fala, camada) as Insert | undefined
-  const vb = insDe(items.find((it) => it.uid === ub) as Fala, camada) as Insert | undefined
-  // uma transição antiga na saída da de antes passa para a entrada da de depois
-  if (va?.tr?.d) {
-    if (!vb?.tr?.e) definirTransicao(ub, 'e', va.tr.d, camada)
-    definirTransicao(ua, 'd', null, camada)
+/**
+ * A transição de uma ponta da mídia. No encontro de duas coladas ela é uma só, e mora na entrada da de depois: uma que estava na saída da de antes
+ * passa para lá quando é mudada. vizinha = a mídia do outro lado do encontro.
+ */
+function ponta({ uid, camada }: RefMidia, lado: Lado) {
+  const { antes, depois } = coladas({ uid, camada })
+  const [dona, outra] = lado === 'e' ? [uid, antes] : [depois, uid]
+  return {
+    vizinha: lado === 'e' ? antes : depois,
+    tr: (dona != null ? insertAtual(dona, camada)?.tr?.e : undefined) ?? (outra != null ? insertAtual(outra, camada)?.tr?.d : undefined),
+    por(t: Transicao | null) {
+      if (dona != null) definirTransicao(dona, 'e', t, camada)
+      if (outra != null && (dona == null || insertAtual(outra, camada)?.tr?.d)) definirTransicao(outra, 'd', dona == null ? t : null, camada)
+    },
   }
-  abrirMenuTransicao(ub, camada, 'e', x, y, true)
 }
 
 /**
  * Losango da transição numa borda: aparece com o mouse em cima da mídia (ou sempre, se já tem transição ali); clique
- * abre o painel. A borda em si é a alça de mudar o tamanho.
+ * abre a transição no Controle de Efeitos. A borda em si é a alça de mudar o tamanho.
  */
 export function Losango({ b, camada, style }: { b: Borda; camada: number; style: CSSProperties }) {
   const hov = useHovMidia((s) => !!s && s.camada === camada && b.uids.includes(s.uid))
-  const aberto = useMenuTr((m) => !!m && m.camada === camada && (b.junta ? m.uid === b.uids[1] && m.lado === 'e' : m.uid === b.uid && m.lado === b.lado))
+  const aberto = useTransicaoAberta(b.junta ? b.uids[1] : b.uid, camada, b.junta ? 'e' : b.lado)
   if (!b.tem && !hov && !aberto) return null
   const rot = b.junta ? 'Transição entre as mídias' : b.lado === 'e' ? 'Transição de entrada' : 'Transição de saída'
   return (
@@ -142,9 +131,9 @@ export function Losango({ b, camada, style }: { b: Borda; camada: number; style:
       onContextMenu={(e) => e.stopPropagation()}
       onClick={(e) => {
         e.stopPropagation()
-        selecionarMidia({ uid: b.junta ? b.uids[1] : b.uid, camada })
-        const r = e.currentTarget.getBoundingClientRect()
-        abrirTransicaoBorda(b, camada, r.left + r.width / 2, r.top)
+        // (no encontro de duas, a transição é a entrada da de depois)
+        if (b.junta) controlarTransicao(b.uids[1], camada, 'e')
+        else controlarTransicao(b.uid, camada, b.lado)
       }}
     >
       <i aria-hidden="true">
@@ -167,68 +156,28 @@ export function SimboloTransicao() {
 /** Parte da mídia (0 a 1) que a transição ocupa, para desenhar a marca no bloco. */
 export const fracTransicao = (dur: number, t: Transicao) => Math.min(0.5, quadrosEmS(t.quadros) / Math.max(0.01, dur))
 
-/** Botão de transição de um lado (com o botão do menu embaixo, ou ao lado na caixa do roteiro). */
-export function BotoesTransicao({ uid, camada = 0, v, lado, className = '' }: { uid: number; camada?: number; v: Insert; lado: Lado; className?: string }) {
-  const atual = v.tr?.[lado]
-  const onde = lado === 'e' ? 'de entrada' : 'de saída'
-  return (
-    <div className={'trbts ' + lado + ' ' + className} onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
-      <button
-        type="button"
-        className={'trb' + (atual ? ' ativo' : '')}
-        aria-pressed={!!atual}
-        aria-label={atual ? 'Tirar a transição ' + onde : 'Inserir transição ' + onde + ' (' + rotulo(PADRAO) + ')'}
-        title={atual ? rotulo(atual) + ' ' + onde + ' · clique para tirar' : 'Inserir transição ' + onde + ' (' + rotulo(PADRAO) + ')'}
-        onClick={() => definirTransicao(uid, lado, atual ? null : PADRAO, camada)}
-      >
-        <IconeTransicao />
-      </button>
-      <button
-        type="button"
-        className="trm"
-        aria-label={'Escolher a transição ' + onde}
-        title={'Escolher a transição ' + onde}
-        onClick={(e) => {
-          const r = (e.currentTarget as HTMLElement).getBoundingClientRect()
-          const m = useMenuTr.getState()
-          if (m && m.uid === uid && m.camada === camada && m.lado === lado) useMenuTr.setState(null, true)
-          else useMenuTr.setState({ uid, camada, lado, x: r.left + r.width / 2, y: r.top - 2 }, true)
-        }}
-      >
-        <svg viewBox="0 0 12 12" aria-hidden="true">
-          <path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      </button>
-    </div>
-  )
-}
-
 /** Duração da transição: de 0,1 s a 2 s (em quadros a 29,97). */
 const Q_MIN = 3
 const Q_MAX = 60
 
-/** Imagem que representa a mídia no painel (miniatura da enviada ou do YouTube); sem ela, um bloco colorido. */
-function capaDe(v?: Insert): string | null {
-  if (!v) return null
-  if (v.kind === 'up') return v.thumb || (!v.isVideo ? v.url || null : null)
-  if (v.kind === 'yt') return hitAtual<HitYoutube>(v)?.thumb || null
-  return null
-}
+/** Imagem que representa a mídia no painel; sem ela, um bloco colorido. */
+const capaDe = (v?: Insert): string | null => v?.thumb || (v && !v.isVideo && v.url) || null
 
-/** A mídia da mesma camada que termina onde esta começa (a de antes, numa junção). */
-function midiaAntes(uid: number, camada: number): Insert | undefined {
+/** As mídias da mesma camada coladas nesta: a que termina onde ela começa e a que começa onde ela termina (uid). */
+function coladas({ uid, camada }: RefMidia): { antes?: number; depois?: number } {
   const { items, fontes, fps, ranges, edDur } = trechosAgora()
+  const faixa = (it: ItemRoteiro) => (it.type === 'row' ? insRange(it, fontes, fps, camada)?.map((T) => src2ed(ranges, edDur, T)) : undefined)
   const it = items.find((x) => x.uid === uid)
-  if (!it || it.type !== 'row') return undefined
-  const rb = insRange(it, fontes, fps, camada)
-  if (!rb) return undefined
-  const ini = src2ed(ranges, edDur, rb[0])
+  const f = it && faixa(it)
+  if (!f) return {}
+  const r: { antes?: number; depois?: number } = {}
   for (const x of items) {
-    if (x.type !== 'row' || x === it) continue
-    const ra = insRange(x, fontes, fps, camada)
-    if (ra && Math.abs(src2ed(ranges, edDur, ra[1]) - ini) < 0.02) return insDe(x, camada) as Insert
+    const g = x !== it && faixa(x)
+    if (!g) continue
+    if (Math.abs(g[1] - f[0]) < JUNTA) r.antes = x.uid
+    if (Math.abs(g[0] - f[1]) < JUNTA) r.depois = x.uid
   }
-  return undefined
+  return r
 }
 
 /** Miniatura animada de uma transição: a mídia A vira a B (em loop enquanto o cartão está aceso). */
@@ -275,76 +224,52 @@ function Passagem({ partes, trs }: { partes: Lateral[]; trs: (Transicao | undefi
   )
 }
 
-/** Painel das transições (um por tela; fica no body para não ser cortado pela faixa): prévias, duração e remover. */
-export function MenuTransicao() {
-  const m = useMenuTr()
-  const items = useEditor((s) => s.items)
-  // abre acima do ponto (o ponteiro ou o botão que abriu); só desce se não couber em cima
-  const ref = useRef<HTMLDivElement>(null)
-  useLayoutEffect(() => {
-    if (ref.current && m) ref.current.style.top = topoAcima(m.y, ref.current.offsetHeight) + 'px'
-  })
-  useEffect(() => {
-    if (!m) return
-    const fora = (e: PointerEvent) => {
-      if (!(e.target as HTMLElement).closest('.trpainel, .trbts .trm')) useMenuTr.setState(null, true)
-    }
-    const esc = (e: KeyboardEvent) => e.key === 'Escape' && useMenuTr.setState(null, true)
-    addEventListener('pointerdown', fora, true)
-    addEventListener('keydown', esc)
-    return () => {
-      removeEventListener('pointerdown', fora, true)
-      removeEventListener('keydown', esc)
-    }
-  }, [m])
-  if (!m) return null
-  const it = items.find((x) => x.uid === m.uid)
-  const v = it && it.type === 'row' ? (insDe(it, m.camada) as Insert | undefined) : undefined
+const LADOS: [LadoTr, string, string][] = [
+  ['ed', 'Entrada e saída', 'A mesma transição nas duas pontas'],
+  ['e', 'Entrada', 'Como a mídia aparece'],
+  ['d', 'Saída', 'Como a mídia some'],
+]
+
+/** O editor da transição das mídias escolhidas: a ponta, a passagem desenhada, os tipos com a prévia animada e a duração. */
+export function EditorTransicao({ alvos, ver }: { alvos: RefMidia[]; /** Toca a passagem na prévia. */ ver: (lado: LadoTr) => void }) {
+  const lado = useControle((s) => s.lado)
+  const { uid, camada } = alvos[0]
+  const v = insertAtual(uid, camada)
   if (!v || v.kind === 'ap') return null
-  const fechar = () => useMenuTr.setState(null, true)
-  // entrada e saída: vale quando as duas pontas têm a mesma transição
-  const iguais = (a?: Transicao, b?: Transicao) => !!a && !!b && a.tipo === b.tipo && a.quadros === b.quadros
-  const atual = m.lado === 'ed' ? (iguais(v.tr?.e, v.tr?.d) ? v.tr!.e : !v.tr?.e && !v.tr?.d ? undefined : null) : v.tr?.[m.lado]
-  // escolher fica aberto: dá para trocar a duração e ver na prévia; fecha no ✕, em Pronto, clicando fora ou com Esc
-  const escolhe = (t: Transicao | null) => {
-    if (m.lado !== 'ed') return definirTransicao(m.uid, m.lado, t, m.camada)
-    definirTransicao(m.uid, 'e', t, m.camada)
-    definirTransicao(m.uid, 'd', t, m.camada)
+  const so = alvos.length === 1
+  const pontas = alvos.flatMap((r) => (lado === 'ed' ? (['e', 'd'] as const) : [lado]).map((l) => ponta(r, l)))
+  // undefined = corte seco; null = as pontas (ou as mídias) estão diferentes
+  const uma = pontas[0].tr
+  const atual = pontas.every(({ tr }) => tr?.tipo === uma?.tipo && tr?.quadros === uma?.quadros) ? uma : null
+  const escolhe = (t: Transicao | null) => pontas.forEach((p) => p.por(t))
+  // quem aparece na passagem: a mídia e, de cada lado, a que está colada nela ou o vídeo
+  const lateral = (x: Insert, topo?: boolean): Lateral => ({ src: capaDe(x), nome: insRotulo(x), topo })
+  const doLado = (u?: number): Lateral => {
+    const x = u != null && so ? insertAtual(u, camada) : null
+    return x ? lateral(x) : { src: useEditor.getState().fontes[0]?.thumb || null, nome: 'Vídeo' }
   }
-  // quem aparece nas prévias: na junção, a mídia de antes e esta; na entrada, o vídeo e esta; na saída, esta e o vídeo
-  const anterior = m.junta ? midiaAntes(m.uid, m.camada) : undefined
-  // o vídeo do apresentador (a miniatura da parte)
-  const video: Lateral = { src: useEditor.getState().fontes[0]?.thumb || null, nome: 'Vídeo' }
-  const esta: Lateral = { src: capaDe(v), nome: insRotulo(v), topo: true }
-  const antes: Lateral = m.junta ? { src: capaDe(anterior), nome: anterior ? insRotulo(anterior) : 'Mídia de antes' } : video
-  const partes = m.lado === 'ed' ? [video, esta, video] : m.lado === 'd' ? [esta, video] : [antes, esta]
-  const [ca, cb] = [partes[0].src, partes[1].src]
-  const titulo = m.junta ? 'Transição entre as mídias' : m.lado === 'e' ? 'Transição de entrada' : m.lado === 'd' ? 'Transição de saída' : 'Transição de entrada e saída'
+  const esta = lateral(v, true)
+  const partes = lado === 'ed' ? [doLado(pontas[0].vizinha), esta, doLado(pontas[1].vizinha)] : lado === 'd' ? [esta, doLado(pontas[0].vizinha)] : [doLado(pontas[0].vizinha), esta]
   const quadros = atual?.quadros ?? TRANSICAO_PADRAO
-  const W = 484
-  const x = Math.min(Math.max(8, m.x - W / 2), innerWidth - W - 8)
   const cartao = (tipo: TipoTransicao | null, nome: string, dica: string) => {
     const on = tipo ? atual?.tipo === tipo : atual === undefined
     return (
-      <button key={nome} type="button" role="radio" aria-checked={on} className={'trcartao' + (on ? ' on' : '')} onClick={() => escolhe(tipo && { tipo, quadros })}>
-        <AnimTransicao tipo={tipo} a={ca} b={cb} />
+      <button key={nome} type="button" role="radio" aria-checked={on} className={'trcartao' + (on ? ' on' : '')} onClick={() => (escolhe(tipo && { tipo, quadros }), tipo && requestAnimationFrame(() => ver(lado)))}>
+        <AnimTransicao tipo={tipo} a={partes[0].src} b={partes[1].src} />
         <b>{nome}</b>
         <small>{dica}</small>
       </button>
     )
   }
-  return createPortal(
-    <div ref={ref} className="trpainel pr-local" role="dialog" aria-label={titulo} style={{ left: x, top: m.y, width: W }}>
-      <div className="trtopo">
-        <b>{titulo}</b>
-        <BotaoFechar aoClicar={fechar} />
-      </div>
-      <Passagem partes={partes} trs={m.lado === 'ed' ? [v.tr?.e, v.tr?.d] : [v.tr?.[m.lado]]} />
+  return (
+    <div className="cetr">
+      <Escolha rotulo="Em que ponta" atual={lado} escolher={(lado) => useControle.setState({ lado })} opcoes={LADOS.map(([id, n, dica]) => ({ id, n, dica, peso: id === 'ed' ? 1.4 : 1 }))} />
+      <Passagem partes={partes} trs={partes.slice(1).map((_, i) => (so ? pontas[i].tr : (atual ?? undefined)))} />
       <div className="trcartoes" role="radiogroup" aria-label="Tipo de transição">
         {TRANSICOES.map((t) => cartao(t.id, t.nome, t.dica))}
         {cartao(null, 'Nenhuma', 'Corte seco')}
       </div>
-      {atual === null && <p className="trnota">A entrada e a saída estão diferentes: escolher aqui deixa as duas iguais.</p>}
+      {atual === null && <p className="trnota">{so ? 'A entrada e a saída estão diferentes: escolher aqui deixa as duas iguais.' : 'Elas estão diferentes: escolher aqui deixa todas iguais.'}</p>}
       <div className="trdura">
         <Regua
           d="M12 7.5V12l3 2M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17"
@@ -356,31 +281,14 @@ export function MenuTransicao() {
           step={1}
           disabled={!atual}
           mudar={(q) => atual && escolhe({ ...atual, quadros: q })}
+          onPointerUp={() => atual && ver(lado)}
         />
         {TRANSICAO_DURACOES.map((q) => (
-          <button key={q} type="button" disabled={!atual} aria-pressed={atual?.quadros === q} className={atual?.quadros === q ? 'on' : ''} onClick={() => atual && escolhe({ ...atual, quadros: q })}>
+          <button key={q} type="button" disabled={!atual} aria-pressed={atual?.quadros === q} className={atual?.quadros === q ? 'on' : ''} onClick={() => atual && (escolhe({ ...atual, quadros: q }), requestAnimationFrame(() => ver(lado)))}>
             {fmtDurTr(q)}
           </button>
         ))}
       </div>
-      <footer className="trpe">
-        <button type="button" className="trremover" disabled={!atual && atual !== null} onClick={() => escolhe(null)}>
-          <Traco d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" />
-          Remover transição
-        </button>
-        <button type="button" className="trok" onClick={fechar}>
-          Pronto
-        </button>
-      </footer>
-    </div>,
-    document.body,
+    </div>
   )
 }
-
-export const IconeTransicao = () => (
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    <rect x="3.5" y="5.5" width="17" height="13" rx="2" fill="none" stroke="currentColor" strokeWidth="1.8" />
-    <path d="M12 5.5h6.5a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H12z" fill="currentColor" opacity=".55" />
-    <path d="M8 5.5v13M12 5.5v13" stroke="currentColor" strokeWidth="1.2" opacity=".6" />
-  </svg>
-)

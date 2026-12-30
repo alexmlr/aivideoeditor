@@ -1,8 +1,9 @@
 // Edições da etapa Cortes sobre o roteiro: cortar palavras, quebrar e juntar falas, blocos, ordem das partes.
 // Mesma lógica do protótipo (setWord, quebrarFala, juntarFalas, aplicarOrdem, removidoEntre, inicioFala),
 // mas sem alterar a lista recebida: cada função devolve uma lista nova.
+import { esvaziarVao, foraDeOrdem, semMontagem } from './montagem'
 import { fimTotal, gapsEntre, recalcOffsets } from './partes'
-import { gravados, keptGroups, src2ed } from './trechos'
+import { fimEd, gravados, keptGroups, montados, src2ed } from './trechos'
 import type { Banda, Fala, Fonte, Intervalo, ItemRoteiro, PalavraFala } from './tipos'
 
 /** Texto de uma lista de palavras, sem espaço antes da pontuação. */
@@ -53,7 +54,7 @@ export function refazTempos(r: Fala): Fala {
 export function quebrarFala(items: ItemRoteiro[], i: number, wi: number): ItemRoteiro[] {
   const it = items[i] as Fala
   if (!it.words || wi <= 0 || wi >= it.words.length) return items
-  const { tag: _tag, ...semTag } = it
+  const { tag: _tag, vao: _vao, ...semTag } = it
   const novo = refazTempos({ ...semTag, words: it.words.slice(wi), quebra: true, padIniF: 0, v: { kind: 'ap' } })
   const a = refazTempos({ ...it, words: it.words.slice(0, wi), padFimF: 0 })
   const out = items.slice()
@@ -61,14 +62,15 @@ export function quebrarFala(items: ItemRoteiro[], i: number, wi: number): ItemRo
   return out
 }
 
-/** Junta a fala `ib` ao fim da fala `ia` (desfaz uma quebra). */
+/** Junta a fala `ib` ao fim da fala `ia` (desfaz uma quebra). O lugar no vídeo, a velocidade e os efeitos são os da primeira. */
 export function juntarFalas(items: ItemRoteiro[], ia: number, ib: number): ItemRoteiro[] {
   const a = items[ia] as Fala
   const b = items[ib] as Fala
   const words = a.words!.concat(b.words!)
   const out = trocar(items, ia, { ...a, words, end: b.end, t: textoDe(words), d: Math.max(0.1, b.end - a.start!), padFimF: b.padFimF || 0 })
   out.splice(ib, 1)
-  return out
+  // (o que estava no espaço em branco antes da segunda entra na emenda das duas)
+  return b.vao && b.uid != null ? esvaziarVao(out, b.uid, b.start!) : out
 }
 
 /** Fala de cima (a outra metade de uma quebra), ou -1. */
@@ -138,9 +140,10 @@ export interface Marca {
 export function marcasRemovidas(items: ItemRoteiro[], fontes: Fonte[], ranges: Intervalo[], edDur: number, durVideo = 0): Marca[] {
   const fimV = fimTotal(fontes, durVideo)
   const mk: { x: number; a: number; b: number }[] = []
-  const rg = gravados(ranges)
+  // (na ordem da gravação: com blocos fora do lugar, o que saiu fica marcado no fim do trecho de antes)
+  const rg = gravados(ranges).slice().sort((p, q) => p.s - q.s)
   if (rg.length && rg[0].s > 0.3) mk.push({ x: rg[0].acc, a: 0, b: rg[0].s })
-  for (let i = 1; i < rg.length; i++) mk.push({ x: rg[i].acc, a: rg[i - 1].e, b: rg[i].s })
+  for (let i = 1; i < rg.length; i++) mk.push({ x: rg[i].acc > rg[i - 1].acc ? rg[i].acc : fimEd(rg[i - 1]), a: rg[i - 1].e, b: rg[i].s })
   const ult = rg[rg.length - 1]
   if (ult && fimV && fimV - ult.e > 0.3) mk.push({ x: src2ed(ranges, edDur, ult.e), a: ult.e, b: fimV })
   const out: Marca[] = []
@@ -158,6 +161,12 @@ export function inicioFala(it: Fala, fontes: Fonte[], ranges: Intervalo[], fps?:
   if (!g.length) return null
   const s = g[0].s
   const rg = gravados(ranges)
+  if (montados(ranges)) {
+    // (na montagem, o vizinho da gravação pode estar longe: vale o trecho em que ela está mesmo)
+    const meio = (s + g[0].e) / 2
+    const r = rg.find((x) => meio >= x.s && meio <= x.e)
+    return r ? Math.max(r.s, s - 0.05) : s
+  }
   const n = rg.findIndex((r) => s >= r.s - 0.2 && s <= r.e)
   const prox = rg[n + 1]
   // com frames cortados do começo dela, rente à fala de cima: o trecho dela é o seguinte
@@ -183,12 +192,18 @@ export function resumoCortes(items: ItemRoteiro[]) {
 
 /**
  * Nova ordem das partes: recalcula os offsets, desloca os tempos das falas de cada parte e reordena o roteiro
- * (cada bloco acompanha a parte da fala logo depois dele; o 1º bloco continua no topo).
+ * (cada bloco acompanha a parte da fala logo depois dele; o 1º bloco continua no topo). Os lugares da montagem são da ordem antiga: as falas
+ * voltam para o da gravação.
  */
 export function aplicarOrdem<F extends Fonte>(fontes: F[], items: ItemRoteiro[], ordem: number[]): { fontes: F[]; items: ItemRoteiro[] } {
   const novas = recalcOffsets(fontes, ordem)
   const d = novas.map((f, i) => f.off - fontes[i].off)
-  const movidos: ItemRoteiro[] = items.map((it) => {
+  let deAntes = items
+  if (foraDeOrdem(items)) {
+    for (const it of items) if (it.type === 'row' && it.vao && it.uid != null) deAntes = esvaziarVao(deAntes, it.uid, it.start!)
+    deAntes = semMontagem(deAntes, false)
+  }
+  const movidos: ItemRoteiro[] = deAntes.map((it) => {
     if (it.type !== 'row' || it.parte == null) return it
     const dd = d[it.parte]
     if (!dd) return it

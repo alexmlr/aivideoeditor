@@ -98,7 +98,7 @@ export function PainelEdicao() {
       : { titulo: 'Editando o seu vídeo', sub: emLista(indo) || 'Preparando…', certo: false }
 
   return createPortal(
-    <dialog ref={ref} tabIndex={-1} className={'chpainel pr-api' + (rodando ? ' indo anelvivo' : '')} aria-label="Edição com IA" onCancel={(e) => e.preventDefault()} onKeyDown={(e) => rodando && e.stopPropagation()}>
+    <dialog ref={ref} tabIndex={-1} className={'chpainel pr-api' + (rodando ? ' indo anelvivo' : '')} aria-label="Edição com Zivo IA" onCancel={(e) => e.preventDefault()} onKeyDown={(e) => rodando && e.stopPropagation()}>
       <header className="trtopo">
         <span className={'blic' + (certo ? ' certo' : '')} aria-hidden="true">
           {certo ? <Traco d={IC_CERTO} /> : <IconeIA />}
@@ -114,7 +114,7 @@ export function PainelEdicao() {
       <footer>
         {gasto > 0 && (
           <p className="chgasto">
-            <span>{rodando ? 'IA até agora' : 'A IA gastou'}</span>
+            <span>{rodando ? 'IA até agora' : 'A Zivo IA gastou'}</span>
             <b>{moeda.txt(gasto)}</b>
           </p>
         )}

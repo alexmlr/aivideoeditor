@@ -1,0 +1,105 @@
+/* Aba Controle de Efeitos (AbaEfeitos.tsx): o que está escolhido na linha do tempo, com os controles dele. A escolha, a régua e a chave são as de
+   abasMeio.css; os cartões dos efeitos, os de escolherEfeitos.css; os da transição, os de transicoes.css; os da trilha e os da abertura, os das
+   abas delas. --cl = a cor da camada dele na linha do tempo. */
+.cepool{--trcor:#5fdcff}
+
+/* ---------- quem é: a imagem dele (que toca na prévia), o nome e onde ele está ---------- */
+.cecab{position:relative;display:flex;align-items:center;gap:12px;min-height:54px;padding:6px 8px 6px 14px;border-radius:16px;background:linear-gradient(90deg,color-mix(in srgb,var(--cl) 22%,var(--sunk)),var(--sunk) 72%);box-shadow:var(--anel)}
+.cecab::before{content:"";position:absolute;left:0;top:11px;bottom:11px;width:3.5px;border-radius:0 4px 4px 0;background:var(--cl)}
+.cefoto{position:relative;flex:none}
+.cefoto>:is(button,span){position:relative;display:grid;place-items:center;overflow:hidden;width:70px;height:42px;padding:0;border:0;border-radius:11px;background:#10131c;color:#fff;box-shadow:0 0 0 1px color-mix(in srgb,var(--cl) 60%,transparent)}
+.cefoto img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cefoto .vztraco{width:22px;height:22px;opacity:.75}
+.cefoto .itocar{position:relative;width:26px;height:26px;padding:4px;border-radius:50%;background:rgba(8,6,18,.6);fill:currentColor;transition:transform .2s var(--mola),background .2s}
+.cefoto button:hover .itocar{transform:scale(1.14);background:var(--pa)}
+/* (quantas são, num canto; por baixo, a ponta da seguinte) */
+.cefoto:has(>em)::before{content:"";position:absolute;inset:-4px -4px 4px 4px;border-radius:12px;background:color-mix(in srgb,var(--cl) 42%,var(--panel));opacity:.75}
+.cefoto>em{position:absolute;right:-9px;top:-8px;min-width:21px;padding:0 6px;border-radius:99px;background:var(--grad-local);color:#fff;font-size:11.5px;font-style:normal;font-weight:700;line-height:19px;text-align:center;box-shadow:0 0 0 2px var(--sunk)}
+.cecab>div{flex:1;min-width:0;display:grid;gap:1px}
+.cecab>div>:is(b,small){overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.cecab b{font-size:14px;letter-spacing:-.01em}
+.cecab small{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+.cecab>.mebt.tira{flex:none;color:var(--muted)}
+.cecab>.mebt.tira svg{width:18px;height:18px}
+.cecab>.mebt.tira:hover:not(:disabled){color:var(--cut)}
+
+/* (janela baixa: ele fica mais baixo, e o espaço vai para os controles) */
+@media (max-height:820px) and (min-width:1101px){
+  .cecab{min-height:46px;padding-block:4px}
+  .cefoto>:is(button,span){width:60px;height:36px;border-radius:10px}
+}
+
+/* ---------- os ajustes ---------- */
+.ceregs{display:grid;gap:8px}
+@container pool (min-width:350px){
+  .ceregs{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ceregs>:last-child:nth-child(odd){grid-column:1/-1}
+}
+@container pool (max-width:460px){.ceregs .meregua{gap:7px;padding-inline:10px 11px}}
+@container pool (max-width:345px){.cepool .inttudo>.meseg svg{display:none}}
+/* o lugar na tela: o quadro, com a mídia onde ela fica */
+.celugar{display:flex;align-items:center;gap:6px}
+.celugar>span{flex:none;margin-right:4px;font-size:12.5px;font-weight:600}
+.celugar>button{flex:1;min-width:0;display:grid;place-items:center;height:42px;padding:0;border:0;border-radius:13px;background:var(--sunk);box-shadow:var(--anel);color:var(--muted);transition:background .18s,box-shadow .18s,color .18s}
+.celugar>button:hover{color:var(--ink);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 55%,var(--line))}
+.celugar>[aria-checked=true]{color:var(--pb);background:color-mix(in srgb,var(--pa) 16%,var(--sunk));box-shadow:inset 0 0 0 1.5px var(--pa)}
+.celugar svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.5}
+.celugar .c{fill:currentColor;stroke:none}
+@container pool (max-width:350px){.celugar>span{display:none}}
+/* o que se faz com um clique */
+.ceacoes{display:grid;grid-template-columns:repeat(auto-fit,minmax(86px,1fr));gap:7px}
+.ceacoes>button{display:grid;justify-items:center;align-content:center;gap:5px;min-width:0;min-height:60px;padding:8px 4px 7px;border:0;border-radius:15px;background:var(--sunk);box-shadow:var(--anel);color:var(--ink);transition:background .18s,box-shadow .18s,transform .2s var(--mola)}
+.ceacoes>button:hover:not(:disabled){background:color-mix(in srgb,var(--pa) 13%,var(--sunk));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 60%,var(--line))}
+.ceacoes>button:active:not(:disabled){transform:scale(.97)}
+.ceacoes>button:disabled{color:var(--faint)}
+.ceacoes svg{width:21px;height:21px;color:color-mix(in srgb,var(--pb) 62%,var(--ink));transition:color .18s}
+.ceacoes>button:disabled svg{color:inherit}
+.ceacoes>.on{background:color-mix(in srgb,var(--pa) 18%,var(--sunk));box-shadow:inset 0 0 0 1.5px var(--pa)}
+.ceacoes>.ia svg{color:var(--accent-ink)}
+.ceacoes span{max-width:100%;overflow:hidden;font-size:11.5px;font-weight:600;line-height:1.2;white-space:nowrap;text-overflow:ellipsis}
+/* os valores prontos de uma régua */
+.cefichas{display:flex;gap:6px}
+.cefichas>button{flex:1;min-width:0;min-height:36px;padding:0 4px;border:0;border-radius:99px;background:var(--sunk);box-shadow:var(--anel);color:var(--muted);font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums;transition:background .18s,box-shadow .18s,color .18s}
+.cefichas>button:hover{color:var(--ink);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 55%,var(--line))}
+.cefichas>[aria-pressed=true]{color:#fff;background:var(--grad-local)}
+.cenota{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2px 10px;margin:0;color:var(--muted);font-size:12px;line-height:1.45;text-align:center}
+.cesom{display:grid;gap:8px}
+.cesom>.mechave{justify-content:space-between;min-height:44px;padding:0 12px 0 14px;border-radius:14px;font-size:12.5px}
+.ceoutro.ceoutro{align-self:center;min-height:36px}
+.cetr{display:grid;grid-template-columns:minmax(0,1fr);gap:11px}
+.trnota{margin:-2px 0;color:var(--muted);font-size:12px;line-height:1.4;text-align:center}
+
+/* ---------- sem nada escolhido: as quatro camadas da linha do tempo, com o ponteiro clicando numa e noutra ---------- */
+.cevazio{flex:1 0 auto!important;display:grid;align-content:center;justify-items:center;gap:3px;padding:6px 12px 14px;text-align:center;animation:vzsobe .3s ease-out}
+.cevazio>b{font-size:14.5px;letter-spacing:-.01em}
+.cevazio>span{color:var(--muted);font-size:12.5px}
+.cevazio>div{position:relative;width:min(248px,100%);height:86px;margin-bottom:13px}
+.cevazio i{position:absolute;height:17px;border-radius:5px;background:color-mix(in srgb,var(--cl) 42%,var(--sunk));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--cl) 55%,transparent)}
+.cv1{--cl:var(--cor-motion);left:16%;width:21%;top:0}
+.cv2{--cl:var(--cor-abre);left:0;width:14%;top:23px}
+.cv3{--cl:var(--accent);left:30%;width:26%;top:23px}
+.cv4{--cl:var(--accent);left:68%;width:19%;top:23px}
+.cv5{--cl:#6f86b8;left:15%;right:0;top:46px}
+.cv6{--cl:var(--cor-trilha);left:0;right:0;top:69px}
+.cevazio svg{position:absolute;left:76%;top:78px;width:22px;height:22px;fill:#fff;stroke:#11131c;stroke-width:1.6;stroke-linejoin:round;filter:drop-shadow(0 3px 6px rgba(4,8,20,.5));animation:cvai 6.4s var(--mola) infinite}
+.cv3{animation:cvacende 6.4s infinite}
+.cv6{animation:cvacende 6.4s 3.2s infinite}
+@keyframes cvai{
+  0%,6%{left:62%;top:76px;transform:none}
+  18%{left:42%;top:30px;transform:none}
+  22%{left:42%;top:30px;transform:scale(.8)}
+  27%,52%{left:42%;top:30px;transform:none}
+  68%{left:58%;top:76px;transform:none}
+  72%{left:58%;top:76px;transform:scale(.8)}
+  77%,100%{left:62%;top:76px;transform:none}
+}
+@keyframes cvacende{
+  0%,21%,62%,100%{background:color-mix(in srgb,var(--cl) 42%,var(--sunk));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--cl) 55%,transparent)}
+  26%,54%{background:color-mix(in srgb,var(--cl) 82%,var(--sunk));box-shadow:inset 0 0 0 1px #fff,0 0 0 2px var(--cl),0 6px 18px -4px var(--cl)}
+}
+@media (prefers-reduced-motion:reduce){.cevazio :is(svg,i){animation:none}}
+:root[data-leve] .cevazio :is(svg,i){animation:none}
+/* a abertura e o encerramento: o cartão deles em cima, como o das outras escolhas, e as partes embaixo, na largura toda */
+.cepool .intcab.intalto{grid-template-columns:minmax(0,1fr)}
+.cepool .intcab>.intja{order:0}
+.cepool .intalto>.meseg svg{display:block}

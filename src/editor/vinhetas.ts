@@ -2,11 +2,14 @@
 // Fora do vídeo, o que a pessoa arruma na aba fica num rascunho; tirando a vinheta, ela volta para lá do jeito que estava.
 import { useMemo } from 'react'
 import { create } from 'zustand'
+import { comALogo, type LogoArte } from '../core/arteAbertura'
 import { quadrosEmS } from '../core/inserts'
 import { ed2src, ehVinheta } from '../core/trechos'
 import { trocaDe, VOL_SOM } from '../core/audio/sons'
 import { ladoDe, PASSA_PADRAO, trechoVinheta, ZONA, type LadoVinheta, type MidiaVinheta, type ModeloVinheta, type SomVinheta, type TrilhaVinheta, type Vinheta } from '../core/vinheta'
 import { trechosAgora } from './agora'
+import { arteDe, comNome, mudarArte, porLogo, renomearArte, tirarArte, type MudaArte } from './artes'
+import { vestirArte } from './logoArte'
 import { tocarPassagem } from './passagem'
 import { criarPasta, enviarParaPool, midiaPorId, usePool, type MidiaPool } from './pool'
 import { previaAtual } from './previa'
@@ -26,15 +29,15 @@ const TEXTOS: Record<string, [string, string]> = {
   marcafim: ['Até a próxima', CANAL],
 }
 const EXEMPLO = 'Título do vídeo'
-/** O texto de exemplo do modelo: o título do vídeo, quando a decupagem já sugeriu um. */
-export function textosDe(id: string): [string, string] {
-  return TEXTOS[id] ?? [useEditor.getState().titulo.trim() || EXEMPLO, '']
+/** O texto de exemplo do modelo: o título do vídeo, quando a decupagem já sugeriu um. (as feitas da arte da pessoa servem nos dois lados) */
+export function textosDe(id: string, lado: LadoVinheta = 'abre'): [string, string] {
+  return TEXTOS[id] ?? (lado === 'fecha' ? TEXTOS.obrigado : [useEditor.getState().titulo.trim() || EXEMPLO, ''])
 }
 /** O texto de exemplo que ainda aparece nela ('' = nenhum): a Finalização avisa. */
 export const textoDeExemplo = (v: Vinheta) =>
   (temDesenho(v) && [v.modelo.titulo, v.modelo.sub].map((x) => x.trim()).find((x) => x === EXEMPLO || x === CANAL)) || ''
-const eraExemplo = (m: ModeloVinheta) => {
-  const [t, s] = textosDe(m.id)
+const eraExemplo = (m: ModeloVinheta, lado: LadoVinheta) => {
+  const [t, s] = textosDe(m.id, lado)
   return [t, EXEMPLO, ''].includes(m.titulo.trim()) && [s, ''].includes(m.sub.trim())
 }
 
@@ -79,7 +82,7 @@ type Rascunho = Vinheta & { escrito?: boolean }
 export const useRascunho = create<Record<LadoVinheta, Rascunho>>(() => ({ abre: nova('abre'), fecha: nova('fecha') }))
 const comTexto = ({ escrito, ...v }: Rascunho): Vinheta => {
   if (escrito) return v
-  const [titulo, sub] = textosDe(v.modelo.id)
+  const [titulo, sub] = textosDe(v.modelo.id, v.lado)
   return { ...v, modelo: { ...v.modelo, titulo, sub } }
 }
 
@@ -114,24 +117,31 @@ export const mudarModelo = (lado: LadoVinheta, p: Partial<ModeloVinheta>) => mud
 
 /** As cores são as do próprio modelo (a pessoa não escolheu outras). */
 export const coresDoModelo = (m: ModeloVinheta) => {
-  const [a, b] = modeloDe(m.id).cores
+  const [a, b] = modeloDe(m).cores
   return m.c1 === a && m.c2 === b
 }
+/** A logo que veio de uma arte é só dela. */
+const semLogoDaArte = (m: ModeloVinheta): ModeloVinheta => (m.logo?.daArte ? { ...m, logo: undefined } : m)
 /** O mesmo pedido em outro modelo: as cores que a pessoa escolheu ficam; as do modelo antigo dão lugar às do novo (e o texto de
- *  exemplo também). */
-export function emOutroModelo(m: ModeloVinheta, id: string): ModeloVinheta {
+ *  exemplo também). Um feito da arte dela vem sempre com as cores (e a logo) da arte, e a logo que veio de uma arte sai com ela. */
+export function emOutroModelo(m: ModeloVinheta, id: string, lado: LadoVinheta = 'abre'): ModeloVinheta {
+  if (id === m.id) return m
+  const [titulo, sub] = eraExemplo(m, lado) ? textosDe(id, lado) : [m.titulo, m.sub]
+  const arte = arteDe(id)
+  if (arte) return vestirArte({ ...m, titulo, sub }, arte)
   const [c1, c2] = coresDoModelo(m) ? modeloDe(id).cores : [m.c1, m.c2]
-  const [titulo, sub] = eraExemplo(m) ? textosDe(id) : [m.titulo, m.sub]
-  return { ...m, id, titulo, sub, c1, c2 }
+  const { arte: _, ...resto } = semLogoDaArte(m)
+  return { ...resto, id, titulo, sub, c1, c2 }
 }
-export const trocarModelo = (lado: LadoVinheta, id: string) => mudarVinheta(lado, { midia: undefined, modelo: emOutroModelo(vinhetaAtual(lado).modelo, id) })
+export const trocarModelo = (lado: LadoVinheta, id: string) => mudarVinheta(lado, { midia: undefined, modelo: emOutroModelo(vinhetaAtual(lado).modelo, id, lado) })
 /** Usa um vídeo ou uma imagem da pessoa no lugar do modelo. O vídeo entra inteiro (até 60 s) e com o som dele. */
 export function usarMidia(lado: LadoVinheta, m: MidiaVinheta) {
   mudarVinheta(lado, { midia: m, ...(m.video ? { dur: Math.min(60, m.dur ?? 5), som: { ...SOM_VIDEO, vol: vinhetaAtual(lado).som?.vol ?? SOM_VIDEO.vol } } : {}) })
 }
 /** Usa uma vinheta já escrita (uma ideia da IA): o modelo, os textos e as cores de uma vez. O logo e o fundo da pessoa ficam. */
 export function usarPronta(lado: LadoVinheta, m: Partial<ModeloVinheta>) {
-  mudarVinheta(lado, { midia: undefined, modelo: { ...vinhetaAtual(lado).modelo, ...m } })
+  // (o fundo e o texto que a pessoa tinha pintado eram das cores de antes)
+  mudarVinheta(lado, { midia: undefined, modelo: { ...semLogoDaArte(vinhetaAtual(lado).modelo), arte: undefined, cf: undefined, ct: undefined, ...m } })
   if (!noVideo(lado)) useRascunho.setState((s) => ({ [lado]: { ...s[lado], escrito: true } }))
 }
 /** Troca o som dela (null = sem som: a trilha do vídeo toca por baixo dela inteira). */
@@ -153,6 +163,41 @@ export function daPool(id: string): MidiaVinheta | null {
   let url = enderecos.get(id)
   if (!url) enderecos.set(id, (url = URL.createObjectURL(m.arquivo)))
   return { nome: m.nome, arquivo: m.arquivo, url, w: m.w ?? 0, h: m.h ?? 0, pool: id, ...(m.video ? { video: true, dur: m.dur ?? 5, mi: 0, thumb: m.thumb ?? undefined } : {}) }
+}
+
+// ---------- as feitas da arte da pessoa ----------
+/** Esta arte como ela está agora: a que está neste lado (no vídeo ou no rascunho) ou a guardada. */
+export const arteAgora = (lado: LadoVinheta, id: string) => {
+  const { arte } = vinhetaAtual(lado).modelo
+  return arte?.id === id ? arte : arteDe(id)
+}
+/** Troca o movimento, o cenário ou o ritmo: na guardada e, se for ela, na que está neste lado. */
+export function ajustarArte(lado: LadoVinheta, id: string, p: MudaArte) {
+  mudarArte(id, p)
+  const { arte } = vinhetaAtual(lado).modelo
+  if (arte?.id === id) mudarModelo(lado, { arte: { ...arte, ...p } })
+}
+/** Põe a logo da pessoa no meio desta arte (null = tira, e ela volta a ser só os elementos): na guardada e nas que estão em uso. */
+export function porLogoNaArte(id: string, logo: LogoArte | null) {
+  porLogo(id, logo)
+  for (const lado of ORDEM) {
+    const { arte, logo: _, ...m } = vinhetaAtual(lado).modelo
+    if (arte?.id !== id) continue
+    mudarVinheta(lado, { modelo: vestirArte(m, comALogo(arte, logo)) })
+    mostrarVinheta(lado)
+  }
+}
+export function nomearArte(id: string, n: string) {
+  renomearArte(id, n)
+  for (const lado of ORDEM) {
+    const { arte } = vinhetaAtual(lado).modelo
+    if (arte?.id === id) mudarModelo(lado, { arte: comNome(arte, n) })
+  }
+}
+/** Apaga uma: a que já está num vídeo continua nele; o rascunho que a usava volta ao modelo do começo. */
+export function apagarArte(id: string) {
+  for (const lado of ORDEM) if (!noVideo(lado) && vinhetaAtual(lado).modelo.id === id) trocarModelo(lado, nova(lado).modelo.id)
+  tirarArte(id)
 }
 
 // ---------- o arquivo da pessoa ----------
@@ -192,13 +237,22 @@ export function removerVinheta(lado: LadoVinheta) {
 
 /** Toca a vinheta; ainda fora do vídeo, antes a põe nele. */
 export const porOuVer = (lado: LadoVinheta) => (noVideo(lado) ? verVinheta(lado) : inserirVinheta(lado))
+/** Põe este modelo no vídeo: ele entra, ou toma o lugar do que já está lá, e toca. */
+export function usarModelo(lado: LadoVinheta, id: string) {
+  const { midia, modelo } = vinhetaAtual(lado)
+  if (midia || modelo.id !== id) trocarModelo(lado, id)
+  useIntro.setState({ fonte: null, aba: null })
+  selecionarVinheta(lado)
+  porOuVer(lado)
+}
 /** Usa uma mídia de Minhas mídias como a abertura (ou o encerramento); ainda fora do vídeo, já a põe nele. */
 export function usarNaVinheta(lado: LadoVinheta, id: string) {
   const m = daPool(id)
   if (!m) return
   usarMidia(lado, m)
+  selecionarVinheta(lado)
   porOuVer(lado)
-  useIntro.setState({ fonte: null })
+  useIntro.setState({ fonte: null, aba: null })
 }
 
 /** A cena que a IA acabou de criar vira a vinheta, com o título por cima. O som continua o que a vinheta já tinha (o de alguns motores
@@ -308,7 +362,7 @@ export function mostrarVinheta(lado: LadoVinheta) {
   const T = p.currentTime
   const nela = ehVinheta(T) && ladoDe(T) === lado
   if (nela && !p.paused) return
-  const s = v.midia ? Math.min(v.dur - 0.1, 0.5) : instanteBom(v.modelo.id, v.dur)
+  const s = v.midia ? Math.min(v.dur - 0.1, 0.5) : instanteBom(v.modelo, v.dur)
   if (!nela || (!v.midia && Math.abs(T - ZONA[lado] - s) > 0.01)) irNaVinheta(lado, s)
 }
 
@@ -330,6 +384,9 @@ export function selecionarVinheta(lado: LadoVinheta | null) {
 // ---------- a aba ----------
 export type ParteIntro = 'visual' | 'passagem' | 'som'
 export type FonteIntro = 'modelo' | 'arquivo' | 'ia'
-/** O que a aba Aberturas mostra: a abertura ou o encerramento, a parte dela e de onde vem a imagem (null = o que ela já é). */
-export const useIntro = create<{ lado: LadoVinheta; parte: ParteIntro; fonte: FonteIntro | null }>(() => ({ lado: 'abre', parte: 'visual', fonte: null }))
-export const irParaLado = (lado: LadoVinheta) => useIntro.getState().lado !== lado && useIntro.setState({ lado, fonte: null })
+/**
+ * lado = a abertura ou o encerramento, nas duas abas. aba = o que a aba Aberturas mostra: os modelos, as mídias da pessoa ou a criação com a IA.
+ * No Controle de Efeitos: a parte dela e de onde vem a imagem. (null = de onde veio a que está no vídeo)
+ */
+export const useIntro = create<{ lado: LadoVinheta; aba: FonteIntro | null; parte: ParteIntro; fonte: FonteIntro | null }>(() => ({ lado: 'abre', aba: null, parte: 'visual', fonte: null }))
+export const irParaLado = (lado: LadoVinheta) => useIntro.getState().lado !== lado && useIntro.setState((s) => ({ lado, fonte: null, aba: s.aba === 'ia' ? 'ia' : null }))

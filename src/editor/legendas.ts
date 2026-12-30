@@ -1,10 +1,11 @@
 // Legendas animadas: o jeito da legenda (estilo, posição, tamanho, fonte, cores) e o desenho dela por cima da prévia.
 // Os blocos têm as palavras com o tempo de cada uma (tempo T do original): os estilos animados marcam a palavra falada.
-// O jeito fica guardado no navegador (vale para todos os projetos).
+// Todo vídeo começa com ela simples e desligada: a pessoa liga e escolhe o estilo. O jeito é do projeto e volta com ele (projetos.ts).
 import { useEffect, useState } from 'react'
 import { create } from 'zustand'
 import { LEG_LIN } from '../core/validacao'
-import type { Fala, ItemRoteiro } from '../core/tipos'
+import type { Fala, Intervalo, ItemRoteiro } from '../core/tipos'
+import { montados, pedacoNoEd, poucoAntes, src2ed } from '../core/trechos'
 import { carregarFonte, fonteMo, ligarFonte, pesoPerto } from './fontesMo'
 import './legendas.css'
 
@@ -25,6 +26,8 @@ export const ESTILOS_LEG: { id: EstiloLeg; n: string; d: string }[] = [
 ]
 /** Os estilos sem movimento: na exportação, eles saem em arquivo de texto (a pessoa pode trocar). */
 export const semAnimacao = (e: EstiloLeg) => e === 'classica' || e === 'minimal'
+/** O desenho do botão que liga e desliga as legendas, embaixo do vídeo. */
+export const IC_LEGENDA = 'M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM6.5 15.5H12M14.5 15.5h3M6.5 12h2.5M11.5 12h6'
 
 export interface CfgLeg {
   on: boolean
@@ -203,40 +206,12 @@ export function mostrarEspacoLeg(ligado: boolean, depois = 0) {
   else tEspaco = window.setTimeout(() => useEspacoLeg.setState(false, true), depois)
 }
 
-const CHAVE_ON = 'edv-legendas'
-const CHAVE = 'edv-legendas-estilo'
 export const LEG_PADRAO: Omit<CfgLeg, 'on'> = { estilo: 'classica', x: 50, y: 86, tam: 100, caixa: false, fonte: 'roboto', cor: '#ffffff', ac: '#ffd84d', linhas: 2, larg: null, peso: null }
-
-function ler(): CfgLeg {
-  let on = true
-  let cfg: Partial<CfgLeg> & { pos?: string } = {}
-  try {
-    on = localStorage.getItem(CHAVE_ON) !== '0'
-    cfg = JSON.parse(localStorage.getItem(CHAVE) || '{}')
-  } catch {
-    /* sem localStorage: fica o padrão */
-  }
-  // a posição antiga (em cima, no meio, embaixo) vira o ponto
-  if (cfg.pos && cfg.y == null) cfg.y = cfg.pos === 'cima' ? 12 : cfg.pos === 'meio' ? 50 : 86
-  delete cfg.pos
-  if (!ESTILOS_LEG.some((e) => e.id === cfg.estilo)) delete cfg.estilo
-  if (cfg.larg != null && !(cfg.larg >= LARG_MIN && cfg.larg <= LARG_MAX)) delete cfg.larg
-  if (cfg.peso != null && !(cfg.peso >= 100 && cfg.peso <= 900)) delete cfg.peso
-  return { ...LEG_PADRAO, ...cfg, on }
-}
-export const useLegendas = create<CfgLeg>(() => ler())
-
-/** Muda o jeito da legenda (e guarda no navegador). */
-export function mudarLegendas(p: Partial<CfgLeg>) {
-  useLegendas.setState(p)
-  const { on, ...cfg } = useLegendas.getState()
-  try {
-    localStorage.setItem(CHAVE_ON, on ? '1' : '0')
-    localStorage.setItem(CHAVE, JSON.stringify(cfg))
-  } catch {
-    /* sem localStorage: só não lembra */
-  }
-}
+const COMECO: CfgLeg = { ...LEG_PADRAO, on: false }
+export const useLegendas = create<CfgLeg>(() => COMECO)
+export const mudarLegendas = (p: Partial<CfgLeg>) => useLegendas.setState(p)
+/** Outro vídeo: ela volta ao começo. */
+export const zerarLegendas = () => useLegendas.setState(COMECO, true)
 
 // ---------- blocos com as palavras ----------
 
@@ -583,11 +558,37 @@ export function montarLegenda(el: HTMLElement, l: PalLeg[][], i: number, estilo:
   el.replaceChildren(...filhos)
 }
 
+/** A legenda aparece um instante antes da primeira palavra, e cada palavra acende um instante antes de ser dita (s). */
+const ANTES_BLOCO = 0.05
+export const ANTES_PALAVRA = 0.03
+/** Um bloco no tempo do vídeo editado. de = desde quando ele aparece. */
+export interface BlocoNoVideo extends BlocoLeg {
+  de: number
+}
+/**
+ * Os blocos no tempo do vídeo editado, na ordem em que aparecem. Cada um acompanha a fala dele: na montagem, não passa para o trecho de uma
+ * que foi para outro lugar. solto = cada instante por si (a legenda da voz dublada, que segue o vídeo e não as falas da gravação).
+ */
+export function blocosNoVideo(blocos: BlocoLeg[], ranges: Intervalo[], edDur: number, solto = false): BlocoNoVideo[] {
+  const ed = (t: number) => src2ed(ranges, edDur, t)
+  const livre = solto && montados(ranges)
+  const antes = (t: number, d: number) => (livre ? Math.max(0, ed(t) - d) : poucoAntes(ranges, edDur, t, d))
+  return blocos
+    .map((b): BlocoNoVideo => {
+      const [s, e] = livre ? [ed(b.s), ed(b.e)] : pedacoNoEd(ranges, edDur, b.s, b.e)
+      return { s, e, de: antes(b.s, ANTES_BLOCO), l: b.l.map((ln) => ln.map((w) => ({ ...w, s: antes(w.s, ANTES_PALAVRA) + ANTES_PALAVRA, e: ed(w.e) }))) }
+    })
+    .filter((b) => b.e > b.de)
+    .sort((a, b) => a.s - b.s)
+}
+/** Qual bloco está na tela no instante x do vídeo (-1 = nenhum). */
+export const blocoEm = (blocos: BlocoNoVideo[], x: number) => blocos.findIndex((b) => x >= b.de && x < b.e)
+
 /** A palavra da vez num bloco: a última que já começou (fica acesa até a próxima). */
 export function palavraDaVez(b: BlocoLeg, t: number) {
   let i = -1
   b.l.flat().forEach((w, k) => {
-    if (t >= w.s - 0.03) i = k
+    if (t >= w.s - ANTES_PALAVRA) i = k
   })
   return i
 }
@@ -599,12 +600,12 @@ const hms = (t: number, sep: string) => {
   const p = (n: number, k = 2) => String(n).padStart(k, '0')
   return p(Math.floor(ms / 3600000)) + ':' + p(Math.floor(ms / 60000) % 60) + ':' + p(Math.floor(ms / 1000) % 60) + sep + p(ms % 1000, 3)
 }
-/** O texto do .srt ou do .vtt. paraEd = do tempo T do original para o tempo do vídeo editado. */
-export function textoLegendas(blocos: BlocoLeg[], paraEd: (t: number) => number, formato: 'srt' | 'vtt') {
+/** O texto do .srt ou do .vtt. Os blocos já vêm no tempo do vídeo editado. */
+export function textoLegendas(blocos: BlocoLeg[], formato: 'srt' | 'vtt') {
   const sep = formato === 'srt' ? ',' : '.'
   const partes = blocos.map((b, i) => {
     const txt = b.l.map((ln) => ln.map((w) => w.t).join(' ')).join('\n')
-    const ts = hms(paraEd(b.s), sep) + ' --> ' + hms(paraEd(b.e), sep)
+    const ts = hms(b.s, sep) + ' --> ' + hms(b.e, sep)
     return (formato === 'srt' ? i + 1 + '\n' : '') + ts + '\n' + txt
   })
   return (formato === 'vtt' ? 'WEBVTT\n\n' : '') + partes.join('\n\n') + '\n'

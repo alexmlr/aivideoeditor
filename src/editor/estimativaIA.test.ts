@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  PRECOS, charsPedidoPorDuracao, detalhe, estimarAjusteAudio, estimarConversa, estimarCortes, estimarDecupagem, estimarDestaques, estimarDublagem, estimarIdeias, estimarKit, estimarKits, estimarMotion, estimarPalavra, estimarPlanoCenas, estimarPublicar, estimarQuebra, estimarRevisao, estimarSom, estimarTermoInsert, estimarTraducao, estimarTranscricao, formatarBRL, somar,
+  PRECOS, charsPedidoPorDuracao, detalhe, estimarAjusteAudio, estimarConversa, estimarCortes, estimarDecupagem, estimarDestaques, estimarDublagem, estimarIdeias, estimarKit, estimarKits, estimarMotion, estimarPalavra, estimarPlanoCenas, estimarPublicar, estimarQuebra, estimarRevisao, estimarSom, estimarTela, estimarTraducao, estimarTranscricao, formatarBRL, somar,
 } from './estimativaIA'
 
 /** O preço dos tokens medidos numa chamada de verdade: [de entrada, de saída]. */
@@ -34,8 +34,11 @@ describe('estimativa de custo da IA', () => {
 
   it('três ideias de abertura: perto do que uma chamada de verdade custou, e com limite', () => {
     const real = 0.026948 // US$, num vídeo com 3.389 letras de fala
-    expect(estimarIdeias(3389) / real).toBeGreaterThan(1)
-    expect(estimarIdeias(3389) / real).toBeLessThan(1.3)
+    expect(estimarIdeias(3389, false) / real).toBeGreaterThan(1)
+    expect(estimarIdeias(3389, false) / real).toBeLessThan(1.3)
+    // (na abertura vai junto a lista dos modelos: menos de um centavo de dólar a mais)
+    expect(estimarIdeias(3389) - estimarIdeias(3389, false)).toBeGreaterThan(0.004)
+    expect(estimarIdeias(3389) - estimarIdeias(3389, false)).toBeLessThan(0.01)
     expect(estimarIdeias(0)).toBe(0)
     expect(estimarIdeias(200_000)).toBe(estimarIdeias(17_500))
   })
@@ -59,7 +62,6 @@ describe('estimativa de custo da IA', () => {
   })
 
   it('busca de insert custa centavos', () => {
-    expect(estimarTermoInsert(300)).toBeLessThan(0.05)
   })
 
   it('motions: crescem com o texto enviado e com o número de motions', () => {
@@ -133,6 +135,16 @@ describe('estimativa de custo da IA', () => {
     // cresce com o vídeo, e nada de graça vira custo
     expect(estimarQuebra(9000, 120)).toBeGreaterThan(estimarQuebra(740, 10))
     expect([estimarRevisao(0, 0), estimarQuebra(0, 0), estimarTraducao(0, 0), estimarPublicar(0, 0), estimarCortes(0, 0, 3)]).toEqual([0, 0, 0, 0, 0])
+  })
+
+  it('os textos da tela: poucos centavos por idioma, e cresce com o que há para traduzir', () => {
+    const um = estimarTela(180, 10, 4)
+    expect(um * PRECOS.dolar).toBeGreaterThan(0.04)
+    expect(um * PRECOS.dolar).toBeLessThan(0.2)
+    expect(estimarTela(360, 20, 8)).toBeGreaterThan(um)
+    // (um vídeo cheio deles vai em vários pedidos, cada um com as instruções)
+    expect(estimarTela(9000, 200, 40)).toBeGreaterThan(estimarTela(3000, 66, 14) * 2.5)
+    expect(estimarTela(0, 0, 0)).toBe(0)
   })
 
   it('soma ignora partes sem custo e formata em reais', () => {

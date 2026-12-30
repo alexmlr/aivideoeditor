@@ -30,7 +30,7 @@ import './criarTemplate.css'
 
 export type ParteDir = SecaoDir | 'referencia'
 const PERGUNTA: Record<ParteDir, string> = {
-  referencia: 'O que a IA tira da sua referência?',
+  referencia: 'O que a Zivo IA tira da sua referência?',
   estilo: 'Com que cara ele fica?',
   animacao: 'Como as coisas entram na tela?',
   letras: 'Que letra combina com você?',
@@ -39,7 +39,7 @@ const PERGUNTA: Record<ParteDir, string> = {
   detalhes: 'Como uma palavra se destaca?',
   sons: 'Que sons os motions fazem?',
 }
-const LIVRE = { id: '' as const, n: 'A IA decide', ia: true }
+const LIVRE = { id: '' as const, n: 'A Zivo IA decide', ia: true, peso: 1.4 }
 
 /** As cores da referência, sempre a mesma lista enquanto ela não muda. */
 function useCoresRef(): string[] {
@@ -352,7 +352,7 @@ function Barra({ parte, dir }: { parte: ParteDir; dir: DirecaoKit }) {
           rotulo="Quão parecido com a referência"
           atual={dir.fiel}
           escolher={(fiel) => dirigir({ fiel })}
-          opcoes={[LIVRE, { id: 'igual', n: 'Bem parecido', dica: 'Quem conhece a peça reconhece na hora' }, { id: 'livre', n: 'Só a ideia', dica: 'A IA se inspira nela e cria o resto' }]}
+          opcoes={[LIVRE, { id: 'igual', n: 'Bem parecido', dica: 'Quem conhece a peça reconhece na hora' }, { id: 'livre', n: 'Só a ideia', dica: 'A Zivo IA se inspira nela e cria o resto' }]}
         />
       </Campo>
     )
@@ -397,7 +397,7 @@ function Barra({ parte, dir }: { parte: ParteDir; dir: DirecaoKit }) {
         </Campo>
         <Campo nome="Textura">
           <span className="djtex" role="radiogroup" aria-label="Textura">
-            {[{ id: '', n: 'A IA decide' }, ...TEXTURAS_DIR].map((t) => (
+            {[{ id: '', n: 'A Zivo IA decide' }, ...TEXTURAS_DIR].map((t) => (
               <button key={t.id} type="button" role="radio" aria-checked={dir.textura === t.id} onClick={() => dirigir({ textura: t.id })}>
                 {t.n}
               </button>
@@ -479,7 +479,7 @@ export function JanelaDirecao({ abrirEm, fechar }: { abrirEm: ParteDir; fechar: 
                 </i>
                 <span>
                   <b>{a.n}</b>
-                  <small>{a.v || semNada(a.id)}</small>
+                  {a.v || a.id === 'referencia' ? <small>{a.v || semNada(a.id)}</small> : <small className="livre"><IconeIA />Zivo IA</small>}
                 </span>
               </button>
             ))}
@@ -489,7 +489,7 @@ export function JanelaDirecao({ abrirEm, fechar }: { abrirEm: ParteDir; fechar: 
               <h3>{PERGUNTA[parte]}</h3>
               <button type="button" className="espil ia" aria-pressed={!v} onClick={soltar}>
                 <IconeIA />
-                {parte === 'referencia' ? 'Tirar tudo dela' : 'A IA decide'}
+                {parte === 'referencia' ? 'Tirar tudo dela' : 'A Zivo IA decide'}
               </button>
             </header>
             <div className="esrol" key={parte}>
@@ -533,5 +533,5 @@ export function JanelaDirecao({ abrirEm, fechar }: { abrirEm: ParteDir; fechar: 
     document.body,
   )
 }
-const semNada = (p: ParteDir) => (p === 'referencia' ? 'Copia tudo' : 'A IA decide')
+const semNada = (p: ParteDir) => (p === 'referencia' ? 'Copia tudo' : 'A Zivo IA decide')
 const escolhaCopiar = (d: DirecaoKit) => (d.copiar.length ? PARTES_REF.filter((p) => d.copiar.includes(p.id)).map((p) => p.n).join(', ') : '')

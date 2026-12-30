@@ -1,0 +1,136 @@
+/* A abertura feita da arte da pessoa: a aba "Minha arte" (ArteIA.tsx), a janela da direção (JanelaDirecaoArte.tsx, ja) e a das criadas (JanelaArtes.tsx).
+   As peças são as de "Crie o template" (criarTemplate.css); o cartão que traz a pessoa para cá está em abaAberturas.css. */
+
+/* ---------- a aba: a arte de um lado; do outro, o que está escrito, a direção e quantas ---------- */
+.inttudo>.ct.arte{flex:1 0 auto;overflow:visible}
+.arte p.ctcopia{margin:0}
+.arte p.ctcopia:hover{box-shadow:var(--anel)}
+@container pool (min-width:441px){
+  .arte.merol.mia.ct{grid-template-rows:auto 1fr auto}
+  .arte .ctdir{max-height:150px}
+  .arte>.ctref{grid-area:1/1/span 3/2}
+  .arte>:is(.cttextos,.ctqtd,section:not([class])){grid-column:2}
+}
+/* as já criadas vão para baixo da arte, ao lado de quantas criar; na janela mais baixa, os dois textos ficam numa linha só */
+@media (max-height:1455px) and (min-width:1101px){
+  @container pool (min-width:441px){
+    .arte:has(>.ctfeitos)>.ctref{grid-row:1/span 2}
+    .arte>.ctfeitos{grid-area:3/1}
+  }
+  @media (min-height:1001px){
+    @container pool (min-width:441px){
+      .arte .ctdir>button{min-height:92px}
+      .arte .ctfeitos>div{grid-template-columns:repeat(auto-fill,minmax(66px,1fr))}
+    }
+  }
+}
+@media (max-height:1255px) and (min-width:1101px){
+  .edv .cttextos>.inttextos{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);height:36px}
+  .edv .cttextos>.inttextos>.mecampo{grid-column:auto;display:grid;grid-template-columns:minmax(0,1fr);min-height:0;padding:0 12px}
+  .edv .cttextos>.inttextos>.mecampo+.mecampo:not(:focus-within){background:linear-gradient(var(--line),var(--line)) 0 50%/1px 18px no-repeat}
+  .edv .cttextos>.inttextos>.mecampo>span{display:none}
+}
+@media (max-height:1000px) and (min-width:1101px){
+  @container pool (min-width:441px){
+    .arte .miapasso>i,.arte .ctdir small{display:none}
+    .arte.mia>section{gap:6px}
+    .arte .ctdir>button{min-height:47px}
+    .arte.merol.mia.ct{row-gap:6px;padding-block:7px}
+    .edv .cttextos>.inttextos{height:31px}
+  }
+  /* (coluna larga: as abas têm nomes em duas linhas, e sobra menos altura) */
+  @container pool (min-width:561px){.arte .cttextos>.miapasso{display:none}}
+}
+/* as já criadas, no formato do vídeo */
+.arte .ctfeitos canvas{aspect-ratio:16/9;background:#0b0a14}
+
+/* no Controle de Efeitos: trocar o movimento da que está no vídeo */
+.intmov>.icvidro{flex:none;width:23px;height:23px}
+
+/* ---------- as opções, para escolher vendo ---------- */
+.jaops{container:jaops/size;min-width:0;min-height:0;display:flex;flex-direction:column;justify-content:space-between;gap:14px}
+.jaops>:is(.jaarranjo,.jacenario){flex:1 1 0;min-width:0;min-height:0;display:flex;flex-direction:column;gap:9px}
+.jaops header{flex:none;display:flex;align-items:center;gap:12px;min-height:28px}
+.jaops h3{margin:0;font-size:14px;font-weight:700;line-height:1.3}
+.jaops header>.espil{min-height:28px;padding:0 12px 0 10px;font-size:12px}
+.jaops header>.espil svg{width:13px;height:13px}
+.jagrade{flex:1 1 0;min-width:0;min-height:0}
+.jacartas{height:100%;align-content:start;overflow:clip;overflow-clip-margin:10px}
+/* (o nome tem 21 px de altura: é o que useEncaixe conta) */
+.jacartas>button{position:relative;display:block;min-width:0;padding:0;border:0;border-radius:12px;background:none;color:var(--muted);text-align:center;transition:color .18s}
+.jacartas canvas{display:block;width:100%;aspect-ratio:16/9;border-radius:12px;background:#0b0a14}
+.pe .jacartas canvas{aspect-ratio:9/16}
+.jacartas>button::after{content:"";position:absolute;inset:0 0 21px;border-radius:12px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.15);pointer-events:none;transition:box-shadow .18s}
+.jacartas>button:hover{color:var(--ink)}
+.jacartas>button:hover::after{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--pa) 72%,#fff)}
+.jacartas>[aria-pressed=true]{color:var(--ink)}
+.jacartas>[aria-pressed=true]::after{box-shadow:inset 0 0 0 3px var(--pa)}
+.jacartas b{display:block;height:21px;padding-top:4px;overflow:hidden;font-size:12px;font-weight:600;line-height:17px;white-space:nowrap;text-overflow:ellipsis}
+.jacartas>[aria-pressed=true] b{font-weight:700}
+.jaritmo{flex:none;display:flex;align-items:center;gap:16px;min-width:0}
+.jaritmo>.meseg{flex:0 1 520px}
+/* a abertura em ação, do maior tamanho que cabe */
+.japalco{container-type:size;min-width:0;min-height:0;display:grid;place-items:center}
+.japalco>span{position:relative;display:block;width:min(100cqw,100cqh*16/9);aspect-ratio:16/9}
+.pe .japalco>span{width:min(100cqw,100cqh*9/16);aspect-ratio:9/16}
+.japalco canvas{display:block;width:100%;height:100%;border-radius:20px;background:#0b0a14;box-shadow:0 0 0 1px var(--line-strong),0 26px 50px -30px #000}
+.japalco em{position:absolute;right:9px;top:9px;padding:5px 9px;border-radius:99px;background:rgba(12,10,30,.55);-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px);color:#fff;font-size:10.5px;font-style:normal;font-weight:600;line-height:1}
+
+/* ---------- a janela da direção ---------- */
+.trfoco:has(>.jajan){grid-template-rows:minmax(0,1fr);overflow:hidden}
+.rotjan.jajan{width:min(clamp(1240px,74vw,1640px),100%);height:min(clamp(700px,80vh,960px),100%);gap:16px;padding-bottom:22px}
+.jacorpo{flex:1;min-height:0;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr) clamp(286px,25%,390px);gap:26px}
+.jalado{display:flex;flex-direction:column;gap:12px;min-width:0;min-height:0;padding:14px;border-radius:24px;background:linear-gradient(170deg,color-mix(in srgb,var(--pa) 18%,transparent),color-mix(in srgb,var(--pb) 6%,transparent)),color-mix(in srgb,var(--sunk) 60%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 26%,transparent)}
+.jalado>.japalco{flex:0 1 auto;width:100%;aspect-ratio:16/9}
+.pe .jalado>.japalco{flex:1 1 0;aspect-ratio:auto}
+.jalado ul{flex:none;display:grid;gap:7px;margin:0;padding:0;list-style:none}
+.jalado li{display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:center;gap:0 10px;min-width:0;min-height:44px;padding:5px 13px 5px 9px;border-radius:15px;background:var(--sunk);box-shadow:var(--anel);font-size:12.5px;transition:background .2s,box-shadow .2s}
+.jalado li.tem{background:linear-gradient(160deg,color-mix(in srgb,var(--pa) 30%,var(--panel)),color-mix(in srgb,var(--pb) 10%,var(--panel)));box-shadow:inset 0 0 0 1.5px var(--pa)}
+.jalado li>.icvidro{flex:none;width:28px;height:28px}
+.jalado li>span{font-weight:600}
+.jalado li>b{overflow:hidden;font-size:12px;font-weight:600;text-align:right;white-space:nowrap;text-overflow:ellipsis;color:var(--muted)}
+/* (deitado sobra altura: o que é cada escolha) */
+.jalado li>small{grid-column:2/-1;margin-top:2px;font-size:11.5px;line-height:1.4;color:var(--muted);text-wrap:pretty}
+.jalado li>small::first-letter{text-transform:uppercase}
+.jalado li:has(>small){padding-block:9px 10px}
+.pe .jalado li{padding-block:5px}
+.pe .jalado li>small{display:none}
+.jalado li.tem>b{color:color-mix(in srgb,var(--pa) 35%,var(--ink))}
+.jalado>p{flex:none;margin:auto 2px 0;font-size:11.5px;line-height:1.45;color:var(--muted);text-wrap:pretty}
+.pe .jalado>p{margin-top:0}
+.jalado>footer{flex:none;display:flex;gap:9px}
+.jalado>footer>.mebt{flex:none;min-height:42px}
+.jalado>footer>.mebt:disabled{opacity:.45}
+.jalado>footer>.vzgrad{flex:1;min-width:0;min-height:42px;padding-inline:12px}
+
+/* (em pé, os cartões são altos: a janela não passa do que eles ocupam) */
+.rotjan.jajan.pe{height:min(clamp(700px,80vh,850px),100%)}
+
+/* ---------- a janela das criadas: a escolhida, grande; embaixo (em pé, ao lado), o que se troca nela ---------- */
+.jacriadas .cwlista canvas{aspect-ratio:16/9;background:#0b0a14}
+.jacriadas.pe .cwlista canvas{aspect-ratio:4/5}
+.jameio{container:jameio/size;min-width:0;min-height:0;display:flex;flex-direction:column;gap:16px}
+.jameio>.japalco{flex:1 1 0}
+.jacriadas:not(.pe) .jaops{--w:calc((100cqw - 90px - 63px)/8*9/16);--w7:calc((100cqw - 90px - 54px)/7*9/16);container:none;flex:none;justify-content:flex-start;gap:9px}
+.jacriadas:not(.pe) .jaops>section{flex:none;display:grid;grid-template-columns:78px minmax(0,1fr);align-items:center;gap:12px}
+.jacriadas:not(.pe) .jagrade{height:calc(var(--w) + 21.5px)}
+.jacriadas:not(.pe) .jacenario>.jagrade{height:calc(var(--w7) + 21.5px)}
+.jacriadas:not(.pe) .jaops header{align-self:start;min-height:var(--w)}
+.jacriadas .jaops h3{font-size:12.5px;font-weight:600;color:var(--muted)}
+.jacriadas .jacartas b{margin-inline:-7px;font-size:11px}
+.jacriadas .jaritmo>.meseg{flex:1;width:100%}
+.jacriadas.pe .jameio{flex-direction:row;gap:20px}
+.jacriadas.pe .jameio>.japalco{flex:0 0 min(42cqw,100cqh*9/16,100cqw - 420px)}
+.jacriadas.pe .jaops{flex:1 1 0}
+/* (os cenários numa fila só; o resto da altura é dos movimentos) */
+.jacriadas.pe .jacenario{max-height:calc((100cqw - 54px)/7*16/9 + 60px)}
+@media (max-height:760px){
+  .rotjan.jajan{gap:11px;padding-block:18px 16px}
+  .jaops{gap:9px}
+  .jaops>:is(.jaarranjo,.jacenario){gap:6px}
+  .jalado{gap:9px;padding:11px}
+  .jalado li{min-height:38px}
+  .jalado li:has(>small){padding-block:5px}
+  .jalado :is(li>small,p){display:none}
+  .jalado>footer{margin-top:auto}
+}

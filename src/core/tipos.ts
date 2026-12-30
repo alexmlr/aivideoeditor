@@ -52,11 +52,11 @@ export interface PalavraFala {
 }
 
 /**
- * Insert da fala. 'ap' = só o apresentador (sem insert); 'up' = enviado do computador; 'stock' = Pixabay;
- * 'yt' = YouTube (só Creative Commons). ini/fim = trecho onde ele entra (tempo T); sem eles, 3 a 4 s do início da fala.
+ * Insert da fala. 'ap' = só o apresentador (sem insert); 'up' = uma mídia da pessoa ou criada com IA.
+ * ini/fim = trecho onde ele entra (tempo T); sem eles, 3 a 4 s do início da fala.
  */
 export interface InsertFala {
-  kind: 'ap' | 'up' | 'stock' | 'yt'
+  kind: 'ap' | 'up'
   ini?: number | null
   fim?: number | null
   [campo: string]: unknown
@@ -103,10 +103,27 @@ export interface Fala {
   parte?: number | null
   /** Quebra manual: começa um trecho novo na exportação mesmo sem tempo removido. */
   quebra?: boolean
-  /** Volume desta fala no Tratamento de áudio (dB; MUDO = sem som). Sem o campo: 0. */
+  /** Volume desta fala no Tratamento da Voz (dB; MUDO = sem som). Sem o campo: 0. */
   vol?: number
+  /**
+   * A montagem (core/montagem.ts), que só vale da etapa de Mídias em diante: o lugar da fala na ordem do vídeo, na mesma escala do `start`
+   * (sem o campo, é o próprio `start`); quantos segundos de espaço em branco há antes dela; a velocidade (1 = a da gravação) e os efeitos
+   * da imagem.
+   */
+  ordem?: number
+  vao?: number
+  vel?: number
+  fx?: EfeitoFala[]
   /** Inserts: índices das palavras selecionadas para a busca. */
   sel?: number[]
+}
+
+/** Um efeito da imagem do vídeo base (core/efeitosVideo.ts). f = a força, de 0 a 1 (sem o campo, a de sempre). c = o ponto do quadro de que a
+ *  câmera se aproxima (0 a 1 da largura e da altura): o rosto de quem fala, quando o editor o achou. */
+export interface EfeitoFala {
+  id: string
+  f?: number
+  c?: [number, number]
 }
 
 /** Faixa de título de bloco no roteiro. */
@@ -133,9 +150,15 @@ export interface Intervalo {
   e: number
   he: boolean
   acc: number
-  /** Não é da gravação: é a abertura ou o encerramento (core/vinheta.ts), com um T só dele. */
-  vazio?: 'abre' | 'fecha'
+  /** Não é da gravação, e tem um T só dele: a abertura, o encerramento (core/vinheta.ts) ou um espaço em branco (core/montagem.ts). */
+  vazio?: 'abre' | 'fecha' | 'vao'
   /** Vinheta: quanto dela (s) passa junto com o trecho de antes e com o de depois. */
   pre?: number
   pos?: number
+  /** Montagem: a fala deste trecho (a primeira dele; num espaço em branco, a que vem depois), a velocidade e os efeitos da imagem. */
+  uid?: number
+  vel?: number
+  fx?: EfeitoFala[]
+  /** De onde até onde este trecho vai no tempo dos efeitos (0 a 1): uma fala com um corte no meio tem um efeito só, do começo ao fim. */
+  fxEm?: [number, number]
 }

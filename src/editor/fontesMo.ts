@@ -208,8 +208,49 @@ const LISTA: [string, string, CatFonte, string?][] = [
   ['sharetech', 'Share Tech Mono', 'mono'],
   ['dotgothic', 'DotGothic16', 'mono'],
 ]
+/** As que só escrevem os textos traduzidos, nas escritas que as da lista não têm (fonteNo, mais abaixo): não aparecem para escolher. */
+const LISTA_ESCRITAS: [string, string, CatFonte][] = [
+  ['notojp', 'Noto Sans JP', 'sans'],
+  ['notoserifjp', 'Noto Serif JP', 'serif'],
+  ['yusei', 'Yusei Magic', 'mao'],
+  ['notosc', 'Noto Sans SC', 'sans'],
+  ['notoserifsc', 'Noto Serif SC', 'serif'],
+  ['mashan', 'Ma Shan Zheng', 'mao'],
+  ['kuaile', 'ZCOOL KuaiLe', 'display'],
+  ['notokr', 'Noto Sans KR', 'sans'],
+  ['blackhan', 'Black Han Sans', 'impacto'],
+  ['notoserifkr', 'Noto Serif KR', 'serif'],
+  ['jua', 'Jua', 'display'],
+  ['cairo', 'Cairo', 'sans'],
+  ['lalezar', 'Lalezar', 'display'],
+  ['amiri', 'Amiri', 'serif'],
+  ['ruqaa', 'Aref Ruqaa', 'mao'],
+  ['heebo', 'Heebo', 'sans'],
+  ['frankruhl', 'Frank Ruhl Libre', 'serif'],
+  ['martel', 'Martel', 'serif'],
+  ['trirong', 'Trirong', 'serif'],
+  ['mali', 'Mali', 'mao'],
+  ['sofiaxc', 'Sofia Sans Extra Condensed', 'impacto'],
+  ['mynerve', 'Mynerve', 'mao'],
+]
 /** Os pesos de cada família no Google Fonts (de 100 a 900; "a-b" = todos de a a b). Sem nome aqui: só o 400. */
 const PESOS_FAM: Record<string, string> = {
+  // (as asiáticas vêm em mais de cem arquivos por peso: só os pesos que fazem falta)
+  notojp: '400,700,900',
+  notoserifjp: '400,700,900',
+  notosc: '400,700,900',
+  notoserifsc: '400,700,900',
+  notokr: '400,700,900',
+  notoserifkr: '400,700,900',
+  cairo: '300-900',
+  amiri: '400,700',
+  ruqaa: '400,700',
+  heebo: '100-900',
+  frankruhl: '300-900',
+  martel: '200,300,400,600,700,800,900',
+  trirong: '100-900',
+  mali: '200-700',
+  sofiaxc: '100-900',
   poppins: '100-900',
   inter: '100-900',
   montserrat: '100-900',
@@ -317,9 +358,70 @@ function pesosDe(id: string): number[] {
   }
   return s.split(',').map(Number)
 }
-export const MO_FONTES: FonteMo[] = LISTA.map(([id, fam, c, n]) => ({ id, fam, c, n: n || fam, pesos: pesosDe(id), ...(COM_ITALICO.has(id) && { ital: true }) }))
+const comoFonte = ([id, fam, c, n]: [string, string, CatFonte, string?]): FonteMo => ({ id, fam, c, n: n || fam, pesos: pesosDe(id), ...(COM_ITALICO.has(id) && { ital: true }) })
+export const MO_FONTES: FonteMo[] = LISTA.map(comoFonte)
 export const IDS_FONTES: ReadonlySet<string> = new Set(MO_FONTES.map((f) => f.id))
-export const fonteMo = (id: string | undefined) => MO_FONTES.find((f) => f.id === id) || MO_FONTES[0]
+/** Todas, com as dos textos traduzidos. */
+export const TODAS_FONTES: FonteMo[] = [...MO_FONTES, ...LISTA_ESCRITAS.map(comoFonte)]
+const PORID = new Map(TODAS_FONTES.map((f) => [f.id, f]))
+export const fonteMo = (id: string | undefined) => PORID.get(id ?? '') || MO_FONTES[0]
+
+// ---------- os textos traduzidos ----------
+type Escrita = 'latim' | 'viet' | 'ciri' | 'grego' | 'deva' | 'thai' | 'heb' | 'arab' | 'ja' | 'zh' | 'ko'
+/** A escrita dos idiomas que usam letras além das do português. */
+const ESCRITA: Record<string, Escrita> = {
+  pl: 'latim', tr: 'latim', cs: 'latim', ro: 'latim', hu: 'latim', vi: 'viet', ru: 'ciri', uk: 'ciri', el: 'grego', hi: 'deva', th: 'thai', he: 'heb', ar: 'arab', ja: 'ja', zh: 'zh', ko: 'ko',
+}
+/** As fontes da lista que têm cada escrita (com "não" na frente, as que não têm). */
+const TEM: Record<Escrita, string> = {
+  latim: 'não satisfy marker gochi rocksalt homemade reenie schoolbell comicneue londrina orbitron bowlby graduate chewy cabinsketch stardos unifraktur unifrakturcook sharetech prata',
+  viet: 'inter montserrat jakarta space oswald playfair manrope lexend nunito worksans raleway opensans roboto archivo kanit barlow josefin quicksand mulish spartan epilogue onest geist hanken bricolage unbounded intertight plexsans varela comfortaa anton barlowcond fjalla bigshoulders alfaslab robotocond sairacond archivonarrow sairaextra dela paytone bigstencil merriweather lora cormorant fraunces prata robotoslab ebgaramond crimson newsreader oldstandard pacifico dancing greatvibes amatic patrick allura sedgwick lobster bungee chakra blackops tiltneon bangers reggae baloo grenze jetbrains spacemono plexmono robotomono geistmono vt323 dotgothic',
+  ciri: 'inter montserrat oswald playfair caveat manrope rubik nunito raleway opensans roboto mulish onest geist unbounded intertight jost plexsans comfortaa russo robotocond dela merriweather lora cormorant prata robotoslab ebgaramond oldstandard pacifico greatvibes amatic lobster pressstart rubikmono pixelify reggae poiret wetpaint spraypaint jetbrains plexmono firacode robotomono geistmono dotgothic',
+  grego: 'inter manrope opensans roboto syne onest intertight plexsans comfortaa robotocond dela lora bodoni robotoslab ebgaramond pressstart jetbrains firacode robotomono',
+  deva: 'poppins rajdhani teko kalam modak baloo',
+  thai: 'kanit chakra',
+  heb: 'rubik opensans varela amatic fredoka wetpaint spraypaint',
+  arab: 'rubik',
+  ja: 'dela reggae dotgothic',
+  zh: '',
+  ko: 'gaegu bagel',
+}
+/** A parecida, para as que não têm: das modernas, das grossas, das estreitas, das com serifa, das manuscritas, das decorativas e das monoespaçadas. */
+const PARECIDA: Record<Escrita, [string, string, string, string, string, string, string]> = {
+  latim: ['montserrat', 'montserrat', 'oswald', 'playfair', 'patrick', 'baloo', 'jetbrains'],
+  viet: ['montserrat', 'montserrat', 'oswald', 'playfair', 'patrick', 'baloo', 'jetbrains'],
+  ciri: ['montserrat', 'montserrat', 'sofiaxc', 'playfair', 'caveat', 'rubik', 'jetbrains'],
+  grego: ['manrope', 'inter', 'sofiaxc', 'ebgaramond', 'mynerve', 'inter', 'jetbrains'],
+  deva: ['poppins', 'baloo', 'teko', 'martel', 'kalam', 'baloo', 'poppins'],
+  thai: ['kanit', 'kanit', 'kanit', 'trirong', 'mali', 'chakra', 'chakra'],
+  heb: ['heebo', 'heebo', 'heebo', 'frankruhl', 'amatic', 'fredoka', 'heebo'],
+  arab: ['cairo', 'cairo', 'cairo', 'amiri', 'ruqaa', 'lalezar', 'cairo'],
+  ja: ['notojp', 'dela', 'notojp', 'notoserifjp', 'yusei', 'reggae', 'notojp'],
+  zh: ['notosc', 'notosc', 'notosc', 'notoserifsc', 'mashan', 'kuaile', 'notosc'],
+  ko: ['notokr', 'blackhan', 'blackhan', 'notoserifkr', 'gaegu', 'jua', 'notokr'],
+}
+const TEM_IDS = Object.fromEntries(Object.entries(TEM).map(([k, v]) => [k, new Set(v.split(' '))])) as Record<Escrita, Set<string>>
+const ESTREITAS = new Set('oswald bebas anton barlowcond teko fjalla bigshoulders staatliches robotocond sairacond archivonarrow sairaextra specialcond bigstencil londrina sofiaxc'.split(' '))
+const ORDEM: Record<CatFonte, number> = { sans: 0, impacto: 1, serif: 3, mao: 4, display: 5, mono: 6 }
+/** Letras que toda fonte tem: as do português, a pontuação e o euro. */
+const DE_TODAS = /[^\u0000-\u00ff\u0131\u0152\u0153\u2000-\u206f\u20ac\u2122]/
+/**
+ * A fonte e o peso para um texto traduzido. A letra do template quase nunca tem o japonês, o árabe ou o hindi, e a que o sistema põe no lugar é fina e
+ * igual para todos: cada uma ganha a parecida dela naquela escrita. As que só têm um peso (Anton, Dela Gothic) são grossas, embora ele se chame 400.
+ */
+export function fonteNo(id: string, peso: number, idioma: string | undefined, texto: string): { id: string; peso: number } {
+  const e = idioma ? ESCRITA[idioma] : undefined
+  if (!e || !DE_TODAS.test(texto)) return { id, peso }
+  const tem = TEM_IDS[e]
+  if (tem.has('não') ? !tem.has(id) : tem.has(id)) return { id, peso }
+  const f = fonteMo(id)
+  const grossa = f.pesos.length === 1 && (f.c === 'impacto' || f.c === 'display')
+  return { id: PARECIDA[e][f.c === 'impacto' && ESTREITAS.has(f.id) ? 2 : ORDEM[f.c]], peso: grossa ? 900 : peso }
+}
+/** As que desenham a escrita delas menor do que o latino (quanto aumentar). */
+export const AUMENTO: Record<string, number> = { amiri: 1.24, ruqaa: 1.12, martel: 1.1, lalezar: 1.08, teko: 1.06, mali: 1.06, trirong: 1.06 }
+/** Quanto a linha cresce nas escritas que sobem ou descem mais que a nossa. */
+export const altoDaLinha = (idioma: string | undefined): number => ({ latim: 1.04, viet: 1.1, ciri: 1, grego: 1, deva: 1.2, thai: 1.22, heb: 1, arab: 1.14, ja: 1.1, zh: 1.1, ko: 1.08 })[ESCRITA[idioma ?? ''] ?? 'ciri']
 // cada família na sua própria folha: uma que falhe não derruba as outras. Pede os pesos que ela tem (PESOS_FAM); se o
 // Google recusar, só 400 e 700, e por fim o peso padrão dela.
 const folhas = new Map<string, Promise<void>>()
@@ -376,6 +478,33 @@ export async function carregarFonte(f: FonteMo, peso: number, ital = false): Pro
   if (typeof document === 'undefined' || !document.fonts) return
   await ligarFonte(f)
   await document.fonts.load((ital ? 'italic ' : '') + peso + ' 40px "' + f.fam + '"').catch(() => undefined)
+}
+/** Os textos em outra escrita já pedidos (a letra e o texto) e os que ainda estão chegando. */
+const comLetras = new Set<string>()
+const chegando = new Set<Promise<unknown>>()
+/**
+ * Os arquivos das letras deste texto: cada fonte vem dividida (o latino, o cirílico, o grego…), e só o latino é baixado sem ninguém pedir. `css` = a letra
+ * como vai no canvas. O que a fonte não tem, o sistema escreve com uma dele.
+ */
+export function pedirLetras(css: string, texto: string) {
+  if (typeof document === 'undefined' || !document.fonts || !/[^\u0000-\u00ff\u2000-\u206f\u20ac]/.test(texto)) return
+  // (o tamanho não muda o arquivo)
+  const letra = css.replace(/[\d.]+px/, '40px')
+  const k = letra + '|' + texto
+  if (comLetras.has(k)) return
+  comLetras.add(k)
+  // (a primeira da pilha: a Poppins está em todas, como reserva)
+  const fam = letra.match(/"([^"]+)"/)?.[1]
+  const f = TODAS_FONTES.find((x) => x.fam === fam)
+  const p = (f ? ligarFonte(f) : Promise.resolve()).then(() => document.fonts.load(letra, texto)).catch(() => undefined)
+  chegando.add(p)
+  void p.finally(() => chegando.delete(p))
+}
+/** Todas as letras pedidas já chegaram (ou desistiram), e o que foi medido antes delas é medido de novo. */
+export async function letrasProntas(): Promise<void> {
+  if (!chegando.size) return
+  await Promise.all(chegando)
+  versaoFontes.v++
 }
 /** Muda quando uma fonte acaba de chegar: as medidas de texto guardadas não valem mais. */
 export const versaoFontes = { v: 0 }

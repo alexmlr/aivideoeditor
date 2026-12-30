@@ -3,11 +3,12 @@
 // da lista; a que acabou de ser clicada (ou espera o marca-texto), se o texto dela já aparece inteiro, não sai de baixo do mouse.
 // Com as falas cortadas ocultas (cortadas.ts), fica só o texto mantido. O que a comparação com o roteiro ainda aponta
 // aparece nas falas.
-// Em Mídias e Motion Graphics: só o texto mantido; clicar na fala leva a agulha ao começo dela, e a coluna ao lado tem os motions.
+// Em Mídias, Trilha Sonora, Efeitos e Motion: só o texto mantido; clicar na fala leva a agulha ao começo dela, e a coluna ao lado tem os motions.
 // Arrastar sobre as palavras passa um marca-texto no que vira motion (marcarPalavras.ts); com a fala esperando por ele (a caixinha
 // "+"), um clique já marca uma palavra. Soltar um motion do kit numa fala fixa o tipo dela.
 import { Fragment, memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { alternarCorte, juntarComAbaixo, novoBloco, removerBloco, renomearBloco, setWord } from '../core/cortes'
+import { ordemDoRoteiro, velDaFala } from '../core/montagem'
 import { rowKeepDur } from '../core/trechos'
 import { avaliarComparacao, type PontoComparacao } from '../core/validacao'
 import { ehTpl, type Pedido } from '../core/motion'
@@ -17,6 +18,7 @@ import { achadoAtual, lerMarcas, marcasDaFala, useAchar } from './acharPalavra'
 import { useAgora, useTrechos } from './agora'
 import { Apontamento } from './Apontamento'
 import { CortesFinos, JuntarFalas } from './CortesFinos'
+import { EspacoRoteiro } from './EspacoRoteiro'
 import { IconeLapis } from './IconeLapis'
 import { useJanelaTrecho } from './JanelaTrecho'
 import { alternarAudioFala, FalaAudio, IconeOnda, ResumoAudio, useAudioAbertos } from './FalaAudio'
@@ -53,7 +55,7 @@ function aplicarPalavra(i: number, wi: number, cortar: boolean) {
 
 export type ModoRoteiro = 'cut' | 'au' | 'ed' | 'mo'
 
-/** Mídias e Motion Graphics: o que está marcado em cada fala. */
+/** Mídias, Trilha Sonora, Efeitos e Motion: o que está marcado em cada fala. */
 function useMarcadas(modo: ModoRoteiro) {
   const peds = useEditor((s) => s.moPeds)
   return useMemo(() => new Map<number, Pedido>(modo === 'ed' ? peds.map((p) => [p.uid, p]) : []), [modo, peds])
@@ -108,9 +110,9 @@ export function Roteiro({ modo = 'cut' }: { modo?: ModoRoteiro }) {
   // a fala que está tocando fica sempre na mesma altura da lista (topo a ~15%), deixando a anterior à vista
   // (fora do React: trocar de fala não redesenha a lista, só a fala que sai e a que entra)
   useEffect(() => {
-    const mostrar = (fala: number) => {
+    const mostrar = (fala: number, vao: number | null = null) => {
       const box = rotRef.current
-      const el = box?.querySelector<HTMLElement>('[data-i="' + fala + '"]')
+      const el = box?.querySelector<HTMLElement>(vao != null ? '[data-vao="' + vao + '"]' : '[data-i="' + fala + '"]')
       if (!box || !el || el.offsetParent === null) return
       // arrastando uma mídia na coluna do roteiro: a lista fica parada
       if (document.body.classList.contains('esticando') || document.body.classList.contains('movendo')) return
@@ -124,14 +126,14 @@ export function Roteiro({ modo = 'cut' }: { modo?: ModoRoteiro }) {
       const w = x?.i === fala ? el.querySelector('.w[data-w="' + x.ate + '"]') : null
       const fim = el.querySelector('.tx')?.getBoundingClientRect().bottom ?? e.bottom
       const falaDela = useEditor.getState().items[fala]?.uid
-      if (!w && e.top >= r.top && fim <= r.bottom && (el.matches(':hover') || useMotion.getState().marcando === falaDela)) return
+      if (!w && e.top >= r.top && fim <= r.bottom && (el.matches(':hover') || (falaDela != null && useMotion.getState().marcando === falaDela))) return
       let y = e.top - r.top - r.height * ALTURA_FALA
       if (w) y = Math.max(y, w.getBoundingClientRect().bottom - r.top - r.height * 0.75)
       rolarSuave(box, box.scrollTop + y)
     }
     mostrar(useAgora.getState().fala)
     // (quebrar ou juntar falas muda a numeração delas com a agulha parada: aí a lista fica onde está)
-    const sair = useAgora.subscribe((s, a) => s.fala !== a.fala && previaAtual.p?.currentTime !== andamento().t && mostrar(s.fala))
+    const sair = useAgora.subscribe((s, a) => (s.fala !== a.fala || s.vao !== a.vao) && previaAtual.p?.currentTime !== andamento().t && mostrar(s.fala, s.vao))
     // "Corrigir palavra": o roteiro vai até a vez escolhida
     const sairAchar = useAchar.subscribe((s, a) => s.ida !== a.ida && mostrar(achadoAtual(s)?.i ?? -1))
     // caixinha "+": a fala que espera o marca-texto aparece inteira (e, se já aparece, não anda enquanto o mouse vai até ela)
@@ -152,21 +154,25 @@ export function Roteiro({ modo = 'cut' }: { modo?: ModoRoteiro }) {
     }
   }, [])
 
+  // da etapa de Mídias em diante, o roteiro segue a ordem do vídeo, com os espaços em branco (core/montagem.ts)
+  const montado = modo === 'ed'
+  const linhas = useMemo(() => (montado ? ordemDoRoteiro(items) : items.map((_, i) => ({ i, vao: undefined }))), [montado, items])
   // tempo mantido de cada bloco
   const tempoBloco = useMemo(() => {
     const m = new Map<number, number>()
     let b = -1
-    items.forEach((it, i) => {
+    for (const { i, vao } of linhas) {
+      const it = items[i]
       if (it.type === 'band') {
         b = i
         m.set(i, 0)
       } else if (b >= 0) {
         const kd = it.start != null ? rowKeepDur(it, fontes, fps) : it.cut ? 0 : it.d || 0
-        m.set(b, m.get(b)! + kd)
+        m.set(b, m.get(b)! + (montado ? kd / velDaFala(it) + (vao ?? 0) : kd))
       }
-    })
+    }
     return m
-  }, [items, fontes, fps])
+  }, [linhas, montado, items, fontes, fps])
   const primeiraBanda = items.findIndex((x) => x.type === 'band')
   let ultParte: number | null | undefined = null
 
@@ -175,7 +181,8 @@ export function Roteiro({ modo = 'cut' }: { modo?: ModoRoteiro }) {
       {ap.topo.map((c, k) => (
         <Apontamento key={'t' + k} c={c} fora />
       ))}
-      {items.map((it, i) => {
+      {linhas.map(({ i, vao }) => {
+        const it = items[i]
         if (it.type === 'band') {
           return (
             <Bloco
@@ -211,17 +218,18 @@ export function Roteiro({ modo = 'cut' }: { modo?: ModoRoteiro }) {
           />
         )
         const depois = ap.depois.get(i)
-        if (!depois) return linha
+        if (!depois && !vao) return linha
         return (
           <Fragment key={it.uid}>
+            {!!vao && <EspacoRoteiro uid={it.uid!} s={vao} />}
             {linha}
-            {depois.map((c, k) => (
+            {depois?.map((c, k) => (
               <Apontamento key={k} c={c} fora />
             ))}
           </Fragment>
         )
       })}
-      {/* Mídias e Motion Graphics: a coluna ao lado do texto recebe só os motions */}
+      {/* Mídias, Trilha Sonora, Efeitos e Motion: a coluna ao lado do texto recebe só os motions */}
       {modo === 'ed' && <ColunaMotion />}
     </div>
   )
@@ -328,7 +336,7 @@ interface PropsLinha {
   parte: number | null
   nomeParte: string
   setFoco: (uid: number | null) => void
-  /** Mídias e Motion Graphics: o que está marcado nesta fala e se um motion do kit está sendo arrastado por cima. */
+  /** Mídias, Trilha Sonora, Efeitos e Motion: o que está marcado nesta fala e se um motion do kit está sendo arrastado por cima. */
   ped?: Pedido
   alvo?: boolean
   setAlvo?: (uid: number | null) => void
@@ -390,7 +398,7 @@ const Linha = memo(function Linha({ it, i, modo, parte, nomeParte, setFoco, wdiv
   }
   // cortes finos (frames antes e depois): só com a edição aberta, pelo lápis da fala ou em todas, pelo cabeçalho
   const refina = corta && it.start != null && !it.cut
-  // Tratamento de áudio: o volume da fala só aparece com o bloco aberto (botão da onda)
+  // Tratamento da Voz: o volume da fala só aparece com o bloco aberto (botão da onda)
   const temAudio = modo === 'au' && !it.cut && !it.silencio && it.uid != null && it.start != null
   const auAberto = useAudioAbertos((s) => temAudio && s.abertos.has(it.uid!))
   const finos = useRespiroEd((s) => refina && (s.todos || (it.uid != null && s.abertos.has(it.uid))))
@@ -406,7 +414,7 @@ const Linha = memo(function Linha({ it, i, modo, parte, nomeParte, setFoco, wdiv
   const feita = usePalavraIA((s) => (s.feita && modo === 'au' && it.words?.some((w) => correcaoDe(w) === s.feita) ? s.feita : ''))
   const acesa = useAchar((s) => !!feita && s.aberto)
   const ws = it.words
-  // Mídias e Motion Graphics: as palavras marcadas viram motion (os tipos e o editor dele ficam na coluna do meio)
+  // Mídias, Trilha Sonora, Efeitos e Motion: as palavras marcadas viram motion (os tipos e o editor dele ficam na coluna do meio)
   const moOn = modo === 'ed' && !it.cut
   const wmo = moOn && ped ? new Set(ped.sel) : null
   const espera = useMotion((s) => moOn && s.marcando === it.uid)
@@ -415,7 +423,7 @@ const Linha = memo(function Linha({ it, i, modo, parte, nomeParte, setFoco, wdiv
     <Fragment key={wi}>
       {/* marcando motion: o espaço entre duas palavras marcadas entra no traço do marca-texto */}
       {espaco && (wmo ? <span className={'wsp' + (wmo.has(wi - 1) && wmo.has(wi) ? ' on' : '')}> </span> : ' ')}
-      <span className={'w' + (w.cut ? ' wc' : '') + (wmo?.has(wi) ? ' wmo' + (wmo.has(wi - 1) ? '' : ' mi') + (wmo.has(wi + 1) ? '' : ' mf') : '') + (wdiv?.has(wi) ? ' wdiv' : '') + (nova != null && wi >= nova ? ' wnova' + (wi === nova ? ' ini' : '') : '') + (agora === wi && modo !== 'au' ? ' wnow' : '') + (wtr?.has(wi) ? ' wtr' : '') + (w.nova ? ' wia' + (acesa && correcaoDe(w) === feita ? ' feita' : '') : '')} data-w={wi} title={w.nova ? 'Regravada com IA' : undefined}>
+      <span className={'w' + (w.cut ? ' wc' : '') + (wmo?.has(wi) ? ' wmo' + (wmo.has(wi - 1) ? '' : ' mi') + (wmo.has(wi + 1) ? '' : ' mf') : '') + (wdiv?.has(wi) ? ' wdiv' : '') + (nova != null && wi >= nova ? ' wnova' + (wi === nova ? ' ini' : '') : '') + (agora === wi && modo !== 'au' ? ' wnow' : '') + (wtr?.has(wi) ? ' wtr' : '') + (w.nova ? ' wia' + (acesa && correcaoDe(w) === feita ? ' feita' : '') : '')} data-w={wi} title={w.nova ? 'Regravada com Zivo IA' : undefined}>
         {w.t}
       </span>
     </Fragment>

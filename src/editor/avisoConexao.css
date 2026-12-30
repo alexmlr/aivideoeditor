@@ -1,0 +1,11 @@
+/* O que a IA conectada acabou de mudar (AvisoConexao.tsx): na faixa do alto da página, entre o menu e a foto, onde não cobre nada do editor. */
+.cxaviso{position:fixed;left:50%;top:7px;z-index:60;display:flex;align-items:center;gap:7px;max-width:min(680px,calc(100vw - 560px));height:42px;padding:0 6px 0 9px;border:1px solid transparent;border-radius:999px;transform:translateX(-50%);
+  background:linear-gradient(105deg,color-mix(in srgb,var(--pa) 20%,transparent),color-mix(in srgb,var(--pb) 8%,transparent)) padding-box,linear-gradient(var(--panel),var(--panel)) padding-box,linear-gradient(105deg,var(--pa),color-mix(in srgb,var(--pb) 34%,transparent)) border-box;
+  box-shadow:0 14px 34px -16px color-mix(in srgb,var(--pa) 70%,#000);color:var(--ink);font-size:13.5px;animation:cxdesce .42s var(--mola)}
+@keyframes cxdesce{from{transform:translate(-50%,-58px)}}
+.cxaviso>i{flex:none;width:24px;height:24px}
+.cxaviso>span{flex:1;min-width:0;margin:0 7px 0 3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;animation:cxtroca .3s var(--mola)}
+@keyframes cxtroca{from{transform:translateY(5px)}}
+.cxaviso>span b{font-weight:700}
+.cxaviso>.mebt{flex:none;min-height:30px;padding:0 13px;font-size:12.5px}
+@media (max-width:1000px){.cxaviso{top:62px;max-width:calc(100vw - 32px)}}

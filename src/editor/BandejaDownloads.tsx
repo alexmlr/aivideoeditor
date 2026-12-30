@@ -11,6 +11,7 @@ import { dispensarAviso, entregar, limparLista, mudarAviso, podeAvisar, sumiu, t
 import { exportando, useExporta } from './exportaEstado'
 import { fmtPeso } from './formato'
 import { Chave } from './PecasMeio'
+import { semMovimento } from './preferencias'
 import './bandeja.css'
 
 const BAIXAR = 'M12 4.5v10.6M7.8 11.2l4.2 4.2 4.2-4.2M5.5 19.5h13'
@@ -152,7 +153,7 @@ const anotar = (e: PointerEvent) => {
   clique = { x: e.clientX, y: e.clientY, em: performance.now() }
 }
 function voar(nome: string, alvo: DOMRect) {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches || document.hidden) return
+  if (semMovimento() || document.hidden) return
   const c = clique && performance.now() - clique.em < 60000 ? clique : { x: innerWidth / 2, y: innerHeight * 0.7 }
   const [dx, dy] = [alvo.x + alvo.width / 2 - c.x, alvo.y + alvo.height / 2 - c.y]
   const fora = document.createElement('div')

@@ -1,10 +1,9 @@
 // A legenda em arquivo de texto (.srt e .vtt), no tempo do vídeo editado: com os cortes e a abertura. No idioma falado ou nos traduzidos.
 import { nomeExportacao } from '../core/plano'
-import { src2ed } from '../core/trechos'
 import { trechosDoVideo } from './agora'
 import { legendaDaDub } from './dubEstado'
 import { baixarArquivo } from './downloads'
-import { larguraLetra, limitesLegenda, textoLegendas, useLegendas } from './legendas'
+import { blocosNoVideo, larguraLetra, limitesLegenda, textoLegendas, useLegendas } from './legendas'
 import { blocosDoVideo, useTraducoes } from './legendasIdiomas'
 import { ehVertical, useEditor } from './store'
 import { zipTextos } from './zip'
@@ -17,7 +16,7 @@ export function textoDaLegenda(formato: FormatoLegenda, idioma?: string, dub = f
   const cfg = useLegendas.getState()
   const trad = !idioma ? undefined : dub ? legendaDaDub(idioma) : useTraducoes.getState().lista.find((x) => x.id === idioma)
   const bl = blocosDoVideo(items, fontes, cfg, limitesLegenda(cfg, ehVertical(fontes), larguraLetra(cfg)).bloco, trad)
-  return textoLegendas(bl, (t) => src2ed(ranges, edDur, t), formato)
+  return textoLegendas(blocosNoVideo(bl, ranges, edDur, !!trad?.blocos), formato)
 }
 /** O nome do arquivo, o mesmo da pasta da exportação: a da voz dublada acompanha o vídeo dublado (_editado_es). */
 export const nomeLegenda = (formato: FormatoLegenda, idioma?: string, dub = false) =>

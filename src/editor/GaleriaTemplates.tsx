@@ -1,15 +1,16 @@
-// A galeria dos templates dos motions, por estilo ou pela busca: dentro da aba "Templates" (com o que está em uso em destaque) e na
-// janela grande, que abre de todo lugar em que se escolhe um. (No código, um template é um "kit".)
+// A galeria dos templates dos motions, por estilo ou pela busca: dentro da aba "Templates" e na janela grande, que abre de todo lugar em que
+// se escolhe um. O destaque é sempre "Criar com Zivo IA"; depois dele vem o que está em uso. (No código, um template é um "kit".)
 import { useLayoutEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { filtrarKits, GRUPOS_KIT, KITS } from '../core/kits'
+import type { TplId } from '../core/motion'
 import { aoCancelar } from './aoCancelar'
 import { BotaoFechar } from './BotaoFechar'
 import { irCriar } from './abaMeio'
+import { CartaoCriar, type TelaCriar } from './CartaoCriar'
 import { Traco } from './ControleVoz'
-import { IconeVidro } from './IconesVidro'
 import { escolherKit, resolverKit, useFiltroKits, useKits, useKitsFiltrados, type JanelaKits } from './kits'
-import { CapaKit } from './MiniMotion'
+import { CapaKit, TEMPO_CAPA } from './MiniMotion'
 import { useMotion } from './motionEstado'
 import { Lupa } from './PecasMeio'
 
@@ -46,48 +47,40 @@ export function FiltroKits({ ampliar }: { ampliar?: boolean }) {
   )
 }
 
-/** Os cartões que passam no filtro: o de criar um novo (criar), os da pessoa e os prontos. selo = o que o marcado diz; daIA = o que a
- *  IA escolheu (em "Editar o vídeo todo com Zivo IA"); destaque = o marcado vem primeiro e grande, com a apresentação dele tocando. */
-export function Cartoes({ atual, escolher, criar, selo = 'Em uso', daIA, destaque }: JanelaKits & { selo?: string; daIA?: string; destaque?: boolean }) {
+/** O template que nasce da arte de exemplo, em dois motions: de uma arte para a outra, eles mudam. */
+const DA_ARTE: Record<string, TplId[]> = { Feira: ['tt', 'ls'], Arena: ['nb', 'let'], Ateliê: ['nc', 'tt'], Recreio: ['let', 'gb'] }
+const TelaTemplate = ({ a }: TelaCriar) => <CapaKit kit={a.kit} tipos={DA_ARTE[a.kit.n]} viva parada />
+
+/** Os cartões que passam no filtro: em destaque, o de criar um novo (criar); depois, o que está em uso, os da pessoa e os prontos. selo = o que o
+ *  marcado diz; daIA = o que a IA escolheu (em "Editar o vídeo todo com Zivo IA"). */
+export function Cartoes({ atual, escolher, criar, selo = 'Em uso', daIA }: JanelaKits & { selo?: string; daIA?: string }) {
   const busca = useFiltroKits((s) => s.busca.trim())
-  const { grupo, meus, prontos } = useKitsFiltrados()
-  const grande = destaque && !busca && grupo === 'todos' ? atual : null
+  const { meus, prontos } = useKitsFiltrados()
   const cartao = (id: string, meu: boolean) => {
     const k = resolverKit(id)
-    const viva = id === grande
     return (
-      <button key={id} type="button" className={'mekit' + (viva ? ' grande' : '')} data-v={id} aria-pressed={id === atual} title={k.n + '\n' + k.desc + (k.de ? '\nCriado com a IA a partir de ' + k.de : '')} onClick={() => escolher(id)}>
-        <CapaKit kit={k} viva={viva} />
+      <button key={id} type="button" className="mekit" data-v={id} aria-pressed={id === atual} title={k.n + '\n' + k.desc + (k.de ? '\nCriado com a Zivo IA a partir de ' + k.de : '')} onClick={() => escolher(id)}>
+        <CapaKit kit={k} />
         <span>
           <b>{k.n}</b>
-          {viva && <small>{k.desc}</small>}
-          {id === daIA ? <em className="daia">Da IA</em> : id === atual ? selo && <em>{selo}</em> : meu && <em className="meu">Meu</em>}
+          {id === daIA ? <em className="daia">Da Zivo IA</em> : id === atual ? selo && <em>{selo}</em> : meu && <em className="meu">Meu</em>}
         </span>
-        {viva && (
-          <i aria-hidden="true">
-            <Traco d="M9.5 6l6 6-6 6" />
-          </i>
-        )}
       </button>
     )
   }
   if (!meus.length && !prontos.length) return <p className="menada">Nenhum template com “{busca}”. Tente um estilo, uma cor ou um material.</p>
+  // (na janela e nas telas de escolha sem o destaque, cada um fica no lugar dele)
+  const frente = criar && [...meus, ...prontos].some((k) => k.id === atual) ? atual : null
   return (
     <div className="mekits">
-      {grande && cartao(grande, meus.some((k) => k.id === grande))}
-      {criar && !busca && (grupo === 'todos' || grupo === 'meus') && (
-        <button type="button" className="mekit novo pr-api" title="A Zivo IA cria um template novo a partir de uma arte, um post, um slide ou um vídeo seu" onClick={criar}>
-          <i>
-            <IconeVidro k="ia" />
-          </i>
-          <span>
-            <b>Criar com Zivo IA</b>
-            <small>De uma arte sua</small>
-          </span>
-        </button>
+      {criar && !busca && (
+        <CartaoCriar Tela={TelaTemplate} vez={2 * TEMPO_CAPA} dica="De um post, um slide, um cartaz ou um vídeo seu" aoClicar={criar}>
+          Envie uma arte sua, e ela vira um template de motion
+        </CartaoCriar>
       )}
-      {meus.map((k) => k.id !== grande && cartao(k.id, true))}
-      {prontos.map((k) => k.id !== grande && cartao(k.id, false))}
+      {frente && cartao(frente, meus.some((k) => k.id === frente))}
+      {meus.map((k) => k.id !== frente && cartao(k.id, true))}
+      {prontos.map((k) => k.id !== frente && cartao(k.id, false))}
     </div>
   )
 }
@@ -108,7 +101,7 @@ export function Galeria() {
     <>
       <FiltroKits ampliar />
       <div className="merol" ref={rol} onScroll={(e) => (rolada.y = e.currentTarget.scrollTop)}>
-        <Cartoes atual={atual} escolher={abrirKit} criar={irCriar} destaque />
+        <Cartoes atual={atual} escolher={abrirKit} criar={irCriar} />
       </div>
     </>
   )

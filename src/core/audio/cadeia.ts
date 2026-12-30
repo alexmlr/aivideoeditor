@@ -149,7 +149,7 @@ export class Limitador {
   private rel: number
   saiL = 0
   saiR = 0
-  /** Nada passa deste pico (linear; o limitador de pico do Tratamento de áudio). */
+  /** Nada passa deste pico (linear; o limitador de pico do Tratamento da Voz). */
   teto: number
   constructor(sr: number, tetoDb = TETO_PADRAO) {
     this.teto = dB(tetoDb)

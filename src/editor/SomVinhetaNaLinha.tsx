@@ -6,7 +6,6 @@ import type { Intervalo } from '../core/tipos'
 import { trechoVinheta, type LadoVinheta, type Vinheta } from '../core/vinheta'
 import { AlcaTroca, CurvasTroca, emS1 } from './AlcaTroca'
 import { useLugar } from './arrasteAbertura'
-import { useMeusSons } from './meusSons'
 import { SR_SONS } from './sonsVideo'
 import { useEditor } from './store'
 import { abrirIntro } from './abrirIntro'
@@ -41,7 +40,6 @@ function Som({ e, edDur, troca }: { e: EfeitoNoVideo; edDur: number; troca?: [nu
   // (um som arrastado também pode cair aqui, em cima do som dela)
   const lugar = useLugar(lado, () => abrirIntro(lado, 'som'))
   const vem = lugar.x?.o === 'som'
-  const ia = useMeusSons((s) => !!s.lista.find((x) => x.id === e.som)?.pedido)
   const dur = e.ate! - e.t
   const d = useMemo(() => {
     const de = (e.de ?? 0) * SR_SONS
@@ -53,7 +51,7 @@ function Som({ e, edDur, troca }: { e: EfeitoNoVideo; edDur: number; troca?: [nu
   return (
     <button
       type="button"
-      className={'tsvin' + (on ? ' on' : '') + (ia ? ' ia' : '') + (vem ? ' alvo' : '') + (vem && lugar.em ? ' em' : '')}
+      className={'tsvin' + (on ? ' on' : '') + (vem ? ' alvo' : '') + (vem && lugar.em ? ' em' : '')}
       {...(vem && lugar.alvo)}
       style={{ left: (e.t / edDur) * 100 + '%', width: (dur / edDur) * 100 + '%' }}
       title={(lado === 'abre' ? 'Som da abertura' : 'Som do encerramento') + ': clique para ajustar'}

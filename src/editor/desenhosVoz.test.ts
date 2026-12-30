@@ -33,7 +33,7 @@ const caminhos = (c: Cena) => Object.values(c).filter((d) => d != null) as strin
 const alturas = (d: string) => [...d.matchAll(/v([\d.]+)/g)].map((m) => +m[1])
 const TODOS = [...CONTROLES_AUDIO, 'centro'] as const
 
-describe('desenhos dos controles do Tratamento de áudio', () => {
+describe('desenhos dos controles do Tratamento da Voz', () => {
   it('todo controle tem o seu, e o tratado é diferente do que tem o defeito', () => {
     expect(Object.keys(DESENHOS).sort()).toEqual([...TODOS].sort())
     for (const k of TODOS) {

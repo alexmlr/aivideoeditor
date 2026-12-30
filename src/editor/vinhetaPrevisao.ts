@@ -1,7 +1,7 @@
 // O que a abertura (ou o encerramento) faz com os tempos do vídeo, esteja ela nele ou ainda só no painel.
 import { useMemo } from 'react'
 import { comVinhetas, soDela, trechoVinheta, type Vinheta } from '../core/vinheta'
-import { fimDaFala, trechosDaGravacao, useTrechos } from './agora'
+import { fimDaFala, trechosDaMontagem, useTrechos } from './agora'
 import { useEditor } from './store'
 
 export interface Previsao {
@@ -19,7 +19,7 @@ export function usePrevisao(v: Vinheta): Previsao {
   const { items, fontes, fps } = useTrechos()
   const { lado, dur, passa, depois } = v
   return useMemo(() => {
-    const { ranges, edDur } = trechosDaGravacao()
+    const { ranges, edDur } = trechosDaMontagem()
     const t = comVinhetas({ ranges, edDur }, [...vinhetas.filter((x) => x.lado !== lado), { lado, dur, passa, depois }], (uid) => fimDaFala(items, fontes, fps, uid))
     const r = trechoVinheta(t.ranges, lado)
     return r ? { entra: r.acc, fala: soDela(r)[1], gancho: lado === 'abre' && r.acc > 0.01, total: t.edDur } : { entra: 0, fala: dur, gancho: false, total: edDur + dur }

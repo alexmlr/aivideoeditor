@@ -1,4 +1,4 @@
-// Volume de cada fala no Tratamento de áudio: a onda dela, o volume (−12 a +12 dB), o mudo e o aviso de fala destoando.
+// Volume de cada fala no Tratamento da Voz: a onda dela, o volume (−12 a +12 dB), o mudo e o aviso de fala destoando.
 // Fica fechado: o botão com a onda, no canto do bloco, abre a edição só daquela fala (dá para abrir várias).
 import { destoa, MUDO, VOL_MAX } from '../core/audio/agenda'
 import { fimFala, inicioFala } from '../core/cortes'
@@ -57,7 +57,8 @@ export function ResumoAudio({ it }: { it: Fala }) {
 
 const fmtDb = (v: number) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toLocaleString('pt-BR') + ' dB'
 
-function definir(uid: number, vol: number) {
+/** O volume de uma fala (dB; 0 = o da gravação, MUDO = sem som). */
+export function volumeDaFala(uid: number, vol: number) {
   const ed = useEditor.getState()
   ed.setItems(ed.items.map((it) => (it.type === 'row' && it.uid === uid ? { ...it, vol: vol || undefined } : it)))
   // mexer no volume de uma fala já liga o tratamento
@@ -85,7 +86,7 @@ export function FalaAudio({ it }: { it: Fala }) {
         aria-pressed={mudo}
         aria-label={mudo ? 'Devolver o som desta fala' : 'Tirar o som desta fala'}
         title={mudo ? 'Devolver o som desta fala' : 'Tirar o som desta fala'}
-        onClick={() => definir(it.uid!, mudo ? 0 : MUDO)}
+        onClick={() => volumeDaFala(it.uid!, mudo ? 0 : MUDO)}
       >
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" />
@@ -104,8 +105,8 @@ export function FalaAudio({ it }: { it: Fala }) {
         aria-valuetext={mudo ? 'sem som' : fmtDb(vol)}
         title="Volume desta fala (dois cliques voltam ao normal)"
         style={{ '--p': ((mudo ? 0 : vol + VOL_MAX) / (2 * VOL_MAX)) * 100 + '%' } as React.CSSProperties}
-        onChange={(ev) => definir(it.uid!, +ev.target.value)}
-        onDoubleClick={() => definir(it.uid!, 0)}
+        onChange={(ev) => volumeDaFala(it.uid!, +ev.target.value)}
+        onDoubleClick={() => volumeDaFala(it.uid!, 0)}
       />
       <b>{mudo ? 'sem som' : fmtDb(vol)}</b>
       {dif != null && !mudo && (

@@ -72,7 +72,7 @@ describe('"Montar o plano"', () => {
     const [{ conversa }] = pedidos
     expect(conversa[0].texto).toMatch(/midias\.usar: true, midias\.estilo: 3d\n- 2 mídias minhas entram cobrindo quase o vídeo todo/)
     expect(conversa[0].texto).not.toMatch(/m1|m2/)
-    expect(CO().msgs[0].marcas!.map((m) => m.txt)).toEqual(['Gameplay', 'Minhas mídias: 2', 'Mídias: 3D'])
+    expect(CO().msgs[0].marcas!.map((m) => m.txt)).toEqual(['Gameplay', 'Minhas mídias: 2', 'Imagens: 3D'])
     expect(plano()).toMatchObject({ minhas: { usar: true, ids: ['m1', 'm2'], cobrir: true }, midias: { usar: true, estilo: '3d' } })
     expect(CV.minhasAgora()).toEqual(['m1', 'm2'])
   })

@@ -14,7 +14,7 @@ const DADOS: Record<CenaId, Dados> = {
     demo: { rotulo: 'O segredo', titulo: 'Ninguém compra o que *não entende*', texto: 'Explique em uma frase.' },
   },
   xn: { n: 'Número gigante', uso: 'O dado que surpreende, contando na tela', dur: 4.5, campos: [['numero', 'Número'], ['legenda', 'Legenda']], demo: { numero: '87%', legenda: 'desistem nos primeiros segundos' } },
-  xz: { n: 'Zoom de impacto', uso: 'A câmera salta para o rosto, com a palavra enorme', dur: 3, campos: [['texto', 'Palavra ou frase curta']], demo: { texto: 'Pare agora' } },
+  xz: { n: 'Zoom de impacto', uso: 'O rosto de perto, com a palavra enorme', dur: 3, campos: [['texto', 'Palavra ou frase curta']], demo: { texto: 'Pare agora' } },
   xp: { n: 'Palavra gigante', uso: 'Uma palavra que passa por trás e pela frente', dur: 4, campos: [['texto', 'Palavra'], ['legenda', 'Legenda']], demo: { texto: 'Atenção', legenda: 'é o que todo mundo disputa' } },
   xd: {
     n: 'Tela dividida', uso: 'A imagem de um lado, a lista do outro', dur: 6, campos: [['titulo', 'Título'], ['itens', 'Itens (um por linha)', true]],
@@ -157,11 +157,11 @@ export function gostoImpacto(x: unknown): GostoImpacto {
   const n = Math.round(Number(o.n))
   return { on: o.on === true, so: o.so === true, ids: Array.isArray(o.ids) ? CENAS_NA_TELA.filter((k) => (o.ids as unknown[]).includes(k)) : [], n: n >= 1 && n <= IMPACTOS_MAX ? n : null }
 }
-/** O que a IA procura e como espalha: vai no guia do pedido. `n` = quantos ela marca; `so` = o pedido é só deles. */
+/** O que a IA procura e como espalha: vai no guia do pedido. `n` = quantos ela marca (0 = ela decide); `so` = o pedido é só deles. */
 export function guiaImpacto(n: number, ids: readonly CenaId[], emPe: boolean, so: boolean): string {
   return `MOMENTOS DE IMPACTO:
 Os tipos ${ids.join(', ')} são cenas de tela cheia: a imagem de quem fala entra numa moldura (ou a câmera chega mais perto), com fundo e elementos animados. Elas marcam os pontos altos do vídeo e só têm força porque são raras.
-- ${so ? `Marque ${n === 1 ? 'o momento mais forte' : `os ${n} momentos mais fortes`}, e só eles. Menos, se o vídeo não tiver tantos.` : `Do total pedido, ${n === 1 ? 'exatamente 1 é uma cena dessas' : `exatamente ${n} são cenas dessas`}; os outros são dos demais tipos.`}
+- ${!n ? `Num vídeo cabem poucas: no máximo uma a cada ${emPe ? 20 : 60} segundos.` : so ? `Marque ${n === 1 ? 'o momento mais forte' : `os ${n} momentos mais fortes`}, e só eles. Menos, se o vídeo não tiver tantos.` : `Do total pedido, ${n === 1 ? 'exatamente 1 é uma cena dessas' : `exatamente ${n} são cenas dessas`}; os outros são dos demais tipos.`}
 - São pontos altos: a revelação da ideia principal, uma virada ou uma contradição ("mas a verdade é que…"), um número que surpreende, o antes e o depois, a frase que a pessoa vai querer repetir, o pico de emoção, a promessa cumprida. Uma explicação comum não é.
 - Leia a transcrição inteira antes de escolher e compare as falas entre si: ficam as mais fortes, e não as primeiras.
 - Espalhe: pelo menos ${emPe ? 7 : 20} segundos entre uma cena e outra, e nenhuma nos primeiros ${emPe ? 3 : 8} segundos.

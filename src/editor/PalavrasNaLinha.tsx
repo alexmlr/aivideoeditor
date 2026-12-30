@@ -1,4 +1,4 @@
-// As palavras regravadas com IA, por cima da onda na linha do tempo do Tratamento de áudio: um pedaço roxo no lugar exato de
+// As palavras regravadas com IA, por cima da onda na linha do tempo do Tratamento da Voz: um pedaço roxo no lugar exato de
 // cada uma, com a palavra na etiqueta. Clicar leva a agulha até ela e abre as versões em "Corrigir palavra".
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { src2ed } from '../core/trechos'
@@ -69,7 +69,7 @@ export function PalavrasNaLinha({ ranges, edDur }: { ranges: Intervalo[]; edDur:
             type="button"
             className={classe + (feita === p.id ? ' on' : '')}
             style={{ left: (a / edDur) * 100 + '%', width: ((b - a) / edDur) * 100 + '%' }}
-            title={(era ? '"' + era + '" virou "' + nome(p) + '"' : '"' + nome(p) + '"') + ': regravada com IA. Clique para ver as versões'}
+            title={(era ? '"' + era + '" virou "' + nome(p) + '"' : '"' + nome(p) + '"') + ': regravada com Zivo IA. Clique para ver as versões'}
             onPointerDown={(e) => e.stopPropagation()}
             onClick={() => abrir(p)}
           >

@@ -1,5 +1,5 @@
 /* Aba Aberturas › Som (IntroSom.tsx): os sons prontos, os da pessoa, o volume e a troca com a trilha sonora. As janelas são as de
-   transicoes.css e audio.css; os dois botões de onde vem mais um som, os de janelaSom.css. */
+   transicoes.css e audio.css; os dois botões de onde vem mais um som, os de abasMeio.css. */
 
 /* ---------- os sons: o desenho de cada um e o nome ---------- */
 .intsons{flex:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}

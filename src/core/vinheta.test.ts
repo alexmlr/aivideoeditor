@@ -6,7 +6,7 @@ import { marcasRemovidas } from './cortes'
 import { quadrosEmS } from './inserts'
 import type { Intervalo } from './tipos'
 import { ed2src, ehVinheta, emRange, gravados, src2ed } from './trechos'
-import { comVinhetas, foraDaVinheta, ladoDe, PASSA_PADRAO, pinturaEm, poses, saindo, soDela, tomados, trechoVinheta, ZONA, type Passagem, type Pose, type TempoVinheta } from './vinheta'
+import { comAsVinhetas, comVinhetas, foraDaVinheta, ladoDe, PASSA_PADRAO, pinturaEm, poses, saindo, semVinhetas, soDela, tomados, trechoVinheta, ZONA, type Passagem, type Pose, type TempoVinheta } from './vinheta'
 
 /** Três trechos da gravação: 1–4, 6–10 e 10–13 (o segundo e o terceiro encostados). */
 const base = () => {
@@ -266,5 +266,27 @@ describe('o movimento em poucos pontos, para o Premiere e o DaVinci', () => {
     expect(ps[0]).toEqual({ x: 0, dx: 0, z: 1 })
     expect(ps[1].z).toBeCloseTo(1 + (0.08 * (5 - junto)) / 5)
     expect(ps[ps.length - 1].z).toBeCloseTo(1.6 * 1.08)
+  })
+})
+
+describe('do vídeo inteiro para só a fala, e de volta', () => {
+  it('com a abertura no meio e o encerramento, cada ponto da fala volta para o mesmo lugar', () => {
+    for (const passa of [corte, PASSA_PADRAO]) {
+      const v = comVinhetas(base(), [abre({ passa }), fecha({ passa })])
+      const fala = base().edDur
+      for (let m = 0; m <= fala; m += 0.13) {
+        const x = comAsVinhetas(v.ranges, m)
+        expect(semVinhetas(v.ranges, x)).toBeCloseTo(m, 6)
+        expect(x).toBeGreaterThanOrEqual(m)
+      }
+      // na emenda: o começo da fala vem depois da abertura; o fim da última, antes do encerramento
+      expect(comAsVinhetas(v.ranges, 0)).toBeCloseTo(soDela(v.ranges[0])[1], 6)
+      expect(comAsVinhetas(v.ranges, 0, false)).toBe(0)
+      expect(comAsVinhetas(v.ranges, fala, false)).toBeCloseTo(soDela(v.ranges.at(-1)!)[0], 6)
+    }
+  })
+  it('sem elas, é o mesmo ponto', () => {
+    expect(comAsVinhetas(base().ranges, 4)).toBe(4)
+    expect(semVinhetas(base().ranges, 4)).toBe(4)
   })
 })

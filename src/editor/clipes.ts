@@ -1,4 +1,4 @@
-// "Reels e Shorts" (Finalização): a IA lê a fala do vídeo pronto e escolhe os momentos que funcionam sozinhos; cada um vira um vídeo em pé,
+// "Cortes para Reels e Shorts" (Finalização): a IA lê a fala do vídeo pronto e escolhe os momentos que funcionam sozinhos; cada um vira um vídeo em pé,
 // com a janela seguindo o rosto de quem fala. Só o texto das falas sobe; o recorte e a exportação são feitos no computador da pessoa
 // (exportar/clipe.ts). As contas estão em core/clipes.ts.
 import { create } from 'zustand'
@@ -89,10 +89,10 @@ export async function acharMomentos() {
     })
     if (useEditor.getState().token !== token) return
     const novos = escolherClipes(r.cortes ?? [], falas, fontes, faixa, quantos, () => crypto.randomUUID().slice(0, 8), jaTem)
-    if (!novos.length) throw new Error('A IA não achou ' + (jaTem.length ? 'outro' : 'um') + ' trecho que funcione sozinho neste vídeo. Tente outra duração ou diga o que procurar.')
+    if (!novos.length) throw new Error('A Zivo IA não achou ' + (jaTem.length ? 'outro' : 'um') + ' trecho que funcione sozinho neste vídeo. Tente outra duração ou diga o que procurar.')
     useClipes.setState((s) => ({ lista: [...s.lista, ...novos], ver: novos[0].id, procurando: false, poucos: novos.length < quantos ? [quantos, novos.length] : null }))
   } catch (e) {
-    if (useEditor.getState().token === token) useClipes.setState({ erro: (e as Error).message || 'A IA não respondeu.' })
+    if (useEditor.getState().token === token) useClipes.setState({ erro: (e as Error).message || 'A Zivo IA não respondeu.' })
   } finally {
     parar()
     if (useEditor.getState().token === token) useClipes.setState({ indo: null })

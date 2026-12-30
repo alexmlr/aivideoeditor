@@ -39,7 +39,7 @@ const DA_POOL: Levado = { o: 'imagem', soltar: (lado, dt) => usarNaVinheta(lado,
 const IMAGEM_DO_PC: Levado = {
   o: 'imagem',
   soltar: async (lado, dt) => {
-    useIntro.setState({ fonte: 'arquivo' })
+    useIntro.setState({ fonte: 'arquivo', aba: 'arquivo' })
     const [m] = await guardarNasIntros([...dt.files].slice(0, 1))
     if (m) usarNaVinheta(lado, m.id)
   },

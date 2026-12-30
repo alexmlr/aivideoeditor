@@ -3,12 +3,14 @@
 // anel. O andamento muda a cada quadro, então quem desenha ouve direto (ouvirAndamento), fora do React.
 import { create } from 'zustand'
 import { inicioFala } from '../core/cortes'
+import { temMontagem } from '../core/montagem'
 import { fimNoVideo } from '../core/respiro'
 import { ed2src, src2ed } from '../core/trechos'
 import type { Fala, Intervalo, ItemRoteiro } from '../core/tipos'
-import { trechosAgora } from './agora'
+import { fimDaFala, naMontagem, trechosAgora } from './agora'
 import { falaNoTempo } from './falaAgora'
 import { previaAtual, type Quadro } from './previa'
+import type { FonteVideo } from './store'
 
 /** fala = para no fim dela; fim = segue até o fim do vídeo; emenda = só o pedaço em volta de um corte fino; cortada = uma fala
  *  cortada, como foi gravada. */
@@ -35,6 +37,11 @@ export function ouvirAndamento(f: (a: Andamento) => void) {
   }
 }
 
+/** Onde a fala i acaba (T) no vídeo desta etapa: na montagem, a vizinha dela na gravação pode estar longe. */
+function fimDela(items: ItemRoteiro[], i: number, fontes: FonteVideo[], fps: number): number {
+  const it = items[i] as Fala
+  return (naMontagem() && temMontagem(items) ? fimDaFala(items, fontes, fps, it.uid!) : fimNoVideo(items, i, fontes, fps)) ?? it.end
+}
 /** Começo e fim da fala no tempo do vídeo editado (uma fala cortada: no tempo da gravação). */
 let faixa: { items: unknown; ranges: unknown; i: number; solta: boolean; gravacao: boolean; a: number; b: number } | null = null
 function faixaDaFala(i: number, solta: boolean) {
@@ -43,7 +50,7 @@ function faixaDaFala(i: number, solta: boolean) {
   const it = items[i] as Fala
   const s = solta ? null : inicioFala(it, fontes, ranges, fps)
   const a = s == null ? it.start! : src2ed(ranges, edDur, s)
-  const b = s == null ? it.end : src2ed(ranges, edDur, fimNoVideo(items, i, fontes, fps) ?? it.end)
+  const b = s == null ? it.end : src2ed(ranges, edDur, fimDela(items, i, fontes, fps))
   faixa = { items, ranges, i, solta, gravacao: s == null, a, b }
   return faixa
 }
@@ -108,7 +115,7 @@ export function tocarFala(i: number, modo: 'fala' | 'fim') {
   const segue = de?.i === i && de.modo === modo && Math.abs(p.currentTime - de.t) < 0.05
   useToca.setState({ modo })
   if (modo === 'fim') return segue ? p.tocar() : p.tocarDe(s)
-  pedida = { uid: it.uid, a: s, b: fimNoVideo(items, i, fontes, fps) ?? it.end }
+  pedida = { uid: it.uid, a: s, b: fimDela(items, i, fontes, fps) }
   p.tocarAte(segue ? de.t : s, pedida.b)
 }
 

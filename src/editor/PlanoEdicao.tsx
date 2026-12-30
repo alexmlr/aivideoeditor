@@ -16,7 +16,6 @@ import { Galeria, useEspia } from './EscolhasEdicao'
 import { coresDoVideo, escolhido, tipoVideo, usaAsDela, visualDasEscolhas, visualDoPlano, type AbaEscolha, type Visual } from './escolhasIA'
 import { somar } from './estimativaIA'
 import { useCaixa } from './gastoEdicao'
-import { useGerar } from './geracaoIA'
 import { IC_CERTO } from './iconesEdicao'
 import { verParte } from './MidiasEdicao'
 import { MiniEscolha } from './MiniEscolha'
@@ -27,6 +26,7 @@ import { carregarPool, usePool } from './pool'
 import { PreviaEstilo } from './PreviaEstilo'
 import { useEditor } from './store'
 import { useCoresModelo, useCoresSeguidas } from './VideosEdicao'
+import { semMovimento } from './preferencias'
 
 const IC_TOCA = 'M8.5 6v12l9.5-6z'
 
@@ -39,11 +39,10 @@ function useContaVideo(): ContaVideo {
   const sons = useEditor((s) => s.sons)
   const vinhetas = useEditor((s) => s.vinhetas)
   const motions = useEditor((s) => s.motions)
-  const motores = useGerar((s) => s.motores)
   const pool = usePool((s) => s.midias)
   useEffect(() => void carregarPool(), [])
   // oxlint-disable-next-line react-hooks/exhaustive-deps
-  return useMemo(() => contaDoVideo(), [fontes, pronto, items, audio, sons, vinhetas, motions, motores, pool])
+  return useMemo(() => contaDoVideo(), [fontes, pronto, items, audio, sons, vinhetas, motions, pool])
 }
 /** A conta do plano na tela e, com o vídeo já editado, o que mudou nele desde então. */
 function useContaPlano(plano: PlanoEdicao) {
@@ -73,7 +72,7 @@ export function PlanoEdicao() {
       <section className="chesq" aria-label="O plano da edição">
         {plano ? <OPlano plano={plano} /> : <Montando />}
       </section>
-      <aside className="chdir falando" aria-label="Conversa com a IA">
+      <aside className="chdir falando" aria-label="Conversa com a Zivo IA">
         <Conversa />
       </aside>
     </>
@@ -231,7 +230,7 @@ function Troca({ plano, aba }: { plano: PlanoEdicao; aba: AbaEscolha }) {
   return (
     <>
       <section className="chesq" aria-label="Trocar uma parte do plano">
-        <Galeria key={aba} aba={aba} e={e} mudar={trocarNoPlano} voltar={voltar} daIA={daIA} quantas={{ n: plano.midias.n, nivel: plano.midias.nivel, mudar: (n) => useConversa.setState({ plano: { ...plano, midias: { ...plano.midias, n } } }) }} />
+        <Galeria key={aba} aba={aba} e={e} mudar={trocarNoPlano} voltar={voltar} daIA={daIA} quantas={{ n: plano.midias.n, mudar: (n) => useConversa.setState({ plano: { ...plano, midias: { ...plano.midias, n } } }) }} />
       </section>
       <aside className="chdir" aria-label="Como o vídeo vai ficar">
         <PreviaEstilo visual={visual} exemplo="Demonstração" />
@@ -275,7 +274,7 @@ const COSTUMA: [ItemPlano, string][] = [
   ['trilha', 'Uma música criada para o vídeo'],
   ['abertura', 'Animada, com título e som'],
   ['minhas', 'As suas fotos e gravações'],
-  ['midias', 'Imagens ou vídeos do que você fala'],
+  ['midias', 'Imagens do que você fala'],
   ['motions', 'Textos, números e gráficos animados'],
   ['legendas', 'No estilo certo para o formato'],
   ['encerramento', 'Com a chamada para o próximo passo'],
@@ -329,21 +328,20 @@ function Montando() {
     </div>
   )
 }
-const NADA: Visual = { kit: null, modelo: false, motions: [], impacto: false, legenda: null, clima: '', midia: '', video: false, minhas: [], cobre: false, cena: '', ritmo: 'medida', cores: null }
+const NADA: Visual = { kit: null, modelo: false, motions: [], impacto: false, legenda: null, clima: '', midia: '', minhas: [], cobre: false, cena: '', ritmo: 'medida', cores: null }
 
 // ---------- quanto ela pode gastar ----------
 
 const NIVEL: Record<Nivel['id'], string> = { essencial: 'Essencial', equilibrado: 'Equilibrado', completo: 'Completo' }
 const emLista = (xs: string[]) => (xs.length > 1 ? xs.slice(0, -1).join(', ') + ' e ' + xs[xs.length - 1] : (xs[0] ?? ''))
-/** O que entra por este valor, do que custa. (as mídias podem cair para um motor mais barato: é a diferença entre dois valores) */
+/** O que entra por este valor, do que custa. */
 function oQueEntra({ plano: p }: Encaixe, v: ContaVideo): string {
   const tem = (k: Parameters<typeof custoDe>[0]) => custoDe(k, p, v).max > 0
-  const economicas = p.midias.nivel === 'economico' ? (p.midias.tipo === 'video' ? ' econômicos' : ' econômicas') : ''
   return emLista([
     ...(tem('cortes') ? ['cortes'] : []),
     ...(tem('motions') ? ['motions'] : []),
     ...(tem('minhas') ? ['as suas mídias'] : []),
-    ...(p.midias.usar ? [nomeMidias(p.midias) + (p.midias.n > 1 ? economicas : economicas.slice(0, -1))] : []),
+    ...(p.midias.usar ? [nomeMidias(p.midias.n)] : []),
     ...(tem('trilha') ? ['trilha'] : []),
     ...(tem('miniatura') ? ['miniatura'] : []),
     ...(tem('voz') && p.audio.voz === 'sempre' ? ['voz limpa'] : []),
@@ -377,7 +375,7 @@ function Valor({ plano, v, ref }: { plano: PlanoEdicao; v: ContaVideo; ref: Ref<
   if (!lista.length) return null
   const falta = !moeda.admin && lista.some((n) => n.usd > teto)
   return (
-    <Pergunta titulo={moeda.admin ? 'Quanto a IA pode gastar neste vídeo?' : 'Quantos créditos a IA pode gastar neste vídeo?'} sub={gasto > 0 ? 'Já com ' + moeda.txt(gasto) + ' da conversa' : ''}>
+    <Pergunta titulo={moeda.admin ? 'Quanto a Zivo IA pode gastar neste vídeo?' : 'Quantos créditos a Zivo IA pode gastar neste vídeo?'} sub={gasto > 0 ? 'Já com ' + moeda.txt(gasto) + ' da conversa' : ''}>
       <div ref={ref} className={'chniveis' + (limite == null ? ' pede' : '')} role="radiogroup" aria-label="Valor autorizado">
         {lista.map((n) => (
           <button key={n.id} type="button" role="radio" aria-checked={igual(limite, n.usd)} disabled={n.usd > teto + 1e-9} title={maiuscula(oQueEntra(encaixar(plano, v, n.usd - gasto), v))} onClick={() => (setOutro(''), autorizar(n.usd))}>
@@ -422,7 +420,7 @@ function PeEditar({ plano, v, linhas, encaixe }: { plano: PlanoEdicao; v: ContaV
   /** Ainda sem o valor: o botão mostra onde escolher. */
   const pedirValor = () => {
     const el = valor.current
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) el?.animate({ transform: [0, -6, 5, -3, 0].map((x) => 'translateX(' + x + 'px)') }, { duration: 380, easing: 'ease-out' })
+    if (!semMovimento()) el?.animate({ transform: [0, -6, 5, -3, 0].map((x) => 'translateX(' + x + 'px)') }, { duration: 380, easing: 'ease-out' })
     el?.querySelector<HTMLElement>('button:not(:disabled), input')?.focus({ focusVisible: true } as FocusOptions)
   }
   return (

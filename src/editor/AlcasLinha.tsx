@@ -1,25 +1,27 @@
 // Alças da linha do tempo, em todas as etapas:
-// - a borda de cima do bloco (Inserção de Mídias e Motion): arrastar para cima aumenta a altura (até o dobro). A faixa das
-//   mídias cresce (com as camadas e as miniaturas) e os blocos de cima encolhem. Serve para montar várias camadas;
+// - a borda de cima do bloco (em Mídias, Trilha Sonora, Efeitos e Motion): arrastar para cima aumenta a altura (até o dobro), e para baixo
+//   diminui. As faixas crescem ou encolhem juntas, e os blocos de cima ficam com o resto;
 // - a borda esquerda do medidor de pico: arrastar para a esquerda alarga o medidor (até o dobro).
 // As duas medidas ficam guardadas, valem em todas as etapas e grudam no tamanho de sempre ao passar perto dele.
 import { useLayoutEffect, useRef } from 'react'
-import { create } from 'zustand'
 
-const CHAVE_ALTURA = 'edv-altura-linha'
+/** Quanto a pessoa aumentou (ou diminuiu, com o sinal de menos) a linha do tempo (px). */
+const CHAVE_ALTURA = 'edv-altura-faixas'
 const CHAVE_MEDIDOR = 'edv-largura-medidor'
 /** Largura de sempre do medidor de pico (px); a alça vai até o dobro. */
 export const MEDIDOR_BASE = 125
 /** Altura que sobra para os blocos de cima, no mínimo (px); no Motion horizontal, para a prévia do mesmo cartão. */
 const CIMA_MIN = 300
 const PREVIA_MIN = 200
+/** A menor altura do bloco da linha do tempo (px): a que ele tem numa janela baixa. */
+const LINHA_MIN = 238
 /** Perto disto (px) do tamanho de sempre, a alça gruda nele. */
 const IMA = 14
 
-const lerPx = (k: string) => {
+const lerPx = (k: string, menor = false) => {
   try {
     const n = Number(localStorage.getItem(k))
-    return n > 0 ? n : 0
+    return n > 0 || (menor && n < 0) ? n : 0
   } catch {
     return 0
   }
@@ -38,15 +40,10 @@ const naRaiz = (nome: string, px: number) => {
   else document.documentElement.style.removeProperty(nome)
 }
 
-/** Quanto a linha do tempo cresceu na tela (px): a faixa das mídias mostra mais camadas sem rolar quando ela cresce. */
-export const useAlturaLinha = create<{ px: number }>(() => ({ px: 0 }))
-const porAltura = (px: number) => {
-  naRaiz('--tlalt', px)
-  if (useAlturaLinha.getState().px !== Math.round(px)) useAlturaLinha.setState({ px: Math.round(px) })
-}
+const porAltura = (px: number) => naRaiz('--tlalt', px)
 
-/** A altura escolhida (guardada) e a que está na tela: numa etapa com menos espaço, a da tela fica menor que a escolhida. */
-let alturaEscolhida = lerPx(CHAVE_ALTURA)
+/** A altura escolhida (guardada) e a que está na tela: numa janela com menos espaço, a da tela fica entre o mínimo e o que cabe. */
+let alturaEscolhida = lerPx(CHAVE_ALTURA, true)
 let altura = alturaEscolhida
 let medidor = lerPx(CHAVE_MEDIDOR)
 porAltura(altura)
@@ -127,13 +124,15 @@ function Alca({ classe, eixo, rotulo, medir, aplicar, fim, montou }: { classe: s
   )
 }
 
-/** Quanto a linha do tempo pode crescer: até o dobro do bloco, sem deixar os blocos de cima menores que o mínimo. */
+/** Quanto a linha do tempo pode crescer (até o dobro do bloco, sem deixar os blocos de cima menores que o mínimo) e diminuir. */
 function medirAltura(el: HTMLElement): Medida {
   const bloco = el.parentElement!
   const faixa = bloco.classList.contains('vstrip')
   const h = (s: string) => bloco.querySelector<HTMLElement>(s)?.offsetHeight ?? 0
-  // a altura de sempre do bloco (sem o que já cresceu)
-  const base = (faixa ? bloco.offsetHeight : h('.tlhead') + h('.tscroll')) - altura
+  // a altura de sempre do bloco: sem o que a pessoa mudou
+  if (altura) porAltura(0)
+  const base = faixa ? bloco.offsetHeight : h('.tlhead') + h('.tscroll')
+  if (altura) porAltura(altura)
   let cima: number
   if (faixa) {
     // o que está em cima da faixa, na mesma grade (a linha de cima encolhe)
@@ -153,7 +152,7 @@ function medirAltura(el: HTMLElement): Medida {
     cima = h('.prev') + livre
   }
   const max = Math.max(0, Math.min(base, altura + cima - (faixa ? CIMA_MIN : PREVIA_MIN)))
-  return { v0: altura, min: 0, max: Math.max(max, Math.min(altura, base)), padrao: 0, cabe: max }
+  return { v0: altura, min: faixa ? Math.min(0, LINHA_MIN - base) : 0, max: Math.max(max, Math.min(altura, base)), padrao: 0, cabe: max }
 }
 
 /**
@@ -170,9 +169,10 @@ function ajustarAoEspaco(el: HTMLElement) {
     // a prévia pode ter parado num tamanho mínimo do CSS: mede de novo depois de ajustar (poucas voltas)
     let troquei = false
     for (let k = 0; k < 3; k++) {
-      const cabe = Math.round(medirAltura(el).cabe ?? Infinity)
-      if (altura <= cabe) break
-      altura = Math.max(0, cabe)
+      const { min, cabe = Infinity } = medirAltura(el)
+      const v = Math.round(Math.max(min, Math.min(cabe, altura)))
+      if (v === Math.round(altura)) break
+      altura = v
       porAltura(altura)
       troquei = true
     }
@@ -191,7 +191,17 @@ function ajustarAoEspaco(el: HTMLElement) {
   }
 }
 
-/** Borda de cima da linha do tempo: arrastar para cima aumenta a altura do bloco (a régua dos marcadores cresce). */
+/** A linha do tempo e o medidor de volta ao tamanho de sempre (Configurações). */
+export function alturaPadrao() {
+  altura = alturaEscolhida = medidor = 0
+  guardarPx(CHAVE_ALTURA, 0)
+  guardarPx(CHAVE_MEDIDOR, 0)
+  porAltura(0)
+  naRaiz('--mdl', 0)
+  avisarTamanho()
+}
+
+/** Borda de cima da linha do tempo: arrastar para cima aumenta a altura do bloco (e das faixas), e para baixo diminui. */
 export function AlcaLinha() {
   return (
     <Alca

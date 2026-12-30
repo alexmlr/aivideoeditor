@@ -80,7 +80,7 @@ describe('idiomas sem espaço entre as palavras', () => {
     const t = juntarTraducao(undefined, 'ja', base, new Map([[base[1], '今日は、動画を最初から最後まで編集する方法をお見せします。']]))
     const bs = blocosTraduzidos(items, fontes, t, 2, 42)
     expect(bs.every((b) => b.l.length <= 2 && b.l.every((l) => l.length === 1))).toBe(true)
-    expect(textoLegendas(bs, (x) => x, 'srt')).not.toMatch(/[ぁ-ん一-龯] [ぁ-ん一-龯]/)
+    expect(textoLegendas(bs, 'srt')).not.toMatch(/[ぁ-ん一-龯] [ぁ-ん一-龯]/)
   })
   it('o tempo é dividido pelo tamanho de cada palavra', () => {
     const ws = noTempo(['a', 'bbb'], 10, 16)

@@ -1,5 +1,5 @@
-/* Abas Motion graphics, Legendas animadas e Abertura da coluna do meio, e o editor do motion. O painel, as abas e a luz do alto são
-   os de pool.css; as peças (PecasMeio.tsx) seguem o Tratamento de áudio. Azul (.pr-local) = no computador do usuário; roxo
+/* Abas Motion Graphics, Legendas Animadas e Aberturas da coluna do meio, e o editor do motion. O painel, as abas e a luz do alto são
+   os de pool.css; as peças (PecasMeio.tsx) seguem o Tratamento da Voz. Azul (.pr-local) = no computador do usuário; roxo
    (.pr-api) = IA. A coluna vai de 260 px a uns 900 px: tudo se arruma pela largura dela, o container "pool". */
 
 /* ---------- a área que rola e a barra de cima ---------- */
@@ -15,6 +15,9 @@
 .meseg::before{background:var(--panel);box-shadow:var(--sombra-p),var(--anel-forte)}
 .meseg::after{background:var(--grad-btn);opacity:0}
 .meseg.ia::after{opacity:1}
+/* (nomes de tamanhos bem diferentes: cada opção com o seu peso) */
+.meseg.medida{grid-template-columns:var(--c)}
+.meseg.medida::before,.meseg.medida::after{left:calc(3px + (100% - 6px)*var(--e));width:calc((100% - 6px)*var(--w));transform:none;transition:left .32s var(--mola),width .32s var(--mola),opacity .25s}
 .meseg button{position:relative;display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:28px;padding:3px 8px;border:0;border-radius:99px;background:none;color:var(--muted);font-size:12.5px;font-weight:600;transition:color .2s}
 .meseg button:is(:hover,[aria-checked=true]){color:var(--ink)}
 .meseg.ia button[aria-checked=true]{color:#fff}
@@ -32,7 +35,7 @@
 }
 @container pool (max-width:272px){.mebarra .meseg small{display:none}.mebarra .meseg button{gap:3px;padding-inline:2px}}
 @container pool (max-width:280px){.mebarra .meseg:has(:nth-child(3)) button{padding-inline:0;font-size:10.8px;letter-spacing:-.035em}}
-/* Motion graphics: na coluna estreita, os nomes das três partes ficam em duas linhas, como nas abas de cima */
+/* Motion Graphics: na coluna estreita, os nomes das três partes ficam em duas linhas, como nas abas de cima */
 @container pool (max-width:560px){.motres .meseg :is(svg,small){display:none}}
 @container pool (max-width:440px){
   .mebarra.motres .meseg{border-radius:18px}
@@ -62,9 +65,6 @@
 .mebt.cheio:hover{filter:brightness(1.1)}
 .mebt.tira{flex:none;width:34px;padding:0;color:var(--muted)}
 .mebt.tira:hover{background:var(--cut-bg);color:var(--cut);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--cut) 50%,transparent)}
-.mefecha{flex:none;align-self:flex-start;display:grid;place-items:center;width:28px;height:28px;margin:-3px -4px 0 0;padding:0;border:0;border-radius:50%;background:none;color:var(--muted);transition:background .16s,color .16s}
-.mefecha:hover{background:var(--hover);color:var(--ink)}
-.mefecha .vztraco{width:16px;height:16px}
 .meaa{flex:none;width:46px;min-height:34px;padding:0;border:0;border-radius:99px;background:var(--sunk);box-shadow:var(--anel);color:var(--muted);font-size:12px;font-weight:800;letter-spacing:.06em;transition:background .18s,box-shadow .18s,color .18s}
 .meaa:hover{color:var(--ink);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 55%,var(--line))}
 .meaa[aria-pressed=true]{color:var(--ink);background:color-mix(in srgb,var(--pa) 22%,var(--sunk));box-shadow:inset 0 0 0 1.5px var(--pa)}
@@ -160,7 +160,7 @@
 .mebrevebts button[aria-pressed=true]{color:var(--ink);background:linear-gradient(160deg,color-mix(in srgb,var(--pa) 25%,var(--sunk)),color-mix(in srgb,var(--pb) 10%,var(--sunk)));box-shadow:inset 0 0 0 1.5px var(--pa)}
 .mebrevebts button:is(:hover,[aria-pressed=true]) .vztraco{color:color-mix(in srgb,var(--pa) 55%,var(--ink))}
 
-/* ---------- Motion graphics → Com Zivo IA: o template, onde, quantos e os momentos de impacto (momentosImpacto.css) ---------- */
+/* ---------- Motion Graphics → Com Zivo IA: o template, onde, quantos e os momentos de impacto (momentosImpacto.css) ---------- */
 .merol.mia{gap:15px;margin:0;padding:15px;border-radius:20px;background:linear-gradient(160deg,color-mix(in srgb,var(--pa) 14%,transparent),color-mix(in srgb,var(--pb) 5%,transparent) 55%,transparent),color-mix(in srgb,var(--sunk) 45%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 24%,transparent)}
 .mia>*{flex:none}
 .mia>section{display:grid;gap:10px;min-width:0}
@@ -301,7 +301,8 @@
     .miaonde svg{width:44px;height:31px}
     .miaonde button{gap:9px;padding-inline:8px}
     .miaonde b{font-size:12.5px}
-    .mia .rotbt b{overflow:hidden;font-size:12.5px;white-space:nowrap;text-overflow:ellipsis}
+    /* (numa linha só: o fim do nome cai para a de baixo, que não aparece, em vez de sair cortado) */
+    .mia .rotbt b{display:flex;flex-wrap:wrap;column-gap:.27em;overflow:hidden;height:1.3em;font-size:12.5px;white-space:nowrap}
   }
   @container pool (min-width:441px) and (max-width:519px){
     .miaonde svg{display:none}
@@ -309,7 +310,7 @@
     .miaonde b{font-size:12px}
     .miaqtd{gap:7px}
     .mia .rotbt small{display:none}
-    .mia .rotbt b{font-size:12px;line-height:1.25;white-space:normal;text-wrap:balance}
+    .mia .rotbt b{display:block;height:auto;font-size:12px;line-height:1.25;white-space:normal;text-wrap:balance}
   }
   @container pool (max-width:440px){
     .merol.mia{gap:6px;padding:8px}
@@ -325,11 +326,10 @@
     .miaqtd span{font-size:11px;line-height:1.25}
     .mia .rotbt{min-height:33px;gap:8px;padding:3px 10px}
     .mia .rotbt :is(small,.vztraco:last-child),.mia .rotbt>.vztraco:last-child{display:none}
-    .mia .rotbt b{font-size:12px;white-space:nowrap}
+    .mia .rotbt b{display:flex;flex-wrap:wrap;column-gap:.27em;overflow:hidden;height:1.3em;font-size:12px;white-space:nowrap}
   }
   @container pool (max-width:260px){
     .mia .rotbt{gap:6px;padding-inline:8px}
-    .mia .rotbt b{font-size:11px;letter-spacing:-.02em}
   }
 }
 /* muito baixa: sem os títulos dos passos */
@@ -341,7 +341,7 @@
   }
 }
 
-/* ---------- Motion graphics → Templates: a galeria, o template aberto e os ajustes dele ---------- */
+/* ---------- Motion Graphics → Templates: a galeria, o template aberto e os ajustes dele ---------- */
 /* os estilos e, na ponta, a lupa: aberta, ela ocupa a linha (a busca olha em todos os estilos) */
 .megal{flex:none;display:flex;align-items:flex-start;gap:8px;min-width:0}
 .megal .mecats{flex:0 1 auto;min-width:0}
@@ -363,7 +363,7 @@
 .kitjan .megal .poolbusca{padding-left:34px}
 .kitjan .mekits{grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px}
 .menada{margin:22px auto;max-width:300px;color:var(--muted);font-size:12.5px;line-height:1.5;text-align:center;text-wrap:balance}
-/* os cartões: a capa inteira e o nome; o que está em uso vem primeiro, em dois por dois */
+/* os cartões: a capa inteira e o nome; em destaque, em dois por dois, "Criar com Zivo IA" (cartaoCriar.css) */
 .mekits{flex:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:12px}
 .mekit{position:relative;display:flex;flex-direction:column;min-width:0;padding:0;border:0;border-radius:16px;overflow:hidden;background:var(--sunk);text-align:left;transition:transform .22s var(--mola),box-shadow .2s}
 .mekit::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:var(--anel);pointer-events:none;transition:box-shadow .18s}
@@ -374,24 +374,13 @@
 .mekit canvas{display:block;width:100%;aspect-ratio:16/10;background:#1b2030}
 .mekit>span{flex:1;display:flex;align-items:center;gap:7px;min-width:0;min-height:36px;padding:6px 8px 7px 12px}
 .mekit b{flex:1;min-width:0;overflow:hidden;font-size:13px;font-weight:650;line-height:1.35;white-space:nowrap;text-overflow:ellipsis}
-.mekit small{overflow:hidden;font-size:11.5px;line-height:1.35;color:var(--muted);white-space:nowrap;text-overflow:ellipsis}
 .mekit em{flex:none;padding:0 8px;border-radius:99px;background:var(--grad-local);color:#fff;font-size:10px;font-style:normal;font-weight:650;line-height:1.8}
 .mekit em.meu{background:color-mix(in srgb,var(--accent) 24%,var(--sunk));color:var(--ink)}
-.mekit.grande{grid-column:span 2;grid-row:span 2}
-.mekit.grande>span{display:grid;grid-template-columns:auto minmax(0,1fr);align-content:center;gap:3px 9px;padding:9px 56px 10px 15px}
-.mekit.grande b{font-size:16px;letter-spacing:-.01em}
-.mekit.grande small{grid-column:1/-1;grid-row:2;font-size:12px}
-.mekit.grande em{justify-self:start;align-self:center;font-size:10.5px}
-.mekit.grande>i{position:absolute;right:13px;bottom:16px;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--grad-local);color:#fff;transition:transform .25s var(--mola)}
-.mekit.grande:hover>i{transform:translateX(3px)}
-.mekit.grande .vztraco{width:17px;height:17px;stroke-width:2.3}
-.mekit.novo{background:linear-gradient(160deg,color-mix(in srgb,var(--pa) 22%,transparent),color-mix(in srgb,var(--pb) 8%,transparent))}
-.mekit.novo::after{box-shadow:none;border:1.5px dashed color-mix(in srgb,var(--pa) 55%,transparent)}
-.mekit.novo:hover::after{border-color:var(--pa)}
-.mekit.novo>i{flex:1 1 0;display:grid;place-items:center;min-height:58px;padding-top:8px}
-.mekit.novo .icvidro{width:46px;height:46px}
-.mekit.novo>span{flex:none;display:grid;justify-items:center;gap:0;padding:2px 8px 11px;text-align:center}
-.mekit.novo b{flex:none;max-width:100%}
+.mekits>.abia{--k:1.94;grid-column:span 2;grid-row:span 2;min-height:128px}
+/* (a tela do lado da arte, quase sem ela por cima: o motion começa logo na beira) */
+.edv .mekits .abtela,.kitjan .mekits .abtela{aspect-ratio:16/10}
+.mekits .abarte>.abpapel{left:1%}
+.mekits .abarte>svg{left:calc(var(--h)*.5)}
 /* usar uma peça do template: na fala da agulha (+ Usar) ou arrastando */
 .metpl{position:relative;min-width:0;cursor:grab}
 .metpl:active{cursor:grabbing}
@@ -406,15 +395,9 @@
 .mekia small{overflow:hidden;font-size:11.5px;line-height:1.35;color:var(--muted);white-space:nowrap;text-overflow:ellipsis}
 .mekia>.vztraco{flex:none;width:16px;height:16px;color:var(--muted);transition:transform .25s var(--mola)}
 .mekia:hover>.vztraco{transform:translateX(3px)}
-/* janela baixa: o template em uso vira um cartão deitado, da altura dos outros */
+/* janela baixa: o destaque vira um cartão deitado, da altura dos outros */
 @media (max-height:1000px) and (min-width:1101px){
-  .mekit.grande{grid-row:auto;flex-direction:row}
-  .mekit.grande canvas{width:50%;height:100%;aspect-ratio:auto;object-fit:cover}
-  .mekit.grande>span{gap:4px 8px;padding:10px 12px 34px 13px}
-  .mekit.grande b{grid-column:1/-1;font-size:14.5px}
-  .mekit.grande em{grid-row:2;grid-column:1/-1}
-  .mekit.grande small{display:none}
-  .mekit.grande>i{right:10px;bottom:10px;width:28px;height:28px}
+  .mekits>.abia{grid-row:auto}
   .mekia{min-height:42px;padding-block:5px}
   .mekia>svg:first-child{width:28px;height:28px;padding:6px;border-radius:9px}
   .mekia small{display:none}
@@ -450,7 +433,7 @@
   .mekits{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
   .mekit>span{min-height:32px;padding:5px 7px 6px 10px}
   .mekit b{font-size:12.5px}
-  .mekit.grande{grid-row:auto}
+  .mekits>.abia{grid-row:auto;height:clamp(112px,33cqw,146px)}
   .mekia small{display:none}
   .mekcab .mebt{width:34px;padding:0;font-size:0;gap:0}
   .mekfontes{grid-template-columns:minmax(0,1fr)}
@@ -460,6 +443,8 @@
   .metpls.mekam{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
   .mekam>span:nth-child(n+7){display:none}
 }
+/* (o nome sairia cortado: que ele está em uso, a borda azul já diz) */
+@container pool (max-width:300px){.mekit em:not(.meu){display:none}}
 
 .mecats{flex:none;display:flex;gap:2px;overflow:auto hidden;scrollbar-width:none}
 .mecats button{flex:none;display:flex;align-items:center;gap:6px;height:28px;padding:0 9px;border:0;border-radius:99px;background:none;color:var(--muted);font-size:12.5px;font-weight:600;white-space:nowrap;transition:background .18s,color .18s}
@@ -550,6 +535,8 @@
 }
 .legaj{flex:1 0 auto;display:grid;align-content:start;gap:11px}
 .legcampos{min-width:0;display:grid;align-content:start;gap:9px}
+/* desligadas: o que mudar aqui só aparece depois de ligar */
+.legdesl{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2px 10px;min-height:36px;margin:0;padding:4px 14px;border-radius:14px;background:color-mix(in srgb,var(--pa) 10%,var(--sunk));color:var(--muted);font-size:12.5px;text-align:center}
 .legfonte{display:grid;grid-template-columns:minmax(0,1fr) minmax(104px,38%);gap:8px}
 /* o quadro do vídeo: arrastar põe a legenda no lugar */
 .legpad{position:relative;isolation:isolate;overflow:hidden;container-type:size;aspect-ratio:16/9;border-radius:14px;background:#141a2b 50%/cover;cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none}
@@ -603,3 +590,16 @@
     .legaj.pe .mtxfsel{min-height:44px}
   }
 }
+
+/* ---------- de onde vem um som (abas Trilha e Efeitos Sonoros e Aberturas) ---------- */
+/* de onde vem um som (do computador ou da Zivo IA): dois cartões ou, com .mais, dois botões numa linha fina */
+.somde{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.somde>button{display:grid;justify-items:center;gap:2px;min-width:0;padding:16px 10px 14px;border:0;border-radius:16px;background:radial-gradient(90% 80% at 50% 0%,color-mix(in srgb,var(--pa) 17%,transparent),transparent),var(--sunk);box-shadow:var(--anel);color:var(--ink);line-height:1.35;text-align:center;transition:box-shadow .18s,background .18s}
+.somde>button:hover:not(:disabled){box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--pa) 75%,var(--line))}
+.somde>button:disabled{opacity:.55;cursor:default}
+.somde>button>svg{width:24px;height:24px;margin-bottom:6px;color:color-mix(in srgb,var(--pb) 60%,var(--ink))}
+.somde b{font-size:13px;font-weight:600}
+.somde small{font-size:11.5px;color:var(--muted);text-wrap:balance}
+.somde.mais>button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:38px;padding:6px 14px;border-radius:99px}
+.somde.mais>button>svg{flex:none;width:17px;height:17px;margin:0}
+.somde.mais small{display:none}

@@ -2,10 +2,7 @@
 // (gabaritos gerados por scripts/gerar-gabaritos-inserts.mjs).
 import { describe, expect, it } from 'vitest'
 import gab from './__gabaritos__/inserts.json'
-import {
-  arrastarInsert, buscarPixabay, insFaixas, insRange, limitesInsert, selRange, selTexto, termoBusca, textoMantido,
-  ytDurSeg, ytFmt, ytLerTempo, zoomEfeito, type HitPixabay,
-} from './inserts'
+import { arrastarInsert, insFaixas, insRange, limitesInsert, selRange, textoMantido, zoomEfeito } from './inserts'
 import { calcRanges, ed2src } from './trechos'
 import type { Fala, Fonte, ItemRoteiro } from './tipos'
 
@@ -13,7 +10,7 @@ type Caso = {
   fontes: Fonte[]
   items: ItemRoteiro[]
   vid: { fps: number }
-  falas: { i: number; sel: number[] | null; ins: number[] | null; st: string; termo: string | null; tm: string }[]
+  falas: { i: number; sel: number[] | null; ins: number[] | null; tm: string }[]
   faixas: { i: number; a: number; b: number }[]
   edDur: number
   arrastes: { i: number; lado: 'm' | 'e' | 'd'; t0: number; t: number; ini: number; fim: number }[]
@@ -23,13 +20,11 @@ const casos = gab.casos as unknown as Caso[]
 describe.each(casos.map((c, n) => ({ n, c })))('caso $n', ({ c }) => {
   const fps = c.vid.fps
   const { ranges, edDur } = calcRanges(c.items, c.fontes, fps, true)
-  it('falas: seleção, trecho do insert, termo e texto mantido', () => {
+  it('falas: seleção, trecho do insert e texto mantido', () => {
     for (const f of c.falas) {
       const it = c.items[f.i] as Fala
       expect(selRange(it)).toEqual(f.sel)
       expect(insRange(it, c.fontes, fps)).toEqual(f.ins)
-      expect(selTexto(it)).toBe(f.st)
-      if (f.termo != null) expect(termoBusca(f.st)).toBe(f.termo)
       expect(textoMantido(it)).toBe(f.tm)
     }
   })
@@ -46,23 +41,6 @@ describe.each(casos.map((c, n) => ({ n, c })))('caso $n', ({ c }) => {
       expect([ed2src(ranges, r.s), ed2src(ranges, r.e)]).toEqual([a.ini, a.fim])
     }
   })
-})
-
-type Pix = { v: { q: string; alts?: string[]; pt?: boolean }; respostas: Record<string, HitPixabay[]>; pedidos: string[]; hits: number[]; qUsada: string | null }
-describe('Pixabay: tentativas e filtro pelas tags', () => {
-  it.each((gab.pix as unknown as Pix[]).map((p, n) => ({ n, p })))('busca $n', async ({ p }) => {
-    const pedidos: string[] = []
-    const r = await buscarPixabay(p.v, async (q) => (pedidos.push(q), p.respostas[q] || []))
-    expect(pedidos).toEqual(p.pedidos)
-    expect(r.hits.map((h) => h.id)).toEqual(p.hits)
-    expect(r.qUsada).toBe(p.qUsada)
-  })
-})
-
-describe('YouTube', () => {
-  it('duração ISO', () => gab.yt.dur.forEach(({ s, r }) => expect(ytDurSeg(s)).toBe(r)))
-  it('formato m:ss', () => gab.yt.fmt.forEach(({ s, r }) => expect(ytFmt(s)).toBe(r)))
-  it('ler m:ss', () => gab.yt.ler.forEach(({ s, r }) => expect(ytLerTempo(s)).toBe(r)))
 })
 
 describe('zoomEfeito', () => {

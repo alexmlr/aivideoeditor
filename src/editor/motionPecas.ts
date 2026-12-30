@@ -2,6 +2,7 @@
 // os sons que faz e como se desenha no instante t, do jeito do kit. Os tipos de motion (motionTipos.ts) só as arrumam.
 import { alfa, contraste, legivel, mistura, vazada, type FichaKit } from '../core/kits'
 import { chaveDito, palavrasDito } from '../core/motion'
+import { janelaNo } from '../core/palavrasFixas'
 import { estiloDe } from './motionEstilos'
 import { escalaDe, faisca, guardado, pontas, type Corpo } from './motionEstilo'
 import type { Cena } from './motionCenas'
@@ -10,7 +11,7 @@ import type { EventoSom } from './motionSom'
 import {
   acaso, caixa, chega, cl, degrade, disco, freia, icone, inclinada, linhaAte, mola, pr, risco, rr, vai, volta, type C, type Cor, type NomeIcone,
 } from './motionBase'
-import { compor, digitado, fimEnf, noTom, pintarTexto, sombra, somEnf, tempoDe, type Bloco, type Ctx, type OpTexto, type Tom } from './motionEscrita'
+import { compor, digitado, emTexto, fimEnf, noTom, pintarTexto, sombra, somEnf, tempoDe, type Bloco, type Ctx, type OpTexto, type Tom } from './motionEscrita'
 import { barraDe, DURA, fita, FOLGA, listrasDe, PLACAS, PORTE, type DesPlaca, type OpPlaca } from './motionPlacas'
 
 /** Quando (s), o quê e o tom (1 = o normal). */
@@ -32,6 +33,10 @@ export interface Peca {
   cresce?: Degrau[]
   /** É um momento de impacto: a imagem de quem fala também se mexe, e quem desenha é o motor das cenas (motionCenas.ts). */
   cena?: Cena
+  /** Tem texto em árabe ou hebraico: o que se arruma da esquerda para a direita vai ao contrário. */
+  dir?: boolean
+  /** Tem um lado (uma seta, um fio que começa na esquerda): junto de um texto desses, ela se vira também. */
+  vira?: boolean
 }
 type Degrau = [number, number]
 export type Alinha = 'esq' | 'centro' | 'dir'
@@ -43,7 +48,20 @@ export function peca(w: number, h: number, fim: number, des: Peca['des'], sons: 
   return { w, h, fim, sons, des }
 }
 const porCima = <T extends { p: Peca }>(ps: T[]): T[] => (ps.some((q) => q.p.alta) ? [...ps.filter((q) => !q.p.alta), ...ps.filter((q) => q.p.alta)] : ps)
-const junta = (ps: Peca[]) => ({ fim: Math.max(0, ...ps.map((p) => p.fim)), sons: ps.flatMap((p) => p.sons) })
+const junta = (ps: Peca[]) => ({ fim: Math.max(0, ...ps.map((p) => p.fim)), sons: ps.flatMap((p) => p.sons), ...(ps.some((p) => p.dir) && { dir: true }) })
+/** A mesma peça vista no espelho. */
+const espelhada = (p: Peca): Peca => ({
+  ...p,
+  des(c, x, y, t) {
+    c.save()
+    c.translate(2 * x + p.w, 0)
+    c.scale(-1, 1)
+    p.des(c, x, y, t)
+    c.restore()
+  },
+})
+/** O lado em que uma peça encosta: a que se lê da direita para a esquerda encosta na direita. */
+const lado = (al: Alinha, dir?: boolean): Alinha => (al === 'esq' && dir ? 'dir' : al)
 /** Em ordem de hora, só os que aumentam a altura; os quase juntos viram um. */
 function degraus(ds: Degrau[]): Degrau[] {
   const out: Degrau[] = []
@@ -95,6 +113,10 @@ export function pilha(xs: Item[], al: Alinha = 'esq', larg = 0): Peca {
   }
   const w = Math.max(larg, ...ps.map((q) => q.p.w), 0)
   const ordem = porCima(ps)
+  if (ps.some((q) => q.p.dir)) {
+    al = lado(al, true)
+    for (const q of ps) if (q.p.vira) q.p = espelhada(q.p)
+  }
   return {
     w, h, ...junta(ps.map((q) => q.p)), ...horas(ps),
     des: (c, x, y, t) => ordem.forEach((q) => q.p.des(c, x + (al === 'esq' ? 0 : al === 'centro' ? (w - q.p.w) / 2 : w - q.p.w), y + q.y, t)),
@@ -105,12 +127,13 @@ export function fila(xs: Item[], al: 'topo' | 'meio' | 'base' = 'meio'): Peca {
   const ps: { p: Peca; x: number }[] = []
   let w = 0
   let vao = 0
-  for (const x of xs) {
+  const aoContrario = xs.some((x) => x && typeof x === 'object' && x.dir)
+  for (const x of aoContrario ? xs.toReversed() : xs) {
     if (typeof x === 'number') vao = vao ? Math.max(vao, x) : x
     else if (x) {
       if (ps.length) w += vao
       vao = 0
-      ps.push({ p: x, x: w })
+      ps.push({ p: aoContrario && x.vira ? espelhada(x) : x, x: w })
       w += x.w
     }
   }
@@ -130,6 +153,7 @@ export function camadas(ps: Peca[], w = Math.max(...ps.map((p) => p.w)), h = Mat
 export const movida = (p: Peca, dx: number, dy: number): Peca => ({ ...p, des: (c, x, y, t) => p.des(c, x + dx, y + dy, t) })
 /** A mesma peça numa caixa maior. */
 export function naCaixa(p: Peca, w: number, h: number, al: Alinha = 'centro'): Peca {
+  al = lado(al, p.dir)
   return { ...p, w, h, ...(p.ini != null && { cresce: undefined }), des: (c, x, y, t) => p.des(c, x + (al === 'esq' ? 0 : al === 'centro' ? (w - p.w) / 2 : w - p.w), y + (h - p.h) / 2, t) }
 }
 /** Aparece de uma vez, um pouco maior, no instante d. */
@@ -185,6 +209,7 @@ export function texto(X: Ctx, s: string | undefined, o: OpTexto): Texto | null {
     // (a frase longa abre espaço linha por linha)
     ...(X.dito && { ini: T.d, cresce: T.ws ? degraus(B.ls.map((l, i): Degrau => [T.ws![l.ps[0].i], (i + 1) * B.lh])) : [[T.d, B.h]] }),
     ...(T.ent === 'digita' && { escrita: digitado(B, T) }),
+    ...(B.dir && { dir: true }),
   }
 }
 type OpT = Partial<OpTexto> & { d: number }
@@ -240,9 +265,9 @@ export function cartao(X: Ctx, conteudo: Peca, o: OpPlaca): Peca {
   const [bt, br, bb, bl] = E?.bordas?.(X, o) ?? [0, 0, 0, 0]
   const topo = barraDe(X, o)
   const n = X.n + (o.n ?? 0) * 13.7
-  const lado = listrasDe(X, o)
-  const w = Math.max(o.larg ?? 0, dentro.w + fh * 2 + lado + bl + br)
-  const sobra = fv * 2 + topo + lado + bt + bb
+  const listras = listrasDe(X, o)
+  const w = Math.max(o.larg ?? 0, dentro.w + fh * 2 + listras + bl + br)
+  const sobra = fv * 2 + topo + listras + bt + bb
   const h = dentro.h + sobra
   const pintar = (h: number): DesPlaca => {
     const r = o.pilula ? h / 2 : Math.min(X.k.raio * X.e * (o.porte === 'fino' ? 0.6 : o.porte === 'medio' ? 0.8 : 1), h / 2)
@@ -253,13 +278,15 @@ export function cartao(X: Ctx, conteudo: Peca, o: OpPlaca): Peca {
   // (os elementos do template, só no cartão principal)
   const espia = X.nu || o.n || o.pilula || (o.porte ?? 'grande') !== 'grande' ? null : espiando(X, w, h, d)
   const corBarra = Y.c.fundo === X.k.cores.fundo ? X.k.cores.extra : X.k.cores.fundo
-  const nome = topo && o.barra ? miudo({ ...Y, solto: false }, o.barra, { d: Math.max(d + 0.22, hora(X, naBarra, 0)), px: 25 * X.e, larg: w - topo * 3.2, linhas: 1, cor: legivel(X.k.cores.tinta, corBarra, 4.5), ent: 'corte' }) : null
-  const dx = o.al === 'centro' ? (w - lado + bl - br - dentro.w) / 2 : o.al === 'dir' ? w - lado - br - fh - dentro.w : bl + fh
+  const nome = topo && o.barra ? miudo({ ...Y, solto: false }, janelaNo(o.barra, X.idioma), { d: Math.max(d + 0.22, hora(X, naBarra, 0)), px: 25 * X.e, larg: w - topo * 3.2, linhas: 1, cor: legivel(X.k.cores.tinta, corBarra, 4.5), ent: 'corte' }) : null
+  const al = lado(o.al ?? 'esq', dentro.dir)
+  const dx = al === 'centro' ? (w - listras + bl - br - dentro.w) / 2 : al === 'dir' ? w - listras - br - fh - dentro.w : bl + fh
   return {
     w, h,
     fim: Math.max(dentro.fim, d + (X.nu ? 0.2 : (E?.dura ?? DURA[X.p])), nome?.fim ?? 0, espia ? d + ESPIA : 0),
     sons: [[d, 'entra', 1 + (o.n ?? 0) * 0.06], ...dentro.sons],
     ...(dentro.ini != null && { ini: d }),
+    ...(dentro.dir && { dir: true }),
     des(c, x, y, t) {
       if (t < d) return
       const A = abre?.(t)
@@ -319,7 +346,7 @@ export function tiras(X: Ctx, s: string, o: { d: number; px: number; larg: numbe
   const aosPoucos = q && q[q.length - 1] - q[0] > 0.05
   return pilha(
     B.ls.flatMap((l, i): (Peca | number)[] => {
-      const lin = l.ps.map((p) => (p.en ? '*' + p.s + '*' : p.s)).join(' ')
+      const lin = emTexto(l.ps.map((p) => (p.en ? { ...p, s: '*' + p.s + '*' } : p)))
       const tom = tons[i % tons.length]
       const dela = aosPoucos ? q.slice(l.ps[0].i, l.ps[0].i + l.ps.length) : null
       const d = dela ? Math.max(o.d, dela[0] - 0.12) : Math.max(o.d, (q?.[0] ?? 0) - 0.12) + i * 0.13
@@ -545,8 +572,14 @@ function desSelo(X: Ctx, s: string, d: number, tom: 'destaque' | 'destaque2'): P
       return peca(p.w + g, p.h, d + 0.55, (c, x, y, t) => {
         const u = freia(pr(t, d, 0.5))
         if (u <= 0) return
+        c.save()
+        if (p.dir) {
+          c.translate(2 * x + p.w + g, 0)
+          c.scale(-1, 1)
+        }
         icone(c, 'seta', x + 16 * e - (1 - u) * 40 * e, y + p.h / 2, 34 * e, realce, 2.6, 1)
-        p.des(c, x + g, y, t)
+        c.restore()
+        p.des(c, p.dir ? x : x + g, y, t)
       })
     }
     // um balãozinho de fala
@@ -659,7 +692,7 @@ export function marcador(X: Ctx, i: number, o: { d: number; tipo: 'ponto' | 'num
   })!
   const comNum = o.tipo === 'num' || (o.tipo === 'ponto' && k.marca === 'numero')
   const largura = comNum && k.marca === 'numero' ? Math.max(L * 0.9, num.w) : L
-  return naHora(X, peca(largura, L, o.d + 0.42, (c, x, y, t) => {
+  const p = naHora(X, peca(largura, L, o.d + 0.42, (c, x, y, t) => {
     const u = pr(t, o.d, 0.4)
     if (u <= 0) return
     const s0 = escalaDe(c)
@@ -792,6 +825,7 @@ export function marcador(X: Ctx, i: number, o: { d: number; tipo: 'ponto' | 'num
         break
     }
   }, [[o.d, o.tipo === 'check' ? 'certo' : 'item', 1 + i * 0.07]]), o.d)
+  return o.tipo === 'ponto' && (k.marca === 'seta' || k.marca === 'pixel') ? { ...p, vira: true } : p
 }
 const PX_CHECK = ['.......#', '......##', '.....##.', '#...##..', '##.##...', '.###....', '..#.....']
 const PX_XIS = ['#.....#', '##...##', '.##.##.', '..###..', '.##.##.', '##...##', '#.....#']

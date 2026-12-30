@@ -52,6 +52,9 @@ export const IDIOMAS: Idioma[] = [
 export const IDIOMAS_FRENTE = 8
 export const idiomaDe = (id: string): Idioma => IDIOMAS.find((x) => x.id === id) ?? { id, n: id }
 
+/** A legenda do vídeo é desenhada da esquerda para a direita: nos idiomas lidos ao contrário, ela sai só em arquivo. */
+export const soEmArquivo = (id?: string | null) => !!id && idiomaDe(id).tipo === 'direita'
+
 /** Uma legenda traduzida: a parte do vídeo (o número dela), os segundos dentro dela, o texto original e o traduzido. */
 export interface LinhaTrad {
   f: number

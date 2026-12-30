@@ -1,0 +1,10 @@
+/* O espaço em branco no roteiro (EspacoRoteiro.tsx): um cartão hachurado e tracejado, mais baixo que o de uma fala. */
+.edv.compool .row.esprot>.vc{min-height:58px}
+.edv.compool .row.esprot>.ac{display:flex;align-items:center;gap:10px;padding:0 12px 0 18px;background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--ink) 7%,transparent) 0 2px,transparent 2px 9px),var(--sunk);box-shadow:none;outline:1.5px dashed color-mix(in srgb,var(--ink) 22%,transparent);outline-offset:-1.5px;transition:outline-color .16s,background-color .16s}
+.edv.compool .row.esprot>.ac:hover{box-shadow:none;outline-color:color-mix(in srgb,var(--ok) 65%,transparent)}
+.edv.compool .row.esprot:is(.playing,.on)>.ac{box-shadow:none;outline:1.5px solid var(--ok);background-color:color-mix(in srgb,var(--ok) 9%,var(--sunk))}
+.edv .esptx{flex:1;min-width:0;display:flex;align-items:baseline;gap:9px;overflow:hidden;color:var(--muted);font-weight:600;white-space:nowrap}
+.edv .esptx small{padding:2px 8px;border-radius:99px;background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink);font-size:11.5px;line-height:1.5;font-variant-numeric:tabular-nums}
+.edv .espx{flex:none;display:grid;place-items:center;width:30px;height:30px;padding:0;border:0;border-radius:50%;background:var(--trilha);color:var(--muted);cursor:pointer;transition:background .16s,color .16s}
+.edv .espx .vztraco{width:14px;height:14px;stroke-width:2.6}
+.edv .espx:is(:hover,:focus-visible){background:color-mix(in srgb,var(--ok) 30%,var(--trilha));color:var(--ink)}

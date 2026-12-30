@@ -1,4 +1,5 @@
 // Os números que chegam contando e os gráficos (barra, anel, colunas e linha), do jeito do kit.
+import { daDireita, escreverValor, numerosBR, pontuacaoDe, type Pontuacao } from '../core/escritas'
 import { alfa, mistura } from '../core/kits'
 import { chaveDito } from '../core/motion'
 import { acaso, caixa, chega, cl, curvaPor, degrade, disco, freia, inclinada, linhaAte, mancha, mola, pontoEm, pr, risco, rr, treme, vai, volta, type C, type Cor } from './motionBase'
@@ -56,8 +57,9 @@ export function lerNumero(s: string): Numero | null {
   const v = parseFloat(mil ? m[2].replace(/\./g, '').replace(',', '.') : m[2].replace(',', '.'))
   return { antes: m[1], depois: m[3], v, casas: (m[2].match(/[.,](\d+)$/)?.[1] ?? '').length * (mil && !m[2].includes(',') ? 0 : 1), mil }
 }
-/** O número escrito do jeito que veio (1.250,50). */
-export function escreverNumero(n: Numero, v: number): string {
+/** O número escrito do jeito que veio (1.250,50) ou, num motion traduzido, com a pontuação do texto dele. */
+export function escreverNumero(n: Numero, v: number, idioma?: string, p?: Pontuacao): string {
+  if (idioma) return escreverValor(v, n.casas, n.mil, idioma, p)
   const [a, b] = v.toFixed(n.casas).split('.')
   return (n.mil ? a.replace(/\B(?=(\d{3})+$)/g, '.') : a) + (b ? ',' + b : '')
 }
@@ -79,14 +81,17 @@ export function numero(X: Ctx, s: string | undefined, op: { d: number; px: numbe
   // (junto com a fala, ele começa a contar quando começa a ser dito)
   const quando = op.quando === undefined ? X.dito?.[chaveDito(bruto)] : op.quando
   const o = { ...op, d: Math.max(op.d, quando?.[0] ?? 0) }
-  const N = lerNumero(bruto)
+  const N = lerNumero(X.idioma ? numerosBR(bruto, X.idioma) : bruto)
+  const pontos = X.idioma ? pontuacaoDe(bruto, X.idioma) : undefined
   const papel = o.papel ?? 'titulo'
   const cor = o.cor ?? X.c.tinta
   if (!N || N.antes.length > 6 || N.depois.length > 12) return texto(X, bruto, { papel, px: o.px * 0.62, larg: o.larg ?? X.L, linhas: 2, d: op.d, quando, cor, peso: o.peso })
+  // (em árabe e hebraico, o que vem depois do número fica à esquerda dele)
+  if (daDireita(N.antes + N.depois)) [N.antes, N.depois] = [N.depois, N.antes]
   const { k } = X
   const parte = (z: string, px: number) => (z ? texto(X, z.trim(), { papel, px, larg: 9999, linhas: 1, d: o.d + 0.1, quando: null, cor, ent: 'sobe', peso: o.peso }) : null)
   const monta = (px: number) => {
-    const cheio = escreverNumero(N, N.v)
+    const cheio = escreverNumero(N, N.v, X.idioma, pontos)
     const B = compor(X, cheio, { papel, px, larg: 9999, linhas: 1, d: o.d, peso: o.peso })
     const pct = /^\s*%/.test(N.depois)
     const a = parte(N.antes, px * (o.menor ?? 0.5))
@@ -171,7 +176,7 @@ export function numero(X: Ctx, s: string | undefined, op: { d: number; px: numbe
         comAcabamento(rodas)
       } else {
         const v = jeito === 'passos' ? Math.round(chega(u) * 8) / 8 : chega(u)
-        let z = escreverNumero(N, N.v * v)
+        let z = escreverNumero(N, N.v * v, X.idioma, pontos)
         if (jeito === 'decifra') z = digitos.map((d, i) => (/\d/.test(d) && u < 0.35 + (i / digitos.length) * 0.6 ? String(Math.floor(acaso(i * 9 + Math.floor(t * 20)) * 10)) : d)).join('')
         c.globalAlpha *= cl(u * 6)
         const m = jeito === 'conta' ? 1 + 0.16 * Math.sin(Math.PI * cl((u - 0.8) / 0.2)) : 1
@@ -468,8 +473,12 @@ export interface Dado {
   /** O valor como foi escrito. */
   s: string
 }
-/** "Loja: 32" por linha. Sem valor, conta como 0. */
-export function lerDados(s: string | undefined, max = 6): Dado[] {
+/** "Loja: 32" por linha. Sem valor, conta como 0. Num motion traduzido, os valores são os do texto original (`de`). */
+export function lerDados(s: string | undefined, max = 6, de?: string): Dado[] {
+  if (de != null) {
+    const vs = lerDados(de, max)
+    return lerDados(s, max).map((z, i) => ({ ...z, v: vs[i]?.v ?? z.v }))
+  }
   return String(s ?? '')
     .split('\n')
     .map((l) => l.trim())

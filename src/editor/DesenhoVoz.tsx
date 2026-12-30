@@ -1,4 +1,4 @@
-// O desenho de um controle do Tratamento de áudio, no cartão dele: à esquerda do valor, a voz tratada; à direita, com o
+// O desenho de um controle do Tratamento da Voz, no cartão dele: à esquerda do valor, a voz tratada; à direita, com o
 // defeito. A divisão anda com o controle (--n), só por CSS.
 import type { ControleAudio } from '../core/audio/ajustes'
 import { ALT, DESENHOS, LARG, type Cena } from './desenhosVoz'

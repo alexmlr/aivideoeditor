@@ -1,4 +1,4 @@
-// "Pedir por texto" (Tratamento de áudio): o que vai para o servidor, a leitura da resposta e a volta aos ajustes de antes.
+// "Pedir por texto" (Tratamento da Voz): o que vai para o servidor, a leitura da resposta e a volta aos ajustes de antes.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ajustesPadrao, eqDe } from '../core/audio/ajustes'
 

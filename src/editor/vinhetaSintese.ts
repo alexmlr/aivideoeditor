@@ -1,29 +1,15 @@
 // Os sons prontos da abertura e do encerramento, feitos na hora com Web Audio: sem arquivos, sem licença e sem custo.
-// Cada modelo tem uma partitura que bate com o desenho (vinhetaDesenho.ts): a palavra que entra, o clique, o número que troca.
+// Cada modelo tem uma partitura que bate com o desenho (vinhetaDesenho.ts): a palavra que entra, o clique, o número que troca. As dos estilos
+// (papel, retrô, cinema, tech…) estão em vinhetaPartituras.ts.
 // Os da biblioteca servem para qualquer imagem. Todos se ajustam à duração da vinheta.
 import type { ModeloVinheta } from '../core/vinheta'
 import { somDeMotion } from './motionSom'
+import { partituraDaArte } from './vinhetaArteSom'
 import { CLICA_INSCREVA, tempoContagem, tempoDigita, tempoTipografia } from './vinhetaDesenho'
+import { acaso, brilhos, cada, cama, DO, FA, type Jeito, LA_M, type Nota, type Partitura, RE, ritmo, SOL } from './vinhetaNotas'
+import { DAS_ABERTURAS } from './vinhetaPartituras'
 
-interface Jeito {
-  /** Quanto dura, quanto leva para chegar (s) e até onde o filtro abre (Hz). */
-  d?: number
-  a?: number
-  claro?: number
-  /** A nota (MIDI) ou as notas do acorde. */
-  n?: number
-  ns?: number[]
-  /** Acorde de metais: os graves também rasgam. */
-  metal?: boolean
-  /** Sopro: por onde a frequência passa, em que ponto dele é mais forte (0 a 1), e de que lado para que lado vai. */
-  de?: number
-  ate?: number
-  k?: number
-  pan?: number
-  para?: number
-}
-/** Quando (s), o quê, com que força e de que jeito. */
-export type Nota = [t: number, som: keyof typeof SOM, forca: number, jeito?: Jeito]
+export type { Nota } from './vinhetaNotas'
 
 // ---------- a mesa ----------
 interface Mesa {
@@ -33,11 +19,6 @@ interface Mesa {
   sala: AudioNode
 }
 const hz = (n: number) => 440 * Math.pow(2, (n - 69) / 12)
-/** Um número de 0 a 1 que parece sorteado, sempre o mesmo para o mesmo n: o som sai igual toda vez. */
-const acaso = (n: number) => {
-  const x = Math.sin(n * 91.7 + 47.3) * 24634.6345
-  return x - Math.floor(x)
-}
 const ruidos = new WeakMap<OfflineAudioContext, AudioBuffer>()
 function ruido(x: Mesa, t: number, d: number): AudioBufferSourceNode {
   let b = ruidos.get(x.c)
@@ -109,7 +90,7 @@ function sala(c: OfflineAudioContext, dura: number): AudioBuffer {
 }
 
 // ---------- os instrumentos ----------
-const SOM = {
+export const SOM = {
   /** Impacto grave, com cauda. */
   boom(x: Mesa, t: number, v: number, { d = 1.3, n = 29 }: Jeito) {
     const f = hz(n)
@@ -318,6 +299,80 @@ const SOM = {
       sai(x, h, 0.3, acaso(i + 60) * 1.6 - 0.8)
     }
   },
+  /** Alguma coisa raspando: papel que rasga, giz, marca-texto, a fita de vídeo. claro = onde ela soa; k = o quanto ela apita. */
+  raspa(x: Mesa, t: number, v: number, { d = 0.3, claro = 2600, k = 0.6, pan = 0, para = pan }: Jeito) {
+    const f = filtro(x, 'bandpass', claro, k)
+    const g = new GainNode(x.c, { gain: 0 })
+    // o volume treme, como na mão de quem raspa
+    const n = Math.max(3, Math.round(d * 70))
+    passa(g.gain, [[t, 0], ...cada(n, (i): [number, number] => [t + ((i + 1) / (n + 1)) * d, v * 2 * (0.2 + 0.8 * acaso(t * 31 + i)) * Math.sin((Math.PI * (i + 1)) / (n + 1)) ** 0.5]), [t + d, 0]], false)
+    ruido(x, t, d).connect(f).connect(g)
+    sai(x, g, 0.18, pan, para, t, d)
+  },
+  /** Alguma coisa pousando: um papel na mesa, um cartão, um carimbo. */
+  baque(x: Mesa, t: number, v: number, { n = 40, d = 0.13, claro = 1300, pan = 0 }: Jeito) {
+    const f = hz(n)
+    const o = osc(x, 'sine', f, t, d + 0.03)
+    passa(o.frequency, [[t, f * 2.6], [t + 0.03, f * 1.2], [t + d, f]])
+    const g = cai(x, t, 0.0015, v * 0.8, d)
+    o.connect(esquenta(x, 1.6)).connect(g)
+    sai(x, g, 0.05, pan)
+    const h = cai(x, t, 0.0008, v * 1.1, 0.045)
+    ruido(x, t, 0.07).connect(filtro(x, 'lowpass', claro)).connect(h)
+    sai(x, h, 0.25, pan)
+  },
+  /** A lata de spray. */
+  jato(x: Mesa, t: number, v: number, { d = 0.4, pan = -0.4, para = 0.4 }: Jeito) {
+    const g = new GainNode(x.c, { gain: 0 })
+    passa(g.gain, [[t, 0], [t + 0.012, v], [t + Math.max(0.02, d - 0.05), v * 0.8], [t + Math.max(0.03, d), 0]], false)
+    ruido(x, t, d + 0.02).connect(filtro(x, 'highpass', 3200)).connect(filtro(x, 'lowpass', 9500)).connect(g)
+    sai(x, g, 0.12, pan, para, t, d)
+  },
+  /** O projetor de filme: 18 quadros por segundo, com o motor atrás. */
+  projetor(x: Mesa, t: number, v: number, { d = 3 }: Jeito) {
+    const g = new GainNode(x.c, { gain: 0 })
+    passa(g.gain, [[t, 0], [t + Math.min(0.2, d * 0.1), v], [t + d * 0.8, v * 0.75], [t + d, 0]], false)
+    for (const q of cada(d * 18, (i) => t + i / 18)) ruido(x, q, 0.03).connect(filtro(x, 'bandpass', 1500 + 700 * acaso(q * 3), 1.5)).connect(cai(x, q, 0.0008, 0.6 + 0.3 * acaso(q * 7), 0.016)).connect(g)
+    ruido(x, t, d).connect(filtro(x, 'bandpass', 420, 0.9)).connect(new GainNode(x.c, { gain: 0.12 })).connect(g)
+    sai(x, g, 0.06)
+  },
+  /** A agulha no disco de vinil. */
+  vinil(x: Mesa, t: number, v: number, { d = 3 }: Jeito) {
+    for (let i = 0; i < d * 12; i++) {
+      const q = t + d * acaso(i * 3.1 + 5)
+      const g = cai(x, q, 0.0004, v * (0.2 + 0.8 * acaso(i + 9) ** 3), 0.006)
+      ruido(x, q, 0.012).connect(filtro(x, 'bandpass', 2400 + 2600 * acaso(i), 1)).connect(g)
+      sai(x, g, 0.02, acaso(i + 2) * 1.2 - 0.6)
+    }
+  },
+  /** Uma gota: a nota escorrega para cima. */
+  gota(x: Mesa, t: number, v: number, { n = 76, d = 0.13, pan = 0 }: Jeito) {
+    const f = hz(n)
+    const o = osc(x, 'sine', f, t, d + 0.04)
+    passa(o.frequency, [[t, f * 0.5], [t + 0.05, f * 1.15], [t + d, f * 1.3]])
+    const g = cai(x, t, 0.004, v, d)
+    o.connect(g)
+    sai(x, g, 0.45, pan)
+  },
+  /** Uma plaquinha que vira: o painel do aeroporto, uma peça que encaixa. */
+  aba(x: Mesa, t: number, v: number, { k = 1, pan = 0 }: Jeito) {
+    const g = cai(x, t, 0.0004, v * 1.5, 0.015)
+    ruido(x, t, 0.03).connect(filtro(x, 'bandpass', 2700 * k, 1.1)).connect(g)
+    sai(x, g, 0.12, pan)
+    const h = cai(x, t, 0.0004, v * 0.5, 0.028)
+    osc(x, 'triangle', 430 * k, t, 0.05).connect(h)
+    sai(x, h, 0.05, pan)
+  },
+  /** Muita gente gritando, longe. */
+  torcida(x: Mesa, t: number, v: number, { d = 2, a = 0.5 }: Jeito) {
+    ;[[640, -0.55, 1], [1180, 0.55, 0.85], [2300, 0, 0.35]].forEach(([f, pan, s], j) => {
+      const g = new GainNode(x.c, { gain: 0 })
+      const n = Math.floor((d - a) / 0.22)
+      passa(g.gain, [[t, 0], [t + a, v * s], ...cada(n - 1, (i): [number, number] => [t + a + (i + 1) * 0.22, v * s * (0.7 + 0.35 * acaso(i * 3 + j))]), [t + d, 0]], false)
+      ruido(x, t, d).connect(filtro(x, 'bandpass', f, 1.3)).connect(g)
+      sai(x, g, 0.5, pan)
+    })
+  },
   tecla: (x: Mesa, t: number, v: number, { n = 0 }: Jeito) => somDeMotion(x.c, x.seco, 'tecla', t, v * 1.6, { var: n }),
   pop: (x: Mesa, t: number, v: number, { k = 1 }: Jeito) => somDeMotion(x.c, x.seco, 'pop', t, v * 1.3, { tom: k }),
   tique: (x: Mesa, t: number, v: number, { k = 1 }: Jeito) => somDeMotion(x.c, x.seco, 'tick', t, v * 1.6, { tom: k }),
@@ -346,27 +401,8 @@ function vozes(x: Mesa, t: number, d: number, ns: number[], claro: number, abre:
 }
 
 // ---------- as partituras ----------
-/** O que a partitura de um modelo precisa saber: a duração, a pressa das entradas (como no desenho) e os textos. */
-interface Tela {
-  D: number
-  k: number
-  m: ModeloVinheta
-  palavras: number
-}
-const cada = <T,>(n: number, f: (i: number) => T): T[] => Array.from({ length: Math.max(0, Math.floor(n)) }, (_, i) => f(i))
-/** Uma fila de sininhos subindo de um lado para o outro. */
-const brilhos = (t: number, d: number, n: number, v: number, notas: number[]): Nota[] =>
-  cada(n, (i) => [t + (i / n) * d, 'sino', v * (0.7 + 0.3 * acaso(i)), { n: notas[i % notas.length] + 12 * Math.floor(i / notas.length), d: 1.1, pan: -0.7 + (1.4 * i) / n }])
-/** O ritmo que segue embaixo, de `t` até o fim. */
-const ritmo = (t: number, D: number, passo: number, f: (i: number, t: number) => (Nota | false)[]): Nota[] => cada((D - 0.15 - t) / passo + 1, (i) => f(i, t + i * passo)).flat().filter((x): x is Nota => !!x)
-
-const RE = [38, 50, 57, 61, 66]
-const FA = [41, 53, 57, 60, 64]
-const SOL = [43, 50, 55, 59, 64]
-const LA_M = [45, 52, 57, 60, 67]
-const DO = [36, 48, 55, 62, 64]
-
-const DO_MODELO: Record<string, (q: Tela) => (Nota | false)[]> = {
+const DO_MODELO: Record<string, Partitura> = {
+  ...DAS_ABERTURAS,
   aurora: ({ D, k, m, palavras }) => [
     [0, 'acorde', 0.32, { ns: RE, d: D, a: 1.1 * k, claro: 2100 }],
     [0, 'sopro', 0.16, { d: 1.8 * k, de: 220, ate: 1500, k: 0.5 }],
@@ -384,7 +420,7 @@ const DO_MODELO: Record<string, (q: Tela) => (Nota | false)[]> = {
         [i * passo, 'golpe', 0.6, { ns: [28, 40, 52, 59], d: Math.min(0.45, passo), claro: 2600 }],
         [i * passo, 'palma', i % 2 ? 0.6 : 0.25],
       ]),
-      [fimA - sobe, 'subida', 0.35, { d: sobe, n: 52 }],
+      sobe > 0 && [fimA - sobe, 'subida', 0.35, { d: sobe, n: 52 }],
       [fimA, 'boom', 1, { n: 28, d: 1.6 }],
       [fimA, 'golpe', 0.9, { ns: [40, 52, 55, 59, 64, 66], d: Math.min(2.8, D - fimA) }],
       [fimA, 'sopro', 0.42, { d: 0.55, ate: 4200, k: 0.35 }],
@@ -515,21 +551,6 @@ const DO_MODELO: Record<string, (q: Tela) => (Nota | false)[]> = {
     ...brilhos(0.95 * k, 0.8 * k, 5, 0.07, [91, 95, 98]),
   ],
 }
-/** Uma base leve que se repete até o fim: um acorde a cada 1,2 s, com um dedilhado por cima. */
-function cama(t0: number, D: number, acordes: number[][], v: number): Nota[] {
-  return [
-    ...ritmo(t0, D, 1.2, (i, t) => [[t, 'acorde', v, { ns: acordes[i % acordes.length], d: Math.min(1.45, D - t), a: 0.12, claro: 1800 }]]),
-    ...ritmo(t0, D, 0.3, (i, t) => {
-      const ns = acordes[Math.floor(i / 4) % acordes.length]
-      return [
-        [t, 'nota', v * 1.6, { n: ns[[2, 4, 3, 4][i % 4]] + 12, pan: i % 2 ? 0.4 : -0.4 }],
-        i % 4 === 0 && [t, 'bumbo', v * 2.6],
-        i % 4 === 2 && [t, 'chiado', v],
-      ]
-    }),
-  ]
-}
-
 /** Os acordes do Elegante e os do Retrô, e as notas da melodia do Games. */
 const DEVAGAR = [DO, LA_M, FA, SOL]
 const NOITE = [LA_M, FA, DO, SOL]
@@ -719,8 +740,9 @@ export const BIBLIOTECA: SomDaBiblioteca[] = [
 
 /** As notas de um som: `auto` = o do modelo (ou, numa imagem, o suave); `lib:…` = um da biblioteca. */
 export function partitura(id: string, m: ModeloVinheta | null, D: number): Nota[] {
-  const lib = BIBLIOTECA.find((x) => 'lib:' + x.id === id) ?? (m && DO_MODELO[m.id] ? null : BIBLIOTECA.find((x) => x.id === 'suave')!)
-  const notas = lib ? lib.faz(D) : DO_MODELO[m!.id]({ D, k: Math.min(1, D / 4), m: m!, palavras: m!.titulo.trim().split(/\s+/).filter(Boolean).length })
+  const lib = BIBLIOTECA.find((x) => 'lib:' + x.id === id) ?? (m && (m.arte || DO_MODELO[m.id]) ? null : BIBLIOTECA.find((x) => x.id === 'suave')!)
+  const tela = m && { D, k: Math.min(1, D / 4), m, palavras: m.titulo.trim().split(/\s+/).filter(Boolean).length }
+  const notas = lib ? lib.faz(D) : m!.arte ? partituraDaArte(tela!, m!.arte) : DO_MODELO[m!.id](tela!)
   return notas.filter((x): x is Nota => !!x && x[0] >= 0 && x[0] < D - 0.03)
 }
 

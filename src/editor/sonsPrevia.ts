@@ -1,9 +1,9 @@
-// A trilha e os efeitos na prévia: tocam no relógio do áudio, por cima da voz já tratada, e seguem a agulha. As contas são as
-// mesmas da exportação (core/audio/sons.ts).
+// A trilha e os efeitos na prévia, de Mídias em diante (no Tratamento da Voz só se ouve a voz): tocam no relógio do áudio, por cima da
+// voz já tratada, e seguem a agulha. As contas são as mesmas da exportação (core/audio/sons.ts).
 import { ESTICA_MUSICA, ESTICA_VOZ, esticar } from '../core/audio/esticar'
 import { dB, duraNoVideo, naVolta, type EfeitoNoVideo, type Mistura, type Volta } from '../core/audio/sons'
 import { src2ed } from '../core/trechos'
-import { trechosAgora } from './agora'
+import { naMontagem, trechosAgora } from './agora'
 import { efeitosDaDub } from './dubEstado'
 import { misturaAgora, SR_SONS as SR, tetoDosSons, volumeDaVoz } from './sonsVideo'
 import { velocAgora } from './velocidade'
@@ -107,7 +107,7 @@ export function calarSons() {
 /** O que toca junto com a voz gravada ou, na Finalização, com a dublada no lugar dela. */
 let comDub: { m: Mistura | null; dub: EfeitoNoVideo[]; y: Mistura } | null = null
 function misturaDaVez(): Mistura | null {
-  const m = misturaAgora()
+  const m = naMontagem() ? misturaAgora() : null
   const dub = efeitosDaDub(volumeDaVoz())
   calarVoz(!!dub)
   if (!dub) return m
@@ -143,18 +143,18 @@ export function sonsNoTempo(T: number, tocando: boolean) {
 
   // (o volume anda um pouco à frente: a subida e a descida levam esse tempo para chegar)
   const logo = x + 0.04 * ritmo
-  // antes da primeira nota (a abertura ainda é só dela), a trilha não toca
-  const t = m.trilha && x >= m.trilha.desde ? m.trilha : null
-  if (trilha && (trilha.l !== t?.l || trilha.z !== t.desde || longe(trilha) > DESVIO.trilha)) {
+  // antes da primeira nota (a abertura ainda é só dela) e depois do fim dela, a trilha não toca
+  const t = m.trilha && x >= m.trilha.desde && x < m.trilha.ate ? m.trilha : null
+  if (trilha && (trilha.l !== t?.l || trilha.z !== t.zero || longe(trilha) > DESVIO.trilha)) {
     soltar(trilha)
     trilha = null
   }
   if (t) {
     const vol = t.ganho(logo)
-    const q = naVolta(t.volta, Math.round((x - t.desde) * SR))
+    const q = naVolta(t.volta, Math.round((x - t.zero) * SR))
     const b = trilha ? null : bufferDe(t, ritmo)
     if (trilha) volume(trilha, vol)
-    else if (b && q < t.l.length) trilha = tocar(v.saida, b, t, c, q / SR, vol, x, ritmo, t.desde)
+    else if (b && q < t.l.length) trilha = tocar(v.saida, b, t, c, q / SR, vol, x, ritmo, t.zero)
   }
 
   const zero = (e: EfeitoNoVideo) => e.t - (e.de ?? 0)

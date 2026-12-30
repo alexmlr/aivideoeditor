@@ -113,24 +113,16 @@ const YOUTUBE_JS = new URL('../Prototipo/Plataforma_Decupagem/prototipo/youtube.
  */
 export function carregarInserts() {
   const fonte = readFileSync(HTML, 'utf8')
-  const yt = readFileSync(YOUTUBE_JS, 'utf8')
   const codigo = `
-    let fontes = [], vid = null, items = [], ranges = [], edDur = 0, insSelLane = null, respostas = {}, pedidos = [];
-    const keyVals = { pixabay: 'chave' };
+    let fontes = [], vid = null, items = [], ranges = [], edDur = 0, insSelLane = null;
     const GAP_PARTES = ${extrairConst(fonte, 'GAP_PARTES')};
     const RESPIRO_BASE_INI_F = ${extrairConst(fonte, 'RESPIRO_BASE_INI_F')};
-    ${extrairLinha(fonte, 'STOP_PT')}
-    async function fetch(u) {
-      const q = new URL(u).searchParams.get('q'); pedidos.push(q);
-      return { ok: true, json: async () => ({ hits: respostas[q] || [] }) };
-    }
     let ouvintes = {};
     function addEventListener(t, f) { ouvintes[t] = f; }
     function removeEventListener(t) { delete ouvintes[t]; }
     function preposicionarPartes() {} function insIr() {} function times() {} function vcell() {} function fmtT() { return ''; } function insRotulo() { return ''; }
-    ${['limitesParte', 'keptGroups', 'calcRanges', 'src2ed', 'ed2src', 'selRange', 'insRange', 'selTexto', 'termoBusca',
-      'textoMantido', 'insFaixas', 'insArrasta', 'pixHits'].map((n) => extrairFuncao(fonte, n)).join('\n')}
-    ${['ytDurSeg', 'ytFmt', 'ytLerTempo'].map((n) => extrairFuncao(yt, n)).join('\n')}
+    ${['limitesParte', 'keptGroups', 'calcRanges', 'src2ed', 'ed2src', 'selRange', 'insRange', 'textoMantido', 'insFaixas',
+      'insArrasta'].map((n) => extrairFuncao(fonte, n)).join('\n')}
     /** Arrasta o insert da fala it: lado 'm' (mover), 'e' (começo) ou 'd' (fim), de x0 a x1 (px numa faixa de 1000). */
     function arrastar(it, lado, x0, x1) {
       const el = { style: {}, classList: { add() {}, remove() {} } };
@@ -145,13 +137,10 @@ export function carregarInserts() {
         if ('fontes' in estado) fontes = estado.fontes;
         if ('vid' in estado) vid = estado.vid;
         if ('items' in estado) items = estado.items;
-        if ('respostas' in estado) { respostas = estado.respostas; pedidos = []; }
       },
       get ranges() { return ranges; },
       get edDur() { return edDur; },
-      get pedidos() { return pedidos; },
-      calcRanges, selRange, insRange, selTexto, termoBusca, textoMantido, insFaixas, pixHits, arrastar,
-      ytDurSeg, ytFmt, ytLerTempo
+      calcRanges, selRange, insRange, textoMantido, insFaixas, arrastar
     };`
   return new Function(codigo)()
 }
@@ -293,7 +282,7 @@ export function carregarExportacao() {
       },
       get plano() { return plano; },
       get mensagem() { return mensagem; },
-      exportar, moChave, ytChave
+      exportar, moChave
     };`
   return new Function(codigo)()
 }

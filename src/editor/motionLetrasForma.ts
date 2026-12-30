@@ -17,7 +17,7 @@ export const LETRAS_FORMA: Lets = {
     const { fundo, tinta, destaque } = X.k.cores
     const e = X.e
     const { B, ls, w } = soletra(X, s, 214 * e, larguraLet(X) - 80 * e, { esp: -0.045 })
-    const [W, H] = [w + 80 * e, B.cap * 1.62]
+    const [W, H] = [w + 80 * e, B.cap * 1.62 + B.sobe]
     const passo = cadencia(ls.length, 0.035)
     return peca(W, H, 0.95, (c, x, y, t) => {
       const u = freia(pr(t, 0, 0.45))
@@ -40,9 +40,9 @@ export const LETRAS_FORMA: Lets = {
       c.fill()
       comLetra(c, B.font, B.esp)
       c.fillStyle = tinta
-      const yb = y + (H + B.cap) / 2
+      const yb = y + (H + B.cap) / 2 - B.sobe
       c.beginPath()
-      c.rect(x, y + (H - B.cap) / 2 - B.cap * 0.42, W, B.cap * 1.74)
+      c.rect(x, y + (H - B.cap) / 2 - B.cap * 0.42, W, B.cap * 1.74 + B.sobe)
       c.clip()
       ls.forEach((l, i) => {
         const k = freia(pr(t, 0.2 + i * passo, 0.5))
@@ -244,7 +244,7 @@ export const LETRAS_FORMA: Lets = {
       for (const [i, l] of [[0, 1], [2, -1]]) {
         const d = ((((t * 105 + (1 - freia(t / 1.1)) * -900) * l) % L) + L) % L
         for (let a = -L; a < W + L; a += L) {
-          const yb = y + lin * i + (lin + B.cap) / 2
+          const yb = y + lin * i + (lin + B.cap) / 2 - B.sobe
           c.strokeText(pal, x + a + d, yb)
           c.fillStyle = tinta
           c.fillText(pal, x + a + d, yb)
@@ -256,7 +256,7 @@ export const LETRAS_FORMA: Lets = {
       c.rect(x, y + lin, W * v, lin)
       c.clip()
       c.fillStyle = tinta
-      c.fillText(pal, x + 30 - (1 - v) * w * 0.4, y + lin + (lin + B.cap) / 2)
+      c.fillText(pal, x + 30 - (1 - v) * w * 0.4, y + lin + (lin + B.cap) / 2 - B.sobe)
       c.restore()
     }, [[0, 'entra'], [0.2, 'entra', 1.25], [0.45, 'bate']])
   },
@@ -324,7 +324,7 @@ export const LETRAS_FORMA: Lets = {
     return peca(w, h, 1.3, (c, x, y, t) => {
       const u = vai(pr(t, 0, 0.7))
       if (t <= 0) return
-      const yb = y + (h + B.cap) / 2
+      const yb = y + (h + B.cap) / 2 - B.sobe
       c.save()
       c.save()
       c.globalAlpha *= 0.85 * u
@@ -393,7 +393,7 @@ export const LETRAS_FORMA: Lets = {
     const [W, f] = [w + 70, B.cap * 0.115]
     const sobe = Math.max(B.cap * 0.7, W * 0.17)
     const H = B.cap * 1.5 + sobe
-    const yb = H - B.cap * 0.3
+    const yb = H - B.cap * 0.3 - B.sobe
     const cores = [destaque, mistura(destaque, destaque2, 0.55), destaque2, mistura(destaque2, extra, 0.55), extra]
     const letras = [destaque, destaque2, extra].map((z) => legivel(z, fundo, 1.6))
     const nuvens = [1.42, 1.28].map((k, i) => {
@@ -466,7 +466,7 @@ export const LETRAS_FORMA: Lets = {
       ondas(c, cx, cy, R, [destaque, destaque2, fundo, extra, destaque], 5, t * 0.9)
       comLetra(c, B.font, B.esp)
       c.lineJoin = 'round'
-      const yb = cy + B.cap / 2
+      const yb = cy + B.cap / 2 - B.sobe
       const passada = (f: (l: string, a: number) => void) => ls.forEach((l, i) => {
         const k = mola(pr(t, 0.18 + i * passo, 0.5), 2.2)
         if (k <= 0) return

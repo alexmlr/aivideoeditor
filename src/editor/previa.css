@@ -13,6 +13,16 @@
 .pbdir{flex:1;max-width:460px}
 .pbesq{margin-right:auto}
 .pbesq~.pbdir{flex:none}
+/* as legendas: ligar e desligar */
+.pbleg{flex:none;gap:7px;padding:0 7px 0 11px;border:0;color:var(--muted);font-size:12px;font-weight:600;white-space:nowrap;cursor:pointer;transition:color .16s,box-shadow .16s,background .16s}
+.pbleg .vztraco{flex:none;width:16px;height:16px}
+.pbleg:hover{color:var(--ink);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ok) 60%,var(--line))}
+.pbleg[aria-checked=true]{color:var(--ink)}
+.pbleg[aria-checked=true] .vztraco{color:var(--ok)}
+.pbleg>i{position:relative;flex:none;width:32px;height:19px;border-radius:99px;background:var(--trilha);transition:background .2s}
+.pbleg>i::after{content:"";position:absolute;left:3px;top:3px;width:13px;height:13px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35);transition:transform .24s var(--mola)}
+.pbleg[aria-checked=true]>i{background:var(--grad-local)}
+.pbleg[aria-checked=true]>i::after{transform:translateX(13px)}
 .pbtit{display:none;padding:0 4px 0 11px;font-size:12px;font-weight:600;color:var(--muted)}
 .pbbt{flex:1 1 auto;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:30px;height:28px;padding:0 9px;border:0;border-radius:99px;background:none;color:var(--muted);font-size:12px;font-weight:600;white-space:nowrap;transition:background .16s,color .16s}
 .pbbt .vztraco{flex:none;width:16px;height:16px}
@@ -35,14 +45,20 @@
 .pbmidia.on{color:var(--accent-ink,var(--accent))}
 .pbmidia.on:hover{background:color-mix(in srgb,var(--accent) 26%,transparent)}
 .pbmidia.pbrem.on:hover{background:#e5484d;color:#fff}
-/* os nomes aparecem onde cabem */
+/* os nomes aparecem onde cabem: primeiro o das legendas, depois os da pílula da direita e o título da esquerda */
 @container pbar (max-width:262px){.pbnome{display:none}}
-@container pbar (max-width:500px){.pbesq~.pbdir .pbnome{display:none}}
-@container pbar (min-width:501px){.pbtit{display:block}}
-@container pbar (min-width:290px) and (max-width:500px){.pbesq~.pbdir .pbbt:not(.tgradeseta){min-width:37px}.pbesq .pbbt{min-width:32px}}
-@container pbar (max-width:226px){.pbesq~.pbdir .pbbt,.pbesq .pbbt{min-width:24px;padding:0 4px}}
-/* prévia estreita demais para as duas pílulas (vídeo vertical em janela baixa): uma por vez, a da mídia só com uma selecionada */
-@container pbar (max-width:199px){
+@container pbar (max-width:470px){.pbleg~.pbdir .pbnome{display:none}}
+@container pbar (max-width:640px){.pbesq~.pbdir .pbnome{display:none}}
+@container pbar (min-width:641px){.pbtit{display:block}}
+@container pbar (max-width:284px){.pbleg>span{display:none}}
+@container pbar (max-width:399px){.pbesq~.pbleg>span{display:none}}
+@container pbar (min-width:340px) and (max-width:640px){.pbesq~.pbdir .pbbt:not(.tgradeseta){min-width:37px}.pbesq .pbbt{min-width:32px}}
+/* mais estreita: das legendas fica só o desenho, aceso quando elas estão ligadas */
+@container pbar (max-width:214px){.pbleg{width:34px;justify-content:center;padding:0}.pbleg>i{display:none}.pbleg[aria-checked=true]{background:color-mix(in srgb,var(--ok) 22%,var(--sunk));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ok) 65%,transparent)}}
+@container pbar (max-width:326px){.pbesq~.pbleg{width:34px;justify-content:center;padding:0}.pbesq~.pbleg>i{display:none}.pbesq~.pbleg[aria-checked=true]{background:color-mix(in srgb,var(--ok) 22%,var(--sunk));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ok) 65%,transparent)}}
+@container pbar (max-width:284px){.pbesq~.pbdir .pbbt,.pbesq .pbbt{min-width:24px;padding:0 4px}}
+/* prévia estreita demais para todas (vídeo vertical em janela baixa): a da mídia só aparece com uma selecionada, no lugar da direita */
+@container pbar (max-width:236px){
   .pbesq:not(:has(.on)),.pbesq:has(.on)~.pbdir{display:none}
   .pbesq{margin:0}
   .pbesq,.pbesq .pbmidia,.pbesq~.pbdir{flex:1}

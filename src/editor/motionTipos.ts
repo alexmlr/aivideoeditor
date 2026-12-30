@@ -3,6 +3,8 @@
 import { alfa, contraste, legivel, mistura, vazada, type Arranjo } from '../core/kits'
 import { chaveDito, moUmaPalavra, type Campos, type CenaId, type TplId } from '../core/motion'
 import { CENA_IDS } from '../core/motionCena'
+import { fixaNo } from '../core/palavrasFixas'
+import { original } from '../core/telaIdiomas'
 import { acaso, caixa, chega, cl, cursor, degrade, disco, freia, icone, inclinada, linhaAte, mancha, mola, pontoEm, pr, rasgado, risco, rr, vai, volta, type C, type NomeIcone } from './motionBase'
 import { lettering, telaCheia } from './motionLetras'
 import { escalaDe } from './motionEstilo'
@@ -89,11 +91,13 @@ function bloco(X: Ctx, o: OpBloco): Peca {
   const wi = Math.max(topo.w, P?.w ?? 0)
   // (o fio vem com o texto que ele separa)
   const df = P?.ini != null ? Math.max(dt, P.ini - 0.15) : dt
-  const fio = o.fio && T && P ? naHora(X, peca(wi, 3, df + 0.4, (c, x, y, t) => caixa(c, x, y, (k.grafico === 'fino' ? wi : 64 * e) * freia(pr(t, df, 0.5)), k.grafico === 'fino' ? 1.6 : 5, k.raio ? 3 : 0, k.grafico === 'fino' ? Y.c.fio : Y.c.realce)), df) : null
+  const fio = o.fio && T && P ? deLado(naHora(X, peca(wi, 3, df + 0.4, (c, x, y, t) => caixa(c, x, y, (k.grafico === 'fino' ? wi : 64 * e) * freia(pr(t, df, 0.5)), k.grafico === 'fino' ? 1.6 : 5, k.raio ? 3 : 0, k.grafico === 'fino' ? Y.c.fio : Y.c.realce)), df)) : null
   const dp = Math.max(P?.fim ?? 0, T?.fim ?? 0) - 0.15
   const pe = o.pe?.(dp, Y, Math.max(wi, Math.min(dentro, 380 * e)))
   return cartao(X, pilha([topo, 18 * e, fio, 16 * e, ic && !cab.h ? null : P, 24 * e, pe && (pe.ini == null ? naHora(X, pe, dp) : pe)], X.p === 'nada' ? 'esq' : 'esq'), { d, tom, barra: barraTit, ...o.placa })
 }
+/** Um fio que começa na esquerda (na direita, junto de um texto em árabe). */
+const deLado = (p: Peca): Peca => ({ ...p, vira: true })
 /** Uma lista: o título e os itens, numa placa só ou cada item na dele. */
 function lista(X: Ctx, tit: string | undefined, itens: string[], tipo: 'ponto' | 'num' | 'check', o: { passo?: number; item?: (Y: Ctx, i: number, d: number) => Peca | null; ligados?: boolean } = {}): Peca {
   const { k, e } = X
@@ -169,10 +173,10 @@ function lista(X: Ctx, tit: string | undefined, itens: string[], tipo: 'ponto' |
       })
       c.restore()
     })
-    conteudo = camadas([liga, corpoL], corpoL.w, corpoL.h)
+    conteudo = camadas([corpoL.dir ? movida(liga, corpoL.w - lado, 0) : liga, corpoL], corpoL.w, corpoL.h)
   }
   const dt = X.dito && ds.length ? Math.max(0.45, ds[0] - 0.2) : 0.45
-  const fioT = T && X.p !== 'janela' ? naHora(X, peca(w, 3, X.dito ? dt + 0.5 : 0.8, (c, x, y, t) => caixa(c, x, y, (fios || k.grafico === 'fino' ? w : 60 * e) * freia(pr(t, dt, 0.5)), fios || k.grafico === 'fino' ? 1.8 : 5, k.raio ? 3 : 0, fios || k.grafico === 'fino' ? Y.c.fio : Y.c.realce)), dt) : null
+  const fioT = T && X.p !== 'janela' ? deLado(naHora(X, peca(w, 3, X.dito ? dt + 0.5 : 0.8, (c, x, y, t) => caixa(c, x, y, (fios || k.grafico === 'fino' ? w : 60 * e) * freia(pr(t, dt, 0.5)), fios || k.grafico === 'fino' ? 1.8 : 5, k.raio ? 3 : 0, fios || k.grafico === 'fino' ? Y.c.fio : Y.c.realce)), dt)) : null
   return cartao(X, pilha([T, 18 * e, fioT, 26 * e, conteudo]), { d: 0, barra: barraTit })
 }
 /** A cor da placa do "depois" na comparação. */
@@ -185,7 +189,7 @@ function sinal(X: Ctx, z: 'mais' | 'igual' | 'seta' | 'vs', L: number, d: number
   const tom: Tom = z === 'vs' && !tomBom(X.p).startsWith('fundo') && X.p !== 'solida' ? (X.p === 'papel' || X.p === 'listras' ? 'tinta' : 'destaque2') : z === 'vs' && X.p === 'linhas' ? 'tinta' : 'destaque'
   const Z = noTom(X, tom).c
   const [cheia, em] = [Z.fundo, vazada(k.placa) ? emCima(X, tom === 'destaque2' ? tom : 'destaque') : Z.tinta]
-  const p = z === 'vs' ? texto(solto ? semPlaca(X) : X, k.enfase === 'italico' ? 'ou' : 'VS', { papel: 'titulo', px: L * (solto ? 0.6 : 0.5), larg: L * 2, linhas: 1, d: d + 0.1, cor: solto ? K.realce : em, ent: 'sobe', ital: k.enfase === 'italico', esp: 0 }) : null
+  const p = z === 'vs' ? texto(solto ? semPlaca(X) : X, k.enfase === 'italico' ? fixaNo('ou', X.idioma) : 'VS', { papel: 'titulo', px: L * (solto ? 0.6 : 0.5), larg: L * 2, linhas: 1, d: d + 0.1, cor: solto ? K.realce : em, ent: 'sobe', ital: k.enfase === 'italico', esp: 0 }) : null
   return surge(peca(L, L, d + 0.4, (c, x, y, t) => {
     const [cx, cy] = [x + L / 2, y + L / 2]
     if (!solto) {
@@ -324,7 +328,7 @@ export const TIPOS: Record<TplId, Monta> = {
       return fila([N, X.p === 'contorno' ? -10 * e : 6 * e, T])
     }
     const N = texto(X, n, { papel: 'titulo', px: (X.v ? 190 : 150) * z * e, ...deN, linhas: 1, d: 0.2, cor: X.c.realce, lh: 0.94, ital: k.enfase === 'italico' })!
-    const T = pilha([selo(X, 'Capítulo', 0.32), 12 * e, titulo(X, f.titulo, { d: 0.42, px: 56 * e, larg: X.L - N.w - (X.p === 'nada' ? 64 : 150) * e, linhas: 3 })])
+    const T = pilha([selo(X, fixaNo('Capítulo', X.idioma), 0.32), 12 * e, titulo(X, f.titulo, { d: 0.42, px: 56 * e, larg: X.L - N.w - (X.p === 'nada' ? 64 : 150) * e, linhas: 3 })])
     const fio = peca(2, Math.max(N.h * 0.8, T.h), 0.8, (c, x, y, t) => {
       const h = Math.max(N.h * 0.8, T.h) * freia(pr(t, 0.3, 0.6))
       caixa(c, x, y + (Math.max(N.h * 0.8, T.h) - h) / 2, 2, h, 0, X.c.fio)
@@ -347,7 +351,8 @@ export const TIPOS: Record<TplId, Monta> = {
   },
   en: (X, f) => telaCheia(X, f.titulo, f.subtitulo),
   // ----- frases
-  let: (X, f) => lettering(X, moUmaPalavra(semMarcas(f.texto))),
+  // (traduzida, uma palavra pode virar duas)
+  let: (X, f) => lettering(X, X.idioma ? semMarcas(f.texto) : moUmaPalavra(semMarcas(f.texto))),
   hl: (X, f) => bloco(X, { titulo: f.texto, enf: f.destaque, px: 62, linhas: 4, janela: 'frase.txt' }),
   qt(X, f) {
     const { k, e } = X
@@ -408,7 +413,7 @@ export const TIPOS: Record<TplId, Monta> = {
         caixa(c, x + (X.dito && T.escrita ? T.escrita.ponta(t) : T.w * k) + 8 * e, y + T.h * 0.14, 6 * e, T.h * 0.72, 0, X.c.realce)
       },
     }
-    const fio = naHora(X, peca(Math.max(T?.w ?? 0, 200 * e), 4, fim + 0.4, (c, x, y, t) => caixa(c, x, y, Math.max(T?.w ?? 0, 200 * e) * vai(pr(t, fim, 0.4)), X.k.grafico === 'fino' ? 2 : 4, 0, X.c.realce)), fim)
+    const fio = deLado(naHora(X, peca(Math.max(T?.w ?? 0, 200 * e), 4, fim + 0.4, (c, x, y, t) => caixa(c, x, y, Math.max(T?.w ?? 0, 200 * e) * vai(pr(t, fim, 0.4)), X.k.grafico === 'fino' ? 2 : 4, 0, X.c.realce)), fim))
     return cartao(X, pilha([com, 12 * e, fio, 20 * e, corpo(X, f.texto, { d: fim + 0.15, px: 35 * e, larg: X.L - 100 * e, linhas: 5 })]), { d: 0, barra: 'dicionario.txt' })
   },
   // ----- pessoas e lugares
@@ -423,9 +428,9 @@ export const TIPOS: Record<TplId, Monta> = {
     const { e } = X
     const s = semMarcas(f.texto)
     const ic = icon(X, 'documento', 30 * e, 0.16)
-    const tem = /^fonte\b/i.test(s)
+    const tem = /^fonte\b/i.test(semMarcas(original(f, 'texto')))
     const q = X.dito?.[chaveDito(s)]
-    const p = miudo(X, tem ? s : 'Fonte: ' + s, { d: 0.16, px: 27 * e, larg: X.L - 90 * e, linhas: 2, cor: X.c.tinta, quando: q && !tem ? [q[0], ...q] : undefined })
+    const p = miudo(X, tem ? s : fixaNo('Fonte', X.idioma) + ': ' + s, { d: 0.16, px: 27 * e, larg: X.L - 90 * e, linhas: 2, cor: X.c.tinta, quando: q && !tem ? [q[0], ...q] : undefined })
     return cartao(X, fila([ic, 12 * e, p]), { d: 0, porte: 'fino', pad: X.p === 'nada' ? [0, 0] : [11 * e, 22 * e], pilula: X.p === 'vidro' })
   },
   // ----- explicações
@@ -602,7 +607,8 @@ export const TIPOS: Record<TplId, Monta> = {
   lt(X, f) {
     const { k, e } = X
     const its = linhasDe(f.itens, 5).map((l) => {
-      const m = l.match(/^(.{1,16}?)\s*[:–]\s+(.*)$/) ?? l.match(/^(\S+)\s+-\s+(.*)$/)
+      // (traduzida, a data pode ficar mais comprida)
+      const m = l.match(X.idioma ? /^(.{1,40}?)\s*[:–]\s+(.*)$/ : /^(.{1,16}?)\s*[:–]\s+(.*)$/) ?? l.match(/^(\S+)\s+-\s+(.*)$/)
       const z = m ? { q: m[1], s: m[2] } : { q: '', s: l }
       return { ...z, qq: ditoEm(X, l, z.q) ?? null, qs: ditoEm(X, l, z.s, true) ?? null }
     })
@@ -683,26 +689,26 @@ export const TIPOS: Record<TplId, Monta> = {
     const L = corpo(X, f.legenda, { d: 0.42, px: 36 * e, larg: W - (N?.w ?? 0) - 26 * e > 180 * e ? W - (N?.w ?? 0) - 26 * e : W, linhas: 2 })
     const lado = !!N && !!L && N.w + 26 * e + L.w <= W
     const cab = lado ? fila([N, 24 * e, L], 'base') : pilha([N, 8 * e, L])
-    return cartao(X, pilha([cab, 26 * e, barra(X, fracao(f.numero), W, (X.k.grafico === 'fino' ? 26 : 34) * e, { d: Math.max(0.34, hora(X, f.numero, 0, -0.04)) })]), { d: 0, barra: 'progresso' })
+    return cartao(X, pilha([cab, 26 * e, barra(X, fracao(original(f, 'numero')), W, (X.k.grafico === 'fino' ? 26 : 34) * e, { d: Math.max(0.34, hora(X, f.numero, 0, -0.04)) })]), { d: 0, barra: 'progresso' })
   },
   an(X, f) {
     const { e } = X
     const R = (X.v ? 150 : 122) * e
     const N = numero(X, f.numero, { d: 0.3, px: R * 0.58, larg: R * 1.18 })
-    const A = anel(X, fracao(f.numero), R, { d: Math.max(0.28, hora(X, f.numero, 0, 0.02)), meio: N })
+    const A = anel(X, fracao(original(f, 'numero')), R, { d: Math.max(0.28, hora(X, f.numero, 0, 0.02)), meio: N })
     const L = corpo(X, f.legenda, { d: 0.7, px: 38 * e, larg: X.L - R * 2 - 130 * e, linhas: 4 })
     return cartao(X, fila([A, 34 * e, L]), { d: 0, barra: 'dado.txt' })
   },
   gb(X, f) {
     const { e } = X
-    const ds = lerDados(f.itens)
+    const ds = lerDados(f.itens, 6, f['itens@'])
     const H = horaDados(X, f.itens, ds)
     const W = Math.min(X.L - 96 * e, Math.max(420 * e, ds.length * 150 * e))
     return cartao(X, pilha([titulo(X, f.titulo, { d: 0.2, px: 46 * e, larg: W, linhas: 2 }), 28 * e, colunas(X, ds, W, (X.v ? 380 : 300) * e, { d: comecoDados(H, 0.42), H })]), { d: 0, barra: 'grafico.txt' })
   },
   gl(X, f) {
     const { e } = X
-    const ds = lerDados(f.itens, 12)
+    const ds = lerDados(f.itens, 12, f['itens@'])
     const H = horaDados(X, f.itens, ds)
     const W = X.L - 96 * e
     return cartao(X, pilha([titulo(X, f.titulo, { d: 0.2, px: 46 * e, larg: W, linhas: 2 }), 6 * e, curva(X, ds, W, (X.v ? 400 : 310) * e, { d: comecoDados(H, 0.42), H })]), { d: 0, barra: 'grafico.txt' })
@@ -727,8 +733,8 @@ export const TIPOS: Record<TplId, Monta> = {
         caixa(c, x + i * w, y + 40 * e - h, w - 7, h, k.raio > 12 ? 3 : 0, i >= q - 3 ? X.k.cores.destaque : alfa(X.c.tinta, 0.2 + (i / q) * 0.16))
       }
     }), dg)
-    const p = fila([a, 26 * e, S, 26 * e, b], 'base')
-    return cartao(X, pilha([p, 24 * e, p.w > W * 0.4 ? { ...ga, sons: [[dg + 0.05, 'sobe'], [dg + 1.15, 'fim']] } : null]), { d: 0, barra: 'dado.txt' })
+    const p = fila([a, 26 * e, S && { ...S, vira: true }, 26 * e, b], 'base')
+    return cartao(X, pilha([p, 24 * e, p.w > W * 0.4 ? { ...ga, vira: true, sons: [[dg + 0.05, 'sobe'], [dg + 1.15, 'fim']] } : null]), { d: 0, barra: 'dado.txt' })
   },
   pr(X, f) {
     const { k, e } = X
@@ -800,9 +806,11 @@ export const TIPOS: Record<TplId, Monta> = {
   // ----- redes e telas
   bt(X, f) {
     const { e } = X
-    const s = semMarcas(f.texto) || 'Inscreva-se'
+    const s = semMarcas(f.texto) || fixaNo('Inscreva-se', X.idioma)
+    // (o ícone sai do que a pessoa escreveu, também no motion traduzido)
+    const [diz, apoio] = [semMarcas(original(f, 'texto')) || 'Inscreva-se', original(f, 'legenda')]
     const clica = 1.35
-    const ic: NomeIcone = /inscrev|assin|sino|ativ/i.test(s + f.legenda) ? 'sino' : /sig[ao]|seg[uú]/i.test(s) ? 'mais' : /compr|garant|quero|vaga/i.test(s) ? 'etiqueta' : /curt|lik/i.test(s) ? 'coracao' : 'seta'
+    const ic: NomeIcone = /inscrev|assin|sino|ativ/i.test(diz + apoio) ? 'sino' : /sig[ao]|seg[uú]/i.test(diz) ? 'mais' : /compr|garant|quero|vaga/i.test(diz) ? 'etiqueta' : /curt|lik/i.test(diz) ? 'coracao' : 'seta'
     const b = botao(X, s, { d: 0, px: 60, clica, ic })
     const L = f.legenda ? corpo(semPlaca(X), f.legenda, { d: 0.45, px: 36 * e, larg: X.L, linhas: 2, cor: X.p === 'nada' || X.nu ? X.c.tinta : '#ffffff', alinha: 'centro' }) : null
     return vemClicar(pilha([b, 18 * e, L], 'centro'), clica, X, 0.7, L ? 0.42 : 0.62)
@@ -819,23 +827,25 @@ export const TIPOS: Record<TplId, Monta> = {
     const dentro = peca(L - 90 * e, alt, p.fim + 0.5, (c, x, y0, t) => {
       const w = L - 90 * e
       const y = y0 + (alt - lado) / 2
-      icone(c, 'lupa', x + 22 * e, y + lado / 2, 46 * e, Y.c.suave, k.grafico === 'fino' ? 1.5 : 2.3, vai(pr(t, 0.2, 0.4)))
-      p.des(c, x + 62 * e, y + (lado - p.h) / 2, t)
+      // (em árabe, a lupa fica na direita e o botão, na esquerda)
+      const xt = p.dir ? x + w - 62 * e - p.w : x + 62 * e
+      icone(c, 'lupa', p.dir ? x + w - 22 * e : x + 22 * e, y + lado / 2, 46 * e, Y.c.suave, k.grafico === 'fino' ? 1.5 : 2.3, vai(pr(t, 0.2, 0.4)))
+      p.des(c, xt, y + (lado - p.h) / 2, t)
       const u = cl((t - d) / Math.max(0.05, p.fim - d))
       const nl = p.linhas ?? 1
       const E = (X.dito || nl > 1) && p.escrita
       // (junto com a fala, o cursor espera a próxima palavra piscando)
       const escrevendo = X.dito && E ? t - (E.toques.findLast((q) => q <= t) ?? 0) < 0.3 : u < 1
       const hl = Math.min(lado, p.h / nl)
-      if (t > 0.3 && (escrevendo || Math.floor((t - p.fim) * 2.5) % 2 === 0)) caixa(c, x + 62 * e + (E ? E.ponta(t) : p.w * u) + 5 * e, y + lado / 2 + (E ? (E.linha(t) - (nl - 1) / 2) * (p.h / nl) : 0) - hl * 0.34, 4 * e, hl * 0.68, 0, Y.c.realce)
+      if (t > 0.3 && (escrevendo || Math.floor((t - p.fim) * 2.5) % 2 === 0)) caixa(c, xt + (E ? E.ponta(t) : p.dir ? p.w * (1 - u) - 14 * e : p.w * u) + 5 * e, y + lado / 2 + (E ? (E.linha(t) - (nl - 1) / 2) * (p.h / nl) : 0) - hl * 0.34, 4 * e, hl * 0.68, 0, Y.c.realce)
       // o botão acende quando a frase acaba
       const m = mola(pr(t, p.fim + 0.12, 0.35), 2)
       if (m > 0) {
         const R = lado / 2
         const s0 = escalaDe(c)
         c.save()
-        c.translate(x + w - R, y + R)
-        c.scale(m, m)
+        c.translate(p.dir ? x + R : x + w - R, y + R)
+        c.scale(p.dir ? -m : m, m)
         if (forma(c, X, -R, -R, R * 2, R * 2, { tipo: 'disco', r: k.raio > 12 ? R : k.raio * 0.5, s: s0 })) {
           // (o material do estilo)
         } else if (k.raio > 12) disco(c, 0, 0, R, k.cores.destaque)
@@ -853,12 +863,12 @@ export const TIPOS: Record<TplId, Monta> = {
     const { e } = X
     const L = Math.min(X.L, 660 * e)
     const ic = avatar(X, '', 84 * e, 0.18, 'sino')
-    const agora = miudo(X, 'agora', { d: 0.4, px: 24 * e, larg: 200, linhas: 1 })!
+    const agora = miudo(X, fixaNo('agora', X.idioma), { d: 0.4, px: 24 * e, larg: 200, linhas: 1 })!
     const w = L - 84 * e - 90 * e
     const T = titulo(X, f.titulo, { d: 0.24, px: 36 * e, larg: w - agora.w - 20 * e, linhas: 1, ate: 2, min: 0.6, ent: 'sobe' })
     const cab = naHora(X, peca(w, Math.max(T?.h ?? 0, agora.h), X.dito ? Math.max(0.8, T?.fim ?? 0) : 0.8, (c, x, y, t) => {
-      T?.des(c, x, y, t)
-      agora.des(c, x + w - agora.w, y + ((T?.h ?? agora.h) - agora.h) / 2, t)
+      T?.des(c, T.dir ? x + w - T.w : x, y, t)
+      agora.des(c, T?.dir ? x : x + w - agora.w, y + ((T?.h ?? agora.h) - agora.h) / 2, t)
     }), 0)
     const card = cartao(X, fila([ic, 22 * e, pilha([cab, 4 * e, corpo(X, f.texto, { d: 0.36, px: 32 * e, larg: w, linhas: 3 })])]), { d: 0, porte: 'medio', pad: [24 * e, 28 * e], barra: 'aviso' })
     // ela cai do alto e balança
@@ -973,7 +983,7 @@ export const TIPOS: Record<TplId, Monta> = {
       10 * e,
       { ...n, sons: [] },
       26 * e,
-      miudo(X, 'Responder', { d: d + 0.1, px: 25 * e, larg: 300, linhas: 1 }),
+      miudo(X, fixaNo('Responder', X.idioma), { d: d + 0.1, px: 25 * e, larg: 300, linhas: 1 }),
     ])
     return cartao(X, fila([A, 20 * e, pilha([miudo(X, f.nome, { d: 0.24, px: 28 * e, larg: w, linhas: 1 }), 6 * e, T, 16 * e, pe])], 'topo'), { d: 0, porte: 'medio', pad: [30 * e, 32 * e], barra: 'comentario' })
   },
@@ -989,7 +999,7 @@ export const TIPOS: Record<TplId, Monta> = {
   },
   eq(X, f) {
     const { k, e } = X
-    const ds = lerDados(f.itens, 4)
+    const ds = lerDados(f.itens, 4, f['itens@'])
     const soma = ds.reduce((a: number, z: Dado) => a + z.v, 0) || 1
     const W = Math.min(X.L, 680 * e) - 96 * e
     const max = Math.max(...ds.map((z) => z.v))
@@ -1076,17 +1086,17 @@ function pessoa(X: Ctx, nome: string | undefined, linha: string | undefined, o: 
   const A = o.ic ? (semAvatar ? icon(X, o.ic, 62 * e, 0.22) : avatar(X, '', 88 * e, 0.2, o.ic)) : semAvatar ? null : avatar(X, nome, 92 * e, 0.2)
   // (junto com a fala, o clique espera o convite)
   const clica = Math.max(1.7, hora(X, linha, 0, -1.1))
-  const B = o.seguir && X.p !== 'nada' ? botao(X, 'Seguir', { d: 0.7, px: 30, clica, larg: 300 * e }) : null
+  const B = o.seguir && X.p !== 'nada' ? botao(X, fixaNo('Seguir', X.idioma), { d: 0.7, px: 30, clica, larg: 300 * e }) : null
   const w = larg - (A ? A.w + 24 * e : 0) - (B ? B.w + 26 * e : 0) - 110 * e
   const N = titulo(X, nome, { d: 0.26, px: 54 * e, larg: w, linhas: 1, ate: 2, min: 0.45, caixa: o.seguir ? false : undefined })
   const L = corpo(X, linha, { d: 0.5, px: 32 * e, larg: w, linhas: 1, ate: 2, min: 0.6, cor: X.c.suave, ital: k.enfase === 'italico' })
-  const fio = X.p === 'nada' || X.p === 'linhas' ? peca(Math.max(N?.w ?? 0, 120 * e), 2, 0.9, (c, x, y, t) => caixa(c, x, y, Math.max(N?.w ?? 0, 120 * e) * freia(pr(t, 0.4, 0.7)), 2, 0, X.c.realce)) : null
+  const fio = X.p === 'nada' || X.p === 'linhas' ? deLado(peca(Math.max(N?.w ?? 0, 120 * e), 2, 0.9, (c, x, y, t) => caixa(c, x, y, Math.max(N?.w ?? 0, 120 * e) * freia(pr(t, 0.4, 0.7)), 2, 0, X.c.realce))) : null
   const txt = pilha([N, (fio ? 10 : 2) * e, fio, 10 * e, L])
   const redonda = X.p === 'vidro' || X.p === 'degrade'
   const dentro = fila([A, 22 * e, txt, 26 * e, B ?? (redonda && A ? vazio(1, 1) : null)])
   const card = cartao(X, dentro, { d: 0, porte: 'medio', pilula: redonda, pad: redonda ? [18 * e, A && !semAvatar ? 24 * e : 44 * e] : X.p === 'nada' ? [0, 0] : [22 * e, 30 * e], barra: o.ic === 'pino' ? 'local' : 'perfil' })
   if (!B) return card
-  const c2 = vemClicar(card, clica, X, 1 - 90 * e / card.w, 0.62)
+  const c2 = vemClicar(card, clica, X, card.dir ? (90 * e) / card.w : 1 - (90 * e) / card.w, 0.62)
   return { ...c2, sons: [...card.sons.filter((s, i, l) => l.findIndex((z) => z[1] === 'entra') === i || s[1] !== 'entra')] }
 }
 /** O ponto que pulsa em cima do detalhe apontado. */

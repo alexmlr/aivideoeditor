@@ -2,6 +2,7 @@
 // dois cortes seguidos para quem assiste; afastada dele (de preferência depois), o vídeo fica mais fluido.
 import type { Intervalo } from './tipos'
 import { INSERT_MIN } from './inserts'
+import { noEd } from './trechos'
 
 /** Quanto a mídia fica depois (ou antes) do corte. */
 export const FOLGA_CORTE = 1
@@ -20,12 +21,12 @@ export function cortesEditados(ranges: Intervalo[], offs: number[]): number[] {
     const r = ranges[k]
     // (a abertura e o encerramento encostam na fala com um corte ou uma passagem)
     if (r.vazio) out.push(r.acc + (r.pre ?? 0))
-    else if (r.s - ranges[k - 1].e > 0.01) out.push(r.acc)
+    else if (Math.abs(r.s - ranges[k - 1].e) > 0.01) out.push(r.acc)
   }
   for (const o of offs) {
     if (!(o > 0)) continue
     const r = ranges.find((x) => o > x.s + 0.01 && o < x.e - 0.01)
-    if (r) out.push(r.acc + (o - r.s))
+    if (r) out.push(noEd(r, o))
   }
   return out.sort((p, q) => p - q)
 }

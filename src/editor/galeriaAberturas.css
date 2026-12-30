@@ -1,0 +1,54 @@
+/* A galeria dos modelos de abertura (GaleriaAberturas.tsx): os filtros, os cartões e a janela com todos. As peças são as de abasMeio.css (.megal,
+   .mecats, .megrade) e a janela, a dos templates (.kitjan). */
+
+/* as famílias em até duas linhas, com a busca e a janela maior no fim delas */
+.intgal>.megal{gap:0}
+@container pool (min-width:515px){
+  .intgal>.megal{flex-wrap:wrap;gap:1px 0;margin:0 0 -1px -5px}
+  .intgal>.megal:not(:has(.poollupa.aberta))>.mecats{display:contents}
+  .edv .intgal>.megal .mecats button{height:26px;padding:0 6.5px;font-size:12px;letter-spacing:-.01em}
+  .edv .intgal>.megal .poollupa{flex:0 0 26px;height:26px}
+  .edv .intgal>.megal .poollupa.aberta{flex:1 0 100px;margin-left:4px}
+  .edv .intgal>.megal :is(.poollupabt,.mebtr){width:26px;height:26px}
+  .edv .intgal>.megal .poolbusca{height:26px}
+  .edv .intgal>.megal>.mebtr{margin-left:5px}
+}
+@container pool (min-width:515px) and (max-width:579px){.edv .intgal>.megal .mecats button{padding:0 5px}}
+@container pool (max-width:619px){.intgal>.megal .mecats small{display:none}}
+@container pool (max-width:514px){
+  .intgal>.megal>.mebtr{margin-left:6px}
+}
+/* (em tela baixa o último cartão já abre a janela) */
+@media (max-height:820px) and (min-width:1101px){
+  @container pool (min-width:450px) and (max-width:489px){.edv .intgal>.megal>.mebtr{display:none}}
+}
+
+/* os cartões: no painel, duas colunas, como na aba Aberturas (em pé, menores e num quadro menos alto, para uma fila inteira ficar à vista); na
+   janela, quantas couberem */
+.intmods{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.intmods canvas{display:block;width:100%;aspect-ratio:16/9;background:#0b0a14}
+.pe .intmods canvas{aspect-ratio:9/16}
+.edv .intmods b{padding:3px 3px 4px;font-size:11px;line-height:14px;letter-spacing:-.01em}
+.edv .introl.pe .intmods b{white-space:normal;line-height:12.5px;text-wrap:balance}
+.edv .intdois .intmods b{padding-block:5px 6px;font-size:12px}
+.intdois.pe .intmods{grid-template-columns:repeat(auto-fill,minmax(60px,1fr))}
+.edv .intdois.pe .intmods b{padding-block:3px 4px;font-size:11px}
+.intdois.pe .intmods canvas{aspect-ratio:4/5}
+@container pool (min-width:760px){
+  .intdois.pe .intmods{grid-template-columns:repeat(auto-fill,minmax(108px,1fr))}
+  .edv .intdois.pe .intmods b{padding-block:5px 6px;font-size:12px}
+}
+.introla .menada{margin:26px auto}
+
+/* o último lugar, quando não cabem todos */
+.intmods>.inttodos>span{position:relative;display:grid;place-items:center;width:100%;aspect-ratio:16/9;background:radial-gradient(90% 120% at 20% 0%,color-mix(in srgb,var(--pa) 46%,transparent),transparent 78%),color-mix(in srgb,var(--pb) 14%,var(--sunk));color:var(--ink)}
+.pe .intmods>.inttodos>span{aspect-ratio:4/5}
+.inttodos strong{font-size:17px;font-weight:750;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+
+/* a janela: cartões grandes, só a grade rola */
+.kitjan.intjanela .intmods{grid-template-columns:repeat(auto-fill,minmax(var(--mod,206px),1fr));gap:14px}
+.kitjan.intjanela.pe .intmods{--mod:132px}
+.intjanela .intmods b{padding:8px 10px 9px;font-size:13px;font-weight:650}
+.intjanela .mecats small{font-size:11px}
+.intjanela .intmods button{transition:color .18s,transform .22s var(--mola),box-shadow .2s}
+.intjanela .intmods button:hover{transform:translateY(-2px);box-shadow:0 16px 26px -18px var(--pb)}

@@ -1,5 +1,5 @@
 // Inserir mídias com IA (Inserção de Mídias): o usuário escolhe mídias de Minhas mídias e a IA (função inserir-ia, Claude
-// Opus 5.5 vendo cada imagem) escolhe o momento do roteiro já cortado para cada uma. As mídias entram como se fossem
+// Opus 5.6 vendo cada imagem) escolhe o momento do roteiro já cortado para cada uma. As mídias entram como se fossem
 // soltas ali na linha do tempo: na Camada 1 se o ponto está livre; senão, na camada de cima (nunca trocam uma mídia).
 // Só sobem o texto das falas e uma imagem reduzida de cada mídia (de um vídeo, a miniatura); o vídeo nunca sai daqui.
 import { create } from 'zustand'
@@ -30,7 +30,7 @@ export interface ColocacaoIA {
 }
 
 /** O texto do andamento na barra do topo e na linha do tempo, enquanto a IA escolhe os momentos. */
-export const TXT_INS_IA = 'A IA está escolhendo o momento de cada mídia…'
+export const TXT_INS_IA = 'A Zivo IA está escolhendo o momento de cada mídia…'
 
 export const useInsIA = create<{
   /** Ids das mídias escolhidas (as selecionadas em Minhas mídias, pela barra de baixo). */
@@ -158,11 +158,11 @@ async function momentosDaIA(midias: MidiaPool[], roteiro: RoteiroIA | null, long
         })
       } catch {
         // sem resposta: internet fora, ou a função não existe no servidor (sem ela, nem o CORS responde)
-        throw new Error(navigator.onLine ? 'O serviço de inserção com IA não respondeu. Ele pode não estar publicado no servidor ainda; avise o administrador.' : 'Sem internet. Confira a conexão e tente de novo.')
+        throw new Error(navigator.onLine ? 'O serviço de inserção com Zivo IA não respondeu. Ele pode não estar publicado no servidor ainda; avise o administrador.' : 'Sem internet. Confira a conexão e tente de novo.')
       }
       const j = await r.json().catch(() => ({}))
       somarCustoIA(j.custo)
-      if (!r.ok) throw new Error(semMarcas(j.erro || 'A inserção com IA respondeu ' + r.status + '.'))
+      if (!r.ok) throw new Error(semMarcas(j.erro || 'A inserção com Zivo IA respondeu ' + r.status + '.'))
       cols.push(...((j.colocacoes || []) as ColocacaoIA[]).filter((c) => lote.some((m) => m.id === c.id) && !cols.some((x) => x.id === c.id)))
       respondidas.push(...lote)
     }
@@ -187,7 +187,7 @@ export async function iniciarInsIA() {
   try {
     // a IA deixou alguma de fora: entra no começo da fala mais longa que ainda está livre
     for (const m of respondidas)
-      if (!cols.some((c) => c.id === m.id)) cols.push({ id: m.id, ini: lugarLivre(duracaoInsert(m), cols), motivo: 'A IA não escolheu um momento; entrou num trecho livre.' })
+      if (!cols.some((c) => c.id === m.id)) cols.push({ id: m.id, ini: lugarLivre(duracaoInsert(m), cols), motivo: 'A Zivo IA não escolheu um momento; entrou num trecho livre.' })
     cols.sort((a, b) => a.ini - b.ini)
     for (const c of cols) await soltarDaIA(c.ini, c.id, 0)
   } catch (e) {

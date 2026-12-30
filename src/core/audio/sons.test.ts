@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Intervalo } from '../tipos'
 import { comVinhetas, trechoVinheta, type TempoVinheta, type TrilhaVinheta } from '../vinheta'
 import { energiaK, lufs } from './medir'
-import { cortarMistura, duraNoVideo, emLaco, ganhoDaTrilha, misturar, montarMistura, naVolta, ondeEntra, ondeFala, prender, prepararSom, SOBE, solta, temPausa, trocaDe, voltaDa, type Mistura, type PedidoMistura, type SomExtra, type VinhetaNaMistura } from './sons'
+import { cortarMistura, duraNoVideo, emLaco, ganhoDaTrilha, misturar, montarMistura, naVolta, ondeEntra, ondeFala, prender, prepararSom, SOBE, solta, temPausa, trocaDe, TRILHA_MIN, voltaDa, type Mistura, type PedidoMistura, type SomExtra, type VinhetaNaMistura } from './sons'
 
 const SR = 16000
 const tom = (f: number, dur: number, g = 0.3) => Float32Array.from({ length: Math.round(dur * SR) }, (_, i) => g * Math.sin((2 * Math.PI * f * i) / SR))
@@ -242,6 +242,41 @@ describe('a mistura', () => {
     const [p] = inteira(alto)
     expect(Math.max(...p.subarray(5 * SR, 5.5 * SR))).toBeLessThanOrEqual(0.701)
   })
+  it('só no pedaço escolhido, a partir da primeira nota, com a entrada e a saída da pessoa', () => {
+    const m = montarMistura({ ...base, sons: [{ ...TRILHA, ini: 5, fim: 15, entra: 2, sai: 4 }] })
+    const t = m.trilha!
+    expect([t.desde, t.ate, t.zero]).toEqual([5, 15, 5])
+    // (dez segundos cabem na música de doze: ela não repete)
+    expect(t.volta).toBeNull()
+    expect(t.ganho(4.99)).toBe(0)
+    expect(t.ganho(6)).toBeCloseTo(t.ganho(8) / 2, 3)
+    expect(t.ganho(13)).toBeCloseTo(t.ganho(8) / 2, 3)
+    expect(t.ganho(15)).toBe(0)
+    const [l] = inteira(m)
+    const mudo = (a: number, b?: number) => l.subarray(a * SR, b && b * SR).every((x) => x === 0)
+    expect([mudo(0, 5), mudo(5, 15), mudo(15)]).toEqual([true, false, true])
+    expect(l[8 * SR]).toBeCloseTo(audios.m.l[3 * SR] * t.ganho(8), 4)
+  })
+  it('sem o começo da música: ela já entra no ponto escolhido, e repete antes', () => {
+    const m = montarMistura({ ...base, sons: [{ ...TRILHA, ini: 5, fim: 15, pula: 4 }] })
+    const t = m.trilha!
+    expect(t.zero).toBe(1)
+    expect(t.volta).not.toBeNull()
+    const [l] = inteira(m)
+    expect(l[7 * SR]).toBeCloseTo(audios.m.l[6 * SR] * t.ganho(7), 4)
+    // (nunca tira a música inteira)
+    expect(montarMistura({ ...base, sons: [{ ...TRILHA, pula: 99 }] }).trilha!.zero).toBeCloseTo(1 - audios.m.l.length / SR, 5)
+  })
+  it('o pedaço fica dentro do vídeo e nunca some', () => {
+    const pontas = (p: Partial<SomExtra>) => {
+      const t = montarMistura({ ...base, sons: [{ ...TRILHA, ...p }] }).trilha!
+      return [t.desde, t.ate]
+    }
+    expect(pontas({ ini: 99 })).toEqual([40 - TRILHA_MIN, 40])
+    expect(pontas({ ini: -3, fim: 200 })).toEqual([0, 40])
+    expect(pontas({ ini: 10, fim: 2 })).toEqual([10, 10 + TRILHA_MIN])
+    expect(pontas({ fim: 12 })).toEqual([0, 12])
+  })
   it('som que não está mais na memória fica de fora', () => {
     expect(montarMistura({ ...base, sons: [{ ...TRILHA, som: 'sumiu' }] })).toMatchObject({ trilha: null, efeitos: [] })
   })
@@ -334,6 +369,16 @@ describe('a vinheta e a trilha', () => {
     expect(forca(m, r.acc)).toBeCloseTo(0, 6)
     expect(forca(m, r.acc + 0.4)).toBe(1)
   })
+  it('o começo escolhido pela pessoa vale mais que a troca com a abertura, e o fim dela continua sendo o de sempre', () => {
+    const { m, r } = monta({ lado: 'abre' }, CRUZA)
+    const { ranges, edDur } = monta({ lado: 'abre' }, CRUZA)
+    const com = montarMistura({ sons: [{ ...TRILHA, ini: 1 }], audio: () => musica, sr: SR, fontes, ranges, edDur, palavras: [], voz: -16, vinhetas: [{ lado: 'abre', trilha: CRUZA }] })
+    expect(m.trilha!.desde).toBeGreaterThan(r.acc + 1.5)
+    expect(com.trilha!.desde).toBe(1)
+    expect([m.trilha!.entra, com.trilha!.entra]).toEqual([null, 0.5])
+    expect(com.trilha!.livre).toEqual([m.trilha!.desde, m.trilha!.ate])
+    expect(com.trilha!.ate).toBe(m.trilha!.ate)
+  })
   it('encerramento: a trilha sai quando a fala acaba, e o som dele acaba com o vídeo', () => {
     const { m, r, edDur } = monta({ lado: 'fecha', dur: 6 }, CRUZA)
     const [a, b] = trocaDe(r, 1.2)
@@ -372,7 +417,7 @@ describe('o som de um pedaço do vídeo', () => {
   const cheio = (n: number, v: number) => new Float32Array(n).fill(v)
   const m: Mistura = {
     dur: 20,
-    trilha: { som: 't', nome: 't', l: cheio(20000, 1), r: cheio(20000, 1), volta: null, desde: 0, ate: 20, ganho: (t) => (t < 10 ? 0.2 : 0.4), pausas: false },
+    trilha: { som: 't', nome: 't', l: cheio(20000, 1), r: cheio(20000, 1), volta: null, desde: 0, ate: 20, zero: 0, livre: [0, 20], entra: 0, sai: 0, ganho: (t) => (t < 10 ? 0.2 : 0.4), pausas: false },
     efeitos: [
       { id: 'a', som: 'a', nome: 'a', l: cheio(1000, 0.5), r: cheio(1000, 0.5), t: 2, g: 1 },
       { id: 'b', som: 'b', nome: 'b', l: cheio(2000, 0.5), r: cheio(2000, 0.5), t: 7, g: 1 },

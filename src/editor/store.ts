@@ -109,11 +109,11 @@ export interface EstadoEditor {
   /** Resposta da IA do último envio (null = sem IA). */
   decupagem: Decupagem | null
   items: ItemRoteiro[]
-  /** Clicou em "Ir para o Tratamento de áudio" na Decupagem: libera as etapas seguintes. */
+  /** Clicou em "Ir para o Tratamento da Voz" na Decupagem: libera as etapas seguintes. */
   cortesOk: boolean
-  /** Passou pelo Tratamento de áudio (etapa opcional: não trava as seguintes). */
+  /** Passou pelo Tratamento da Voz (etapa opcional: não trava as seguintes). */
   audioOk: boolean
-  /** Ajustes do Tratamento de áudio. */
+  /** Ajustes do Tratamento da Voz. */
   audio: AjustesAudio
   /** A trilha (no máximo uma) e os efeitos sonoros do vídeo. */
   sons: SomExtra[]
@@ -230,19 +230,16 @@ export function ehVertical(fontes: FonteVideo[]): boolean {
 let proxUid = 1
 /** Dá um uid a cada item sem uid (ou com uid repetido: a 2ª metade de uma fala quebrada). Mantém os objetos que já têm. */
 export function comIds(items: ItemRoteiro[]): ItemRoteiro[] {
-  const vistos = new Set<number>()
-  let mudou = false
+  const uids = items.flatMap((it) => (it.uid == null ? [] : [it.uid]))
+  if (uids.length === items.length && new Set(uids).size === uids.length) return items
   // (num projeto reaberto, os itens já vêm com uid: os novos começam depois deles)
-  if (items.some((it) => it.uid == null)) for (const it of items) if (it.uid != null && it.uid >= proxUid) proxUid = it.uid + 1
-  const out = items.map((it) => {
+  for (const u of uids) if (u >= proxUid) proxUid = u + 1
+  const vistos = new Set<number>()
+  return items.map((it) => {
     if (it.uid != null && !vistos.has(it.uid)) {
       vistos.add(it.uid)
       return it
     }
-    mudou = true
-    const uid = proxUid++
-    vistos.add(uid)
-    return { ...it, uid }
+    return { ...it, uid: proxUid++ }
   })
-  return mudou ? out : items
 }

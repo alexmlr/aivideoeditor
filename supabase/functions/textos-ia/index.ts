@@ -1,4 +1,4 @@
-// Os textos do vídeo com a IA (Claude Opus 5.5): as legendas (Mídias e Motion Graphics → Legendas animadas) e o que acompanha o vídeo na
+// Os textos do vídeo com a IA (Claude Opus 5.6): as legendas (Mídias e Motion Graphics → Legendas animadas) e o que acompanha o vídeo na
 // publicação (Finalização). Uma função para todos: cada ação tem o pedido e o formato de resposta dela.
 // POST JSON, conta ativa obrigatória:
 //   {acao, falas:[{n, t, ini?, fim?, max?}], pedido, antes?, depois?, projeto, projeto_nome}
@@ -13,9 +13,10 @@
 // O vídeo nunca sobe: só o texto das falas. A chave fica no Vault (public.chave_servidor).
 import Anthropic from 'npm:@anthropic-ai/sdk'
 import { createClient } from 'npm:@supabase/supabase-js@2'
-import { conferirSaldo } from '../_shared/saldo.ts'
-import { registrarConsumo, semGasto, somarAnthropic, somarOpenRouter, type Gasto } from '../_shared/consumo.ts'
-import { custoAnthropic, custoOpenRouter, type Uso } from '../_shared/custo.ts'
+import { comPedidos, pedirIA } from '../_shared/saldo.ts'
+import { registrarConsumo, semGasto, somarOpenRouter, type Gasto } from '../_shared/consumo.ts'
+import { perguntarClaude, textoClaude } from '../_shared/claude.ts'
+import { custoOpenRouter } from '../_shared/custo.ts'
 
 const ORIGENS = ['https://aivideoeditor-two.vercel.app', 'http://localhost:5173']
 const URL_SB = Deno.env.get('SUPABASE_URL')!
@@ -268,7 +269,7 @@ function limpar({ acao, falas }: Pedido, r: any): Record<string, unknown> {
   }
 }
 
-Deno.serve(async (req) => {
+Deno.serve(comPedidos(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors(req) })
   if (req.method !== 'POST') return resposta(req, 405, { erro: 'Método não permitido.' })
 
@@ -281,8 +282,8 @@ Deno.serve(async (req) => {
   const { data: perfil } = await servico.from('profiles').select('ativo, role').eq('id', usuario.user.id).maybeSingle()
   if (!perfil?.ativo) return resposta(req, 403, { erro: 'Sua conta não está liberada.' })
   // sem créditos, a IA não é chamada (o desconto é feito pelo banco ao gravar o uso: _shared/saldo.ts)
-  const semSaldo = await conferirSaldo(servico, usuario.user.id, perfil.role)
-  if (semSaldo) return resposta(req, 402, semSaldo)
+  const barrado = await pedirIA(req, servico, usuario.user.id, perfil.role, 'textos-ia')
+  if (barrado) return resposta(req, barrado.status, barrado.corpo)
   // custo real da IA neste pedido (US$); vai na resposta só para administradores, inclusive quando falha
   const gasto = semGasto()
   const comCusto = <T extends object>(o: T) => (perfil.role === 'admin' && gasto.usd > 0 ? { ...o, custo: gasto.usd } : o)
@@ -310,7 +311,7 @@ Deno.serve(async (req) => {
     console.error('textos-ia', e)
     return resposta(req, 502, comCusto({ erro: String((e as Error)?.message || e).slice(0, 300) }))
   }
-})
+}))
 
 async function perguntar(chave: string, p: Pedido, gasto: Gasto): Promise<unknown> {
   const { schema, effort } = ACOES[p.acao]
@@ -338,21 +339,11 @@ async function perguntar(chave: string, p: Pedido, gasto: Gasto): Promise<unknow
     somarOpenRouter(gasto, 'anthropic/claude-opus-5.5', j.usage, custoOpenRouter(j.usage))
     txt = j.choices?.[0]?.message?.content ?? ''
   } else {
-    const cliente = new Anthropic({ apiKey: chave })
     try {
-      const m = await cliente.beta.messages.create({
-        model: 'claude-opus-5-5',
-        max_tokens: 16000,
-        system: sys,
-        messages: [{ role: 'user', content: conteudo }],
-        output_config: { effort, format: { type: 'json_schema', schema } },
-        betas: ['server-side-fallback-2026-07-01'],
-        fallbacks: 'default',
-      } as never) as unknown as { stop_reason: string; model?: string; usage?: Uso; content: { type: string; text?: string }[] }
-      somarAnthropic(gasto, m, custoAnthropic(m))
+      const m = await perguntarClaude(chave, { system: sys, user: conteudo, schema, effort, max_tokens: 16000 }, gasto)
       if (m.stop_reason === 'refusal') throw new Falha(502, 'A IA recusou o pedido.')
       if (m.stop_reason === 'max_tokens') throw new Falha(502, 'A resposta da IA ficou longa demais. Tente de novo.')
-      txt = m.content.filter((b) => b.type === 'text').map((b) => b.text).join('')
+      txt = textoClaude(m)
     } catch (e) {
       if (e instanceof Falha) throw e
       if (e instanceof Anthropic.AuthenticationError) throw new Falha(502, 'A Anthropic recusou a chave configurada.')

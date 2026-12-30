@@ -1,18 +1,19 @@
-// Decupagem com IA (Claude Opus 5.5): recebe a transcrição em trechos numerados e devolve, em streaming, o JSON com
+// Decupagem com IA (Claude Opus 5.6): recebe a transcrição em trechos numerados e devolve, em streaming, o JSON com
 // título, blocos, cortes, avisos e a comparação com o roteiro. As instruções (SYS) e o formato (SCHEMA) ficam aqui no
 // servidor: o navegador só manda o texto dos trechos, então a chave não vira um acesso livre à IA.
 // A chave da Anthropic fica no Vault (public.chave_servidor). Quem chama precisa estar logado com uma conta ativa.
 //
 // Resposta: NDJSON, uma linha por evento:
 //   {"t":"..."}       pedaço do texto do JSON
-//   {"reinicia":true} a IA principal recusou e o modelo reserva recomeçou a resposta (descarte o texto recebido)
+//   {"reinicia":true} a resposta recomeçou: o modelo reserva assumiu, ou ela saiu fora do formato (descarte o texto recebido)
 //   {"fim":"end_turn","custo":0.07} terminou (stop_reason); custo real em US$, só para administradores
 //   {"erro":"..."}    falhou no meio
 import Anthropic from 'npm:@anthropic-ai/sdk'
 import { createClient } from 'npm:@supabase/supabase-js@2'
-import { conferirSaldo } from '../_shared/saldo.ts'
+import { comPedidos, pedirIA, segurarReserva } from '../_shared/saldo.ts'
 import { registrarConsumo, semGasto, somarAnthropic, somarOpenRouter, type Gasto } from '../_shared/consumo.ts'
-import { custoAnthropic, custoOpenRouter, type Uso } from '../_shared/custo.ts'
+import { custoClaude, foraDoFormato, MODELOS, naoAtende, pedidoClaude } from '../_shared/claude.ts'
+import { custoOpenRouter, type Uso } from '../_shared/custo.ts'
 
 const ORIGENS = ['https://aivideoeditor-two.vercel.app', 'http://localhost:5173']
 const URL_SB = Deno.env.get('SUPABASE_URL')!
@@ -123,7 +124,7 @@ function mensagemErro(e: unknown): string {
   return 'Falha na decupagem: ' + String((e as Error)?.message || e).slice(0, 300)
 }
 
-Deno.serve(async (req) => {
+Deno.serve(comPedidos(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors(req) })
   if (req.method !== 'POST') return resposta(req, 405, { erro: 'Método não permitido.' })
 
@@ -136,8 +137,8 @@ Deno.serve(async (req) => {
   const { data: perfil } = await servico.from('profiles').select('ativo, role').eq('id', usuario.user.id).maybeSingle()
   if (!perfil?.ativo) return resposta(req, 403, { erro: 'Sua conta não está liberada.' })
   // sem créditos, a IA não é chamada (o desconto é feito pelo banco ao gravar o uso: _shared/saldo.ts)
-  const semSaldo = await conferirSaldo(servico, usuario.user.id, perfil.role)
-  if (semSaldo) return resposta(req, 402, semSaldo)
+  const barrado = await pedirIA(req, servico, usuario.user.id, perfil.role, 'decupar')
+  if (barrado) return resposta(req, barrado.status, barrado.corpo)
   const admin = perfil.role === 'admin'
 
   let pedido = ''
@@ -160,7 +161,12 @@ Deno.serve(async (req) => {
     })
   }
 
-  const registrar = (g: Gasto, ok: boolean) => registrarConsumo(servico, usuario.user.id, dados, 'decupagem', g, ok)
+  // (a resposta vai em fluxo: a reserva só é liberada depois de o consumo ser gravado)
+  const liberar = segurarReserva(req)
+  const registrar = async (g: Gasto, ok: boolean) => {
+    await registrarConsumo(servico, usuario.user.id, dados, 'decupagem', g, ok)
+    await liberar()
+  }
   const enc = new TextEncoder()
   const ndjson = { ...cors(req), 'Content-Type': 'application/x-ndjson; charset=utf-8', 'Cache-Control': 'no-store' }
   if (/^sk-or-/.test(String(chave))) return new Response(viaOpenRouter(String(chave), pedido, admin, registrar), { headers: ndjson })
@@ -172,16 +178,10 @@ Deno.serve(async (req) => {
       // se a resposta parar no meio (ex.: a pessoa fechou a página), o que já foi gerado é cobrado: registra aproximado
       let inicio: { model?: string; usage?: Uso } | null = null
       let recebido = 0
-      try {
-        const stream = cliente.beta.messages.stream({
-          model: 'claude-opus-5-5',
-          max_tokens: 32000,
-          system: SYS,
-          messages: [{ role: 'user', content: pedido }],
-          output_config: { effort: 'medium', format: { type: 'json_schema', schema: SCHEMA } },
-          betas: ['server-side-fallback-2026-07-01'],
-          fallbacks: 'default',
-        } as never)
+      const g = semGasto()
+      const ler = async (modelo: number) => {
+        recebido = 0
+        const stream = cliente.beta.messages.stream(pedidoClaude({ system: SYS, user: pedido, schema: SCHEMA, effort: 'medium', max_tokens: 32000 }, modelo) as never)
         for await (const ev of stream as AsyncIterable<{ type: string; message?: { model?: string; usage?: Uso }; content_block?: { type: string }; delta?: { type?: string; text?: string } }>) {
           if (ev.type === 'message_start' && ev.message) inicio = ev.message
           else if (ev.type === 'content_block_start' && ev.content_block?.type === 'fallback') linha({ reinicia: true })
@@ -192,18 +192,34 @@ Deno.serve(async (req) => {
         }
         const final = await (stream as unknown as { finalMessage(): Promise<{ stop_reason: string | null; model?: string; usage?: Uso }> }).finalMessage()
         inicio = null
-        const g = semGasto()
-        somarAnthropic(g, final, custoAnthropic(final))
+        somarAnthropic(g, final, custoClaude(final))
+        return final
+      }
+      try {
+        let modelo = 0
+        let final = null
+        for (let vez = 1; !final; ) {
+          try {
+            const r = await ler(modelo)
+            // (fora do formato pedido, a resposta inteira é descartada: vale uma segunda tentativa)
+            if (foraDoFormato(r) && vez++ < 2) linha({ reinicia: true })
+            else final = r
+          } catch (e) {
+            // o modelo principal não atende esta conta: o de reserva entra (nada foi escrito ainda)
+            if (inicio || !naoAtende(e) || modelo === MODELOS.length - 1) throw e
+            modelo++
+          }
+        }
         await registrar(g, true)
         linha(admin ? { fim: final.stop_reason, custo: g.usd } : { fim: final.stop_reason })
       } catch (e) {
         console.error('decupar', e)
-        if (inicio) {
-          const parcial = { model: inicio.model, usage: { ...inicio.usage, iterations: undefined, output_tokens: Math.round(recebido / 3.5) } }
-          const g = semGasto()
-          somarAnthropic(g, parcial, custoAnthropic(parcial))
-          await registrar(g, false)
+        const parou = inicio as { model?: string; usage?: Uso } | null
+        if (parou) {
+          const parcial = { model: parou.model, usage: { ...parou.usage, iterations: undefined, output_tokens: Math.round(recebido / 3.5) } }
+          somarAnthropic(g, parcial, custoClaude(parcial))
         }
+        await registrar(g, false)
         try {
           linha({ erro: mensagemErro(e) })
         } catch {
@@ -214,7 +230,7 @@ Deno.serve(async (req) => {
     },
   })
   return new Response(corpo, { headers: ndjson })
-})
+}))
 
 // Chave do OpenRouter (sk-or-): mesmo modelo, no formato de chat da OpenAI que o OpenRouter usa (como no protótipo).
 function viaOpenRouter(chave: string, pedido: string, admin: boolean, registrar: (g: Gasto, ok: boolean) => Promise<void>): ReadableStream<Uint8Array> {

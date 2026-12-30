@@ -2,7 +2,7 @@
 // legenda e som. O mesmo tocador mostra um vídeo curto na janela "Prepare a publicação". O andamento é escrito direto na tela: a cada quadro,
 // refazer os componentes travaria a prévia.
 import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type Ref } from 'react'
-import { trechoVinheta } from '../core/vinheta'
+import { daVinheta, trechoVinheta } from '../core/vinheta'
 import { Bandeira } from './Bandeira'
 import { midiasDoVideo, videoPronto, type CenaPronta, type MidiasNaCena } from './cenaFinal'
 import { useTrechos } from './agora'
@@ -19,6 +19,7 @@ import { capitulosAgora, usePublicar } from './publicar'
 import { guardarQuadro, segurarQuadro } from './quadroPreso'
 import { olharRostos, useRostos } from './rostos'
 import { ehVertical, useEditor } from './store'
+import { useTela, vinhetasNoIdioma } from './telaTraduzida'
 import { TocadorFinal } from './tocadorFinal'
 import { useVideoTocando } from './videoTocando'
 import './playerFinal.css'
@@ -30,10 +31,11 @@ export interface Montada {
   cena: CenaPronta
   midias: MidiasNaCena
 }
-/** Tocar e pausar por fora. */
+/** Tocar, pausar e ir a um ponto por fora. */
 export interface Comando {
   tocar: () => void
   pausar: () => void
+  irPara: (x: number) => void
 }
 interface Props {
   ref?: Ref<Comando>
@@ -52,10 +54,12 @@ interface Props {
   parado?: boolean
   /** Começou a tocar ou parou. */
   aoTocar?: (toca: boolean) => void
+  /** Na barra de baixo, antes da tela cheia. */
+  botoes?: ReactNode
   /** Por cima do vídeo, no alto. */
   children?: ReactNode
 }
-export function Tocador({ ref, id = '', m, rotulo, emPe, capa = 0, marcas = [], espera, parado = false, aoTocar, children }: Props) {
+export function Tocador({ ref, id = '', m, rotulo, emPe, capa = 0, marcas = [], espera, parado = false, aoTocar, botoes, children }: Props) {
   const tela = useRef<HTMLDivElement>(null)
   const caixa = useRef<HTMLDivElement>(null)
   const barra = useRef<HTMLInputElement>(null)
@@ -71,7 +75,7 @@ export function Tocador({ ref, id = '', m, rotulo, emPe, capa = 0, marcas = [], 
     agora.current = { m, capa, marcas }
   })
   // (com os mesmos arquivos ele segue o mesmo; a abertura e a janela em pé pedem outro)
-  const chave = m ? m.cena.fontes.map((f) => f.url).join('|') + (m.cena.enqEm ? ' janela' : '') + (m.cena.ranges.some((r) => r.vazio) ? ' abertura' : '') : ''
+  const chave = m ? m.cena.fontes.map((f) => f.url).join('|') + (m.cena.enqEm ? ' janela' : '') + (m.cena.ranges.some(daVinheta) ? ' abertura' : '') : ''
 
   const andou = useCallback((x: number, toca: boolean) => {
     const { m: a, marcas: ms } = agora.current
@@ -131,10 +135,10 @@ export function Tocador({ ref, id = '', m, rotulo, emPe, capa = 0, marcas = [], 
     if (parado) toc.current?.pausar()
   }, [parado])
 
-  const irPara = (x: number) => {
+  const irPara = useCallback((x: number) => {
     intocado.current = false
     toc.current?.irPara(x)
-  }
+  }, [])
   /** Na primeira vez, do começo. */
   const tocar = useCallback((t: TocadorFinal, seguir: () => void) => {
     if (!intocado.current) return seguir()
@@ -145,7 +149,7 @@ export function Tocador({ ref, id = '', m, rotulo, emPe, capa = 0, marcas = [], 
     const t = toc.current
     if (t) tocar(t, () => t.alternar())
   }, [tocar])
-  useImperativeHandle(ref, () => ({ tocar: () => toc.current && tocar(toc.current, () => toc.current!.tocar()), pausar: () => toc.current?.pausar() }), [tocar])
+  useImperativeHandle(ref, () => ({ tocar: () => toc.current && tocar(toc.current, () => toc.current!.tocar()), pausar: () => toc.current?.pausar(), irPara }), [tocar, irPara])
   useEffect(() => aoTocar?.(tocando), [tocando, aoTocar])
   // tocando com o mouse parado, os controles saem da frente: a legenda aparece inteira
   useEffect(() => {
@@ -189,7 +193,7 @@ export function Tocador({ ref, id = '', m, rotulo, emPe, capa = 0, marcas = [], 
     }
     addEventListener('keydown', tecla)
     return () => removeEventListener('keydown', tecla)
-  }, [alternar, parado])
+  }, [alternar, irPara, parado])
 
   const dur = m?.cena.edDur ?? 0
   return (
@@ -216,6 +220,7 @@ export function Tocador({ ref, id = '', m, rotulo, emPe, capa = 0, marcas = [], 
                 <span ref={hora}>0:00</span> / {relogio(dur)}
               </p>
               <span className="fpparte" ref={parte} />
+              {botoes}
               <button type="button" className="fpbt" aria-label="Tela cheia" title="Tela cheia (dois cliques no vídeo)" onClick={cheia}>
                 <Traco d={TELA} />
               </button>
@@ -229,13 +234,14 @@ export function Tocador({ ref, id = '', m, rotulo, emPe, capa = 0, marcas = [], 
 
 const anotar = (toca: boolean) => useVideoTocando.setState({ toca })
 /** O vídeo inteiro. legendas = elas saem desenhadas nele. */
-export function PlayerFinal({ legendas, parado }: { legendas: boolean; parado?: boolean }) {
+export function PlayerFinal({ legendas, parado, botoes }: { legendas: boolean; parado?: boolean; botoes?: ReactNode }) {
   const { items, fontes, ranges, edDur } = useTrechos()
   const motions = useEditor((s) => s.motions)
   const vinhetas = useEditor((s) => s.vinhetas)
   const cfg = useLegendas()
   const { noVideo, lista: trads } = useTraducoes()
   const { lista: dubs, ouvir, preparando } = useDublagens()
+  const tela = useTela()
   const rostos = useRostos((s) => s.v)
   const r = usePublicar((s) => s.r)
   const pronto = prontoPrevia(fontes)
@@ -243,9 +249,9 @@ export function PlayerFinal({ legendas, parado }: { legendas: boolean; parado?: 
 
   // aparece logo com o vídeo e as mídias; os motions, a legenda e o som da voz dublada entram assim que ficam prontos
   const base = useMemo<Montada | null>(
-    () => (pronto ? { cena: { fontes, ranges, edDur, Q: quadroFinal(ehVertical(fontes)), motions: [], legenda: null, gancho: null }, midias: midiasDoVideo() } : null),
-    // (as mídias moram nas falas)
-    [pronto, items, fontes, ranges, edDur], // eslint-disable-line react-hooks/exhaustive-deps
+    () => (pronto ? { cena: { fontes, ranges, edDur, Q: quadroFinal(ehVertical(fontes)), motions: [], vinhetas: vinhetasNoIdioma(ouvir), legenda: null, gancho: null }, midias: midiasDoVideo() } : null),
+    // (as mídias moram nas falas; a abertura já aparece no idioma escolhido)
+    [pronto, items, fontes, ranges, edDur, vinhetas, noVideo, ouvir, tela], // eslint-disable-line react-hooks/exhaustive-deps
   )
   const [feita, setFeita] = useState<(Montada & { dub: string | null }) | null>(null)
   const primeira = useRef(true)
@@ -264,7 +270,7 @@ export function PlayerFinal({ legendas, parado }: { legendas: boolean; parado?: 
       vale = false
       clearTimeout(id)
     }
-  }, [pronto, items, fontes, ranges, motions, vinhetas, cfg, traducao, dubs, ouvir, legendas, rostos])
+  }, [pronto, items, fontes, ranges, motions, vinhetas, cfg, traducao, dubs, ouvir, tela, legendas, rostos])
   useEffect(() => {
     if (pronto && motions.length) void olharRostos(motions, { fontes, ranges, edDur }).catch(() => {})
   }, [pronto, motions, fontes, ranges, edDur])
@@ -275,10 +281,14 @@ export function PlayerFinal({ legendas, parado }: { legendas: boolean; parado?: 
   const pedido = useVideoTocando((s) => s.pedido)
   const comVoz = m !== null && m === feita && feita.dub === ouvir && !preparando
   useEffect(() => {
-    if (parado || !pedido || (pedido === 'tocar' && !comVoz)) return
-    controle.current?.[pedido]()
+    const c = controle.current
+    if (parado || pedido == null || !c || !m || (pedido === 'tocar' && !comVoz)) return
+    if (typeof pedido === 'number') {
+      c.pausar()
+      c.irPara(pedido)
+    } else c[pedido]()
     useVideoTocando.setState({ pedido: null })
-  }, [parado, pedido, comVoz])
+  }, [parado, pedido, comVoz, m])
   useEffect(() => {
     if (!parado) return () => useVideoTocando.setState({ toca: false, pedido: null })
   }, [parado])
@@ -289,7 +299,7 @@ export function PlayerFinal({ legendas, parado }: { legendas: boolean; parado?: 
   const marcas = useMemo(() => (r ? capitulosAgora(r).map((c) => ({ x: c.x, n: c.titulo })) : []), [r, ranges]) // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <Tocador ref={controle} m={m} rotulo="O vídeo pronto" parado={parado} aoTocar={parado ? undefined : anotar} emPe={emPe} capa={capa} marcas={marcas} espera={<div className="fpespera anelvivo pr-local">Abrindo o vídeo…</div>}>
+    <Tocador ref={controle} m={m} rotulo="O vídeo pronto" parado={parado} aoTocar={parado ? undefined : anotar} emPe={emPe} capa={capa} marcas={marcas} botoes={botoes} espera={<div className="fpespera anelvivo pr-local">Abrindo o vídeo…</div>}>
       {dubs.length > 0 && (
         <div className="fpidiomas" role="radiogroup" aria-label="Idioma da voz">
           <button type="button" role="radio" aria-checked={!ouvir} onClick={() => useDublagens.setState({ ouvir: null })}>

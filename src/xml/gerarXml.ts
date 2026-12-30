@@ -8,6 +8,7 @@ import { caminho, definir, descendentes, filho, filhoOnde, filhos, remover, text
 import { nomeArquivo, urlArquivo } from './caminhos'
 import { roundEven, roundEvenCasas, subDecimal, textoDouble, ticks } from './numeros'
 import { slideFora, zoomEfeito, type Efeito, type Transicao } from '../core/inserts'
+import type { EfeitoFala } from '../core/tipos'
 import type { Pose } from '../core/vinheta'
 
 export const FPS = 30000 / 1001
@@ -37,6 +38,13 @@ export interface Corte {
   camera?: number | null
   /** A imagem sai do lugar num momento de impacto: quadros-chave de Escala e Posição. */
   anima?: PontoCamera[]
+  /** Quantas vezes mais rápido que a gravação (sem isto, 1). */
+  vel?: number
+  /** Com outra velocidade: a voz dele, já no passo certo, e onde ela começa nesse arquivo (s). */
+  som?: Som & { desde: number }
+  /** Os efeitos da imagem, e que parte do tempo deles (de 0 a 1) este corte cobre. */
+  fx?: EfeitoFala[]
+  fxEm?: [number, number]
 }
 /** Onde a imagem da câmera está num quadro do corte (q = quantos quadros depois do começo dele): um ponto p do quadro vai para x + s·p. */
 export interface PontoCamera {
@@ -64,8 +72,14 @@ export interface Insert {
   op?: number
   /** Zoom lento do começo ao fim da mídia (keyframes de Escala). */
   efeito?: Efeito
-  /** O pedaço do zoom que ela mostra (0 a 1), quando um momento de impacto a cortou. */
+  /** Os efeitos da mídia. Aqui eles só passam: quem os põe no projeto é o exportar/midiasXml.ts, com os `passos` ou com um clipe já pintado. */
+  fx?: EfeitoFala[]
+  /** O pedaço dos efeitos que ela mostra (0 a 1), quando um momento de impacto a cortou. */
   efeitoEm?: [number, number]
+  /** O movimento dos efeitos de câmera: onde a mídia está em cada ponto (q = quadros da sequência depois do começo dela), sem contar o slide. */
+  passos?: PassoMidia[]
+  /** Num clipe já pintado, a mídia de que ele foi feito: o som vem dela. */
+  original?: Pick<Insert, 'nome' | 'caminho' | 'largura' | 'altura' | 'duracao' | 'fps' | 'desde'>
   /** Vídeo com o áudio ligado (sem o campo: só a imagem, como no protótipo) e o volume (0 a 1). */
   audio?: boolean
   volume?: number
@@ -77,6 +91,13 @@ export interface Insert {
   cruzada?: boolean
   /** Abertura e encerramento: o movimento da passagem (keyframes de Posição e de Escala). */
   anima?: Pose[]
+}
+
+export interface PassoMidia {
+  q: number
+  z: number
+  ox: number
+  oy: number
 }
 
 export interface Som {
@@ -94,11 +115,26 @@ export interface SomNoVideo extends Som {
   inicio: number
 }
 
+/** Um bloco com um efeito que muda ou cobre a imagem: o vídeo dele já com o efeito, sem som, do tamanho do quadro. */
+export interface Tratado {
+  nome: string
+  caminho: string
+  duracao: number
+  seqInicio: number
+  seqFim: number
+  /** Num momento de impacto ele vai para a moldura, como o clipe da câmera. */
+  anima?: PontoCamera[]
+}
+
 export interface PlanoXml {
   nome: string
   inicioConteudo: number
   cameras: Camera[]
   cortes: Corte[]
+  /** Os blocos com efeitos, numa faixa logo acima da câmera (que continua inteira embaixo) e abaixo dos inserts. */
+  tratados?: Tratado[]
+  /** A voz do vídeo todo num arquivo só (a dublada, WAV estéreo): fica na A1/A2 no lugar do som da câmera. */
+  voz?: Som
   broll: Insert[]
   motions?: Motion[]
   brollDissolveQuadros: number
@@ -125,6 +161,17 @@ export interface Referencia {
 }
 
 const Q = (seg: number) => roundEven(seg * FPS)
+/** Uma imagem parada, para o Premiere: o clipe dela anda a 24 quadros por segundo, e não no passo da sequência. */
+export const ehImagemParada = (caminhoArq: string) => /^\.(jpe?g|png|psd|ai|tiff?|bmp)$/i.test(extensao(caminhoArq))
+/** Quantos quadros do clipe passam a cada quadro da sequência. */
+export const taxaDoClipe = (caminhoArq: string) => (ehImagemParada(caminhoArq) ? 24 / FPS : 1)
+/** O valor em q de uma linha por estes pontos (antes do primeiro e depois do último, ela fica parada). */
+function naLinha(ps: [number, number][], q: number): number {
+  const i = ps.findIndex((p) => p[0] >= q)
+  if (i <= 0) return ps[i < 0 ? ps.length - 1 : 0][1]
+  const [[q0, a], [q1, b]] = [ps[i - 1], ps[i]]
+  return a + ((b - a) * (q - q0)) / (q1 - q0)
+}
 
 interface InfoArquivo {
   tb: number
@@ -364,6 +411,21 @@ export function gerarXml(plano: PlanoXml, referencia: Referencia, uuid: string):
       p.appendChild(k)
     }
   }
+  // velocidade → o Time Remap do clipe. O in e o out contam os quadros do clipe já nela; os ticks do Premiere, os da gravação
+  const velocidade = (n: Element, v: number, midia: 'video' | 'audio') => {
+    const ef = elem('effect')
+    for (const [t, x] of [['name', 'Time Remap'], ['effectid', 'timeremap'], ['effectcategory', 'motion'], ['effecttype', 'motion'], ['mediatype', midia]]) ef.appendChild(elem(t, x))
+    for (const [id, valor, de, ate] of [['variablespeed', '0', '0', '1'], ['speed', String(Math.round(v * 1e4) / 100), '-100000', '100000'], ['reverse', 'FALSE'], ['frameblending', 'FALSE']]) {
+      const p = elem('parameter')
+      p.setAttribute('authoringApp', 'PremierePro')
+      for (const [t, x] of [['parameterid', id], ['name', id], ['valuemin', de], ['valuemax', ate], ['value', valor]]) if (x != null) p.appendChild(elem(t, x))
+      ef.appendChild(p)
+    }
+    const f = elem('filter')
+    f.appendChild(ef)
+    n.insertBefore(f, filho(n, 'filter')?.nextSibling ?? null)
+    for (const [de, para] of [['in', 'pproTicksIn'], ['out', 'pproTicksOut']]) definir(n, para, ticks(Math.round(Number(texto(filho(n, de))) * v), TPF))
+  }
   const nivel = (n: Element, v: number) => {
     const ef = filhos(n, 'filter').map((f) => filho(f, 'effect')).find((x) => x && texto(filho(x, 'effectid')) === 'audiolevels')!
     const p = filhoOnde(ef, 'parameter', 'parameterid', 'level')!
@@ -380,10 +442,11 @@ export function gerarXml(plano: PlanoXml, referencia: Referencia, uuid: string):
     ci++
     const camC = c.camera != null ? plano.cameras[c.camera] : cam0
     const camInfoC = infoVideo(camC.duracao, 29.97, camC.largura, camC.altura)
-    const camDurQC = Math.floor(camC.duracao * FPS)
+    const vel = c.vel ?? 1
+    const camDurQC = Math.floor((camC.duracao / vel) * FPS)
     const st = Q(off + c.seqInicio)
     const en = Q(off + c.seqFim)
-    const inQ = Q(c.origemInicio)
+    const inQ = Q(c.origemInicio / vel)
     const outQ = inQ + (en - st)
     const idV = novoId()
     const idA1 = novoId()
@@ -401,6 +464,7 @@ export function gerarXml(plano: PlanoXml, referencia: Referencia, uuid: string):
       }
     }
     movimento(v, String(camC.escala), String(camC.centroX), String(camC.centroY))
+    if (vel !== 1) velocidade(v, vel, 'video')
     if (camC.rotacao) rotacao(v, camC.rotacao)
     if (c.anima?.length) {
       // (o centro da imagem, em px do quadro, vai junto com ela)
@@ -415,17 +479,25 @@ export function gerarXml(plano: PlanoXml, referencia: Referencia, uuid: string):
       if (ult) v.insertBefore(fl, ult.nextSibling)
       else v.appendChild(fl)
     }
-    const a1 = MOD.audioCam.cloneNode(true) as Element
-    base(a1, idA1, (camC.voz || camC).nome, camDurQC, st, en, inQ, outQ)
-    if (camC.voz) preencheWav(a1, camC.voz)
-    else preencheFile(a1, arquivo(camC.caminho, camInfoC, null))
-    caminho(a1, 'sourcetrack/trackindex')!.textContent = '1'
-    const a2 = MOD.audioCam.cloneNode(true) as Element
-    base(a2, idA2, (camC.voz || camC).nome, camDurQC, st, en, inQ, outQ)
-    if (camC.voz) preencheWav(a2, camC.voz)
-    else preencheFile(a2, arquivo(camC.caminho, camInfoC, null))
-    caminho(a2, 'sourcetrack/trackindex')!.textContent = '2'
-    for (const n of [a1, a2]) n.setAttribute('premiereChannelType', 'stereo')
+    fimConteudoQ = en
+    if (plano.voz) {
+      insere(VT[0], v)
+      continue
+    }
+    const wav = c.som ?? camC.voz
+    const audio = (id: string, lado: string) => {
+      const n = MOD.audioCam.cloneNode(true) as Element
+      if (c.som) base(n, id, c.som.nome, Math.floor(c.som.duracao * FPS), st, en, Q(c.som.desde), Q(c.som.desde) + (en - st))
+      else base(n, id, (camC.voz || camC).nome, camDurQC, st, en, inQ, outQ)
+      if (wav) preencheWav(n, wav)
+      else preencheFile(n, arquivo(camC.caminho, camInfoC, null))
+      if (vel !== 1 && !c.som) velocidade(n, vel, 'audio')
+      caminho(n, 'sourcetrack/trackindex')!.textContent = lado
+      n.setAttribute('premiereChannelType', 'stereo')
+      return n
+    }
+    const a1 = audio(idA1, '1')
+    const a2 = audio(idA2, '2')
     for (const n of [v, a1, a2]) {
       link(n, idV, 'video', 1, ci, false)
       link(n, idA1, 'audio', 1, ci, true)
@@ -434,7 +506,22 @@ export function gerarXml(plano: PlanoXml, referencia: Referencia, uuid: string):
     insere(VT[0], v)
     insere(AT[0], a1)
     insere(AT[1], a2)
-    fimConteudoQ = en
+  }
+  if (plano.voz) {
+    const { nome, duracao } = plano.voz
+    const st = Q(off)
+    const durQ = Math.max(1, Q(duracao))
+    const [idL, idR] = [novoId(), novoId()]
+    for (const lado of [1, 2]) {
+      const n = MOD.audioCam.cloneNode(true) as Element
+      base(n, lado === 1 ? idL : idR, nome, durQ, st, st + durQ, 0, durQ)
+      preencheWav(n, plano.voz)
+      caminho(n, 'sourcetrack/trackindex')!.textContent = String(lado)
+      n.setAttribute('premiereChannelType', 'stereo')
+      link(n, idL, 'audio', 1, 1, true)
+      link(n, idR, 'audio', 2, 1, true)
+      insere(AT[lado - 1], n)
+    }
   }
   // A1/A2 viram o par L/R de uma faixa estéreo
   for (let k = 0; k < 2; k++) {
@@ -461,12 +548,16 @@ export function gerarXml(plano: PlanoXml, referencia: Referencia, uuid: string):
   // ---------- 2) inserts (V2) e motions (V3) ----------
   // inserts de vídeo com o áudio ligado (o som entra depois, em faixas de áudio próprias)
   const sonsInsert: { b: Insert; st: number; en: number; durQ: number }[] = []
+  /** O arquivo de vídeo passa a ter som: as faixas de áudio dele, como as do arquivo da câmera. */
+  const comSom = (media: Element | null) => {
+    if (media && !filho(media, 'audio')) for (const au of filhos(caminho(arqModeloCam, 'media')!, 'audio')) media.appendChild(au.cloneNode(true))
+  }
   const novoBroll = (b: Insert, trk: Element, escala: string | null, dq: number, prox?: Insert) => {
     const st = Q(b.inicio)
     let en = Q(b.fim)
     const durQ = b.duracao ? Math.floor(b.duracao * FPS) : 999999
     if (en - st > durQ) en = st + durQ
-    const ehImagem = /^\.(jpe?g|png|psd|ai|tiff?|bmp)$/i.test(extensao(b.caminho))
+    const ehImagem = ehImagemParada(b.caminho)
     let n: Element
     if (ehImagem) {
       // imagem parada: clipe de imagem do export (rate 24, in 86400, duração 1036800)
@@ -490,9 +581,9 @@ export function gerarXml(plano: PlanoXml, referencia: Referencia, uuid: string):
       preencheFile(n, a)
       // áudio ligado: o arquivo ganha as faixas de áudio (como o da câmera) e o som vai para um par de faixas próprio
       if (b.audio && escala == null) {
-        const med = caminho(n, 'file/media')
-        if (a.novo && med && !filho(med, 'audio')) for (const au of filhos(caminho(arqModeloCam, 'media')!, 'audio')) med.appendChild(au.cloneNode(true))
-        sonsInsert.push({ b, st, en, durQ })
+        const { original: o } = b
+        if (a.novo && !o) comSom(caminho(n, 'file/media'))
+        sonsInsert.push(o ? { b: { ...b, ...o }, st, en, durQ: Math.floor((o.duracao ?? 0) * FPS) } : { b, st, en, durQ })
       }
     }
     // sem escala: preenche o quadro da sequência (sem faixa preta), com o zoom e a posição do enquadramento
@@ -510,18 +601,28 @@ export function gerarXml(plano: PlanoXml, referencia: Referencia, uuid: string):
     const qSl = (t: Transicao | null | undefined) => (t && t.tipo === 'slide' ? Math.max(1, Math.min(Math.round(t.quadros), Math.floor((en - st) / 2))) : 0)
     const kE = escala == null ? qSl(b.transicoes?.entrada) : 0
     const kS = escala == null ? qSl(b.transicoes?.saida) : 0
+    /** Quanto o centro anda no slide (em larguras do quadro): [quadros depois do começo dela, quanto]. */
+    const slide: [number, number][] = []
+    /** O quadro do clipe num quadro da sequência (contado do começo dela). */
+    const naMidia = (x: number) => Number(texto(filho(n, 'in'))) + Math.round(x * taxaDoClipe(b.caminho))
     if (kE || kS) {
       const e0 = b.enq || { z: 1, ox: 0, oy: 0 }
       const lw = e0.z * Math.max(1, b.largura / b.altura / (QW / QH))
       const hx = (dx: number) => ((e0.ox + dx) * QW) / b.largura
-      const inQ = Number(texto(filho(n, 'in')))
-      const taxa = ehImagem ? 24 / FPS : 1
-      const q = (x: number) => inQ + Math.round(x * taxa)
       const tot = en - st
-      const ks: [number, number][] = []
-      if (kE) ks.push([q(0), hx(slideFora('e', 0.5 + e0.ox, lw, e0.c))], [q(kE), hx(0)])
-      if (kS) ks.push([q(tot - kS), hx(0)], [q(tot), hx(slideFora('d', 0.5 + e0.ox, lw, e0.c))])
-      keyframesCentro(n, ks, cy)
+      if (kE) slide.push([0, slideFora('e', 0.5 + e0.ox, lw, e0.c)], [kE, 0])
+      if (kS) slide.push([tot - kS, 0], [tot, slideFora('d', 0.5 + e0.ox, lw, e0.c)])
+      if (!b.passos?.length) keyframesCentro(n, slide.map(([x, dx]) => [naMidia(x), hx(dx)]), cy)
+    }
+    // os efeitos de câmera: a mídia cresce e anda em cada quadro-chave, e o slide vai somado
+    if (escala == null && b.passos?.length) {
+      const dx = (q: number) => (slide.length ? naLinha(slide, q) : 0)
+      const de = (k: 'z' | 'ox' | 'oy') => b.passos!.map((p): [number, number] => [p.q, p[k]])
+      const [zs, xs, ys] = [de('z'), de('ox'), de('oy')]
+      const pts = [...new Set([...b.passos.map((p) => p.q), ...slide.map(([q]) => q)])].sort((p, q) => p - q).filter((q, i, l) => naMidia(q) !== naMidia(l[i + 1] ?? Infinity))
+      const cobre = 100 * Math.max(QW / b.largura, QH / b.altura)
+      keyframesCentro(n, pts.map((q) => [naMidia(q), ((naLinha(xs, q) + dx(q)) * QW) / b.largura, (naLinha(ys, q) * QH) / b.altura]), cy)
+      keyframesEscala(n, pts.map((q) => [naMidia(q), cobre * naLinha(zs, q)]))
     }
     // zoom lento: a Escala vai de um valor ao outro do começo ao fim da mídia (sem a sobra colada na seguinte)
     if (escala == null && b.efeito) {
@@ -603,7 +704,10 @@ export function gerarXml(plano: PlanoXml, referencia: Referencia, uuid: string):
       const n = MOD.audioCam.cloneNode(true) as Element
       const d0 = Q(b.desde || 0)
       base(n, lado === 1 ? idL : idR, b.nome, durQ, st, en, d0, d0 + en - st)
-      preencheFile(n, arquivo(b.caminho, null, null))
+      // (o vídeo de um clipe já pintado ainda não está no projeto; e um que só tinha entrado mudo ainda não tem as faixas de som)
+      const a = arquivo(b.caminho, infoVideo(b.duracao ?? 0, b.fps ?? 0, b.largura, b.altura), arqModeloVideo)
+      preencheFile(n, a)
+      comSom(a.novo ? caminho(n, 'file/media') : caminho(porId('file', a.id, 'pathurl'), 'media'))
       caminho(n, 'sourcetrack/trackindex')!.textContent = String(lado)
       n.setAttribute('premiereChannelType', 'stereo')
       nivel(n, Math.round((b.volume ?? 1) * 1e5) / 1e5)
@@ -659,6 +763,25 @@ export function gerarXml(plano: PlanoXml, referencia: Referencia, uuid: string):
   // os efeitos sonoros dos motions e, em faixas só deles, os do vídeo e a trilha
   faixasDeSom(motions.filter((m) => m.som).map((m) => ({ ...m.som!, inicio: m.inicio })))
   for (const lista of plano.sons ?? []) faixasDeSom(lista, fimConteudoQ)
+
+  // ---------- os blocos com efeitos: uma faixa nova entre a câmera e os inserts ----------
+  if (plano.tratados?.length) {
+    const nt = VT[1].cloneNode(true) as Element
+    for (const c of filhos(nt, 'clipitem', 'transitionitem', 'generatoritem')) nt.removeChild(c)
+    paiV.insertBefore(nt, VT[1])
+    for (const x of plano.tratados) {
+      const [st, en] = [Q(off + x.seqInicio), Q(off + x.seqFim)]
+      const n = MOD.broll.cloneNode(true) as Element
+      base(n, novoId(), x.nome, Math.max(en - st, Math.floor(x.duracao * FPS)), st, en, 0, en - st)
+      preencheFile(n, arquivo(x.caminho, infoVideo(x.duracao, FPS, QW, QH), arqModeloVideo))
+      movimento(n, '100', '0', '0')
+      if (x.anima?.length) {
+        keyframesCentro(n, x.anima.map((p) => [p.q, (p.x + (p.s * QW) / 2 - QW / 2) / QW, (p.y + (p.s * QH) / 2 - QH / 2) / QH]), '0')
+        keyframesEscala(n, x.anima.map((p) => [p.q, 100 * p.s]))
+      }
+      insere(nt, n)
+    }
+  }
 
   // ---------- cabeçalho da sequência ----------
   definir(seq, 'name', plano.nome)

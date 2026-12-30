@@ -1,8 +1,10 @@
 // Os motions acompanham a fala: cada palavra, item ou número entra na hora em que a pessoa o diz, e nunca antes. Aqui fica a conta, sem
 // desenho: ela casa os textos do motion com as palavras ouvidas e diz, linha por linha, quando cada palavra entra. Onde o texto resume a
 // fala com outras palavras, vale a marca que a IA deixou (Motion.diz) ou, sem ela, o que está em volta.
+import { numerosBR, separar, semEspaco } from './escritas'
 import { MO_DUR_MIN, MO_SAI, MO_TPL, chaveDito, moNorm, palavrasDito, type Campos, type Motion, type TplId } from './motion'
 import { APOIO_CENA, CENA_ATE, CENA_LONGA, CENA_MAX, CENA_PARTES, ehCena, type CenaId } from './motionCena'
+import { falasEmOrdem } from './montagem'
 import { ed2src, src2ed } from './trechos'
 import type { Fala, Intervalo, ItemRoteiro } from './tipos'
 
@@ -145,9 +147,8 @@ function ouvidas({ items, ranges, edDur }: Falado, srcT: number, ate: number, an
   const ps: string[] = []
   const as: number[] = []
   const Ts: number[] = []
-  const falas = items.filter((it): it is Fala => it.type === 'row' && !it.cut && !!it.words && it.start != null).sort((a, b) => a.start! - b.start!)
-  for (const it of falas) {
-    if (src2ed(ranges, edDur, it.end) - x0 < -antes) continue
+  for (const it of falasEmOrdem(items, ranges)) {
+    if (it.cut || !it.words || src2ed(ranges, edDur, it.end) - x0 < -antes) continue
     if (src2ed(ranges, edDur, it.start!) - x0 > ate) break
     for (const w of it.words!) {
       const a = src2ed(ranges, edDur, w.s) - x0
@@ -450,7 +451,11 @@ export function ditoDoMotion(m: Pick<Motion, 'tpl' | 'campos' | 'srcT' | 'dur' |
     })
     encaixar(m.tpl, ls)
   }
-  const teto = Math.max(0, m.dur - MO_SAI - LER)
+  return fechar(ls, m.dur)
+}
+/** As linhas com a hora de cada palavra, prontas para o desenho. null = nada espera: entra tudo de uma vez. */
+function fechar(ls: Linha[], dur: number): Dito | null {
+  const teto = Math.max(0, dur - MO_SAI - LER)
   const out: Dito = {}
   let espera = false
   for (const l of ls) {
@@ -478,6 +483,118 @@ function pedacos(linha: string, ts: number[]): [string, number[]][] {
   const u = linha.match(/^\s*(.+?)\s+(\S*\d\S*)\s*$/)
   if (!m && u) corta(u[1], u[2])
   return out
+}
+
+// ---------- o motion em outro idioma ----------
+
+/** Uma fala dublada no vídeo editado (s): de onde a onde vai a gravada, de onde a onde vai a dublada, e quando cada palavra dela é dita. */
+export interface FalaDublada {
+  ini: number
+  fim: number
+  t: number
+  ate: number
+  ws: { t: string; a: number }[]
+}
+/** As terminações que o japonês e o chinês grudam na palavra: elas mudam de uma frase para a outra. */
+const TERMINA = /(?<=[^\u3040-\u309f])[\u3040-\u309f]+$|(?<=.)[的了吗呢吧着过们地得个]$/u
+const LETRAS_CHEIAS = /[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af\u0e00-\u0e7f]/
+/** As palavras em qualquer idioma: só o tamanho diz quanto cada uma ajuda a achar o lugar. */
+const unidadesEm = (ps: string[], id: string): Unidade[] =>
+  ps.map((p, i) => {
+    const t = p.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').normalize('NFC').replace(/[^\p{L}\p{M}\p{N}%]+/gu, '').replace(TERMINA, '')
+    const n = /\d/.test(p) ? algarismos(numerosBR(p, id)) : null
+    const q = [...t].length
+    return { t, n, de: i, ate: i, peso: n != null ? 1.1 : !q ? 0 : LETRAS_CHEIAS.test(t) ? (q > 1 ? 0.9 : 0.2) : q <= 3 ? 0.15 : 0.6 + Math.min(0.6, (q - 3) * 0.1) }
+  })
+/**
+ * A hora de cada palavra da linha traduzida, a partir das horas da original. O que é igual nas duas (os números, os nomes) entra na hora em que é dito; as
+ * outras palavras dividem o tempo que há entre eles, e na dúvida ficam com a hora da seguinte: nunca antes.
+ */
+function repartir(de: string[], ts: number[], para: string[], id: string): number[] {
+  const a = unidadesEm(de, 'pt-BR')
+  const b = unidadesEm(para, id)
+  const ps: [number, number][] = []
+  b.forEach((u, i) => {
+    if (u.peso < FORTE) return
+    const k = a.findIndex((x, q) => q > (ps[ps.length - 1]?.[1] ?? -1) && parecidas(u, x) === 1)
+    if (k >= 0) ps.push([i, k])
+  })
+  if (!ps.length || ps[0][0] > 0) ps.unshift([0, 0])
+  const u = ps[ps.length - 1]
+  if (u[0] < para.length - 1) ps.push([para.length - 1, Math.max(u[1], ts.length - 1)])
+  return para.map((_, i) => {
+    const q = Math.max(1, ps.findIndex((p) => p[0] >= i))
+    const [x, y] = [ps[q - 1], ps[q] ?? ps[q - 1]]
+    const k = y[0] > x[0] ? x[1] + ((i - x[0]) * (y[1] - x[1])) / (y[0] - x[0]) : x[1]
+    return ts[Math.min(ts.length - 1, Math.ceil(k - 1e-6))]
+  })
+}
+/** Quanto a palavra dublada pode estar longe de onde a original foi dita (s). */
+const PERTO = 4
+/**
+ * A hora em que cada palavra do motion traduzido entra. `campos` = os textos no idioma `id`, com as mesmas linhas do original; `dub` = as falas dubladas,
+ * quando é a voz desse idioma que se ouve (sem elas, vale a voz gravada).
+ */
+export function ditoTraduzido(m: Pick<Motion, 'tpl' | 'campos' | 'srcT' | 'dur' | 'diz' | 'naFala'>, campos: Campos, f: Falado, id: string, dub: FalaDublada[] = []): Dito | null {
+  const dito = ditoDoMotion(m, f)
+  if (!dito) return null
+  const x0 = src2ed(f.ranges, f.edDur, m.srcT)
+  const de = linhasDe(m.tpl, m.campos)
+  const ls = linhasDe(m.tpl, campos)
+  /** A dublagem da fala que se ouve neste ponto do vídeo (s depois do começo do motion). */
+  const falaEm = (t: number) => dub.findLast((d) => d.ini <= x0 + t + 0.05 && x0 + t < d.fim + 1.5)
+  const naDub = (t: number) => {
+    const d = falaEm(t)
+    return d ? d.t + Math.max(0, Math.min(1, (x0 + t - d.ini) / Math.max(0.1, d.fim - d.ini))) * (d.ate - d.t) - x0 : t
+  }
+  const palavras = new Map<FalaDublada, Ouvida[]>()
+  const ouvidasEm = (d: FalaDublada) => {
+    let ou = palavras.get(d)
+    if (!ou) {
+      const ws = semEspaco(id) ? juntas(d.ws, id) : d.ws.flatMap((w) => palavrasDito(w.t).map((t) => ({ t, a: w.a })))
+      ou = unidadesEm(ws.map((w) => w.t), id).map((u, i) => ({ ...u, a: ws[i].a - x0, T: 0 }))
+      palavras.set(d, ou)
+    }
+    return ou
+  }
+  const vez: Record<string, number> = {}
+  for (const l of ls) {
+    const k = (vez[l.campo] = (vez[l.campo] ?? -1) + 1)
+    const o = de.filter((x) => x.campo === l.campo)[k]
+    const ts = o && dito[chaveDito(o.txt)]
+    if (!ts) continue
+    l.achou = true
+    l.us = unidadesEm(l.ps, id)
+    // (a que entra inteira, junto com o motion, continua assim)
+    if (ts.length > 1 && !ts[ts.length - 1]) {
+      comecar(l, 0, 0)
+      continue
+    }
+    const horas = ts.map((t) => t + FOLGA)
+    const [a, b] = [naDub(horas[0]) - PERTO, naDub(horas[horas.length - 1]) + PERTO]
+    // o que está escrito foi dito com as mesmas palavras na dublagem da mesma fala?
+    const ou = [...new Set(horas.map(falaEm))].flatMap((d) => (d ? ouvidasEm(d) : [])).filter((x) => x.a >= a && x.a <= b)
+    const pares = casar(l.us.map((u) => ({ u, lin: 0 })), ou, 0, ou.length)
+    const soma = (us: Unidade[]) => us.reduce((s, u) => s + u.peso, 0)
+    if (pares.length && soma(pares.map(([i]) => l.us[i])) >= soma(l.us) * 0.4) {
+      for (const [i, j] of pares) l.ts[i] = ou[j].a
+      completar(l)
+    } else l.ts = repartir(o.ps, horas.map(naDub), l.ps, id)
+  }
+  encaixar(m.tpl, ls)
+  const prim = ls.reduce((a, b) => (ini(b) < ini(a) ? b : a))
+  if (ini(prim) > VAZIO) comecar(prim, 0, 0)
+  return fechar(ls, m.dur)
+}
+/** Nos idiomas sem espaço, as palavras da voz se juntam como no texto da tela (o motor da voz as devolve bem mais picadas). */
+function juntas(ws: FalaDublada['ws'], id: string): FalaDublada['ws'] {
+  const fins = ws.map((_, i) => ws.slice(0, i + 1).reduce((s, x) => s + x.t.length, 0))
+  let p = 0
+  return palavrasDito(separar(ws.map((w) => w.t).join(''), id)).map((t) => {
+    const w = ws[Math.max(0, fins.findIndex((x) => x > p))]
+    p += t.length
+    return { t, a: w.a }
+  })
 }
 
 /** Qual destas palavras da fala é a do texto de um tipo que entra inteiro (o Lettering). null = ele não é dito ali. */

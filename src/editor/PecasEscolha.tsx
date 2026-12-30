@@ -13,7 +13,7 @@ export interface Cartoes {
 /** O canto do cartão: marcado, ou o que a IA tinha escolhido. */
 export const Selo = ({ v, daIA }: { v: string; daIA?: string }) =>
   v === daIA ? (
-    <em className="esselo ia" title="A escolha da IA">
+    <em className="esselo ia" title="A escolha da Zivo IA">
       <IconeIA />
     </em>
   ) : (

@@ -14,10 +14,9 @@ const VOZ = fala([[0, 4, 0.72], [6, 12, 1], [14, 18, 0.8]])
 const voz = (x: number, y: number, alto: number, h: (i: number) => number = VOZ) => Array.from({ length: 19 }, (_, i) => (h(i) ? barra(x + i * PASSO, h(i) * alto, y) : '')).join('')
 const sujeira = (d: string, x: number) => <path className="n" d={d} transform={`translate(${x} 0)`} />
 
-/** A voz sem a segunda palavra (o lugar do som que a IA tira) e só com ela. */
+/** A voz sem a segunda palavra e só com ela. */
 const SEM_MEIO = (i: number) => (i > 12 || i < 6 ? VOZ(i) : 0)
 const SO_MEIO = (i: number) => VOZ(i) - SEM_MEIO(i)
-const LATIDO = 'M57 52l4-10 4 20 4.5-31 4.5 41 4.5-44 4.5 37 4-22 4 13 4-7'
 const CONTROLES = [0.3, 0.72, 0.46, 0.84]
 
 /** Uma palavra na pílula, no centro x: diminui para caber e, comprida demais, termina em reticências. */
@@ -36,7 +35,7 @@ function Palavra({ x, t, certa }: { x: number; t: string; certa?: boolean }) {
   )
 }
 
-const CENAS: Record<Exclude<OpcaoIA, 'palavra' | 'trilha'>, React.ReactNode> = {
+const CENAS: Record<Exclude<OpcaoIA, 'palavra'>, ReactNode> = {
   // tudo misturado → a voz de um lado, o resto do outro
   separar: (
     <>
@@ -62,28 +61,6 @@ const CENAS: Record<Exclude<OpcaoIA, 'palavra' | 'trilha'>, React.ReactNode> = {
       <path className="bola" d={CONTROLES.map((v, i) => circulo(238 + i * 32, 90 - v * 62, 7)).join('')} />
     </>
   ),
-  // um barulho no meio da fala → só ele sai
-  som: (
-    <>
-      <path className="v" d={voz(ESQ, MEIO, 34, SEM_MEIO)} />
-      <path className="e" d={LATIDO} />
-      <path className="roda e" d={circulo(76, MEIO, 29)} />
-      <path className="fluxo" d="M202 52h14" />
-      <path className="p" d={voz(DIR, MEIO, 34, SEM_MEIO)} />
-      <path className="roda" d={circulo(288, MEIO, 29)} />
-    </>
-  ),
-  // voz distante e embaçada → cheia e nítida
-  estudio: (
-    <>
-      <g className="longe">
-        <path className="v" d={voz(ESQ, MEIO, 21)} />
-        {sujeira(graos(60, 9, 122, MEIO, 34), ESQ - 1)}
-      </g>
-      <path className="fluxo" d="M202 52h14" />
-      <path className="p" d={voz(DIR, MEIO, 42)} />
-    </>
-  ),
 }
 
 /** A palavra errada → a certa, na mesma voz: a frase é igual dos dois lados, e só ela muda. Sem nada digitado, um exemplo. */
@@ -102,7 +79,7 @@ function TrocaPalavra({ de, para }: { de: string; para: string }) {
   )
 }
 
-export function CenaIA({ k, indo, de = '', para = '' }: { k: Exclude<OpcaoIA, 'trilha'>; indo?: boolean; de?: string; para?: string }) {
+export function CenaIA({ k, indo, de = '', para = '' }: { k: OpcaoIA; indo?: boolean; de?: string; para?: string }) {
   return (
     <Cena k={k} indo={indo}>
       {k === 'palavra' ? <TrocaPalavra de={de} para={para} /> : CENAS[k]}

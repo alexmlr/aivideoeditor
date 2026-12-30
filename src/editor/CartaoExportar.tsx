@@ -90,26 +90,10 @@ function AvisoExemplo() {
   ))
 }
 
-/** Os trechos do YouTube não estão no computador: quem baixa é a pessoa. */
-function AvisoYoutube() {
-  const n = useEditor((s) => s.items.reduce((a, i) => a + (i.type === 'row' && !i.cut && i.v?.kind === 'yt' ? 1 : 0), 0))
-  if (!n) return null
-  const v = n > 1
-  return (
-    <p className="expnota">
-      <Traco d={AVISO} />
-      <span>
-        {n} {v ? 'mídias' : 'mídia'} do YouTube: no projeto, {v ? 'elas apontam' : 'ela aponta'} para a pasta inserts (o creditos_youtube.txt diz o que baixar). No vídeo
-        pronto, {v ? 'elas não entram' : 'ela não entra'}.
-      </span>
-    </p>
-  )
-}
-
 const MODOS: OpcaoEscolha<ModoLegenda | 'sem'>[] = [
   { id: 'video', n: 'No vídeo', dica: 'Desenhadas no vídeo, com a animação' },
-  { id: 'arquivo', n: 'Arquivo', dica: 'Num .srt ao lado do vídeo: o texto continua editável' },
-  { id: 'sem', n: 'Sem', dica: 'O vídeo sai sem legenda' },
+  { id: 'arquivo', n: 'Arquivo separado', peso: 1.6, dica: 'Num .srt ao lado do vídeo: o texto continua editável' },
+  { id: 'sem', n: 'Sem', peso: 0.72, dica: 'O vídeo sai sem legenda' },
 ]
 function LinhaLegendas() {
   const modo = useModoLegenda()
@@ -125,7 +109,7 @@ function LinhaLegendas() {
         <b>Legendas</b>
         <small title={trads.length && modo ? 'As traduções saem em arquivos .srt, na pasta: ' + trads.map((t) => idiomaDe(t.id).n).join(', ') : undefined}>
           {diz}
-          {!!modo && trads.length > 0 && ' + ' + trads.length + (trads.length > 1 ? ' idiomas' : ' idioma')}
+          {!!modo && trads.length > 0 && <i>{' + ' + trads.length + (trads.length > 1 ? ' idiomas' : ' idioma')}</i>}
         </small>
       </span>
       {tem && <Escolha rotulo="Como as legendas saem" opcoes={MODOS} atual={modo ?? 'sem'} escolher={(m) => escolherModoLegenda(m === 'sem' ? null : m)} />}
@@ -133,6 +117,7 @@ function LinhaLegendas() {
   )
 }
 function LinhaIdiomas() {
+  const { mp4, xml } = useSaidas()
   const dubs = useDublagens((s) => s.lista)
   const fora = useFora((s) => s.fora)
   if (!dubs.length) return null
@@ -142,7 +127,7 @@ function LinhaIdiomas() {
       <Traco d={IC_VOZ} />
       <span>
         <b>Idiomas</b>
-        <small>Um vídeo de cada</small>
+        <small>{[mp4 && 'Um vídeo', xml && (mp4 ? 'um projeto' : 'Um projeto')].filter(Boolean).join(' e ') || 'Um vídeo'} de cada</small>
       </span>
       <div className="exidiomas" role="group" aria-label="Idiomas do vídeo">
         {[{ id: '', n: 'Original' }, ...dubs.map((d) => ({ id: d.id, n: idiomaDe(d.id).n }))].map((x) => (
@@ -257,8 +242,8 @@ function Opcoes({ erro }: { erro: string }) {
           : xml && problemaDoCaminho(onde)
             ? (onde.caminho ? 'Confira' : 'Falta') + ' o caminho da pasta'
             : ''
-  const n = mp4 ? vozes.length : 0
-  const nome = nada ? 'Exportar' : 'Exportar ' + [n > 1 ? n + ' vídeos' : n ? 'vídeo' : '', xml ? 'projeto' : ''].filter(Boolean).join(' e ')
+  const n = vozes.length
+  const nome = nada ? 'Exportar' : 'Exportar ' + [mp4 && (n > 1 ? n + ' vídeos' : 'vídeo'), xml && (n > 1 ? n + ' projetos' : 'projeto')].filter(Boolean).join(' e ')
   const comecar = () => void exportarTudo({ pasta: xml || !(onde.downloads && temDownloads()) ? onde.pasta : null, caminho: limparCaminho(onde.caminho), mp4, xml, legendas, vozes })
   return (
     <>
@@ -286,7 +271,6 @@ function Opcoes({ erro }: { erro: string }) {
           <LinhaOnde xml={xml} />
         </div>
         <AvisoExemplo />
-        <AvisoYoutube />
         <VaiSair {...{ mp4, xml, legendas, vozes }} />
       </div>
       <div className="exacao">
@@ -319,7 +303,7 @@ function VaiSair({ mp4, xml, legendas, vozes }: { mp4: boolean; xml: boolean; le
   const video = (fontes[0] && ehVertical(fontes) ? '1080 × 1920' : 'Full HD') + ' · ' + fmtDur(edDur) + ' · cerca de ' + fmtPeso(pesoDoVideo(edDur))
   const arqs = [
     ...(mp4 ? vozes.map((v) => ({ n: nome + '_editado' + (v ? '_' + v : '') + '.mp4', d: video })) : []),
-    ...(xml ? [{ n: nome + '.xml', d: 'O projeto, com as pastas de mídias, motions e áudio' }] : []),
+    ...(xml ? vozes.map((v) => ({ n: nome + (v ? '_' + v : '') + '.xml', d: v ? 'O projeto em ' + idiomaDe(v).n.toLowerCase() + ', com a voz dublada' : 'O projeto, com as pastas de mídias, motions e áudio' })) : []),
     ...(legendas === 'arquivo' ? [{ n: nome + '_editado.srt', d: 'A legenda, no tempo do vídeo' }] : []),
   ]
   if (!arqs.length) return null
@@ -340,6 +324,10 @@ function VaiSair({ mp4, xml, legendas, vozes }: { mp4: boolean; xml: boolean; le
     </section>
   )
 }
+
+/** O que foi exportado, no título do cartão. */
+const feito = ({ videos: { length: v }, projetos: { length: p } }: { videos: unknown[]; projetos: unknown[] }) =>
+  v && p ? (v > 1 ? 'Vídeos e projetos exportados' : 'Vídeo e projeto exportados') : (v ? 'Vídeo' : 'Projeto') + (v + p > 1 ? 's exportados' : ' exportado')
 
 // ---------- o andamento ----------
 export function AnelPct({ pct }: { pct: number }) {
@@ -416,7 +404,7 @@ export function CartaoExportar() {
   const indo = exportando(exp) && exp.de === 'video'
   const res = meu && !indo ? exp.res : null
   const outro = exportando(exp) && exp.de === 'clipes'
-  const titulo = useMemo(() => (indo ? 'Exportando' : res ? (!res.nomeXml ? 'Vídeo exportado' : res.videos.length ? 'Vídeo e projeto exportados' : 'Projeto exportado') : 'Exportar'), [indo, res])
+  const titulo = useMemo(() => (indo ? 'Exportando' : res ? feito(res) : 'Exportar'), [indo, res])
   return (
     <section className={'bloco excard pr-local' + (indo ? ' indo' : res ? ' fim' : '')} aria-label={titulo}>
       <header className="blcab">

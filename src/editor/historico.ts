@@ -124,6 +124,14 @@ export function refazer() {
   aplicar(f)
 }
 
+/** A próxima mudança é um passo só dela, mesmo logo depois de outra (cada pedido da IA conectada, em ferramentasIA.ts). */
+export const passoNovo = () => {
+  ultima = -Infinity
+}
+/** O projeto como está agora: o mesmo objeto enquanto ninguém mexe nele. */
+export const pontoAgora = (): object | null => atual
+export const podeDesfazer = () => useHist.getState().antes.length > 0
+export const podeRefazer = () => useHist.getState().depois.length > 0
 export const usePodeDesfazer = () => useHist((s) => s.antes.length > 0)
 export const usePodeRefazer = () => useHist((s) => s.depois.length > 0)
 

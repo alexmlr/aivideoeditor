@@ -135,7 +135,7 @@ function Erro({ txt, semPlano }: { txt: string; semPlano: boolean }) {
         {/* (sem crédito nenhum, nem a transcrição dele sai) */}
         {semPlano && (admin || saldo > 0) && (
           <button type="button" className="mebt" onClick={usarPlanoPadrao}>
-            Usar o plano padrão, sem a IA
+            Usar o plano padrão, sem a Zivo IA
           </button>
         )}
       </div>
@@ -202,7 +202,7 @@ function Escrever() {
             enviar()
           }}
         />
-        <button type="button" className="chmanda" aria-label="Enviar para a IA" title={lido ? 'Enviar (Enter)' : 'Lendo o vídeo…'} disabled={!pode} onClick={enviar}>
+        <button type="button" className="chmanda" aria-label="Enviar para a Zivo IA" title={lido ? 'Enviar (Enter)' : 'Lendo o vídeo…'} disabled={!pode} onClick={enviar}>
           <Traco d={IC_MANDAR} />
         </button>
       </label>

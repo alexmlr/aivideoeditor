@@ -49,6 +49,11 @@ Fluxo:
 - **XML:** sai sem nenhuma correção de cor (sem Lumetri). O ajuste do protótipo era do equipamento de um cliente.
   - Filtros de cor para o usuário escolher são uma feature futura. `gerarXml` aceita `lumetri` opcional, e o app não passa nenhum.
 - **Zivo IA:** é o nome da IA em todos os botões e textos da tela. O motor (modelo ou serviço) só o administrador vê e escolhe; o público vê só os créditos.
+- **Modelo do Claude:** todas as funções do editor e a `decupar` usam o Claude Opus 5.6. O modelo está num lugar só (`supabase/functions/_shared/claude.ts`), com o
+  5.5 de reserva para quando a conta não puder usar o 5.6. Função nova que fale com o Claude chama `perguntarClaude`.
+- **Serviços de IA:** Anthropic (textos e planos), ElevenLabs (transcrição, voz e sons) e Google (imagens, com o Nano Banana 3), sempre direto na API de
+  cada um. Vídeo com IA ainda não tem motor: onde ele seria pedido, a tela diz "Motor de vídeo em Breve" (`VideoEmBreve.tsx` e `motoresIA.ts`).
+  - Higgsfield, Pixabay e YouTube saíram do editor. As funções `higgsfield`, `miniatura` e `inserts` e as chaves deles continuam no Supabase, sem uso.
 - **Exportação** (tudo no navegador):
   - Pasta do projeto pela File System Access API (Chrome/Edge). O usuário cola o caminho da pasta uma vez para o XML montar os links.
   - O MP4 pode sair sem pasta: vai para os Downloads. O projeto para o Premiere e o DaVinci precisa dela.
@@ -60,9 +65,23 @@ Fluxo:
     A pessoa pode trocar uma forma pela outra no cartão de exportar (`modoLegenda.ts`).
     - Não vão como gráfico editável: o XML não descreve um texto animado que o Premiere e o DaVinci abram igual.
     - O `.mov` é desenhado em canvas (`legendaDesenho.ts`), igual ao `legendas.css` da prévia. Mudou um estilo: mude nos dois e suba `VERSAO_LEG`.
-  - Inserts do Pixabay e enviados em `inserts/`.
-  - YouTube: o trecho entra no XML apontando para `inserts/<nome>`, e o `creditos_youtube.txt` diz o que baixar.
+    - Todo projeto novo começa com as legendas desligadas e no estilo simples: ligar e escolher o estilo é da pessoa.
+  - **Idiomas:** com o vídeo dublado, sai um MP4 e um projeto (XML) completo para cada voz, com o idioma no nome (`_es`). No projeto do outro idioma já
+    vêm a voz, a legenda, os motions e a abertura dele. O que é igual em todos (o vídeo, as mídias) é gravado uma vez só.
+  - As mídias, enviadas ou criadas com IA, vão em `inserts/`.
   - O MP4 final usa o mesmo plano do XML (Mediabunny/WebCodecs).
+  - **Velocidade e efeitos no XML:** a velocidade sai como Time Remap e os efeitos de câmera, como quadros-chave. Os de luz e estilo saem num clipe
+    já tratado, na pasta `efeitos/`, por cima do original. As mídias com efeitos seguem a mesma regra (`src/exportar/midiasXml.ts`): a que tem partes
+    transparentes sai em `.mov`, que é um arquivo grande.
+- **O vídeo gravado na linha do tempo** (da etapa Mídias em diante): cada fala pode mudar de lugar (`ordem`), deixar um espaço vazio (`vao`), mudar de
+  velocidade (`vel`) e ganhar efeitos (`fx`). A conta é uma só, na prévia, no MP4 e no XML (`src/core/montagem.ts` e `trechos.ts`).
+  - Efeito novo entra em `src/core/efeitosVideo.ts` e em `src/editor/efeitosDesenho.ts`. Mudou um desenho: suba `VERSAO_FX`.
+  - Os mesmos efeitos valem nas mídias inseridas: a conta está em `src/editor/efeitosMidia.ts`, e o desenho, em `pintorMidia.ts`.
+- **Linha do tempo da etapa Mídias:** quatro camadas da mesma altura, cada uma com a sua cor: motions (rosa), abertura (azul) e mídias (roxo), o vídeo
+  gravado e a trilha (verde). O "+" de Camadas, na linha da régua, acrescenta outra de mídias. As etapas de antes ficam com uma camada só, sem expandir.
+- **Controle de Efeitos** (aba da etapa Mídias): clicar em qualquer item da linha do tempo abre ali os controles dele: mídia, transição, vídeo gravado,
+  motion, som, abertura e encerramento. Sem nada escolhido, a aba fica vazia. Controle novo entra nela (`AbaEfeitos.tsx`), e não num menu ou numa
+  janela à parte; quem abre a aba no lugar certo é o `controle.ts`.
 - **Motions:** são templates gráficos (no código, `kit`). Cada template é uma ficha (cores, fontes, placa, letra, movimento e sons)
   que veste todos os tipos de `MO_TPL` (`src/core/motion.ts`). O desenho é um só (`src/editor/motion*.ts`), para os 63 prontos
   (`src/core/kitsProntos.ts`) e para os criados com IA a partir de um arquivo. As opções da ficha estão em `src/core/kits.ts`.
@@ -70,7 +89,6 @@ Fluxo:
   - **Crie o template:** a pessoa envia até 6 imagens ou vídeos do projeto dela e escolhe o que quiser (estilo, animação, letras, cores…). A IA
     devolve de 1 a 3 templates, que ela guarda em "Meus templates", tira ou usa para pedir variações. Do vídeo vão só alguns quadros pequenos.
     Opção nova entra em `src/core/direcaoKit.ts`, sem republicar a função: ela vai por escrito no pedido e vale por cima da resposta (`comDirecao`).
-    Só esta parte usa o Claude Opus 5.6 (`MODELOS_KIT`, na função `motion-kit`); as outras chamadas ao Claude continuam no 5.5.
   - **Momentos de impacto:** cenas de tela cheia (`src/core/motionCena.ts`) em que a imagem de quem fala entra numa moldura, num celular, numa
     página de jornal, com o fundo e os enfeites do template. A IA acha os pontos altos da fala e escolhe a cena; quantos e quais entram vão no
     pedido (`guiaImpacto`). A imagem é o próprio vídeo, levado até o lugar dele pela mesma conta na prévia, no MP4 e no XML (`poseCena`): no
@@ -90,20 +108,41 @@ Fluxo:
   - O plano é só dados (`src/core/edicaoIA.ts`). O que a IA pode escolher vai no pedido (`src/editor/catalogoIA.ts`): opção nova do editor
     entra ali, sem republicar a função `editar-video`.
   - Nenhuma chamada paga sai sem caber no valor autorizado (`custoEdicao.ts` e `gastoEdicao.ts`).
-  - Se o motor de imagem não atende (sem chave, sem faturamento, recusa) e nada foi cobrado, entra o reserva dele, nunca mais caro
-    (`motoresIA.ts`), e o passo diz por quê. Nos painéis também, menos para o administrador, que escolhe o motor.
+  - Se o motor de imagem recusa a cena ou falha, o passo diz por quê e se houve cobrança, e a edição segue com o resto. Não há motor reserva.
   - As mídias podem ser as da pessoa, marcadas uma a uma ou por pasta, sozinhas ou com as da IA. A conta de como elas cobrem o vídeo é local
     (`src/core/cobrir.ts`). Elas entram sem o som, e gravações longas seguem a ordem delas, sem sincronia com a fala.
   - Um vídeo já editado pode servir de modelo: "Editar com base em um vídeo já editado" começa pela escolha dele (`ModeloEdicao.tsx`). Ele não sai do
     computador: para a IA vão 12 quadros pequenos e as medidas de ritmo e cor. O que ela copia dele (ritmo, cores, legendas, motions e música)
     a pessoa liga e desliga ou já define numa galeria (`PainelEscolha.tsx`): o que ela define vale mais que o modelo. Vai tudo por escrito no
     recado (`seguirModelo.ts`), sem republicar a função.
-- **Textos com IA** (função `textos-ia`): revisar nomes, traduzir, quebra de linha e destaques das legendas; títulos e capítulos; e os momentos de Reels e Shorts.
+- **Textos com IA** (função `textos-ia`): revisar nomes, traduzir, quebra de linha e destaques das legendas; títulos e capítulos; e os momentos dos Cortes para Reels e Shorts.
   Só sobe o texto das falas. O que a pessoa escolhe vai por escrito no pedido: opção nova não pede para republicar a função.
 - **Dublagem** (função `dublar`): com as nossas peças (a `textos-ia` escreve cada fala do tamanho do tempo dela, e uma cópia temporária da voz, com
   autorização, diz o texto). A dublagem pronta da ElevenLabs custaria cerca de 25 vezes mais. A cópia da voz é apagada no fim.
-- **Reels e Shorts:** a IA escolhe os trechos, e o recorte em pé, que segue o rosto, é feito no navegador (`src/exportar/clipe.ts`).
+- **Outros idiomas** (Finalização): a legenda, a voz e também o que está escrito na tela (motions, letterings, abertura e encerramento).
+  - Quem traduz os textos da tela é a função `textos-ia`, na ação de traduzir: o pedido explica que são textos soltos e leva o que é dito enquanto cada um
+    aparece (`src/editor/telaIA.ts`). Não pede outra versão da função.
+  - A tradução fica presa ao texto original, e não ao motion (`src/editor/telaTraduzida.ts`): mudar o lugar ou o template não pede outra, e só texto novo falta.
+  - As palavras que o próprio desenho escreve ("Seguir", "Fonte") estão prontas em `src/core/palavrasFixas.ts`, sem IA.
+  - Os motions saem em qualquer escrita, com a fonte parecida (`fonteNo`), e viram para o outro lado em árabe e hebraico (`src/core/escritas.ts`).
+  - O som da abertura é o mesmo em todos os idiomas.
+- **Cortes para Reels e Shorts:** a IA escolhe os trechos, e o recorte em pé, que segue o rosto, é feito no navegador (`src/exportar/clipe.ts`).
+- **Trilha e efeitos sonoros:** ficam numa aba da etapa Mídias, e clicar num som da linha do tempo abre os controles dele no Controle de Efeitos. A
+  etapa "Tratamento da Voz" cuida só da voz. "Tirar um som específico" e "Voz de estúdio" saíram: a API da ElevenLabs só separa a voz do resto.
 - **Trilha com IA:** clima novo entra em `CLIMAS` (`src/editor/sonsIA.ts`), com a descrição em inglês, sem republicar a função `gerar-som`.
+- **Aberturas e encerramentos:** os modelos são desenhados em código. Modelo novo = o desenho (no arquivo da família dele, `vinheta*.ts`), a partitura
+  do som (`vinhetaPartituras.ts`) e a linha dele em `SERVE` (`modelosServe.ts`), que conta para a IA quando usar. Um logo que sumiria no fundo ganha
+  uma placa atrás.
+  - **Feitas da arte da pessoa** ("Criar com Zivo IA", na aba Aberturas): ela envia uma arte, e a IA devolve de 1 a 3 aberturas com as cores, as letras e
+    os elementos dela, redesenhados. É a mesma chamada de "Crie o template" (função `motion-kit`), com as partes da abertura por escrito no pedido
+    (`src/core/arteAbertura.ts`): opção nova entra ali, sem republicar a função. O desenho está em `vinhetaArte.ts`, e o som, em `vinhetaArteSom.ts`.
+  - O movimento, o cenário e o ritmo se trocam depois, sem IA. As criadas ficam no navegador dela (`artes.ts`), e o projeto leva uma cópia da que usa.
+  - **Com a logo da pessoa:** se a arte é (ou tem) a logo dela, a logo é a estrela da abertura e entra como é, com os pontos da própria arte. Ninguém a
+    redesenha. O editor a acha e recorta sozinho, no computador dela (`src/core/logo.ts`), e mostra o que achou antes de gastar; ela confirma, ajusta o
+    recorte ou faz sem a logo (`LogoDaArte.tsx`, `JanelaLogo.tsx`). Só quando ele não acha, a IA diz onde ela está. Os oito jeitos de ela aparecer estão em
+    `vinhetaLogo.ts`. A logo também entra, troca ou sai de uma abertura já criada, sem gastar.
+  - Nada entra no vídeo sem a pessoa escolher: "+ Abertura" e "+ Encerramento", na linha do tempo, só abrem a aba Aberturas (Vinhetas).
+  - Mudou um desenho de abertura: suba `VERSAO` em `src/exportar/vinhetas.ts`.
 - **Sons da abertura:** os prontos são feitos pelo nosso código (`src/editor/vinhetaSintese.ts`). Som gerado na ElevenLabs não
   pode virar biblioteca para todos os clientes (termos deles): só quem gerou o reutiliza.
 - **Projetos salvos:** ficam no navegador da pessoa (IndexedDB, `src/editor/projetos.ts`), sem nada no servidor.
@@ -117,6 +156,15 @@ Fluxo:
   - No desenvolvimento, mudar um arquivo que guarda dados do projeto recarrega a página, e o projeto reabre sozinho (sem isso, o estado vazio do
     arquivo novo era salvo por cima).
   - Abrir o projeto em outro computador pediria dados na conta: não existe hoje (seria da plataforma).
+- **Configurações** (no pé da lateral): tema de cores, ímã, avisos, Minha marca, atalhos e espaço usado. Ficam no navegador (`preferencias.ts` e
+  `marca.ts`). A marca (logo e cores) já aparece pronta nas aberturas, legendas, motions e na edição com IA.
+- **Conexões** (no pé da lateral): a pessoa edita o projeto aberto conversando com a IA que ela já usa (Claude, Cursor, VS Code…), por MCP. Quem liga
+  os dois é a ponte (`scripts/conexao/ponte.mjs`), um programa pequeno no computador dela, que fala com a IA e, por `127.0.0.1`, com esta página.
+  Nada passa pelo nosso servidor nem gasta créditos do Zivo; a IA não exporta nem apaga projetos.
+  - Ferramenta nova: entra em `src/core/ponte.ts` e em `src/editor/ferramentasIA.ts` (o que ela faz fica em `ferramentasVer.ts` ou
+    `ferramentasMudar.ts`). Depois, `npm run conexao`, que refaz os pacotes de `public/conexao/`: um teste confere se estão em dia.
+  - **Endereço novo do site:** ponha em `PONTE.sites` e publique **antes** de mudar. A ponte já instalada só aceita os sites da versão dela.
+  - O ChatGPT só aceita conexões que estão na internet: pediria um servidor (seria da plataforma).
 - **Pendência do editor:** validar o XML exportado no Premiere e no DaVinci.
 
 ## Regras
@@ -124,15 +172,15 @@ Fluxo:
 - O app é genérico: não use nenhuma referência ao SENAI nem a "CT" no app novo.
 - O usuário decide o visual e o comportamento. Quando houver mais de um caminho bom, mostre as opções.
 - Teste no navegador antes de dizer que algo está pronto.
-- Peça permissão antes de gastar créditos de API (Anthropic, ElevenLabs, YouTube) e antes de instalar programas no sistema.
+- Peça permissão antes de gastar créditos de API (Anthropic, ElevenLabs, Google) e antes de instalar programas no sistema.
 - Chaves de API secretas:
   - Nunca vão para o navegador nem para o git. Ficam nos secrets das Edge Functions do Supabase.
   - O `.env.local` só guarda a URL e a chave pública (publishable).
 - Toda tabela nova do Supabase tem RLS ligada **e GRANT explícito** para `authenticated`. O projeto não concede
   privilégios automáticos: sem GRANT, a API devolve erro de permissão mesmo com a política certa. Os papéis são `admin` e `user` (`public.profiles`). Use `public.is_admin()` nas políticas.
 - Ao migrar uma etapa do protótipo, mantenha o mesmo comportamento: é a mesma lógica reorganizada em módulos TS e componentes React.
-- Não reintroduza o cache de transcrição/decupagem nem as sugestões de insert ("✦ Sugestão"): foram removidos de propósito.
-- YouTube: só Creative Commons (CC BY).
+- Não reintroduza o cache de transcrição/decupagem, as sugestões de insert ("✦ Sugestão"), a busca no Pixabay e no YouTube nem o Higgsfield: foram
+  removidos de propósito.
 - O PowerShell deste PC é o 5.1. Ele lê arquivos UTF-8 sem BOM como ANSI e corrompe os acentos.
   - Para ler ou gravar arquivos do projeto, use as ferramentas de arquivo ou Node.
   - Nunca faça `Get-Content -Raw` seguido de `WriteAllText` nesse PowerShell.

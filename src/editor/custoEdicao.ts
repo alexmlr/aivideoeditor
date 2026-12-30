@@ -5,7 +5,7 @@ import { ligada, ligar, type ParteEdicao, type PlanoEdicao } from '../core/edica
 import { SEM_IMPACTO, type CenaId, type GostoImpacto } from '../core/motionCena'
 import { contaMotions, guiaMotions } from '../core/motionIA'
 import { estimarIdeias, estimarKit, estimarMomentos, estimarMotion, estimarPlanoCenas } from './estimativaIA'
-import { motorIA, motorQueAtende, usdMotor } from './motoresIA'
+import { MOTOR_IMAGEM } from './motoresIA'
 
 /** O que a conta precisa saber do vídeo. */
 export interface ContaVideo {
@@ -25,8 +25,6 @@ export interface ContaVideo {
   decupar: number
   voz: number
   trilha: number
-  /** Os motores que a pessoa usa. */
-  motores: { imagem: string; video: string; miniatura: string }
   /** O que a pessoa já pôs no vídeo: fica como está, e não custa. */
   feito?: ParteEdicao[]
   /** As mídias dela com estes ids (as que ainda existem). */
@@ -51,46 +49,18 @@ export const cabeEm = (c: Custo, resta: number) => c.max <= resta + EPS
 
 // ---------- as mídias ----------
 
-/** Os vídeos criados têm 4 s: é o que fica na linha do tempo (duracaoInsert). */
-export const SEG_VIDEO_IA = 4
-const ECONOMICO = { imagem: 'muse-image', video: 'pixverse-v6' }
-const MELHOR = { imagem: 'nano-banana-3', video: 'seedance-2-5' }
-/** O motor de cada nível: o do meio é o que a pessoa já usa. */
-export function motorDoNivel({ tipo, nivel }: Pick<PlanoEdicao['midias'], 'tipo' | 'nivel'>, motores: Omit<ContaVideo['motores'], 'miniatura'>): string {
-  const dela = motores[tipo]
-  const outro = motorQueAtende(nivel === 'economico' ? ECONOMICO[tipo] : MELHOR[tipo], tipo)
-  if (nivel === 'padrao') return dela
-  // (o dela já é mais barato que o econômico, ou melhor que o "melhor": fica o dela)
-  const [a, b] = [motorIA(dela), motorIA(outro)]
-  return a && b && (nivel === 'economico' ? a.usd <= b.usd : a.usd >= b.usd) ? dela : outro
-}
-/** Criar uma mídia deste tipo, neste nível. */
-export const usdMidia = (m: Pick<PlanoEdicao['midias'], 'tipo' | 'nivel'>, v: Pick<ContaVideo, 'motores'> | { motores: Omit<ContaVideo['motores'], 'miniatura'> }) => {
-  const motor = motorIA(motorDoNivel(m, v.motores))
-  return motor ? usdMotor(motor, SEG_VIDEO_IA) : 0
-}
-/** A IA escolhe as falas e escreve as cenas; depois, cada mídia é criada. */
-const custoMidias = (m: PlanoEdicao['midias'], v: ContaVideo): Custo => somaCustos(texto(estimarPlanoCenas(v.letras * 1.6 + 900, m.n)), tabela(m.n * usdMidia(m, v)))
+/** A IA escolhe as falas e escreve as cenas; depois, cada imagem é criada. */
+const custoMidias = (n: number, v: ContaVideo): Custo => somaCustos(texto(estimarPlanoCenas(v.letras * 1.6 + 900, n)), tabela(n * MOTOR_IMAGEM.usd))
 
 /** As mídias da pessoa que entram neste vídeo. fala = o que é dito nele, para escolher entre muitas. */
 export const minhasNoVideo = (m: PlanoEdicao['minhas'], v: ContaVideo, fala = '') => repartir(v.minhas?.(m.ids) ?? [], { cobrir: m.cobrir, dur: v.dur, vertical: v.vertical, fala })
 /** Letras de cada fala além do texto (o número e os tempos dela). */
 const LETRAS_FALA = 24
 
-const NIVEL_ABAIXO = { melhor: ['melhor', 'padrao', 'economico'], padrao: ['padrao', 'economico'], economico: ['economico'] } as const
-/** As mídias que cabem em `resta`: antes de tirar muitas, vale um motor mais barato e, por fim, imagens no lugar de vídeos. */
-export function midiasQueCabem(m: PlanoEdicao['midias'], v: ContaVideo, resta: number): PlanoEdicao['midias'] | null {
-  const jeitos = [
-    ...NIVEL_ABAIXO[m.nivel].map((nivel) => ({ ...m, nivel })),
-    ...(m.tipo === 'video' ? (['padrao', 'economico'] as const).map((nivel) => ({ ...m, tipo: 'imagem' as const, nivel })) : []),
-  ]
-  for (const [i, j] of jeitos.entries()) {
-    const ultimo = i === jeitos.length - 1
-    // (poucas a menos, ainda no jeito pedido; no último, as que der)
-    const minimo = ultimo ? 1 : Math.max(1, Math.ceil(m.n * 0.6))
-    for (let n = m.n; n >= minimo; n--) if (cabeEm(custoMidias({ ...j, n }, v), resta)) return { ...j, n }
-  }
-  return null
+/** Quantas das `n` imagens cabem em `resta`. */
+export function midiasQueCabem(n: number, v: ContaVideo, resta: number): number {
+  while (n > 0 && !cabeEm(custoMidias(n, v), resta)) n--
+  return n
 }
 
 // ---------- cada parte ----------
@@ -126,13 +96,11 @@ export function custoDe(k: ItemConta, p: PlanoEdicao, v: ContaVideo): Custo {
     case 'minhas':
       return texto(estimarMomentos(v.letras + LETRAS_FALA * v.falas, minhasNoVideo(p.minhas, v).curtas.length))
     case 'midias':
-      return custoMidias(p.midias, v)
+      return custoMidias(p.midias.n, v)
     case 'motions':
       return custoMotions(p, v)
-    case 'miniatura': {
-      const m = motorIA(v.motores.miniatura)
-      return tabela(m ? usdMotor(m) : 0)
-    }
+    case 'miniatura':
+      return tabela(MOTOR_IMAGEM.usd)
     default:
       return tabela(0)
   }
@@ -157,11 +125,11 @@ export interface Encaixe {
   escreveTitulo: boolean
 }
 const MIN_MIDIAS = 3
-export const nomeMidias = (m: Pick<PlanoEdicao['midias'], 'tipo' | 'n'>) => m.n + ' ' + (m.tipo === 'video' ? (m.n > 1 ? 'vídeos' : 'vídeo') : m.n > 1 ? 'imagens' : 'imagem')
+export const nomeMidias = (n: number) => n + (n > 1 ? ' imagens' : ' imagem')
 
 /**
  * O plano dentro de `limite` (US$): os cortes vêm primeiro; depois, o que mais importa no vídeo, em ordem. As mídias ficam com o que sobra
- * (elas se ajustam: menos, num motor mais barato), mas o que vem depois delas na ordem não come o mínimo delas. A voz que só vai ser usada
+ * (entram menos delas), mas o que vem depois delas na ordem não come o mínimo delas. A voz que só vai ser usada
  * se a gravação precisar fica no fim da ordem: ela quase nunca precisa, e não tira do vídeo o que vai entrar com certeza.
  */
 export function encaixar(p0: PlanoEdicao, v: ContaVideo, limite: number): Encaixe {
@@ -184,7 +152,7 @@ export function encaixar(p0: PlanoEdicao, v: ContaVideo, limite: number): Encaix
   for (const k of ordem) {
     if (!ligada(p0, k) || jaFeita(k, v)) continue
     if (k === 'midias') {
-      const min = custoMidias({ ...p0.midias, tipo: 'imagem', nivel: 'economico', n: Math.min(MIN_MIDIAS, p0.midias.n) }, v)
+      const min = custoMidias(Math.min(MIN_MIDIAS, p0.midias.n), v)
       if (cabeEm(min, resta)) guardado = min.max
       continue
     }
@@ -209,12 +177,11 @@ export function encaixar(p0: PlanoEdicao, v: ContaVideo, limite: number): Encaix
     }
   }
   if (p0.midias.usar && !jaFeita('midias', v)) {
-    const m = midiasQueCabem(p0.midias, v, resta)
-    if (!m) fora('midias')
-    else {
-      p = { ...p, midias: m }
-      if (m.tipo !== p0.midias.tipo || m.n !== p0.midias.n) ajustes.push({ k: 'midias', txt: nomeMidias(m) + ' no lugar de ' + nomeMidias(p0.midias) })
-      else if (m.nivel !== p0.midias.nivel) ajustes.push({ k: 'midias', txt: 'numa versão mais em conta' })
+    const n = midiasQueCabem(p0.midias.n, v, resta)
+    if (!n) fora('midias')
+    else if (n < p0.midias.n) {
+      p = { ...p, midias: { ...p.midias, n } }
+      ajustes.push({ k: 'midias', txt: nomeMidias(n) + ' no lugar de ' + nomeMidias(p0.midias.n) })
     }
   }
   const escreveTitulo = !ajustes.some((a) => a.k === 'abertura')
@@ -231,18 +198,16 @@ export interface Nivel {
 }
 /**
  * Até três valores para a pessoa escolher, já arredondados por `redondo` (na moeda em que ela vê): o mínimo (os cortes, as mídias dela e os motions), o do
- * meio (tudo, com imagens de um motor econômico) e o do plano inteiro. Valores quase iguais viram um só.
+ * meio (quase tudo, com menos imagens) e o do plano inteiro. Valores quase iguais viram um só.
  */
 export function niveis(p: PlanoEdicao, v: ContaVideo, redondo: (usd: number) => number): Nivel[] {
   const cortes = custoDe('cortes', p, v).max
   const essencial = redondo(cortes + custoDe('minhas', p, v).max + custoDe('motions', p, v).max)
   const completo = redondo(custoTotal(p, v).max)
-  const leve = redondo(custoTotal({ ...p, midias: { ...p.midias, tipo: 'imagem', nivel: 'economico' } }, v).max)
-  const entre = (x: number) => x >= essencial * 1.25 && x <= completo * 0.8
-  const meio = entre(leve) ? leve : redondo(Math.sqrt(essencial * completo))
+  const meio = redondo(Math.sqrt(essencial * completo))
   return [
     ...(essencial > 0 && essencial < completo * 0.85 ? [{ id: 'essencial' as const, usd: essencial }] : []),
-    ...(essencial > 0 && entre(meio) ? [{ id: 'equilibrado' as const, usd: meio }] : []),
+    ...(essencial > 0 && meio >= essencial * 1.25 && meio <= completo * 0.8 ? [{ id: 'equilibrado' as const, usd: meio }] : []),
     ...(completo > 0 ? [{ id: 'completo' as const, usd: completo }] : []),
   ]
 }

@@ -1,4 +1,4 @@
-// "Trilha e efeitos" (Tratamento de áudio): o pedido à IA, o som que volta e o que muda no vídeo.
+// "Trilha e Efeitos Sonoros": o pedido à IA, o som que volta e o que muda no vídeo.
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ItemRoteiro } from '../core/tipos'
 import { marcarAdmin } from './quemVe'

@@ -29,7 +29,7 @@ export async function emFila<T, R>(lista: T[], segundos: (x: T) => number, aoMud
         rs.push(await fazer(lista[i]))
         andou(i, 1)
       } catch (e) {
-        erro ||= (e as Error).message || 'A IA não respondeu.'
+        erro ||= (e as Error).message || 'A Zivo IA não respondeu.'
       } finally {
         parar()
       }

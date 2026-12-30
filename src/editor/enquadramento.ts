@@ -115,6 +115,48 @@ export function girarPonto(x: number, y: number, cx: number, cy: number, g: numb
   return [cx + dx * Math.cos(a) - dy * Math.sin(a), cy + dx * Math.sin(a) + dy * Math.cos(a)]
 }
 
+/** A caixa (px do quadro W×H) em que cabe o que aparece da mídia, já girada. */
+function caixaVisivel(e: EnqMidia, w: number | undefined, h: number | undefined, W: number, H: number) {
+  const { cx, cy, r, vis } = geoMidia(e, w, h, W, H)
+  const cantos = [[vis.l, vis.t], [vis.r, vis.t], [vis.r, vis.b], [vis.l, vis.b]].map(([x, y]) => girarPonto(x, y, cx, cy, r))
+  const xs = cantos.map((c) => c[0])
+  const ys = cantos.map((c) => c[1])
+  return { l: Math.min(...xs), t: Math.min(...ys), r: Math.max(...xs), b: Math.max(...ys) }
+}
+
+/** Um lugar pronto da mídia no quadro: a tela toda, o meio ou um canto (de cima ou de baixo, à esquerda ou à direita). */
+export type Lugar = 'cheia' | 'meio' | 'ce' | 'cd' | 'be' | 'bd'
+/** A folga dos cantos, em frações do menor lado do quadro. */
+const FOLGA_CANTO = 0.045
+/** Quanto a mídia anda (px do quadro Q) para ficar naquele lugar com o tamanho que ela tem. */
+function ateOLugar(e: EnqMidia, lugar: Lugar, w: number | undefined, h: number | undefined, Q: { w: number; h: number }): [number, number] {
+  const c = caixaVisivel(e, w, h, Q.w, Q.h)
+  const m = FOLGA_CANTO * Math.min(Q.w, Q.h)
+  if (lugar === 'meio') return [Q.w / 2 - (c.l + c.r) / 2, Q.h / 2 - (c.t + c.b) / 2]
+  return [lugar[1] === 'e' ? m - c.l : Q.w - m - c.r, lugar[0] === 'c' ? m - c.t : Q.h - m - c.b]
+}
+/**
+ * A mídia naquele lugar. Num canto, uma grande vira uma janelinha; no meio, uma que tapa a tela encolhe um pouco e deixa ver o vídeo em volta.
+ */
+export function enqNoLugar(e: EnqMidia, lugar: Lugar, w: number | undefined, h: number | undefined, vertical: boolean): EnqMidia {
+  if (lugar === 'cheia') return enqPadrao()
+  const Q = quadroFinal(vertical)
+  const n = { ...e }
+  const c = caixaVisivel(n, w, h, Q.w, Q.h)
+  const [lw, lh] = [(c.r - c.l) / Q.w, (c.b - c.t) / Q.h]
+  const [max, w1, h1] = lugar === 'meio' ? [0.97, 0.72, 0.72] : [0.62, vertical ? 0.6 : 0.4, 0.45]
+  if (lugar === 'meio' ? lw >= max && lh >= max : lw > max || lh > max) n.z = Math.round(e.z * Math.min(w1 / lw, h1 / lh) * 1000) / 1000
+  const [dx, dy] = ateOLugar(n, lugar, w, h, Q)
+  return { ...n, ox: n.ox + dx / Q.w, oy: n.oy + dy / Q.h }
+}
+/** Em qual dos lugares prontos a mídia está (null = em outro). */
+export function lugarDaMidia(e: EnqMidia | undefined, w: number | undefined, h: number | undefined, vertical: boolean): Lugar | null {
+  if (!e || (enqIgual(e, enqPadrao()) && !e.c)) return 'cheia'
+  const Q = quadroFinal(vertical)
+  const nele = (l: Lugar) => Math.hypot(...ateOLugar(e, l, w, h, Q)) < 0.006 * Q.w
+  return (['meio', 'ce', 'cd', 'be', 'bd'] as const).find(nele) ?? null
+}
+
 /** Ângulo com ímã: perto (5°) de um múltiplo de 45°, gruda nele; sempre entre -180 e 180. */
 export function anguloComIma(g: number): number {
   let r = ((((g + 180) % 360) + 360) % 360) - 180
@@ -203,4 +245,43 @@ export function enqEstilo(e: EnqMidia, w: number | undefined, h: number | undefi
     transform: `translate(${((e.ox / rw) * 100).toFixed(3)}%,${((e.oy / rh) * 100).toFixed(3)}%) scale(${e.z.toFixed(4)})` + (e.r ? ` rotate(${e.r}deg)` : ''),
     clipPath: e.c && e.c.some((x) => x > 1e-4) ? `inset(${[1, 2, 3, 0].map((i) => (e.c![i] * 100).toFixed(3) + '%').join(' ')})` : '',
   }
+}
+
+/** Desenha cobrindo o quadro (object-fit: cover), com o zoom e o deslocamento do enquadramento. */
+export function cobrir(
+  W: number,
+  H: number,
+  w: number,
+  h: number,
+  desenhar: (x: number, y: number, w: number, h: number) => void,
+  enq?: { z: number; ox: number; oy: number; c?: [number, number, number, number]; r?: number },
+  ctx?: OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D,
+) {
+  const e = enq || { z: 1, ox: 0, oy: 0 }
+  const s = Math.max(W / w, H / h) * e.z
+  const dw = w * s
+  const dh = h * s
+  const cx = W / 2 + e.ox * W
+  const cy = H / 2 + e.oy * H
+  const x = cx - dw / 2
+  const y = cy - dh / 2
+  // recorte (esquerda, cima, direita, baixo em frações da mídia): só desenha a parte que sobra; rotação em volta do centro
+  const c = e.c
+  const temC = !!c && c.some((v) => v > 1e-4)
+  const rot = e.r ? (e.r * Math.PI) / 180 : 0
+  if (ctx && (temC || rot)) {
+    ctx.save()
+    if (rot) {
+      ctx.translate(cx, cy)
+      ctx.rotate(rot)
+      ctx.translate(-cx, -cy)
+    }
+    if (temC) {
+      ctx.beginPath()
+      ctx.rect(x + dw * c![0], y + dh * c![1], dw * (1 - c![0] - c![2]), dh * (1 - c![1] - c![3]))
+      ctx.clip()
+    }
+    desenhar(x, y, dw, dh)
+    ctx.restore()
+  } else desenhar(x, y, dw, dh)
 }

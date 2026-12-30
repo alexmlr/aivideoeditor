@@ -20,17 +20,24 @@ export const MAX_IMAGENS_REF = 6
 /** Alguns momentos do vídeo: um só é o do meio; dois, o primeiro e o último. */
 const momentos = (xs: string[], n: number) => (n >= xs.length ? xs : n === 1 ? [xs[Math.floor(xs.length / 2)]] : [...xs.slice(0, n - 1), xs[xs.length - 1]])
 
-/** O que vai de cada arquivo: um de cada primeiro e, sobrando lugar, mais momentos dos vídeos. */
-export function imagensDasRefs(refs: readonly Referencia[]): { imagens: string[]; sobre: string; cores: string } {
-  const usa = refs.filter((r) => r.imagens.length).slice(0, MAX_IMAGENS_REF)
-  const n = usa.map(() => 1)
-  for (let livre = MAX_IMAGENS_REF - usa.length, i = 0, parados = 0; livre > 0 && parados < usa.length; i = (i + 1) % usa.length) {
-    if (n[i] < usa[i].imagens.length) {
+/** Quantas imagens vão de cada arquivo: uma de cada primeiro e, sobrando lugar, mais momentos dos vídeos. */
+export function quantasDeCada(refs: readonly Referencia[]): number[] {
+  let livre = MAX_IMAGENS_REF
+  const n = refs.map((r) => (r.imagens.length && livre > 0 ? (livre--, 1) : 0))
+  for (let i = 0, parados = 0; livre > 0 && parados < refs.length; i = (i + 1) % refs.length) {
+    if (n[i] && n[i] < refs[i].imagens.length) {
       n[i]++
       livre--
       parados = 0
     } else parados++
   }
+  return n
+}
+/** O que vai de cada arquivo, por escrito também. */
+export function imagensDasRefs(refs: readonly Referencia[]): { imagens: string[]; sobre: string; cores: string } {
+  const quantas = quantasDeCada(refs)
+  const usa = refs.filter((_, i) => quantas[i])
+  const n = quantas.filter(Boolean)
   let vez = 0
   const nomes = usa.map((_, i) => {
     const de = vez + 1

@@ -3,7 +3,7 @@
 // segue (arranjoDe, em kits.ts); por isso todo estilo tem todos os tipos de motion.
 import { alfa } from '../core/kits'
 import { acaso, balanca, chega, cl, freia, mola, pr, quica, treme, vai, type C, type Cor } from './motionBase'
-import { compor, type Ctx, type Papel } from './motionEscrita'
+import { compor, emTexto, type Ctx, type Papel } from './motionEscrita'
 import { aoCentro, type DesPlaca, type OpPlaca } from './motionPlacas'
 
 /** O que está sendo feito com o material: a placa dos textos ou uma peça menor (um botão, um balão de conversa…). */
@@ -642,7 +642,7 @@ export function letreiro(g: C, X: Ctx, s: string, x: number, y: number, px: numb
   g.textBaseline = 'alphabetic'
   g.textAlign = 'left'
   g.fillStyle = cor
-  g.fillText(B.ls[0].ps.map((p) => p.s).join(' '), x - (o.al === 'centro' ? B.w / 2 : o.al === 'dir' ? B.w : 0), y + B.cap / 2)
+  g.fillText(emTexto(B.ls[0].ps), x - (o.al === 'centro' ? B.w / 2 : o.al === 'dir' ? B.w : 0), y + B.cap / 2 - B.sobe)
   g.restore()
   return B.w
 }

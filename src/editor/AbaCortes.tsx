@@ -1,4 +1,4 @@
-// "Prepare a publicação" → Reels e Shorts: a Zivo IA escolhe os melhores momentos e cada um vira um vídeo em pé. Antes, as escolhas e três
+// "Prepare a publicação" → Cortes para Reels e Shorts: a Zivo IA escolhe os melhores momentos e cada um vira um vídeo em pé. Antes, as escolhas e três
 // telinhas com quadros do próprio vídeo; depois, a lista dos momentos, a prévia de verdade e o que dá para mudar em cada um.
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import type { Clipe } from '../core/clipes'
@@ -39,7 +39,7 @@ function Jeitos() {
   const { fontes } = useTrechos()
   const opcoes = [
     ...(larguraJanela(fontes) < 1 ? [{ k: 'seguir', on: seguir, n: 'Seguir o rosto', d: 'O enquadramento em pé acompanha quem fala' }] : []),
-    { k: 'legendas', on: legendas, n: 'Legendas', d: 'No estilo escolhido em Legendas animadas' },
+    { k: 'legendas', on: legendas, n: 'Legendas', d: 'No estilo escolhido em Legendas Animadas' },
     { k: 'gancho', on: gancho, n: 'Frase de impacto', d: 'Escrita no alto, nos primeiros segundos: é também a capa' },
   ]
   return (
@@ -368,7 +368,7 @@ function Momentos() {
         </ul>
         {poucos && (
           <p className="jpnota">
-            Você pediu {poucos[0]}: a IA achou {poucos[1]} que {poucos[1] === 1 ? 'funciona sozinho' : 'funcionam sozinhos'}.{dur !== 'curto' && ' Uma duração menor pode render mais.'}
+            Você pediu {poucos[0]}: a Zivo IA achou {poucos[1]} que {poucos[1] === 1 ? 'funciona sozinho' : 'funcionam sozinhos'}.{dur !== 'curto' && ' Uma duração menor pode render mais.'}
           </p>
         )}
       </Escolhas>

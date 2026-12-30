@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { KITS, kitDaIA } from './kits'
-import { deOnde, fichaParaIA, imagensDasRefs, nomeLivre, type Referencia } from './pedidoKit'
+import { deOnde, fichaParaIA, imagensDasRefs, nomeLivre, quantasDeCada, type Referencia } from './pedidoKit'
 
 const cores = [{ cor: '#ff0000', parte: 0.4 }, { cor: '#00ff00', parte: 0.05 }]
 const arte = (n: string): Referencia => ({ nome: n + '.png', video: false, capa: '', imagens: [n], cores })
@@ -26,6 +26,11 @@ describe('as imagens que vão para a IA', () => {
     const x = imagensDasRefs([...'abcde'].map(video).concat(arte('f'), arte('g')))
     expect(x.imagens).toEqual(['a2', 'b2', 'c2', 'd2', 'e2', 'f'])
     expect(x.cores.length).toBeLessThan(900)
+  })
+  it('sabe quantas vão de cada arquivo', () => {
+    expect(quantasDeCada([arte('a'), video('v'), arte('b'), video('w')])).toEqual([1, 2, 1, 2])
+    expect(quantasDeCada([...'abcde'].map(video).concat(arte('f'), arte('g')))).toEqual([1, 1, 1, 1, 1, 1, 0])
+    expect(quantasDeCada([{ ...arte('a'), imagens: [] }, arte('b')])).toEqual([0, 1])
   })
   it('sem arquivo nenhum, não vai nada', () => {
     expect(imagensDasRefs([])).toEqual({ imagens: [], sobre: '', cores: '' })

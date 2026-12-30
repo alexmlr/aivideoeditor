@@ -6,6 +6,7 @@ import { esticar as esticarSom } from '../core/audio/palavra'
 import { dB, type EfeitoNoVideo } from '../core/audio/sons'
 import { alvosDub, encaixarDub, type AlvoDub, type PalavraDub } from '../core/dublagem'
 import { ed2src } from '../core/trechos'
+import type { FalaDublada } from '../core/motionFala'
 import type { Fala } from '../core/tipos'
 import { trechosDoVideo } from './agora'
 import { falasDoVideo } from './falasVideo'
@@ -81,6 +82,8 @@ export const faltaDublar = (id: string, alvos = alvosAgora()) => {
 }
 
 interface NoVideo {
+  /** A fala gravada. */
+  a: AlvoDub
   fala: FalaDub
   /** Quando a voz começa no vídeo editado (s) e em que velocidade ela toca. */
   t: number
@@ -92,7 +95,7 @@ export function encaixesDub(d: Dublagem): NoVideo[] {
   const { edDur } = trechosDoVideo()
   const com = casarDub(alvos, d).flatMap((fala, i) => (fala ? [{ fala, a: alvos[i] }] : []))
   const es = encaixarDub(com.map(({ a, fala }) => ({ ini: a.ini, fim: a.fim, ate: a.ate, dur: fala.dur })), edDur)
-  return com.map(({ fala }, i) => ({ fala, ...es[i] }))
+  return com.map((x, i) => ({ ...x, ...es[i] }))
 }
 
 // ---------- o som ----------
@@ -160,15 +163,29 @@ export function efeitosDaDub(voz: number): EfeitoNoVideo[] | null {
 /** Os mesmos sons para a exportação. */
 export const dubParaExportar = (d: Dublagem, voz: number) => montar(d, voz, new Map(), () => true)
 
-// ---------- a legenda ----------
+// ---------- o que ela diz, e quando ----------
 
-let legenda: { d: Dublagem; de: unknown[]; t: Traducao } | null = null
+const NENHUMA: FalaDublada[] = []
+const ditas = new WeakMap<Dublagem, { de: unknown[]; l: FalaDublada[] }>()
+/** Cada fala dublada no tempo do vídeo editado, palavra por palavra: o que está escrito na tela entra junto com ela. */
+export function falasDubladas(id: string): FalaDublada[] {
+  const d = dublagem(id)
+  if (!d) return NENHUMA
+  const de = deAgora()
+  let x = ditas.get(d)
+  if (!x?.de.every((y, i) => y === de[i]))
+    ditas.set(d, (x = { de, l: encaixesDub(d).map(({ a, fala, t, v }) => ({ ini: a.ini, fim: a.fim, t, ate: t + fala.dur / v, ws: fala.ws.map((w) => ({ t: w.t, a: t + w.s / v })) })) }))
+  return x.l
+}
+
+const legendas = new WeakMap<Dublagem, { de: unknown[]; t: Traducao }>()
 /** A legenda do que a voz dublada diz, na hora em que ela diz. */
 export function legendaDaDub(id: string): Traducao | undefined {
   const d = dublagem(id)
   if (!d) return undefined
   const de = deAgora()
-  if (legenda?.d === d && legenda.de.every((x, i) => x === de[i])) return legenda.t
+  const antes = legendas.get(d)
+  if (antes?.de.every((x, i) => x === de[i])) return antes.t
   const { ranges } = trechosDoVideo()
   // (as linhas são montadas no tempo do vídeo editado, com as pausas da voz dublada, e só depois passam para o da gravação)
   const falas = encaixesDub(d).map(({ fala, t, v }): Fala => {
@@ -182,7 +199,7 @@ export function legendaDaDub(id: string): Traducao | undefined {
       s: naGravacao(b.s), e: naGravacao(b.e), l: b.l.map((ln) => ln.map((w) => ({ ...w, s: naGravacao(w.s), e: naGravacao(w.e) }))),
     }))
   const t: Traducao = { id, l: [], blocos }
-  legenda = { d, de, t }
+  legendas.set(d, { de, t })
   return t
 }
 /** Nos idiomas escritos sem espaço, cada linha anda inteira. */

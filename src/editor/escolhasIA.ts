@@ -337,7 +337,7 @@ export const caraClima = (id: string): CaraClima | undefined => CARA_CLIMA[id as
 // ---------- as mídias ----------
 
 /** Nada escolhido nas mídias: a IA decide tudo. */
-export const SEM_MIDIAS = { origem: '', midias: '', tipoMidia: '', minhas: null, cobrir: '' } as const satisfies Partial<Escolhas>
+export const SEM_MIDIAS = { origem: '', midias: '', minhas: null, cobrir: '' } as const satisfies Partial<Escolhas>
 /** Entram mídias da própria pessoa. */
 export const usaAsDela = (e: Escolhas) => ['minhas', 'duas'].includes(origemDe(e))
 /** Elas cobrem quase o vídeo todo: num jogo ou na tela de um programa sim, a não ser que a pessoa diga outra coisa. */
@@ -348,7 +348,6 @@ export const decididas = (e: Escolhas): Escolhas => (usaAsDela(e) && !e.cobrir ?
 // ---------- por escrito ----------
 
 const nomeMidia = (id: string) => ESTILOS_MIDIA.find((x) => x.id === id)?.nome ?? ''
-const nomeTipo = (t: Escolhas['tipoMidia']) => (t === 'video' ? 'Vídeos' : t ? 'Imagens' : 'Mídias')
 const nomeLegenda = (id: string) => ESTILOS_LEG.find((x) => x.id === id)?.n ?? ''
 const nomeDe = <T extends string>(xs: { id: T; n: string }[], id: string) => xs.find((x) => x.id === id)?.n ?? ''
 
@@ -369,8 +368,8 @@ export function escolhido(aba: AbaEscolha, e: Escolhas): string {
       const suas = n ? n + (n > 1 ? ' suas' : ' sua') : ''
       if (de === NAO) return 'Sem mídias'
       if (de === 'minhas') return suas || 'Escolha quais'
-      if (de === 'duas') return (suas || 'Suas') + ' e da IA'
-      return nomeMidia(e.midias) || (e.tipoMidia ? nomeTipo(e.tipoMidia) : de && 'Criadas pela IA')
+      if (de === 'duas') return (suas || 'Suas') + ' e da Zivo IA'
+      return nomeMidia(e.midias) || (de && 'Criadas pela Zivo IA')
     }
     case 'cores':
       return e.cores ? nomePaleta(e.cores) || 'As suas cores' : ''
@@ -396,7 +395,7 @@ export function marcasDe(e: Escolhas): Marca[] {
   const de = origemDe(e)
   if (de === NAO) out.push({ k: 'midias', txt: 'Sem mídias' })
   if (usaAsDela(e)) out.push({ k: 'minhas', txt: 'Minhas mídias' + (e.minhas?.length ? ': ' + e.minhas.length : '') })
-  if (de === 'ia' || de === 'duas') out.push({ k: 'midias', txt: nomeMidia(e.midias) ? nomeTipo(e.tipoMidia) + ': ' + nomeMidia(e.midias) : nomeTipo(e.tipoMidia) + (e.tipoMidia === 'imagem' ? ' criadas' : e.tipoMidia ? ' criados' : ' criadas') + ' com IA' })
+  if (de === 'ia' || de === 'duas') out.push({ k: 'midias', txt: nomeMidia(e.midias) ? 'Imagens: ' + nomeMidia(e.midias) : 'Imagens criadas com Zivo IA' })
   return out
 }
 
@@ -407,7 +406,7 @@ function pedidoDasMidias(e: Escolhas): (string | false)[] {
   const criar = de === 'ia' || de === 'duas'
   const n = e.minhas?.length ?? 0
   return [
-    criar ? ['midias.usar: true', e.midias && 'midias.estilo: ' + e.midias, e.tipoMidia && 'midias.tipo: ' + e.tipoMidia].filter(Boolean).join(', ') : 'midias.usar: false',
+    criar ? ['midias.usar: true', e.midias && 'midias.estilo: ' + e.midias].filter(Boolean).join(', ') : 'midias.usar: false',
     usaAsDela(e) && (n > 1 ? n + ' mídias minhas entram' : n ? 'uma mídia minha entra' : 'mídias minhas entram') + (cobreTudo(e) ? ' cobrindo quase o vídeo todo' : ' nos momentos certos') + ' (o aplicativo põe)' + (criar ? ': crie só as que faltarem' : ''),
   ]
 }
@@ -436,7 +435,7 @@ export const coresDoVideo = (cores: PlanoEdicao['cores'], kit: FichaKit) => (cor
 
 const TAMANHO: Record<PlanoEdicao['legendas']['tam'], number> = { pequena: 85, media: 100, grande: 125 }
 /** A altura da legenda (% do quadro): no vídeo em pé, acima dos botões que os aplicativos põem embaixo. */
-const alturaLeg = (lugar: PlanoEdicao['legendas']['lugar'], vertical: boolean) => (lugar === 'meio' ? 50 : lugar === 'alto' ? 14 : vertical ? 72 : 86)
+export const alturaLeg = (lugar: PlanoEdicao['legendas']['lugar'], vertical: boolean) => (lugar === 'meio' ? 50 : lugar === 'alto' ? 14 : vertical ? 72 : 86)
 /** A legenda como a edição a põe no vídeo: no estilo do plano, com a fonte e as cores do resto. */
 export function legendaDoVideo(l: Pick<PlanoEdicao['legendas'], 'estilo' | 'tam' | 'lugar'>, cores: PlanoEdicao['cores'], kit: FichaKit, vertical: boolean): Omit<CfgLeg, 'caixa' | 'linhas'> {
   const [c1, c2] = coresDoVideo(cores, kit)
@@ -467,9 +466,8 @@ export interface Visual {
   legenda: CfgLeg | null
   /** '' = sem música. */
   clima: Clima | ''
-  /** O estilo das mídias ('' = sem) e se são vídeos. */
+  /** O estilo das imagens criadas ('' = sem). */
   midia: string
-  video: boolean
   /** As da pessoa (ids de Minhas mídias), e se cobrem quase o vídeo todo. */
   minhas: string[]
   cobre: boolean
@@ -519,7 +517,6 @@ export function visualDasEscolhas(e: Escolhas, vertical: boolean, volta = 0, doM
     legenda: estilo === NAO ? null : { ...LEG_PADRAO, ...legendaDoVideo({ estilo, tam: vertical && e.tipo === 'redes' ? 'grande' : 'media', lugar: e.lugar || 'baixo' }, cores, kit, vertical) },
     clima: e.trilha === NAO ? '' : ((e.trilha || x.trilha) as Clima),
     midia: de === NAO || (de === 'minhas' && minhas.length) ? '' : e.midias || x.midias,
-    video: e.tipoMidia === 'video',
     minhas,
     cobre,
     cena: cobre && !minhas.length ? (tipo?.cobre ?? '') : '',
@@ -540,7 +537,6 @@ export function visualDoPlano(p: PlanoEdicao, vertical: boolean, tipo = '', doMo
     legenda: p.legendas.usar ? { ...LEG_PADRAO, ...legendaDoVideo(p.legendas, p.cores, kit, vertical) } : null,
     clima: p.trilha.usar && caraClima(p.trilha.clima) ? (p.trilha.clima as Clima) : '',
     midia: p.midias.usar || (p.minhas.usar && !minhas.length) ? p.midias.estilo : '',
-    video: p.midias.tipo === 'video',
     minhas,
     cobre,
     cena: cobre && !minhas.length ? (tipoVideo(tipo)?.cobre ?? '') : '',

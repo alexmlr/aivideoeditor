@@ -1,0 +1,44 @@
+/* O cartão "Criar com Zivo IA" (CartaoCriar.tsx), o destaque das Aberturas e dos Motions: o desenho e o convite, um ao lado do outro ou, no
+   cartão alto, um em cima do outro. */
+.abia{--k:1.9;position:relative;isolation:isolate;container:abia/size;min-width:0;min-height:0;overflow:hidden;padding:0;border:0;border-radius:16px;background:radial-gradient(120% 130% at 12% 0%,color-mix(in srgb,var(--pb) 46%,transparent),transparent 62%),linear-gradient(140deg,color-mix(in srgb,var(--pa) 62%,var(--sunk)),color-mix(in srgb,var(--pa) 26%,var(--sunk)));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 60%,transparent);color:var(--ink);text-align:left;transition:box-shadow .2s,filter .2s}
+.abia:hover{box-shadow:inset 0 0 0 1.5px var(--pa),0 16px 30px -18px var(--pa);filter:brightness(1.06)}
+.pe .abia{--k:.94}
+/* --h: a altura do desenho (a largura é --k vezes ela); --pt: o que o texto ocupa embaixo dele */
+.abdentro{--pt:106px;--h:min(100cqh - var(--pt),(100cqw - 24px)/var(--k));position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;padding:8px 10px;text-align:center}
+.abdentro>span{min-width:0;display:grid;gap:3px}
+.abia b{font-size:14px;font-weight:650;line-height:1.25;text-wrap:balance}
+.abia small{font-size:11.5px;line-height:1.35;color:color-mix(in srgb,var(--ink) 74%,transparent);text-wrap:balance}
+@container abia (max-width:200px){.abia b{font-size:12.5px}}
+@container abia (max-height:169px) and (max-aspect-ratio:8/5){
+  .abdentro{--pt:58px;gap:6px}
+  .abia small{display:none}
+}
+/* (em pé, num notebook: só o desenho e o nome) */
+@container abia (max-width:135px) and (max-aspect-ratio:8/5){
+  .abdentro{--pt:66px}
+  .abia small{display:none}
+}
+@container abia (min-aspect-ratio:8/5){
+  .abdentro{--h:min(100cqh - 16px,(100cqw - 30px - clamp(62px,40cqw,152px))/var(--k));flex-direction:row;justify-content:flex-start;gap:11px;padding-inline:9px 10px;text-align:left}
+  .abdentro>span{flex:1}
+}
+@container abia (max-height:86px){.abia small{display:none}}
+.abarte{position:relative;flex:none;display:block;width:calc(var(--h)*var(--k));height:var(--h)}
+.abarte>span{position:absolute;display:block;overflow:hidden}
+.abtela{right:0;top:0;height:86%;aspect-ratio:16/9;border-radius:calc(2px + var(--h)*.07);background:#0b0a14;box-shadow:0 0 0 1.5px rgba(255,255,255,.3),0 12px 22px -12px #000}
+.abarte>.abpapel{left:4%;bottom:3%;height:70%;aspect-ratio:4/5;border-radius:calc(1px + var(--h)*.035);box-shadow:0 0 0 calc(1px + var(--h)*.014) #fff,0 8px 18px -6px rgba(0,0,0,.75);transform:rotate(-8deg);transition:transform .35s var(--mola);animation:abpousa .5s var(--mola)}
+.abia:hover .abpapel{transform:rotate(-3deg) translate(3%,-3%)}
+@keyframes abpousa{from{transform:rotate(-19deg) translate(-9%,9%) scale(.9)}}
+.abarte :is(canvas,.abpapel>svg){display:block;width:100%;height:100%}
+/* (a estrela da IA, na emenda das duas) */
+.abarte>svg{--b:clamp(15px,var(--h)*.2,30px);position:absolute;left:calc(var(--h)*.53);top:calc(var(--h)*.08);width:var(--b);height:var(--b);padding:calc(var(--b)*.2);border-radius:50%;background:var(--grad-btn);box-shadow:0 0 0 2px rgba(255,255,255,.85),0 5px 12px -3px rgba(0,0,0,.6);color:#fff}
+.pe .abtela{height:100%;aspect-ratio:9/16}
+.pe .abarte>.abpapel{height:50%}
+.pe .abarte>svg{left:calc(var(--h)*.3);top:calc(var(--h)*.36)}
+/* (pequeno demais para o desenho: a estrela e o nome) */
+@container abia (max-height:84px) and (max-width:135px) and (max-aspect-ratio:8/5){
+  .abdentro{gap:5px}
+  .abarte{width:22px;height:22px}
+  .abarte>span{display:none}
+  .abarte>svg,.pe .abarte>svg{--b:22px;left:0;top:0}
+}

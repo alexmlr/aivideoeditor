@@ -18,7 +18,7 @@ const e = (x: Partial<Escolhas> = {}): Escolhas => ({ ...SEM_ESCOLHAS, ...x })
 /** Todos os cartões marcados, com o pedido para a música no tamanho máximo do campo e muitas mídias da pessoa. */
 const TUDO = e({
   tipo: 'redes', ritmo: 'muitos', cores: ['#e11d74', '#14b8a6'], trilha: 'corporativa', pedido: 'p'.repeat(160), template: 'recortes', impacto: 'sim', legendas: 'palavra', lugar: 'meio',
-  origem: 'duas', midias: 'cinematografico', tipoMidia: 'video', minhas: Array.from({ length: 300 }, (_, i) => 'm' + i), cobrir: 'sim',
+  origem: 'duas', midias: 'cinematografico', minhas: Array.from({ length: 300 }, (_, i) => 'm' + i), cobrir: 'sim',
 })
 const TIPOS = ['', ...TIPOS_VIDEO.map((t) => t.id)]
 
@@ -62,16 +62,16 @@ describe('o que está escolhido em cada aba', () => {
     expect(marcasDe(e())).toEqual([])
   })
   it('o nome de cada escolha', () => {
-    expect(nomes(TUDO)).toEqual(['Reels e Shorts', 'As suas cores', 'Corporativa', resolverKit('recortes').n, 'Palavra a palavra', '300 suas e da IA'])
+    expect(nomes(TUDO)).toEqual(['Reels e Shorts', 'As suas cores', 'Corporativa', resolverKit('recortes').n, 'Palavra a palavra', '300 suas e da Zivo IA'])
     expect(nomes(e({ trilha: NAO, template: NAO, legendas: NAO, midias: NAO })).slice(2)).toEqual(['Sem música', 'Sem motions', 'Sem legendas', 'Sem mídias'])
   })
   it('as mídias: as criadas pela IA, as da pessoa ou as duas', () => {
     const n = (x: Partial<Escolhas>) => escolhido('midias', e(x))
-    expect([n({ origem: 'ia' }), n({ midias: '3d' }), n({ tipoMidia: 'imagem' }), n({ minhas: ['a'] }), n({ minhas: ['a', 'b'] })]).toEqual(['Criadas pela IA', '3D', 'Imagens', '1 sua', '2 suas'])
-    expect([n({ origem: 'minhas' }), n({ origem: 'duas' }), n({ origem: 'duas', minhas: ['a'] })]).toEqual(['Escolha quais', 'Suas e da IA', '1 sua e da IA'])
+    expect([n({ origem: 'ia' }), n({ midias: '3d' }), n({ minhas: ['a'] }), n({ minhas: ['a', 'b'] })]).toEqual(['Criadas pela Zivo IA', '3D', '1 sua', '2 suas'])
+    expect([n({ origem: 'minhas' }), n({ origem: 'duas' }), n({ origem: 'duas', minhas: ['a'] })]).toEqual(['Escolha quais', 'Suas e da Zivo IA', '1 sua e da Zivo IA'])
   })
   it('o que não é um cartão também aparece', () => {
-    expect(nomes(e({ ritmo: 'poucos', pedido: 'só piano', template: MODELO, lugar: 'alto', tipoMidia: 'video' }))).toEqual(['Ritmo calmo', '', 'Do seu jeito', 'Como o modelo', 'No alto', 'Vídeos'])
+    expect(nomes(e({ ritmo: 'poucos', pedido: 'só piano', template: MODELO, lugar: 'alto', origem: 'ia' }))).toEqual(['Ritmo calmo', '', 'Do seu jeito', 'Como o modelo', 'No alto', 'Criadas pela Zivo IA'])
     expect(escolheuAlgo(e({ pedido: '  ' }))).toBe(false)
   })
   it('os momentos de impacto, sem um template escolhido', () => {
@@ -131,9 +131,10 @@ describe('as escolhas por escrito, para a IA', () => {
     expect(vistos).toBeGreaterThan(25)
   })
   it('o que foi deixado de fora não leva mais nada', () => {
-    const t = pedidoDasEscolhas(e({ trilha: NAO, pedido: 'só piano', legendas: NAO, lugar: 'meio', midias: NAO, tipoMidia: 'video' }))
+    const t = pedidoDasEscolhas(e({ trilha: NAO, pedido: 'só piano', legendas: NAO, lugar: 'meio', midias: NAO, origem: 'ia' }))
     expect(t).toContain('trilha.usar: false')
-    expect(t).not.toMatch(/piano|lugar|midias\.tipo/)
+    expect(t).toContain('midias.usar: false')
+    expect(t).not.toMatch(/piano|lugar|midias\.estilo/)
   })
   it('as mídias da pessoa vão pela quantidade, sem os nomes delas; o jogo e a tela cobrem o vídeo sozinhos', () => {
     const t = (x: Partial<Escolhas>) => pedidoDasEscolhas(e(x)).split('\n').filter((l) => /m[ií]dia/.test(l) && l.startsWith('- '))
@@ -176,7 +177,7 @@ describe('a cara da demonstração', () => {
   it('o que ela escolheu fica em todas as voltas', () => {
     for (let i = 0; i < 4; i++) {
       const v = visualDasEscolhas(TUDO, true, i)
-      expect([v.kit?.id, v.legenda?.estilo, v.legenda?.y, v.clima, v.midia, v.video, v.ritmo]).toEqual(['recortes', 'palavra', 50, 'corporativa', 'cinematografico', true, 'muitos'])
+      expect([v.kit?.id, v.legenda?.estilo, v.legenda?.y, v.clima, v.midia, v.ritmo]).toEqual(['recortes', 'palavra', 50, 'corporativa', 'cinematografico', 'muitos'])
       expect(nomesDoVisual(v)).toBe(['Corporativa', resolverKit('recortes').n, 'Palavra a palavra', 'Minhas mídias', 'Cinematográfico'].join(' · '))
       expect([v.minhas.length, v.cobre, v.cena]).toEqual([300, true, ''])
     }

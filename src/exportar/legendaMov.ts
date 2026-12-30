@@ -34,8 +34,8 @@ export interface LegendasAntigas {
   nomes: string[]
   bytes: number
 }
-export async function legendasAntigas(pasta: FileSystemDirectoryHandle, atual: string): Promise<LegendasAntigas | null> {
-  const l = (await arquivosDe(pasta, 'legendas')).filter((f) => DELA.test(f.name) && f.name !== atual)
+export async function legendasAntigas(pasta: FileSystemDirectoryHandle, atuais: string[]): Promise<LegendasAntigas | null> {
+  const l = (await arquivosDe(pasta, 'legendas')).filter((f) => DELA.test(f.name) && !atuais.includes(f.name))
   return l.length ? { nomes: l.map((f) => f.name), bytes: l.reduce((a, f) => a + f.size, 0) } : null
 }
 export async function apagarLegendas(pasta: FileSystemDirectoryHandle, nomes: string[]) {

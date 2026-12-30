@@ -1,0 +1,99 @@
+/* A janela Conexões (JanelaConexoes.tsx): o mesmo tamanho e as mesmas linhas da de Configurações. Azul (.pr-local): nada aqui gasta a Zivo IA. */
+.cxcorpo{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,356px) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:22px}
+.cxliga,.cxlado{min-width:0;min-height:0;display:flex;flex-direction:column;gap:12px}
+
+/* a conexão: a IA de um lado, o Zivo do outro, e a luz que corre entre os dois */
+.cxcena{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px 18px;border-radius:22px;background:radial-gradient(90% 80% at 50% 0,color-mix(in srgb,var(--pa) 20%,transparent),transparent 76%),var(--sunk);box-shadow:var(--anel);text-align:center}
+.cxcena>[role=status]{display:grid;gap:4px}
+.cxcena [role=status]>b{font-size:17px;font-weight:700;letter-spacing:-.01em;line-height:1.25;text-wrap:balance}
+.cxcena [role=status]>small{font-size:13px;line-height:1.4;color:var(--muted);text-wrap:balance}
+.cxcena>.mebt{flex:none;min-height:38px;padding:0 20px}
+.cxdois{display:grid;grid-template-columns:62px 92px 62px;align-items:center}
+.cxdois>i{display:grid;place-items:center;height:62px;border-radius:20px;background:var(--panel);box-shadow:var(--sombra-p),var(--anel-forte);color:var(--muted);transition:color .3s,box-shadow .3s}
+.cxdois>i>.vztraco{width:29px;height:29px;stroke-width:1.7}
+.cxdois .letra{padding:0}
+.cxdois .letra img{display:block;width:34px;height:36px;object-fit:contain}
+.cxdois .z>b{font-size:28px;font-weight:800;color:var(--pa)}
+.cxdois>span{position:relative;height:3px;margin:0 8px;border-radius:9px;background:repeating-linear-gradient(90deg,var(--faint) 0 5px,transparent 5px 11px)}
+.cxdois em{position:absolute;top:50%;left:0;width:8px;height:8px;margin:-4px;border-radius:50%;background:var(--pb);box-shadow:0 0 12px 1px var(--pa);opacity:0}
+.cxcena:is([data-fase=procurando],[data-fase=permitir]) em{animation:cxprocura 2.4s linear infinite}
+.cxcena em:nth-child(2){animation-delay:.8s!important}
+.cxcena em:nth-child(3){animation-delay:1.6s!important}
+@keyframes cxprocura{0%{left:100%;opacity:0}20%{opacity:.85}80%{opacity:.85}100%{left:0;opacity:0}}
+.cxcena[data-fase=ligada] .cxdois>i{color:color-mix(in srgb,var(--pb) 60%,var(--ink));box-shadow:0 0 0 2px var(--pa),0 14px 30px -14px var(--pa)}
+.cxcena[data-fase=ligada] .cxdois>span{background:linear-gradient(90deg,var(--pa),var(--pb))}
+.cxcena[data-fase=ligada][data-faz] em{animation:cxprocura 1.1s linear infinite reverse}
+.cxcena[data-fase=ligada] [role=status]>b{color:color-mix(in srgb,var(--pb) 62%,var(--ink))}
+.cxcena:is([data-fase=bloqueada],[data-fase=permitir]) [role=status]>b{color:var(--warn)}
+
+.cxliga .cflinha small{text-wrap:balance}
+.cxnota{display:flex;gap:10px;margin:2px 4px 0;font-size:12.5px;line-height:1.42;color:var(--muted)}
+.cxnota .vztraco{flex:none;width:19px;height:19px;margin-top:-1px;stroke-width:1.8;color:color-mix(in srgb,var(--pb) 62%,var(--ink))}
+
+/* onde a pessoa usa a IA dela */
+.cxlado>.meseg{flex:none}
+.cxlado>.meseg button{min-height:32px;font-size:13px}
+.cxprogs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px}
+.cxprogs>button{display:grid;justify-items:center;gap:1px;padding:11px 4px 10px;border:0;border-radius:17px;background:var(--sunk);box-shadow:var(--anel);color:var(--muted);transition:box-shadow .2s,color .2s,transform .3s var(--mola)}
+.cxprogs>button:hover{color:var(--ink);transform:translateY(-2px);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 55%,var(--line))}
+.cxprogs>[aria-checked=true]{color:var(--ink);background:color-mix(in srgb,var(--pa) 13%,var(--panel));box-shadow:inset 0 0 0 2px var(--pa),0 14px 28px -20px var(--pa)}
+.cxprogs i{display:grid;place-items:center;width:34px;height:34px;margin-bottom:5px;border-radius:12px;background:color-mix(in srgb,var(--ink) 7%,transparent);transition:background .25s,color .25s}
+.cxprogs i .vztraco{width:19px;height:19px;stroke-width:1.9}
+.cxprogs [aria-checked=true] i{background:var(--grad-local);color:#fff}
+.cxprogs b{font-size:13px;font-weight:650;line-height:1.3}
+.cxprogs small{font-size:11px;line-height:1.3;color:var(--muted)}
+
+/* os três passos */
+.cxpassos{flex:1;min-height:0;display:grid;align-content:start;gap:10px;margin:0;padding:0;overflow:hidden auto;scrollbar-width:none;list-style:none;counter-reset:p;animation:cfentra .3s var(--mola)}
+.cxpassos li{display:flex;align-items:center;gap:13px;min-height:64px;padding:11px 13px;border-radius:18px;background:var(--sunk);box-shadow:var(--anel);counter-increment:p}
+.cxpassos li::before{content:counter(p);flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:color-mix(in srgb,var(--pa) 20%,transparent);color:color-mix(in srgb,var(--pb) 62%,var(--ink));font-size:13px;font-weight:750}
+.cxpassos li.solto{counter-increment:none}
+.cxpassos li.solto::before{content:none}
+.cxpassos li>i{flex:none;display:grid;place-items:center;width:28px;height:28px;color:var(--muted)}
+.cxpassos li>i .vztraco{width:22px;height:22px;stroke-width:1.8}
+.cxpassos li>div{flex:1;min-width:0;display:grid;gap:2px}
+.cxpassos b{font-size:14px;font-weight:650;line-height:1.3}
+.cxpassos small{font-size:12.5px;line-height:1.4;color:var(--muted)}
+.cxpassos small.erro{flex:0 1 180px;color:var(--cut)}
+.cxpassos code{display:block;margin-top:5px;padding:8px 10px;max-height:104px;overflow:auto;scrollbar-width:none;border-radius:10px;background:color-mix(in srgb,var(--ink) 6%,transparent);color:var(--ink);font:500 11.5px/1.5 var(--mono,monospace);white-space:pre-wrap;overflow-wrap:anywhere;user-select:all}
+.cxpassos .mebt{flex:none;min-width:112px;min-height:36px;text-decoration:none}
+.cxpassos .mebt.foi{background:color-mix(in srgb,var(--pa) 22%,var(--sunk));color:var(--ink)}
+.cxpe{margin:0;padding:0 4px;font-size:12.5px;line-height:1.42;color:var(--muted);text-wrap:pretty}
+
+/* o que pedir, e o que já foi feito */
+.cxpedidos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.cxpedidos button{display:grid;align-content:start;justify-items:start;gap:7px;padding:12px 13px;border:0;border-radius:17px;background:var(--sunk);box-shadow:var(--anel);color:var(--ink);text-align:left;transition:box-shadow .2s,transform .3s var(--mola)}
+.cxpedidos button:hover{transform:translateY(-2px);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 55%,var(--line))}
+.cxpedidos i{width:30px;height:30px}
+.cxpedidos span{font-size:12.5px;font-weight:600;line-height:1.35;text-wrap:pretty}
+.cxfeitos{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:2px;margin:0;padding:4px;overflow:hidden auto;scrollbar-width:none;border-radius:18px;background:var(--sunk);box-shadow:var(--anel);list-style:none}
+.cxfeitos li{display:flex;align-items:center;gap:10px;min-height:40px;padding:4px 6px 4px 8px;border-radius:13px}
+.cxfeitos li:hover{background:color-mix(in srgb,var(--pa) 8%,transparent)}
+.cxfeitos i{flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--muted)}
+.cxfeitos i .vztraco{width:14px;height:14px;stroke-width:2.2}
+.cxfeitos .t-mudou i{background:var(--grad-local);color:#fff}
+.cxfeitos .t-falhou i{background:color-mix(in srgb,var(--warn) 24%,transparent);color:var(--warn)}
+.cxfeitos span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.cxfeitos li:not(.t-mudou) span{color:var(--muted)}
+.cxfeitos span b{font-weight:650}
+.cxfeitos time{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.cxfeitos .mebt{flex:none;min-height:28px;padding:0 12px;font-size:12px}
+.cxvazio{flex:1;display:grid;place-items:center;margin:0;padding:20px;border-radius:18px;background:var(--sunk);box-shadow:var(--anel);font-size:13px;color:var(--muted);text-align:center;text-wrap:balance}
+
+@media (max-width:900px){
+  .cxcorpo{grid-template-columns:minmax(0,1fr);grid-template-rows:none;overflow:hidden auto;scrollbar-width:none}
+  .cxliga,.cxlado{min-height:max-content}
+  .cxprogs{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .cxpedidos{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-height:640px){
+  .cxliga,.cxlado{gap:9px}
+  .cxcena{gap:9px;padding:10px 16px}
+  .cxdois{grid-template-columns:52px 84px 52px}
+  .cxdois>i{height:52px;border-radius:17px}
+  .cxprogs>button{padding:8px 4px 7px}
+  .cxpassos{gap:7px}
+  .cxpassos li{min-height:54px;padding-block:7px}
+  .cxpassos code{max-height:70px}
+  .cxpedidos button{padding:9px 11px;gap:4px}
+}

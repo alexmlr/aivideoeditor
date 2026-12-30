@@ -428,7 +428,7 @@ export function fitaCorrendo(X: Ctx, s: string, o: { x: number; y: number; h: nu
     const anda = (((t * o.vel) % passo) + passo) % passo
     for (let x = -L - passo + anda; x < L; x += passo) {
       c.fillStyle = cor
-      for (const p of palavras) c.fillText(p.s, x + p.x, B.cap / 2)
+      for (const p of palavras) c.fillText(p.s, x + p.x, B.cap / 2 - B.sobe)
       faisca(c, x + B.w + o.h * 0.52, 0, o.h * 0.25, cor, t * 0.9)
     }
     c.restore()

@@ -1,0 +1,130 @@
+/* A janela de Configurações (JanelaConfig.tsx): as partes na esquerda e, à direita, o que cada uma muda. Azul (.pr-local): nada aqui usa IA. */
+.rotjan.cfjan{width:min(1060px,100%);height:min(652px,100%);gap:18px;padding-bottom:22px}
+.trfoco:has(>.cfjan){overflow:hidden}
+.cfjan>.trtopo>.blic{background:var(--grad-local);box-shadow:0 8px 18px -8px color-mix(in srgb,#1c74fd 85%,transparent)}
+.cfcorpo{flex:1;min-height:0;display:grid;grid-template-columns:196px minmax(0,1fr);gap:26px}
+
+/* as partes: o realce desliza de uma para a outra */
+.cfabas{position:relative;display:grid;align-content:start;grid-auto-rows:46px;gap:4px}
+.cfabas::before{content:"";position:absolute;left:0;right:0;top:0;height:46px;border-radius:15px;background:linear-gradient(105deg,color-mix(in srgb,var(--pa) 32%,transparent),color-mix(in srgb,var(--pb) 12%,transparent));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 44%,transparent);transform:translateY(calc(var(--i)*50px));transition:transform .34s var(--mola)}
+.cfabas button{position:relative;display:flex;align-items:center;gap:11px;padding:0 13px;border:0;border-radius:15px;background:none;color:var(--muted);font-size:13.5px;font-weight:550;text-align:left;transition:color .18s}
+.cfabas button:is(:hover,[aria-selected=true]){color:var(--ink)}
+.cfabas [aria-selected=true]{font-weight:700}
+.cfabas .vztraco{flex:none;width:20px;height:20px;stroke-width:1.9}
+.cfabas [aria-selected=true] .vztraco{color:color-mix(in srgb,var(--pb) 70%,var(--ink))}
+
+.cfpainel{min-width:0;min-height:0;display:flex;flex-direction:column;gap:14px;padding:2px;overflow:hidden auto;scrollbar-width:none;animation:cfentra .3s var(--mola)}
+@keyframes cfentra{from{transform:translateY(8px)}}
+.cftit{margin:4px 0 -4px;font-size:12px;font-weight:700;color:var(--muted)}
+
+/* o editor em miniatura: as luzes, a lateral, o vídeo, o roteiro e a linha do tempo */
+.cfmini{position:relative;display:block;height:var(--ch,74px);overflow:hidden;border-radius:12px;background:radial-gradient(90% 90% at 0 0,color-mix(in srgb,var(--a1) var(--luz1),transparent),transparent 70%),radial-gradient(80% 80% at 100% 0,color-mix(in srgb,var(--a2) var(--luz2),transparent),transparent 70%),radial-gradient(80% 90% at 60% 110%,color-mix(in srgb,var(--a3) var(--luz3),transparent),transparent 70%),var(--bg);box-shadow:inset 0 0 0 1px var(--line-strong)}
+.cfmini i{position:absolute;border-radius:5px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--line)}
+.cfmini .cl{left:7%;top:12%;bottom:12%;width:13%;background:radial-gradient(circle at 50% 22%,#7a5cff 0 2.4px,transparent 3px),radial-gradient(circle at 50% 42%,var(--faint) 0 2px,transparent 2.6px),radial-gradient(circle at 50% 60%,var(--faint) 0 2px,transparent 2.6px),var(--panel)}
+.cfmini .cv{left:24%;top:12%;width:42%;height:47%;background:linear-gradient(150deg,color-mix(in srgb,var(--ink) 20%,var(--panel)),var(--sunk))}
+.cfmini .cr{left:69%;right:7%;top:12%;height:47%;background:linear-gradient(var(--ink),var(--ink)) 5px 6px/60% 2px no-repeat,linear-gradient(var(--faint),var(--faint)) 5px 12px/74% 2px no-repeat,linear-gradient(var(--faint),var(--faint)) 5px 18px/48% 2px no-repeat,var(--panel)}
+.cfmini .ct{left:24%;right:7%;bottom:12%;top:65%;background:linear-gradient(90deg,#1ca4fd,#6f62f0) 5px 50%/52% 5px no-repeat,var(--panel)}
+
+/* claro, escuro ou como o computador estiver */
+.cfmodos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;--ch:92px}
+.cftons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+:is(.cfmodos,.cftons)>button{position:relative;display:grid;gap:7px;padding:6px 6px 8px;border:0;border-radius:17px;background:var(--sunk);box-shadow:var(--anel);color:var(--muted);transition:box-shadow .2s,color .2s,transform .3s var(--mola)}
+:is(.cfmodos,.cftons)>button:hover{color:var(--ink);transform:translateY(-2px);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 55%,var(--line))}
+:is(.cfmodos,.cftons)>[aria-checked=true]{color:var(--ink);background:color-mix(in srgb,var(--pa) 13%,var(--panel));box-shadow:inset 0 0 0 2px var(--pa),0 14px 28px -20px var(--pa)}
+:is(.cfmodos,.cftons)>button>b{font-size:12.5px;font-weight:650;line-height:1.3;text-align:center}
+.cfdupla{position:relative;display:block}
+/* (automático: metade de cada um) */
+.cfdupla>.cfmini+.cfmini{position:absolute;inset:0;clip-path:polygon(0 0,56% 0,44% 100%,0 100%)}
+
+/* uma linha: o ícone, o nome, para que serve e o que fazer */
+.cflista{display:grid;gap:10px}
+.cflinha{display:flex;align-items:center;gap:14px;padding:0 16px 0 0;border-radius:18px;background:var(--sunk);box-shadow:var(--anel);transition:box-shadow .2s,background .2s}
+.cflinha:has(>button[role=switch]){padding:0}
+.cflinha.on{background:linear-gradient(105deg,color-mix(in srgb,var(--pa) 15%,transparent),transparent 70%),var(--sunk);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 40%,var(--line))}
+.cflinha>:first-child{flex:1;min-width:0;display:flex;align-items:center;gap:14px;width:100%;padding:13px 16px 13px 13px;border:0;border-radius:inherit;background:none;color:var(--ink);text-align:left}
+.cflinha>button[role=switch]:hover{background:color-mix(in srgb,var(--pa) 8%,transparent)}
+.cflinha>:first-child>span{flex:1;min-width:0;display:grid;gap:2px}
+.cflinha b{font-size:14px;font-weight:650;line-height:1.3}
+.cflinha small{font-size:12.5px;line-height:1.4;color:var(--muted);text-wrap:pretty}
+.cfic{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:14px;background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--muted);transition:background .25s,color .25s}
+.cfic .vztraco{width:21px;height:21px;stroke-width:1.9}
+.on .cfic{background:var(--grad-local);color:#fff;box-shadow:0 10px 20px -12px var(--pa)}
+.cflinha>.mebt{flex:none;min-width:104px;min-height:38px}
+
+/* a marca */
+.cfmarca{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,.86fr) minmax(0,1fr);gap:16px}
+.cflogo{position:relative;display:flex;flex-direction:column;min-height:0;border:1.5px dashed color-mix(in srgb,var(--pa) 52%,var(--line-strong));border-radius:22px;background:radial-gradient(90% 70% at 50% 0,color-mix(in srgb,var(--pa) 18%,transparent),transparent 78%);transition:border-color .2s,background-color .2s}
+.cflogo:is(:hover,.solta){border-color:var(--pa);background-color:color-mix(in srgb,var(--pa) 8%,transparent)}
+.cflogo.tem{border-style:solid;border-color:color-mix(in srgb,var(--pa) 34%,transparent)}
+.cflogo>button:first-child{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:22px;border:0;border-radius:20px;background:none;color:var(--ink);text-align:center}
+.cflogo i{display:grid;place-items:center;width:84px;height:84px;margin-bottom:12px;overflow:hidden;border-radius:24px;background:var(--grad-local);box-shadow:0 22px 34px -22px var(--pa);color:#fff;transition:transform .35s var(--mola)}
+.cflogo>button:hover>i{transform:translateY(-3px) scale(1.03)}
+.cflogo i>.vztraco{width:38px;height:38px;stroke-width:1.700}
+/* (o logo pode ser claro ou escuro: o fundo é um xadrez dos dois) */
+.cflogo.tem i{width:min(210px,100%);height:150px;background:repeating-conic-gradient(#c9ccd8 0 25%,#eef0f6 0 50%) 0 0/18px 18px;box-shadow:0 0 0 1px var(--line-strong)}
+.cflogo i>img{display:block;width:100%;height:100%;padding:10px;object-fit:contain}
+.cflogo b{font-size:16px;font-weight:700}
+.cflogo small{max-width:30ch;font-size:13px;line-height:1.4;color:var(--muted);text-wrap:balance}
+.cflogo small.erro{color:var(--cut)}
+.cflogo.lendo i{animation:sclendo 1s ease-in-out infinite alternate}
+.cflogo>.vzlink{align-self:center;margin:-8px 0 14px}
+.cfcores{min-width:0;min-height:0;display:flex;flex-direction:column;gap:16px;padding:16px;border-radius:22px;background:color-mix(in srgb,var(--sunk) 72%,transparent);box-shadow:var(--anel)}
+.cfonde{flex:1;display:grid;align-content:center;justify-items:center;gap:22px}
+.cfonde p{margin:0;font-size:13.5px;color:var(--muted);text-align:center}
+.cfonde ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:100%;margin:0;padding:0;list-style:none}
+.cfonde li{display:grid;justify-items:center;gap:8px;padding:16px 8px 13px;border-radius:18px;background:var(--panel);box-shadow:var(--anel);font-size:13px;font-weight:600;text-align:center}
+.cfonde i{width:46px;height:46px}
+.cfamostras{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.cfamostras button{height:46px;padding:0;border:0;border-radius:15px;background:var(--c);box-shadow:inset 0 0 0 1px rgba(130,130,155,.42);transition:transform .25s var(--mola),box-shadow .2s}
+.cfamostras button:hover{transform:translateY(-2px)}
+.cfamostras [aria-pressed=true]{box-shadow:inset 0 0 0 1px rgba(130,130,155,.42),0 0 0 2px var(--panel),0 0 0 4px var(--pa)}
+.cfamostras .mais{display:grid;place-items:center;background:none;border:1.5px dashed color-mix(in srgb,var(--pa) 50%,var(--line-strong));box-shadow:none;color:var(--muted)}
+.cfamostras .mais:hover{color:var(--ink);border-color:var(--pa)}
+.cfamostras .mais .vztraco{width:20px;height:20px}
+.cfuma{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px}
+.cfuma>div:first-child{display:flex;align-items:center;gap:10px}
+.cfuma .scuma{flex:1;min-width:0;cursor:default}
+.cfuma .mebt.tira{width:38px;height:38px}
+
+/* os atalhos */
+.cfatalhos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;flex:1;min-height:0}
+.cfatalhos section{min-width:0;padding:14px 15px;border-radius:20px;background:var(--sunk);box-shadow:var(--anel)}
+.cfatalhos .cftit{margin:0 0 12px;font-size:13.5px;color:var(--ink)}
+.cfatalhos dl{display:grid;gap:14px;margin:0}
+.cfatalhos dl>div{display:grid;gap:5px}
+.cfatalhos dt{display:flex;flex-wrap:wrap;gap:5px}
+.cfatalhos dd{margin:0;font-size:12.5px;line-height:1.35;color:var(--muted);text-wrap:balance}
+.cfatalhos kbd{display:inline-grid;place-items:center;min-width:28px;height:26px;padding:0 8px;border-radius:9px;background:linear-gradient(var(--panel),color-mix(in srgb,var(--ink) 5%,var(--panel)));box-shadow:inset 0 0 0 1px var(--line-strong),0 2px 0 var(--line-strong);color:var(--ink);font:650 12px/1 var(--ui);white-space:nowrap}
+
+/* o espaço usado */
+.cfuso{display:grid;gap:16px;padding:18px 20px 20px;border-radius:22px;background:var(--sunk);box-shadow:var(--anel);--u1:#1c74fd;--u2:#ff4d9d;--u3:#23c4a8;--u4:color-mix(in srgb,var(--faint) 70%,transparent)}
+.cfuso p{display:flex;align-items:baseline;gap:9px;margin:0;color:var(--muted);font-size:13px}
+.cfuso p b{font-size:30px;font-weight:750;letter-spacing:-.03em;line-height:1.1;color:var(--ink);font-variant-numeric:tabular-nums}
+.cfbarra{display:flex;gap:2px;height:16px;overflow:hidden;border-radius:6px;background:var(--trilha)}
+.cfbarra i{flex:0 1 0;min-width:3px;background:var(--u)}
+.u-projetos{--u:var(--u1)}.u-midias{--u:var(--u2)}.u-sons{--u:var(--u3)}.u-outros{--u:var(--u4)}
+.cfuso ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 26px;margin:0;padding:0;list-style:none}
+.cfuso li{display:flex;align-items:center;gap:11px}
+.cfuso li::before{content:"";flex:none;width:11px;height:11px;border-radius:4px;background:var(--u)}
+.cfuso li>span{flex:1;min-width:0;display:grid}
+.cfuso li b{font-size:13.5px;font-weight:650}
+.cfuso li small{font-size:12px;line-height:1.35;color:var(--muted)}
+.cfuso output{font-size:13px;font-weight:650;font-variant-numeric:tabular-nums}
+.cfnota{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:0;padding:0 4px;font-size:12.5px;color:var(--muted)}
+
+@media (max-width:900px){
+  .cfcorpo{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:14px}
+  .cfabas{grid-auto-flow:column;grid-auto-columns:max-content;overflow:auto hidden;scrollbar-width:none}
+  .cfabas::before{display:none}
+  .cfabas [aria-selected=true]{background:color-mix(in srgb,var(--pa) 24%,transparent)}
+  .cfmarca,.cfatalhos{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-height:640px){
+  .rotjan.cfjan{gap:12px;padding-block:18px 14px}
+  .cfpainel{gap:10px}
+  .cfmodos{--ch:72px}
+  .cftons{--ch:60px}
+  .cfatalhos dl{gap:9px}
+  .cfic{width:36px;height:36px}
+  .cflinha>:first-child{padding-block:9px}
+}

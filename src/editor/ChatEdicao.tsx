@@ -135,7 +135,7 @@ function Janela() {
           </span>
           <div>
             <b>{nome}</b>
-            {noModelo ? <span>A IA copia o estilo dele e aplica no seu</span> : <Qual />}
+            {noModelo ? <span>A Zivo IA copia o estilo dele e aplica no seu</span> : <Qual />}
           </div>
           <Passos primeiro={segueUm ? 'Modelo' : 'Estilo'} em={noModelo ? 0 : feito ? 2 : temMsgs ? 1 : 0} />
           {!(noModelo && temMsgs) && <Recomecar comecou={temMsgs} />}

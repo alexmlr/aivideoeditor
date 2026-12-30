@@ -55,7 +55,7 @@ function Menu({ id, x, y, nome, ia }: { id: string; x: number; y: number; nome: 
     <div ref={ref} className="mmenu mmmo" role="menu" style={{ left: Math.min(x, innerWidth - LARG - 8), top: y, width: LARG }} onContextMenu={(e) => e.preventDefault()}>
       <div className="mmmotit">
         <b>{nome}</b>
-        {ia && <small>criado com IA</small>}
+        {ia && <small>criado com Zivo IA</small>}
       </div>
       {modo === 'nome' ? (
         <div className="vzcampo mmnome">

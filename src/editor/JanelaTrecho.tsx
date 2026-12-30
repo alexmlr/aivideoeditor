@@ -1,4 +1,4 @@
-// Tratamento de um trecho (Tratamento de áudio): arrastar na onda da Linha do Tempo escolhe o trecho e abre esta janela,
+// Tratamento de um trecho (Tratamento da Voz): arrastar na onda da Linha do Tempo escolhe o trecho e abre esta janela,
 // por cima dos controles, com a prévia desfocada e o trecho em destaque na Linha do Tempo e no roteiro. O que muda aqui
 // vale só no trecho (volume, sem som, limpeza, voz e a IA) e toca na hora, mas só fica em "Aplicar tratamento neste
 // trecho" (a faixa dele fica azul); fechar de outro jeito desfaz. Clicar na faixa na Linha do Tempo abre de novo.
@@ -254,7 +254,7 @@ export function JanelaTrecho() {
         </section>
 
         <MelhorarIA quer={t} ligada={!!tr?.ia || a.ia} aoLigar={(on) => mudar({ ia: on })} />
-        {a.ia && <p className="trnota">A voz da IA já está ligada no vídeo todo.</p>}
+        {a.ia && <p className="trnota">A voz da Zivo IA já está ligada no vídeo todo.</p>}
 
         <footer className="trpe">
           <button

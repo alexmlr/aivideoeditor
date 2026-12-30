@@ -3,7 +3,7 @@
 // (daIA = o que ela escolheu). O catálogo e o que cada escolha quer dizer estão no escolhasIA.ts.
 import { useEffect, useMemo, useRef, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
 import { create } from 'zustand'
-import { MAX_MIDIAS, MODELO, NAO, origemDe, type Escolhas, type PlanoEdicao } from '../core/edicaoIA'
+import { MAX_MIDIAS, MODELO, NAO, origemDe, type Escolhas } from '../core/edicaoIA'
 import { coresVivas, KIT_PADRAO } from '../core/kits'
 import { Traco } from './ControleVoz'
 import { ABAS, abaDe, caraClima, escolhido, legendaDoVideo, LUGARES, marcado, marcar, PALETAS, RITMOS, SEM_MIDIAS, TIPOS_VIDEO, type AbaEscolha } from './escolhasIA'
@@ -59,7 +59,7 @@ export function AbasEscolha({ e, aba, abrir }: { e: Escolhas; aba: AbaEscolha; a
             </i>
             <span>
               <b>{a.n}</b>
-              <small>{v || 'A IA escolhe'}</small>
+              {v ? <small>{v}</small> : <small className="livre"><IconeIA />Zivo IA</small>}
             </span>
           </button>
         )
@@ -87,9 +87,9 @@ interface Props {
   /** O caminho de volta: para o plano ou para o passo do modelo. */
   voltar?: () => void
   modelo?: DoModelo
-  /** Com o plano pronto: o que a IA tinha escolhido, quantas mídias ele pede e a qualidade delas. */
+  /** Com o plano pronto: o que a IA tinha escolhido e quantas mídias ele pede. */
   daIA?: Escolhas
-  quantas?: { n: number; nivel: PlanoEdicao['midias']['nivel']; mudar: (n: number) => void }
+  quantas?: { n: number; mudar: (n: number) => void }
   /** No fim da barra de baixo. */
   children?: ReactNode
 }
@@ -152,7 +152,7 @@ export function Galeria({ aba, e, mudar, voltar, modelo, daIA, quantas, children
               Copiar do modelo
             </button>
             <button type="button" className="espil ia" aria-pressed={!atual && !modelo.copia} disabled={modelo.so} title={modelo.so ? 'Pelo menos uma parte vem do modelo' : undefined} onClick={() => (mudar(marcar(campo, '')), modelo.copiar(false))}>
-              <IconeIA />A IA escolhe
+              <IconeIA />A Zivo IA escolhe
             </button>
           </>
         ) : (
@@ -160,7 +160,7 @@ export function Galeria({ aba, e, mudar, voltar, modelo, daIA, quantas, children
             {(!daIA || aba === 'cores') && (
               <button type="button" className="espil ia" aria-pressed={livre} onClick={soltar}>
                 {!daIA && <IconeIA />}
-                {daIA ? 'As do template' : 'A IA escolhe'}
+                {daIA ? 'As do template' : 'A Zivo IA escolhe'}
               </button>
             )}
             {aba === 'motions' && temModelo && pilula(MODELO, 'Com a cara do modelo')}
@@ -180,7 +180,7 @@ export function Galeria({ aba, e, mudar, voltar, modelo, daIA, quantas, children
         {aba === 'trilha' && <Climas atual={atual} escolher={escolher} daIA={daIA?.trilha} />}
         {aba === 'motions' && <Templates atual={atual} escolher={escolher} daIA={daIA?.template} />}
         {aba === 'legendas' && <Legendas template={e.template} cores={e.cores ?? modelo?.cores ?? null} atual={atual} escolher={escolher} daIA={daIA?.legendas} />}
-        {aba === 'midias' && <MidiasEdicao e={e} mudar={mudar} escolher={escolher} daIA={daIA} nivel={quantas?.nivel} />}
+        {aba === 'midias' && <MidiasEdicao e={e} mudar={mudar} escolher={escolher} daIA={daIA} />}
       </div>
       <Barra aba={aba} e={e} mudar={mudar} modelo={modelo} plano={!!daIA} quantas={quantas}>
         {children}
@@ -305,10 +305,10 @@ function Legendas({ template, cores, atual, escolher, daIA }: Cartoes & Pick<Esc
 
 // ---------- a barra de baixo: o que mais dá para dizer ----------
 
-const LIVRE = { id: '' as const, n: 'A IA escolhe', ia: true }
+const LIVRE = { id: '' as const, n: 'A Zivo IA escolhe', ia: true, peso: 1.4 }
 function Barra({ aba, e, mudar, modelo, plano, quantas, children }: Pick<Props, 'aba' | 'e' | 'mudar' | 'modelo' | 'quantas' | 'children'> & { plano: boolean }) {
   // (com o plano, tudo já tem um valor)
-  const livre = plano ? [] : [modelo?.copia ? { ...LIVRE, n: 'Do modelo' } : LIVRE]
+  const livre = plano ? [] : [modelo?.copia ? { ...LIVRE, n: 'Do modelo', peso: undefined } : LIVRE]
   const parte = useParteMidias(e)
   return (
     <footer className="esbarra">

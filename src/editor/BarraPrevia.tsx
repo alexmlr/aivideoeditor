@@ -1,9 +1,10 @@
-// Barra embaixo da prévia, a mesma em todas as etapas (e no quadro do Upload): enquadrar, grade e tela cheia numa pílula.
-// Em Mídias, os botões da mídia selecionada ficam noutra pílula, à esquerda. Com espaço, os botões têm nome; sem espaço,
-// ficam só os ícones (previa.css).
+// Barra embaixo da prévia, a mesma em todas as etapas (e no quadro do Upload): enquadrar, grade e tela cheia numa pílula e,
+// ao lado dela, as legendas (ligar e desligar). Em Mídias, os botões da mídia selecionada ficam noutra pílula, à esquerda. Com
+// espaço, os botões têm nome; sem espaço, ficam só os ícones (previa.css).
 import type { ReactNode } from 'react'
 import { BotaoGrade } from './BotaoGrade'
 import { Traco } from './ControleVoz'
+import { IC_LEGENDA } from './legendas'
 import './previa.css'
 
 interface PropsBotao {
@@ -44,6 +45,8 @@ interface Props {
   rotulo: string
   /** Os botões da mídia selecionada (só em Mídias). */
   midia?: ReactNode
+  /** Mostrar ou esconder a legenda (depois da transcrição). */
+  legendas?: { on: boolean; mudar: () => void }
   /** Sem vídeo para enquadrar: só o último botão. */
   semVideo?: boolean
   parada?: boolean
@@ -53,7 +56,7 @@ interface Props {
   tela: { nome: string; dica: string; aberta?: boolean; aoClicar: () => void }
 }
 
-export function BarraPrevia({ rotulo, midia, semVideo, parada, dicaEnq, aoEnquadrar, tela }: Props) {
+export function BarraPrevia({ rotulo, midia, legendas, semVideo, parada, dicaEnq, aoEnquadrar, tela }: Props) {
   return (
     <div className="prevbarra" role="toolbar" aria-label={rotulo}>
       {midia && (
@@ -61,6 +64,13 @@ export function BarraPrevia({ rotulo, midia, semVideo, parada, dicaEnq, aoEnquad
           <span className="pbtit">Mídia</span>
           {midia}
         </div>
+      )}
+      {legendas && (
+        <button type="button" className="pbgrupo pbleg" role="switch" aria-checked={legendas.on} aria-label="Legendas" title={legendas.on ? 'Esconder as legendas do vídeo' : 'Mostrar as legendas no vídeo'} onClick={legendas.mudar}>
+          <Traco d={IC_LEGENDA} />
+          <span>Legendas</span>
+          <i aria-hidden="true" />
+        </button>
       )}
       <div className="pbgrupo pbdir">
         {!semVideo && <BotaoBarra d="M7 3v11.5A2.5 2.5 0 0 0 9.5 17H21M3 7h11.5A2.5 2.5 0 0 1 17 9.5V21" nome="Enquadrar" dica={dicaEnq} parado={parada} aoClicar={aoEnquadrar} />}

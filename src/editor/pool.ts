@@ -34,7 +34,8 @@ export interface GeradaIA {
   tipo: 'imagem' | 'video'
   motor: string
   estilo: string
-  duracao: number
+  /** s (só nos vídeos criados com IA antes de o motor de vídeo sair) */
+  duracao?: number
   /** O que o pedido sempre leva no fim (a cena de uma abertura deixa lugar para o título), mesmo com o texto mudado. */
   fim?: string
 }
