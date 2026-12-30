@@ -15,6 +15,7 @@ export const ITENS_CONFIG: ItemConfig[] = [
   { id: 'planos', nome: 'Planos', para: '/admin/planos', icone: 'plano' },
   { id: 'chaves', nome: 'Chaves das APIs', para: '/admin/chaves', icone: 'chave' },
   { id: 'geral', nome: 'Geral', para: '/admin/geral', icone: 'ajustes' },
+  { id: 'termos', nome: 'Termos e privacidade', para: '/admin/termos', icone: 'escudo' },
 ]
 
 export const alfabetica = (itens: ItemConfig[]) => [...itens].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))

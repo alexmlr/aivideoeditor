@@ -6,6 +6,7 @@ import { FunctionsHttpError } from '@supabase/supabase-js'
 import { useAuth } from '../auth/AuthProvider'
 import { problemaSenha, SENHA_MIN, traduzErroAuth } from '../auth/senha'
 import { Logo } from '../components/Logo'
+import { RodapeLegal } from '../components/RodapeLegal'
 import { supabase } from '../lib/supabase'
 
 interface Dados {
@@ -25,6 +26,7 @@ function Quadro({ titulo, sub, children }: { titulo: string; sub?: ReactNode; ch
         </div>
         {children}
       </div>
+      <RodapeLegal />
     </div>
   )
 }

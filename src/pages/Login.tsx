@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../auth/AuthProvider'
 import { traduzErroAuth } from '../auth/senha'
 import { Logo } from '../components/Logo'
+import { RodapeLegal } from '../components/RodapeLegal'
 
 export function Login() {
   const { session, carregando } = useAuth()
@@ -45,6 +46,7 @@ export function Login() {
         </button>
         <Link to="/recuperar" className="link-sec">Esqueci minha senha</Link>
       </form>
+      <RodapeLegal />
     </div>
   )
 }

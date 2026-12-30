@@ -1,0 +1,18 @@
+/* textos legais: as páginas abertas, a tela do admin, o aceite e os links de rodapé */
+.legal-pagina{width:min(820px,100%);margin:0 auto;padding:24px 16px 40px;display:grid;gap:16px}
+.legal-pagina>header{display:flex;justify-content:center}
+.legal-pagina>header a{width:203px;text-decoration:none;color:inherit}
+.legal-pagina .logo{justify-content:center}
+.legal-pagina .logo-img{width:100%}
+.legal-pagina>main{padding:28px clamp(18px,4vw,40px)}
+.legal-texto{font-size:14.5px;line-height:1.65;overflow-wrap:anywhere}
+.legal-texto h1{font-size:24px;margin:8px 0 12px}
+.legal-texto h2{font-size:17px;margin:26px 0 8px}
+.legal-texto h3{font-size:15px;margin:18px 0 6px}
+.legal-texto p,.legal-texto ul{margin:0 0 12px}
+.legal-texto ul{padding-left:20px}
+.legal-abas{display:flex;gap:8px;margin:4px 0 12px}
+.legal-abas button[aria-selected=true]{background:var(--grad-btn);border-color:transparent;color:#fff}
+.legal-editor{display:grid;gap:10px}
+.legal-editor textarea{width:100%;min-height:420px;resize:vertical;font:13px/1.55 ui-monospace,Consolas,monospace}
+.legal-previa{max-height:520px;overflow:auto;padding:16px 20px;border:1px solid var(--line);border-radius:14px}

@@ -112,6 +112,10 @@ export function MenuUsuario({ tam = 36 }: { tam?: number }) {
             <i className={'interruptor' + (escuro ? ' on' : '')} aria-hidden="true" />
           </button>
           <div className="mu-sep" />
+          <div className="mu-legal">
+            <a href="/termos" target="_blank" rel="noreferrer" role="menuitem">Termos de uso</a>
+            <a href="/privacidade" target="_blank" rel="noreferrer" role="menuitem">Privacidade</a>
+          </div>
           <button role="menuitem" onClick={() => { fechar(); sair() }}><Icone n="sair" />Sair</button>
         </div>
       )}

@@ -1,6 +1,7 @@
 // Estrutura das telas da plataforma (início, perfil, admin): menu lateral em vidro e barra do topo.
-import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
+import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
+import { JanelasProjeto, useNovoProjeto } from '../editor/MeusProjetos'
 import { AvisoSaldo } from './AvisoSaldo'
 import { useMinhasEmpresas } from '../lib/empresas'
 import { Icone } from './Icone'
@@ -15,6 +16,7 @@ const TITULOS: [string, string][] = [
   ['/admin/planos', 'Planos'],
   ['/admin/chaves', 'Chaves das APIs'],
   ['/admin/geral', 'Geral'],
+  ['/admin/termos', 'Termos e privacidade'],
   ['/equipe', 'Equipe'],
   ['/conta', 'Meu perfil'],
   ['/assinatura', 'Assinatura'],
@@ -24,6 +26,7 @@ const TITULOS: [string, string][] = [
 export function PlataformaLayout() {
   const { perfil } = useAuth()
   const { pathname } = useLocation()
+  const novo = useNovoProjeto()
   const admin = perfil?.role === 'admin'
   const empresas = useMinhasEmpresas(perfil?.id, pathname)
   const titulo = TITULOS.find(([p]) => (p === '/' ? pathname === '/' : pathname.startsWith(p)))?.[1] ?? ''
@@ -32,7 +35,7 @@ export function PlataformaLayout() {
     <div className="plat">
       <aside className="plat-menu vidro" aria-label="Menu principal">
         <Logo />
-        <Link to="/editor" className="btn-grad plat-novo"><Icone n="mais" tam={16} />Novo projeto</Link>
+        <button type="button" className="btn-grad plat-novo" onClick={() => novo()}><Icone n="mais" tam={16} />Novo projeto</button>
         <nav>
           <span className="plat-grupo">Criar</span>
           <NavLink to="/" end><Icone n="inicio" />Início</NavLink>
@@ -67,6 +70,7 @@ export function PlataformaLayout() {
           <Outlet context={empresas} />
         </main>
       </div>
+      <JanelasProjeto />
     </div>
   )
 }

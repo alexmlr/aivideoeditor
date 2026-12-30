@@ -99,6 +99,8 @@ export interface DadosProjeto {
 /** O que a lista de projetos mostra. */
 export interface ResumoProjeto {
   id: string
+  /** A conta que criou o projeto: cada uma só vê os seus. */
+  dono?: string
   nome: string
   /** O nome é o que a pessoa escolheu (senão, acompanha o título do vídeo). */
   nomeado?: boolean

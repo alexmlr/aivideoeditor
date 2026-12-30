@@ -6,12 +6,12 @@ const nomes = (o: string[] | null) => ordenar(ITENS_CONFIG, o).map((x) => x.nome
 
 describe('menu Configurações', () => {
   it('começa em ordem alfabética', () => {
-    expect(nomes(null)).toEqual(['Analytics', 'Chaves das APIs', 'Geral', 'Organizações', 'Planos', 'Usuários'])
+    expect(nomes(null)).toEqual(['Analytics', 'Chaves das APIs', 'Geral', 'Organizações', 'Planos', 'Termos e privacidade', 'Usuários'])
     expect(ehAlfabetica(ordenar(ITENS_CONFIG, null))).toBe(true)
   })
 
   it('segue a ordem do admin e põe itens novos no fim, em ordem alfabética', () => {
-    expect(nomes(['planos', 'geral', 'removido'])).toEqual(['Planos', 'Geral', 'Analytics', 'Chaves das APIs', 'Organizações', 'Usuários'])
+    expect(nomes(['planos', 'geral', 'removido'])).toEqual(['Planos', 'Geral', 'Analytics', 'Chaves das APIs', 'Organizações', 'Termos e privacidade', 'Usuários'])
     expect(ehAlfabetica(ordenar(ITENS_CONFIG, ['planos']))).toBe(false)
   })
 
