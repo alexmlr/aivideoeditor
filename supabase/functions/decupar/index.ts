@@ -10,7 +10,7 @@
 //   {"erro":"..."}    falhou no meio
 import Anthropic from 'npm:@anthropic-ai/sdk'
 import { createClient } from 'npm:@supabase/supabase-js@2'
-import { conferirSaldo } from '../_shared/saldo.ts'
+import { comPedidos, pedirIA, segurarReserva } from '../_shared/saldo.ts'
 import { registrarConsumo, semGasto, somarAnthropic, somarOpenRouter, type Gasto } from '../_shared/consumo.ts'
 import { custoAnthropic, custoOpenRouter, type Uso } from '../_shared/custo.ts'
 
@@ -123,7 +123,7 @@ function mensagemErro(e: unknown): string {
   return 'Falha na decupagem: ' + String((e as Error)?.message || e).slice(0, 300)
 }
 
-Deno.serve(async (req) => {
+Deno.serve(comPedidos(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors(req) })
   if (req.method !== 'POST') return resposta(req, 405, { erro: 'Método não permitido.' })
 
@@ -136,8 +136,8 @@ Deno.serve(async (req) => {
   const { data: perfil } = await servico.from('profiles').select('ativo, role').eq('id', usuario.user.id).maybeSingle()
   if (!perfil?.ativo) return resposta(req, 403, { erro: 'Sua conta não está liberada.' })
   // sem créditos, a IA não é chamada (o desconto é feito pelo banco ao gravar o uso: _shared/saldo.ts)
-  const semSaldo = await conferirSaldo(servico, usuario.user.id, perfil.role)
-  if (semSaldo) return resposta(req, 402, semSaldo)
+  const barrado = await pedirIA(req, servico, usuario.user.id, perfil.role, 'decupar')
+  if (barrado) return resposta(req, barrado.status, barrado.corpo)
   const admin = perfil.role === 'admin'
 
   let pedido = ''
@@ -160,7 +160,12 @@ Deno.serve(async (req) => {
     })
   }
 
-  const registrar = (g: Gasto, ok: boolean) => registrarConsumo(servico, usuario.user.id, dados, 'decupagem', g, ok)
+  // (a resposta vai em fluxo: a reserva só é liberada depois de o consumo ser gravado)
+  const liberar = segurarReserva(req)
+  const registrar = async (g: Gasto, ok: boolean) => {
+    await registrarConsumo(servico, usuario.user.id, dados, 'decupagem', g, ok)
+    await liberar()
+  }
   const enc = new TextEncoder()
   const ndjson = { ...cors(req), 'Content-Type': 'application/x-ndjson; charset=utf-8', 'Cache-Control': 'no-store' }
   if (/^sk-or-/.test(String(chave))) return new Response(viaOpenRouter(String(chave), pedido, admin, registrar), { headers: ndjson })
@@ -214,7 +219,7 @@ Deno.serve(async (req) => {
     },
   })
   return new Response(corpo, { headers: ndjson })
-})
+}))
 
 // Chave do OpenRouter (sk-or-): mesmo modelo, no formato de chat da OpenAI que o OpenRouter usa (como no protótipo).
 function viaOpenRouter(chave: string, pedido: string, admin: boolean, registrar: (g: Gasto, ok: boolean) => Promise<void>): ReadableStream<Uint8Array> {

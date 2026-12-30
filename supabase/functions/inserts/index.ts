@@ -8,7 +8,7 @@
 // Sem a chave do serviço: 503 com codigo 'sem_chave'. As chaves ficam no Vault (public.chave_servidor).
 import Anthropic from 'npm:@anthropic-ai/sdk'
 import { createClient } from 'npm:@supabase/supabase-js@2'
-import { conferirSaldo } from '../_shared/saldo.ts'
+import { conferirSaldo, comPedidos, pedirIA } from '../_shared/saldo.ts'
 import { registrarConsumo, semGasto, somarAnthropic, somarOpenRouter, type Gasto } from '../_shared/consumo.ts'
 import { custoAnthropic, custoOpenRouter, type Uso } from '../_shared/custo.ts'
 
@@ -51,7 +51,7 @@ class Falha extends Error {
   }
 }
 
-Deno.serve(async (req) => {
+Deno.serve(comPedidos(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors(req) })
   if (req.method !== 'POST') return resposta(req, 405, { erro: 'Método não permitido.' })
 
@@ -87,6 +87,8 @@ Deno.serve(async (req) => {
   try {
     const acao = corpo.acao
     if (acao === 'termo') {
+      const barrado = await pedirIA(req, servico, usuario.user.id, perfil.role, 'inserts')
+      if (barrado) return resposta(req, barrado.status, barrado.corpo)
       const t = await termo(await chaveDe('anthropic'), corpo, gasto)
       await registrarConsumo(servico, usuario.user.id, corpo, 'insert', gasto, true)
       return resposta(req, 200, comCusto(t))
@@ -100,7 +102,7 @@ Deno.serve(async (req) => {
     console.error('inserts', e)
     return resposta(req, 502, comCusto({ erro: String((e as Error)?.message || e).slice(0, 300) }))
   }
-})
+}))
 
 // ---------- termo de busca com a IA ----------
 async function termo(chave: string, c: Record<string, unknown>, gasto: Gasto) {
