@@ -1,6 +1,7 @@
 // Aba Motion Graphics → "Templates": a galeria (GaleriaTemplates.tsx) e, aberto um deles, todos os tipos de motion no visual dele, por
 // assunto. O aberto é o dos próximos motions. Dá para mudar as cores e as fontes de qualquer um; nos da
 // pessoa, também o nome. (No código, um template é um "kit".)
+import { NOMES_COR } from '../core/kits'
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import type { CoresKit, FichaKit, FontesKit } from '../core/kits'
 import { MO_CATS, MO_IDS, MO_TPL, type TplId } from '../core/motion'
@@ -148,7 +149,7 @@ function KitAberto({ k }: { k: FichaKit }) {
   )
 }
 
-const CORES: [keyof CoresKit, string][] = [['fundo', 'Fundo'], ['tinta', 'Texto'], ['destaque', 'Destaque'], ['destaque2', 'Apoio'], ['extra', 'Extra']]
+const CORES: [keyof CoresKit, string][] = [['destaque', NOMES_COR[0]], ['destaque2', NOMES_COR[1]], ['extra', NOMES_COR[2]], ['fundo', 'Fundo'], ['tinta', 'Texto']]
 const FONTES: [keyof FontesKit, string][] = [['titulo', 'Títulos'], ['texto', 'Textos'], ['detalhe', 'Rótulos']]
 /** Os tipos que mostram melhor cada cor e cada fonte, enquanto elas mudam. */
 const AMOSTRAS = ['tt', 'let', 'nb', 'gb', 'ls', 'nc', 'bt', 'en'] as const

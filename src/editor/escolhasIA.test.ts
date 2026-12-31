@@ -1,7 +1,7 @@
 // "Editar o vídeo todo com Zivo IA": o que está nos cartões existe no editor, como as escolhas vão escritas para a IA e a cara da demonstração.
 import { describe, expect, it } from 'vitest'
 import { formaDoPlano, MODELO, NAO, planoPadrao, QUANTOS, SEM_ESCOLHAS, type Escolhas, type Forma } from '../core/edicaoIA'
-import { contraste, parVivo } from '../core/kits'
+import { contraste, tresDoEsquema } from '../core/kits'
 import { MO_TPL } from '../core/motion'
 import { opcoesEdicao } from './catalogoIA'
 import { MAX_CONTE, MAX_MSG } from './conversaIA'
@@ -40,9 +40,9 @@ describe('os cartões', () => {
         expect(Object.keys(campos).sort(), t + ' ' + tpl).toEqual(MO_TPL[tpl].campos.map(([k]) => k).sort())
       }
   })
-  it('doze tipos, com um ícone para cada um; num jogo e num tutorial, as gravações da pessoa cobrem o vídeo', () => {
-    expect(TIPOS_VIDEO).toHaveLength(12)
-    for (const x of ['id', 'k', 'n', 'pede'] as const) expect(new Set(TIPOS_VIDEO.map((t) => t[x])).size, x).toBe(12)
+  it('onze tipos (o outro cartão é deixar com a IA), com um ícone para cada um; num jogo e num tutorial, as gravações da pessoa cobrem o vídeo', () => {
+    expect(TIPOS_VIDEO).toHaveLength(11)
+    for (const x of ['id', 'k', 'n', 'pede'] as const) expect(new Set(TIPOS_VIDEO.map((t) => t[x])).size, x).toBe(11)
     expect(TIPOS_VIDEO.filter((t) => t.cobre).map((t) => t.id)).toEqual(['gameplay', 'tutorial'])
   })
   it('cada clima tem o seu ritmo e as suas cores', () => {
@@ -90,11 +90,12 @@ describe('o que está escolhido em cada aba', () => {
 })
 
 describe('as cores prontas', () => {
-  it('cada par tem o seu nome, e a edição usa as duas cores como estão no cartão', () => {
+  it('cada par tem o seu nome, e a edição usa as três cores como estão no cartão', () => {
     expect(new Set(PALETAS.map((p) => p.n)).size).toBe(PALETAS.length)
     expect(new Set(PALETAS.map((p) => p.c.join())).size).toBe(PALETAS.length)
     for (const { n, c } of PALETAS) {
-      expect(parVivo(c), n).toEqual(c)
+      expect(tresDoEsquema(c), n).toEqual(c)
+      expect(new Set(c).size, n).toBe(3)
       expect(escolhido('cores', e({ cores: c }))).toBe(n)
       expect(marcasDe(e({ cores: c }))).toEqual([{ k: 'cores', txt: n }])
     }
@@ -210,13 +211,14 @@ describe('as cores da pessoa', () => {
   it('entram no lugar dos destaques do template, que continua o mesmo', () => {
     const k = nasCores(kit, ['#e11d74', '#14b8a6'])
     expect(k).toMatchObject({ id: 'neon', placa: kit.placa, fontes: kit.fontes })
-    expect([k.cores.destaque, k.cores.destaque2]).toEqual(coresDoVideo(['#e11d74', '#14b8a6'], kit))
+    expect([k.cores.destaque, k.cores.destaque2, k.cores.extra]).toEqual(coresDoVideo(['#e11d74', '#14b8a6'], kit))
+    expect(nasCores(kit, ['#e11d74', '#14b8a6', '#ffd23f']).cores.extra).toBe('#ffd23f')
     expect(k.cores.fundo).toBe(kit.cores.fundo)
   })
   it('num template de placa colorida, a placa também muda: ele não continua verde-limão com azul e laranja escolhidos', () => {
     const lima = resolverKit('cinetico')
     const k = nasCores(lima, ['#2f6bff', '#ff8a1f'])
-    expect([k.cores.fundo, k.cores.destaque]).toEqual(coresDoVideo(['#2f6bff', '#ff8a1f'], lima))
+    expect([k.cores.fundo, k.cores.destaque]).toEqual(coresDoVideo(['#2f6bff', '#ff8a1f'], lima).slice(0, 2))
     expect(k).toMatchObject({ id: 'cinetico', placa: lima.placa, fontes: lima.fontes })
     // os cartões mostram a paleta como ela fica no vídeo
     for (const p of PALETAS) expect(contraste(nasCores(lima, p.c).cores.tinta, nasCores(lima, p.c).cores.fundo), p.n).toBeGreaterThanOrEqual(3.6)

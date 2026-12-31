@@ -137,7 +137,7 @@ export function PainelEdicao() {
                 {erro ? 'Voltar à conversa' : 'Pedir uma mudança'}
               </button>
               {!erro && (
-                <button type="button" className="mebt" onClick={() => (fecharConversa(), void nav('/exportacao'))}>
+                <button type="button" className="mebt" data-zivo="ex" onClick={() => (fecharConversa(), void nav('/exportacao'))}>
                   Ir para a Finalização
                 </button>
               )}

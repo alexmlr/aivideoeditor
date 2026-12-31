@@ -1,5 +1,6 @@
 // Os campos da abertura e do encerramento (aba Abertura): a duração, os textos, as cores, o logo e o fundo do modelo e o que dá para
 // ajustar num vídeo ou numa imagem. Aparecem nos modelos prontos, no arquivo da pessoa e no que a IA cria.
+import type { CSSProperties } from 'react'
 import type { LadoVinheta, MidiaVinheta, ModeloVinheta, Vinheta } from '../core/vinheta'
 import { Traco } from './ControleVoz'
 import { ehDaIA } from './iaIntro'
@@ -41,6 +42,29 @@ export function Duracao({ lado, v }: { lado: LadoVinheta; v: Vinheta }) {
         </div>
       )}
     </div>
+  )
+}
+
+/** Na aba Aberturas: a duração numa barra só, com o número grande. */
+export function DuracaoSimples({ lado, v }: { lado: LadoVinheta; v: Vinheta }) {
+  const [min, max] = limitesDur(v)
+  return (
+    <label className="abdur" style={{ '--n': (v.dur - min) / (max - min) } as CSSProperties}>
+      <span>Duração</span>
+      <output>{segundos(v.dur)}</output>
+      <input
+        type="range"
+        min={min}
+        max={max}
+        step={0.5}
+        value={v.dur}
+        aria-valuetext={segundos(v.dur)}
+        onChange={(e) => {
+          mudarVinheta(lado, { dur: +e.target.value })
+          mostrarVinheta(lado)
+        }}
+      />
+    </label>
   )
 }
 

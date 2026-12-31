@@ -99,10 +99,6 @@
 .mdescolhe.sai{animation:mdsai .17s ease-in forwards;pointer-events:none}
 @keyframes mdsai{to{opacity:0;transform:scale(.8)}}
 .mdescolhe .chdir{background:radial-gradient(120% 46% at 50% 103%,color-mix(in srgb,var(--pa) 17%,transparent),transparent 76%),color-mix(in srgb,var(--sunk) 62%,transparent)}
-/* (sem as abas em cima, os cartões são mais altos: a onda fica no meio deles) */
-.mdescolhe .estopo{flex:1;min-height:0}
-.mdescolhe .estopo .cronda{height:min(62px,82%)}
-@media (min-height:800px){.mdescolhe .climas .estopo .cronda{margin-right:0}}
 /* o que é da pessoa, em azul; o que fica com a IA, em roxo */
 .mdescolhe :is(.esselo,.motions .mekit em:not(.meu)){background:var(--grad-local)}
 .mdescolhe .espil.ia[aria-pressed=true]{background:linear-gradient(135deg,var(--accent),#b425d0)}

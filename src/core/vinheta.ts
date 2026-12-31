@@ -79,7 +79,7 @@ export interface ModeloVinheta {
   /** A cor do fundo e a do texto, quando a pessoa as escolhe (sem elas, valem as que o modelo tira das outras duas). */
   cf?: string
   ct?: string
-  /** A dos detalhes, que só as feitas da arte da pessoa têm (sem ela, vale a da arte). */
+  /** A terciária, dos detalhes (sem ela, vale a da arte ou uma tirada das outras duas). */
   c3?: string
   logo?: MidiaVinheta
   /** A logo fora do lugar do modelo. */

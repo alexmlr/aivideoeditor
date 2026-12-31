@@ -77,7 +77,7 @@ export function BotaoGrade() {
         type="button"
         className="pbbt tgrade"
         aria-label={(on ? 'Esconder a grade' : 'Mostrar a grade') + ' (só na prévia, não vai para o vídeo)'}
-        title={(on ? 'Esconder a grade' : 'Mostrar a grade') + ' (só na prévia, não vai para o vídeo)'}
+        data-zivo="grade"
         aria-pressed={on}
         onClick={(e) => {
           e.stopPropagation()
@@ -166,7 +166,7 @@ function MenuGrade({ x, y, foco, tipo, escolher, fechar }: { x: number; y: numbe
         </button>
       ))}
       <div className="mmsep" />
-      <p className="mgnota">Só na prévia, não vai para o vídeo. Na etapa das mídias, com a grade ligada, a mídia gruda nas linhas ao mover (segure Alt para soltar).</p>
+      <p className="mgnota">Só na prévia, não vai para o vídeo. Na Edição, com a grade ligada, a mídia gruda nas linhas ao mover (segure Alt para soltar).</p>
     </div>,
     foco ?? document.body,
   )

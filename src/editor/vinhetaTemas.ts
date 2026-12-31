@@ -1,8 +1,6 @@
 // Aberturas por assunto: podcast, notícia, viagem, negócios e os adesivos dos vídeos curtos.
 import { curvaPor, icone, linhaAte, type NomeIcone, pontoEm } from './motionBase'
-import {
-  acaso, alfa, bolha, bordas, type C, caixa, cheio, chega, cl, cobre, deFoto, degrade, escreve, freia, fundoPara, type Letra, mistura, type Modelo, mola, NOITE, noLugar, noTom, poeLogo, pr, seLe, sobre, texto, usar, vai,
-} from './vinhetaBase'
+import { acaso, alfa, bolha, bordas, caixa, chega, cheio, cl, cobre, deFoto, degrade, escreve, freia, fundoPara, mistura, mola, NOITE, noLugar, noTom, poeLogo, pr, seLe, sobre, terceira, texto, usar, vai, type C, type Letra, type Modelo } from './vinhetaBase'
 import { baseDa, organico, pontas, porLinha, semSombra, sombra, treme } from './vinhetaPecas'
 
 const FUNNEL: Letra = { id: 'funnel', peso: 800, esp: -0.025 }
@@ -165,7 +163,7 @@ export const TEMAS: Modelo[] = [
       else {
         cheio(q, fu)
         bolha(c, mx, my, Math.max(L, A) * 0.46, m.c1, claro ? 0.28 : 0.42)
-        bolha(c, L * 0.94, A * 0.95, Math.max(L, A) * 0.4, m.c2, claro ? 0.2 : 0.2)
+        bolha(c, L * 0.94, A * 0.95, Math.max(L, A) * 0.4, terceira(m), 0.2)
       }
       // uma voz de mentira: sílabas que sobem e descem
       const voz = (i: number) => (0.12 + 0.88 * Math.abs(Math.sin(t * (2.6 + 3 * acaso(i)) + i * 1.7) * Math.sin(t * 2.1 + i * 0.4))) * (0.55 + 0.45 * Math.sin(t * 5.2 + i * 0.11))
@@ -228,7 +226,7 @@ export const TEMAS: Modelo[] = [
         const k = chega(pr(e, 0.8 + i * 0.015, 0.3))
         if (k <= 0) continue
         const h = (12 + 58 * Math.max(0, voz(i + 40))) * k
-        c.fillStyle = i / N < passou ? (i / N < passou - 0.12 ? m.c1 : m.c2) : alfa(tx, 0.25)
+        c.fillStyle = i / N < passou ? (i / N < passou - 0.12 ? m.c1 : terceira(m)) : alfa(tx, 0.25)
         caixa(c, x0 + (i * bw) / N, y + 35 - h / 2, bw / N - 7, h, 5)
         c.fill()
       }
@@ -358,7 +356,7 @@ export const TEMAS: Modelo[] = [
           const y = y1 + T.alt + 4
           c.fillStyle = '#ffffff'
           c.fillRect(T.dir ? xb - w * k : xb, y, w * k, h)
-          c.fillStyle = m.c2
+          c.fillStyle = terceira(m)
           c.fillRect(T.dir ? xb - 10 : xb, y, 10, h * k)
           c.save()
           c.beginPath()
@@ -374,7 +372,7 @@ export const TEMAS: Modelo[] = [
         const y = A - faixa * k
         c.fillStyle = mistura(m.c2, NOITE, 0.45)
         c.fillRect(0, y, L, faixa)
-        c.fillStyle = m.c1
+        c.fillStyle = terceira(m)
         c.fillRect(0, y, L, 6)
         const F = texto(c, [m.titulo, m.sub].filter((s) => s.trim()).join('  •  '), ARCHIVO_LEVE, 99999, 1, v ? 42 : 38)
         const w = F.w + 140
@@ -408,13 +406,13 @@ export const TEMAS: Modelo[] = [
       const { c, L, A, t, e, v, m, cx, tx, fu, claro, foto } = q
       cheio(q, fu)
       // as terras, com a praia em volta
-      const terra = mistura(m.c2, claro ? '#ffffff' : fu, claro ? 0.45 : 0.4)
+      const terras = [m.c2, terceira(m)].map((k) => mistura(k, claro ? '#ffffff' : fu, claro ? 0.45 : 0.4))
       const lugares: [number, number, number, number][] = v
         ? [[0.06, 0.1, 380, 330], [1.0, 0.3, 330, 420], [0.02, 0.62, 300, 330], [0.92, 0.86, 460, 330], [0.24, 1.0, 300, 170]]
         : [[0.06, 0.1, 430, 260], [0.93, 0.06, 420, 240], [0.99, 0.72, 330, 330], [0.12, 0.98, 440, 230], [0.62, 1.05, 360, 150]]
       const p0 = freia(pr(e, 0, 0.7))
       lugares.forEach(([x, y, rx, ry], i) => {
-        for (const [f, cor] of [[1.16, alfa('#ffffff', claro ? 0.38 : 0.1)], [1.07, alfa('#ffffff', claro ? 0.5 : 0.12)], [1, terra]] as const) {
+        for (const [f, cor] of [[1.16, alfa('#ffffff', claro ? 0.38 : 0.1)], [1.07, alfa('#ffffff', claro ? 0.5 : 0.12)], [1, terras[i % 2]]] as const) {
           organico(c, L * x, A * y, rx * f * (0.6 + 0.4 * p0), ry * f * (0.6 + 0.4 * p0), 0, i * 3.7 + 1, 0.24, 9)
           c.fillStyle = cor
           c.fill()
@@ -599,7 +597,7 @@ export const TEMAS: Modelo[] = [
         semSombra(c)
         const [x, y] = pontoEm(pts, k)
         const s = (t * 0.8) % 1
-        c.fillStyle = alfa(m.c2, 0.35 * (1 - s))
+        c.fillStyle = alfa(terceira(m), 0.35 * (1 - s))
         c.beginPath()
         c.arc(x, y, 18 + 46 * s, 0, Math.PI * 2)
         c.fill()
@@ -607,7 +605,7 @@ export const TEMAS: Modelo[] = [
         c.beginPath()
         c.arc(x, y, 20, 0, Math.PI * 2)
         c.fill()
-        c.fillStyle = m.c2
+        c.fillStyle = terceira(m)
         c.beginPath()
         c.arc(x, y, 12, 0, Math.PI * 2)
         c.fill()
@@ -670,7 +668,7 @@ export const TEMAS: Modelo[] = [
         poeLogo(c, q.logo, xt + (T.dir ? -w / 2 : w / 2), y + hl / 2, 380, hl, chega(pr(e, 0.1, 0.5)), q.atras)
       } else {
         const w = 120 * freia(pr(e, 0.1, 0.6))
-        for (const [cor, a, b] of [[m.c1, 0, 0.62], [m.c2, 0.7, 0.3]] as const) {
+        for (const [cor, a, b] of [[m.c1, 0, 0.62], [terceira(m), 0.7, 0.3]] as const) {
           c.fillStyle = cor
           caixa(c, T.dir ? xt - w * (a + b) : xt + w * a, y + 6, w * b, 14, 7)
           c.fill()
@@ -714,7 +712,7 @@ export const TEMAS: Modelo[] = [
         c.fill()
       }
       const escuro = '#2a1b4d'
-      const cores = [m.c1, m.ct ? tx : escuro, m.c2, mistura(m.c1, m.c2, 0.5)].map((k) => (sobre(k) === '#ffffff' || k === m.c2 || m.ct ? k : k))
+      const cores = [m.c1, m.ct ? tx : escuro, m.c2, terceira(m)].map((k) => (sobre(k) === '#ffffff' || k === m.c2 || m.ct ? k : k))
       const T = texto(c, m.titulo, TITAN, L * (v ? 0.86 : 0.76), v ? 5 : 3, v ? 240 : 250, 1.16, A * (v ? 0.56 : 0.6))
       const S = m.sub.trim() ? texto(c, m.sub, BALOO, L * (v ? 0.78 : 0.6), 2, 56, 1.1) : null
       const hl = q.logo ? 170 : 0
@@ -784,7 +782,7 @@ export const TEMAS: Modelo[] = [
           c.beginPath()
           ;[[18, -96], [-56, 12], [-8, 12], [-26, 96], [58, -22], [10, -22], [42, -96]].forEach(([x, y]) => c.lineTo(x, y))
           c.closePath()
-        }, mistura(m.c1, m.c2, 0.5))
+        }, terceira(m))
       })
       if (v && !q.logo) extra(...lug[4], 1.25, 0.1, 0.9, desenho('play', '#ffffff', escuro))
       if (q.logo) {

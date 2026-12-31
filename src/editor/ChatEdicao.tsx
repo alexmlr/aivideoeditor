@@ -5,6 +5,7 @@
 import { useEffect, useLayoutEffect, useRef, type DragEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
+import type { IdDica } from './dicas'
 import { aoCancelar } from './aoCancelar'
 import { BotaoFechar } from './BotaoFechar'
 import { Traco } from './ControleVoz'
@@ -33,13 +34,13 @@ import './chatEdicao.css'
 /** No Upload, embaixo do roteiro: os dois jeitos de a IA editar tudo. */
 export const ChamadaEdicao = () => (
   <div className="chchama pr-api">
-    <Porta k="tudo" nome="Editar o vídeo todo com Zivo IA" txt="Você escolhe o estilo, ela faz o resto" principal aoClicar={() => abrirConversa()} />
+    <Porta k="tudo" nome="Editar o vídeo todo automaticamente com Zivo IA" txt="Você escolhe o estilo, ela faz o resto" principal aoClicar={() => abrirConversa()} />
     <Porta k="modelo" nome="Editar com base em um vídeo já editado" txt="Ela edita o seu no mesmo estilo" aoClicar={() => abrirConversa(true)} />
   </div>
 )
-function Porta({ k, nome, txt, principal, aoClicar }: { k: IdVidro; nome: string; txt: string; principal?: boolean; aoClicar: () => void }) {
+function Porta({ k, nome, txt, principal, aoClicar }: { k: IdVidro & IdDica; nome: string; txt: string; principal?: boolean; aoClicar: () => void }) {
   return (
-    <button type="button" className={'chporta' + (principal ? ' anelvivo' : '')} title={txt} onClick={aoClicar}>
+    <button type="button" className={'chporta' + (principal ? ' principal anelvivo' : '')} data-zivo={k} onClick={aoClicar}>
       <span>
         <i>
           <IconeVidro k={k} />
@@ -137,7 +138,7 @@ function Janela() {
             <b>{nome}</b>
             {noModelo ? <span>A Zivo IA copia o estilo dele e aplica no seu</span> : <Qual />}
           </div>
-          <Passos primeiro={segueUm ? 'Modelo' : 'Estilo'} em={noModelo ? 0 : feito ? 2 : temMsgs ? 1 : 0} />
+          <Passos primeiro={segueUm ? 'Você mostra o modelo' : 'Você responde'} em={noModelo ? 0 : feito ? 2 : temMsgs ? 1 : 0} />
           {!(noModelo && temMsgs) && <Recomecar comecou={temMsgs} />}
           <BotaoFechar aoClicar={fechar} />
         </header>
@@ -164,7 +165,7 @@ function Qual() {
 }
 const Passos = ({ primeiro, em }: { primeiro: string; em: number }) => (
   <ol className="chetapas" aria-label="Em que passo você está">
-    {[primeiro, 'Plano', 'Vídeo pronto'].map((n, i) => (
+    {[primeiro, 'Você confere o plano', 'Ela edita o vídeo'].map((n, i) => (
       <li key={n} className={i < em ? 'foi' : ''} aria-current={i === em ? 'step' : undefined}>
         <i>{i < em ? <Traco d={IC_CERTO} /> : i + 1}</i>
         {n}

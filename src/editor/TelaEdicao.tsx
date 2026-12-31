@@ -1,5 +1,6 @@
-// Tela das etapas de edição (Decupagem, Tratamento da Voz, Inserção de Mídias e Motion): prévia e linha do tempo à esquerda,
+// Tela das etapas de edição (Decupagem, Tratamento da Voz, Edição): prévia e linha do tempo à esquerda,
 // roteiro à direita. Vídeo vertical (faixa da linha do tempo embaixo), "Expandir o preview" e enquadramento na janela.
+import { BotaoComo, BotaoComoAba } from './ComoFunciona'
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { fonteDe } from '../core/partes'
 import { rowKeepDur } from '../core/trechos'
@@ -14,6 +15,7 @@ import { JanelaEnquadramento } from './JanelaEnquadramento'
 import { PainelPrevia } from './PainelPrevia'
 import { previaAtual } from './previa'
 import { Roteiro, type ModoRoteiro } from './Roteiro'
+import { EscolhaPlay } from './TocarFala'
 import { ehVertical } from './store'
 import './cortes.css'
 import './roteiro.css'
@@ -133,6 +135,7 @@ export function TelaEdicao({ etapa, modo, titulo, texto, resumo, cartao, ajuste,
         <div className="mhead">
           <div className="mhrow">
             <h1>{titulo}</h1>
+            {etapa === 'ed' || etapa === 'mo' ? <BotaoComoAba /> : <BotaoComo id={etapa} />}
             {resumo}
           </div>
           <p>{texto}</p>
@@ -152,6 +155,7 @@ export function TelaEdicao({ etapa, modo, titulo, texto, resumo, cartao, ajuste,
           {centro}
           <section className="right" aria-label="Roteiro">
             <CabecalhoRoteiro modo={modo} />
+            <EscolhaPlay />
             <Roteiro modo={modo} />
             <div className="foot">{tempoTotal(keep)}</div>
             {cartaoNoRoteiro && <div className="vside">{cartao}</div>}

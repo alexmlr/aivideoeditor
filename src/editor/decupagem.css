@@ -158,6 +158,73 @@
 .edv .vside .partes .blic{width:27px;height:27px;border-radius:9px}
 .edv .vside .partes .cpcab>b{font-size:14px}
 @container partes (max-width:460px){.ptiles{max-height:148px}}
+/* no vídeo vertical, elas são o centro da tela. Em lista (coluna estreita, tela baixa ou mais de seis partes): o quadro, o começo do que é dito e as setas */
+.edv .partes.grande{--texto:118px;flex:1 1 0;min-height:0;container:partes/size;gap:0;padding:0}
+.partes.grande>.cpcab{padding:13px 16px 11px 14px}
+.partes.grande>.cpcab>b{font-size:19px;font-weight:750;letter-spacing:-.02em;white-space:nowrap}
+.partes.grande>.cpcab>small{overflow:hidden;font-size:12.5px;text-overflow:ellipsis}
+.edv .partes.grande>.ptiles{flex:1 1 0;min-height:0;max-height:none;margin:0;padding:3px 14px 14px;gap:9px;grid-template-columns:minmax(0,1fr);grid-auto-rows:minmax(78px,1fr);align-content:start}
+.grande .ptile{max-height:150px;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr);column-gap:12px;padding:7px;border-radius:17px}
+.grande .ptile::after{content:none}
+.grande .ptile.agora{background:color-mix(in srgb,var(--ok) 12%,var(--sunk));box-shadow:inset 0 0 0 2px var(--ok)}
+.edv .grande .pth{grid-row:auto;width:auto;height:100%;min-height:0;aspect-ratio:9/16;border-radius:11px}
+.pth>em{position:absolute;left:4px;top:4px;display:grid;place-items:center;min-width:21px;height:21px;padding:0 5px;border-radius:99px;background:rgba(10,8,24,.66);color:#fff;font-size:12px;font-style:normal;font-weight:750;line-height:1}
+.agora .pth>em{background:var(--grad-local)}
+.pth>button{position:absolute;inset:0;display:grid;place-items:center;width:100%;padding:0;border:0;background:none;color:#fff;cursor:pointer}
+.pth>button>svg{width:30px;height:30px;padding:8px;border-radius:50%;background:var(--grad-local);box-shadow:0 10px 24px -8px rgba(0,0,0,.7);opacity:0;transform:scale(.86);transition:opacity .16s,transform .25s var(--mola)}
+.pth>button:is(:hover,:focus-visible)>svg{opacity:1;transform:none}
+.pth>button:focus-visible{outline:0}
+.grande .ptx{overflow:hidden}
+.grande .ptx>b{font-size:14.5px}
+.grande .ptx>span,.grande .pth>small{display:none}
+.ptx>b>i{margin-left:7px;font-size:12px;font-style:normal;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
+.ptx>p{margin:2px 0 0;overflow:hidden;font-size:12.5px;line-height:1.4;color:color-mix(in srgb,var(--ink) 82%,transparent);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.grande .pmv{align-self:center}
+.edv .grande .pmv button{width:30px;height:30px}
+@container partes (max-width:699px){
+  .grande .pmv{flex-direction:column}
+  .edv .grande .pmv button{height:26px;border-radius:9px}
+  .grande .pmv .vztraco{transform:rotate(90deg)}
+  .grande .ptile.alvo::before{left:8px;right:8px;width:auto;height:4px}
+  .grande .ptile.alvo.antes::before{top:-7px;bottom:auto}
+  .grande .ptile.alvo.depois::before{top:auto;bottom:-7px;right:8px}
+}
+@container partes (max-width:479px){.partes.grande>.cpcab>small{display:none}}
+@container partes (max-height:260px){.partes.grande>.cpcab{padding-block:8px 7px}.partes.grande>.cpcab .blic{width:28px;height:28px}.partes.grande>.cpcab>b{font-size:16px}}
+@container partes (min-width:700px){.edv .partes.grande>.ptiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* com espaço, em pé e lado a lado: o quadro no maior tamanho que cabe (--n por fila) e mais do que é dito */
+@container partes (min-width:700px) and (min-height:380px){
+  .edv .partes.grande:not(.muitas)>.ptiles{gap:14px 16px;justify-content:center;grid-template-columns:repeat(var(--n),min(270px,(100cqw - 28px - (var(--n) - 1)*16px)/var(--n),(100cqh - 74px - var(--texto))*9/16));grid-auto-rows:minmax(0,1fr);align-content:stretch}
+  .grande:not(.muitas) .ptile{display:flex;flex-direction:column;gap:9px;max-height:none;border-radius:19px}
+  .grande:not(.muitas) .ptile:not(:last-child)::after{content:"";right:-12px}
+  .edv .grande:not(.muitas) .pth{flex:none;width:100%;height:auto;border-radius:14px}
+  .grande:not(.muitas) .pth>em{left:8px;top:8px;min-width:28px;height:28px;padding:0 8px;font-size:14.5px}
+  .grande:not(.muitas) .ptx>b>i{display:none}
+  .grande:not(.muitas) .pth>small{display:block;right:8px;bottom:8px;padding:3px 9px;font-size:12px;line-height:1.3}
+  .grande:not(.muitas) .pth>button>svg{width:46px;height:46px;padding:13px}
+  .grande:not(.muitas) .ptx{-webkit-mask:linear-gradient(#000 calc(100% - 22px),transparent);mask:linear-gradient(#000 calc(100% - 22px),transparent);flex:1 1 0;align-self:stretch;min-height:0;padding:0 5px}
+  .grande:not(.muitas) .ptx>b{font-size:15.5px}
+  .grande:not(.muitas) .ptx>span{display:block;flex:none;font-size:12px}
+  .grande:not(.muitas) .ptx>p{margin-top:7px;font-size:13.5px;line-height:1.45;-webkit-line-clamp:8}
+  .grande:not(.muitas) .pmv{flex:none;align-self:stretch}
+  .edv .grande:not(.muitas) .pmv button{width:auto;flex:1;border-radius:11px}
+}
+
+/* ---------- a faixa do roteiro, embaixo das partes: discreta, porque é opcional ---------- */
+.cpfaixa{flex:none;display:grid;gap:9px;min-width:0;padding:8px 9px 8px 14px;border:1px solid var(--line);border-radius:16px;background:var(--panel)}
+.cpfaixa.sobre{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--panel))}
+.cpfaixa>div{display:flex;align-items:center;gap:11px;min-width:0}
+.cpfaixa>div>.vztraco{flex:none;width:20px;height:20px;color:var(--muted)}
+.cpfaixa>div>span{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:1px 9px}
+.cpfaixa b{font-size:13px;font-weight:650;white-space:nowrap}
+@media (max-height:900px){.cpfaixa small{display:none}.cpfaixa .cpbt{min-height:32px}}
+.cpfaixa small{font-size:12px;line-height:1.35;color:var(--muted)}
+.cpfaixa .cpcartoes{gap:8px;margin-left:-5px}
+.cpfaixa .cpcartoes li{min-height:0;gap:9px;padding:6px 12px 6px 8px}
+.cpfaixa .cpcartoes .ilu{width:35px;height:30px}
+.cpfaixa .cpcartoes small{display:none}
+.cpfaixa .cpcartoes strong{font-size:19px}
+.cpfaixa .cpnota{display:none}
 @container partes (max-width:380px){.partes .cpcab>small{display:none}}
 @media (max-height:900px) and (min-width:1101px){
   .edv .partes{gap:7px;padding-block:8px 9px}
@@ -174,7 +241,8 @@
 .hstats .final{margin-left:3px;border-radius:99px;background:linear-gradient(120deg,color-mix(in srgb,var(--accent) 34%,transparent),color-mix(in srgb,#3f8bff 24%,transparent));color:var(--ink)}
 
 /* tela estreita: o Desfazer e o Refazer ficam no meio do cabeçalho; os números que cabem até eles */
-@media (min-width:1101px) and (max-width:1720px){.edv .hstats span:nth-child(2){display:none}}
-@media (min-width:1101px) and (max-width:1530px){.edv .hstats span:nth-child(3){display:none}}
+@media (min-width:1101px) and (max-width:2100px){.edv .hstats span:nth-child(2){display:none}}
+@media (min-width:1101px) and (max-width:1960px){.edv .hstats span:nth-child(3){display:none}}
+@media (min-width:1101px) and (max-width:1760px){.edv .hstats span:not(.final){display:none}.edv .hstats .final{margin-left:0}}
 
 @media (max-width:1100px){.edv .meio>.cprot{flex:none;height:470px}}

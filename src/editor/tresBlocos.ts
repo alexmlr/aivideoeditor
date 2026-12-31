@@ -1,4 +1,4 @@
-// Em Mídias, Trilha Sonora, Efeitos e Motion (vídeo horizontal), a prévia, a coluna do meio e o roteiro começam do mesmo tamanho. Cada borda
+// Em Edição (vídeo horizontal), a prévia, a coluna do meio e o roteiro começam do mesmo tamanho. Cada borda
 // tira de um bloco e dá ao outro: o que o roteiro ganha sai do meio, até o mínimo dele, e depois da prévia; o meio, já no mínimo dele,
 // empurra o roteiro. Perto do tamanho igual, a borda gruda.
 

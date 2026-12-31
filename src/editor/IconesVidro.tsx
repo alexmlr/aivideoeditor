@@ -114,15 +114,6 @@ const DESENHOS = {
     cores: ['#ff8f7a', '#d13bb5'], fundo: <path d={CORACAO} />,
     frente: 'M15 22h25a10 10 0 0 1 10 10v9a10 10 0 0 1-10 10H28.5L18.5 58.5V51H15A10 10 0 0 1 5 41v-9a10 10 0 0 1 10-10z', traco: <path d="M16 33h23M16 41h14" />,
   },
-  noticia: {
-    cores: ['#37e0bf', '#1c74fd'], fundo: <circle cx="43" cy="21" r="17" />, frente: placa(6, 15, 41, 42, 9),
-    traco: (
-      <>
-        <path d="M15 26h23M32 36h6M32 43h6M15 50h23" />
-        {cheio(placa(15, 33.5, 11, 11, 2.5))}
-      </>
-    ),
-  },
   // as escolhas
   estilo: {
     cores: MARCA, fundo: <path d={placa(25, 7, 32, 32, 10)} transform="rotate(10 41 23)" />, frente: placa(6, 19, 38, 38, 11),

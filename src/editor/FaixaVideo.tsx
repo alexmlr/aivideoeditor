@@ -22,7 +22,7 @@ import type { FonteVideo } from './store'
 import { nomeVeloc } from './velocidade'
 import './faixaVideo.css'
 
-/** "1,5×" */
+/** "1,5 x" */
 export const fmtVel = (v: number) => nomeVeloc(Math.round(v * 100))
 export const fmtSeg = (s: number) => s.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' s'
 /** O texto mantido da fala. */

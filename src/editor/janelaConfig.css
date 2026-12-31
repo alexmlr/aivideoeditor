@@ -1,5 +1,5 @@
 /* A janela de Configurações (JanelaConfig.tsx): as partes na esquerda e, à direita, o que cada uma muda. Azul (.pr-local): nada aqui usa IA. */
-.rotjan.cfjan{width:min(1060px,100%);height:min(652px,100%);gap:18px;padding-bottom:22px}
+.rotjan.cfjan{width:min(1060px,100%);height:min(794px,100%);gap:18px;padding-bottom:22px}
 .trfoco:has(>.cfjan){overflow:hidden}
 .cfjan>.trtopo>.blic{background:var(--grad-local);box-shadow:0 8px 18px -8px color-mix(in srgb,#1c74fd 85%,transparent)}
 .cfcorpo{flex:1;min-height:0;display:grid;grid-template-columns:196px minmax(0,1fr);gap:26px}
@@ -49,6 +49,7 @@
 .cfic{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:14px;background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--muted);transition:background .25s,color .25s}
 .cfic .vztraco{width:21px;height:21px;stroke-width:1.9}
 .on .cfic{background:var(--grad-local);color:#fff;box-shadow:0 10px 20px -12px var(--pa)}
+.cflinha>.cfguia{flex:none;width:236px}
 .cflinha>.mebt{flex:none;min-width:104px;min-height:38px}
 
 /* a marca */

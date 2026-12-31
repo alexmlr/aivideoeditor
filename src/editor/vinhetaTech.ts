@@ -1,8 +1,6 @@
 // Aberturas de tecnologia e jogos: o painel de ficção científica, o editor de código, a rede de pontos e a arena.
 import { trama } from './motionBase'
-import {
-  acaso, alfa, bolha, bordas, caixa, cheio, chega, cl, contorno, deFoto, degrade, escreve, fixa, freia, idioma, type Letra, mistura, type Modelo, mola, NOITE, noTom, poeLogo, pr, seLe, sobre, texto, usar, vai,
-} from './vinhetaBase'
+import { acaso, alfa, bolha, bordas, caixa, chega, cheio, cl, contorno, deFoto, degrade, escreve, fixa, freia, idioma, mistura, mola, NOITE, noTom, poeLogo, pr, seLe, sobre, terceira, texto, usar, vai, type Letra, type Modelo } from './vinhetaBase'
 import { baseDa, bloco, clarao, logoNo, porLinha, reflexo, reta, semSombra, soltas, sombra, treme } from './vinhetaPecas'
 
 const CHAKRA: Letra = { id: 'chakra', peso: 700, esp: 0.03, caixa: true }
@@ -97,7 +95,7 @@ export const TECH: Modelo[] = [
         for (let i = 0; i < (v ? 9 : 12); i++) {
           if (e < 0.2 + i * 0.05) break
           const muda = acaso(i * 3 + s) > 0.55 ? n : Math.floor(n / 9)
-          c.fillStyle = alfa(i % 5 === 3 ? m.c2 : cor, 0.62)
+          c.fillStyle = alfa(i % 5 === 3 ? terceira(m) : cor, 0.62)
           c.fillText(String(Math.floor(acaso(i * 17 + s * 31 + muda) * 1e8)).padStart(8, '0'), x, (v ? 150 : A / 2 - 210) + i * 38)
         }
       // a mira fecha em volta do título
@@ -137,7 +135,7 @@ export const TECH: Modelo[] = [
       const k = vai(pr(e, 0.35, 1.25))
       const N = 40
       for (let i = 0; i < N; i++) {
-        c.fillStyle = i / N < k ? (i > N * 0.86 ? m.c2 : cor) : alfa(cor, 0.16)
+        c.fillStyle = i / N < k ? (i > N * 0.86 ? terceira(m) : cor) : alfa(cor, 0.16)
         c.fillRect(cx - bw / 2 + (i * bw) / N, y, bw / N - 5, 10)
       }
       if (B.S) {
@@ -212,7 +210,7 @@ export const TECH: Modelo[] = [
       const S = m.sub.trim() ? texto(c, m.sub, JET_LEVE, w - x0 - 160, 2, v ? 42 : 44, 1.36) : null
       const alto = T.alt + (S ? S.alt + 40 : 0)
       const y1 = 74 + (h - 74 - alto) / 2 - (S ? 6 : 0)
-      const cores = [m.c1, m.c2, mistura(m.c1, m.c2, 0.5), alfa(tx, 0.26)]
+      const cores = [m.c1, m.c2, terceira(m), alfa(tx, 0.26)]
       const lin = 48
       // as linhas em volta, até onde cabem, e os números delas
       const antes = Math.max(0, Math.floor((y1 - 74 - 44) / lin))
@@ -332,8 +330,8 @@ export const TECH: Modelo[] = [
         }
       for (const [i, p] of ps.entries()) {
         if (p.k <= 0) continue
-        if (i % 6 === 0) bolha(c, p.x, p.y, 46, i % 4 ? m.c1 : m.c2, 0.55 * p.k)
-        c.fillStyle = i % 5 === 0 ? tx : i % 2 ? m.c1 : claro ? ponta : mistura(m.c2, '#ffffff', 0.25)
+        if (i % 6 === 0) bolha(c, p.x, p.y, 46, i % 4 ? terceira(m) : m.c2, 0.55 * p.k)
+        c.fillStyle = i % 5 === 0 ? terceira(m) : i % 2 ? m.c1 : claro ? ponta : mistura(m.c2, '#ffffff', 0.25)
         c.beginPath()
         c.arc(p.x, p.y, p.r * p.k, 0, Math.PI * 2)
         c.fill()
@@ -490,7 +488,7 @@ export const TECH: Modelo[] = [
           const a = acaso(i + 9) * Math.PI * 2
           const r = (180 + L * 0.5 * acaso(i + 31)) * chega(k)
           const [x, y] = [cx + Math.cos(a) * r * 1.2, y1 + B.T.alt / 2 + Math.sin(a) * r * 0.7 + 200 * k * k]
-          c.strokeStyle = alfa(i % 3 ? m.c2 : '#ffffff', 1 - k)
+          c.strokeStyle = alfa(i % 3 ? m.c2 : terceira(m), 1 - k)
           c.lineWidth = 5 * (1 - k) + 1
           c.beginPath()
           c.moveTo(x, y)
@@ -507,6 +505,8 @@ export const TECH: Modelo[] = [
           c.transform(1, 0, -0.3, 1, 0, 0)
           c.fillStyle = m.c2
           c.fillRect((-bw / 2) * k, -bh / 2, bw * k, bh)
+          c.fillStyle = terceira(m)
+          c.fillRect((-bw / 2) * k, bh / 2, bw * k, 8)
           c.restore()
           c.globalAlpha = pr(e, 1.15, 0.3)
           escreve(c, B.S, cx, y, sobre(m.c2))

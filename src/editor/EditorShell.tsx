@@ -15,6 +15,7 @@ import { useBarraLeg } from './legendasIA'
 import { useBarraSons } from './iaNoSom'
 import { IconeIA } from './IconeIA'
 import { coresVidro, IconeVidro } from './IconesVidro'
+import { DicaZivo } from './DicaZivo'
 import { useGeracaoIA } from './geracaoIA'
 import { TXT_INS_IA, useInsIA } from './insercaoIA'
 import { useLateral } from './lateral'
@@ -136,6 +137,7 @@ export function EditorShell({ etapa, children, lateral }: { etapa: Etapa; childr
                   aria-current={on ? 'step' : undefined}
                   aria-disabled={!p.liberado}
                   data-dica={p.nome}
+                  data-zivo={p.id}
                   data-sub={on ? 'Você está aqui' : p.feito ? 'Concluída' : p.liberado ? '' : 'Abre quando as anteriores estiverem prontas'}
                   onClick={() => p.liberado && nav(p.rota)}
                   onKeyDown={(ev) => {
@@ -181,6 +183,7 @@ export function EditorShell({ etapa, children, lateral }: { etapa: Etapa; childr
           <DicaLateral />
         </aside>
         <BotaoLateral />
+        <DicaZivo />
         <section className="mainc">
           {/* o andamento toma o lugar dos segmentos: a etapa não sai do lugar */}
           <div className={'prog' + (andando ? ' indo' : '')} aria-label="Progresso">

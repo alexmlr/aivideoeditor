@@ -5,7 +5,7 @@ import { Traco } from './ControleVoz'
 import { IconeTocar } from './IconeTocar'
 import { teclaVeloc } from './rodaLinha'
 import { sairTelaCheia, useTelaCheia } from './telaCheia'
-import { mudarVeloc, nomeVeloc, useVeloc, VELOCIDADES } from './velocidade'
+import { emVezes, mudarVeloc, nomeVeloc, useVeloc, VELOCIDADES } from './velocidade'
 
 const AVISO_VELOC = 'A velocidade de reprodução não afeta o vídeo, é somente para a visualização.'
 
@@ -72,7 +72,7 @@ export function Tocador({ tocando, parado, aoTocar, aoComeco, agora, total, p, r
   )
 }
 
-/** A velocidade de reprodução da prévia, com o aviso de que ela não muda o vídeo. Clicar no número volta a 1.0x. */
+/** A velocidade de reprodução da prévia, com o aviso de que ela não muda o vídeo. Clicar no número volta a 1,0 x. */
 export function VelocLinha() {
   const v = useVeloc((s) => s.v)
   const ref = useRef<HTMLDivElement>(null)
@@ -140,7 +140,7 @@ export function ZoomLinha({ id, zoom, fator, aoMudar }: { id: string; zoom: numb
       <button type="button" aria-label="Aumentar zoom" aria-keyshortcuts="=" onClick={() => aoMudar(zoom + 10)}>
         <Traco d="M6 12h12M12 6v12" />
       </button>
-      <b>{(fator < 10 ? fator.toFixed(1).replace('.', ',') : Math.round(fator)) + '×'}</b>
+      <b>{emVezes(Math.round(fator * 10) / 10)}</b>
     </div>
   )
 }

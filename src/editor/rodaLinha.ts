@@ -7,6 +7,8 @@
 const PASSO_RODA = 0.02
 /** Quanto o zoom muda a cada tecla (de 0 a 100). */
 export const PASSO_ZOOM_TECLA = 10
+/** O zoom no máximo: 5 segundos na tela, sem passar de 20 vezes (num vídeo longo, mais que isso só perde a pessoa). */
+export const zoomMaximo = (duracao: number) => Math.max(1, Math.min(20, (duracao || 0) / 5))
 
 export type AcaoRoda = { tipo: 'agulha'; d: number } | { tipo: 'zoom'; d: number } | null
 

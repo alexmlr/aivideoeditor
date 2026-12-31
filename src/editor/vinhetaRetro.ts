@@ -1,8 +1,6 @@
 // Aberturas retrô: a fita VHS, o sol dos anos 80, as faixas dos anos 70, o cromado da virada do século, o videogame de 8 bits e o quadrinho.
 import { trama } from './motionBase'
-import {
-  acaso, alfa, bolha, bordas, type C, cheio, chega, cl, contorno, deFoto, degrade, escreve, fixa, freia, fundoPara, type Letra, mistura, type Modelo, mola, NOITE, noLugar, noTom, poeLogo, pr, type Quadro, seLe, sobre, type Texto, texto, usar, vai,
-} from './vinhetaBase'
+import { acaso, alfa, bolha, bordas, chega, cheio, cl, contorno, deFoto, degrade, escreve, fixa, freia, fundoPara, mistura, mola, NOITE, noLugar, noTom, poeLogo, pr, seLe, sobre, terceira, texto, usar, vai, type C, type Letra, type Modelo, type Quadro, type Texto } from './vinhetaBase'
 import { bloco, cintila, clarao, emPassos, logoNo, meioTom, metal, organico, pontas, porLinha, raios, reflexo, semSombra, soltas, sombra, treme } from './vinhetaPecas'
 
 const RUSSO: Letra = { id: 'russo', peso: 400, esp: 0.01, caixa: true }
@@ -79,7 +77,7 @@ export const RETRO: Modelo[] = [
         cheio(q, degrade(c, 0, 0, 0, A, mistura(fu, NOITE, claro ? 0.04 : 0.45), fu, mistura(fu, m.c1, 0.42)))
         const f = claro ? 0.5 : 1
         bolha(c, L * 0.18, A * 0.92, Math.max(L, A) * 0.5, m.c1, 0.42 * f)
-        bolha(c, L * 0.86, A * 0.12, Math.max(L, A) * 0.44, m.c2, 0.3 * f)
+        bolha(c, L * 0.86, A * 0.12, Math.max(L, A) * 0.44, terceira(m), 0.34 * f)
       }
       const B = bloco(q, RUSSO, VT, { px: [212, 206], larg: [0.8, 0.86], linhas: [2, 5], linha: 1.02, menor: [76, 72], vao: 54 })
       // no começo a imagem está fora de sincronia; depois, falha de vez em quando
@@ -215,7 +213,7 @@ export const RETRO: Modelo[] = [
       c.clip()
       c.beginPath()
       c.arc(cx, ys, R, 0, Math.PI * 2)
-      c.fillStyle = degrade(c, 0, ys - R, 0, ys + R * 0.8, mistura(m.c2, '#ffffff', 0.25), m.c2, m.c1)
+      c.fillStyle = degrade(c, 0, ys - R, 0, ys + R * 0.8, mistura(m.c2, '#ffffff', 0.25), m.c2, terceira(m), m.c1)
       c.fill()
       c.restore()
       // o chão em perspectiva
@@ -309,7 +307,7 @@ export const RETRO: Modelo[] = [
         cheio(q, fu)
         raios(c, v ? L * 0.1 : L * 0.12, A * 1.02, Math.hypot(L, A), 20, 0.08 + t * 0.03, alfa(mistura(fu, m.c2, 0.6), 0.34))
       }
-      const cores = [mistura(m.c1, '#2a0d08', 0.55), m.c1, mistura(m.c1, m.c2, 0.5), m.c2, mistura(m.c2, claro ? '#ffffff' : m.c1, 0.42)]
+      const cores = [mistura(m.c1, '#2a0d08', 0.55), m.c1, terceira(m), m.c2, mistura(m.c2, claro ? '#ffffff' : m.c1, 0.42)]
       const w = v ? 46 : 48
       const [yb, xr] = v ? [A * 0.76, L * 0.74] : [A * 0.72, L * 0.79]
       cores.forEach((cor, i) => {
@@ -442,7 +440,7 @@ export const RETRO: Modelo[] = [
       if (k > 0) {
         const s = (t * 0.16) % 1
         const g = c.createLinearGradient(cx - B.T.w * (0.8 - s), B.y1, cx + B.T.w * (0.6 + s), B.y1 + B.T.alt)
-        ;[m.c2, mistura(m.c1, '#6ff2ff', 0.6), mistura(m.c2, '#ffe08a', 0.6), m.c1, m.c2].forEach((x, i) => g.addColorStop(i / 4, alfa(x, 0.6 * k)))
+        ;[m.c2, mistura(m.c1, '#6ff2ff', 0.6), terceira(m), m.c1, m.c2].forEach((x, i) => g.addColorStop(i / 4, alfa(x, 0.6 * k)))
         c.save()
         c.globalCompositeOperation = 'overlay'
         escreve(c, B.T, cx, B.y1, g)
@@ -540,11 +538,11 @@ export const RETRO: Modelo[] = [
       const falta = (((MOEDAS.ini * 34 - anda) % passo) + passo) % passo
       const perto = Math.min(falta, passo - falta)
       if (perto < 14) pulo = Math.round(22 * (1 - (perto / 14) ** 2))
-      const roupa = { h: m.c2, s: '#ffcfa3', e: '#231a35', b: m.c1, p: mistura(m.c2, '#2b3a9a', 0.7), k: '#fffdf5' }
+      const roupa = { h: m.c2, s: '#ffcfa3', e: '#231a35', b: m.c1, p: mistura(terceira(m), NOITE, 0.25), k: '#fffdf5' }
       pontinhos(c, CORRE[pulo > 2 ? 0 : Math.floor(tt * 8) % 2], xc * u, (chao - 24 - pulo) * u, 2 * u, roupa)
       // o placar
       const y0 = v ? 26 : 10
-      for (let i = 0; i < 3; i++) if (ee > 0.15 + i * 0.12) pontinhos(c, VIDA, (10 + i * 9) * u, y0 * u, u, { x: m.c2, w: '#ffffff' })
+      for (let i = 0; i < 3; i++) if (ee > 0.15 + i * 0.12) pontinhos(c, VIDA, (10 + i * 9) * u, y0 * u, u, { x: terceira(m), w: '#ffffff' })
       if (ee > 0.4) {
         usar(c, PRESS, 42)
         const s = '×' + String(pegou).padStart(2, '0')
@@ -603,7 +601,7 @@ export const RETRO: Modelo[] = [
         raios(c, cx, cy, Math.hypot(L, A), 24, 0.05 + n * 0.012, mistura(fu, claro ? '#ffffff' : m.c2, claro ? 0.36 : 0.22))
       }
       const p0 = freia(pr(e, 0, 0.45))
-      for (const [x, y, s] of v ? [[0, 0, 1], [L, A, 1.1], [L, 0, 0.6]] : [[0, A, 1.1], [L, 0, 1], [0, 0, 0.5]]) meioTom(c, x, y, Math.min(L, A) * 0.62 * s * p0, 34, 0.4, m.c2, 1.15)
+      for (const [x, y, s] of v ? [[0, 0, 1], [L, A, 1.1], [L, 0, 0.6]] : [[0, A, 1.1], [L, 0, 1], [0, 0, 0.5]]) meioTom(c, x, y, Math.min(L, A) * 0.62 * s * p0, 34, 0.4, s < 1 ? terceira(m) : m.c2, 1.15)
       // os riscos do impacto
       const imp = pr(e, 0.18, 0.5)
       if (imp > 0 && imp < 1) {

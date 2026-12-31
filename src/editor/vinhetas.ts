@@ -1,5 +1,6 @@
 // A abertura e o encerramento do vídeo (aba Aberturas): pôr no vídeo, mudar, tirar e escolher na linha do tempo.
 // Fora do vídeo, o que a pessoa arruma na aba fica num rascunho; tirando a vinheta, ela volta para lá do jeito que estava.
+import { terceiraCor } from '../core/kits'
 import { useMemo } from 'react'
 import { create } from 'zustand'
 import { comALogo, type LogoArte } from '../core/arteAbertura'
@@ -66,14 +67,18 @@ export const somDeFabrica = (v: Vinheta) => (v.midia?.video ? SOM_VIDEO : SOM_AU
 /** Quanto dura a troca com a trilha, até a pessoa mudar, e o máximo (s). */
 export const TROCA_S = 1.2
 export const TROCA_MAX = 4
+/** As três cores com que um modelo vem. (Numa arte da pessoa, a terciária fica com a arte.) */
+export function coresDoModeloDe(de: string | Pick<ModeloVinheta, 'id' | 'arte'>): Pick<ModeloVinheta, 'c1' | 'c2' | 'c3'> {
+  const M = modeloDe(de)
+  return { c1: M.cores[0], c2: M.cores[1], c3: typeof de !== 'string' && de.arte ? undefined : terceiraCor(M.cores) }
+}
 const nova = (lado: LadoVinheta): Vinheta => {
   const id = lado === 'abre' ? 'cinetica' : 'inscreva'
-  const [c1, c2] = modeloDe(id).cores
   return {
     lado,
     dur: lado === 'abre' ? 4 : 6,
     passa: { ...PASSA_PADRAO },
-    modelo: { id, titulo: '', sub: '', c1, c2 },
+    modelo: { id, titulo: '', sub: '', ...coresDoModeloDe(id) },
     som: { ...SOM_AUTO },
     trilha: { modo: 'cruza', s: TROCA_S },
   }
@@ -118,8 +123,8 @@ export const mudarModelo = (lado: LadoVinheta, p: Partial<ModeloVinheta>) => mud
 
 /** As cores são as do próprio modelo (a pessoa não escolheu outras). */
 export const coresDoModelo = (m: ModeloVinheta) => {
-  const [a, b] = modeloDe(m).cores
-  return m.c1 === a && m.c2 === b
+  const { c1, c2, c3 } = coresDoModeloDe(m)
+  return m.c1 === c1 && m.c2 === c2 && (!m.c3 || m.c3 === c3)
 }
 /** A logo que veio de uma arte é só dela. */
 const semLogoDaArte = (m: ModeloVinheta): ModeloVinheta => (m.logo?.daArte ? { ...m, logo: undefined } : m)
@@ -133,17 +138,15 @@ export function emOutroModelo(m: ModeloVinheta, id: string, lado: LadoVinheta = 
   const [titulo, sub] = eraExemplo(m, lado) ? textosDe(id, lado) : [m.titulo, m.sub]
   const arte = arteDe(id)
   if (arte) return vestirArte({ ...m, titulo, sub }, arte)
-  const [c1, c2] = coresDoModelo(m) ? modeloDe(id).cores : [m.c1, m.c2]
   const { arte: _, ...resto } = semLogoDaArte(m)
-  return { ...resto, id, titulo, sub, c1, c2, c3: undefined }
+  return { ...resto, id, titulo, sub, ...(coresDoModelo(m) ? coresDoModeloDe(id) : { c3: m.c3 ?? (m.arte && m.arte.kit.cores.extra) }) }
 }
 /** A pessoa mudou o modelo: as cores, as palavras que são dele ou o lugar da logo. (Os textos, a logo e o fundo são dela.) */
-export const mudouDoModelo = (m: ModeloVinheta) => !coresDoModelo(m) || !!m.c3 || !!m.cf || !!m.ct || !!m.trocas || !!m.lugar
+export const mudouDoModelo = (m: ModeloVinheta) => !coresDoModelo(m) || !!m.cf || !!m.ct || !!m.trocas || !!m.lugar
 /** Volta ao modelo como ele é, com os textos, a logo e o fundo da pessoa. */
 export function resetarModelo(lado: LadoVinheta) {
   const m = vinhetaAtual(lado).modelo
-  const [c1, c2] = modeloDe(m).cores
-  mudarModelo(lado, { ...semAjustes(m), trocas: undefined, lugar: undefined, c1, c2, c3: undefined, cf: undefined, ct: undefined })
+  mudarModelo(lado, { ...semAjustes(m), trocas: undefined, lugar: undefined, ...coresDoModeloDe(m), cf: undefined, ct: undefined })
   mostrarVinheta(lado)
 }
 export const trocarModelo = (lado: LadoVinheta, id: string) => mudarVinheta(lado, { midia: undefined, modelo: emOutroModelo(vinhetaAtual(lado).modelo, id, lado) })

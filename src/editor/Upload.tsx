@@ -1,4 +1,7 @@
 // Etapa 1: Upload do vídeo (um ou vários arquivos), enquadramento, opções da transcrição e roteiro opcional.
+import { CenaViva } from './Cena'
+import { CENA_ENVIO } from './cenasSem'
+import { BotaoComo } from './ComoFunciona'
 import { useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
@@ -177,7 +180,7 @@ export function Upload() {
           <BarraProcesso {...r} mini />
           {lidos && admin && <MotorTranscricao desabilitado={rodando} />}
           {lidos && (
-            <BotaoIA pct={decupando ? r.pct / 100 : null} off={ed.enviado && !parou} aoClicar={() => enviar()}>
+            <BotaoIA zivo="decupar" pct={decupando ? r.pct / 100 : null} off={ed.enviado && !parou} aoClicar={() => enviar()}>
               {decupando ? 'Decupando com Zivo IA…' : parou ? 'Tentar de novo' : !ed.enviado && transcritoAntes ? `Transcrever de novo com o ${MOTORES[ed.motor]}` : 'Decupar com Zivo IA'}
             </BotaoIA>
           )}
@@ -187,7 +190,7 @@ export function Upload() {
               Continuar sem a Zivo IA
             </button>
           )}
-          <BotaoProxima id="irCortes" off={!ed.pronto} aoClicar={() => nav('/cortes')}>
+          <BotaoProxima id="irCortes" zivo="cut" off={!ed.pronto} aoClicar={() => nav('/cortes')}>
             Ir para a sessão Decupagem
           </BotaoProxima>
         </div>
@@ -221,6 +224,7 @@ export function Upload() {
         <div className="upprinc">
           <div className="mhead">
             <h1>Envie o vídeo bruto</h1>
+            <BotaoComo id="up" />
             <p>O vídeo fica no seu computador. Só o áudio vai para a transcrição.</p>
             {lidos && !ed.enviado && <AvisoProjeto />}
           </div>
@@ -317,7 +321,7 @@ function AreaEnvio({ procurar, soltar }: { procurar: () => void; soltar: (files:
         void videosSoltos(ev.dataTransfer).then(soltar)
       }}
     >
-      <Ilustra k="video" />
+      <CenaViva c={CENA_ENVIO} ms={1400} className="solta" sem />
       <h2>Arraste o vídeo (ou as partes) para cá</h2>
       <button
         type="button"

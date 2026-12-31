@@ -151,7 +151,7 @@ function JanelinhaCor({ x, de, fechar }: { x: CorEst & { c: string }; de: Ancora
   // (as prontas são as de quando ela abriu: a cor que está mudando não as empurra)
   const [prontas] = useState(() => {
     const k = resolverKit().cores
-    return variadas([...useMarca.getState().cores, ...coresDo(useEstudio.getState().d), k.destaque, k.destaque2, k.fundo, ...BASICAS], 20)
+    return variadas([...useMarca.getState().cores, ...coresDo(useEstudio.getState().d), k.destaque, k.destaque2, k.extra, k.fundo, ...BASICAS], 20)
   })
   const ref = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {

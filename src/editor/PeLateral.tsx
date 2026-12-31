@@ -1,13 +1,14 @@
 // O pé da lateral: Conexões (a IA da pessoa editando junto) e Configurações. Com a lateral recolhida, só os ícones.
 import { useConexao } from './conexaoEstado'
+import type { IdDica } from './dicas'
 import { IconeVidro, type IdVidro } from './IconesVidro'
 import { JanelaConexoes } from './JanelaConexoes'
 import { JanelaConfig } from './JanelaConfig'
 import { abrirConexoes, abrirConfig, useJanelaLado } from './janelasLado'
 
-function Botao({ k, nome, sub, abrir, on }: { k: IdVidro; nome: string; sub?: string; abrir: () => void; on?: boolean }) {
+function Botao({ k, nome, sub, abrir, on }: { k: IdVidro & IdDica; nome: string; sub?: string; abrir: () => void; on?: boolean }) {
   return (
-    <button type="button" data-dica={nome} data-sub={sub} aria-label={nome + (sub ? ': ' + sub : '')} aria-haspopup="dialog" onClick={abrir}>
+    <button type="button" data-dica={nome} data-sub={sub} data-zivo={k} aria-label={nome + (sub ? ': ' + sub : '')} aria-haspopup="dialog" onClick={abrir}>
       <i aria-hidden="true">
         <IconeVidro k={k} />
         {on && <em />}

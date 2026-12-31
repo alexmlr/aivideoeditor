@@ -1,6 +1,7 @@
 // Peças das abas da coluna do meio e do editor do motion: a escolha que desliza, o interruptor, a régua (o cartão inteiro é o
 // controle, como no Tratamento da Voz), as cores e a lupa da busca.
 import { useRef, useState, type CSSProperties, type InputHTMLAttributes, type ReactNode } from 'react'
+import type { IdDica } from './dicas'
 import { Traco } from './ControleVoz'
 import { IconeIA } from './IconeIA'
 import { comMarca, useMarca } from './marca'
@@ -18,6 +19,8 @@ export interface OpcaoEscolha<T extends string> {
   /** A largura dela perto das outras (1), para um nome bem maior ou bem menor caber sem apertar o resto. */
   peso?: number
   dica?: string
+  /** A explicação do Zivo, com o mouse parado (no lugar da dica). */
+  zivo?: IdDica
 }
 
 /** Opções lado a lado, com a pílula que desliza até a escolhida. */
@@ -29,7 +32,7 @@ export function Escolha<T extends string>({ opcoes, atual, escolher, rotulo }: {
   return (
     <div className={'meseg' + (opcoes[i].ia ? ' ia' : '') + (medida ? ' medida' : '')} role="radiogroup" aria-label={rotulo} style={{ '--n': n, '--i': i, ...medida } as CSSProperties}>
       {opcoes.map((o) => (
-        <button key={o.id} type="button" role="radio" aria-checked={o.id === atual} title={o.dica} onClick={() => escolher(o.id)}>
+        <button key={o.id} type="button" role="radio" aria-checked={o.id === atual} title={o.zivo ? undefined : o.dica} data-zivo={o.zivo} onClick={() => escolher(o.id)}>
           {o.d ? <Traco d={o.d} /> : o.ia && <IconeIA />}
           <span>{o.n}</span>
           {o.acesa && <i />}

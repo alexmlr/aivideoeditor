@@ -15,6 +15,9 @@ describe('as preferências guardadas', () => {
     // (nome que todo objeto tem não é tema)
     expect(lerPreferencias('{"tom":"toString"}').tom).toBe('aurora')
     expect(lerPreferencias('{"tom":"cafe","som":"sim"}')).toEqual({ ...PREF_PADRAO, tom: 'cafe' })
+    // (quem já usava o editor ganha as explicações, e quem as desligou continua sem)
+    expect(lerPreferencias('{"tom":"cafe"}').dicas).toBe(true)
+    expect(lerPreferencias('{"dicas":false}').dicas).toBe(false)
   })
 })
 

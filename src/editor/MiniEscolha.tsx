@@ -1,5 +1,6 @@
 // Um pedaço do que foi escolhido para uma parte do vídeo: a cor do clima, a capa do template, a letra da legenda, uma das mídias da pessoa,
-// o estilo das criadas ou as duas cores. Aparece no plano (PlanoEdicao.tsx), nas partes do modelo (ModeloEdicao.tsx) e ao lado das galerias (PainelEscolha.tsx).
+// o estilo das criadas ou as três cores. Aparece no plano (PlanoEdicao.tsx), nas partes do modelo (ModeloEdicao.tsx) e ao lado das galerias (PainelEscolha.tsx).
+import { terceiraCor } from '../core/kits'
 import type { CSSProperties } from 'react'
 import { AmostraEstilo } from './AmostraEstilo'
 import type { ItemPlano } from './catalogoIA'
@@ -16,7 +17,8 @@ export function MiniEscolha({ k, visual }: { k: ItemPlano | 'cores'; visual: Vis
   if (k === 'cores') {
     if (!visual.cores) return <MiniIA />
     return (
-      <span className="esmini duas" style={{ '--c1': visual.cores[0], '--c2': visual.cores[1] } as CSSProperties}>
+      <span className="esmini tres" style={{ '--c1': visual.cores[0], '--c2': visual.cores[1], '--c3': terceiraCor(visual.cores) } as CSSProperties}>
+        <i />
         <i />
         <i />
       </span>

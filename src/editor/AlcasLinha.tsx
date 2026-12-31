@@ -1,5 +1,5 @@
 // Alças da linha do tempo, em todas as etapas:
-// - a borda de cima do bloco (em Mídias, Trilha Sonora, Efeitos e Motion): arrastar para cima aumenta a altura (até o dobro), e para baixo
+// - a borda de cima do bloco (em Edição): arrastar para cima aumenta a altura (até o dobro), e para baixo
 //   diminui. As faixas crescem ou encolhem juntas, e os blocos de cima ficam com o resto;
 // - a borda esquerda do medidor de pico: arrastar para a esquerda alarga o medidor (até o dobro).
 // As duas medidas ficam guardadas, valem em todas as etapas e grudam no tamanho de sempre ao passar perto dele.

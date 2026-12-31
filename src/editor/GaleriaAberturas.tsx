@@ -13,6 +13,7 @@ import { Traco } from './ControleVoz'
 import { verArte } from './criacaoArte'
 import { IC_GALERIA } from './GaleriaTemplates'
 import { IconeTocar } from './IconeTocar'
+import { MenuEstilos } from './MenuEstilos'
 import { MiniVinheta } from './MiniVinheta'
 import { filtrarModelos, filtrarPor, filtroCom, filtrosDe, passarNoModelo, soltarDestaque, useEmDestaque, useFiltroDe, useFiltroModelos, type FiltroModelo } from './modelosFiltro'
 import { SERVE } from './modelosServe'
@@ -30,7 +31,7 @@ const MINHAS = ['minhas', 'Minhas'] as const
 /** Quanto dura cada volta dos cartões (s). */
 const VOLTA: Record<LadoVinheta, number> = { abre: 4, fecha: 6 }
 
-/** As famílias e a busca. ampliar = com o botão da janela grande. */
+/** Os estilos e a busca. ampliar = na coluna: os estilos num botão só, e o que abre a janela grande (nela, eles ficam todos à vista). */
 function Filtros({ lado, ampliar, troca = false }: { lado: LadoVinheta; ampliar?: boolean; troca?: boolean }) {
   const busca = useFiltroModelos((s) => s.busca)
   const filtro = useFiltroDe(lado)
@@ -42,10 +43,21 @@ function Filtros({ lado, ampliar, troca = false }: { lado: LadoVinheta; ampliar?
     const [f, on] = [fila.current, fila.current?.querySelector<HTMLElement>('[aria-pressed=true]')]
     if (f && on && f.scrollWidth > f.clientWidth) f.scrollLeft = Math.min(on.offsetLeft - f.offsetLeft - 4, Math.max(f.scrollLeft, on.offsetLeft - f.offsetLeft + on.offsetWidth + 28 - f.clientWidth))
   }, [filtro])
+  const estilos = temMinhas ? [MINHAS, ...filtros] : filtros
+  if (ampliar)
+    return (
+      <div className="megal intfil">
+        <MenuEstilos estilos={estilos.map(([id, n]) => ({ id, n, quantos: filtrarModelos(lado, id).length }))} atual={filtro} escolher={(id) => filtrarPor(lado, id as FiltroModelo)} />
+        <Lupa rotulo="Buscar um modelo" valor={busca} mudar={(v) => useFiltroModelos.setState({ busca: v })} />
+        <button type="button" className="mebtr" aria-label="Ver todos numa janela maior" title="Ver todos numa janela maior" onClick={() => useFiltroModelos.setState({ janela: lado, troca })}>
+          <Traco d={IC_AMPLIAR} />
+        </button>
+      </div>
+    )
   return (
     <div className="megal intfil">
       <div className="mecats" role="group" aria-label="Estilos" ref={fila} onWheel={(e) => (e.currentTarget.scrollLeft += e.deltaY)}>
-        {(temMinhas ? [MINHAS, ...filtros] : filtros).map(([id, n]) => {
+        {estilos.map(([id, n]) => {
           const quantos = filtrarModelos(lado, id).length
           return (
             <button key={id} type="button" aria-pressed={filtro === id} title={id === 'minhas' ? 'As feitas da sua arte com Zivo IA' : quantos + ' modelos'} onClick={() => filtrarPor(lado, id)}>
@@ -56,11 +68,6 @@ function Filtros({ lado, ampliar, troca = false }: { lado: LadoVinheta; ampliar?
         })}
       </div>
       <Lupa rotulo="Buscar um modelo" valor={busca} mudar={(v) => useFiltroModelos.setState({ busca: v })} />
-      {ampliar && (
-        <button type="button" className="mebtr" aria-label="Ver todos numa janela maior" title="Ver todos numa janela maior" onClick={() => useFiltroModelos.setState({ janela: lado, troca })}>
-          <Traco d={IC_AMPLIAR} />
-        </button>
-      )}
     </div>
   )
 }

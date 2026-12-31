@@ -2,6 +2,7 @@
 // cada fala no roteiro. O som é analisado e tratado no navegador; só o "Melhorar com Zivo IA" manda o áudio (nunca o vídeo). Aqui só a voz
 // toca: a trilha e os efeitos ficam na etapa seguinte.
 // "Original" e "Tratado", no alto do painel, escolhem o que sai no vídeo (e o que se ouve nas outras etapas).
+import { COMO } from './cenas'
 import { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTrechos } from './agora'
@@ -40,7 +41,7 @@ export function Audio() {
       titulo="Tratamento da Voz"
       texto={
         <>
-          Aperte o <b className="destaque">play</b> e ajuste enquanto ouve: o som muda na hora.
+          {COMO.au.faz} Aperte o <b className="destaque">play</b> e ajuste enquanto ouve.
         </>
       }
       centro={
@@ -57,13 +58,14 @@ export function Audio() {
           <div className="cutacoes">
             <BotaoProxima
               id="valida"
+              zivo="ed"
               aoClicar={() => {
                 previaAtual.p?.pause()
                 set({ audioOk: true })
                 nav('/inserts')
               }}
             >
-              Ir para Mídias, Trilha Sonora, Efeitos e Motion
+              Ir para a Edição
             </BotaoProxima>
           </div>
         </div>

@@ -6,6 +6,8 @@ import { useNavigate } from 'react-router-dom'
 import { create } from 'zustand'
 import { aoCancelar } from './aoCancelar'
 import { BotaoFechar } from './BotaoFechar'
+import { CenaViva } from './Cena'
+import { CENA_PROJETOS } from './cenasSem'
 import { Traco } from './ControleVoz'
 import { emAndamento, largarAndamento, type EmAndamento } from './emAndamento'
 import { enqEstilo, fmtT, quadroFinal } from './enquadramento'
@@ -69,11 +71,11 @@ export function useNovoProjeto() {
 function BotaoNovoProjeto({ mini }: { mini?: boolean }) {
   const novo = useNovoProjeto()
   return mini ? (
-    <button type="button" aria-label="Novo projeto" data-dica="Novo projeto" data-sub="O que está aberto fica salvo" onClick={() => novo()}>
+    <button type="button" aria-label="Novo projeto" data-zivo="novo" data-dica="Novo projeto" data-sub="O que está aberto fica salvo" onClick={() => novo()}>
       <Traco d={IC_MAIS} />
     </button>
   ) : (
-    <button type="button" className="mebt" title="Começar outro vídeo. O que está aberto fica salvo em Meus projetos." onClick={() => novo()}>
+    <button type="button" className="mebt" data-zivo="novo" onClick={() => novo()}>
       <Traco d={IC_MAIS} />
       <span className="pjlongo">Novo projeto</span>
       <span className="pjcurto">Novo</span>
@@ -294,13 +296,7 @@ export function SemProjetos({ busca, alto }: { busca?: string; alto?: number }) 
       {busca ? (
         <Ilustra k="busca" />
       ) : (
-        <span className="pjfantasmas" aria-hidden="true">
-          <i />
-          <i>
-            <Traco d={IC_TOCAR} />
-          </i>
-          <i />
-        </span>
+        <CenaViva c={CENA_PROJETOS} ms={1300} className="solta" sem />
       )}
       <b>{busca ? 'Nenhum projeto com “' + busca.trim() + '”' : 'Seus projetos vão aparecer aqui'}</b>
       {!busca && <p>Tudo o que você editar fica salvo sozinho neste computador, para continuar de onde parou.</p>}
@@ -458,7 +454,7 @@ export function CartaoProjeto() {
               {ruim || aviso ? <Traco d={IC_ATENCAO} /> : salvo ? <Traco d={IC_OK} /> : <i aria-hidden="true" />}
             </p>
             <BotaoNovoProjeto mini />
-            <button type="button" aria-label="Meus projetos" data-dica="Meus projetos" onClick={() => verProjetos()}>
+            <button type="button" aria-label="Meus projetos" data-zivo="projetos" data-dica="Meus projetos" onClick={() => verProjetos()}>
               <Traco d={IC_PROJETOS} />
             </button>
           </div>
@@ -474,7 +470,7 @@ export function CartaoProjeto() {
             ) : escrevendo ? (
               <CampoNome id={id} nome={exibido} aoFim={() => setEscrevendo(false)} />
             ) : (
-              <button type="button" className="pjtitulo" title={exibido + '\nClique para trocar o nome'} onClick={() => setEscrevendo(true)}>
+              <button type="button" className="pjtitulo" aria-label={exibido + ': trocar o nome'} data-zivo="salvo" onClick={() => setEscrevendo(true)}>
                 <b>{exibido}</b>
                 <Traco d={IC_LAPIS} />
               </button>
@@ -490,7 +486,7 @@ export function CartaoProjeto() {
               </p>
             )}
             <BotaoNovoProjeto />
-            <button type="button" className="mebt" onClick={() => verProjetos()}>
+            <button type="button" className="mebt" data-zivo="projetos" onClick={() => verProjetos()}>
               <Traco d={IC_PROJETOS} />
               <span className="pjlongo">Meus projetos</span>
               <span className="pjcurto">Projetos</span>

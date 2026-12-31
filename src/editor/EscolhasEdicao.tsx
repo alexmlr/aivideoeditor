@@ -4,9 +4,10 @@
 import { useEffect, useMemo, useRef, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
 import { create } from 'zustand'
 import { MAX_MIDIAS, MODELO, NAO, origemDe, type Escolhas } from '../core/edicaoIA'
-import { coresVivas, KIT_PADRAO } from '../core/kits'
+import { KIT_PADRAO, tresVivas, type TresCores } from '../core/kits'
 import { Traco } from './ControleVoz'
-import { ABAS, abaDe, caraClima, escolhido, legendaDoVideo, LUGARES, marcado, marcar, PALETAS, RITMOS, SEM_MIDIAS, TIPOS_VIDEO, type AbaEscolha } from './escolhasIA'
+import { ABAS, abaDe, caraClima, escolhido, legendaDoVideo, LUGARES, marcado, marcar, PALETAS, RITMOS, SEM_MIDIAS, tipoVideo, TIPOS_VIDEO, type AbaEscolha } from './escolhasIA'
+import { exemploDe } from './exemplos'
 import { Cartoes as CartoesKits, FiltroKits } from './GaleriaTemplates'
 import { IconeIA } from './IconeIA'
 import { IC_CERTO } from './iconesEdicao'
@@ -19,6 +20,7 @@ import { useVertical } from './MiniMotion'
 import { OndaClima } from './OndaClima'
 import { Campo, Selo, type Cartoes } from './PecasEscolha'
 import { Escolha } from './PecasMeio'
+import { QuestaoExemplo } from './Questao'
 import { SeletorCores } from './SeletorCores'
 import { CLIMAS } from './sonsIA'
 import { useEditor } from './store'
@@ -77,7 +79,7 @@ export interface DoModelo {
   copiar: (on: boolean) => void
   so: boolean
   capa: string
-  /** As duas cores dele, quando são elas que valem. */
+  /** As cores dele, quando são elas que valem. */
   cores: Escolhas['cores']
 }
 interface Props {
@@ -94,16 +96,22 @@ interface Props {
   children?: ReactNode
 }
 export function Galeria({ aba, e, mudar, voltar, modelo, daIA, quantas, children }: Props) {
-  const { campo, pergunta, sem } = abaDe(aba)
+  const { campo, pergunta, explica, sem } = abaDe(aba)
   const atual = marcado(campo, e)
   const temModelo = useVideoModelo((s) => !!s.arq)
-  const [m1, m2] = useCoresModelo()
+  const [m1, m2, m3] = useCoresModelo()
   // (antes do plano, clicar no que já está marcado devolve a escolha à IA ou ao modelo)
   const escolher = (v: string) => mudar(marcar(campo, v === atual && !daIA ? '' : v))
   // (as mídias têm mais de um campo: nenhum deles pode estar escolhido)
   const livre = aba === 'midias' ? !origemDe(e) : !atual
   const soltar = () => mudar(aba === 'midias' ? SEM_MIDIAS : marcar(campo, ''))
   const volta = modelo ? 'Voltar ao modelo' : 'Voltar ao plano'
+  // o exemplo é o do cartão com o mouse em cima, ou o do escolhido
+  const espia = useEspia((s) => s.x)
+  const tipo = espia?.tipo ?? e.tipo
+  const cores = espia?.cores ?? e.cores
+  const exemplo = useMemo(() => exemploDe(aba, tipo, cores), [aba, tipo, cores])
+  const doTipo = aba === 'estilo' ? tipoVideo(tipo)?.n : ''
   const rol = useRef<HTMLDivElement>(null)
   // o escolhido, à vista
   useEffect(() => {
@@ -116,10 +124,13 @@ export function Galeria({ aba, e, mudar, voltar, modelo, daIA, quantas, children
   const ver = (ev: PointerEvent) => {
     if (ev.pointerType === 'touch') return
     // (campo = o cartão é de outro campo da mesma aba)
-    const { v = '', campo: outro = '' } = (ev.target as Element).closest<HTMLElement>('[data-v]')?.dataset ?? {}
-    if (outro + v === emCima.current) return
-    emCima.current = outro + v
-    espiar(v ? (outro ? { [outro]: v } : marcar(campo, v)) : null)
+    const cartao = (ev.target as Element).closest<HTMLElement>('[data-v]')
+    const { v = '', campo: outro = '' } = cartao?.dataset ?? {}
+    // (o cartão de deixar com a IA tem o valor vazio)
+    const qual = cartao ? outro + ':' + v : ''
+    if (qual === emCima.current) return
+    emCima.current = qual
+    espiar(cartao ? (outro ? { [outro]: v } : marcar(campo, v)) : null)
   }
   const pilula = (v: string, txt: string) => (
     <button type="button" className="espil" aria-pressed={atual === v} onClick={() => mudar({ [campo]: v })}>
@@ -138,13 +149,21 @@ export function Galeria({ aba, e, mudar, voltar, modelo, daIA, quantas, children
   }
   return (
     <div className={'esgal ' + aba}>
-      <header>
-        {voltar && (
-          <button type="button" className="mekvolta" aria-label={volta} title={volta} onClick={voltar}>
-            <Traco d={IC_VOLTA} />
-          </button>
-        )}
-        <h3>{pergunta}</h3>
+      <QuestaoExemplo
+        exemplo={exemplo}
+        qual={doTipo || aba}
+        abaixo={aba === 'estilo'}
+        acima={modelo ? 'Escolha você ou copie do modelo' : daIA ? 'Trocar no plano' : 'Pergunta ' + (ABAS.findIndex((a) => a.id === aba) + 1) + ' de ' + ABAS.length + ' · opcional'}
+        pergunta={pergunta}
+        explica={explica}
+        antes={
+          voltar && (
+            <button type="button" className="mekvolta" aria-label={volta} title={volta} onClick={voltar}>
+              <Traco d={IC_VOLTA} />
+            </button>
+          )
+        }
+      >
         {modelo ? (
           <>
             <button type="button" className={'espil ia' + (modelo.capa ? ' capa' : '')} aria-pressed={!atual && modelo.copia} onClick={() => (mudar(marcar(campo, '')), modelo.copiar(true))}>
@@ -157,7 +176,8 @@ export function Galeria({ aba, e, mudar, voltar, modelo, daIA, quantas, children
           </>
         ) : (
           <>
-            {(!daIA || aba === 'cores') && (
+            {/* (no tipo de vídeo, é um dos cartões) */}
+            {aba !== 'estilo' && (!daIA || aba === 'cores') && (
               <button type="button" className="espil ia" aria-pressed={livre} onClick={soltar}>
                 {!daIA && <IconeIA />}
                 {daIA ? 'As do template' : 'A Zivo IA escolhe'}
@@ -167,12 +187,12 @@ export function Galeria({ aba, e, mudar, voltar, modelo, daIA, quantas, children
           </>
         )}
         {sem && pilula(NAO, sem)}
-      </header>
+      </QuestaoExemplo>
       {aba === 'motions' && <FiltroKits />}
       <div className="esrol" ref={rol} onPointerOver={ver} onPointerLeave={() => ((emCima.current = ''), espiar(null))} {...dois}>
         {aba === 'cores' && (
           <div className="escoresgal">
-            <SeletorCores cores={e.cores} base={modelo?.cores ?? (e.template === MODELO && m2 ? [m1, m2] : coresDoTemplate(e.template))} mudar={(cores) => mudar({ cores })} />
+            <SeletorCores cores={e.cores} base={modelo?.cores ?? (e.template === MODELO && m2 ? [m1, m2, m3] : coresDoTemplate(e.template))} mudar={(cores) => mudar({ cores })} />
             <Paletas atual={atual} escolher={escolher} />
           </div>
         )}
@@ -190,20 +210,20 @@ export function Galeria({ aba, e, mudar, voltar, modelo, daIA, quantas, children
 }
 
 /** De onde as cores partem enquanto a pessoa não escolhe as dela: as do template que ela marcou. */
-function coresDoTemplate(template: string): [string, string] {
+function coresDoTemplate(template: string): TresCores {
   if (!template || template === NAO || template === MODELO) return PALETAS[0].c
-  const [a, b] = coresVivas(resolverKit(template).cores)
-  return [a, b]
+  return tresVivas(resolverKit(template).cores)
 }
 
-/** Cada par: os dois tons chapados por cima da mistura deles. */
+/** Cada esquema: os três tons chapados por cima da mistura deles. */
 export const Paletas = ({ atual, escolher }: Cartoes) => (
   <div className="esgrade cores">
     {PALETAS.map(({ n, c }) => {
       const v = c.join(' ')
       return (
-        <button key={n} type="button" className="esc" data-v={v} aria-pressed={atual === v} style={{ '--c1': c[0], '--c2': c[1] } as CSSProperties} onClick={() => escolher(v)}>
+        <button key={n} type="button" className="esc" data-v={v} aria-pressed={atual === v} style={{ '--c1': c[0], '--c2': c[1], '--c3': c[2] } as CSSProperties} onClick={() => escolher(v)}>
           <span aria-hidden="true">
+            <i />
             <i />
             <i />
           </span>
@@ -234,6 +254,15 @@ const Tipos = ({ atual, escolher }: Cartoes) => (
         </button>
       )
     })}
+    <button type="button" className="esc daia" data-v="" aria-pressed={!atual} onClick={() => atual && escolher('')}>
+      <span className="estipo">
+        <i>
+          <IconeVidro k="ia" />
+        </i>
+        <b>Quero que a Zivo IA escolha por mim</b>
+      </span>
+      <Selo v="" />
+    </button>
   </div>
 )
 

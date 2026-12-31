@@ -76,7 +76,7 @@ export function Cartoes({ atual, escolher, criar, doZero, selo = 'Em uso', daIA,
   return (
     <div className="mekits">
       {criar && !busca && (
-        <CartaoCriar Tela={TelaTemplate} vez={2 * TEMPO_CAPA} dica="De um post, um slide, um cartaz ou um vídeo seu" aoClicar={criar}>
+        <CartaoCriar Tela={TelaTemplate} vez={2 * TEMPO_CAPA} zivo="criar" aoClicar={criar}>
           Envie uma arte sua, e ela vira um template de motion
         </CartaoCriar>
       )}

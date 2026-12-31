@@ -210,9 +210,12 @@ async function vestir(): Promise<string> {
 
 // ---------- a abertura e o encerramento ----------
 
-/** As duas cores do vídeo: as da pessoa ou as do template dos motions. */
+/** As três cores do vídeo: as da pessoa ou as do template dos motions. */
 const cores = () => coresDoVideo(p.cores, resolverKit(p.motions.template))
-const daVinheta = () => ({ c1: cores()[0], c2: cores()[1] })
+const daVinheta = () => {
+  const [c1, c2, c3] = cores()
+  return { c1, c2, c3 }
+}
 /** O som de cada clima: o feito para o modelo ou um da biblioteca do editor (nenhum custa). */
 const SOM_DO_CLIMA: Record<string, string> = { epica: 'cinema', tecnologia: 'digital', alegre: 'animada', elegante: 'elegante', urbana: 'batida', suspense: 'suspense', retro: 'retro', games: 'games' }
 function somDe(lado: LadoVinheta, clima: string) {

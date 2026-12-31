@@ -1,10 +1,7 @@
 // Aberturas modernas: líquido, formas geométricas, cartões (bento) e a mínima.
 import { daDireita } from '../core/escritas'
 import { quica } from './motionBase'
-import {
-  acaso, alfa, bolha, caixa, cheio, chega, cl, cobre, deFoto, degrade, escreve, freia, type Letra, mistura, type Modelo, mola, NOITE, poeLogo, pr, type Quadro, respira, seLe,
-  sobre, texto, vai,
-} from './vinhetaBase'
+import { acaso, alfa, bolha, caixa, chega, cheio, cl, cobre, deFoto, degrade, entre, escreve, freia, mistura, mola, NOITE, poeLogo, pr, respira, seLe, sobre, terceira, texto, vai, type Letra, type Modelo, type Quadro } from './vinhetaBase'
 import { bloco, logoNo, organico, pontas, soltas } from './vinhetaPecas'
 
 const BRICOLAGE: Letra = { id: 'bricolage', peso: 800, esp: -0.035 }
@@ -81,7 +78,7 @@ export const MODERNAS: Modelo[] = [
         c.fill()
       }
       if (onda(0.2, 0.95, 2) > 0) {
-        c.fillStyle = mistura(m.c1, m.c2, 0.5)
+        c.fillStyle = terceira(m)
         c.fill()
       }
       if (onda(0.42, 0.95, 4) <= 0) return
@@ -152,7 +149,7 @@ export const MODERNAS: Modelo[] = [
       }
       const escuro = sobre(fu) === '#ffffff' ? mistura(fu, '#ffffff', 0.86) : '#172033'
       const pares: [string, string, string][] = [
-        [m.c1, escuro, fu], [fu, m.c1, m.c2], [m.c2, m.c1, escuro], [escuro, m.c2, m.c1], [fu, escuro, m.c2], [m.c1, m.c2, fu], [mistura(m.c1, m.c2, 0.55), fu, m.c1],
+        [m.c1, escuro, fu], [fu, m.c1, m.c2], [m.c2, m.c1, escuro], [escuro, m.c2, m.c1], [fu, escuro, m.c2], [m.c1, m.c2, fu], [terceira(m), fu, m.c1],
       ]
       for (let b = 0; b < lins; b++)
         for (let a = 0; a < cols; a++) {
@@ -236,7 +233,7 @@ export const MODERNAS: Modelo[] = [
         escreve(c, T, T.dir ? w - 74 : 74, h - 70 - T.alt, tx, { al, sobe: (i) => freia(pr(e, 0.45 + i * 0.07, 0.85)) })
         // o cursor que corre no alto
         const k = vai(pr(e, 0.5, 1))
-        c.fillStyle = degrade(c, 74, 0, 74 + 260, 0, m.c1, m.c2)
+        c.fillStyle = degrade(c, 74, 0, 74 + 260, 0, m.c1, terceira(m))
         caixa(c, T.dir ? w - 74 - 260 * k : 74, 74, 260 * k, 14, 7)
         c.fill()
       })
@@ -275,7 +272,7 @@ export const MODERNAS: Modelo[] = [
       monta(C1, 0.38, 160, 110, mistura(m.c1, NOITE, 0.55), () => {
         const [, , w, h] = C1
         if (foto) return cobre(c, foto, 0, 0, w, h, 1.12 - 0.08 * (q.t / q.D))
-        for (let i = 0; i < 4; i++) bolha(c, w * (0.5 + 0.46 * Math.cos(t * 0.6 + i * 1.7)), h * (0.5 + 0.5 * Math.sin(t * 0.5 + i * 2.2)), Math.max(w, h) * 0.62, i % 2 ? m.c2 : m.c1, 0.85)
+        for (let i = 0; i < 4; i++) bolha(c, w * (0.5 + 0.46 * Math.cos(t * 0.6 + i * 1.7)), h * (0.5 + 0.5 * Math.sin(t * 0.5 + i * 2.2)), Math.max(w, h) * 0.62, [m.c1, m.c2, terceira(m), m.c2][i], 0.85)
       })
       // o do sinal que gira
       monta(D1, 0.3, v ? 160 : -140, v ? -90 : 110, m.c2, () => {
@@ -298,7 +295,7 @@ export const MODERNAS: Modelo[] = [
         for (let i = 0; i < n; i++) {
           const x = 64 + (i * (w - 128)) / n
           const k = (0.25 + 0.75 * Math.abs(Math.sin(t * 2.6 + i * 0.62) * Math.sin(t * 1.1 + i * 0.21))) * chega(pr(e, 0.5 + i * 0.015, 0.5))
-          c.fillStyle = mistura(m.c1, m.c2, i / n)
+          c.fillStyle = entre(m, i / n)
           caixa(c, x, base - (alto * k) / 2 + (S ? 26 : -60), (w - 128) / n - 9, alto * k, 9)
           c.fill()
         }
@@ -315,7 +312,7 @@ export const MODERNAS: Modelo[] = [
     fam: 'moderna',
     dica: 'Uma linha, um ponto e o título: só o essencial',
     fontes: [INSTRUMENT, JOST],
-    cores: ['#ff4a24', '#1c1a17'],
+    cores: ['#ff4a24', '#1c1a17', '#f0a63a'],
     fundo: '#f6f3eb',
     tinta: (m) => seLe(m.c2, m.cf, 4.5),
     desenha(q) {
@@ -348,7 +345,7 @@ export const MODERNAS: Modelo[] = [
       c.fillStyle = alfa(tx, 0.9)
       c.fillRect(dir ? L - margem - w * k : margem, yLinha, w * k, 3)
       const anda = w * cl(t / D) * k
-      c.fillStyle = m.c1
+      c.fillStyle = terceira(m)
       c.fillRect(dir ? L - margem - anda : margem, yLinha - 2, anda, 7)
       if (S) {
         const s = chega(pr(e, 1.2, 0.7))

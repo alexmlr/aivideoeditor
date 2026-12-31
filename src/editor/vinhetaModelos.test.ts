@@ -17,7 +17,9 @@ const ruim = (x: string) => {
   if (erros.length < 40) erros.push(onde + ': ' + x)
 }
 const COR = /^(#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})|rgba?\(\s*[\d.]+[\s,]+[\d.]+[\s,]+[\d.]+([\s,/]+[\d.]+(e-\d+)?%?)?\s*\)|hsla?\([\d.\s,%/deg]+\)|transparent|black|white|none)$/i
+const tintas = new Set<unknown>()
 const cor = (nome: string, x: unknown) => {
+  tintas.add(x)
   if (typeof x === 'string' && !COR.test(x)) ruim(nome + ' ' + x)
   else if (x == null) ruim(nome + ' sem cor')
 }
@@ -205,6 +207,17 @@ describe('as cores', () => {
         expect(contraste(ct, cf), m.id + ' ' + c1 + ' ' + c2).toBeGreaterThanOrEqual(2.9)
       }
   })
+  it('a terciária pinta alguma coisa em todo modelo, deitado e em pé, com e sem a linha menor', () => {
+    const usadas = (m: ModeloVinheta, v: boolean) => {
+      tintas.clear()
+      for (const t of [0.4, 0.9, 1.6, 2.4, 3.4]) desenha(m, { v, t, D: 4 })
+      return [...tintas].join('|')
+    }
+    const semEla: string[] = []
+    for (const { id } of MODELOS)
+      for (const v of [false, true]) for (const sub of ['Do bruto ao final', '']) if (usadas(ficha(id, { sub, c3: '#12fe34' }), v) === usadas(ficha(id, { sub, c3: '#ed01cb' }), v)) semEla.push(id + (v ? ' em pé' : '') + (sub ? '' : ' sem a linha menor'))
+    expect(semEla.join(', ')).toBe('')
+  })
   it('com o fundo escolhido pela pessoa, o texto muda para se ler nele', () => {
     for (const m of MODELOS) for (const cf of ['#ffffff', '#000000', '#ff4d9d', '#ffe600', '#123456']) {
       const r = coresDoFundo(m, { c1: m.cores[0], c2: m.cores[1], cf })
@@ -216,9 +229,9 @@ describe('as cores', () => {
     expect(PALETAS.length).toBeGreaterThanOrEqual(16)
     expect(new Set(PALETAS.map((p) => p.n)).size).toBe(PALETAS.length)
     for (const p of PALETAS) {
-      for (const x of [p.c1, p.c2, p.cf, p.ct]) if (x !== undefined) expect(x, p.n).toMatch(/^#[0-9a-f]{6}$/i)
+      for (const x of [p.c1, p.c2, p.c3, p.cf, p.ct]) if (x !== undefined) expect(x, p.n).toMatch(/^#[0-9a-f]{6}$/i)
       if (p.cf && p.ct) expect(contraste(p.ct, p.cf), p.n).toBeGreaterThanOrEqual(4.5)
-      expect(p.c1.toLowerCase(), p.n).not.toBe(p.c2.toLowerCase())
+      expect(new Set([p.c1, p.c2, p.c3]).size, p.n).toBe(3)
     }
   })
 })

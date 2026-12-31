@@ -39,7 +39,7 @@ function useExemplo(logo: LogoArte | null): ArteAbertura {
     if (logo) return exemploComLogo(logo)
     const [a] = ARTES_EXEMPLO
     const cores = coresDasRefs(refs)
-    return cores.length < 2 ? a : { ...a, kit: { ...a.kit, cores: coresNoPar(a.kit.cores, [cores[0], cores[1]]) } }
+    return cores.length < 2 ? a : { ...a, kit: { ...a.kit, cores: coresNoPar(a.kit.cores, [cores[0], cores[1], cores[2]]) } }
   }, [refs, logo])
 }
 

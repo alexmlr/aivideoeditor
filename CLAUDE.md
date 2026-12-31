@@ -73,15 +73,26 @@ Fluxo:
   - **Velocidade e efeitos no XML:** a velocidade sai como Time Remap e os efeitos de câmera, como quadros-chave. Os de luz e estilo saem num clipe
     já tratado, na pasta `efeitos/`, por cima do original. As mídias com efeitos seguem a mesma regra (`src/exportar/midiasXml.ts`): a que tem partes
     transparentes sai em `.mov`, que é um arquivo grande.
-- **O vídeo gravado na linha do tempo** (da etapa Mídias em diante): cada fala pode mudar de lugar (`ordem`), deixar um espaço vazio (`vao`), mudar de
+- **O vídeo gravado na linha do tempo** (da etapa Edição em diante): cada fala pode mudar de lugar (`ordem`), deixar um espaço vazio (`vao`), mudar de
   velocidade (`vel`) e ganhar efeitos (`fx`). A conta é uma só, na prévia, no MP4 e no XML (`src/core/montagem.ts` e `trechos.ts`).
   - Efeito novo entra em `src/core/efeitosVideo.ts` e em `src/editor/efeitosDesenho.ts`. Mudou um desenho: suba `VERSAO_FX`.
   - Os mesmos efeitos valem nas mídias inseridas: a conta está em `src/editor/efeitosMidia.ts`, e o desenho, em `pintorMidia.ts`.
-- **Linha do tempo da etapa Mídias:** quatro camadas da mesma altura, cada uma com a sua cor: motions (rosa), abertura (azul) e mídias (roxo), o vídeo
+- **Linha do tempo da etapa Edição:** quatro camadas da mesma altura, cada uma com a sua cor: motions (rosa), abertura (azul) e mídias (roxo), o vídeo
   gravado e a trilha (verde). O "+" de Camadas, na linha da régua, acrescenta outra de mídias. As etapas de antes ficam com uma camada só, sem expandir.
-- **Controle de Efeitos** (aba da etapa Mídias): clicar em qualquer item da linha do tempo abre ali os controles dele: mídia, transição, vídeo gravado,
+- **Controle de Efeitos** (aba da etapa Edição): clicar em qualquer item da linha do tempo abre ali os controles dele: mídia, transição, vídeo gravado,
   motion, som, abertura e encerramento. Sem nada escolhido, a aba fica vazia. Controle novo entra nela (`AbaEfeitos.tsx`), e não num menu ou numa
   janela à parte; quem abre a aba no lugar certo é o `controle.ts`.
+- **Telas que se explicam:** ao lado do título de cada etapa há "Como funciona", com o que ela faz e uma cena animada de três passos; nas telas de
+  escolha, a pergunta é o centro, com um exemplo grande (`exemplos.ts`), e as opções são menores. Os textos e as cenas ficam num lugar só
+  (`src/editor/cenas.ts`): mudou o nome de um botão ou um caminho, mude ali também.
+  - O padrão é sem o mascote: um objeto de verdade faz a ação, como o vídeo que vira avião de papel (`AcoesSem.tsx` e `ImagensSem.tsx`). O Zivo (`Zivo.tsx`, `MundosZivo.tsx`) é uma escolha
+    em Configurações, "Animações das explicações" (`guia`).
+  - Passar o mouse numa etapa, numa aba ou num botão abre um cartão com a cena daquilo (`DicaZivo.tsx`). O botão leva `data-zivo`, e os textos ficam em
+    `src/editor/dicas.ts`: botão ou aba nova ganha a dela, com duas cenas só dela: sem o mascote (`AcoesSem.tsx`) e com ele
+    (`AcoesZivo.tsx`). O cartão é só a cena e uma frase, que é sempre a ação ("Arraste o seu vídeo pra cá!"). A chave "Dicas", ao lado de
+    "Como funciona", desliga os cartões.
+- **Três cores em todo esquema:** primária, secundária e terciária, nas paletas, nos templates, nos motions, nas aberturas, na marca e na IA
+  (`src/core/kits.ts`). Desenho novo usa as três.
 - **Motions:** são templates gráficos (no código, `kit`). Cada template é uma ficha (cores, fontes, placa, letra, movimento e sons)
   que veste todos os tipos de `MO_TPL` (`src/core/motion.ts`). O desenho é um só (`src/editor/motion*.ts`), para os 63 prontos
   (`src/core/kitsProntos.ts`) e para os criados com IA a partir de um arquivo. As opções da ficha estão em `src/core/kits.ts`.
@@ -141,7 +152,7 @@ Fluxo:
   - A pessoa diz quantos quer, até o que cabe no vídeo. A `textos-ia` devolve no máximo 20 por chamada: acima disso, o editor pede de novo (`clipes.ts`).
   - A frase, a legenda e os motions se ajustam na prévia de cada corte (`graficosClipe.ts`). O ajuste vale só nele (`ajustes`, em `src/core/clipes.ts`).
 - **Miniatura (thumbnail):** sem o texto da capa, nada vai para a IA: uma janela avisa e já traz o campo (`TextoDaMiniatura.tsx`).
-- **Trilha e efeitos sonoros:** ficam numa aba da etapa Mídias, e clicar num som da linha do tempo abre os controles dele no Controle de Efeitos. A
+- **Trilha e efeitos sonoros:** ficam numa aba da etapa Edição, e clicar num som da linha do tempo abre os controles dele no Controle de Efeitos. A
   etapa "Tratamento da Voz" cuida só da voz. "Tirar um som específico" e "Voz de estúdio" saíram: a API da ElevenLabs só separa a voz do resto.
   - **Subir a trilha com a mídia** (parte Som dos controles dela; `sobe`, no item): a música cresce enquanto a mídia aparece e volta ao normal no fim. A
     conta é uma só na prévia e na exportação (`subidaEm`, em `src/core/audio/sons.ts`).

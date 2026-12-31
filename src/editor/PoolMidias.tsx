@@ -233,7 +233,7 @@ export function PoolMidias({ abas }: { abas?: ReactNode } = {}) {
       {abas}
       {/* os dois jeitos de trazer mídias: do computador (azul) ou geradas pela IA (roxo) */}
       <div className="vzmelhorar pooldois pr-local">
-        <button type="button" className="vzum" onClick={() => escolher()} title="Escolher imagens e vídeos do computador (ou arraste os arquivos e pastas para cá)">
+        <button type="button" className="vzum" onClick={() => escolher()} data-zivo="enviar">
           <Traco d={ENVIAR} />
           <span>
             <b>
@@ -245,7 +245,7 @@ export function PoolMidias({ abas }: { abas?: ReactNode } = {}) {
         <button
           type="button"
           className="vzcomia"
-          title="Gerar imagens com a Zivo IA para as falas do vídeo (elas entram na pasta Geradas com IA)"
+          data-zivo="gerar"
           onClick={abrirGerar}
         >
           <IconeIA />

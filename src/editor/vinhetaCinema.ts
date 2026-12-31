@@ -1,8 +1,6 @@
 // Aberturas de cinema: o letreiro clássico, o trailer, o Super 8, o espaço, o suspense e as faixas de luz.
 import { texturizar } from './motionBase'
-import {
-  acaso, alfa, bolha, bordas, caixa, cheio, chega, cl, cobre, deFoto, degrade, escreve, freia, type Letra, mistura, type Modelo, mola, NOITE, noTom, pr, respira, seLe, sobre, vai,
-} from './vinhetaBase'
+import { acaso, alfa, bolha, bordas, caixa, chega, cheio, cl, cobre, deFoto, degrade, entre, escreve, freia, mistura, mola, NOITE, noTom, pr, respira, seLe, sobre, terceira, vai, type Letra, type Modelo } from './vinhetaBase'
 import { baseDa, bloco, clarao, emPassos, graoVivo, logoNo, metal, porLinha, reflexo, semSombra, soltas, sombra, treme } from './vinhetaPecas'
 
 const MARCELLUS: Letra = { id: 'marcellus', peso: 400, esp: 0.16, caixa: true }
@@ -49,7 +47,7 @@ export const CINEMA: Modelo[] = [
         const x = (L * acaso(i) + t * 34 * treme(i + 4) + L) % L
         const y = (A * acaso(i + 30) - t * (12 + 26 * acaso(i + 8)) + 4 * A) % A
         const r = 2 + 7 * acaso(i + 60) ** 3
-        c.fillStyle = alfa(i % 3 ? m.c2 : tx, (0.1 + 0.5 * acaso(i + 90)) * (0.55 + 0.45 * Math.sin(t * 1.4 + i)) * chega(pr(e, 0.2, 1)))
+        c.fillStyle = alfa([tx, m.c2, terceira(m)][i % 3], (0.1 + 0.5 * acaso(i + 90)) * (0.55 + 0.45 * Math.sin(t * 1.4 + i)) * chega(pr(e, 0.2, 1)))
         c.beginPath()
         c.arc(x, y, r, 0, Math.PI * 2)
         c.fill()
@@ -141,7 +139,7 @@ export const CINEMA: Modelo[] = [
         const x = L * acaso(i + 20) + 90 * Math.sin(t * 1.6 + i) * u
         const y = A * (1.05 - 1.1 * u)
         const r = 1.6 + 5 * acaso(i + 70) ** 2
-        c.fillStyle = alfa(mistura(m.c2, m.c1, acaso(i + 33)), (1 - u) * (0.5 + 0.5 * Math.sin(t * 11 + i * 3)))
+        c.fillStyle = alfa(i % 4 ? mistura(m.c2, m.c1, acaso(i + 33)) : terceira(m), (1 - u) * (0.5 + 0.5 * Math.sin(t * 11 + i * 3)))
         c.beginPath()
         c.ellipse(x, y, r, r * 1.7, 0.4 * Math.sin(t * 2 + i), 0, Math.PI * 2)
         c.fill()
@@ -242,7 +240,7 @@ export const CINEMA: Modelo[] = [
       const R = Math.max(L, A)
       bolha(c, x0 + w * (0.02 + 0.1 * Math.sin(t * 0.9)), y0 + h * (0.3 + 0.25 * Math.sin(t * 0.6)), R * 0.4, m.c1, 0.85 * vaza)
       bolha(c, x0 + w * (1.02 - 0.12 * Math.sin(t * 0.7 + 1)), y0 + h * (0.7 + 0.2 * Math.cos(t * 0.8)), R * 0.34, mistura(m.c1, '#ff2a1a', 0.55), 0.75 * vaza)
-      bolha(c, x0 + w * (0.7 + 0.2 * Math.sin(t * 0.5)), y0 - h * 0.05, R * 0.24, m.c2, 0.4 * vaza)
+      bolha(c, x0 + w * (0.7 + 0.2 * Math.sin(t * 0.5)), y0 - h * 0.05, R * 0.24, terceira(m), 0.4 * vaza)
       const B = bloco(q, YELLOWTAIL, COURIER, { px: [270, 280], larg: [0.72, 0.76], linhas: [2, 4], linha: 0.98, menor: [40, 36], largMenor: [0.6, 0.74], vao: v ? 70 : 56 })
       const xc = x0 + w / 2 + (cx - x0 - w / 2) * 0.2
       logoNo(q, B, chega(pr(e, 0.15, 0.6)), xc)
@@ -389,7 +387,7 @@ export const CINEMA: Modelo[] = [
         c.clip()
         c.fillStyle = degrade(c, 0, topo, 0, topo + 330, mistura(m.c1, NOITE, 0.45), mistura(m.c1, NOITE, 0.84), mistura(m.c1, NOITE, 0.94))
         c.fillRect(0, topo - 5, L, A)
-        bolha(c, cx, topo, 430, m.c2, 0.55 * sol)
+        bolha(c, cx, topo, 430, terceira(m), 0.55 * sol)
         c.restore()
         c.strokeStyle = degrade(c, cx - L * 0.5, 0, cx + L * 0.5, 0, alfa(m.c1, 0), m.c1, '#ffffff', m.c1, alfa(m.c1, 0))
         c.lineWidth = 7
@@ -422,7 +420,7 @@ export const CINEMA: Modelo[] = [
     fam: 'cinema',
     dica: 'Uma lanterna procura o título no escuro até a luz acender',
     fontes: [BEBAS, OSWALD_LEVE],
-    cores: ['#e3162c', '#efe8d9'],
+    cores: ['#e3162c', '#efe8d9', '#c9a86a'],
     fundo: '#080808',
     tinta: (m) => seLe(m.c2, m.cf),
     desenha(q) {
@@ -440,12 +438,12 @@ export const CINEMA: Modelo[] = [
       const R = v ? 330 : 380
       const pisca = e < acende ? 0 : e < acende + 0.32 ? (acaso(Math.floor(e * 30)) > 0.5 ? 0.85 : 0.1) : 0.95 + 0.05 * Math.sin(t * 17) * acaso(Math.floor(t * 9))
       // a parede que a luz mostra
-      const parede = (x: number, y: number, r: number, k: number) => {
+      const parede = (x: number, y: number, r: number, k: number, luz = tx) => {
         c.save()
         c.beginPath()
         c.arc(x, y, r, 0, Math.PI * 2)
         c.clip()
-        bolha(c, x, y, r, mistura(fu, tx, 0.5), k)
+        bolha(c, x, y, r, mistura(fu, luz, 0.5), k)
         c.globalCompositeOperation = 'overlay'
         texturizar(c, 'papel', x - r, y - r, r * 2, r * 2, 1)
         c.restore()
@@ -454,7 +452,7 @@ export const CINEMA: Modelo[] = [
         parede(lx, ly, R * 1.9, 0.55 * cl(e * 5))
         parede(lx, ly, R * 0.95, 0.75 * cl(e * 5))
       }
-      if (pisca) parede(cx, yc, L * (v ? 0.95 : 0.66), 0.6 * pisca)
+      if (pisca) parede(cx, yc, L * (v ? 0.95 : 0.66), 0.6 * pisca, terceira(m))
       // fumaça
       for (let i = 0; i < 4; i++) bolha(c, L * ((acaso(i) + t * 0.03 * (i % 2 ? 1 : -1) + 2) % 1), A * (0.3 + 0.55 * acaso(i + 9)), Math.max(L, A) * 0.28, tx, claro ? 0.02 : 0.05)
       respira(q, 0.05)
@@ -491,7 +489,7 @@ export const CINEMA: Modelo[] = [
         c.fill()
         semSombra(c)
       }
-      if (B.S) escreve(c, B.S, cx, B.y2 + 10, alfa(tx, 0.8 * chega(pr(e, acende + 0.55, 0.6))))
+      if (B.S) escreve(c, B.S, cx, B.y2 + 10, alfa(q.foto ? tx : seLe(terceira(m), fu, 4.5), 0.9 * chega(pr(e, acende + 0.55, 0.6))))
       bordas(q, 0.85)
       graoVivo(q, 0.8)
     },
@@ -525,7 +523,7 @@ export const CINEMA: Modelo[] = [
         const lado = u - 0.5
         const x = cx + lado * L * 1.04 * (0.34 + 0.66 * abre + 0.5 * abre * abre * Math.abs(lado))
         const w = ((L / N) * (0.25 + 0.9 * acaso(i + 40))) * (1 + 1.6 * abre * (1 - abre) * 4)
-        const cor = mistura(m.c1, m.c2, cl(u + 0.25 * treme(i + 5)))
+        const cor = entre(m, cl(u + 0.25 * treme(i + 5)))
         const forca = (0.95 - 0.8 * chega(pr(e, 0.75, 0.9))) * (0.7 + 0.3 * Math.sin(t * 2.2 + i * 1.9))
         const y1 = A * cai
         c.fillStyle = degrade(c, 0, y1 - A * 1.05, 0, y1 + 40, alfa(cor, 0.05), alfa(cor, forca), alfa(mistura(cor, '#ffffff', 0.7), forca), alfa(cor, 0))
@@ -535,7 +533,7 @@ export const CINEMA: Modelo[] = [
       c.save()
       c.translate(cx, yc)
       c.scale(1, v ? 1.4 : 0.6)
-      bolha(c, 0, 0, L * 0.62, mistura(m.c1, m.c2, 0.4), 0.8 * k)
+      bolha(c, 0, 0, L * 0.62, terceira(m), 0.8 * k)
       c.restore()
       c.restore()
       respira(q, 0.045)
@@ -545,7 +543,7 @@ export const CINEMA: Modelo[] = [
       for (const l of ls) {
         const p = freia(pr(e, 0.72 + 0.4 * acaso(l.i + 8), 0.85))
         if (p <= 0) continue
-        const cor = mistura(m.c1, m.c2, cl((l.x - cx) / Math.max(1, B.T.w) + 0.5))
+        const cor = entre(m, cl((l.x - cx) / Math.max(1, B.T.w) + 0.5))
         const meio = l.y - B.T.cap / 2
         c.save()
         c.translate(0, meio)

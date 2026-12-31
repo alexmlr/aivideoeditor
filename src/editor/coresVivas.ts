@@ -1,9 +1,10 @@
-// As duas cores vivas que mais aparecem numa imagem: o vídeo da pessoa ou o logo dela. É tudo medido no computador.
+// As três cores vivas que mais aparecem numa imagem: o vídeo da pessoa ou o logo dela. É tudo medido no computador.
 import { useEffect, useState } from 'react'
+import { emTres, type TresCores } from '../core/kits'
 
 const EM_HEX = (n: number[]) => '#' + n.map((x) => Math.round(Math.max(0, Math.min(255, x))).toString(16).padStart(2, '0')).join('')
-/** As duas cores vivas que mais aparecem numa imagem (null = ela é quase toda cinza). */
-async function coresDaImagem(src: string): Promise<[string, string] | null> {
+/** As três cores vivas que mais aparecem numa imagem (null = ela é quase toda cinza). */
+async function coresDaImagem(src: string): Promise<TresCores | null> {
   const im = new Image()
   im.src = src
   await im.decode()
@@ -35,13 +36,14 @@ async function coresDaImagem(src: string): Promise<[string, string] | null> {
     return EM_HEX([r, g, b].map((x) => (max - (max - x) * Math.min(3, (max * 0.78) / Math.max(1, max - min))) * k))
   }
   const [a, ...resto] = faixas.map((f, i) => ({ f, i })).sort((x, y) => y.f[3] - x.f[3])
-  const longe = resto.find(({ f, i }) => f[3] > total * 0.04 && Math.min(Math.abs(i - a.i), 18 - Math.abs(i - a.i)) >= 2)
-  const c1 = cor(a.f)
-  return [c1, longe ? cor(longe.f) : '#ffffff']
+  const outra = (de: number[]) => resto.find(({ f, i }) => f[3] > total * 0.04 && de.every((d) => Math.min(Math.abs(i - d), 18 - Math.abs(i - d)) >= 2))
+  const b = outra([a.i])
+  const t = b && outra([a.i, b.i])
+  return emTres([cor(a.f), b ? cor(b.f) : '#ffffff', t && cor(t.f)])
 }
 /** As cores desta imagem (null enquanto ela é lida, ou se for quase toda cinza). */
-export function useCoresDe(src?: string | null): [string, string] | null {
-  const [cores, setCores] = useState<{ src: string; c: [string, string] | null } | null>(null)
+export function useCoresDe(src?: string | null): TresCores | null {
+  const [cores, setCores] = useState<{ src: string; c: TresCores | null } | null>(null)
   useEffect(() => {
     if (!src) return
     let vivo = true

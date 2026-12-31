@@ -1,0 +1,38 @@
+/* O Zivo e as cenas dele (Zivo.tsx e MundosZivo.tsx): só o que se mexe sozinho. O tempo de cada um muda com --d, para não andarem juntos. */
+.zivo{display:block;overflow:visible}
+.zivo [class^=zv],.mundozv [class^=zv]{transform-box:fill-box}
+.zvpisca{transform-origin:50% 60%;animation:zvpisca 4.6s var(--d,0s) infinite}
+@keyframes zvpisca{0%,93%,100%{transform:none}96%{transform:scaleY(.08)}}
+.zvfala{transform-origin:50% 0;animation:zvfala .92s linear infinite}
+@keyframes zvfala{0%,100%{transform:none}18%{transform:scale(.86,.42)}36%{transform:scale(.96,.9)}54%{transform:scale(.8,.3)}76%{transform:scale(.92,.74)}}
+.zvacena{transform-origin:92% 88%;animation:zvacena 2.4s ease-in-out infinite}
+@keyframes zvacena{0%,55%,100%{transform:none}14%,40%{transform:rotate(13deg)}27%{transform:rotate(-7deg)}}
+.zvboia{animation:zvboia 3.2s ease-in-out infinite}
+@keyframes zvboia{50%{transform:translateY(-3px)}}
+.zvbalanca{transform-origin:50% 100%;animation:zvbalanca 2.2s ease-in-out infinite}
+@keyframes zvbalanca{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
+.zvbate{transform-origin:50% 100%;animation:zvbate .84s ease-in-out infinite}
+@keyframes zvbate{50%{transform:scale(1.015,.985)}}
+.zvpula{animation:zvpula 1.5s cubic-bezier(.3,0,.4,1) infinite}
+@keyframes zvpula{0%,100%{transform:none}50%{transform:translateY(-9px) rotate(180deg)}}
+.zvsobe{animation:zvsobe 2.4s ease-out infinite;animation-delay:var(--d,0s)}
+@keyframes zvsobe{0%{opacity:0;transform:translateY(3px)}30%{opacity:1}100%{opacity:0;transform:translateY(-10px)}}
+.zvpulsa{transform-origin:50% 50%;animation:zvpulsa 1.6s ease-in-out infinite;animation-delay:var(--d,0s)}
+@keyframes zvpulsa{50%{opacity:.4;transform:scale(.8)}}
+.zvonda{animation:zvonda 3s ease-in-out infinite}
+@keyframes zvonda{50%{transform:translateX(-5px)}}
+.zvpassa{animation:zvpassa 5s linear infinite}
+@keyframes zvpassa{to{transform:translateX(-40px)}}
+/* a tesoura abre e fecha duas vezes, e o pedaço com erro cai */
+.zvtesa,.zvtesb,.zvcai,.zvtique{animation:3.4s linear infinite}
+.zvtesa{animation-name:zvtesa;transform:rotate(13deg)}
+.zvtesb{animation-name:zvtesb;transform:rotate(-13deg)}
+@keyframes zvtesa{0%,16%,30%,100%{transform:rotate(15deg)}9%,38%,46%{transform:rotate(1deg)}60%{transform:rotate(15deg)}}
+@keyframes zvtesb{0%,16%,30%,100%{transform:rotate(-15deg)}9%,38%,46%{transform:rotate(-1deg)}60%{transform:rotate(-15deg)}}
+.zvcai{animation-name:zvcai}
+@keyframes zvcai{0%,37%{opacity:1;transform:none}42%{opacity:1;transform:translate(3px,1px) rotate(5deg);animation-timing-function:ease-in}66%{opacity:1;transform:translate(9px,44px) rotate(34deg)}67%{opacity:0;transform:translate(9px,44px) rotate(34deg)}68%{opacity:0;transform:translateX(64px)}70%{opacity:1;transform:translateX(64px);animation-timing-function:ease-out}90%,100%{opacity:1;transform:none}}
+.zvtique{opacity:0;animation-name:zvtique}
+@keyframes zvtique{0%,36%,50%,100%{opacity:0}39%,45%{opacity:1}}
+.mundozv{display:block;width:100%;height:100%}
+:root[data-leve] :is(.zivo,.mundozv) *,.zvparado *{animation:none!important}
+@media (prefers-reduced-motion:reduce){:is(.zivo,.mundozv) *{animation:none!important}}

@@ -14,7 +14,7 @@ import { marcasRemovidas } from '../core/cortes'
 import { arrastarInsert, CAMADAS_MAX, insDe, insFaixas, insRange, limitesInsert, type FaixaInsert } from '../core/inserts'
 import { donoDoVao, ed2src, ed2srcIni, ehVao, keptGroups, rowKeepDur, src2ed } from '../core/trechos'
 import { tomados, type LadoVinheta } from '../core/vinheta'
-import { acaoRoda, acumuladorRoda, PASSO_ZOOM_TECLA, teclaZoom } from './rodaLinha'
+import { acaoRoda, acumuladorRoda, PASSO_ZOOM_TECLA, teclaZoom, zoomMaximo } from './rodaLinha'
 import { alturaLivre, aplicarJeito, blocoEm, blocosNoVideo, encaixe, fontePx, largLegenda, limitesLegenda, montarLegenda, mudarLegendas, palavraDaVez, pontoLegenda, posicionarLegenda, useLarguraLetra, useLegendas, useEspacoLeg, type BlocoNoVideo } from './legendas'
 import type { Fala, Fonte, Intervalo, ItemRoteiro } from '../core/tipos'
 import { sairDoControle, useAbaMeio } from './abaMeio'
@@ -100,7 +100,7 @@ const FAIXA_BAIXA = 40
 
 export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }: Props) {
   const comInserts = modo === 'ed' || modo === 'mo'
-  // motions (faixa, desenho e gizmo): na etapa Mídias, Trilha Sonora, Efeitos e Motion; soMotion = a etapa Motion antiga, sem mexer nas mídias
+  // motions (faixa, desenho e gizmo): na etapa Edição; soMotion = a etapa Motion antiga, sem mexer nas mídias
   const comMotion = modo === 'mo' || modo === 'ed'
   const soMotion = modo === 'mo'
   const { items, fontes, fps, ranges, edDur } = useTrechos()
@@ -188,7 +188,7 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
   const at = useRef({ items, ranges, edDur, fps, arrastando: false, posArraste: 0, ultAg: -1, fator: 1, leg: [] as BlocoNoVideo[], legLetra: 25, legTxt: '', legY: leg.y, legPx: 0, legCabe: 1, legBloco: -1, comMotion, ins: insAtivos.camadas, rabos: insAtivos.rabos as Rabo[][] })
   at.current = { ...at.current, items, ranges, edDur, fps, leg: legBlocos, legLetra: legLim.letra, comMotion, ins: insAtivos.camadas, rabos: insAtivos.rabos }
 
-  const zoomMax = Math.max(1, (edDur || 0) / 5)
+  const zoomMax = zoomMaximo(edDur)
   const fator = Math.pow(zoomMax, zoom / 100)
   at.current.fator = fator
 
@@ -360,7 +360,7 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pronto, chaveFontes, aoQuadro])
 
-  // teclado: espaço toca/pausa (Decupagem, Inserção de Mídias e Motion); Delete remove a mídia selecionada
+  // teclado: espaço toca/pausa (Decupagem, Edição); Delete remove a mídia selecionada
   useEffect(() => {
     const tecla = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return
@@ -902,7 +902,7 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
   }, [ranges, edDur, fator, pintaAgulha, faixa])
 
   const Dv = edDur || 1
-  // Inserção de Mídias e Motion: os cortes já foram validados
+  // Edição: os cortes já foram validados
   const validado = comInserts || comMotion || modo === 'au'
   const temVideo = fontes.some((f) => f.thumb || f.ok)
   const controles = (

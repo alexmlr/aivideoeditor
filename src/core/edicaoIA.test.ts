@@ -64,6 +64,10 @@ describe('lerPlano', () => {
   it('cores: só um par de #rrggbb diferentes', () => {
     const cor = (cor1: string, cor2: string) => lerPlano({ audio: { estilo: 'auto' }, cor1, cor2 }, OP, DEITADO)!.cores
     expect(cor('#FF0000', '#00ff00')).toEqual(['#ff0000', '#00ff00'])
+    const tres = (cor3: unknown) => lerPlano({ audio: { estilo: 'auto' }, cor1: '#ff0000', cor2: '#00ff00', cor3 }, OP, DEITADO)!.cores
+    expect(tres('#0000FF')).toEqual(['#ff0000', '#00ff00', '#0000ff'])
+    // (uma terciária que não serve não leva as outras duas junto)
+    for (const x of ['', 'azul', '#ff0000', undefined]) expect(tres(x)).toEqual(['#ff0000', '#00ff00'])
     expect([cor('', ''), cor('#ff0000', ''), cor('vermelho', '#000000'), cor('#ff0000', '#FF0000')]).toEqual([null, null, null, null])
   })
   it('o texto do fim vem em campos só dele: a IA escreve sempre, e o da abertura não se mistura', () => {

@@ -7,6 +7,7 @@ import { NAO, origemDe, type Escolhas } from '../core/edicaoIA'
 import { AmostraEstilo, ESTILOS_MIDIA } from './AmostraEstilo'
 import { Traco } from './ControleVoz'
 import { cobreTudo, GRAVACAO, tipoVideo } from './escolhasIA'
+import { IconeIA } from './IconeIA'
 import { coresVidro, IconeVidro } from './IconesVidro'
 import { MinhasMidias } from './MinhasMidias'
 import { useMoeda } from './moeda'
@@ -19,9 +20,9 @@ const IC_FOTO = 'M5.5 5h13A2.5 2.5 0 0 1 21 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 
 
 type De = Exclude<Escolhas['origem'], ''>
 const ORIGENS: { id: De; n: string; d: string }[] = [
-  { id: 'ia', n: 'A Zivo IA cria', d: 'Imagens do que você fala' },
-  { id: 'minhas', n: 'Minhas mídias', d: 'As suas fotos e gravações' },
-  { id: 'duas', n: 'As duas', d: 'As suas e, no que faltar, as da Zivo IA' },
+  { id: 'ia', n: 'Gerar com Zivo IA', d: 'Ela cria as imagens do que você fala' },
+  { id: 'minhas', n: 'Minhas mídias', d: 'Usar as suas fotos e gravações' },
+  { id: 'duas', n: 'As duas', d: 'As suas e, onde faltar, geradas com Zivo IA' },
 ]
 
 type Parte = 'minhas' | 'ia'
@@ -73,7 +74,7 @@ export function MidiasEdicao({ e, mudar, escolher, daIA }: Props) {
           escolher={verParte}
           opcoes={[
             { id: 'minhas', n: ids.length ? 'As minhas (' + ids.length + ')' : 'Escolher as minhas' },
-            { id: 'ia', n: 'O que a Zivo IA cria', ia: true },
+            { id: 'ia', n: 'Gerar com Zivo IA', ia: true },
           ]}
         />
       )}
@@ -86,46 +87,56 @@ export function MidiasEdicao({ e, mudar, escolher, daIA }: Props) {
   )
 }
 
-/** As imagens, com o preço de cada uma, e o estilo delas. Os vídeos, quando houver motor. */
+/** O que a IA gera, num bloco só dela: imagens, com o preço de cada uma, e o estilo. Os cartões são exemplos, e dizem isso. Os vídeos, quando
+ *  houver motor. */
 function DaIA({ e, escolher, daIA }: Pick<Props, 'e' | 'escolher' | 'daIA'>) {
   const moeda = useMoeda()
-  const amostra = e.midias && e.midias !== NAO ? e.midias : ESTILOS_MIDIA[0].id
   return (
-    <div className="esdaia">
-      <div className="esquetipo">
-        <div className="esc vale">
-          <span>
-            <AmostraEstilo id={amostra} />
+    <section className="esdaia pr-api" aria-label="Gerar com Zivo IA">
+      <header>
+        <span className="blic" aria-hidden="true">
+          <IconeIA />
+        </span>
+        <div>
+          <b>Gerar com Zivo IA</b>
+          <small>Imagens novas, feitas para o que você fala. Os cartões são só exemplos de estilo.</small>
+        </div>
+        <ul aria-label="O que ela gera">
+          <li className="vale">
             <Traco d={IC_FOTO} />
-          </span>
-          <b>
-            Imagens
-            {moeda.porDolar > 0 && <small>~{moeda.txt(MOTOR_IMAGEM.usd)} cada</small>}
-          </b>
-        </div>
-        <div className="esc video breve" aria-disabled="true">
-          <span>
-            <AmostraEstilo id={amostra} />
+            <span>
+              Gerar imagens
+              {moeda.porDolar > 0 && <small>~{moeda.txt(MOTOR_IMAGEM.usd)} cada</small>}
+            </span>
+          </li>
+          <li aria-disabled="true">
             <Traco d={IC_TOCA} />
-          </span>
-          <b>
-            Vídeos
-            <small>{VIDEO_EM_BREVE}</small>
-          </b>
-        </div>
-      </div>
+            <span>
+              Gerar vídeos
+              <small>{VIDEO_EM_BREVE}</small>
+            </span>
+          </li>
+        </ul>
+      </header>
       <div className="esgrade imagens">
         {ESTILOS_MIDIA.map((x) => (
           <button key={x.id} type="button" className="esc" data-v={x.id} aria-pressed={e.midias === x.id} onClick={() => escolher(x.id)}>
             <span>
               <AmostraEstilo id={x.id} />
+              <em>Exemplo</em>
             </span>
-            <b>{x.nome}</b>
+            <b>
+              {x.nome}
+              <small>
+                <IconeIA />
+                {e.midias === x.id ? 'Vai gerar assim' : 'Gerar assim'}
+              </small>
+            </b>
             <Selo v={x.id} daIA={daIA?.midias} />
           </button>
         ))}
       </div>
-    </div>
+    </section>
   )
 }
 

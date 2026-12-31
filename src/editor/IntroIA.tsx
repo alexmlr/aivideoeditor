@@ -1,6 +1,7 @@
 // Aba Aberturas › Criar com Zivo IA: os jeitos de a IA fazer a abertura (ou o encerramento). Minha arte: ela nasce de uma arte da pessoa (ArteIA.tsx).
 // Ideias: a IA lê a fala e monta três prontas, com os nossos modelos; clicar numa já a põe no vídeo. Imagem: ela cria a cena, e o título entra por
 // cima. Vídeo: ainda não tem motor, e a tela diz isso. O que cada uma gasta aparece embaixo do botão. A lógica é a de iaIntro.ts.
+import { coresDoModeloDe } from './vinhetas'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { LadoVinheta, ModeloVinheta, Vinheta } from '../core/vinheta'
 import { AmostraEstilo, ESTILOS_MIDIA } from './AmostraEstilo'
@@ -22,7 +23,6 @@ import { MOTOR_IMAGEM, VIDEO_EM_BREVE } from './motoresIA'
 import { Escolha } from './PecasMeio'
 import { ehVertical, useEditor } from './store'
 import { VideoEmBreve } from './VideoEmBreve'
-import { modeloDe } from './vinhetaDesenho'
 import './introIA.css'
 
 const IC_IDEIA = 'M9.5 18.5h5M10.5 21.5h3M12 2.8a6.4 6.4 0 0 0-3.9 11.5c.8.7 1.3 1.4 1.3 2.4h5.2c0-1 .5-1.7 1.3-2.4A6.4 6.4 0 0 0 12 2.8z'
@@ -192,13 +192,12 @@ function Ideias({ lado, v, dentro }: { lado: LadoVinheta; v: Vinheta; dentro: bo
   )
 }
 const amostra = (id: string, m: ModeloVinheta): Pick<Ideia, 'modelo'> => {
-  const [c1, c2] = modeloDe(id).cores
-  return { modelo: { id, titulo: m.titulo, sub: '', c1, c2 } }
+  return { modelo: { id, titulo: m.titulo, sub: '', ...coresDoModeloDe(id) } }
 }
 function CartaoIdeia({ i, base, dur, anda }: { i: Pick<Ideia, 'modelo'>; base: ModeloVinheta; dur: number; anda: boolean }) {
-  const { id, titulo, sub, c1, c2 } = i.modelo
+  const { id, titulo, sub, c1, c2, c3 } = i.modelo
   const { logo, foto } = base
-  const modelo = useMemo(() => ({ id, titulo, sub, c1, c2, logo, foto }), [id, titulo, sub, c1, c2, logo, foto])
+  const modelo = useMemo(() => ({ id, titulo, sub, c1, c2, c3, logo, foto }), [id, titulo, sub, c1, c2, c3, logo, foto])
   return <MiniVinheta modelo={modelo} dur={dur} anda={anda} />
 }
 

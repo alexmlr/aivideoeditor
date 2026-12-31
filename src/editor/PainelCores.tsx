@@ -4,7 +4,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { create } from 'zustand'
-import { contraste } from '../core/kits'
+import { contraste, terceiraCor, type Esquema } from '../core/kits'
 import type { LadoVinheta, ModeloVinheta, Vinheta } from '../core/vinheta'
 import { BotaoFechar } from './BotaoFechar'
 import { Traco } from './ControleVoz'
@@ -13,7 +13,7 @@ import { useCoresDe } from './coresVivas'
 import { Imagem, Quadro, Uma } from './SeletorCores'
 import { useEditor } from './store'
 import { coresDoFundo, modeloDe } from './vinhetaDesenho'
-import { coresDoModelo, mostrarVinheta, mudarModelo, useVinheta } from './vinhetas'
+import { coresDoModelo, coresDoModeloDe, mostrarVinheta, mudarModelo, useVinheta } from './vinhetas'
 import './painelCores.css'
 
 export const IC_PALETA = 'M12 3.5a8.5 8.5 0 0 0 0 17c1.3 0 2-.9 2-1.9 0-1.3-1-1.6-1-2.7 0-.9.7-1.6 1.7-1.6h2.1a3.7 3.7 0 0 0 3.7-3.7C20.5 6.5 16.7 3.5 12 3.5zM7.8 12.5h.01M8.8 8.5h.01M12.7 6.9h.01M16.5 8.7h.01'
@@ -25,24 +25,24 @@ interface PaletaPronta extends Cores {
 }
 /** As prontas: primeiro as que deixam o fundo com o modelo, depois as que já trazem o fundo e o texto. */
 export const PALETAS: PaletaPronta[] = [
-  { n: 'Violeta e azul', c1: '#7a5cff', c2: '#19b4ff' },
-  { n: 'Rosa e laranja', c1: '#ff4f8b', c2: '#ff9a3d' },
-  { n: 'Verde e limão', c1: '#0fb58a', c2: '#c6f23c' },
-  { n: 'Vermelho e amarelo', c1: '#ff3b3b', c2: '#ffd23f' },
-  { n: 'Grafite e branco', c1: '#3b4054', c2: '#eef0f7' },
-  { n: 'Noite neon', c1: '#ff2d95', c2: '#00e5ff', cf: '#0b0718', ct: '#ffffff' },
-  { n: 'Oceano', c1: '#0a84ff', c2: '#5ce1e6', cf: '#04142e', ct: '#eaf6ff' },
-  { n: 'Floresta', c1: '#3fa56b', c2: '#e3b448', cf: '#10201a', ct: '#f4f1e4' },
-  { n: 'Pôr do sol', c1: '#ff6b35', c2: '#ffc45c', cf: '#2a1130', ct: '#fff4ea' },
-  { n: 'Preto e dourado', c1: '#d4af37', c2: '#f4e3a1', cf: '#0c0a07', ct: '#fff8e1' },
-  { n: 'Lima no escuro', c1: '#c8f135', c2: '#ffffff', cf: '#15171a', ct: '#f5f7f2' },
-  { n: 'Aurora boreal', c1: '#00c2a8', c2: '#8a7bff', cf: '#071a1f', ct: '#e9fffb' },
-  { n: 'Creme e terracota', c1: '#c8553d', c2: '#f2a65a', cf: '#f7efe2', ct: '#2b1d14' },
-  { n: 'Lilás e menta', c1: '#7c66f5', c2: '#5fd6b1', cf: '#f4f1ff', ct: '#211a3c' },
-  { n: 'Cereja', c1: '#d7263d', c2: '#ff8fa3', cf: '#fff1f3', ct: '#3a0a14' },
-  { n: 'Pêssego', c1: '#ff7a59', c2: '#ffb59e', cf: '#fff3ec', ct: '#3b1a12' },
-  { n: 'Azul de empresa', c1: '#1d4ed8', c2: '#38bdf8', cf: '#f3f7ff', ct: '#0b1b3b' },
-  { n: 'Concreto', c1: '#ff5a1f', c2: '#8d93a3', cf: '#e8e9ee', ct: '#15171c' },
+  { n: 'Violeta e azul', c1: '#7a5cff', c2: '#19b4ff', c3: '#ff7ac6' },
+  { n: 'Rosa e laranja', c1: '#ff4f8b', c2: '#ff9a3d', c3: '#ffd84d' },
+  { n: 'Verde e limão', c1: '#0fb58a', c2: '#c6f23c', c3: '#1f7ae0' },
+  { n: 'Vermelho e amarelo', c1: '#ff3b3b', c2: '#ffd23f', c3: '#ff8ab5' },
+  { n: 'Grafite e branco', c1: '#3b4054', c2: '#eef0f7', c3: '#5b8cff' },
+  { n: 'Noite neon', c1: '#ff2d95', c2: '#00e5ff', c3: '#ffe14a', cf: '#0b0718', ct: '#ffffff' },
+  { n: 'Oceano', c1: '#0a84ff', c2: '#5ce1e6', c3: '#a58bff', cf: '#04142e', ct: '#eaf6ff' },
+  { n: 'Floresta', c1: '#3fa56b', c2: '#e3b448', c3: '#d9674a', cf: '#10201a', ct: '#f4f1e4' },
+  { n: 'Pôr do sol', c1: '#ff6b35', c2: '#ffc45c', c3: '#e0457b', cf: '#2a1130', ct: '#fff4ea' },
+  { n: 'Preto e dourado', c1: '#d4af37', c2: '#f4e3a1', c3: '#9c6b2f', cf: '#0c0a07', ct: '#fff8e1' },
+  { n: 'Lima no escuro', c1: '#c8f135', c2: '#ffffff', c3: '#5ee0c1', cf: '#15171a', ct: '#f5f7f2' },
+  { n: 'Aurora boreal', c1: '#00c2a8', c2: '#8a7bff', c3: '#f58bd1', cf: '#071a1f', ct: '#e9fffb' },
+  { n: 'Creme e terracota', c1: '#c8553d', c2: '#f2a65a', c3: '#5f7f63', cf: '#f7efe2', ct: '#2b1d14' },
+  { n: 'Lilás e menta', c1: '#7c66f5', c2: '#5fd6b1', c3: '#ff9ec4', cf: '#f4f1ff', ct: '#211a3c' },
+  { n: 'Cereja', c1: '#d7263d', c2: '#ff8fa3', c3: '#f2b134', cf: '#fff1f3', ct: '#3a0a14' },
+  { n: 'Pêssego', c1: '#ff7a59', c2: '#ffb59e', c3: '#6fae9a', cf: '#fff3ec', ct: '#3b1a12' },
+  { n: 'Azul de empresa', c1: '#1d4ed8', c2: '#38bdf8', c3: '#f5a623', cf: '#f3f7ff', ct: '#0b1b3b' },
+  { n: 'Concreto', c1: '#ff5a1f', c2: '#8d93a3', c3: '#2b3a67', cf: '#e8e9ee', ct: '#15171c' },
 ]
 /** Quantas o painel mostra, contando as da pessoa (do logo e do vídeo) e a do modelo. */
 const VISTAS = 20
@@ -50,7 +50,7 @@ const VISTAS = 20
 const MIN_CONTRASTE = 2.4
 
 const iguais = (a: Cores, b: Cores) => a.c1 === b.c1 && a.c2 === b.c2 && a.c3 === b.c3 && a.cf === b.cf && a.ct === b.ct
-const doModelo = (m: ModeloVinheta) => coresDoModelo(m) && !m.c3 && !m.cf && !m.ct
+const doModelo = (m: ModeloVinheta) => coresDoModelo(m) && !m.cf && !m.ct
 
 /** O painel aberto: de que lado e o lugar do botão que o abriu. */
 export const usePainelCores = create<{ lado: LadoVinheta; de: HTMLElement } | null>(() => null)
@@ -118,9 +118,9 @@ function Painel({ lado, de }: { lado: LadoVinheta; de: HTMLElement }) {
   }
   const doVideo = useCoresDe(useEditor((s) => s.fontes[0]?.thumb))
   const doLogo = useCoresDe(m.logo?.url)
-  const dela = (n: string, [c1, c2]: [string, string]): PaletaPronta => ({ n, c1, c2, cf: undefined, ct: undefined })
-  const minhas = [dela('Do modelo', M.cores), ...(doLogo ? [dela('Do seu logo', doLogo)] : []), ...(doVideo ? [dela('Do seu vídeo', doVideo)] : [])]
-  // (a do modelo não mexe nos detalhes: eles já são da arte)
+  const dela = (n: string, [c1, c2, c3]: Esquema): PaletaPronta => ({ n, c1, c2, c3, cf: undefined, ct: undefined })
+  // (numa arte da pessoa, os detalhes já são os da arte)
+  const minhas = [m.arte ? dela('Do modelo', M.cores) : { n: 'Do modelo', ...coresDoModeloDe(M) }, ...(doLogo ? [dela('Do seu logo', doLogo)] : []), ...(doVideo ? [dela('Do seu vídeo', doVideo)] : [])]
   const paletas = [...minhas, ...PALETAS].slice(0, VISTAS).map((p, i) => ({ n: p.n, ...(i ? daPaleta(m, p) : p) }))
   const on = doModelo(m) ? 0 : paletas.findIndex((p, i) => i > 0 && iguais(p, m))
 
@@ -175,10 +175,11 @@ function Painel({ lado, de }: { lado: LadoVinheta; de: HTMLElement }) {
                   aria-checked={i === on}
                   aria-label={p.n}
                   title={p.n}
-                  style={{ '--f': cf, '--t': p.ct ?? ct, '--c': p.c1, '--d': p.c2 } as CSSProperties}
+                  style={{ '--f': cf, '--t': p.ct ?? ct, '--c': p.c1, '--d': p.c2, '--e': p.c3 ?? terceiraCor([p.c1, p.c2]) } as CSSProperties}
                   onClick={() => muda({ c1: p.c1, c2: p.c2, c3: p.c3, cf: p.cf, ct: p.ct })}
                 >
                   <b>Aa</b>
+                  <i />
                   <i />
                   <i />
                 </button>
@@ -188,7 +189,7 @@ function Painel({ lado, de }: { lado: LadoVinheta; de: HTMLElement }) {
           <p className="corqual" aria-live="polite">
             {on >= 0 ? paletas[on].n : 'Do seu jeito'}
           </p>
-          <Imagem atual={q[qual]} aoLer={([a, b]) => (setQual('c1'), muda({ c1: a, c2: b ?? '#ffffff', c3: daPaleta(m, { ...m, c1: a }).c3 }))} usar={(c) => muda({ [qual]: c })} />
+          <Imagem atual={q[qual]} aoLer={([c1, c2 = '#ffffff', c3]) => (setQual('c1'), muda(daPaleta(m, { ...m, c1, c2, c3 })))} usar={(c) => muda({ [qual]: c })} />
         </div>
         <div>
           <div className="corvagas">
@@ -197,7 +198,7 @@ function Painel({ lado, de }: { lado: LadoVinheta; de: HTMLElement }) {
               return (
                 <div key={k} className="corvaga" onPointerEnter={() => apontarCor(lado, k)} onPointerLeave={() => apontarCor(lado, null)}>
                   <Uma nome={n} cor={q[k]} on={qual === k} abrir={() => setQual(k)} mudar={(c) => muda({ [k]: c })} />
-                  {(auto || k === 'c3') && m[k] && (
+                  {(auto || (k === 'c3' && m.arte)) && m[k] && (
                     <button type="button" aria-label={n + ': voltar para a ' + (auto ? 'automática' : 'da arte')} title={'Voltar para a cor ' + (auto ? 'automática' : 'da arte')} onClick={() => muda({ [k]: undefined })}>
                       <Traco d={IC_X} />
                     </button>
@@ -216,7 +217,7 @@ function Painel({ lado, de }: { lado: LadoVinheta; de: HTMLElement }) {
         </div>
       </div>
       <footer className="trpe">
-        <button type="button" className="trremover" disabled={doModelo(m)} onClick={() => muda({ c1: M.cores[0], c2: M.cores[1], c3: undefined, cf: undefined, ct: undefined })}>
+        <button type="button" className="trremover" disabled={doModelo(m)} onClick={() => muda({ ...coresDoModeloDe(m), cf: undefined, ct: undefined })}>
           Voltar às do modelo
         </button>
         <button type="button" className="trok" onClick={fechar}>

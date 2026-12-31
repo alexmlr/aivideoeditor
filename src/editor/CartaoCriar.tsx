@@ -4,6 +4,7 @@ import { memo, useEffect, useState, type ComponentType } from 'react'
 import type { ArteAbertura } from '../core/arteAbertura'
 import { ARTES_EXEMPLO } from '../core/artesExemplo'
 import type { FormaKit } from '../core/formasKit'
+import type { IdDica } from './dicas'
 import { IconeIA } from './IconeIA'
 import { semMovimento } from './preferencias'
 import './cartaoCriar.css'
@@ -60,9 +61,9 @@ const Desenho = memo(function Desenho({ Tela, vez }: { Tela: ComponentType<TelaC
 })
 
 /** Tela = o que nasce da arte; vez = quanto cada arte fica (s); children = o que ela vira. */
-export function CartaoCriar({ Tela, vez, dica, children, aoClicar }: { Tela: ComponentType<TelaCriar>; vez: number; dica?: string; children: string; aoClicar: () => void }) {
+export function CartaoCriar({ Tela, vez, zivo, children, aoClicar }: { Tela: ComponentType<TelaCriar>; vez: number; zivo: IdDica; children: string; aoClicar: () => void }) {
   return (
-    <button type="button" className="abia pr-api" title={dica} onClick={aoClicar}>
+    <button type="button" className="abia pr-api" data-zivo={zivo} onClick={aoClicar}>
       <span className="abdentro">
         <Desenho Tela={Tela} vez={vez} />
         <span>

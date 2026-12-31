@@ -1,7 +1,7 @@
 // As ferramentas dos modelos de abertura e de encerramento (vinhetaDesenho.ts e os arquivos de cada família): o quadro que eles recebem,
 // o ritmo, as cores, o texto que cabe no lugar dele e as peças que se repetem.
 import { COLA, daDireita, letrasLigadas, ordemNaTela, prenderDirecao, toques } from '../core/escritas'
-import { contraste, legivel } from '../core/kits'
+import { contraste, legivel, terceiraCor, type Esquema } from '../core/kits'
 import type { LadoVinheta, LugarLogo, ModeloVinheta } from '../core/vinheta'
 import { altoDaLinha, AUMENTO, fonteMo, fonteNo, pedirLetras, pesoPerto } from './fontesMo'
 import { riscar } from './motionBase'
@@ -360,6 +360,10 @@ export function deFoto(q: Quadro, peso = 0.62) {
   cheio(q, alfa(mistura(m.c1, NOITE, 0.72), veuDaFoto(peso, luzDaFoto(foto!))))
   cheio(q, degrade(c, 0, 0, 0, A, alfa(NOITE, 0.25), alfa(NOITE, 0), alfa(NOITE, 0.5)))
 }
+/** A terciária: a dos detalhes. Todo modelo pinta alguma coisa com ela. */
+export const terceira = (m: Pick<ModeloVinheta, 'c1' | 'c2' | 'c3'>) => terceiraCor([m.c1, m.c2, m.c3])
+/** O caminho da primária à secundária, passando pela terciária (k de 0 a 1). */
+export const entre = (m: Pick<ModeloVinheta, 'c1' | 'c2' | 'c3'>, k: number) => (k < 0.5 ? mistura(m.c1, terceira(m), k * 2) : mistura(terceira(m), m.c2, k * 2 - 1))
 /** Cores que se movem devagar atrás de tudo. */
 export function luzes(q: Quadro, base: string, forca = 0.75) {
   const { c, L, A, t, m } = q
@@ -368,7 +372,7 @@ export function luzes(q: Quadro, base: string, forca = 0.75) {
   // (a luz não aparece somada a um fundo claro: ali, as cores entram por cima dele)
   const claro = sobre(base) !== '#ffffff'
   if (!claro) c.globalCompositeOperation = 'screen'
-  const cores = [m.c1, m.c2, mistura(m.c1, m.c2, 0.5), mistura(m.c1, NOITE, 0.25)]
+  const cores = [m.c1, m.c2, terceira(m), mistura(m.c1, NOITE, 0.25)]
   cores.slice(0, claro ? 3 : 4).forEach((cor, i) => {
     const x = L * (0.5 + 0.42 * Math.cos(t * 0.33 + i * 1.7))
     const y = A * (0.5 + 0.46 * Math.sin(t * 0.41 + i * 2.4))
@@ -525,8 +529,8 @@ export interface Modelo {
   /** O que ele tem de próprio, numa frase curta. */
   dica: string
   fontes: Letra[]
-  /** Duas cores que combinam com ele. */
-  cores: [string, string]
+  /** As cores com que ele vem: a primária, a secundária e a terciária (sem ela, sai das outras duas). */
+  cores: Esquema
   /** O fundo e o texto por cima dele, enquanto a pessoa não os escolhe: uma cor ou a conta que a tira das duas. */
   fundo: string | ((m: DuasCores) => string)
   tinta?: string | ((m: DuasCores & { cf: string }) => string)

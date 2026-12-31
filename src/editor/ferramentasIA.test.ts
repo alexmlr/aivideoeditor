@@ -231,7 +231,7 @@ describe('o vídeo base', () => {
   })
   it('muda a velocidade de algumas ou de todas', async () => {
     const antes = trechosDoVideo().edDur
-    expect((await faz('mudar_velocidade', { falas: [2, 3], velocidade: 2 })).fez).toBe('pôs a velocidade em 2× em 2 falas')
+    expect((await faz('mudar_velocidade', { falas: [2, 3], velocidade: 2 })).fez).toBe('pôs a velocidade em 2,0\u00a0x em 2 falas')
     expect(fala(2).vel).toBe(2)
     expect(trechosDoVideo().edDur).toBeLessThan(antes)
     expect((await faz('mudar_velocidade', { velocidade: 1 })).fez).toMatch(/no vídeo todo/)
@@ -334,7 +334,7 @@ describe('motions', () => {
     const kit = ORDEM_KITS[3]
     await faz('usar_template', { template: kit, cores: ['#F00', '00ff00'] })
     await faz('criar_motions', { motions: [{ fala: 4, tipo: 'hl', textos: { texto: 'Uma tarefa só' } }] })
-    expect(ED().motions[0]).toMatchObject({ kit, tx: { marca: ['#ff0000', '#00ff00'] } })
+    expect(ED().motions[0]).toMatchObject({ kit, tx: { marca: ['#ff0000', '#00ff00', expect.stringMatching(/^#/)] } })
     await faz('criar_motions', { motions: [{ fala: 6, tipo: 'hl', textos: { texto: 'Descanse' } }] })
     expect(ED().motions.map((m) => m.tx?.marca?.[0])).toEqual(['#ff0000', '#ff0000'])
     await faz('usar_template', { template: kit, cores: [] })

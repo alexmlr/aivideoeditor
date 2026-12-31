@@ -1,4 +1,5 @@
 // A IA na abertura e no encerramento: a resposta das ideias, o pedido da cena e onde a cena pronta vai parar.
+import { terceiraCor } from '../core/kits'
 import { readFileSync } from 'node:fs'
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ItemRoteiro } from '../core/tipos'
@@ -62,14 +63,14 @@ const ideia = { jeito: 'Direta', porque: 'Vai ao ponto', modelo: 'digita', titul
 describe('a resposta das ideias', () => {
   it('fica com o que dá para usar', () => {
     expect(lerIdeias([ideia], 'abre')).toEqual([
-      { jeito: 'Direta', porque: 'Vai ao ponto', modelo: { id: 'digita', titulo: ideia.titulo, sub: '', c1: '#2255ff', c2: '#ff8800' }, clima: 'elegante', cena: ideia.cena, cena_pt: ideia.cena_pt },
+      { jeito: 'Direta', porque: 'Vai ao ponto', modelo: { id: 'digita', titulo: ideia.titulo, sub: '', c1: '#2255ff', c2: '#ff8800', c3: terceiraCor(['#2255ff', '#ff8800']) }, clima: 'elegante', cena: ideia.cena, cena_pt: ideia.cena_pt },
     ])
   })
   it('conserta o que veio errado: modelo do outro lado, cor inválida, clima que não existe, texto comprido', () => {
     const [i] = lerIdeias([{ ...ideia, modelo: 'inscreva', c1: 'azul', clima: 'triste', titulo: '  Um \n título ' + 'x'.repeat(200), jeito: '', cena_pt: 5 }], 'abre')
     const m = MODELOS.find((x) => x.lado === 'abre')!
     expect(i.modelo.id).toBe(m.id)
-    expect([i.modelo.c1, i.modelo.c2]).toEqual(m.cores)
+    expect([i.modelo.c1, i.modelo.c2]).toEqual(m.cores.slice(0, 2))
     expect(i.modelo.titulo).toHaveLength(90)
     expect(i.modelo.titulo.startsWith('Um título x')).toBe(true)
     expect(i).toMatchObject({ jeito: m.n, clima: 'elegante', cena_pt: ideia.cena })

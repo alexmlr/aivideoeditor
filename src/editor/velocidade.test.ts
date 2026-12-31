@@ -1,13 +1,13 @@
-// A velocidade da prévia: 1.0x, de 0.25 em 0.25.
+// A velocidade da prévia: 1,0 x, de 0,25 em 0,25.
 import { beforeEach, describe, expect, it } from 'vitest'
 import { mudarVeloc, nomeVeloc, porVeloc, useVeloc, VELOCIDADES, velocAgora } from './velocidade'
 
 describe('a velocidade de reprodução', () => {
   beforeEach(() => mudarVeloc(0))
   it('é lida em vezes, e não em porcentagem', () => {
-    expect(VELOCIDADES.map(nomeVeloc)).toEqual(['0.5x', '0.75x', '1.0x', '1.25x', '1.5x', '1.75x', '2.0x', '2.25x', '2.5x', '2.75x', '3.0x'])
+    expect(VELOCIDADES.map(nomeVeloc)).toEqual(['0,5', '0,75', '1,0', '1,25', '1,5', '1,75', '2,0', '2,25', '2,5', '2,75', '3,0'].map((n) => n + '\u00a0x'))
   })
-  it('anda um degrau por vez, para nas pontas e volta a 1.0x', () => {
+  it('anda um degrau por vez, para nas pontas e volta a 1,0 x', () => {
     const v = () => useVeloc.getState().v
     mudarVeloc(1)
     expect([v(), velocAgora()]).toEqual([125, 1.25])

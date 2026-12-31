@@ -107,7 +107,7 @@
 .mecampo select{padding-right:18px;background:linear-gradient(45deg,transparent 50%,var(--muted) 0) calc(100% - 7px) 55%/5px 5px no-repeat,linear-gradient(-45deg,transparent 50%,var(--muted) 0) calc(100% - 2px) 55%/5px 5px no-repeat;text-overflow:ellipsis;cursor:pointer}
 .mecampo :is(option,optgroup){background:var(--panel);color:var(--ink)}
 .mecampo input[type=number]{font-variant-numeric:tabular-nums}
-.mecor,.melin{display:grid;grid-template-columns:62px minmax(0,1fr);align-items:center;gap:8px;min-height:30px;font-size:12px;font-weight:600;color:var(--muted)}
+.mecor,.melin{display:grid;grid-template-columns:70px minmax(0,1fr);align-items:center;gap:8px;min-height:30px;font-size:12px;font-weight:600;color:var(--muted)}
 .melin>:nth-child(3){grid-column:2;justify-self:start;margin-top:-3px}
 .melin>small{font-size:11.5px;font-weight:500;line-height:1.4}
 .mecor>div{display:flex;flex-wrap:wrap;gap:8px}
@@ -120,7 +120,7 @@
 .mecor label{overflow:hidden;background:conic-gradient(#ff5d5d,#ffd84d,#3fe6a6,#4dabff,#a47bff,#ff5d5d);cursor:pointer}
 .mecor label input{position:absolute;inset:-6px;width:34px;height:34px;padding:0;border:0;opacity:0;cursor:pointer}
 @container pool (max-width:360px){
-  .mecor{grid-template-columns:52px minmax(0,1fr);gap:10px;font-size:11.5px}
+  .mecor{grid-template-columns:64px minmax(0,1fr);gap:8px;font-size:11.5px}
   .mecor>div{gap:5px}
   .mecor :is(button,label){width:19px;height:19px}
 }

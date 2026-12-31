@@ -36,6 +36,7 @@ import { REGRAS_TELA, textosNoVideo } from './telaIA'
 import { faltaTela, temTela, textosDaTela } from './telaTraduzida'
 import { plural } from './textosIA'
 import { MODELOS, modeloDe } from './vinhetaDesenho'
+import { emVezes } from './velocidade'
 import { noVideo } from './vinhetas'
 
 /** A resposta de uma ferramenta. */
@@ -64,7 +65,7 @@ const PAGINA = 20000
 export const curto = (s: string, n = 90) => (s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s)
 const numaLinha = (s: string) => s.replace(/\s*\n\s*/g, ' / ')
 export const pct = (v: number) => Math.round(v * 100) + '%'
-export const vezes = (v: number) => String(Math.round(v * 100) / 100).replace('.', ',') + '×'
+export const vezes = emVezes
 
 // ---------- as falas ----------
 

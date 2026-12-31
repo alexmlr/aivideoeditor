@@ -2,7 +2,7 @@
 // legendas, as mídias e as cores), como isso vai escrito para a IA e que cara ele dá ao vídeo na demonstração (PreviaEstilo.tsx).
 // Tudo é opcional: o que ficar vazio a IA decide. O que foi escolhido também entra no plano por cima do que ela responder (comEscolhas).
 import { MODELO, NAO, origemDe, type Escolhas, type PlanoEdicao } from '../core/edicaoIA'
-import { ajustarKit, coresNoPar, coresVivas, legivel, parVivo, type FichaKit } from '../core/kits'
+import { ajustarKit, coresNoPar, legivel, terceiraCor, tresDoEsquema, tresVivas, type Esquema, type FichaKit, type TresCores } from '../core/kits'
 import type { Campos, TplId } from '../core/motion'
 import { ESTILOS_MIDIA } from './AmostraEstilo'
 import type { IdVidro } from './IconesVidro'
@@ -20,21 +20,23 @@ interface Aba {
   n: string
   campo: CampoEscolha
   pergunta: string
+  /** Onde escolher ou o que a escolha muda no vídeo, em poucas palavras. */
+  explica: string
   /** A opção de não ter isto no vídeo. */
   sem: string
 }
 export const ABAS: Aba[] = [
-  { id: 'estilo', n: 'Estilo', campo: 'tipo', pergunta: 'Que tipo de vídeo é este?', sem: '' },
-  { id: 'cores', n: 'Cores', campo: 'cores', pergunta: 'Que cores os textos e gráficos devem ter?', sem: '' },
-  { id: 'trilha', n: 'Trilha', campo: 'trilha', pergunta: 'Que clima a música deve ter?', sem: 'Sem música' },
-  { id: 'motions', n: 'Motions', campo: 'template', pergunta: 'Que visual os motions devem ter?', sem: 'Sem motions' },
-  { id: 'legendas', n: 'Legendas', campo: 'legendas', pergunta: 'Como as legendas devem aparecer?', sem: 'Sem legendas' },
-  { id: 'midias', n: 'Mídias', campo: 'midias', pergunta: 'De onde vêm as mídias do vídeo?', sem: 'Sem mídias' },
+  { id: 'estilo', n: 'Estilo', campo: 'tipo', pergunta: 'Que tipo de vídeo é este?', explica: 'Escolha um tipo aqui embaixo.', sem: '' },
+  { id: 'cores', n: 'Cores', campo: 'cores', pergunta: 'Que cores os textos e gráficos devem ter?', explica: 'As cores primárias, secundárias e terciárias definem quais serão as cores presentes em seus textos animados.', sem: '' },
+  { id: 'trilha', n: 'Trilha', campo: 'trilha', pergunta: 'Que clima a música deve ter?', explica: 'A Zivo IA compõe uma trilha nesse clima e a deixa por baixo da sua voz.', sem: 'Sem música' },
+  { id: 'motions', n: 'Motions', campo: 'template', pergunta: 'Que visual os motions devem ter?', explica: 'Motions são textos e gráficos animados, que entram na hora em que você diz cada coisa.', sem: 'Sem motions' },
+  { id: 'legendas', n: 'Legendas', campo: 'legendas', pergunta: 'Como as legendas devem aparecer?', explica: 'É a sua fala escrita na tela, para quem assiste sem som.', sem: 'Sem legendas' },
+  { id: 'midias', n: 'Mídias', campo: 'midias', pergunta: 'Quer enviar suas mídias para passar enquanto fala?', explica: 'As mídias inseridas entram por cima do seu vídeo e preenchem a imagem enquanto você fala.', sem: 'Sem mídias' },
 ]
 export const abaDe = (id: AbaEscolha) => ABAS.find((a) => a.id === id)!
 /** O cartão marcado ('' = nenhum) e a escolha que marcar um deles faz. */
 export const marcado = (campo: CampoEscolha, e: Escolhas): string => (campo === 'cores' ? (e.cores?.join(' ') ?? '') : e[campo])
-export const marcar = (campo: CampoEscolha, v: string): Partial<Escolhas> => (campo === 'cores' ? { cores: v ? (v.split(' ') as [string, string]) : null } : { [campo]: v })
+export const marcar = (campo: CampoEscolha, v: string): Partial<Escolhas> => (campo === 'cores' ? { cores: v ? (v.split(' ') as Esquema) : null } : { [campo]: v })
 
 // ---------- os tipos de vídeo ----------
 
@@ -176,7 +178,7 @@ export const TIPOS_VIDEO: TipoVideo[] = [
     id: 'vendas',
     k: 'vendas',
     n: 'Vendas',
-    d: 'Benefícios e chamada para comprar',
+    d: 'Os benefícios e a oferta',
     pede: 'É para vender: destaque os benefícios e a oferta com motions, mostre imagens do produto ou do serviço em uso e termine com uma chamada para comprar.',
     exemplos: [ex('impacto', 'pop', 'animada', 'realista', 'muitos'), ex('cupom', 'destaque', 'divertida', '3d', 'muitos'), ex('opala', 'palavra', 'urbana', 'realista', 'medida')],
     motions: [
@@ -211,19 +213,6 @@ export const TIPOS_VIDEO: TipoVideo[] = [
       ['lo', { titulo: 'Ouro Preto', texto: 'Verão de 1987' }],
     ],
   },
-  {
-    id: 'noticia',
-    k: 'noticia',
-    n: 'Notícia',
-    d: 'Direto, com dados e fontes',
-    pede: 'É uma notícia: direto e objetivo, com manchete, dados, gráficos e a fonte das informações na tela.',
-    exemplos: [ex('telejornal', 'classica', 'tecnologia', 'realista', 'medida'), ex('jornal', 'destaque', 'suspense', 'realista', 'medida'), ex('mapa', 'karaoke', 'corporativa', 'minimalista', 'medida')],
-    motions: [
-      ['ma', { rotulo: 'Notícia', titulo: 'Vídeo curto já é *metade* do que se assiste', texto: 'Dezembro de 2026' }],
-      ['gb', { titulo: 'Horas por semana', itens: '2022: 9\n2024: 14\n2026: 21' }],
-      ['ft', { texto: 'Pesquisa TIC Domicílios, 2025' }],
-    ],
-  },
 ]
 /** Sem um tipo escolhido. */
 const LIVRE: Pick<TipoVideo, 'exemplos' | 'motions'> = {
@@ -251,26 +240,26 @@ export const LUGARES: { id: PlanoEdicao['legendas']['lugar']; n: string }[] = [
 // ---------- as cores prontas ----------
 
 /** Pares que se leem em cima do vídeo e não se confundem um com o outro: a principal e a segunda. */
-export const PALETAS: { n: string; c: [string, string] }[] = [
-  { n: 'Violeta e azul', c: ['#7a5cff', '#19b4ff'] },
-  { n: 'Azul e ciano', c: ['#2f6bff', '#22d3ee'] },
-  { n: 'Turquesa e menta', c: ['#0ea5b7', '#5eead4'] },
-  { n: 'Verde e limão', c: ['#0fb58a', '#c6f23c'] },
-  { n: 'Verde e dourado', c: ['#1f9d63', '#e9c46a'] },
-  { n: 'Dourado e creme', c: ['#e3b341', '#fff1cf'] },
-  { n: 'Laranja e amarelo', c: ['#ff5a1f', '#ffd23f'] },
-  { n: 'Vermelho e branco', c: ['#ef2b3d', '#ffffff'] },
-  { n: 'Cereja e rosa', c: ['#e11d48', '#ffb3c7'] },
-  { n: 'Rosa e laranja', c: ['#ff4f8b', '#ff9a3d'] },
-  { n: 'Rosa e roxo', c: ['#ff5fa2', '#8b5cf6'] },
-  { n: 'Roxo e limão', c: ['#7c3aed', '#c6f23c'] },
-  { n: 'Azul e laranja', c: ['#2f6bff', '#ff8a1f'] },
-  { n: 'Menta e coral', c: ['#2dd4a7', '#ff7a6b'] },
-  { n: 'Terracota e areia', c: ['#c2683a', '#f2d6a2'] },
-  { n: 'Branco e prata', c: ['#eef0f7', '#8b93a7'] },
+export const PALETAS: { n: string; c: TresCores }[] = [
+  { n: 'Violeta e azul', c: ['#7a5cff', '#19b4ff', '#ff7ac6'] },
+  { n: 'Azul e ciano', c: ['#2f6bff', '#22d3ee', '#b9a8ff'] },
+  { n: 'Turquesa e menta', c: ['#0ea5b7', '#5eead4', '#ffd166'] },
+  { n: 'Verde e limão', c: ['#0fb58a', '#c6f23c', '#1f7ae0'] },
+  { n: 'Verde e dourado', c: ['#1f9d63', '#e9c46a', '#f4efe0'] },
+  { n: 'Dourado e creme', c: ['#e3b341', '#fff1cf', '#b0703c'] },
+  { n: 'Laranja e amarelo', c: ['#ff5a1f', '#ffd23f', '#e11d63'] },
+  { n: 'Vermelho e branco', c: ['#ef2b3d', '#ffffff', '#ffb020'] },
+  { n: 'Cereja e rosa', c: ['#e11d48', '#ffb3c7', '#8e7bff'] },
+  { n: 'Rosa e laranja', c: ['#ff4f8b', '#ff9a3d', '#ffd84d'] },
+  { n: 'Rosa e roxo', c: ['#ff5fa2', '#8b5cf6', '#5ecbff'] },
+  { n: 'Roxo e limão', c: ['#7c3aed', '#c6f23c', '#ff6ad5'] },
+  { n: 'Azul e laranja', c: ['#2f6bff', '#ff8a1f', '#ffd84d'] },
+  { n: 'Menta e coral', c: ['#2dd4a7', '#ff7a6b', '#ffe08a'] },
+  { n: 'Terracota e areia', c: ['#c2683a', '#f2d6a2', '#7d9b76'] },
+  { n: 'Branco e prata', c: ['#eef0f7', '#8b93a7', '#5b8cff'] },
 ]
-/** O nome do par ('' = são as cores da própria pessoa). */
-export const nomePaleta = (cores: Escolhas['cores']) => PALETAS.find((p) => p.c.join() === cores?.join())?.n ?? ''
+/** O nome do esquema ('' = são as cores da própria pessoa). */
+export const nomePaleta = (cores: Escolhas['cores']) => (cores && PALETAS.find((p) => p.c.slice(0, cores.length).join() === cores.join())?.n) ?? ''
 
 // ---------- a cara de cada clima ----------
 
@@ -416,7 +405,7 @@ export function pedidoDasEscolhas(e: Escolhas): string {
   const pedido = e.pedido.trim()
   const campos = [
     e.ritmo && 'motions.quanto: ' + e.ritmo + ' (o ritmo do vídeo todo é ' + nomeDe(RITMOS, e.ritmo).toLowerCase() + ')',
-    e.cores && 'cor1: ' + e.cores[0] + ', cor2: ' + e.cores[1] + ' (as cores que eu quero)',
+    e.cores && 'cor1: ' + e.cores[0] + ', cor2: ' + e.cores[1] + ', cor3: ' + terceiraCor(e.cores) + ' (a primária, a secundária e a terciária que eu quero)',
     liga('trilha', e.trilha, 'trilha.clima: ' + e.trilha),
     pedido && e.trilha !== NAO && 'trilha.pedido: ' + pedido,
     liga('motions', e.template, e.template === MODELO ? 'motions.do_modelo: true' : 'motions.template: ' + e.template + ', motions.do_modelo: false'),
@@ -430,8 +419,8 @@ export function pedidoDasEscolhas(e: Escolhas): string {
 
 // ---------- a cara que o vídeo vai ter ----------
 
-/** As duas cores do vídeo: as da pessoa ou as do template dos motions. */
-export const coresDoVideo = (cores: PlanoEdicao['cores'], kit: FichaKit) => (cores ? parVivo(cores) : coresVivas(kit.cores))
+/** As três cores do vídeo: as da pessoa ou as do template dos motions. */
+export const coresDoVideo = (cores: PlanoEdicao['cores'], kit: FichaKit): TresCores => (cores ? tresDoEsquema(cores) : tresVivas(kit.cores))
 
 const TAMANHO: Record<PlanoEdicao['legendas']['tam'], number> = { pequena: 85, media: 100, grande: 125 }
 /** A altura da legenda (% do quadro): no vídeo em pé, acima dos botões que os aplicativos põem embaixo. */
@@ -482,12 +471,12 @@ export const nomesDoVisual = (v: Visual) =>
 
 const vestidos = new WeakMap<FichaKit, Map<string, FichaKit>>()
 /** O template nas cores do vídeo de referência (sempre o mesmo objeto para as mesmas cores: o desenho dele fica guardado). */
-function vestir(kit: FichaKit, [a, b]: string[]): FichaKit {
+function vestir(kit: FichaKit, [a, b, t]: string[]): FichaKit {
   if (!a) return kit
   const de = vestidos.get(kit) ?? new Map<string, FichaKit>()
   vestidos.set(kit, de)
-  const chave = a + b
-  const k = de.get(chave) ?? ajustarKit(kit, { cores: coresNoPar(kit.cores, [a, b || kit.cores.destaque2]) })
+  const chave = a + b + t
+  const k = de.get(chave) ?? ajustarKit(kit, { cores: coresNoPar(kit.cores, [a, b || kit.cores.destaque2, t]) })
   de.set(chave, k)
   return k
 }
@@ -506,7 +495,7 @@ export function visualDasEscolhas(e: Escolhas, vertical: boolean, volta = 0, doM
   const cobre = (usaAsDela(e) || !de) && cobreTudo(e)
   const escolheu = e.template && e.template !== NAO && e.template !== MODELO
   const kit = escolheu ? resolverKit(e.template) : vestir(resolverKit(x.template), doModelo)
-  const cores = e.cores ?? (doModelo.length > 1 ? ([doModelo[0], doModelo[1]] as [string, string]) : null)
+  const cores = e.cores ?? (doModelo.length > 1 ? ([doModelo[0], doModelo[1], doModelo[2]] as Esquema) : null)
   const estilo = e.legendas || x.legendas
   return {
     kit: e.template === NAO ? null : kit,

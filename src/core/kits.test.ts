@@ -1,6 +1,6 @@
 // Os templates dos motions (no código, "kits"): a ficha (dos prontos e a que a IA monta) é sempre válida, e o texto sempre se lê.
 import { describe, expect, it } from 'vitest'
-import { GRUPOS_KIT, HEX, KITS, KIT_PADRAO, OPCOES_KIT, ajustarKit, arranjoDe, brilho, contraste, coresMo, coresNoPar, coresVivas, filtrarKits, kitComTexto, kitDaIA, kitGuardado, parVivo, type CoresKit, type FichaKit } from './kits'
+import { ajustarKit, arranjoDe, brilho, contraste, coresMo, coresNoPar, coresVivas, filtrarKits, GRUPOS_KIT, HEX, KIT_PADRAO, kitComTexto, kitDaIA, kitGuardado, KITS, OPCOES_KIT, parVivo, terceiraCor, tresVivas, type CoresKit, type FichaKit } from './kits'
 import type { DesenhoLivre } from './motionLivre'
 
 const FONTES = new Set(['anton', 'inter', 'jersey', 'pixelify', 'fredoka', ...KITS.flatMap((k) => Object.values(k.fontes))])
@@ -230,5 +230,35 @@ describe('guardar e ajustar', () => {
     const a = ajustarKit(k, { cores: { destaque: '#00ff00' } })
     expect(a.cores).toEqual({ ...k.cores, destaque: '#00ff00' })
     expect(a.fontes).toEqual(k.fontes)
+  })
+})
+
+describe('a terciária', () => {
+  it('a escolhida vale como está; sem ela, sai das outras duas e não se confunde com nenhuma', () => {
+    expect(terceiraCor(['#7a5cff', '#19b4ff', '#ff7ac6'])).toBe('#ff7ac6')
+    for (const [a, b] of [['#7a5cff', '#19b4ff'], ['#ff0000', '#00ff88'], ['#2f6bff', '#ff8a1f'], ['#ffffff', '#ffe600'], ['#e5281c', '#15120e'], ['#101014', '#ffffff']]) {
+      const c = terceiraCor([a, b])
+      expect(c).toMatch(/^#[0-9a-f]{6}$/)
+      expect([a, b]).not.toContain(c)
+    }
+  })
+  it('todo template dá três cores diferentes', () => {
+    for (const k of KITS) {
+      const t = tresVivas(k.cores)
+      expect(new Set(t).size, k.id).toBe(3)
+      expect(t.slice(0, 2)).toEqual(coresVivas(k.cores))
+    }
+  })
+  it('no template, ela vai para os detalhes; na placa colorida, para o segundo destaque, e aparece nela', () => {
+    const de = (id: string) => KITS.find((k) => k.id === id)!.cores
+    expect(coresNoPar(de('neon'), ['#e11d74', '#14b8a6', '#ffd23f'])).toMatchObject({ destaque: '#e11d74', destaque2: '#14b8a6', extra: '#ffd23f' })
+    const c = coresNoPar(de('cinetico'), ['#2f6bff', '#ff8a1f', '#ffd84d'])
+    expect(c.destaque2).toBe('#ffd84d')
+    expect(contraste(c.destaque2, c.fundo)).toBeGreaterThanOrEqual(2.2)
+  })
+  it('num motion, cada uma das três se troca sozinha', () => {
+    const k = KITS[0]
+    expect(kitComTexto(k, { ac: '#111111', ac2: '#222222', ac3: '#333333' }).cores).toMatchObject({ destaque: '#111111', destaque2: '#222222', extra: '#333333' })
+    expect(kitComTexto(k, { ac3: '#333333' }).cores).toEqual({ ...k.cores, extra: '#333333' })
   })
 })

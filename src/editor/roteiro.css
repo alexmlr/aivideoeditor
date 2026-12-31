@@ -66,7 +66,7 @@
 
 /* ---------- a fala: um cartão com colunas separadas por linhas que somem nas pontas ----------
    Decupagem: tesoura | tocar | texto | lápis · Áudio: tocar | texto | onda · Mídias: (motions) tocar | texto.
-   O cartão é a linha toda; em Mídias, Trilha Sonora, Efeitos e Motion, só a parte do texto (a coluna dos motions fica fora dele) */
+   O cartão é a linha toda; em Edição, só a parte do texto (a coluna dos motions fica fora dele) */
 .edv .row{position:relative;display:grid;grid-template-columns:44px minmax(0,1fr);margin-bottom:7px}
 .edv .row>.vc{display:none}
 .edv:not(.modo-cortes) .row,.edv.modo-audio .row{grid-template-columns:minmax(0,1fr)}
@@ -91,40 +91,28 @@
 .edv .acbaixo{grid-column:1/-1;position:relative;min-width:0;padding:10px 12px 12px}
 .edv .acbaixo::before{content:"";position:absolute;inset:0 0 auto;height:1px;background:var(--linha-x)}
 
-/* tocar a fala: um disco só, com o anel do quanto dela já passou. Com o mouse em cima ele se abre, por cima do texto, e diz as
-   duas opções: só esta fala | daqui até o fim (o recorte abre depois de um instante, para não atrapalhar quem está passando) */
-.edv .fplay{position:relative;z-index:1;display:block;width:var(--disco);height:var(--disco);font-size:12.5px;font-weight:600;line-height:1}
-.edv .fpilula{position:absolute;left:0;top:0;z-index:3;display:flex;height:100%;border-radius:99px;background:color-mix(in srgb,var(--accent) 30%,var(--panel));white-space:nowrap;clip-path:inset(0 calc(100% - var(--disco)) 0 0 round 99px);transition:clip-path .26s cubic-bezier(.3,.85,.3,1),box-shadow .2s}
-.edv .rot:not(.andou) .fplay:hover .fpilula,.edv .fpilula:has(:focus-visible){clip-path:inset(0 0 0 0 round 99px);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 75%,var(--ink));transition-delay:.13s}
-.edv .rot:not(.andou) .fplay:hover,.edv .fplay:has(:focus-visible){filter:drop-shadow(0 6px 12px rgba(8,5,20,.42))}
-.edv .acplays:has(.fplay:hover,.fpilula :focus-visible){z-index:3}
-.edv .fpilula button{display:flex;align-items:center;height:100%;padding:0;border:0;background:none;color:var(--muted);font:inherit;transition:color .15s}
-.edv .fpilula button:hover{color:var(--ink)}
-.edv .fpilula button:focus-visible{outline:none;color:var(--ink);text-decoration:underline;text-underline-offset:4px}
-.edv .fpilula button:first-child{gap:10px;padding-right:14px;color:var(--ink)}
-.edv .fpilula:not(:has(button+button)) button{padding-right:18px}
-.edv .fpilula button+button{position:relative;padding:0 18px 0 14px}
-.edv .fpilula button+button::before{content:"";position:absolute;left:0;top:11px;bottom:11px;width:1px;background:var(--line-strong)}
-.edv .fpilula button[aria-pressed=true]{color:var(--accent-ink)}
-/* os dois textos trocam enquanto toca, e nada sai do lugar */
-.edv .fpilula button:first-child>span{min-width:73px;text-align:left}
-.edv .fpilula button+button>span{min-width:97px;text-align:left}
-@container fala (max-width:270px){
-  /* coluna estreita: as duas opções cabem inteiras */
-  .edv .fpilula{font-size:11.5px;letter-spacing:-.025em}
-  .edv .fpilula button:first-child{gap:5px;padding-right:8px}
-  .edv .fpilula button+button{padding:0 11px 0 8px}
-  .edv .fpilula button>span{min-width:0!important}
+/* tocar a fala: um disco só, com o anel do quanto dela já passou. O que ele toca se escolhe no alto do roteiro */
+.edv .fplay{position:relative;z-index:1;display:grid;place-items:center;width:var(--disco);height:var(--disco);padding:0;border:0;border-radius:50%;background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 30%,transparent),color-mix(in srgb,#1c74fd 22%,transparent));color:var(--accent-ink);transition:background .16s,color .16s,transform .2s var(--mola),box-shadow .2s}
+.edv .fplay:hover{transform:scale(1.07);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 22%,transparent)}
+.edv .fplay:active{transform:scale(.94)}
+.edv .fplay:is(.atual,:hover){background:var(--grad-btn);color:#fff}
+.edv .rplay{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px 14px;min-height:46px;padding:7px 14px 7px 16px;background:var(--linha-x) bottom/100% 1px no-repeat}
+.edv .rplay>span{display:flex;align-items:center;gap:8px;min-width:0;font-size:12.5px;font-weight:600;line-height:1.25;color:var(--muted)}
+.edv .rplay>span>.itocar{flex:none;width:15px;height:15px;color:var(--accent-ink)}
+.edv .rplay .meseg{flex:none;width:210px}
+.edv .rplay .meseg button{min-height:28px}
+@media (max-height:850px){
+  .edv .rplay{min-height:36px;padding-block:3px}
+  .edv .rplay .meseg button{min-height:24px}
+  /* (na Decupagem deitada, na linha do título: as falas ficam com a altura) */
+  .edv.modo-cortes:not(.modo-audio,.vertical) .rplay{position:absolute;top:11px;right:0;background:none}
 }
-.edv .fpilula i{position:relative;flex:none;display:grid;place-items:center;width:var(--disco);height:var(--disco);border-radius:50%;background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 30%,transparent),color-mix(in srgb,#1c74fd 22%,transparent));color:var(--accent-ink);transition:background .16s,color .16s}
-.edv .fpilula button:active i{transform:scale(.94)}
-.edv .fplay.atual i,.edv .fplay:hover i{background:var(--grad-btn);color:#fff}
 .itocar{width:62%;height:62%}
 .itocar path{fill:currentColor;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round;transition:d .22s ease}
 .edv .fpanel{position:absolute;inset:0;transform:rotate(-90deg)}
 .edv .fpanel circle{fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-dasharray:var(--p,0) 1.2;opacity:calc(var(--p,0)*30)}
 .edv .fplay.atual:not(.on) .fpanel{opacity:.5}
-.edv .fplay.on i{box-shadow:inset 0 0 0 2.9px rgba(255,255,255,.2)}
+.edv .fplay.on{box-shadow:inset 0 0 0 2.9px rgba(255,255,255,.2)}
 
 /* os botões da fala: a tesoura, o lápis (cortes finos) e a onda (volume) */
 .edv .gut .tes,.edv .edresp{display:grid;place-items:center;width:34px;height:34px;padding:0;border:0;border-radius:11px;background:transparent;color:var(--muted);transition:background .16s,color .16s,box-shadow .16s}
@@ -142,7 +130,6 @@
 @container fala (max-width:270px){
   .edv .acg{--pcol:46px;--disco:32px}
   .edv .actx{padding:9px 10px}
-  .edv .fplay{font-size:12px}
 }
 
 /* ---------- o texto ---------- */
@@ -174,7 +161,7 @@
 .edv .row.cut .tx{text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--cortado-ac) 70%,transparent);color:var(--cortado-tx)}
 .edv .row.cut .tx .w{cursor:inherit}
 .edv .row.cut .tx .w:hover{background:transparent}
-.edv .row.cut .fplay:not(.atual,:hover) i{background:var(--trilha);color:var(--muted)}
+.edv .row.cut .fplay:not(.atual,:hover){background:var(--trilha);color:var(--muted)}
 .edv .row.cut .ptag{filter:grayscale(1);opacity:.6}
 .edv .row.cut .tes{color:var(--panel);background:var(--cortado-ac)}
 .edv .row.cut .tes:hover{color:var(--panel);background:var(--ink)}

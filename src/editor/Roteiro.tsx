@@ -3,7 +3,7 @@
 // da lista; a que acabou de ser clicada (ou espera o marca-texto), se o texto dela já aparece inteiro, não sai de baixo do mouse.
 // Com as falas cortadas ocultas (cortadas.ts), fica só o texto mantido. O que a comparação com o roteiro ainda aponta
 // aparece nas falas.
-// Em Mídias, Trilha Sonora, Efeitos e Motion: só o texto mantido; clicar na fala leva a agulha ao começo dela, e a coluna ao lado tem os motions.
+// Em Edição: só o texto mantido; clicar na fala leva a agulha ao começo dela, e a coluna ao lado tem os motions.
 // Arrastar sobre as palavras passa um marca-texto no que vira motion (marcarPalavras.ts); com a fala esperando por ele (a caixinha
 // "+"), um clique já marca uma palavra. Soltar um motion do kit numa fala fixa o tipo dela.
 import { Fragment, memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
@@ -55,7 +55,7 @@ function aplicarPalavra(i: number, wi: number, cortar: boolean) {
 
 export type ModoRoteiro = 'cut' | 'au' | 'ed' | 'mo'
 
-/** Mídias, Trilha Sonora, Efeitos e Motion: o que está marcado em cada fala. */
+/** Edição: o que está marcado em cada fala. */
 function useMarcadas(modo: ModoRoteiro) {
   const peds = useEditor((s) => s.moPeds)
   return useMemo(() => new Map<number, Pedido>(modo === 'ed' ? peds.map((p) => [p.uid, p]) : []), [modo, peds])
@@ -229,7 +229,7 @@ export function Roteiro({ modo = 'cut' }: { modo?: ModoRoteiro }) {
           </Fragment>
         )
       })}
-      {/* Mídias, Trilha Sonora, Efeitos e Motion: a coluna ao lado do texto recebe só os motions */}
+      {/* Edição: a coluna ao lado do texto recebe só os motions */}
       {modo === 'ed' && <ColunaMotion />}
     </div>
   )
@@ -336,7 +336,7 @@ interface PropsLinha {
   parte: number | null
   nomeParte: string
   setFoco: (uid: number | null) => void
-  /** Mídias, Trilha Sonora, Efeitos e Motion: o que está marcado nesta fala e se um motion do kit está sendo arrastado por cima. */
+  /** Edição: o que está marcado nesta fala e se um motion do kit está sendo arrastado por cima. */
   ped?: Pedido
   alvo?: boolean
   setAlvo?: (uid: number | null) => void
@@ -414,7 +414,7 @@ const Linha = memo(function Linha({ it, i, modo, parte, nomeParte, setFoco, wdiv
   const feita = usePalavraIA((s) => (s.feita && modo === 'au' && it.words?.some((w) => correcaoDe(w) === s.feita) ? s.feita : ''))
   const acesa = useAchar((s) => !!feita && s.aberto)
   const ws = it.words
-  // Mídias, Trilha Sonora, Efeitos e Motion: as palavras marcadas viram motion (os tipos e o editor dele ficam na coluna do meio)
+  // Edição: as palavras marcadas viram motion (os tipos e o editor dele ficam na coluna do meio)
   const moOn = modo === 'ed' && !it.cut
   const wmo = moOn && ped ? new Set(ped.sel) : null
   const espera = useMotion((s) => moOn && s.marcando === it.uid)
@@ -476,7 +476,7 @@ const Linha = memo(function Linha({ it, i, modo, parte, nomeParte, setFoco, wdiv
           type="button"
           className="tes"
           aria-label="Cortar ou devolver a fala inteira"
-          title={it.cut ? 'Devolver a fala inteira' : 'Cortar a fala inteira'}
+          data-zivo="tesoura"
           onClick={(e) => (e.stopPropagation(), alternar())}
         >
           {TESOURA}
@@ -554,7 +554,7 @@ const Linha = memo(function Linha({ it, i, modo, parte, nomeParte, setFoco, wdiv
                 <button
                   type="button"
                   className="edresp"
-                  title={finos ? 'Fechar os cortes finos desta fala' : 'Cortes finos: ajustar o começo e o fim, quebrar ou juntar'}
+                  data-zivo="fino"
                   aria-label={finos ? 'Fechar os cortes finos desta fala' : 'Cortes finos desta fala'}
                   aria-pressed={finos}
                   onClick={(e) => {
