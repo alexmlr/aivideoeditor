@@ -2,37 +2,47 @@
    blocos (.bloco, .blic, .usolta) e o das janelas flutuantes (.trjan). Roxo (.pr-api) = usa a IA; azul (.pr-local) = no computador. */
 
 /* ---------- no Upload e na lateral ---------- */
-/* os dois cartões dividem a altura que sobra nas opções: altos, o ícone fica em cima e a frase aparece; mais altos, ele cresce, como nos
-   cartões do estilo */
-.chchama{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:9px;min-height:58px}
-.uopts>.chchama{flex:1 1 58px;max-height:340px}
-.chporta{container:porta/size;position:relative;min-width:0;padding:0;border:0;border-radius:18px;background:radial-gradient(90% 90% at 0 0,color-mix(in srgb,var(--pa) 14%,transparent),transparent 74%),var(--sunk);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 26%,var(--line));color:var(--ink);text-align:left;transition:background .2s,box-shadow .2s}
-.chporta.anelvivo{background:radial-gradient(110% 120% at 0 0,color-mix(in srgb,var(--pa) 42%,transparent),transparent 78%),radial-gradient(90% 110% at 100% 100%,color-mix(in srgb,#1c74fd 26%,transparent),transparent 74%),var(--sunk);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 40%,var(--line)),0 12px 26px -16px color-mix(in srgb,var(--pa) 80%,transparent)}
+/* os dois deitados, um embaixo do outro, na altura que sobra nas opções: o que edita tudo é o maior e o único pintado; altos, ganham a frase */
+.chchama{display:grid;grid-template:minmax(0,1.75fr) minmax(0,1fr)/minmax(0,1fr);gap:7px;min-height:78px}
+.uopts>.chchama{flex:1 1 78px;max-height:264px}
+.chporta{container:porta/size;position:relative;min-width:0;padding:0;border:0;border-radius:18px;background:radial-gradient(90% 90% at 0 0,color-mix(in srgb,var(--pa) 12%,transparent),transparent 74%),var(--sunk);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 24%,var(--line));color:var(--ink);text-align:left;transition:background .2s,box-shadow .2s,filter .2s}
 .chporta:hover{box-shadow:inset 0 0 0 1.5px var(--pa),0 12px 26px -14px color-mix(in srgb,var(--pa) 70%,transparent)}
-.chporta>span{display:flex;align-items:center;gap:10px;height:100%;padding:0 11px 0 10px}
-.chporta i{flex:none;display:block;width:36px;height:36px;transition:transform .3s var(--mola)}
+.chporta.principal{background:radial-gradient(70% 130% at 100% 0,color-mix(in srgb,#fff 20%,transparent),transparent 72%),linear-gradient(115deg,#7a45e6,#5a4fe0 52%,#2f6fe6);box-shadow:0 14px 30px -14px color-mix(in srgb,var(--pa) 90%,transparent);color:#fff}
+.chporta.principal:hover{filter:brightness(1.08);box-shadow:0 16px 34px -12px var(--pa)}
+.chporta>span{display:flex;align-items:center;gap:10px;height:100%;padding:0 14px 0 11px}
+.chporta i{flex:none;display:block;width:28px;height:28px;transition:transform .3s var(--mola)}
 .chporta:hover i{transform:translateY(-2px) scale(1.05)}
 .chporta>span>span{min-width:0;display:grid;gap:3px}
-.chporta b{font-size:13px;font-weight:650;line-height:1.25;text-wrap:balance}
-.chporta small{display:none;font-size:11.5px;line-height:1.35;color:var(--muted);text-wrap:pretty}
-/* (baixos: a frase inteira em três linhas) */
-@container porta (max-height:103px){
-  .chporta>span{gap:8px;padding:0 7px 0 9px}
-  .chporta i{width:29px;height:29px}
-  .chporta b{font-size:12px;line-height:1.2}
-}
-@container porta (min-height:104px){
-  .chporta>span{flex-direction:column;align-items:flex-start;justify-content:center;gap:9px;padding:0 13px}
+.chporta b{font-size:12.5px;font-weight:600;line-height:1.22;text-wrap:balance}
+.chporta small{display:none;font-size:12px;line-height:1.35;color:var(--muted);text-wrap:balance}
+.chporta.principal i{width:38px;height:38px}
+.chporta.principal b{font-size:14.5px;font-weight:750}
+.chporta.principal small{color:rgba(255,255,255,.86)}
+@container porta (max-height:33px){.chporta i{width:22px;height:22px}}
+/* (o fundo já é roxo: a estrela do ícone fica clara) */
+.chporta.principal .icvidro linearGradient:first-of-type stop{stop-color:#fff}
+.chporta.principal .icvidro linearGradient:first-of-type stop+stop{stop-color:#d3c4ff}
+@container porta (min-height:68px){
+  .chporta>span{gap:13px;padding:0 16px 0 14px}
+  .chporta i{width:42px;height:42px}
   .chporta b{font-size:13.5px}
+  .chporta small{display:block}
 }
-/* (a frase com duas linhas nos dois cartões: os nomes ficam na mesma altura) */
-@container porta (min-height:126px){.chporta small{display:block;min-height:2.7em}}
-@container porta (min-height:172px){
-  .chporta>span{justify-content:flex-end;gap:5px;padding:0 15px 16px}
-  .chporta i{width:clamp(58px,34cqh,104px);height:clamp(58px,34cqh,104px);margin:auto}
-  .chporta>span>span{gap:4px}
-  .chporta b{font-size:14.5px}
-  .chporta small{font-size:12px}
+@container porta (min-height:92px){
+  .chporta.principal>span{gap:15px;padding:0 18px 0 16px}
+  .chporta.principal i{width:clamp(56px,56cqh,86px);height:clamp(56px,56cqh,86px)}
+  .chporta.principal b{font-size:16.5px;line-height:1.2}
+  .chporta.principal small{font-size:12.5px}
+}
+/* tela baixa com o vídeo já lido: não cabem um em cima do outro. Lado a lado, o que edita tudo continua o maior */
+@media (max-height:900px) and (min-width:1101px){
+  .uopts:has(.upact)>.chchama{grid-template:minmax(0,1fr)/minmax(0,1.3fr) minmax(0,1fr);flex-basis:52px;min-height:52px}
+  .uopts:has(.upact) .chporta>span{gap:8px;padding:0 8px 0 9px}
+  .uopts:has(.upact) .chporta b{font-size:11.5px;line-height:1.18}
+  .uopts:has(.upact) .chporta.principal i{width:30px;height:30px}
+  .uopts:has(.upact) .chporta:not(.principal) i{width:24px;height:24px}
+  .uopts:has(.upact) .chporta.principal b{font-size:13px;line-height:1.18}
+  .uopts:has(.upact) .chporta small{display:none}
 }
 .chvolta{display:flex;align-items:center;gap:8px;margin-top:10px;padding:9px 11px;border:0;border-radius:14px;background:linear-gradient(135deg,color-mix(in srgb,var(--pa) 24%,transparent),color-mix(in srgb,var(--pb) 11%,transparent));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 42%,transparent);color:var(--ink);font-size:12.5px;font-weight:600;text-align:left;transition:box-shadow .18s}
 .chvolta:hover{box-shadow:inset 0 0 0 1px var(--pa),0 0 0 3px color-mix(in srgb,var(--pa) 14%,transparent)}

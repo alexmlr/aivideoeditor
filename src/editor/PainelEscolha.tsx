@@ -65,7 +65,7 @@ export function PainelEscolha({ parte }: { parte: Segue }) {
             e={e}
             mudar={escolher}
             voltar={fecharParte}
-            modelo={{ copia, copiar, capa, so: copia && alternar(segue, parte, { ...e, ...desfazer(parte) }) === segue, cores: seguidas.length > 1 ? [seguidas[0], seguidas[1]] : null }}
+            modelo={{ copia, copiar, capa, so: copia && alternar(segue, parte, { ...e, ...desfazer(parte) }) === segue, cores: seguidas.length > 1 ? [seguidas[0], seguidas[1], seguidas[2]] : null }}
           />
         </section>
         <aside className="chdir" aria-label="Como o vídeo vai ficar">
@@ -80,7 +80,7 @@ export function PainelEscolha({ parte }: { parte: Segue }) {
                   ) : de === 'ia' ? (
                     <MiniIA />
                   ) : p.id === 'cores' && doModelo.length > 1 ? (
-                    <MiniEscolha k="cores" visual={{ ...visual, cores: [doModelo[0], doModelo[1]] }} />
+                    <MiniEscolha k="cores" visual={{ ...visual, cores: [doModelo[0], doModelo[1], doModelo[2]] }} />
                   ) : (
                     <span className={'esmini' + (capa ? '' : ' ic')}>{capa ? <img alt="" src={capa} draggable={false} /> : <Traco d={IC_VIDEO} />}</span>
                   )}

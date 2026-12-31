@@ -75,9 +75,8 @@ function Cabecalho({ ico, titulo, dicas, children }: { ico: string; titulo: stri
 function BotaoCortadas() {
   const ocultas = useCortadas((s) => s.ocultas)
   const n = useEditor((s) => s.items.reduce((a, i) => a + (i.type === 'row' && i.cut ? 1 : 0), 0))
-  const titulo = n ? (ocultas ? 'Mostrar também ' : 'Esconder ') + (n > 1 ? 'os ' + n + ' trechos que estão' : 'o trecho que está') + ' fora do vídeo' : 'Nenhuma fala foi cortada'
   return (
-    <button type="button" className="edtodas rhver pr-local" role="switch" aria-checked={!ocultas} disabled={!n && ocultas} title={titulo} onClick={alternarCortadas}>
+    <button type="button" className="edtodas rhver pr-local" role="switch" aria-checked={!ocultas} data-zivo="cortadas" disabled={!n && ocultas} onClick={alternarCortadas}>
       <i>
         <IconeOlho fechado={ocultas} />
       </i>
@@ -92,7 +91,7 @@ function BotaoCortadas() {
 function BotaoEditarTodas() {
   const on = useRespiroEd((s) => s.todos)
   return (
-    <button type="button" className={'edtodas pr-local' + (on ? ' on' : '')} aria-pressed={on} onClick={alternarRespiroTodos}>
+    <button type="button" className={'edtodas pr-local' + (on ? ' on' : '')} data-zivo="finos" aria-pressed={on} onClick={alternarRespiroTodos}>
       <i>
         <IconeLapis />
       </i>

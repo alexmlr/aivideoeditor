@@ -1,5 +1,5 @@
-// Comparação da gravação com o roteiro planejado (opcional), na Decupagem. No vídeo vertical, ela fica na coluna do meio; no
-// horizontal, numa janela que o botão embaixo do roteiro abre. Os três cartões dizem o que a IA procura e, depois de comparar,
+// Comparação da gravação com o roteiro planejado (opcional), na Decupagem. No vídeo vertical de uma parte, ela fica na coluna do meio; no de várias,
+// numa faixa embaixo delas; no horizontal, num botão embaixo do roteiro: os dois abrem uma janela. Os três cartões dizem o que a IA procura e, depois de comparar,
 // quanto falta resolver de cada coisa. Os apontamentos aparecem nas falas (Roteiro.tsx); o que já foi cortado some.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { create } from 'zustand'
@@ -79,6 +79,31 @@ export function ResumoComparacao() {
   ) : null
 }
 
+/** Vídeo vertical em várias partes: uma faixa discreta embaixo delas. Abre a mesma janela, e o arquivo também pode ser solto nela. */
+export function FaixaComparacao() {
+  const tem = useEditor((s) => !!s.comparacao)
+  const temTexto = useEditor((s) => !!s.roteiro.trim())
+  const { pct, msg } = useComparando()
+  const [janela, setJanela] = useState(false)
+  const { sobre, eventos } = useSoltarRoteiro()
+  return (
+    <section className={'cpfaixa pr-api' + (sobre ? ' sobre' : '')} aria-label="Comparar com o seu roteiro" {...eventos} onDrop={(e) => (eventos.onDrop(e), setJanela(true))}>
+      {tem && <Cartoes />}
+      <div>
+        <Traco d={FOLHA} />
+        <span>
+          <b>{sobre ? 'Solte o roteiro aqui' : tem ? 'Comparado com o seu roteiro' : 'Tem um roteiro?'}</b>
+          <small>{pct != null ? 'Comparando com a gravação… ' + Math.round(pct) + '%' : msg ? 'Não deu certo. Abra para ver.' : tem ? 'Ajuste os cortes: a lista se atualiza sozinha.' : 'Opcional: a Zivo IA mostra o que você pulou ou disse diferente.'}</small>
+        </span>
+        <button type="button" className="cpbt" data-zivo="roteiro" onClick={() => setJanela(true)}>
+          {pct != null ? 'Ver' : tem ? 'Comparar de novo' : temTexto ? 'Continuar' : 'Comparar'}
+        </button>
+      </div>
+      {janela && <JanelaRoteiro aoFechar={() => setJanela(false)} />}
+    </section>
+  )
+}
+
 /** Vídeo horizontal: o botão que abre a comparação. Fechando a janela no meio, o andamento continua nele. */
 export function BotaoComparar() {
   const temComparacao = useEditor((s) => !!s.comparacao)
@@ -87,7 +112,7 @@ export function BotaoComparar() {
   const indo = pct != null
   return (
     <>
-      <button type="button" className={'cpabre' + (indo ? ' indo anelvivo pr-api' : '')} onClick={() => setJanela(true)}>
+      <button type="button" className={'cpabre' + (indo ? ' indo anelvivo pr-api' : '')} data-zivo="roteiro" onClick={() => setJanela(true)}>
         {indo && <i style={{ width: pct + '%' }} aria-hidden="true" />}
         <IconeIA />
         <span>

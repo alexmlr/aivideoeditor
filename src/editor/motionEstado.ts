@@ -20,7 +20,7 @@ import { abrirControle } from './abaMeio'
 import { trechosAgora } from './agora'
 import { useSelMidia } from './insercaoPool'
 import { projetoAtual, somarCustoIA } from './consumo'
-import { KIT_PADRAO, kitComTexto } from '../core/kits'
+import { KIT_PADRAO, kitComTexto, type Esquema } from '../core/kits'
 import { assentado, caixaDoDesenho, camposDoDesenho, camposEm, comOutroDesenho, fichaDoDesenho, mesmoDesenho, porTextos, textoPrincipal, textosDo, type DesenhoLivre } from '../core/motionLivre'
 import { nomeLivre } from '../core/pedidoKit'
 import { IDS_FONTES } from './fontesMo'
@@ -371,8 +371,8 @@ export function trocarKit(id: string, kit: string) {
 export function usarKitNosMotions(kit: string) {
   setMotions((ms) => ms.map((m) => (!m.livre && kitDoMotion(m) !== kit ? comKit(m, kit) : m)))
 }
-/** Pinta estes motions com as duas cores da pessoa (null = de volta às do template). */
-export function pintarMotions(ids: readonly string[], marca: [string, string] | null) {
+/** Pinta estes motions com as cores da pessoa (null = de volta às do template). */
+export function pintarMotions(ids: readonly string[], marca: Esquema | null) {
   setMotions((ms) =>
     ms.map((m) => {
       if (!ids.includes(m.id) || m.livre) return m

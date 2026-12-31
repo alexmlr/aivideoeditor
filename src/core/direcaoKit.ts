@@ -1,7 +1,7 @@
 // Motion Graphics → "Crie o template": o que a pessoa escolhe sobre o template que a Zivo IA vai criar (o estilo, a animação, as letras, as
 // cores…). Tudo é opcional: o que fica vazio a IA decide, olhando a referência. Cada escolha vai por escrito no pedido (textoDirecao) e
 // também vale por cima do que voltar (comDirecao): o que ela marcou, o template tem. As mesmas escolhas montam a prévia, antes de gastar.
-import { brilho, contraste, coresNoPar, KITS, legivel, mistura, rgbDe, sobreCor, type CoresKit, type EnfaseKit, type EntradaKit, type FichaKit, type PlacaKit, type SomKit, type TexturaKit } from './kits'
+import { brilho, contraste, coresNoPar, KITS, legivel, mistura, rgbDe, sobreCor, terceiraCor, type CoresKit, type EnfaseKit, type EntradaKit, type Esquema, type FichaKit, type PlacaKit, type SomKit, type TexturaKit } from './kits'
 
 /** n = o nome na tela; d = uma linha que explica; ia = como a IA lê a escolha. */
 interface Opcao<T extends string = string> {
@@ -122,8 +122,8 @@ export interface DirecaoKit {
   quadros: '' | 'liso' | 'mao'
   letra: string
   caixa: '' | 'alta' | 'normal'
-  /** As duas cores da pessoa (null = as da referência, ou as que a IA achar melhores). */
-  cores: [string, string] | null
+  /** A primária, a secundária e a terciária da pessoa (null = as da referência, ou as que a IA achar melhores). */
+  cores: Esquema | null
   luz: '' | 'claro' | 'escuro' | 'cor'
   fundo: string
   cantos: string
@@ -197,7 +197,7 @@ export function direcaoGuardada(x: unknown): DirecaoKit {
     quadros: um(o.quadros, ['liso', 'mao']),
     letra: um(o.letra, ids(LETRAS_DIR)),
     caixa: um(o.caixa, ['alta', 'normal']),
-    cores: Array.isArray(o.cores) && o.cores.length === 2 && o.cores.every((c) => typeof c === 'string' && HEX.test(c)) ? (o.cores as [string, string]) : null,
+    cores: Array.isArray(o.cores) && (o.cores.length === 2 || o.cores.length === 3) && o.cores.every((c) => typeof c === 'string' && HEX.test(c)) ? (o.cores as Esquema) : null,
     luz: um(o.luz, ['claro', 'escuro', 'cor']),
     fundo: um(o.fundo, ids(FUNDOS_DIR)),
     cantos: um(o.cantos, ids(CANTOS_DIR)),
@@ -227,7 +227,7 @@ export function textoDirecao(d: DirecaoKit, temRef: boolean): string {
   const l = de(LETRAS_DIR, d.letra)
   diz('Letras dos títulos', l && l.ia + ' (ids: ' + l.fontes.join(', ') + ')' + (l.peso ? ', com peso de ' + l.peso.join(' a ') : ''))
   diz('Títulos', d.caixa === 'alta' ? 'em maiúsculas' : d.caixa === 'normal' ? 'em maiúsculas e minúsculas normais' : null)
-  diz('Cores', d.cores && 'as da pessoa: ' + d.cores[0] + ' (a principal) e ' + d.cores[1] + ' (a segunda). O fundo e a tinta combinam com elas')
+  diz('Cores', d.cores && 'as da pessoa: ' + d.cores[0] + ' (a primária: destaque), ' + d.cores[1] + ' (a secundária: destaque2) e ' + terceiraCor(d.cores) + ' (a terciária, dos detalhes: extra). O fundo e a tinta combinam com elas')
   diz('Fundo dos textos', d.luz === 'claro' ? 'claro, com letras escuras' : d.luz === 'escuro' ? 'escuro, com letras claras' : d.luz === 'cor' ? 'de uma cor viva' : null)
   const f = de(FUNDOS_DIR, d.fundo)
   diz('Placa', f && f.ia + ' (em "placa", use ' + f.placas.join(' ou ') + ')')
@@ -320,5 +320,5 @@ export function kitDaDirecao(d: DirecaoKit, ref: readonly string[] = [], i = 0):
   const pronto = de(ESTILOS_DIR, d.estilo)?.kit ?? de(FUNDOS_DIR, d.fundo)?.kit ?? 'aurora'
   const { grupo: _, ...base } = KITS.find((k) => k.id === pronto) ?? KITS[0]
   const daRef = !d.cores && ref.length > 1 && (!d.copiar.length || d.copiar.includes('cores'))
-  return comDirecao({ ...base, id: 'previa', cores: daRef ? coresNoPar(base.cores, [ref[0], ref[1]]) : base.cores }, d, i)
+  return comDirecao({ ...base, id: 'previa', cores: daRef ? coresNoPar(base.cores, [ref[0], ref[1], ref[2]]) : base.cores }, d, i)
 }

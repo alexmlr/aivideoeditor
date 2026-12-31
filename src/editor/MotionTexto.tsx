@@ -3,7 +3,7 @@
 // Num motion feito do zero, só o tamanho e a posição: a letra e as cores de cada parte mudam no estúdio.
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
-import { coresNoPar } from '../core/kits'
+import { coresNoPar, NOMES_COR } from '../core/kits'
 import { MO_TPL, type Motion, type TextoMo } from '../core/motion'
 import { ehCena } from '../core/motionCena'
 import { useTrechos } from './agora'
@@ -29,9 +29,12 @@ const IC_ESP = 'M5 5v14M19 5v14M9 16l3-8 3 8M10.2 13.5h3.6'
 const CORES = {
   cor: ['#ffffff', '#15151a', '#ffd84d', '#8fc6e8', '#3fe6a6'],
   ac: ['#ffd84d', '#ff7a45', '#e64980', '#6d5ff0', '#3fe6a6'],
+  ac2: ['#8fc6e8', '#ffd84d', '#ff7a45', '#6d5ff0', '#3fe6a6'],
+  ac3: ['#ffffff', '#ffd84d', '#e64980', '#8fc6e8', '#3fe6a6'],
   bg: ['#ffffff', '#15151a', '#6d5ff0', '#0f3d5c', '#ffe14a'],
 }
-const NOME_COR = { cor: 'Texto', ac: 'Destaque', bg: 'Fundo' } as const
+const NOME_COR = { ac: NOMES_COR[0], ac2: NOMES_COR[1], ac3: NOMES_COR[2], cor: 'Texto', bg: 'Fundo' } as const
+type CorMo = keyof typeof NOME_COR
 
 const familiaCss = (fam: string) => ({ fontFamily: '"' + fam + '",sans-serif' }) as CSSProperties
 
@@ -300,9 +303,9 @@ export function TextoMotion({ m }: { m: Motion }) {
   const caixa = tx.caixa ?? kit.caixa
   // a do template (ou a da marca da pessoa), as outras cores dele e mais algumas
   const { fundo, tinta, destaque, destaque2, extra } = marca ? coresNoPar(kit.cores, marca) : kit.cores
-  const dele = { cor: kit.cores.tinta, ac: kit.cores.destaque, bg: kit.cores.fundo }
-  const doKit = { cor: [tinta, fundo, destaque], ac: [destaque, destaque2, ...(marca ? [kit.cores.destaque, kit.cores.destaque2] : []), extra], bg: [fundo, dele.bg, tinta, destaque, destaque2] }
-  const cores = (k: 'cor' | 'ac' | 'bg'): Amostra[] => {
+  const dele = { cor: kit.cores.tinta, ac: kit.cores.destaque, ac2: kit.cores.destaque2, ac3: kit.cores.extra, bg: kit.cores.fundo }
+  const doKit = { cor: [tinta, fundo, destaque], ac: [destaque, destaque2, extra, ...(marca ? [kit.cores.destaque, kit.cores.destaque2] : [])], ac2: [destaque2, destaque, extra], ac3: [extra, destaque, destaque2], bg: [fundo, dele.bg, tinta, destaque, destaque2] }
+  const cores = (k: CorMo): Amostra[] => {
     const [pad, ...outras] = doKit[k]
     const cs = [...new Set([...outras, ...CORES[k]])].filter((c) => c !== pad).slice(0, k === 'bg' ? 5 : 6)
     return [{ c: pad, dica: pad === dele[k] ? 'A do template' : 'A da sua marca', tipo: 'pad' }, ...(k === 'bg' && !ehCena(m.tpl) ? [{ c: 'none', dica: 'Sem fundo', tipo: 'nada' as const }] : []), ...cs.map((c) => ({ c, dica: c }))]
@@ -341,7 +344,7 @@ export function TextoMotion({ m }: { m: Motion }) {
       </div>
       <div className="mecorpos">
         <div>
-          {(['cor', 'ac', 'bg'] as const).map((k) => (
+          {(Object.keys(NOME_COR) as CorMo[]).map((k) => (
             <Cores key={k} nome={NOME_COR[k]} amostras={cores(k)} atual={tx[k] || 'pad'} escolher={(a) => mudaTx({ [k]: a.tipo === 'pad' ? undefined : a.c })} livre={(c) => mudaTx({ [k]: c })} />
           ))}
         </div>

@@ -1,9 +1,6 @@
 // Aberturas de papel e tinta: papel rasgado, letras recortadas, camadas de papel, lousa, grafite e o zine de duas cores.
 import { icone, type NomeIcone, pincelSeco, rasgado, texturizar, trama } from './motionBase'
-import {
-  acaso, alfa, bolha, bordas, type C, cheio, chega, cl, cobre, contorno, deFoto, degrade, escreve, freia, fundoPara, idioma, type Letra, letraNo, mistura, type Modelo, mola, NOITE, poeLogo, pr,
-  type Quadro, seLe, sobre, texto, usar, vai,
-} from './vinhetaBase'
+import { acaso, alfa, bolha, bordas, chega, cheio, cl, cobre, contorno, deFoto, degrade, entre, escreve, freia, fundoPara, idioma, letraNo, mistura, mola, NOITE, poeLogo, pr, seLe, sobre, terceira, texto, usar, vai, type C, type Letra, type Modelo, type Quadro } from './vinhetaBase'
 import { baseDa, bloco, emPassos, logoNo, meioTom, organico, pontas, porLinha, semSombra, soltas, sombra, treme } from './vinhetaPecas'
 import { letrasDe } from '../core/escritas'
 
@@ -187,7 +184,7 @@ export const PAPEL: Modelo[] = [
       const S = m.sub.trim() ? texto(c, m.sub, ELITE, L * (v ? 0.76 : 0.6), 2, v ? 46 : 46, 1.2) : null
       const xc = foto && !v ? L * 0.36 : cx
       const topo = A / 2 + y0 - (T.alt + (S ? S.alt + 70 : 0)) / 2
-      const papeis = ['#fffdf6', tx, m.c2, '#fffdf6', m.c1]
+      const papeis = ['#fffdf6', terceira(m), m.c2, tx, m.c1]
       if (logo) {
         const p = cai(0.3)
         if (p > 0) {
@@ -262,14 +259,14 @@ export const PAPEL: Modelo[] = [
           c.rotate(treme(i + 3) * 0.5 + 0.004 * treme(n + i))
           c.scale(p, p)
           sombra(c, alfa(NOITE, 0.25), 14, 7)
-          c.fillStyle = [m.c1, m.c2, mistura(m.c2, fu, 0.55), mistura(m.c1, fu, 0.5), mistura(m.c2, NOITE, 0.45), m.c1][i]
+          c.fillStyle = [m.c1, m.c2, terceira(m), mistura(m.c1, fu, 0.5), mistura(m.c2, NOITE, 0.45), terceira(m)][i]
           pontas(c, 0, 0, (v ? 190 : 210) + 60 * acaso(i), 130 + 50 * acaso(i + 5), 3, 0.92, i, 0.12, i * 9)
           c.fill()
           semSombra(c)
           c.restore()
         }
       if (logo) poeLogo(c, logo, cx, topo - 96, 420, 140, freia(pr(ee, 0, 0.35)), q.atras)
-      const cores = ['#fffdf5', m.c1, escuro, m.c2, '#f7e9bd', '#fffdf5']
+      const cores = ['#fffdf5', m.c1, escuro, m.c2, '#f7e9bd', terceira(m)]
       R.ps.forEach((o, i) => {
         const p = mola(pr(ee, 0.12 + i * Math.min(0.04, 0.9 / R.ps.length), 0.3))
         if (p <= 0) return
@@ -334,7 +331,7 @@ export const PAPEL: Modelo[] = [
         cheio(q, fu)
         // um sol de papel lá no fundo
         const p = mola(pr(e, 0.6, 0.8))
-        c.fillStyle = mistura(fu, m.c2, 0.22)
+        c.fillStyle = mistura(fu, terceira(m), 0.3)
         c.beginPath()
         c.arc(cx + (v ? 200 : 420), cy - (v ? 420 : 210), (v ? 210 : 170) * p, 0, Math.PI * 2)
         c.fill()
@@ -364,7 +361,7 @@ export const PAPEL: Modelo[] = [
       const N = 6
       for (let k = 0; k < N; k++) {
         const u = k / (N - 1)
-        const cor = u < 0.5 ? mistura(mistura(m.c2, '#ffffff', 0.45), m.c2, u * 2) : mistura(m.c2, m.c1, (u - 0.5) * 2)
+        const cor = u < 0.5 ? mistura(mistura(m.c2, '#ffffff', 0.45), m.c2, u * 2) : entre(m, 2 - u * 2)
         const abre = mola(pr(e, 0.05 + (N - 1 - k) * 0.075, 0.95))
         const rx = L * (v ? 0.455 + 0.052 * k : 0.352 + 0.043 * k) * abre
         const ry = A * (v ? 0.3 + 0.045 * k : 0.375 + 0.045 * k) * abre
@@ -457,8 +454,8 @@ export const PAPEL: Modelo[] = [
       // os desenhos dos cantos
       const z = v ? 150 : 165
       const cantos: [NomeIcone, number, number, string, number][] = v
-        ? [['lampada', 0.17, 0.14, m.c1, -0.12], ['sobe', 0.82, 0.12, m.c2, 0.05], ['play', 0.5, 0.2, tx, 0.04], ['lupa', 0.2, 0.86, m.c2, 0.1], ['coracao', 0.8, 0.85, m.c1, 0.14], ['mais', 0.5, 0.8, tx, 0.1]]
-        : [['lampada', 0.09, 0.2, m.c1, -0.14], ['sobe', 0.91, 0.18, m.c2, 0.06], ['play', 0.075, 0.6, tx, 0.05], ['lupa', 0.14, 0.86, m.c2, 0.12], ['coracao', 0.93, 0.56, m.c1, 0.16], ['documento', 0.87, 0.85, tx, -0.08]]
+        ? [['lampada', 0.17, 0.14, m.c1, -0.12], ['sobe', 0.82, 0.12, m.c2, 0.05], ['play', 0.5, 0.2, terceira(m), 0.04], ['lupa', 0.2, 0.86, m.c2, 0.1], ['coracao', 0.8, 0.85, m.c1, 0.14], ['mais', 0.5, 0.8, terceira(m), 0.1]]
+        : [['lampada', 0.09, 0.2, m.c1, -0.14], ['sobe', 0.91, 0.18, m.c2, 0.06], ['play', 0.075, 0.6, terceira(m), 0.05], ['lupa', 0.14, 0.86, m.c2, 0.12], ['coracao', 0.93, 0.56, m.c1, 0.16], ['documento', 0.87, 0.85, terceira(m), -0.08]]
       cantos.forEach(([nome, x, y, cor, giro], i) => rabisco(q, nome, L * x, A * y, z, giz(cor), vai(pr(e, 0.5 + i * 0.16, 0.6)), giro + 0.02 * Math.sin(t * 1.4 + i), 1.35))
       if (B.S) {
         const k = pr(e, 1.45, 0.6)
@@ -522,8 +519,9 @@ export const PAPEL: Modelo[] = [
         if (k <= 0) continue
         const x = cx + (u - 0.5) * B.T.w * 1.08
         const y = yc + B.T.alt * 0.34 * Math.sin(u * 9 + 1)
-        bolha(c, x, y, B.T.alt * 0.42 + 150, i % 3 === 2 ? m.c2 : m.c1, 0.6 * k)
-        c.fillStyle = alfa(i % 3 === 2 ? m.c2 : m.c1, 0.75 * k)
+        const cor = [m.c1, terceira(m), m.c2][i % 3]
+        bolha(c, x, y, B.T.alt * 0.42 + 150, cor, 0.6 * k)
+        c.fillStyle = alfa(cor, 0.75 * k)
         for (let j = 0; j < 16; j++) {
           const a = acaso(i * 31 + j) * 6.3
           const r = (B.T.alt * 0.4 + 120) * (0.6 + 0.7 * acaso(i * 17 + j))
@@ -677,7 +675,7 @@ export const PAPEL: Modelo[] = [
         c.lineTo(x, y + 25)
         c.stroke()
       }
-      ;[m.c1, m.c2, mistura(m.c1, m.c2, 0.5)].forEach((k, i) => {
+      ;[m.c1, m.c2, terceira(m)].forEach((k, i) => {
         c.fillStyle = k
         c.fillRect(cx - 75 + i * 52, mg - 12, 44, 24)
       })

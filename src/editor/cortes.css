@@ -63,6 +63,10 @@
 .edv .plus,.edv .minus{display:none}
 .edv .left.medindo>.card{flex:none!important}
 .mhrow{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+/* o que a etapa faz, em uma frase: na linha do título, do outro lado do Desfazer e do Refazer (em qualquer altura de janela) */
+@media (min-width:1101px){
+  .edv.edv.edv.edv.edv>.mhead>p{position:absolute;right:24px;top:calc(10px + 11.5px);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;max-width:calc(50% - 120px);margin:0;font-size:12.5px;line-height:1.3;text-align:right;text-wrap:balance;transform:translateY(-50%)}
+}
 @media (max-height:820px) and (min-width:1101px){
   .edv .mhead{padding:10px 24px 8px}
   .edv .mhead p{display:none}
@@ -527,7 +531,7 @@ body.ajustandorot,body.ajustandorot *{cursor:col-resize!important;user-select:no
   .edv .mdpico:hover .mdalca::after,.edv .mdalca:focus-visible::after{opacity:1}
   .edv .mdalca:is(:hover,.arr)::after{opacity:1;height:56px;background:var(--accent)}
   .edv .mdalca.arr.ima::after{background:var(--ok);box-shadow:0 0 10px var(--ok)}
-  /* a borda de cima da linha do tempo (Inserção de Mídias e Motion): arrastar para cima aumenta a altura; o que cresce é a
+  /* a borda de cima da linha do tempo (Edição): arrastar para cima aumenta a altura; o que cresce é a
      faixa das mídias (e as camadas dela) */
   .edv .card:has(>.tlalca){position:relative}
   .edv .tlalca{position:absolute;left:0;right:0;top:-12px;height:14px;z-index:3;cursor:row-resize;touch-action:none;outline:none}

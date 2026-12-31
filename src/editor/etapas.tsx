@@ -44,7 +44,7 @@ export const ETAPAS: { id: Etapa; nome: string; rota: string; k: IdVidro; ico: R
   },
   {
     // uma imagem com o brilho do motion
-    id: 'ed', nome: 'Mídias, Trilha Sonora, Efeitos e Motion', rota: '/inserts', k: 'etMidias',
+    id: 'ed', nome: 'Edição', rota: '/inserts', k: 'etMidias',
     ico: (
       <>
         <path d="M11.6 5.4H6.4a3 3 0 0 0-3 3v8.2a3 3 0 0 0 3 3h10.4a3 3 0 0 0 3-3v-4a7.6 7.6 0 0 1-8.2-7.2z" {...luz} />

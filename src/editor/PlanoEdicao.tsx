@@ -174,12 +174,8 @@ function OPlano({ plano }: { plano: PlanoEdicao }) {
   )
 }
 const assistir = () => (fecharConversa(), void assistirVideo())
-/** As duas cores do vídeo: as escolhidas ou as do template. */
-const coresNaTela = (v: Visual): [string, string] | null => {
-  if (v.cores || !v.kit) return v.cores
-  const [a, b] = coresDoVideo(null, v.kit)
-  return [a, b]
-}
+/** As cores do vídeo: as escolhidas ou as do template. */
+const coresNaTela = (v: Visual): Visual['cores'] => v.cores ?? (v.kit && coresDoVideo(null, v.kit))
 
 // ---------- a troca de uma parte ----------
 

@@ -7,11 +7,7 @@ import { fixaNo } from '../core/palavrasFixas'
 import type { ModeloVinheta, Vinheta } from '../core/vinheta'
 import { anotar } from './escrito'
 import { fonteMo, letrasProntas, ligarFonte } from './fontesMo'
-import {
-  acaso, alfa, bolha, bordas, type C, caixa, cheio, chega, cl, cobre, coluna, coresDoFundo, deFoto, degrade, escreve, esquecerMedidas, fixa, fixas, freia, type ImagensModelo,
-  FAMILIAS, type Letra, letraNo, luzes, mistura, type Modelo, mola, NOITE, noTom, pedir, poeLogo, porLetras, pr, type Quadro, respira, sobre, texto, tracar, usar,
-  type LogoSolto, noLugar, usarIdioma, usarLugar, vai,
-} from './vinhetaBase'
+import { acaso, alfa, bolha, bordas, caixa, chega, cheio, cl, cobre, coluna, coresDoFundo, deFoto, degrade, escreve, esquecerMedidas, FAMILIAS, fixa, fixas, freia, letraNo, luzes, mistura, mola, NOITE, noLugar, noTom, pedir, poeLogo, porLetras, pr, respira, seLe, sobre, terceira, texto, tracar, usar, usarIdioma, usarLugar, vai, type C, type ImagensModelo, type Letra, type LogoSolto, type Modelo, type Quadro } from './vinhetaBase'
 import { doZero, modeloDaArte } from './vinhetaArte'
 import { CINEMA } from './vinhetaCinema'
 import { LETRAS } from './vinhetaLetras'
@@ -142,11 +138,12 @@ const DAQUI: Modelo[] = [
         [q.fu, m.ct ?? coresDoFundo(this, m).ct],
         m.cf ? [m.c1, sobre(m.c1)] : [mistura(m.c1, NOITE, 0.9), m.c2],
         [m.c2, sobre(m.c2)],
+        [terceira(m), sobre(terceira(m))],
       ]
       if (t < fimA) {
         const i = Math.min(gs.length - 1, Math.floor(t / passo))
         const p = (t - i * passo) / passo
-        const [fundo, letra] = pares[i % 3]
+        const [fundo, letra] = pares[i % 4]
         cheio(q, fundo)
         const T = texto(c, gs[i], ANTON, L * 0.9, v ? 2 : 1, v ? 520 : 760, 1)
         c.translate(cx, cy)
@@ -192,11 +189,12 @@ const DAQUI: Modelo[] = [
         const p = vai(pr(u, 0.35 * k, 0.55 * k))
         const w = S.w + 84
         c.save()
-        c.fillStyle = m.c2
+        const cor = terceira(m)
+        c.fillStyle = cor
         caixa(c, S.dir ? cx + w / 2 - w * p : cx - w / 2, y2, w * p, S.alt + 44, 12)
         c.fill()
         c.clip()
-        escreve(c, S, cx, y2 + 22, sobre(m.c2))
+        escreve(c, S, cx, y2 + 22, sobre(cor))
         c.restore()
       }
     },
@@ -221,7 +219,7 @@ const DAQUI: Modelo[] = [
           cheio(q, alfa(NOITE, 0.18))
         } else {
           if (m.cf) cheio(q, degrade(c, 0, 0, L, A, mistura(m.cf, '#ffffff', 0.12), m.cf, mistura(m.cf, NOITE, 0.15)))
-          else cheio(q, degrade(c, 0, 0, L, A, mistura(m.c1, '#ffffff', 0.12), mistura(m.c1, m.c2, 0.5), mistura(m.c2, NOITE, 0.15)))
+          else cheio(q, degrade(c, 0, 0, L, A, mistura(m.c1, '#ffffff', 0.12), terceira(m), mistura(m.c2, NOITE, 0.15)))
           const r = Math.min(L, A)
           for (let i = 0; i < 3; i++) {
             const x = L * [0.2, 0.84, 0.62][i] + 60 * Math.sin(t * 0.6 + i * 2)
@@ -361,7 +359,7 @@ const DAQUI: Modelo[] = [
         const a = cobreTudo(i)
         const b = abre(i)
         if (a <= 0 || b >= 1) continue
-        c.fillStyle = [m.c1, m.c2, mistura(m.c1, '#ffffff', 0.25), mistura(m.c1, NOITE, 0.4)][i % 4]
+        c.fillStyle = [m.c1, m.c2, terceira(m), mistura(m.c1, NOITE, 0.4)][i % 4]
         // entra por baixo, sai por cima
         c.fillRect(i * w - 1, A * (1 - a), w + 2, A * (a - b))
       }
@@ -394,7 +392,7 @@ const DAQUI: Modelo[] = [
       c.save()
       c.globalCompositeOperation = 'screen'
       bolha(c, cx - w * 0.3, cy, w * 0.75, m.c1, 0.34 * chega(pr(e, 0.2, 1)) * (0.7 + 0.3 * luz))
-      bolha(c, cx + w * 0.3, cy, w * 0.75, m.c2, 0.3 * chega(pr(e, 0.2, 1)) * (0.7 + 0.3 * luz))
+      bolha(c, cx + w * 0.3, cy, w * 0.75, terceira(m), 0.3 * chega(pr(e, 0.2, 1)) * (0.7 + 0.3 * luz))
       c.restore()
       const cor = degrade(c, x, y, x + w, y + h, m.c1, m.c2)
       const r = 56
@@ -436,7 +434,7 @@ const DAQUI: Modelo[] = [
       c.restore()
       if (S) {
         c.globalAlpha = 0.9 * chega(pr(e, 1.35, 0.5))
-        escreve(c, S, cx, y0 + hl + T.alt + 18, noTom(q, m.c2, 0.45))
+        escreve(c, S, cx, y0 + hl + T.alt + 18, noTom(q, terceira(m), 0.45))
         c.globalAlpha = 1
       }
     },
@@ -491,7 +489,7 @@ const DAQUI: Modelo[] = [
           c.clip()
           c.fillStyle = foto ? alfa(q.fu, 0.85) : q.fu
           c.fillRect(0, y, L, h)
-          escreve(c, T, cx + dx, y1, [m.c1, foto ? sobre(q.fu) : q.tx, m.c2][i % 3])
+          escreve(c, T, cx + dx, y1, [m.c1, terceira(m), m.c2][i % 3])
           c.restore()
         }
       }
@@ -503,7 +501,7 @@ const DAQUI: Modelo[] = [
         const inteira = c.measureText(cs.join('')).width
         const s = cs.slice(0, quantas).join('')
         const w = c.measureText(s).width
-        c.fillStyle = noTom(q, m.c2, 0.3)
+        c.fillStyle = noTom(q, terceira(m), 0.3)
         c.fillText(s, S.dir ? cx + inteira / 2 - w : cx - inteira / 2, y2 + S.px - S.ergue)
         c.direction = 'ltr'
         if (e > 0.8 && Math.floor(t * 2.4) % 2 === 0) c.fillRect(S.dir ? cx + inteira / 2 - w - 8 - S.px * 0.5 : cx - inteira / 2 + w + 8, y2 + S.px * 0.22, S.px * 0.5, S.px * 0.92)
@@ -587,7 +585,7 @@ const DAQUI: Modelo[] = [
         resta -= l.length
       })
       if (quantas < total || Math.floor(t * 2.2) % 2 === 0) {
-        c.fillStyle = m.c2
+        c.fillStyle = terceira(m)
         caixa(c, xc, yc - T.px * 0.55, 5, T.px * 1.1, 2.5)
         c.fill()
       }
@@ -649,7 +647,7 @@ const DAQUI: Modelo[] = [
     bom: 0.12,
     fontes: [ANTON, JAKARTA_BOTAO],
     fam: 'letras',
-    cores: ['#ffcf33', '#1b1b2f'],
+    cores: ['#ffcf33', '#1b1b2f', '#e8472b'],
     fundo: (m) => m.c1,
     tinta: (m) => (contraste(m.c2, m.cf) >= 2.5 ? m.c2 : sobre(m.cf)),
     desenha(q) {
@@ -674,7 +672,7 @@ const DAQUI: Modelo[] = [
       c.beginPath()
       c.arc(cx, cy, R, 0, Math.PI * 2)
       c.stroke()
-      c.strokeStyle = tom
+      c.strokeStyle = foto ? tom : seLe(terceira(m), fundo, 2)
       c.lineCap = 'round'
       c.beginPath()
       c.arc(cx, cy, R, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * p)
@@ -778,7 +776,7 @@ const DAQUI: Modelo[] = [
         for (let i = 0; i < 26; i++) {
           const a = (i / 26) * Math.PI * 2 + acaso(i) * 0.4
           const r = 90 + (200 + 260 * acaso(i + 9)) * chega(q2)
-          c.fillStyle = alfa(i % 3 ? m.c2 : q.tx, 1 - q2)
+          c.fillStyle = alfa([q.tx, m.c2, terceira(m)][i % 3], 1 - q2)
           c.beginPath()
           c.arc(cx + Math.cos(a) * (w / 2 + r - 90), y + Math.sin(a) * r * 0.7, 9 * (1 - q2 * 0.7), 0, Math.PI * 2)
           c.fill()
@@ -873,7 +871,7 @@ const DAQUI: Modelo[] = [
           cobre(c, logo, -R, -R, 2 * R, 2 * R)
           c.restore()
         }
-        c.strokeStyle = alfa(m.c2, 0.6 * (1 - ((t * 0.7) % 1)))
+        c.strokeStyle = alfa(terceira(m), 0.6 * (1 - ((t * 0.7) % 1)))
         c.lineWidth = 5
         c.beginPath()
         c.arc(0, 0, R + 60 * ((t * 0.7) % 1), 0, Math.PI * 2)
@@ -915,7 +913,7 @@ const DAQUI: Modelo[] = [
         c.translate(x, y)
         c.rotate(s * (2 + 3 * acaso(i + 7)) + i)
         c.scale(1, Math.cos(s * 5 + i))
-        c.fillStyle = alfa([m.c1, m.c2, q.tx, mistura(m.c1, '#ffffff', 0.45)][i % 4], 0.9)
+        c.fillStyle = alfa([m.c1, m.c2, q.tx, terceira(m)][i % 4], 0.9)
         c.fillRect(-13, -7, 26, 14)
         c.restore()
       }
@@ -983,7 +981,7 @@ function marca(q: Quadro) {
   c.rotate(t * 0.12)
   for (let i = 0; i < 12; i++) {
     c.rotate(Math.PI / 6)
-    c.fillStyle = degrade(c, 0, 0, 0, -Math.max(L, A) * 0.6, alfa(m.c2, 0.16 * chega(pr(e, 0.2, 1))), alfa(m.c2, 0))
+    c.fillStyle = degrade(c, 0, 0, 0, -Math.max(L, A) * 0.6, alfa(terceira(m), 0.2 * chega(pr(e, 0.2, 1))), alfa(terceira(m), 0))
     c.beginPath()
     c.moveTo(0, 0)
     c.lineTo(-lado * 0.24, -Math.max(L, A) * 0.6)

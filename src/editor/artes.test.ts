@@ -1,4 +1,5 @@
 // As aberturas feitas da arte da pessoa: ficam guardadas no navegador, e a que está num vídeo tem a sua própria cópia.
+import { terceiraCor } from '../core/kits'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ArteAbertura, LogoArte } from '../core/arteAbertura'
 import type { ItemRoteiro } from '../core/tipos'
@@ -100,10 +101,10 @@ describe('na abertura', () => {
     expect(abre().modelo).toMatchObject({ id: 'neon', titulo: 'Meu título', c1: modeloDe('neon').cores[0], c2: modeloDe('neon').cores[1] })
     expect(abre().modelo.arte).toBeUndefined()
   })
-  it('tem mais uma cor para trocar, a dos detalhes, que começa como a da arte e não vai para outro modelo', () => {
+  it('a terciária começa como a da arte e, trocada, vai com as outras para outro modelo', () => {
     const vagas = () => CV.vagasDe(abre()).map(([k]) => k)
     V.trocarModelo('abre', 'neon')
-    expect(vagas()).toEqual(['c1', 'c2', 'cf', 'ct'])
+    expect(vagas()).toEqual(['c1', 'c2', 'c3', 'cf', 'ct'])
     A.guardarArtes([arte('d', { cenario: 'degrade' })])
     V.trocarModelo('abre', 'arte-d')
     expect(vagas()).toEqual(['c1', 'c2', 'c3', 'cf', 'ct'])
@@ -114,17 +115,18 @@ describe('na abertura', () => {
     expect(V.mudouDoModelo(abre().modelo)).toBe(true)
     V.resetarModelo('abre')
     expect(CV.asCores(abre()).c3).toBe(a1.kit.cores.extra)
-    for (const outro of ['neon', 'arte-2']) {
+    for (const [outro, fica] of [['neon', '#00aa88'], ['arte-2', undefined]]) {
       V.trocarModelo('abre', 'arte-d')
       V.mudarModelo('abre', { c3: '#00aa88' })
-      V.trocarModelo('abre', outro)
-      expect(abre().modelo.c3, outro).toBeUndefined()
+      V.trocarModelo('abre', outro!)
+      expect(abre().modelo.c3, outro).toBe(fica)
     }
   })
   it('uma paleta leva os detalhes junto, e eles aparecem no fundo dela', () => {
     const escura = { c1: '#0a84ff', c2: '#5ce1e6', cf: '#04142e', ct: '#eaf6ff' }
     V.trocarModelo('abre', 'neon')
-    expect(CV.daPaleta(abre().modelo, escura)).toEqual({ ...escura, c3: undefined })
+    expect(CV.daPaleta(abre().modelo, escura)).toEqual({ ...escura, c3: terceiraCor([escura.c1, escura.c2]) })
+    expect(CV.daPaleta(abre().modelo, { ...escura, c3: '#a58bff' }).c3).toBe('#a58bff')
     V.trocarModelo('abre', 'arte-1')
     for (const p of [escura, { c1: '#ffd23f', c2: '#ff3b3b', cf: '#ffffff', ct: '#101014' }]) {
       const x = CV.daPaleta(abre().modelo, p)

@@ -1,0 +1,93 @@
+/* Os movimentos do Zivo em ação (AcoesZivo.tsx). Quem usa é a peça A (zivoPecas.tsx), que diz o tempo, o eixo e os valores (--a, --b, --x, --y). */
+@keyframes zagira{from{transform:rotate(var(--a))}to{transform:rotate(var(--b))}}
+@keyframes zavai{from{transform:none}to{transform:translate(var(--x,0),var(--y,0))}}
+@keyframes zaescala{from{transform:scale(var(--a))}to{transform:scale(var(--b))}}
+@keyframes zavolta{to{transform:rotate(var(--a,360deg))}}
+@keyframes zapisca{0%,100%{opacity:1;transform:none}50%{opacity:.25;transform:scale(.8)}}
+@keyframes zacor{0%,100%{filter:hue-rotate(0)}33%{filter:hue-rotate(110deg)}66%{filter:hue-rotate(220deg)}}
+/* um de cada vez, entre três */
+@keyframes zavez{0%{opacity:0}4%,33%{opacity:1}37%,100%{opacity:0}}
+/* aparece com um pulo, fica e some */
+@keyframes zasurge{0%{opacity:0;transform:scale(.3)}9%{opacity:1;transform:scale(1.18)}14%,78%{opacity:1;transform:none}86%,100%{opacity:0;transform:scale(.6)}}
+@keyframes zamalabar{0%,100%{transform:translate(50px,50px)}6%{transform:translate(58px,44px)}17%{transform:translate(68px,29px)}25%{transform:translate(86px,10px)}34%{transform:translate(110px,14px)}42%{transform:translate(118px,30px)}50%{transform:translate(110px,50px)}56%{transform:translate(102px,44px)}67%{transform:translate(92px,29px)}75%{transform:translate(74px,10px)}84%{transform:translate(50px,14px)}92%{transform:translate(42px,30px)}}
+@keyframes zaencaixa{0%{opacity:0;transform:translateY(-14px)}9%,30%{opacity:1;transform:none}40%{transform:translateY(24px)}45%{transform:translateY(20px)}50%,92%{opacity:1;transform:translateY(24px)}100%{opacity:0;transform:translateY(24px)}}
+@keyframes zacortina{0%,8%{transform:none}34%,84%{transform:translateX(-60px)}100%{transform:none}}
+@keyframes zasalta{0%{opacity:0;transform:translateY(12px) scale(.3)}6%{opacity:1}18%{opacity:1;transform:translate(var(--x),calc(var(--y) - 5px)) scale(1.05)}24%,76%{opacity:1;transform:translate(var(--x),var(--y))}86%,100%{opacity:0;transform:translate(var(--x),calc(var(--y) - 6px)) scale(.7)}}
+@keyframes zaenche{0%{transform:scaleX(0)}19%,90%{opacity:1;transform:none}96%,100%{opacity:0;transform:none}}
+@keyframes zacopia{0%,24%{opacity:0}34%,88%{opacity:1}100%{opacity:0}}
+/* o martelo cai em 50%, e o erro se amassa junto */
+@keyframes zamartelo{0%,30%{transform:rotate(-14deg)}40%{transform:rotate(-26deg)}50%,58%{transform:rotate(24deg)}80%,100%{transform:rotate(-14deg)}}
+@keyframes zatoma{0%,6%{transform:translateY(34px)}22%,49%{transform:none}53%{transform:translateY(5px) scale(1.25,.3)}62%{opacity:1;transform:translateY(8px) scale(1.2,.15)}66%,100%{opacity:0;transform:translateY(34px)}}
+@keyframes zaespia{0%,50%,100%{opacity:0;transform:translateY(24px)}52%{opacity:1;transform:translateY(24px)}62%,84%{opacity:1;transform:none}96%{opacity:1;transform:translateY(24px)}98%{opacity:0}}
+@keyframes zabum{0%,48%{opacity:0;transform:scale(.5)}54%{opacity:1;transform:none}66%{opacity:1;transform:scale(1.12)}74%,100%{opacity:0;transform:scale(1.2)}}
+/* o pulo no botão: encosta em 28% */
+@keyframes zapulo{0%,100%{transform:translateY(-9px);animation-timing-function:ease-in}28%{transform:none}34%{transform:translateY(7px) scale(1.12,.86)}44%{transform:translateY(0);animation-timing-function:ease-out}74%{transform:translateY(-12px)}}
+@keyframes zaaperta{0%,28%,46%,100%{transform:none}34%,38%{transform:translateY(7px)}}
+@keyframes zasuja{0%,32%{opacity:1}38%,90%{opacity:0}100%{opacity:1}}
+@keyframes zalimpa{0%,32%{opacity:0}38%,90%{opacity:1}100%{opacity:0}}
+@keyframes zasuga{0%{opacity:0;transform:none}15%{opacity:1;transform:none}92%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(.3)}}
+@keyframes zacaixa{0%{opacity:1;transform:translateY(-88px) rotate(var(--a))}62%{opacity:1;transform:translateY(12px)}63%,100%{opacity:0;transform:translateY(12px)}}
+/* a nave: o vídeo vem na ponta do mouse, é solto na luz (36%) e sobe; ela dá um pulinho quando ele entra */
+@keyframes zasobe{0%{opacity:0;transform:translate(60px,-16px) rotate(10deg)}7%{opacity:1}32%,42%{opacity:1;transform:none}48%{transform:translateY(1.5px)}70%{opacity:1;transform:translateY(-25px) scale(.35)}73%,100%{opacity:0;transform:translateY(-27px) scale(.3)}}
+@keyframes zaluz{50%{opacity:.6}}
+/* o regador vira, e a flor cresce */
+@keyframes zarega{0%,10%{transform:none}20%,46%{transform:rotate(24deg)}58%,100%{transform:none}}
+@keyframes zapinga{0%,18%{opacity:0}22%,46%{opacity:1}50%,100%{opacity:0}}
+@keyframes zabrota{0%,26%{opacity:1;transform:scale(.12)}56%{transform:scale(1.08)}62%,90%{opacity:1;transform:none}97%{opacity:0;transform:none}98%{opacity:0;transform:scale(.12)}100%{opacity:1;transform:scale(.12)}}
+@keyframes zaabre{0%,46%{transform:scale(0)}60%{transform:scale(1.2)}66%,100%{transform:none}}
+/* a escada corre pela estante e para; o projeto sai da prateleira */
+@keyframes zaescada{0%,34%{transform:none}50%,84%{transform:translateX(62px)}100%{transform:none}}
+@keyframes zatira{0%,8%{transform:none}16%,28%{transform:translateY(-3px) scale(1.5)}36%,100%{transform:none}}
+/* o cofre: o vídeo entra, a porta fecha e a roda gira */
+@keyframes zaguarda{0%{opacity:0;transform:translateX(-52px)}8%{opacity:1;transform:translateX(-46px)}34%,56%{opacity:1;transform:none}58%,100%{opacity:0;transform:none}}
+@keyframes zaporta{0%,38%{transform:scaleX(-.55)}54%,90%{transform:none}100%{transform:scaleX(-.55)}}
+@keyframes zaroda{0%,54%{transform:none}76%,100%{transform:rotate(270deg)}}
+@keyframes zaok{0%,72%{opacity:0;transform:scale(.3)}78%{opacity:1;transform:scale(1.2)}82%,90%{opacity:1;transform:none}94%,100%{opacity:0;transform:none}}
+/* a lanterna varre as falas; a que ela ilumina aparece */
+@keyframes zavarre{0%,8%{transform:rotate(-17deg)}30%,42%{transform:rotate(1deg)}64%,76%{transform:rotate(19deg)}100%{transform:rotate(-17deg)}}
+@keyframes zaacha{0%{opacity:.14;transform:none}12%,40%{opacity:1;transform:translateX(3px)}54%,100%{opacity:.14;transform:none}}
+/* a máquina sobe e desce, e a sobra cai */
+@keyframes zaapara{0%,34%{opacity:1;transform:none}40%{opacity:1;transform:translate(-3px,3px) rotate(-8deg)}62%{opacity:0;transform:translate(-9px,36px) rotate(-50deg)}92%{opacity:0;transform:none}100%{opacity:1;transform:none}}
+@keyframes zamaquina{0%,8%{transform:translateY(-15px)}40%{transform:translateY(15px)}56%,100%{transform:translateY(-15px)}}
+/* a chave: ele corre de um lado para o outro */
+@keyframes zachave{0%,38%{transform:none}50%,88%{transform:translateX(66px)}100%{transform:none}}
+@keyframes zaacende{0%,40%{opacity:0}50%,88%{opacity:1}100%{opacity:0}}
+/* a mesa de controles (7,5 s): tamanho até 24%, giro até 50%, cor até 76%. A mão vai de um para o outro, e a imagem muda junto */
+@keyframes zmtam{0%,6%,100%{transform:scale(.45)}22%,96%{transform:none}}
+@keyframes zmgiro{0%,33%,100%{transform:rotate(-24deg)}49%,96%{transform:none}}
+@keyframes zmcor{0%,59%,100%{filter:grayscale(1) brightness(.75)}75%,96%{filter:none}}
+@keyframes zmbarra1{0%,6%,100%{transform:translateY(14px)}22%,96%{transform:none}}
+@keyframes zmbotao{0%,33%,100%{transform:rotate(-125deg)}49%,96%{transform:rotate(20deg)}}
+@keyframes zmbarra3{0%,59%,100%{transform:translateY(14px)}75%,96%{transform:none}}
+@keyframes zmvez{0%,22%{opacity:1}27%,96%{opacity:0}100%{opacity:1}}
+@keyframes zmpronto{0%,75%{opacity:0;transform:scale(.2)}81%{opacity:1;transform:scale(1.25)}85%,94%{opacity:1;transform:none}97%,100%{opacity:0;transform:none}}
+@keyframes zmmao{0%,6%,100%{transform:translate(66px,78px)}22%{transform:translate(66px,64px)}32%,50%{transform:translate(99px,76px)}59%{transform:translate(132px,78px)}75%,90%{transform:translate(132px,64px)}}
+@keyframes zmbraco{0%,6%,100%{d:path("M39 63Q50.5 80 66 78")}22%{d:path("M39 63Q50.5 66 66 64")}32%,50%{d:path("M39 63Q67 78 99 76")}59%{d:path("M39 63Q83.5 80 132 78")}75%,90%{d:path("M39 63Q83.5 66 132 64")}}
+.zmbraco{d:path("M39 63Q83.5 66 132 64");animation:zmbraco 7.5s ease-in-out infinite both}
+@keyframes zaestica{from{transform:scaleX(.5)}to{transform:none}}
+/* o avião entra com a legenda, para no meio e vai embora */
+@keyframes zavoa{0%{transform:translateX(-165px)}26%{transform:translateX(-6px)}76%{transform:translateX(-1px)}100%{transform:translateX(185px)}}
+@keyframes zaenquadra{0%,14%{transform:translate(80px,45px) scale(2.15)}46%,86%{transform:translate(104px,46px)}100%{transform:translate(80px,45px) scale(2.15)}}
+@keyframes zaalinha{0%,8%{transform:translateX(-62px) rotate(-9deg)}42%{transform:translateX(3px) rotate(4deg)}48%,88%{transform:none}100%{transform:translateX(-62px) rotate(-9deg)}}
+@keyframes zatela{0%,22%{transform:scale(.36)}44%,84%{transform:scale(1.04)}100%{transform:scale(.36)}}
+/* a fala entra por cima da máquina e sai picada embaixo */
+@keyframes zaentra{0%,18%{transform:none}62%,90%{transform:translateY(32px)}91%{transform:translateY(-40px)}100%{transform:none}}
+@keyframes zasai{0%,26%{opacity:1;transform:translateY(-30px)}66%,80%{opacity:1;transform:none}92%{opacity:0;transform:translateY(9px)}93%,100%{opacity:0;transform:translateY(-30px)}}
+@keyframes zasolta{0%{opacity:0;transform:translate(60px,-16px)}7%{opacity:1}32%,40%{opacity:1;transform:none}56%,100%{opacity:0;transform:translate(26px,2px)}}
+@keyframes zaengole{0%,68%,92%,100%{transform:none}75%{transform:scale(1.07,.9)}83%{transform:scale(.97,1.05)}}
+@keyframes zamergulha{0%{opacity:0;transform:translateY(-46px)}10%,16%{opacity:1;transform:translateY(-40px)}34%{opacity:1;transform:translateY(4px) scale(.5)}42%,100%{opacity:0;transform:translateY(14px) scale(.2)}}
+@keyframes zadesce{0%{opacity:1;transform:translateY(-76px)}44%{transform:none}48%{transform:translateY(-2px)}52%,92%{opacity:1;transform:none}100%{opacity:0;transform:none}}
+@keyframes zaguincho{0%{transform:translateY(-76px)}44%,54%{transform:none}80%,100%{transform:translateY(-76px)}}
+@keyframes zafoguete{0%,8%{opacity:1;transform:none}30%{opacity:1;transform:translateY(-42px)}32%,92%{opacity:0;transform:translateY(-42px)}93%{opacity:0;transform:none}100%{opacity:1;transform:none}}
+@keyframes zaexplode{0%,30%{opacity:0;transform:scale(.1)}46%{opacity:1;transform:none}60%{opacity:1;transform:scale(1.06)}76%,100%{opacity:0;transform:scale(1.16)}}
+@keyframes zalogo{0%,31%{opacity:0;transform:scale(.1) rotate(-60deg)}42%{opacity:1;transform:scale(1.2)}48%,88%{opacity:1;transform:none}98%,100%{opacity:0;transform:scale(.8)}}
+@keyframes zaflash{0%,14%{opacity:0}17%{opacity:.95}34%,100%{opacity:0}}
+@keyframes zarevela{0%,16%{opacity:0;transform:translate(-50px,16px) scale(.2)}34%{opacity:1;transform:scale(1.06)}40%,90%{opacity:1;transform:none}100%{opacity:0;transform:none}}
+@keyframes zaespada{0%,14%{transform:rotate(-22deg)}24%{transform:rotate(58deg)}34%{transform:rotate(-14deg)}44%,60%{transform:rotate(52deg)}84%,100%{transform:rotate(-22deg)}}
+@keyframes zarisco{0%,16%{opacity:0}20%,24%{opacity:1}30%{opacity:0}36%,42%{opacity:1}50%,100%{opacity:0}}
+@keyframes zacorte{0%,40%{transform:none}54%,88%{transform:translate(var(--x),var(--y)) rotate(var(--a))}100%{transform:none}}
+@keyframes zapapel{from{transform:translateY(16px)}to{transform:translateY(-17px)}}
+@keyframes zaescreve{0%{clip-path:inset(0 100% 0 0)}17%,100%{clip-path:inset(0 0 0 0)}}
+@keyframes zarola{to{transform:translateX(-104px)}}
+@keyframes zaliga{0%,12%{transform:translateX(var(--x))}34%,78%{transform:none}100%{transform:translateX(var(--x))}}
+@keyframes zachoque{0%,33%{opacity:0}36%{opacity:1}42%{opacity:.3}48%,66%{opacity:1}78%,100%{opacity:0}}

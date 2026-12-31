@@ -7,7 +7,7 @@ import { fmtAgulha, fmtT } from './enquadramento'
 import { FaixaCarregando } from './FaixaCarregando'
 import { MedidorAudio } from './MedidorAudio'
 import { andamentoCopia, resumoProcesso } from './processar'
-import { acaoRoda, acumuladorRoda, PASSO_ZOOM_TECLA, teclaZoom } from './rodaLinha'
+import { acaoRoda, acumuladorRoda, PASSO_ZOOM_TECLA, teclaZoom, zoomMaximo } from './rodaLinha'
 import { useEditor } from './store'
 import { inicioPartes, parteNoTempo, pararEnq, useTocaEnq } from './tocaEnq'
 import './cortes.css'
@@ -39,7 +39,7 @@ export function LinhaPartes() {
   const [zoom, setZoom] = useState(0)
   const [largura, setLargura] = useState(800)
   const [arrastando, setArrastando] = useState(false)
-  const zoomMax = Math.max(1, D / 5)
+  const zoomMax = zoomMaximo(D)
   const fator = Math.pow(zoomMax, zoom / 100)
 
   // saindo do Upload, o quadro para de tocar

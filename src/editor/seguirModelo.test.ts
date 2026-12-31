@@ -57,8 +57,8 @@ describe('o pedido, por escrito', () => {
     }
   })
   it('sem as cores dele, mas com os motions: a IA põe outras (senão viriam as do template dele)', () => {
-    expect(linhas(alternar(TUDO_DO_MODELO, 'cores')).nao).toContain('ponha outras em cor1 e cor2')
-    expect(linhas(['ritmo']).nao).toContain('cor1 e cor2 vazias')
+    expect(linhas(alternar(TUDO_DO_MODELO, 'cores')).nao).toContain('ponha outras em cor1, cor2 e cor3')
+    expect(linhas(['ritmo']).nao).toContain('cor1, cor2 e cor3 vazias')
   })
   it('como ele aparece na conversa', () => {
     expect([TUDO_DO_MODELO, ['ritmo', 'cores', 'legendas'], ['ritmo', 'musica'], ['cores']].map((s) => marcaDoModelo(s as Segue[]).txt)).toEqual([
@@ -147,8 +147,8 @@ describe('o que a pessoa define no lugar do modelo', () => {
     ])
   })
   it('sem as cores dele: se o template é outro, elas ficam vazias (valem as dele)', () => {
-    expect(naoSiga(pedidoDoModelo(['ritmo', 'motions']))).toContain('ponha outras em cor1 e cor2')
-    expect(naoSiga(pedidoDoModelo(['ritmo', 'motions'], define(['motions'])))).toContain('cor1 e cor2 vazias')
+    expect(naoSiga(pedidoDoModelo(['ritmo', 'motions']))).toContain('ponha outras em cor1, cor2 e cor3')
+    expect(naoSiga(pedidoDoModelo(['ritmo', 'motions'], define(['motions'])))).toContain('cor1, cor2 e cor3 vazias')
   })
   it('na conversa, a marca do modelo diz só o que veio dele', () => {
     expect([[], ['cores'], ['ritmo', 'cores', 'motions'], TUDO_DO_MODELO].map((dela) => marcaDoModelo(TUDO_DO_MODELO, define(dela as Segue[])).txt)).toEqual([

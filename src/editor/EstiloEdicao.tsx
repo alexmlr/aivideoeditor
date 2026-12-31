@@ -21,10 +21,22 @@ import { useVideoModelo } from './videoModelo'
 
 const abrirAba = (aba: AbaEscolha) => useConversa.setState({ aba })
 
+/** Acabaram as perguntas: o botão do plano chama a atenção. Quem clica nele, e gasta, é a pessoa. */
+function mostrarMontar() {
+  const b = document.getElementById('chmontar')
+  if (!b) return
+  b.focus()
+  b.classList.remove('chama')
+  void b.offsetWidth
+  b.classList.add('chama')
+}
+
 export function EstiloEdicao() {
   const e = useConversa((s) => s.escolhas)
   const aba = useConversa((s) => s.aba)
-  const depois = ABAS[ABAS.findIndex((a) => a.id === aba) + 1]
+  const vez = ABAS.findIndex((a) => a.id === aba)
+  const antes = ABAS[vez - 1]
+  const depois = ABAS[vez + 1]
   // (um jogo ou a tela de um programa: o vídeo depende das gravações dela)
   const falta = aba === 'estilo' && e.midias !== NAO && !e.minhas?.length && tipoVideo(e.tipo)?.cobre
   const irAsMinhas = () => {
@@ -43,12 +55,25 @@ export function EstiloEdicao() {
               Escolher {GRAVACAO[falta]}
             </button>
           )}
-          {depois && (
-            <button type="button" className="esproximo" onClick={() => abrirAba(depois.id)}>
-              <span>Próximo:</span> {depois.n}
-              <Traco d="M9.5 6.5L15 12l-5.5 5.5" />
-            </button>
-          )}
+          <div className="esnavega">
+            {antes && (
+              <button type="button" className="mekvolta" aria-label={'Pergunta anterior: ' + antes.n} title={'Pergunta anterior: ' + antes.n} onClick={() => abrirAba(antes.id)}>
+                <Traco d="M14.5 6L8.5 12l6 6" />
+              </button>
+            )}
+            {depois && (
+              <button type="button" className="esproximo forte" onClick={() => abrirAba(depois.id)}>
+                <span>Próxima pergunta:</span> {depois.n}
+                <Traco d="M9.5 6.5L15 12l-5.5 5.5" />
+              </button>
+            )}
+            {!depois && (
+              <button type="button" className="esproximo forte" title="Mostra onde montar o plano, sem gastar nada" onClick={mostrarMontar}>
+                <span>Última pergunta:</span> agora, monte o plano
+                <Traco d="M5 12h13M12.5 6.5L18 12l-5.5 5.5" />
+              </button>
+            )}
+          </div>
         </Galeria>
       </section>
       <aside className="chdir" aria-label="Como o vídeo vai ficar">
@@ -72,9 +97,12 @@ function Demonstracao() {
   const outro = useCallback(() => setVolta((v) => v + 1), [])
   return (
     <>
+      <p className="estitulo">
+        Como o vídeo vai ficar
+        <small>Passe o mouse nas opções para comparar</small>
+      </p>
       <PreviaEstilo visual={visual} aoRepetir={outro} />
       <p className="esnomes">
-        <b>Demonstração</b>
         {visual.clima && (
           <span className="toca">
             <OndaClima clima={visual.clima} n={4} />

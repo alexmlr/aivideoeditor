@@ -80,11 +80,14 @@ export function fazCtx(k: FichaKit, Q: Quadro, n: number, tx?: TextoMo, dito?: D
     ...(tx?.bg && tx.bg !== 'none' && { fundo: tx.bg }),
     ...(tx?.cor && { tinta: tx.cor }),
     ...(tx?.ac && { destaque: tx.ac }),
+    ...(tx?.ac2 && { destaque2: tx.ac2 }),
+    ...(tx?.ac3 && { extra: tx.ac3 }),
   }
   const c = coresNaPlaca({ ...k, cores: base }, cores)
   // (a cor que a pessoa escolheu vale como está)
   if (tx?.cor) c.suave = mistura(tx.cor, cores.fundo, 0.25)
   if (tx?.ac) c.realce = tx.ac
+  if (tx?.ac2) c.realce2 = tx.ac2
   const v = Q.h > Q.w
   const nu = tx?.bg === 'none'
   const p = arranjoDe(k.placa)

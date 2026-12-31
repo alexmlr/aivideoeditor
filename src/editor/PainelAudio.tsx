@@ -118,7 +118,7 @@ export function PainelAudio() {
         ) : (
           <>
             <div className="vzmelhorar">
-              <button type="button" className={'vzum' + (feito ? ' feito' : '') + (carregando ? ' indo anelvivo pr-local' : '')} aria-busy={carregando} disabled={!pronto || carregando} title="Ajusta tudo pelo que a sua gravação precisa" onClick={umClique}>
+              <button type="button" className={'vzum' + (feito ? ' feito' : '') + (carregando ? ' indo anelvivo pr-local' : '')} aria-busy={carregando} disabled={!pronto || carregando} data-zivo="umclique" onClick={umClique}>
                 {carregando && <i className="vzenche" style={{ width: (carga ?? 0) + '%' }} aria-hidden="true" />}
                 <Traco d={feito && !carregando ? 'M5 12.5l4.5 4.5L19 7.5' : 'M4.5 19.5L15 9M13 7l4 4M18.5 3v4M16.5 5h4M8 4.5v3M6.5 6h3M19 14.5v3M17.5 16h3'} />
                 <span>
@@ -126,7 +126,7 @@ export function PainelAudio() {
                   <small>{carregando ? Math.round(carga ?? 0) + '%' : feito ? 'Clique para refazer' : 'Grátis, no seu computador'}</small>
                 </span>
               </button>
-              <button type="button" className={'vzcomia' + (a.ia ? ' on' : '') + (envio ? ' indo anelvivo pr-api' : '')} disabled={!pronto && !envio} onClick={() => usePainelVoz.setState({ ia: true })}>
+              <button type="button" className={'vzcomia' + (a.ia ? ' on' : '') + (envio ? ' indo anelvivo pr-api' : '')} disabled={!pronto && !envio} data-zivo="vozia" onClick={() => usePainelVoz.setState({ ia: true })}>
                 {envio && <i className="vzenche" style={{ width: envio.pct * 100 + '%' }} aria-hidden="true" />}
                 <IconeIA />
                 <span>

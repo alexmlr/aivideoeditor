@@ -53,7 +53,7 @@ describe('por escrito, para a IA', () => {
     expect(t.split('\n')).toHaveLength(10)
     expect(t).toContain('use mola ou cai ou estica')
     expect(t).toContain('peso de 100 a 300')
-    expect(t).toContain('#112233 (a principal) e #ffeecc')
+    expect(t).toContain('#112233 (a primária: destaque), #ffeecc (a secundária: destaque2) e #')
     expect(t).toContain('formas = lista vazia')
   })
   it('o que copiar só vale com referência, e tudo marcado é o mesmo que nada', () => {

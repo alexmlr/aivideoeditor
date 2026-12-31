@@ -1,4 +1,4 @@
-/* O seletor das duas cores do vídeo (SeletorCores.tsx): do logo, em HEX ou no quadro. --c é a cor de cada peça. */
+/* O seletor das três cores do vídeo (SeletorCores.tsx): do logo, em HEX ou no quadro. --c é a cor de cada peça. */
 .sccor{display:flex;flex-direction:column;gap:12px;min-width:0;min-height:0;padding:13px;border-radius:22px;background:color-mix(in srgb,var(--sunk) 72%,transparent);box-shadow:var(--anel);transition:box-shadow .2s}
 .sccor.on{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--pa) 62%,transparent)}
 
@@ -25,10 +25,16 @@
 .scachadas [aria-pressed=true]{box-shadow:inset 0 0 0 1px rgba(130,130,155,.42),0 0 0 2px var(--panel),0 0 0 4px var(--pa)}
 .scachadas svg{width:19px;height:19px;padding:3px;border-radius:50%;background:rgba(12,10,30,.6);color:#fff;stroke-width:3.4}
 
-/* as duas: a que está sendo mudada fica acesa */
-.scduas{flex:none;display:grid;grid-template-columns:minmax(0,1fr) 30px minmax(0,1fr);align-items:center;gap:6px}
+/* as três: a que está sendo mudada fica acesa, e a linha embaixo diz o que ela pinta */
+.sctres{flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.sctres>.scuma{grid-area:auto;grid-template:30px auto auto/minmax(0,1fr);row-gap:3px;padding:7px 8px 6px;border-radius:15px}
+.sctres>.scuma>button{grid-row:1;width:100%;height:30px;margin-bottom:3px;border-radius:9px}
+.sctres>.scuma>label,.sctres>.scuma>input{padding-inline:3px}
+.sctres>.scuma>input{height:20px;font-size:12.5px}
+.scpapel{flex:none;display:flex;align-items:center;gap:8px;min-height:34px;padding-left:3px}
+.scpapel>p{flex:1;margin:0;font-size:12px;line-height:1.35;color:var(--muted);text-wrap:pretty}
+.scpapel b{font-weight:650;color:var(--ink)}
 .scuma{grid-area:1/1;display:grid;grid-template:auto auto/38px minmax(0,1fr);align-items:center;column-gap:10px;padding:8px 9px 8px 8px;border-radius:16px;background:var(--sunk);box-shadow:var(--anel);cursor:pointer;transition:box-shadow .2s,background .2s}
-.scuma+.scuma{grid-column:3}
 .scuma:hover{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 55%,var(--line))}
 .scuma.on{background:color-mix(in srgb,var(--pa) 13%,var(--panel));box-shadow:inset 0 0 0 2px var(--pa)}
 .scuma>button{grid-row:1/3;width:38px;height:38px;padding:0;border:0;border-radius:12px;background:var(--c);box-shadow:inset 0 0 0 1px rgba(130,130,155,.42)}
@@ -37,7 +43,7 @@
 .scuma>input:hover{border-color:var(--line-strong)}
 .scuma>input:focus{border-color:var(--pa)}
 .scuma>input[aria-invalid=true]{border-color:var(--cut);color:var(--cut)}
-.sctroca{grid-area:1/2;display:grid;place-items:center;width:30px;height:30px;padding:0;border:0;border-radius:50%;background:none;color:var(--muted);transition:color .18s,background .18s,transform .3s var(--mola)}
+.sctroca{flex:none;display:grid;place-items:center;width:30px;height:30px;padding:0;border:0;border-radius:50%;background:none;color:var(--muted);transition:color .18s,background .18s,transform .3s var(--mola)}
 .sctroca:hover{background:color-mix(in srgb,var(--pa) 16%,transparent);color:var(--ink);transform:rotate(180deg)}
 .sctroca svg{width:17px;height:17px;stroke-width:2.1}
 
@@ -59,7 +65,9 @@
   .scpega>i{width:44px;height:44px;border-radius:13px}
   .scachadas{padding:0 9px 9px}
   .scachadas button{height:28px}
-  .scquadro{flex-basis:96px;min-height:88px}
+  .scquadro{flex-basis:96px;min-height:76px}
+  .sctres>.scuma{grid-template-rows:22px auto auto;row-gap:1px;padding:6px 7px 4px}
+  .sctres>.scuma>button{height:22px}
 }
 @media (max-height:720px){.scquadro{flex-basis:64px;min-height:64px}}
 @media (prefers-reduced-motion:reduce){.lendo .scpega>i{animation:none;opacity:.6}}

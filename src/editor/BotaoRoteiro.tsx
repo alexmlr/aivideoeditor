@@ -60,7 +60,7 @@ export function BotaoRoteiro() {
       <button
         type="button"
         className={'rotbt pr-local' + (tem ? ' tem' : '') + (sobreBt > 0 ? ' over' : '')}
-        title="Cole ou envie o roteiro para a Zivo IA comparar com o que foi falado"
+        data-zivo="roteiro"
         onClick={() => setAberto(true)}
         onDragEnter={(ev) => {
           ev.preventDefault()

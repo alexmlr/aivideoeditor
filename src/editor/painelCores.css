@@ -24,12 +24,13 @@
 .cordois>div{min-width:0;display:flex;flex-direction:column;gap:10px}
 /* as paletas: o fundo, a letra e as duas cores, como ficam neste modelo */
 .corpals{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
-.corpals>button{position:relative;display:grid;grid-template-columns:auto auto;place-content:center;gap:4px 3px;height:42px;padding:0;border:0;border-radius:12px;background:var(--f);box-shadow:inset 0 0 0 1px rgba(140,140,165,.34);transition:transform .2s var(--mola),box-shadow .18s}
+.corpals>button{position:relative;display:grid;grid-template-columns:repeat(3,auto);place-content:center;gap:4px 3px;height:42px;padding:0;border:0;border-radius:12px;background:var(--f);box-shadow:inset 0 0 0 1px rgba(140,140,165,.34);transition:transform .2s var(--mola),box-shadow .18s}
 .corpals>button:hover{transform:translateY(-2px)}
 .corpals>[aria-checked=true]{box-shadow:inset 0 0 0 1px rgba(140,140,165,.34),0 0 0 2px var(--panel),0 0 0 4px var(--pa)}
 .corpals b{grid-column:1/-1;font-size:13px;font-weight:750;line-height:1;letter-spacing:-.02em;color:var(--t);text-align:center}
-.corpals i{width:17px;height:6px;border-radius:9px;background:var(--c)}
+.corpals i{width:12px;height:6px;border-radius:9px;background:var(--c)}
 .corpals i+i{background:var(--d)}
+.corpals i+i+i{background:var(--e)}
 .corqual{margin:-3px 0 1px;color:var(--muted);font-size:12px;font-weight:600;text-align:center}
 /* do logo, em menos altura */
 .corpainel .scpega{padding:8px 11px 8px 8px;gap:11px}

@@ -1,0 +1,28 @@
+/* O cartão em que o Zivo mostra como algo funciona (DicaZivo.tsx): abre ao passar o mouse e não recebe cliques. */
+.dzivo{--bg:color-mix(in srgb,var(--panel) 97%,var(--pa));position:fixed;inset:auto;box-sizing:border-box;width:416px;max-width:calc(100vw - 24px);margin:0;padding:10px 10px 17px;overflow:visible;border:0;border-radius:24px;background:var(--bg);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 38%,var(--line-strong)),0 26px 60px -18px rgba(6,3,24,.75),0 0 44px -20px var(--pa);color:var(--ink);pointer-events:none;animation:dzivo .24s cubic-bezier(.2,.9,.3,1.1)}
+.dzivo:popover-open{display:block}
+.dzivo>.cncena{border-radius:16px}
+.acaosem{display:block;width:100%;height:100%}
+/* a fala dele: a ação, no maior texto do cartão. O bico sai de onde ele está na cena */
+.dzivo>strong{position:relative;z-index:1;display:block;margin:3px 0 13px;padding:12px 17px 13px;border-radius:18px;background:#fff;box-shadow:0 14px 28px -14px rgba(8,6,30,.75),0 0 0 1px rgba(40,26,110,.1);color:#241a63;font-size:19px;font-weight:780;line-height:1.24;letter-spacing:-.02em;text-align:center;text-wrap:balance;transform-origin:var(--ele) 0;animation:dzfala .34s .08s cubic-bezier(.2,1.3,.4,1) backwards}
+.dzivo>strong::before{content:"";position:absolute;left:var(--ele);bottom:calc(100% - 1px);width:24px;height:16px;margin-left:-12px;background:#fff;clip-path:polygon(50% 0,100% 100%,0 100%)}
+.dzivo>strong:is(:last-child,:has(+.dzseta)){margin-bottom:-6px}
+/* sem o mascote, ninguém fala: o texto é só uma placa, sem bico */
+.dzivo>strong.solto{margin-top:9px;font-size:17.5px;font-weight:720}
+.dzivo>strong.solto::before{display:none}
+/* a seta que sai do canto e mostra onde soltar o vídeo */
+.dzseta{position:absolute;right:-74px;bottom:-74px;z-index:2;width:78px;height:78px;overflow:visible;fill:none;stroke:#fff;stroke-width:8;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 1.5px #2f7bff) drop-shadow(0 6px 16px rgba(24,116,253,.9));animation:dzseta .8s ease-in-out infinite alternate}
+@keyframes dzseta{from{transform:translate(-9px,-9px)}to{transform:translate(9px,9px)}}
+@keyframes dzfala{from{opacity:0;transform:translateY(6px) scale(.9)}}
+.dzivo>b{display:block;padding:0 11px;font-size:16px;font-weight:750;line-height:1.25;letter-spacing:-.015em;text-wrap:balance}
+.dzivo::after{content:"";position:absolute;width:14px;height:14px;border-radius:3px;background:var(--bg);transform:rotate(45deg);clip-path:polygon(0 0,100% 0,0 100%);box-shadow:inset 1px 1px 0 color-mix(in srgb,var(--pa) 38%,var(--line-strong))}
+.dzivo[data-de=cima]::after{left:calc(var(--bico) - 7px);top:-7px}
+.dzivo[data-de=baixo]::after{left:calc(var(--bico) - 7px);bottom:-7px;transform:rotate(225deg)}
+.dzivo[data-de=esq]::after{top:calc(var(--bico) - 7px);left:-7px;transform:rotate(-45deg)}
+.dzivo[data-de=dir]::after{top:calc(var(--bico) - 7px);right:-7px;transform:rotate(135deg)}
+@keyframes dzivo{from{opacity:0;transform:scale(.94)}}
+@media (max-height:720px){.dzivo{width:340px;padding-bottom:14px}.dzivo>strong{margin-bottom:10px;padding:10px 14px 11px;font-size:16.5px}.dzivo>b{font-size:15px}}
+:root[data-leve] .dzseta{animation:none}
+@media (prefers-reduced-motion:reduce){.dzivo,.dzivo>strong,.dzseta{animation:none}}
+/* (o nome da miniatura sai de baixo do cartão) */
+:root:has(.dzivo[data-de=esq]) .ladodica{display:none}

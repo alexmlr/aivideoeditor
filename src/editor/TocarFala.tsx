@@ -1,14 +1,16 @@
-// O botão de tocar de cada fala do roteiro, em todas as etapas. Um clique toca só ela; o anel em volta mostra quanto dela já
-// passou, e o mesmo botão pausa. Com o mouse em cima, ele se abre e diz as duas opções por extenso: "Só esta fala" e "Daqui
-// até o fim". Numa fala cortada, toca o que foi tirado.
+// O botão de tocar de cada fala do roteiro, em todas as etapas: um disco só, que não cobre o texto. O anel em volta mostra quanto dela já passou, e
+// o mesmo botão pausa. Se ele toca só a fala ou dali até o fim quem diz é a escolha do alto do roteiro (EscolhaPlay), a mesma para todas. Numa
+// fala cortada, toca o que foi tirado.
 import { memo, useEffect, useRef } from 'react'
 import { IconeTocar } from './IconeTocar'
+import { Escolha } from './PecasMeio'
+import { mudarPref, usePref, type Preferencias } from './preferencias'
 import { andamento, ouvirAndamento, pausarFala, seguirAteOFim, tocarFala, useToca } from './tocaFala'
 
 export const TocarFala = memo(function TocarFala({ i, cortada, atual }: { i: number; cortada: boolean; atual: boolean }) {
   const on = useToca((s) => atual && s.on && s.modo !== 'emenda')
-  const ateOFim = useToca((s) => atual && s.on && s.modo === 'fim')
-  const ref = useRef<HTMLSpanElement>(null)
+  const toca = usePref((s) => s.toca)
+  const ref = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     const el = ref.current
     if (!atual || !el) return
@@ -22,25 +24,44 @@ export const TocarFala = memo(function TocarFala({ i, cortada, atual }: { i: num
   useEffect(() => {
     if (atual && !on && andamento().daFala > 0.98) ref.current?.style.removeProperty('--p')
   }, [atual, on])
-  const so = on ? 'Pausar' : cortada ? 'Ouvir o que foi cortado' : 'Só esta fala'
+  const faz = on ? 'Pausar' : cortada ? 'Ouvir o que foi cortado' : toca === 'fim' ? 'Tocar daqui até o fim' : 'Tocar só esta fala'
   return (
-    <span className={'fplay' + (atual ? ' atual' : '') + (on ? ' on' : '')} ref={ref} onMouseDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
-      <span className="fpilula">
-        <button type="button" aria-label={on ? 'Pausar' : cortada ? 'Ouvir o que foi cortado' : 'Tocar só esta fala'} onClick={() => (on ? pausarFala(i) : tocarFala(i, 'fala'))}>
-          <i>
-            <svg className="fpanel" viewBox="0 0 40 40" aria-hidden="true">
-              <circle cx="20" cy="20" r="18.4" pathLength="1" />
-            </svg>
-            <IconeTocar tocando={on} />
-          </i>
-          <span>{so}</span>
-        </button>
-        {!cortada && (
-          <button type="button" aria-label="Tocar desta fala até o fim do vídeo" aria-pressed={ateOFim} onClick={() => (on && !ateOFim ? seguirAteOFim() : tocarFala(i, 'fim'))}>
-            <span>{on && !ateOFim ? 'Seguir até o fim' : 'Daqui até o fim'}</span>
-          </button>
-        )}
-      </span>
-    </span>
+    <button
+      type="button"
+      className={'fplay' + (atual ? ' atual' : '') + (on ? ' on' : '')}
+      ref={ref}
+      aria-label={faz}
+      data-zivo="play"
+      onMouseDown={(e) => e.stopPropagation()}
+      onClick={(e) => (e.stopPropagation(), on ? pausarFala(i) : tocarFala(i, cortada ? 'fala' : toca))}
+    >
+      <svg className="fpanel" viewBox="0 0 40 40" aria-hidden="true">
+        <circle cx="20" cy="20" r="18.4" pathLength="1" />
+      </svg>
+      <IconeTocar tocando={on} />
+    </button>
   )
 })
+
+const OPCOES: { id: Preferencias['toca']; n: string }[] = [
+  { id: 'fala', n: 'Só a fala' },
+  { id: 'fim', n: 'Até o fim' },
+]
+/** No alto do roteiro: o que o play de cada fala toca. Fica guardado. */
+export function EscolhaPlay() {
+  const toca = usePref((s) => s.toca)
+  const mudar = (x: Preferencias['toca']) => {
+    mudarPref({ toca: x })
+    // (já tocando uma fala: ela não para mais no fim)
+    const { on, modo } = useToca.getState()
+    if (x === 'fim' && on && modo === 'fala') seguirAteOFim()
+  }
+  return (
+    <div className="rplay">
+      <span>
+        <IconeTocar tocando={false} />O play de cada fala toca
+      </span>
+      <Escolha rotulo="O que o play de cada fala toca" atual={toca} escolher={mudar} opcoes={OPCOES} />
+    </div>
+  )
+}

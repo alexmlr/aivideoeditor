@@ -203,7 +203,7 @@ function sobreAsDela(): string {
   const n = plano?.minhas.usar ? plano.minhas.ids.length : 0
   if (n) return 'Também ' + (n > 1 ? 'entram ' + n + ' mídias' : 'entra uma mídia') + ' da própria pessoa, ' + (plano!.minhas.cobrir ? 'cobrindo quase o vídeo todo' : 'nos momentos certos') + ': em "midias" ficam só as que você cria.'
   // (antes do plano, isso vai no recado das escolhas)
-  return !plano && usaAsDela(escolhas) ? '' : 'Se a pessoa quiser usar fotos ou gravações dela, é ela que escolhe quais, em Mídias, Minhas mídias: o plano não tem um campo para isso.'
+  return !plano && usaAsDela(escolhas) ? '' : 'Se a pessoa quiser usar fotos ou gravações dela, é ela que escolhe quais, em Edição, Minhas mídias: o plano não tem um campo para isso.'
 }
 function dados() {
   const { feito, passos, dela } = EU()

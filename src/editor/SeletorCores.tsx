@@ -1,7 +1,8 @@
-// As duas cores do vídeo como a pessoa quiser: tiradas do logo (ou de qualquer imagem), escritas em HEX ou escolhidas no quadro de cores.
+// As três cores do vídeo (primária, secundária e terciária) como a pessoa quiser: tiradas do logo (ou de qualquer imagem), escritas em HEX ou escolhidas no quadro de cores.
 // A imagem é lida no computador (coresLogo.ts).
 import { useEffect, useId, useRef, useState, type CSSProperties, type DragEvent, type KeyboardEvent, type PointerEvent } from 'react'
 import { create } from 'zustand'
+import { emTres, NOMES_COR, PAPEL_COR, type Esquema, type TresCores } from '../core/kits'
 import { Traco } from './ControleVoz'
 import { hexDe, hsvDe, lerHex, type Hsv } from './corHex'
 import { coresDaImagem } from './coresLogo'
@@ -9,8 +10,6 @@ import { IC_CERTO } from './iconesEdicao'
 import { useMarca } from './marca'
 import './seletorCores.css'
 
-type Par = [string, string]
-const NOMES = ['Principal', 'Segunda'] as const
 const IC_IMAGEM = 'M5.5 5h13A2.5 2.5 0 0 1 21 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16.5v-9A2.5 2.5 0 0 1 5.5 5zM10 10a1.6 1.6 0 1 1-3.2 0A1.6 1.6 0 0 1 10 10zM21 15l-5-5-7.5 7.5'
 const IC_TROCA = 'M7 8.5h11.5M15 5l3.5 3.5L15 12M17 15.5H5.5M9 12l-3.5 3.5L9 19'
 const IC_GOTAS = 'M13.5 6.5l4 4M15.8 4.2a2.4 2.4 0 0 1 3.4 0l.6.6a2.4 2.4 0 0 1 0 3.4L17.2 10.8l-4-4zM14.6 9.4L7 17c-.7.7-1.6 1-2.5 1.1L4 20l1.9-.5c.1-.9.4-1.8 1.1-2.5l7.6-7.6'
@@ -19,22 +18,27 @@ const IC_GOTAS = 'M13.5 6.5l4 4M15.8 4.2a2.4 2.4 0 0 1 3.4 0l.6.6a2.4 2.4 0 0 1 
 const useLogo = create<{ foto: string; nome: string; cores: string[]; lendo: boolean; erro: string }>(() => ({ foto: '', nome: '', cores: [], lendo: false, erro: '' }))
 
 /** cores = as dela (null = nenhuma ainda); base = de onde elas partem. */
-export function SeletorCores({ cores, base, mudar }: { cores: Par | null; base: Par; mudar: (c: Par) => void }) {
-  const par = cores ?? base
-  const [qual, setQual] = useState<0 | 1>(0)
-  const por = (c: string) => mudar(qual ? [par[0], c] : [c, par[1]])
+export function SeletorCores({ cores, base, mudar }: { cores: Esquema | null; base: Esquema; mudar: (c: TresCores) => void }) {
+  const tres = emTres(cores ?? base)
+  const [qual, setQual] = useState(0)
+  const por = (c: string, k = qual) => mudar(tres.map((x, i) => (i === k ? c : x)) as TresCores)
   return (
     <section className={'sccor pr-local' + (cores ? ' on' : '')} aria-label="As suas cores">
-      <Imagem atual={par[qual]} aoLer={([a, b]) => (setQual(0), mudar([a, b ?? '#ffffff']))} usar={por} />
-      <div className="scduas">
-        {NOMES.map((nome, i) => (
-          <Uma key={nome} nome={nome} cor={par[i]} on={qual === i} abrir={() => setQual(i as 0 | 1)} mudar={(c) => mudar(i ? [par[0], c] : [c, par[1]])} />
+      <Imagem atual={tres[qual]} aoLer={([a, b, c]) => (setQual(0), mudar(emTres([a, b ?? '#ffffff', c])))} usar={por} />
+      <div className="sctres">
+        {NOMES_COR.map((nome, i) => (
+          <Uma key={nome} nome={nome} cor={tres[i]} on={qual === i} abrir={() => setQual(i)} mudar={(c) => por(c, i)} />
         ))}
-        <button type="button" className="sctroca" aria-label="Trocar uma pela outra" title="Trocar uma pela outra" onClick={() => mudar([par[1], par[0]])}>
+      </div>
+      <div className="scpapel">
+        <p aria-live="polite">
+          <b>{NOMES_COR[qual]}:</b> {PAPEL_COR[qual]}.
+        </p>
+        <button type="button" className="sctroca" aria-label="Trocar as cores de lugar" title="Trocar as cores de lugar" onClick={() => mudar([tres[1], tres[2], tres[0]])}>
           <Traco d={IC_TROCA} />
         </button>
       </div>
-      <Quadro key={qual} cor={par[qual]} mudar={por} />
+      <Quadro key={qual} cor={tres[qual]} mudar={por} />
     </section>
   )
 }

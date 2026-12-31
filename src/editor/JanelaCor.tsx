@@ -1,5 +1,6 @@
 // As cores da abertura (e do encerramento) à mão: todas à vista nos controles, com o nome do que cada uma pinta, e a janelinha que troca uma delas.
 // Ela se abre num clique na cor, num elemento da prévia (vinhetaNaTela.ts) ou no botão de cor do texto que está sendo escrito (TextoNaPrevia.tsx).
+import { emTres } from '../core/kits'
 import { useEffect, useLayoutEffect, useRef, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import type { LadoVinheta, Vinheta } from '../core/vinheta'
@@ -16,7 +17,7 @@ import { Quadro, Uma } from './SeletorCores'
 import { useEditor } from './store'
 import { useTelaCheia } from './telaCheia'
 import { modeloDe } from './vinhetaDesenho'
-import { deixarNaTela, mudarModelo, useVinheta } from './vinhetas'
+import { coresDoModeloDe, deixarNaTela, mudarModelo, useVinheta } from './vinhetas'
 import './janelaCor.css'
 
 export const ancoraDe = (el: HTMLElement): Ancora => {
@@ -105,7 +106,7 @@ function Janela({ lado, vaga, de }: { lado: LadoVinheta; vaga: Vaga; de: Ancora 
   const M = modeloDe(m)
   const q = asCores(v)
   const auto = vaga === 'cf' || vaga === 'ct'
-  const dele = vaga === 'c1' ? M.cores[0] : vaga === 'c2' ? M.cores[1] : undefined
+  const dele = vaga === 'cf' || vaga === 'ct' ? undefined : coresDoModeloDe(m)[vaga]
   const mudou = m[vaga] !== dele
   const muda = (c?: string) => {
     mudarModelo(lado, { [vaga]: c })
@@ -114,7 +115,7 @@ function Janela({ lado, vaga, de }: { lado: LadoVinheta; vaga: Vaga; de: Ancora 
   const marca = useMarca((s) => s.cores)
   const doLogo = useCoresDe(m.logo?.url)
   const doVideo = useCoresDe(useEditor((s) => s.fontes[0]?.thumb))
-  const prontas = variadas([...marca, ...(doLogo ?? []), ...M.cores, ...(m.arte ? [m.arte.kit.cores.extra] : []), ...(doVideo ?? []), '#ffffff', '#101014', '#ffd23f', '#ff3b5c', '#2f6bff', '#0fb58a'], 10)
+  const prontas = variadas([...marca, ...(doLogo ?? []), ...emTres(M.cores), ...(m.arte ? [m.arte.kit.cores.extra] : []), ...(doVideo ?? []), '#ffffff', '#101014', '#ffd23f', '#ff3b5c', '#2f6bff', '#0fb58a'], 10)
 
   const ref = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {

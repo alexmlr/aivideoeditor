@@ -1,6 +1,6 @@
 // Aba "Aberturas" da coluna do meio: escolher a abertura (ou o encerramento) do vídeo. O destaque é dividido em dois: o modelo em que o mouse está
 // (sem ele, o escolhido), grande e andando, e "Criar com Zivo IA", que faz uma a partir da arte da pessoa. Ao lado, os modelos em duas colunas:
-// "+ Usar" põe no vídeo, e a fala anda para depois dela. Embaixo do destaque, os textos; embaixo dos modelos, as cores e a duração: mudam a que está
+// "+ Usar" põe no vídeo, e a fala anda para depois dela. Os controles ficam juntos num lugar só: os textos, as cores e a duração. Mudam a que está
 // no vídeo ou, sem nenhuma, a que a pessoa está montando, e tudo o que está à vista acompanha. Depois de posta, o resto se ajusta no Controle de
 // Efeitos (IntroVinhetas.tsx), que se abre com um clique nela, na linha do tempo.
 import { useCallback, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react'
@@ -14,7 +14,7 @@ import { Traco } from './ControleVoz'
 import { GaleriaDupla, IC_USAR, JanelaAberturas } from './GaleriaAberturas'
 import { ehDaIA, irParaIA } from './iaIntro'
 import { IconeLixeira } from './IconeLixeira'
-import { DoArquivo, Duracao, segundos, Textos } from './IntroCampos'
+import { DoArquivo, DuracaoSimples, segundos, Textos } from './IntroCampos'
 import { IntroIA, ModosIA } from './IntroIA'
 import { JanelaArtes } from './JanelaArtes'
 import { JanelaImagem } from './JanelaImagem'
@@ -78,31 +78,28 @@ export function AbaAberturas({ abas }: { abas: ReactNode }) {
         </div>
       ) : (
         <div className="abtudo">
-          <div className="abgrade">
+          <div className={'abgrade' + (comTextos ? '' : ' sem')}>
             {lados}
             <Escolha rotulo="De onde ela vem" atual={aba} escolher={(x) => useIntro.setState({ aba: x })} opcoes={DE_ONDE} />
-            <div className={'abdest' + (comTextos ? '' : ' sem')}>
-              <Destaque key={aba} lado={lado} v={v} dentro={dentro} arquivo={aba === 'arquivo'} />
-              <CartaoIA lado={lado} />
-              {comTextos && (
-                <div className="inttextos">
-                  <Textos lado={lado} v={v} />
-                </div>
-              )}
-            </div>
+            <Destaque key={aba} lado={lado} v={v} dentro={dentro} arquivo={aba === 'arquivo'} />
+            <CartaoIA lado={lado} />
+            {comTextos && (
+              <div className="abpers abajustes" role="group" aria-label={'Personalizar ' + NOME_LADO[lado].toLowerCase()}>
+                <Textos lado={lado} v={v} />
+                {!dele && (
+                  <>
+                    <BotaoCores lado={lado} v={semMidia} />
+                    <DuracaoSimples lado={lado} v={semMidia} />
+                  </>
+                )}
+              </div>
+            )}
             <div className="abgal">
               {aba === 'arquivo' ? <Midias lado={lado} v={v} dentro={dentro} /> : <GaleriaDupla lado={lado} v={v} dentro={dentro} />}
-              {dele ? (
+              {dele && (
                 <div className="abajustes arq">
                   <DoArquivo lado={lado} v={v} m={dele} dentro={false} soAjustes />
                 </div>
-              ) : (
-                aba === 'modelo' && (
-                  <div className="abajustes">
-                    <BotaoCores lado={lado} v={semMidia} />
-                    <Duracao lado={lado} v={semMidia} />
-                  </div>
-                )
               )}
             </div>
           </div>
@@ -179,7 +176,7 @@ function TelaAbertura({ a, parado }: TelaCriar) {
 }
 /** A outra metade do destaque: criar uma a partir de uma arte da pessoa. (Cada arte dura uma volta da abertura e o respiro dela.) */
 const CartaoIA = ({ lado }: { lado: LadoVinheta }) => (
-  <CartaoCriar Tela={TelaAbertura} vez={VOLTA_ARTE + 1.3} aoClicar={() => irParaIA('arte')}>
+  <CartaoCriar Tela={TelaAbertura} vez={VOLTA_ARTE + 1.3} zivo="abreia" aoClicar={() => irParaIA('arte')}>
     {'Envie uma arte sua, e ela vira ' + (lado === 'abre' ? 'a sua abertura' : 'o seu encerramento')}
   </CartaoCriar>
 )

@@ -3,19 +3,20 @@
 import { create } from 'zustand'
 import { temDetalhe } from '../core/arteAbertura'
 import type { Lugar } from '../core/escrito'
-import { contraste, mistura } from '../core/kits'
+import { contraste, mistura, terceiraCor } from '../core/kits'
 import type { LadoVinheta, ModeloVinheta, Vinheta } from '../core/vinheta'
 import { versaoFontes } from './fontesMo'
 import { guardadas } from './guardadas'
 import { corDaArea, corDeProva, corEm, distancia, mapear, type MapaCores } from './mapaCores'
 import { coresDoFundo, desenharVinheta, modeloDe } from './vinhetaDesenho'
+import { terceira } from './vinhetaBase'
 import { imagensDo } from './vinhetaPrevia'
 
 export type Cores = Pick<ModeloVinheta, 'c1' | 'c2' | 'c3' | 'cf' | 'ct'>
 export const VAGAS = [
-  ['c1', 'Principal', 'Cor principal'],
-  ['c2', 'Destaque', 'Cor de destaque'],
-  ['c3', 'Detalhe', 'Cor dos detalhes'],
+  ['c1', 'Primária', 'Cor primária'],
+  ['c2', 'Secundária', 'Cor secundária'],
+  ['c3', 'Terciária', 'Cor terciária'],
   ['cf', 'Fundo', 'Cor do fundo'],
   ['ct', 'Texto', 'Cor do texto'],
 ] as const
@@ -26,16 +27,18 @@ export const nomeDaVaga = (k: Vaga) => VAGAS.find((x) => x[0] === k)![2]
 export const asCores = ({ modelo: m, midia }: Pick<Vinheta, 'modelo' | 'midia'>): Record<Vaga, string> => {
   const M = modeloDe(m)
   const { cf, ct } = coresDoFundo(M, m)
-  return { c1: m.c1, c2: m.c2, c3: m.c3 ?? m.arte?.kit.cores.extra ?? m.c2, cf, ct: m.ct ?? (midia || (m.foto && !M.emoldura) ? '#ffffff' : ct) }
+  return { c1: m.c1, c2: m.c2, c3: m.c3 ?? m.arte?.kit.cores.extra ?? terceira(m), cf, ct: m.ct ?? (midia || (m.foto && !M.emoldura) ? '#ffffff' : ct) }
 }
-/** As que se trocam: num vídeo da pessoa com o título por cima, não há fundo para pintar, e a dos detalhes só existe nas feitas da arte dela. */
+/** As que se trocam: num vídeo da pessoa com o título por cima, não há fundo nem detalhes para pintar, e nem toda arte tem detalhes. */
 export const vagasDe = ({ modelo: { arte }, midia }: Pick<Vinheta, 'modelo' | 'midia'>) =>
-  VAGAS.filter(([k]) => (k === 'cf' ? !midia : k !== 'c3' || (!midia && !!arte && temDetalhe(arte))))
-/** Uma paleta nesta abertura. Nas feitas da arte da pessoa, os detalhes a acompanham: a principal mais clara ou, num fundo claro, mais escura. */
-export function daPaleta(m: Pick<ModeloVinheta, 'id' | 'arte'>, { c1, c2, cf, ct }: Cores): Cores {
-  const clara = mistura(c1, '#ffffff', 0.5)
-  const c3 = m.arte && (contraste(clara, coresDoFundo(modeloDe(m), { c1, c2, cf }).cf) >= 1.7 ? clara : mistura(c1, '#000000', 0.4))
-  return { c1, c2, c3, cf, ct }
+  VAGAS.filter(([k]) => (k === 'cf' ? !midia : k !== 'c3' || (!midia && (!arte || temDetalhe(arte)))))
+/** Uma paleta nesta abertura. Nas feitas da arte da pessoa, a terciária que sumiria no fundo dá lugar à primária mais clara ou mais escura. */
+export function daPaleta(m: Pick<ModeloVinheta, 'id' | 'arte'>, { c1, c2, c3, cf, ct }: Cores): Cores {
+  const terc = terceiraCor([c1, c2, c3])
+  if (!m.arte) return { c1, c2, c3: terc, cf, ct }
+  const fundo = coresDoFundo(modeloDe(m), { c1, c2, cf }).cf
+  const le = [terc, mistura(c1, '#ffffff', 0.5)].find((c) => contraste(c, fundo) >= 1.7)
+  return { c1, c2, c3: le ?? mistura(c1, '#000000', 0.4), cf, ct }
 }
 
 // ---------- qual delas pinta cada ponto ----------

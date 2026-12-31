@@ -23,8 +23,14 @@ export interface Preferencias {
   ima: boolean
   /** Um toque quando um trabalho demorado acaba. */
   som: boolean
+  /** Passar o mouse numa etapa ou num menu mostra como ele funciona (DicaZivo.tsx). */
+  dicas: boolean
+  /** As explicações: só a ação, ou com o Zivo, o mascote, que a mostra e fala. */
+  guia: 'sem' | 'zivo'
+  /** No roteiro, o play de uma fala toca só ela ou dali até o fim. */
+  toca: 'fala' | 'fim'
 }
-export const PREF_PADRAO: Preferencias = { tom: 'aurora', leve: false, ima: true, som: false }
+export const PREF_PADRAO: Preferencias = { tom: 'aurora', leve: false, ima: true, som: false, dicas: true, guia: 'sem', toca: 'fala' }
 
 const CHAVE = 'edv-preferencias'
 /** O que está guardado, sem o que não existe mais (outra versão do editor). */
@@ -35,8 +41,8 @@ export function lerPreferencias(txt: string | null): Preferencias {
   } catch {
     // (ilegível: vale o padrão)
   }
-  const liga = (k: 'leve' | 'ima' | 'som') => (typeof g[k] === 'boolean' ? g[k] : PREF_PADRAO[k])
-  return { tom: g.tom && Object.hasOwn(TONS, g.tom) ? g.tom : PREF_PADRAO.tom, leve: liga('leve'), ima: liga('ima'), som: liga('som') }
+  const liga = (k: 'leve' | 'ima' | 'som' | 'dicas') => (typeof g[k] === 'boolean' ? g[k] : PREF_PADRAO[k])
+  return { tom: g.tom && Object.hasOwn(TONS, g.tom) ? g.tom : PREF_PADRAO.tom, leve: liga('leve'), ima: liga('ima'), som: liga('som'), dicas: liga('dicas'), guia: g.guia === 'zivo' ? 'zivo' : 'sem', toca: g.toca === 'fim' ? 'fim' : 'fala' }
 }
 const guardadas = () => {
   try {

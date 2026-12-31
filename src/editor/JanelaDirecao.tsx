@@ -1,12 +1,13 @@
 // "Crie o template" → a direção: o que a pessoa escolhe sobre o template que a Zivo IA vai criar. Cada opção aparece desenhada pelo motor dos
 // motions, com o que ela já escolheu, e à direita a prévia junta tudo. Nada é obrigatório: o que fica vazio a IA decide pela referência.
+import { Questao } from './Questao'
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import {
   ANIMACOES_DIR, CANTOS_DIR, ELEMENTOS_DIR, ENERGIAS_DIR, ENFASES_DIR, escolhidoEm, ESTILOS_DIR, FUNDOS_DIR, kitDaDirecao, LETRAS_DIR, PARTES_REF, quantasEscolhas, SECOES_DIR, SEM_DIRECAO, semEscolha, SONS_DIR, TEXTURAS_DIR,
   type DirecaoKit, type ParteRef, type SecaoDir,
 } from '../core/direcaoKit'
-import { coresVivas, KITS, type FichaKit } from '../core/kits'
+import { emTres, KITS, tresVivas, type Esquema, type FichaKit } from '../core/kits'
 import { MO_TPL, type Campos, type TplId } from '../core/motion'
 import { aoCancelar } from './aoCancelar'
 import { BotaoFechar } from './BotaoFechar'
@@ -38,6 +39,17 @@ const PERGUNTA: Record<ParteDir, string> = {
   fundo: 'O que vai atrás dos textos?',
   detalhes: 'Como uma palavra se destaca?',
   sons: 'Que sons os motions fazem?',
+}
+/** O que cada parte muda no template. */
+const EXPLICA: Record<ParteDir, string> = {
+  referencia: 'Marque o que ela deve copiar da sua arte. O resto ela cria combinando.',
+  estilo: 'É a personalidade do template: a mesma informação fica séria, divertida ou elegante.',
+  animacao: 'O movimento com que cada texto e cada placa aparecem e vão embora.',
+  letras: 'A fonte de todos os textos: títulos, nomes e números.',
+  cores: 'As três vestem todos os motions do template. Clique em cada uma para ver o que ela pinta.',
+  fundo: 'A placa que separa o texto da imagem, para ele ser lido em qualquer cena.',
+  detalhes: 'O jeito de a palavra mais importante chamar a atenção.',
+  sons: 'O som curto que acompanha cada entrada e cada saída.',
 }
 const LIVRE = { id: '' as const, n: 'A Zivo IA decide', ia: true, peso: 1.4 }
 
@@ -232,12 +244,12 @@ function Letras({ dir, por }: PropsParte) {
 
 function CoresDir({ dir, por, previa }: PropsParte & { previa: FichaKit }) {
   const ref = useCoresRef()
-  const [a, b] = ref.length > 1 ? ref : coresVivas(previa.cores)
+  const base = ref.length > 1 ? emTres([ref[0], ref[1], ref[2]]) : tresVivas(previa.cores)
   const atual = dir.cores?.join(' ') ?? ''
   return (
     <div className="escoresgal">
-      <SeletorCores cores={dir.cores} base={[a, b]} mudar={(cores) => dirigir({ cores })} />
-      <Paletas atual={atual} escolher={(v) => por('cores', v === atual ? null : (v.split(' ') as [string, string]))} />
+      <SeletorCores cores={dir.cores} base={base} mudar={(cores) => dirigir({ cores })} />
+      <Paletas atual={atual} escolher={(v) => por('cores', v === atual ? null : (v.split(' ') as Esquema))} />
     </div>
   )
 }
@@ -485,13 +497,12 @@ export function JanelaDirecao({ abrirEm, fechar }: { abrirEm: ParteDir; fechar: 
             ))}
           </div>
           <div className={'esgal djgal ' + parte}>
-            <header>
-              <h3>{PERGUNTA[parte]}</h3>
+            <Questao ico={parte} acima={'Pergunta ' + (abas.findIndex((a) => a.id === parte) + 1) + ' de ' + abas.length + ' · opcional'} pergunta={PERGUNTA[parte]} explica={EXPLICA[parte]}>
               <button type="button" className="espil ia" aria-pressed={!v} onClick={soltar}>
                 <IconeIA />
                 {parte === 'referencia' ? 'Tirar tudo dela' : 'A Zivo IA decide'}
               </button>
-            </header>
+            </Questao>
             <div className="esrol" key={parte}>
               {parte === 'referencia' && <Referencia {...p} />}
               {parte === 'estilo' && <Estilo {...p} />}

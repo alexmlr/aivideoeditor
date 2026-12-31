@@ -55,8 +55,8 @@ export interface PlanoEdicao {
   motions: { usar: boolean; template: string; doModelo: boolean; quanto: (typeof QUANTOS)[number]; impacto: boolean }
   legendas: { usar: boolean; estilo: string; tam: (typeof TAMANHOS_LEG)[number]; lugar: (typeof LUGARES_LEG)[number] }
   miniatura: { usar: boolean; titulo: string; estilo: string }
-  /** As cores da pessoa (a abertura, o encerramento e o destaque das legendas); null = as do template. */
-  cores: [string, string] | null
+  /** As cores da pessoa (a primária, a secundária e a terciária); null = as do template. */
+  cores: Esquema | null
   /** O que mais importa neste vídeo, em ordem: quando o valor autorizado não dá para tudo, cai do fim para o começo. */
   prioridade: ParteEdicao[]
   /** Os quadros do vídeo de referência que melhor mostram os gráficos dele. */
@@ -82,6 +82,7 @@ export const formaDoPlano = (op: OpcoesEdicao): Forma => ({
   miniatura: { usar: 'simnao', titulo: 'texto', estilo: op.miniaturas },
   cor1: 'texto',
   cor2: 'texto',
+  cor3: 'texto',
   prioridade: { $lista: PARTES },
   quadros: 'inteiros',
 })
@@ -135,7 +136,7 @@ export function lerPlano(x: unknown, op: OpcoesEdicao, base: PlanoEdicao): Plano
   const j = grupo(x)
   if (!['audio', 'abertura', 'midias', 'motions', 'legendas'].some((k) => Object.keys(grupo(j[k])).length)) return null
   const [au, tr, ab, en, mi, mo, le, mn] = [j.audio, j.trilha, j.abertura, j.encerramento, j.midias, j.motions, j.legendas, j.miniatura].map(grupo)
-  const [c1, c2] = [linha(j.cor1, 9), linha(j.cor2, 9)]
+  const [c1, c2, c3] = [j.cor1, j.cor2, j.cor3].map((c) => linha(c, 9).toLowerCase())
   const n = inteiro(mi.quantas, 0, MAX_MIDIAS, base.midias.n)
   return {
     resumo: linha(j.resumo, 160) || base.resumo,
@@ -175,7 +176,7 @@ export function lerPlano(x: unknown, op: OpcoesEdicao, base: PlanoEdicao): Plano
       lugar: uma(le.lugar, LUGARES_LEG, base.legendas.lugar),
     },
     miniatura: { usar: sim(mn.usar, base.miniatura.usar), titulo: linha(mn.titulo, 60), estilo: uma(mn.estilo, op.miniaturas, base.miniatura.estilo) },
-    cores: HEX.test(c1) && HEX.test(c2) && c1.toLowerCase() !== c2.toLowerCase() ? [c1.toLowerCase(), c2.toLowerCase()] : null,
+    cores: HEX.test(c1) && HEX.test(c2) && c1 !== c2 ? (HEX.test(c3) && c3 !== c1 && c3 !== c2 ? [c1, c2, c3] : [c1, c2]) : null,
     prioridade: emOrdem(j.prioridade),
     quadros: [...new Set((Array.isArray(j.quadros) ? j.quadros : []).filter((q): q is number => Number.isInteger(q) && (q as number) > 0))].slice(0, 3),
   }
@@ -195,6 +196,7 @@ export const planoParaIA = (p: PlanoEdicao) => ({
   miniatura: { ...p.miniatura },
   cor1: p.cores?.[0] ?? '',
   cor2: p.cores?.[1] ?? '',
+  cor3: p.cores?.[2] ?? '',
   prioridade: p.prioridade,
   quadros: p.quadros,
 })
@@ -214,7 +216,7 @@ export interface Escolhas {
   /** O tipo de vídeo (src/editor/escolhasIA.ts): só orienta a IA. */
   tipo: string
   ritmo: '' | (typeof QUANTOS)[number]
-  cores: [string, string] | null
+  cores: Esquema | null
   /** Um dos climas, e o que mais ela quer ouvir na música. */
   trilha: string
   pedido: string
@@ -309,4 +311,5 @@ export function mudancas(a: PlanoEdicao, b: PlanoEdicao): Mudanca[] {
   if (parte('legendas', cores, visual)) out.push('legendas')
   if (parte('miniatura')) out.push('miniatura')
   return out
-}
+}import { type Esquema } from './kits'
+

@@ -22,7 +22,7 @@ interface ParteModelo {
 type AbaParte = Extract<AbaEscolha, 'cores' | 'legendas' | 'motions' | 'trilha'>
 export const PARTES_MODELO: ParteModelo[] = [
   { id: 'ritmo', k: 'ritmo', n: 'Ritmo', d: 'Cortes por minuto', a: 'o ritmo (quantos cortes, imagens e motions por minuto)' },
-  { id: 'cores', k: 'cores', n: 'Cores', d: 'Textos e gráficos', a: 'as cores (cor1 e cor2)', aba: 'cores', dica: 'Escolher as cores' },
+  { id: 'cores', k: 'cores', n: 'Cores', d: 'Textos e gráficos', a: 'as cores (cor1, cor2 e cor3)', aba: 'cores', dica: 'Escolher as cores' },
   { id: 'legendas', k: 'legendas', n: 'Legendas', d: 'Estilo e tamanho', a: 'as legendas (o estilo, o tamanho e o lugar)', aba: 'legendas', dica: 'Escolher o estilo das legendas' },
   { id: 'motions', k: 'motions', n: 'Motions', d: 'Textos animados', a: 'os motions (motions.do_modelo: true, se ele tiver letras, tarjas ou gráficos próprios)', aba: 'motions', dica: 'Escolher o template dos motions' },
   { id: 'musica', k: 'trilha', n: 'Música', d: 'O clima da trilha', a: 'a música (se ele tem e que clima combina com ele)', aba: 'trilha', dica: 'Escolher o clima da música' },
@@ -87,7 +87,7 @@ export function pedidoDoModelo(segue: Segue[], e = SEM_ESCOLHAS): string {
   const fora: Record<Segue, string> = {
     ritmo: 'o ritmo',
     // (o template com a cara dele já viria com as cores dele)
-    cores: origemDe('motions', segue, e) === 'modelo' ? 'as cores (ponha outras em cor1 e cor2)' : 'as cores (cor1 e cor2 vazias)',
+    cores: origemDe('motions', segue, e) === 'modelo' ? 'as cores (ponha outras em cor1, cor2 e cor3)' : 'as cores (cor1, cor2 e cor3 vazias)',
     legendas: 'as legendas',
     motions: 'os motions (motions.do_modelo: false)',
     musica: 'a música',

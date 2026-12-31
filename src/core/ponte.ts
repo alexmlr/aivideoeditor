@@ -184,7 +184,7 @@ export const FERRAMENTAS: Ferramenta[] = [
     nome: 'usar_template',
     titulo: 'Trocar o template',
     descricao: 'Troca o visual de todos os motions do vídeo e dos próximos.',
-    entrada: obj({ template: texto('O id do template (ver_opcoes "templates")'), cores: lista({ type: 'string' }, 'Duas cores no lugar das do template, em hexadecimal: ["#7b5ce8", "#1096fc"]. Vazia = as do template') }, ['template']),
+    entrada: obj({ template: texto('O id do template (ver_opcoes "templates")'), cores: lista({ type: 'string' }, 'As cores no lugar das do template, em hexadecimal: a primária, a secundária e a terciária (dos detalhes): ["#7b5ce8", "#1096fc", "#ff8ad8"]. Vazia = as do template') }, ['template']),
   },
 
   // ---------- o que entra no vídeo ----------
@@ -213,7 +213,7 @@ export const FERRAMENTAS: Ferramenta[] = [
       titulo: texto('O texto principal, até 40 letras. A abertura precisa dele'),
       texto: texto('A linha menor, até 60 letras'),
       segundos: numero('Quanto ela dura', 2, 15),
-      cores: lista({ type: 'string' }, 'As duas cores, em hexadecimal'),
+      cores: lista({ type: 'string' }, 'As cores, em hexadecimal: a primária, a secundária e a terciária (dos detalhes)'),
       tirar: simNao('Verdadeiro para tirar do vídeo'),
     }),
   },

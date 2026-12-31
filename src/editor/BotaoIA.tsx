@@ -2,6 +2,7 @@
 // (BotaoIA) = chama a IA; azul (BotaoLocal) = roda no computador do usuário.
 import type { ReactNode } from 'react'
 import { Traco } from './ControleVoz'
+import type { IdDica } from './dicas'
 import { IconeIA } from './IconeIA'
 
 interface Props {
@@ -10,13 +11,15 @@ interface Props {
   off?: boolean
   aoClicar: () => void
   id?: string
+  /** A explicação do Zivo, com o mouse parado. */
+  zivo?: IdDica
   children: ReactNode
 }
 
-function Botao({ pct, off, aoClicar, id, children, icone, local }: Props & { icone: ReactNode; local?: boolean }) {
+function Botao({ pct, off, aoClicar, id, zivo, children, icone, local }: Props & { icone: ReactNode; local?: boolean }) {
   const indo = pct != null
   return (
-    <button type="button" id={id} className={'vzgrad' + (local ? ' local' : '') + (indo ? ' indo anelvivo ' + (local ? 'pr-local' : 'pr-api') : '')} disabled={off || indo} aria-busy={indo} onClick={aoClicar}>
+    <button type="button" id={id} data-zivo={zivo} className={'vzgrad' + (local ? ' local' : '') + (indo ? ' indo anelvivo ' + (local ? 'pr-local' : 'pr-api') : '')} disabled={off || indo} aria-busy={indo} onClick={aoClicar}>
       {indo && <i style={{ width: pct * 100 + '%' }} aria-hidden="true" />}
       {icone}
       <span>{children}</span>

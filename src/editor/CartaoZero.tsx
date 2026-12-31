@@ -20,8 +20,8 @@ const Desenho = () => (
   </svg>
 )
 
-export const CartaoZero = ({ aoClicar, dica = 'Monte o motion do seu jeito, com textos, formas e imagens. Ele vira um template seu.' }: { aoClicar: () => void; dica?: string }) => (
-  <button type="button" className="mekit mekzero pr-local" title={dica} onClick={aoClicar}>
+export const CartaoZero = ({ aoClicar, dica }: { aoClicar: () => void; dica?: string }) => (
+  <button type="button" className="mekit mekzero pr-local" title={dica} data-zivo={dica ? undefined : 'zero'} onClick={aoClicar}>
     <Desenho />
     <span>
       <b>Criar do zero</b>

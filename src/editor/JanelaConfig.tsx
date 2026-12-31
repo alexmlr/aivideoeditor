@@ -1,5 +1,6 @@
 // Configurações do editor (no pé da lateral): a aparência, como a linha do tempo se comporta, a marca da pessoa, os atalhos e o espaço usado.
 // Tudo vale na hora e fica neste navegador.
+import { NOMES_COR } from '../core/kits'
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type DragEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { alturaPadrao } from './AlcasLinha'
@@ -17,7 +18,8 @@ import { fecharJanelaLado, useJanelaLado, type AbaConfig } from './janelasLado'
 import { MAX_MARCA, mudarMarca, temMarca, useMarca } from './marca'
 import { definirModo, modoAtual, trocarCores, type Modo } from './modo'
 import { verProjetos } from './MeusProjetos'
-import { mudarPref, TONS, usePref, type Tom } from './preferencias'
+import { Escolha } from './PecasMeio'
+import { mudarPref, TONS, usePref, type Preferencias, type Tom } from './preferencias'
 import { Quadro, Uma } from './SeletorCores'
 import './janelaConfig.css'
 import './tons.css'
@@ -33,6 +35,8 @@ const IC = {
   som: 'M9 17.5V6.5l10-2v11M9 17.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM19 15.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z',
   blocos: 'M5.5 4.5h13a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2zM9.5 4.5v15M9.5 12h11',
   leve: 'M13 3.5L5.5 13H11l-1 7.5L18.5 11H13z',
+  dica: 'M9.5 18h5M10.5 21h3M12 3a6.5 6.5 0 0 0-3.8 11.8c.7.5 1.1 1.2 1.3 2h5c.2-.8.6-1.5 1.3-2A6.5 6.5 0 0 0 12 3z',
+  guia: 'M5.5 5h13A2.5 2.5 0 0 1 21 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16.5v-9A2.5 2.5 0 0 1 5.5 5zM10 9v6l5-3z',
   imagem: 'M5.5 5h13A2.5 2.5 0 0 1 21 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16.5v-9A2.5 2.5 0 0 1 5.5 5zM10 10a1.6 1.6 0 1 1-3.2 0A1.6 1.6 0 0 1 10 10zM21 15l-5-5-7.5 7.5',
   mais: 'M12 6v12M6 12h12',
   tira: 'M7 7l10 10M17 7L7 17',
@@ -150,8 +154,12 @@ const MODOS: [Modo, string][] = [
   ['light', 'Claro'],
   ['auto', 'Automático'],
 ]
+const GUIAS: { id: Preferencias['guia']; n: string }[] = [
+  { id: 'sem', n: 'Só a ação' },
+  { id: 'zivo', n: 'Com o Zivo' },
+]
 function Aparencia() {
-  const { tom, leve } = usePref()
+  const { tom, leve, dicas, guia } = usePref()
   const [modo, setModo] = useState(modoAtual)
   return (
     <>
@@ -176,6 +184,12 @@ function Aparencia() {
         ))}
       </div>
       <Linha d={IC.leve} n="Editor mais leve" nota="Sem desfoque nem animações nas telas. Bom para um computador mais lento." on={leve} mudar={(leve) => mudarPref({ leve })} />
+      <Linha d={IC.dica} n="Dicas ao passar o mouse" nota="Passe o mouse numa etapa ou num botão para ver o que ele faz." on={dicas} mudar={(dicas) => mudarPref({ dicas })} />
+      <Linha d={IC.guia} n="Animações das explicações" nota={guia === 'sem' ? 'Mostram só o que cada botão faz.' : 'O Zivo, o mascote, mostra e fala o que cada botão faz.'}>
+        <div className="cfguia">
+          <Escolha opcoes={GUIAS} atual={guia} escolher={(guia) => mudarPref({ guia })} rotulo="Animações das explicações" />
+        </div>
+      </Linha>
     </>
   )
 }
@@ -332,7 +346,7 @@ function MinhaMarca() {
         {cores[i] ? (
           <div className="cfuma">
             <div>
-              <Uma nome={'Cor ' + (i + 1)} cor={cores[i]} on abrir={() => undefined} mudar={por} />
+              <Uma nome={NOMES_COR[i] ?? 'Cor ' + (i + 1)} cor={cores[i]} on abrir={() => undefined} mudar={por} />
               <button type="button" className="mebt tira" aria-label="Tirar esta cor" title="Tirar esta cor" onClick={() => mudarMarca({ cores: cores.filter((_, k) => k !== i) })}>
                 <Traco d={IC.tira} />
               </button>

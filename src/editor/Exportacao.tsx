@@ -1,5 +1,6 @@
 // Finalização: no alto, o que a Zivo IA prepara para a publicação; embaixo, o vídeo pronto para assistir e o cartão de exportar (o vídeo em
 // MP4 e o projeto para o Premiere e o DaVinci). Exportar roda todo no navegador: o vídeo bruto não sai do computador.
+import { BotaoComo } from './ComoFunciona'
 import { useEffect, useRef } from 'react'
 import { CAMADAS_MAX, insDe } from '../core/inserts'
 import { rowKeepDur } from '../core/trechos'
@@ -62,6 +63,7 @@ export function Exportacao() {
         <div className="mhead">
           <div className="mhrow">
             <h1>Seu vídeo está pronto</h1>
+            <BotaoComo id="ex" />
             <div className="hstats">
               {midias > 0 && (
                 <span>

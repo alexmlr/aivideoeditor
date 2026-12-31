@@ -1,10 +1,8 @@
 // Aberturas em que a letra faz tudo: a elástica, o eco, o cartaz, a caneta marca-texto e o painel de aeroporto.
+import { legivel } from '../core/kits'
 import { letrasDe } from '../core/escritas'
 import { linhaAte, pincelada, risco, texturizar, volta } from './motionBase'
-import {
-  acaso, alfa, caixa, cheio, chega, cl, cobre, deFoto, escreve, freia, fundoPara, type Letra, mistura, type Modelo, mola, NOITE, noLugar, poeLogo, pr, seLe, sobre, type Texto, texto, usar,
-  vai,
-} from './vinhetaBase'
+import { acaso, alfa, caixa, chega, cheio, cl, cobre, deFoto, entre, escreve, freia, fundoPara, mistura, mola, NOITE, noLugar, poeLogo, pr, seLe, sobre, terceira, texto, usar, vai, type Letra, type Modelo, type Texto } from './vinhetaBase'
 import { bloco, emLinhas, esticado, logoNo, porLinha, reta } from './vinhetaPecas'
 
 const ANTON: Letra = { id: 'anton', peso: 400, esp: 0, caixa: true }
@@ -31,7 +29,7 @@ export const LETRAS: Modelo[] = [
     alta: true,
     dica: 'As linhas enchem a tela e esticam a cada batida',
     fontes: [ANTON, TIGHT_MEIO],
-    cores: ['#ff4a1c', '#17101c'],
+    cores: ['#ff4a1c', '#17101c', '#ffc93a'],
     fundo: (m) => m.c1,
     tinta: (m) => seLe(m.c2, m.cf),
     desenha(q) {
@@ -61,6 +59,7 @@ export const LETRAS: Modelo[] = [
       const soma = ws.reduce((a, b) => a + b, 0)
       const vao = v ? 22 : 24
       let y = topo
+      const vez = terceira(m)
       linhas.forEach((s, i) => {
         const h = ((alto - vao * (n - 1)) * ws[i]) / soma
         const entra = freia(pr(e, 0.03 * i, 0.4))
@@ -69,10 +68,10 @@ export const LETRAS: Modelo[] = [
         c.translate((i % 2 ? 1 : -1) * L * (1 - entra), 0)
         if (forte > 0.02 && !q.foto) {
           // a linha da vez troca as cores
-          c.fillStyle = alfa(tx, forte)
+          c.fillStyle = alfa(vez, forte)
           c.fillRect(0, y - vao / 2, L, h + vao)
         }
-        c.fillStyle = q.foto ? (forte > 0.5 ? m.c1 : tx) : mistura(tx, q.fu, forte)
+        c.fillStyle = q.foto ? (forte > 0.5 ? m.c1 : tx) : mistura(tx, seLe(tx, vez), forte)
         esticado(c, s, ANTON, mg, y, L - mg * 2, h)
         c.restore()
         y += h + vao
@@ -116,7 +115,7 @@ export const LETRAS: Modelo[] = [
         for (let i = N; i > 0; i--) {
           const k = i / N
           if (i * passo > A * 0.5 + B.T.alt) continue
-          const cor = mistura(m.c1, m.c2, k)
+          const cor = entre(m, k)
           for (const lado of [-1, 1]) {
             c.save()
             c.globalAlpha *= 1 - k * (0.35 + 0.4 * volta)
@@ -149,7 +148,7 @@ export const LETRAS: Modelo[] = [
     fam: 'letras',
     dica: 'O cartaz suíço: arcos que giram, fios e letra grande à esquerda',
     fontes: [TIGHT_FORTE, TIGHT_MEIO],
-    cores: ['#e5281c', '#15120e'],
+    cores: ['#e5281c', '#15120e', '#f2b134'],
     fundo: '#f3efe4',
     tinta: (m) => seLe(m.c2, m.cf, 4.5),
     emoldura: true,
@@ -165,7 +164,7 @@ export const LETRAS: Modelo[] = [
       const [px, py] = v ? [xis(L * 0.66), A * 0.81] : [xis(L * 0.89), A * 0.62]
       const z = v ? 0.96 : 1.06
       const arcos: [r: number, w: number, de: number, quanto: number, ini: number, cor: string][] = [
-        [90, 60, 0.2, 1.45, 0.1, m.c1], [180, 40, 0.75, 1.2, 0.18, tx], [272, 78, 1.1, 1.05, 0.24, m.c1], [392, 92, 0.42, 0.9, 0.32, m.c1], [520, 58, 1.24, 0.72, 0.4, tx],
+        [90, 60, 0.2, 1.45, 0.1, m.c1], [180, 40, 0.75, 1.2, 0.18, tx], [272, 78, 1.1, 1.05, 0.24, m.c1], [392, 92, 0.42, 0.9, 0.32, terceira(m)], [520, 58, 1.24, 0.72, 0.4, tx],
         [648, 118, 0.86, 0.66, 0.46, m.c1],
       ]
       c.save()
@@ -249,7 +248,7 @@ export const LETRAS: Modelo[] = [
         // a pauta do caderno
         c.fillStyle = alfa(tx, 0.06)
         for (let y = 90; y < A; y += 74) c.fillRect(0, y, L, 2)
-        c.fillStyle = alfa(m.c2, 0.35)
+        c.fillStyle = alfa(terceira(m), 0.45)
         c.fillRect(L * (v ? 0.075 : 0.065), 0, 3, A)
       }
       const B = bloco(q, NEWS, CAVEAT, { px: [200, 184], larg: [0.78, 0.82], linhas: [3, 5], linha: 1.18, menor: [76, 74], vao: v ? 74 : 60 })
@@ -297,7 +296,7 @@ export const LETRAS: Modelo[] = [
       if (u && palavras.length > 1) {
         const x = cx - ult.w / 2 + u.x + u.w / 2
         const y = B.y1 + (n - 0.5) * B.T.lh
-        c.strokeStyle = m.c2
+        c.strokeStyle = foto ? terceira(m) : legivel(terceira(m), fu, 1.8)
         c.lineWidth = 9
         c.lineCap = c.lineJoin = 'round'
         const k = vai(pr(e, 1.25, 0.55))
@@ -440,7 +439,7 @@ export const LETRAS: Modelo[] = [
             c.fillStyle = cima ? casa : escura
             caixa(c, x, y, W, H, 9)
             c.fill()
-            c.fillStyle = d ? tx : alfa(tx, 0.5)
+            c.fillStyle = d ? tx : alfa(terceira(m), 0.75)
             letra(s, x, y, W, H)
             c.restore()
           }
@@ -466,6 +465,8 @@ export const LETRAS: Modelo[] = [
         c.translate(0, (h + 10) * (1 - k))
         c.fillStyle = m.c2
         c.fillRect(0, A - h, L, h)
+        c.fillStyle = terceira(m)
+        c.fillRect(0, A - h, L, 10)
         const cor = sobre(m.c2)
         const mg = v ? 60 : 70
         const pisca = Math.floor(t * 2.4) % 2 === 0

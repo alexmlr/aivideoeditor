@@ -4,6 +4,7 @@
 import type { ReactNode } from 'react'
 import { BotaoGrade } from './BotaoGrade'
 import { Traco } from './ControleVoz'
+import type { IdDica } from './dicas'
 import { IC_LEGENDA } from './legendas'
 import './previa.css'
 
@@ -12,19 +13,22 @@ interface PropsBotao {
   d: string
   nome?: string
   dica: string
+  /** A explicação do Zivo, no lugar do title. */
+  zivo?: IdDica
   classe?: string
   parado?: boolean
   apertado?: boolean
   aoClicar: () => void
 }
 
-export function BotaoBarra({ d, nome, dica, classe, parado, apertado, aoClicar }: PropsBotao) {
+export function BotaoBarra({ d, nome, dica, zivo, classe, parado, apertado, aoClicar }: PropsBotao) {
   return (
     <button
       type="button"
       className={'pbbt' + (classe ? ' ' + classe : '')}
       aria-label={dica}
-      title={dica}
+      title={zivo ? undefined : dica}
+      data-zivo={zivo}
       aria-pressed={apertado}
       disabled={parado}
       onClick={(e) => {
@@ -66,16 +70,16 @@ export function BarraPrevia({ rotulo, midia, legendas, semVideo, parada, dicaEnq
         </div>
       )}
       {legendas && (
-        <button type="button" className="pbgrupo pbleg" role="switch" aria-checked={legendas.on} aria-label="Legendas" title={legendas.on ? 'Esconder as legendas do vídeo' : 'Mostrar as legendas no vídeo'} onClick={legendas.mudar}>
+        <button type="button" className="pbgrupo pbleg" role="switch" aria-checked={legendas.on} aria-label="Legendas" data-zivo="legver" onClick={legendas.mudar}>
           <Traco d={IC_LEGENDA} />
           <span>Legendas</span>
           <i aria-hidden="true" />
         </button>
       )}
       <div className="pbgrupo pbdir">
-        {!semVideo && <BotaoBarra d="M7 3v11.5A2.5 2.5 0 0 0 9.5 17H21M3 7h11.5A2.5 2.5 0 0 1 17 9.5V21" nome="Enquadrar" dica={dicaEnq} parado={parada} aoClicar={aoEnquadrar} />}
+        {!semVideo && <BotaoBarra d="M7 3v11.5A2.5 2.5 0 0 0 9.5 17H21M3 7h11.5A2.5 2.5 0 0 1 17 9.5V21" nome="Enquadrar" dica={dicaEnq} zivo="enquadrar" parado={parada} aoClicar={aoEnquadrar} />}
         {!semVideo && <BotaoGrade />}
-        <BotaoBarra d={tela.aberta ? FECHAR : ABRIR} nome={tela.nome} dica={tela.dica} apertado={tela.aberta} parado={parada} aoClicar={tela.aoClicar} />
+        <BotaoBarra d={tela.aberta ? FECHAR : ABRIR} nome={tela.nome} dica={tela.dica} zivo={tela.aberta ? undefined : 'tela'} apertado={tela.aberta} parado={parada} aoClicar={tela.aoClicar} />
       </div>
     </div>
   )

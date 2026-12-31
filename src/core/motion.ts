@@ -2,6 +2,7 @@
 // vem do kit gráfico: src/core/kits.ts e src/editor/motionDesenho.ts), os campos montados a partir da fala, a escolha automática
 // do tipo, o trecho que a IA citou, a aplicação das respostas da IA e as contas da faixa da linha do tempo.
 // Os tempos dos motions (srcT) estão no tempo T do original; a duração (dur) é no vídeo editado.
+import { type Esquema } from './kits'
 import { ENTRE_PALAVRAS } from './escritas'
 import { textoMantido } from './inserts'
 import { CENA_DUR_MIN, CENAS_NA_TELA, CENAS_TPL, camposDaCena, ehCena, type CenaId } from './motionCena'
@@ -206,10 +207,13 @@ export interface TextoMo {
   esp?: number
   caixa?: boolean
   cor?: string
+  /** A primária, a secundária e a terciária só deste motion. */
   ac?: string
+  ac2?: string
+  ac3?: string
   bg?: string
-  /** As duas cores da pessoa no lugar dos destaques do template (é a edição com IA que as põe; `ac` vale por cima). */
-  marca?: [string, string]
+  /** As cores da pessoa no lugar das do template (é a edição com IA que as põe; `ac`, `ac2` e `ac3` valem por cima). */
+  marca?: Esquema
 }
 
 export interface Motion {

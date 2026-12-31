@@ -1,7 +1,8 @@
-// Etapa Mídias, Trilha Sonora, Efeitos e Motion: na coluna do meio, Minhas mídias (com pastas), o Controle de Efeitos (os ajustes do que está
+// Etapa Edição: na coluna do meio, Minhas mídias (com pastas), o Controle de Efeitos (os ajustes do que está
 // escolhido na linha do tempo), as aberturas, os motions, os sons e as legendas. As mídias vão para a linha do tempo (entram no ponto onde são
 // soltas) ou para a caixa de uma fala; os motions entram arrastando um deles do template até a fala, marcando palavras no roteiro ou pela IA.
 // Na linha do tempo, uma faixa para cada coisa: motions, abertura e mídias, o vídeo gravado e a trilha.
+import { FazAba } from './ComoFunciona'
 import { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { AvisosIA } from './AvisosIA'
@@ -29,8 +30,8 @@ export function Inserts() {
     <TelaEdicao
       etapa="ed"
       modo="ed"
-      titulo="Mídias, Trilha Sonora, Efeitos e Motion"
-      texto="Arraste suas mídias para a linha do tempo ou para a caixa de uma fala, e os motions até a fala. Para ajustar, clique em qualquer item da linha do tempo: os controles dele abrem em Controle de Efeitos. A Zivo IA cria mídias, motions e trilha para você."
+      titulo="Edição"
+      texto={<FazAba />}
       centro={<ColunaMeio />}
       cartao={
         <div className="card cutcard inscard">
@@ -38,6 +39,7 @@ export function Inserts() {
           <JanelaRegenerar />
           <BotaoProxima
             id="irExportar"
+            zivo="ex"
             aoClicar={() => {
               previaAtual.p?.pause()
               set({ insertsOk: true, motionOk: true })

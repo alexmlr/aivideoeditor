@@ -1,13 +1,14 @@
 // Etapa Cortes (igual ao protótipo): prévia editada e linha do tempo à esquerda, roteiro editável à direita.
 // Resumo ao lado do título, "Ordem das partes" (vídeo em várias partes), a comparação com o roteiro (opcional) e o botão
 // que leva ao Tratamento da Voz.
+import { COMO } from './cenas'
 import { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { resumoCortes } from '../core/cortes'
 import { useTrechos } from './agora'
 import { desligarGrade } from './BotaoGrade'
 import { BotaoProxima } from './BotaoProxima'
-import { BotaoComparar, PainelComparacao, ResumoComparacao } from './ComparacaoRoteiro'
+import { BotaoComparar, FaixaComparacao, PainelComparacao, ResumoComparacao } from './ComparacaoRoteiro'
 import { fmtT } from './enquadramento'
 import { OrdemPartes } from './OrdemPartes'
 import { previaAtual } from './previa'
@@ -29,7 +30,7 @@ export function Cortes() {
   if (!pronto) return <SemVideo etapa="cut" />
 
   const r = resumoCortes(items)
-  // vídeo vertical: sobra espaço no meio, e ficam ali o roteiro para comparar (no horizontal, abre numa janela) e a ordem das partes
+  // vídeo vertical: sobra espaço no meio. Com várias partes, elas são o centro, e o roteiro para comparar vira uma faixa; com uma só, ele fica ali
   const vertical = ehVertical(fontes)
   return (
     <TelaEdicao
@@ -38,7 +39,7 @@ export function Cortes() {
       titulo="Revise a decupagem"
       texto={
         <>
-          Aperte o <b className="destaque">play</b> para assistir ao vídeo já com os cortes aplicados.
+          {COMO.cut.faz} O <b className="destaque">play</b> já toca o vídeo com os cortes.
         </>
       }
       resumo={
@@ -54,8 +55,14 @@ export function Cortes() {
       centro={
         vertical ? (
           <div className="meio">
-            <PainelComparacao />
-            {fontes.length > 1 && <OrdemPartes />}
+            {fontes.length > 1 ? (
+              <>
+                <OrdemPartes grande />
+                <FaixaComparacao />
+              </>
+            ) : (
+              <PainelComparacao />
+            )}
           </div>
         ) : undefined
       }
@@ -67,6 +74,7 @@ export function Cortes() {
             {!vertical && <BotaoComparar />}
             <BotaoProxima
               id="valida"
+              zivo="au"
               aoClicar={() => {
                 previaAtual.p?.pause()
                 set({ cortesOk: true })

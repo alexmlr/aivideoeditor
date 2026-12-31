@@ -24,7 +24,7 @@ const plural = (n: number, um: string, varios: string) => n + ' ' + (n === 1 ? u
 
 function Cartao({ aba, ico, nome, diz, pct, feito, children }: { aba: AbaPublicar; ico: IdVidro; nome: string; diz: string; pct: number | null; feito: string; children: ReactNode }) {
   return (
-    <button type="button" className={'pb' + aba + (pct != null ? ' indo' : '')} aria-haspopup="dialog" onClick={() => abrirPublicar(aba)}>
+    <button type="button" className={'pb' + aba + (pct != null ? ' indo' : '')} aria-haspopup="dialog" data-zivo={aba} onClick={() => abrirPublicar(aba)}>
       {pct != null && <i className="vzenche" style={{ width: pct * 100 + '%' }} aria-hidden="true" />}
       {/* (só na tela baixa, em que o desenho da direita não cabe) */}
       <i className="pbico" aria-hidden="true">

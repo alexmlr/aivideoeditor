@@ -123,7 +123,7 @@ export function App() {
             <Route path="/audio" element={<Audio />} />
             <Route path="/validacao" element={<Navigate to="/cortes" replace />} />
             <Route path="/inserts" element={<Inserts />} />
-            {/* o Motion entrou em Mídias, Trilha Sonora, Efeitos e Motion */}
+            {/* o Motion entrou em Edição */}
             <Route path="/motion" element={<Navigate to="/inserts" replace />} />
             <Route path="/exportacao" element={<Exportacao />} />
           </Route>

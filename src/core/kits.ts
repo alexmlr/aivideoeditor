@@ -190,6 +190,13 @@ const viva = (h: string) => {
   return m ? (m - Math.min(...c)) / m : 0
 }
 const PRETO_FUNDO = '#0b0a12'
+
+/** Um esquema de cores, em todo lugar do editor: a primária, a secundária e a terciária. (Sem a terciária, ela sai das outras duas: terceiraCor.) */
+export type Esquema = [string, string, string?]
+export type TresCores = [string, string, string]
+export const NOMES_COR = ['Primária', 'Secundária', 'Terciária'] as const
+/** O que cada uma pinta, dito para a pessoa. */
+export const PAPEL_COR = ['a que mais aparece: os destaques e as formas grandes', 'faz par com a primária: os apoios e os degradês', 'os detalhes: enfeites, brilhos e pontos de luz'] as const
 /** Quanta cor ela mostra (0 = branco, cinza ou preto). */
 const croma = (h: string) => {
   const c = rgbDe(h)
@@ -199,6 +206,15 @@ const longe = (a: string, b: string) => {
   const y = rgbDe(b)
   return rgbDe(a).reduce((s, v, i) => s + Math.abs(v - y[i]), 0) > 120
 }
+/** A terciária: a escolhida ou, sem ela, o meio do caminho entre as outras duas (se a mistura perde a cor, um tom claro ou escuro da primária). */
+export function terceiraCor([a, b, c]: Esquema): string {
+  if (c) return c
+  const meio = mistura(a, b, 0.5)
+  if (longe(a, meio) && longe(b, meio) && croma(meio) >= Math.max(croma(a), croma(b)) * 0.5) return meio
+  const clara = mistura(a, BRANCO, 0.55)
+  return longe(a, clara) && longe(b, clara) ? clara : mistura(a, PRETO_FUNDO, 0.45)
+}
+export const emTres = (c: Esquema): TresCores => [c[0], c[1], terceiraCor(c)]
 /**
  * As duas cores que lembram o template fora dos motions (na abertura, no encerramento e na palavra acesa da legenda): a primeira que tem cor
  * de verdade (há destaques pretos e brancos, e aí a cor dele está no fundo) e outra que não se confunde com ela nem some no escuro.
@@ -210,23 +226,33 @@ export function coresVivas(c: CoresKit): [string, string] {
   const clara = mistura(a, BRANCO, 0.6)
   return [a, [...todas, c.tinta].find((x) => longe(a, x) && aparece(x)) ?? (longe(a, clara) ? clara : mistura(a, PRETO_FUNDO, 0.35))]
 }
+/** As três do template: as duas vivas e a dos detalhes dele (ou outra dele que não se confunda com elas). */
+export function tresVivas(c: CoresKit): TresCores {
+  const [a, b] = coresVivas(c)
+  const outra = [c.extra, c.destaque2, c.destaque, c.fundo].find((x) => croma(x) >= 0.15 && longe(a, x) && longe(b, x) && contraste(x, PRETO_FUNDO) >= 2)
+  return emTres([a, b, outra])
+}
 /** O mesmo para um par escolhido (as cores da marca ou as do vídeo de referência): um preto dá lugar a um tom da outra. */
-export const parVivo = ([a, b]: [string, string]) => coresVivas({ destaque: a, destaque2: b, fundo: a, extra: b, tinta: b })
+export const parVivo = ([a, b]: Esquema) => coresVivas({ destaque: a, destaque2: b, fundo: a, extra: b, tinta: b })
+/** As três de um esquema escolhido, com o preto do par já trocado. */
+export const tresDoEsquema = (e: Esquema): TresCores => emTres([...parVivo(e), e[2]])
 /** A partir daqui (0 a 1), a cor do template está na placa (um amarelo, um vermelho chapado), e não nos destaques. */
 const PLACA_VIVA = 0.5
 /**
  * As cores do template trocadas pelo par da pessoa (as cores da marca ou as do vídeo de referência). Ele entra no lugar dos destaques;
- * quando é a placa que tem a cor, a primeira vai para ela e a segunda é o destaque. O que era preto ou branco continua como está.
+ * quando é a placa que tem a cor, a primeira vai para ela e a segunda é o destaque. O que era preto ou branco continua como está. A terciária,
+ * quando vem, fica com os detalhes (ou, na placa colorida, com o segundo destaque).
  */
-export function coresNoPar(c: CoresKit, [a, b]: [string, string]): CoresKit {
-  if (croma(c.fundo) < PLACA_VIVA) return { ...c, destaque: a, destaque2: b }
+export function coresNoPar(c: CoresKit, [a, b, t]: Esquema): CoresKit {
+  if (croma(c.fundo) < PLACA_VIVA) return { ...c, destaque: a, destaque2: b, ...(t && { extra: t }) }
   // (uma placa escura continua escura: o que se desenha nela conta com isso)
   let fundo = a
   if (brilho(c.fundo) < 0.1) for (let k = 0.1; k < 1 && brilho(fundo) > 0.1; k += 0.1) fundo = mistura(a, PRETO_FUNDO, k)
   const sobre = sobreCor(fundo)
   const tinta = brilho(c.tinta) > 0.4 === (sobre === BRANCO) ? c.tinta : sobre
   const fica = (x: string) => croma(x) < 0.15 && contraste(x, fundo) >= 2.5
-  return { fundo, tinta, destaque: b, destaque2: fica(c.destaque2) ? c.destaque2 : mistura(a, tinta, 0.75), extra: fica(c.extra) ? c.extra : mistura(b, tinta, 0.5) }
+  const apoio = t ? legivel(t, fundo, 2.2) : fica(c.destaque2) ? c.destaque2 : mistura(a, tinta, 0.75)
+  return { fundo, tinta, destaque: b, destaque2: apoio, extra: fica(c.extra) ? c.extra : t ? mistura(apoio, tinta, 0.5) : mistura(b, tinta, 0.5) }
 }
 /** As cores de um degradê de a até b: quando a mistura das duas dá um cinza, ele passa pela terceira. */
 export const caminho = (a: string, b: string, meio: string): string[] => (viva(mistura(a, b, 0.5)) < Math.min(viva(a), viva(b)) * 0.6 ? [a, mistura(meio, BRANCO, 0.25), b] : [a, b])
@@ -296,8 +322,8 @@ const PX_TITULO = 90
  */
 export function kitComTexto(k: FichaKit, tx: TextoMo | undefined): FichaKit {
   if (!tx || !Object.keys(tx).length) return k
-  const { fonte: f, peso = 0, esp, caixa, cor, ac, bg, marca } = tx
-  const cores = { ...(marca ? coresNoPar(k.cores, marca) : k.cores), ...(bg && bg !== 'none' && { fundo: bg }), ...(cor && { tinta: cor }), ...(ac && { destaque: ac }) }
+  const { fonte: f, peso = 0, esp, caixa, cor, ac, ac2, ac3, bg, marca } = tx
+  const cores = { ...(marca ? coresNoPar(k.cores, marca) : k.cores), ...(bg && bg !== 'none' && { fundo: bg }), ...(cor && { tinta: cor }), ...(ac && { destaque: ac }), ...(ac2 && { destaque2: ac2 }), ...(ac3 && { extra: ac3 }) }
   const pesa = (p: number) => Math.max(100, Math.min(900, p + peso))
   return comDesenho(k, {
     ...k,

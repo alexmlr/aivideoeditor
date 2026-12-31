@@ -9,6 +9,7 @@ import { alturaLivre, aplicarJeito, encaixe, fontePx, medirLetra, montarLegenda,
 import { useVertical } from './MiniMotion'
 import { carregarKit, moDesenha, moTEstatico, quadroMo } from './motionDesenho'
 import { caixaDoMotion } from './motionPrevia'
+import { ImagemSem } from './ImagensSem'
 import { carregarPool, usePool } from './pool'
 import { useQuemFala } from './quemFala'
 import { useEditor } from './store'
@@ -173,7 +174,8 @@ export function PreviaEstilo({ visual, exemplo, aoRepetir, children }: Props) {
       {thumb && <img className="esluz" src={thumb} alt="" draggable={false} />}
       <div className="esquadro" ref={caixa}>
         <div className="esrosto" ref={rosto}>
-          {thumb ? <img src={thumb} alt="" draggable={false} /> : <Silhueta />}
+          {/* (sem o quadro do vídeo: o Zivo, falando para a câmera) */}
+          {thumb ? <img src={thumb} alt="" draggable={false} /> : <ImagemSem k="fala" />}
         </div>
         <div className="esmidia" ref={midia}>
           {v && <Midias v={v} />}
@@ -205,22 +207,3 @@ function Midias({ v }: { v: Visual }) {
     </>
   )
 }
-
-/** Sem o quadro do vídeo: alguém falando para a câmera. */
-const Silhueta = () => (
-  <svg viewBox="0 0 160 160" preserveAspectRatio="xMidYMax slice">
-    <defs>
-      <linearGradient id="es-fundo" x2=".6" y2="1">
-        <stop stopColor="#3b4a78" />
-        <stop offset="1" stopColor="#1a1d33" />
-      </linearGradient>
-      <linearGradient id="es-gente" x2="0" y2="1">
-        <stop stopColor="#8f9ccf" />
-        <stop offset="1" stopColor="#5a67a3" />
-      </linearGradient>
-    </defs>
-    <path d="M0 0h160v160H0z" fill="url(#es-fundo)" />
-    <circle cx="80" cy="66" r="25" fill="url(#es-gente)" />
-    <path d="M28 160c0-34 22-58 52-58s52 24 52 58z" fill="url(#es-gente)" />
-  </svg>
-)

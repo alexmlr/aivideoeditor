@@ -1,4 +1,4 @@
-// Linha do tempo do roteiro em Mídias, Trilha Sonora, Efeitos e Motion: a coluna ao lado do texto recebe só os motions (as mídias ficam
+// Linha do tempo do roteiro em Edição: a coluna ao lado do texto recebe só os motions (as mídias ficam
 // na linha do tempo de baixo). É a linha do tempo deitada na vertical, como a das mídias: cada motion começa e termina
 // na altura do tempo dele. Arrastar a caixa muda o começo; as alças mudam o começo ou o fim. As caixinhas "+" das falas
 // recebem um motion arrastado de um kit; clicar numa delas deixa a fala pronta para o marca-texto (marcarPalavras.ts).

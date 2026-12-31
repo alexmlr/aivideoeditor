@@ -1,6 +1,8 @@
 // Aba "Controle de Efeitos" da coluna do meio: os controles do que está escolhido na linha do tempo (ou na prévia). Cada coisa traz os dela: a
 // mídia (uma ou várias), o bloco do vídeo gravado, o espaço em branco, o motion, a trilha ou um efeito sonoro, a abertura e o encerramento. Sem
 // nada escolhido, ela fica vazia. O que está escolhido quem diz é o useAlvo (controle.ts).
+import { CENA_LINHA, ITENS_LINHA } from './cenas'
+import { Cena, useQuadros } from './Cena'
 import { useEffect, useReducer, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { MUDO, VOL_MAX } from '../core/audio/agenda'
 import { forcaFx, usaPonto } from '../core/efeitosVideo'
@@ -122,24 +124,27 @@ function Painel({ alvo }: { alvo: Alvo | null }) {
   return <Vazio />
 }
 
-/** Nada escolhido: as quatro camadas da linha do tempo, com um ponteiro que clica numa delas. */
-const Vazio = () => (
-  <div className="cevazio">
-    <div aria-hidden="true">
-      <i className="cv1" />
-      <i className="cv2" />
-      <i className="cv3" />
-      <i className="cv4" />
-      <i className="cv5" />
-      <i className="cv6" />
-      <svg viewBox="0 0 24 24">
-        <path d="M5 3.5l14 8-6.2 1.6L9.6 19z" />
-      </svg>
+/** Nada escolhido: o ponteiro clica em cada item das quatro camadas e conta o que se ajusta nele, até voltar ao primeiro. */
+function Vazio() {
+  const [q] = useQuadros(CENA_LINHA, 2300)
+  // (o nome troca com o clique, quando o ponteiro chega ao item)
+  const [dito, setDito] = useState(0)
+  useEffect(() => {
+    const t = window.setTimeout(() => setDito(q), 720)
+    return () => clearTimeout(t)
+  }, [q])
+  return (
+    <div className="cevazio">
+      <Cena c={CENA_LINHA} q={q} className="celinha" />
+      <p key={dito} aria-hidden="true">
+        <b>{ITENS_LINHA[dito][0]}</b>
+        {ITENS_LINHA[dito][1]}
+      </p>
+      <b>Clique em algo na linha do tempo</b>
+      <span>Os controles dele aparecem aqui</span>
     </div>
-    <b>Clique em algo na linha do tempo</b>
-    <span>Os controles dele aparecem aqui</span>
-  </div>
-)
+  )
+}
 
 /** Toca na prévia de a até b (s do vídeo editado), já com o que acabou de mudar. */
 const tocarEntre = (a: number, b: number) =>

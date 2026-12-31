@@ -1,4 +1,4 @@
-// Coluna do meio de "Mídias, Trilha Sonora, Efeitos e Motion", em seis abas: Minhas mídias, Controle de Efeitos (os controles do que está escolhido na
+// Coluna do meio de "Edição", em seis abas: Minhas mídias, Controle de Efeitos (os controles do que está escolhido na
 // linha do tempo: clicar em algo já a abre), Aberturas (Vinhetas) (a abertura e o encerramento), Motion Graphics (a criação com a IA e os templates), Trilha e
 // Efeitos Sonoros e Legendas Animadas. Com um texto marcado no roteiro, a aba Motion Graphics mostra o criador (CriarMotion.tsx).
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
@@ -122,7 +122,7 @@ function Abas() {
   }
   // (na coluna estreita entra o nome curto)
   const bt = (a: AbaMeio, nome: string, curto: ReactNode, ico: ReactNode, selo: ReactNode) => (
-    <button type="button" role="tab" aria-selected={aba === a} aria-label={nome} title={nome} className={'ma-' + a} onClick={() => ir(a)}>
+    <button type="button" role="tab" aria-selected={aba === a} aria-label={nome} data-zivo={a} className={'ma-' + a} onClick={() => ir(a)}>
       <span className="maico" aria-hidden="true">
         {ico}
         {selo}
@@ -175,14 +175,15 @@ function AbaMotion({ abas, criando }: { abas: ReactNode; criando: ReactNode }) {
           opcoes={[
             {
               id: 'kits',
+              zivo: 'kits',
               n: (
                 <>
                   Templates<small>{nKits}</small>
                 </>
               ),
             },
-            { id: 'criar', n: 'Crie o template', ia: true, dica: 'A Zivo IA cria um template com o visual da sua marca' },
-            { id: 'ia', n: 'Com Zivo IA', ia: true, dica: 'A Zivo IA cria os motions no seu vídeo' },
+            { id: 'criar', n: 'Crie o template', ia: true, zivo: 'criar' },
+            { id: 'ia', n: 'Com Zivo IA', ia: true, zivo: 'moia' },
           ]}
         />
         <button

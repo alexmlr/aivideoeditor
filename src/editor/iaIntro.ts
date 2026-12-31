@@ -5,6 +5,7 @@
 //  - Imagem: a IA cria a cena. Ela vai para Minhas mídias › Geradas com IA e já entra na vinheta, com o título por cima (ou, na janela do
 //    fundo, vai para trás do modelo). Vídeos ainda não têm motor (VideoEmBreve.tsx).
 // Só sobem textos; o vídeo da pessoa nunca sai daqui.
+import { terceiraCor } from '../core/kits'
 import { create } from 'zustand'
 import type { LadoVinheta, ModeloVinheta, Vinheta } from '../core/vinheta'
 import { useAbaMeio } from './abaMeio'
@@ -18,8 +19,8 @@ import { midiaPorId, usePool } from './pool'
 import { previaAtual } from './previa'
 import { CLIMAS_INTRO, useSomIntro, type ClimaIntro } from './somIntro'
 import { useEditor } from './store'
-import { MODELOS, modeloDe } from './vinhetaDesenho'
-import { fundoDaIA, inserirVinheta, NOME_LADO, noVideo, useIntro, usarCriada, usarPronta, verVinheta } from './vinhetas'
+import { MODELOS } from './vinhetaDesenho'
+import { coresDoModeloDe, fundoDaIA, inserirVinheta, NOME_LADO, noVideo, usarCriada, usarPronta, useIntro, verVinheta } from './vinhetas'
 
 export type ModoIA = 'arte' | 'ideias' | 'video' | 'imagem'
 /** Uma vinheta que a IA montou para este vídeo. */
@@ -27,7 +28,7 @@ export interface Ideia {
   /** O jeito dela, numa ou duas palavras ("Direta", "Curiosidade"). */
   jeito: string
   porque: string
-  modelo: Pick<ModeloVinheta, 'id' | 'titulo' | 'sub' | 'c1' | 'c2'>
+  modelo: Pick<ModeloVinheta, 'id' | 'titulo' | 'sub' | 'c1' | 'c2' | 'c3'>
   clima: ClimaIntro
   /** A cena para o motor de imagem (em inglês) e a mesma em português, a que a pessoa vê. */
   cena: string
@@ -157,13 +158,14 @@ export function lerIdeias(x: unknown, lado: LadoVinheta): Ideia[] {
     if (!i || !titulo) return []
     const dele = MODELOS.filter((m) => m.lado === lado)
     const m = dele.find((y) => y.id === i.modelo) ?? dele[0]
-    const [c1, c2] = [i.c1, i.c2].every((c) => HEX.test(String(c))) && i.c1 !== i.c2 ? [String(i.c1).toLowerCase(), String(i.c2).toLowerCase()] : modeloDe(m.id).cores
+    const [c1, c2, c3] = [i.c1, i.c2, i.c3].map((c) => (HEX.test(String(c)) ? String(c).toLowerCase() : ''))
+    const cores = c1 && c2 && c1 !== c2 ? { c1, c2, c3: terceiraCor([c1, c2, c3]) } : coresDoModeloDe(m.id)
     const cena = linha(i.cena, 1100)
     return [
       {
         jeito: linha(i.jeito, 24) || m.n,
         porque: linha(i.porque, 220),
-        modelo: { id: m.id, titulo, sub: linha(i.sub, 90), c1, c2 },
+        modelo: { id: m.id, titulo, sub: linha(i.sub, 90), ...cores },
         clima: Object.hasOwn(CLIMAS_INTRO, String(i.clima)) ? (i.clima as ClimaIntro) : 'elegante',
         cena,
         cena_pt: linha(i.cena_pt, 400) || cena,

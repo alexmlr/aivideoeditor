@@ -4,7 +4,7 @@ import { VOL_SOM } from '../core/audio/sons'
 import { alternarCorte, setWord } from '../core/cortes'
 import { efeitoVideo, usaPonto } from '../core/efeitosVideo'
 import { insDe } from '../core/inserts'
-import { HEX } from '../core/kits'
+import { emTres, HEX, type Esquema } from '../core/kits'
 import { acharCorrecoes, acharPalavras, falasTexto } from '../core/legendasIA'
 import { camposDe, ehTpl, MO_TPL, moFalaDe, textosNovos, type Campos, type Motion, type RespostaMotion, type TplId } from '../core/motion'
 import { camposDoDesenho, camposNaIA } from '../core/motionLivre'
@@ -43,7 +43,7 @@ import { ehVertical, useEditor } from './store'
 import { plural } from './textosIA'
 import { faltaTela, porTela } from './telaTraduzida'
 import { modeloDe } from './vinhetaDesenho'
-import { inserirVinheta, mudarModelo, mudarVinheta, noVideo, removerVinheta, trocarModelo, usarPronta, vinhetaAtual } from './vinhetas'
+import { coresDoModeloDe, inserirVinheta, mudarModelo, mudarVinheta, noVideo, removerVinheta, trocarModelo, usarPronta, vinhetaAtual } from './vinhetas'
 
 const ED = () => useEditor.getState()
 const duracao = () => trechosDoVideo().edDur
@@ -71,7 +71,7 @@ const cor = (s: string): string => {
   const c = '#' + s.trim().replace(/^#/, '').replace(/^([0-9a-f])([0-9a-f])([0-9a-f])$/i, '$1$1$2$2$3$3').toLowerCase()
   return HEX.test(c) ? c : nao('"' + s + '" não é uma cor em hexadecimal, como #7b5ce8.')
 }
-const duasCores = (l: string[]): [string, string] => (l.length === 2 ? [cor(l[0]), cor(l[1])] : nao('Mande duas cores, em hexadecimal.'))
+const asCoresDela = (l: string[]): Esquema => (l.length === 2 || l.length === 3 ? emTres(l.map(cor) as Esquema) : nao('Mande as três cores, em hexadecimal: a primária, a secundária e a terciária.'))
 
 // ---------- as etapas ----------
 
@@ -233,9 +233,9 @@ function textosCertos(tpl: TplId, textos: Record<string, string>, era: Campos = 
   if (!Object.values(textos).some((t) => t.trim())) nao('Faltam os textos do tipo ' + tpl + ': ' + campos.join(', ') + '.')
 }
 /** As cores que a IA pediu para os motions, para os que ela ainda vai criar neste vídeo. */
-let pintura: { token: number; cores: [string, string] | null } | null = null
+let pintura: { token: number; cores: Esquema | null } | null = null
 /** As cores dos motions que já estão no vídeo, se são as mesmas em todos: os novos entram iguais. */
-function coresDeAgora(): [string, string] | null {
+function coresDeAgora(): Esquema | null {
   const { motions, token } = ED()
   const c = motions[0]?.tx?.marca
   if (!motions.length) return pintura?.token === token ? pintura.cores : null
@@ -308,7 +308,7 @@ export async function tirarMotions({ ids }: { ids: string[] }): Promise<Resposta
 
 export function usarTemplate({ template, cores }: { template: string; cores?: string[] }): Resposta {
   const kit = kitCerto(template)
-  const par = cores?.length ? duasCores(cores) : null
+  const par = cores?.length ? asCoresDela(cores) : null
   escolherKit(kit)
   usarKitNosMotions(kit)
   if (cores) {
@@ -353,16 +353,16 @@ export function mudarAbertura(e: { lado?: 'abertura' | 'encerramento'; modelo?: 
   const modelos = modelosDaIA(lado)
   const id = e.modelo?.trim()
   if (id && !modelos.some((m) => m.id === id)) nao('Não existe o modelo "' + id + '": os ids estão em ver_opcoes "' + (lado === 'abre' ? 'aberturas' : 'encerramentos') + '".')
-  const [c1, c2] = e.cores?.length ? duasCores(e.cores) : [undefined, undefined]
-  const textos = { ...(e.titulo != null && { titulo: e.titulo.trim() }), ...(e.texto != null && { sub: e.texto.trim() }), ...(c1 && { c1, c2 }) }
+  const [c1, c2, c3] = e.cores?.length ? asCoresDela(e.cores) : []
+  const textos = { ...(e.titulo != null && { titulo: e.titulo.trim() }), ...(e.texto != null && { sub: e.texto.trim() }), ...(c1 && { c1, c2, c3 }) }
   if (!era) {
     const m = modeloDe(id ?? modelos[0].id)
     if (lado === 'abre' && !e.titulo?.trim()) nao('Diga o titulo da abertura: é o que fica escrito nela.')
-    usarPronta(lado, { id: m.id, c1: m.cores[0], c2: m.cores[1], ...(lado === 'abre' && { sub: '' }), ...textos })
+    usarPronta(lado, { id: m.id, ...coresDoModeloDe(m.id), ...(lado === 'abre' && { sub: '' }), ...textos })
   } else {
     if (era.midia && !id) nao(nome[0].toUpperCase() + nome.slice(1) + ' é um arquivo da pessoa, sem textos nem cores para mudar. Para trocá-lo, diga um modelo.')
     if (id && (era.midia || id !== era.modelo.id)) trocarModelo(lado, id)
-    if (Object.keys(textos).length) mudarModelo(lado, { ...textos, ...(c1 && daPaleta(vinhetaAtual(lado).modelo, { c1, c2: c2! })) })
+    if (Object.keys(textos).length) mudarModelo(lado, { ...textos, ...(c1 && daPaleta(vinhetaAtual(lado).modelo, { c1, c2: c2!, c3 })) })
   }
   if (e.segundos != null) mudarVinheta(lado, { dur: e.segundos })
   if (!era) inserirVinheta(lado, false)
