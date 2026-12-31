@@ -1,6 +1,6 @@
 // Motions no preview (moPintaPrev e o gizmo do protótipo): um canvas por cima do vídeo, redesenhado a cada quadro.
-// Com o vídeo parado em cima de um motion, clicar nele abre o gizmo (mover e redimensionar pelos 4 cantos) e o editor
-// dele. O tipo clicado na aba aparece entrando e fica parado: o gizmo dele muda o lugar desse tipo no kit. Os
+// Clicar num motion o escolhe: abre o gizmo (mover e redimensionar pelos 4 cantos) e os controles dele. No motion já
+// escolhido, clicar num texto abre o campo para escrever ali mesmo (textoNaTela.ts). O tipo clicado na aba aparece entrando e fica parado: o gizmo dele muda o lugar desse tipo no kit. Os
 // rascunhos das falas marcadas aparecem na hora. O quadro dos motions tem o formato do vídeo (deitado ou em pé).
 import type { Xf } from '../core/motion'
 import { src2ed } from '../core/trechos'
@@ -20,6 +20,7 @@ import { previaAtual } from './previa'
 import { espiarRostos, rostosDe } from './rostos'
 import { useEditor } from './store'
 import { tamanhoDe } from './tamanhoCaixa'
+import { abrirTexto, Contorno, fecharTexto, motionAberto, parado, textosDoMotion, textosParados, textoSob, useTextoNaTela } from './textoNaTela'
 
 /** A legenda já está no lugar livre um pouco antes de o motion entrar, e só volta depois que ele sai (s). */
 const FOLGA_MO = 0.25
@@ -84,9 +85,14 @@ export const poseNaCaixa = (p: Pose | null, a: AreaPrevia): Pose | null =>
   p && { s: p.s, x: (1 - p.s) * a.ox + a.k * p.x + ((p.s - 1) * a.w) / 2, y: (1 - p.s) * a.oy + a.k * p.y + ((p.s - 1) * a.h) / 2 }
 
 interface Visivel {
-  m: Desenhavel & { id?: string }
-  tipo: 'tpl' | 'mo'
+  m: Desenhavel & { id?: string; uid?: number }
+  /** O exemplo de um tipo, um motion do vídeo ou o rascunho de um trecho marcado. */
+  tipo: 'tpl' | 'mo' | 'rasc'
+  /** O instante dele que está na tela (s). */
+  t: number
 }
+/** Só depois de andar isto (px) o mouse está arrastando: antes, é um clique. */
+const ARRASTA = 4
 
 export class MotionPrevia {
   private box: HTMLElement
@@ -95,7 +101,9 @@ export class MotionPrevia {
   private ult = 0
   private vis: Visivel[] = []
   private giz: HTMLDivElement | null = null
-  private arr: { px: number; py: number; x: number; y: number; s: number; anc: { x: number; y: number } | null; canto: { x: number; y: number } | null; p0: { x: number; y: number } } | null = null
+  private contorno: Contorno
+  /** Com o motion (ou um canto dele) na mão. */
+  private segura = false
   private engole = false
   /** Onde a imagem da câmera está neste quadro, e se há um momento de impacto na tela. */
   private pose: Pose | null = null
@@ -109,6 +117,7 @@ export class MotionPrevia {
     this.cv.className = 'moov'
     this.cv.setAttribute('aria-hidden', 'true')
     box.appendChild(this.cv)
+    this.contorno = new Contorno(box)
     this.tiraEventos = this.eventos()
     const laco = (now: number) => {
       this.raf = requestAnimationFrame(laco)
@@ -134,6 +143,7 @@ export class MotionPrevia {
     cenaNaTela.sim = false
     this.cv.remove()
     this.giz?.remove()
+    this.contorno.mostrar(null, this.area())
     this.box.classList.remove('mo-hover')
   }
 
@@ -181,6 +191,8 @@ export class MotionPrevia {
     const p = previaAtual.p
     const tocando = !!(p && (!p.paused || p.tocando))
     if (tocando && (ui.prevTpl || ui.giz || ui.entra)) useMotion.setState({ prevTpl: null, giz: null, entra: null })
+    if (tocando && useTextoNaTela.getState().aberto) fecharTexto()
+    const escrevendo = motionAberto()
     this.vis = []
     const Q = quadroAgora()
 
@@ -191,7 +203,7 @@ export class MotionPrevia {
       if (p && MO_TPL[o.tpl].cena) o.rostos = rostosDe({ campos: o.campos, srcT: p.currentTime, dur: 0.2 }, trechosAgora())
       const tt = Math.min((now - ui.prevTpl.t0) / 1000, moTEstatico(o, Q))
       this.desenhar(c, o, tt, Q)
-      this.vis.push({ m: o, tipo: 'tpl' })
+      this.vis.push({ m: o, tipo: 'tpl', t: tt })
       this.pintarGizmo()
       return
     }
@@ -218,8 +230,9 @@ export class MotionPrevia {
       const f = rasc.find((r) => r.uid === ui.pedFoco)
       if (f) this.desenhar(c, f, moTEstatico(f, Q), Q)
       else if (sel) {
-        this.desenhar(c, sel, moTEstatico(sel, Q), Q)
-        this.vis.push({ m: sel, tipo: 'mo' })
+        const t = moTEstatico(sel, Q)
+        this.desenhar(c, sel, t, Q)
+        this.vis.push({ m: sel, tipo: 'mo', t })
       }
       this.pintarGizmo()
       return
@@ -238,15 +251,23 @@ export class MotionPrevia {
     for (const m of cenasAntes(noVideo, (m) => m.tpl)) {
       const s = ed(m.srcT)
       if (x >= s && x < s + m.dur) {
-        if (!entrou(m.id, m)) this.desenhar(c, m, x - s, Q)
-        this.vis.push({ m, tipo: 'mo' })
+        // (com a pessoa escrevendo nele, tudo já está na tela)
+        const z = m.id === escrevendo ? parado(m) : m
+        const t = z === m ? x - s : moTEstatico(z, Q)
+        if (z !== m || !entrou(m.id, m)) this.desenhar(c, z, t, Q)
+        this.vis.push({ m: z, tipo: 'mo', t })
         sob.add(m.id)
       }
     }
     for (const r of rasc) {
       const s = ed(r.srcT)
-      if (!entrou(r.uid, r) && x >= s && x < s + r.dur) this.desenhar(c, r, x - s, Q)
+      const entrando = entrou(r.uid, r)
+      if (!entrando && !(x >= s && x < s + r.dur)) continue
+      if (!entrando) this.desenhar(c, r, x - s, Q)
+      this.vis.push({ m: r, tipo: 'rasc', t: x - s })
     }
+    // (a agulha saiu de cima dele)
+    if (escrevendo && !sob.has(escrevendo)) fecharTexto()
     this.pintarGizmo()
     // faixa: realça o motion sob a agulha (e o selecionado)
     const ln = this.box.closest('.card')?.querySelector('.molane')
@@ -272,7 +293,6 @@ export class MotionPrevia {
 
   private fecharGizmo() {
     useMotion.setState({ giz: null })
-    this.arr = null
     this.giz?.remove()
     this.giz = null
   }
@@ -290,6 +310,7 @@ export class MotionPrevia {
     g.className = 'mogiz'
     g.innerHTML =
       '<div class="gbox" title="Arraste para mover"><div class="gtag"><span></span>' +
+      '<button type="button" data-g="texto" title="Escrever direto na prévia (ou clique no texto)">Trocar texto</button>' +
       '<button type="button" data-g="reset" title="Volta à posição e ao tamanho originais">Restaurar</button>' +
       '<button type="button" data-g="x" title="Fechar" aria-label="Fechar">✕</button></div>' +
       '<i class="gh nw"></i><i class="gh ne"></i><i class="gh sw"></i><i class="gh se"></i></div>'
@@ -297,65 +318,84 @@ export class MotionPrevia {
     const box = g.querySelector<HTMLElement>('.gbox')!
     box.addEventListener('pointerdown', (e) => {
       if (e.button !== 0) return
-      const bt = (e.target as HTMLElement).closest<HTMLElement>('button[data-g]')
+      const alvo = e.target as HTMLElement
       e.stopPropagation()
       e.preventDefault()
       this.engole = true
       // os botões agem no clique (mouse ou teclado)
-      if (bt) return
-      const m = this.objGizmo()
-      if (!m) return
-      const Q = quadroAgora()
-      const bx = moBoxTela(m, Q)
-      const xf = moXfEf(m, Q) || { x: 0, y: 0, s: 1 }
-      const h = (e.target as HTMLElement).closest('.gh')
-      let anc = null
-      let canto = null
-      if (h) {
-        const c = h.classList
-        const dx = c.contains('nw') || c.contains('sw')
-        const dy = c.contains('nw') || c.contains('ne')
-        anc = { x: dx ? bx.x1 : bx.x0, y: dy ? bx.y1 : bx.y0 }
-        canto = { x: dx ? bx.b.x1 : bx.b.x0, y: dy ? bx.b.y1 : bx.b.y0 }
-      }
-      this.arr = { px: e.clientX, py: e.clientY, x: xf.x || 0, y: xf.y || 0, s: xf.s || 1, anc, canto, p0: this.ponto(e) }
-      try {
-        box.setPointerCapture(e.pointerId)
-      } catch {
-        /* sem captura: o arrasto continua enquanto o mouse estiver em cima */
-      }
+      if (alvo.closest('button[data-g]')) return
+      const canto = alvo.closest<HTMLElement>('.gh')
+      this.pegar(e, canto, canto ? undefined : this.textoEm(this.doGizmo(), e)?.id)
     })
     box.addEventListener('click', (e) => {
       const bt = (e.target as HTMLElement).closest<HTMLElement>('button[data-g]')
       if (!bt) return
       e.stopPropagation()
       if (bt.dataset.g === 'x') this.fecharGizmo()
-      else this.aplicarXf(null)
+      else if (bt.dataset.g === 'reset') this.aplicarXf(null)
+      else this.primeiroTexto()
     })
-    box.addEventListener('pointermove', (e) => {
-      const a = this.arr
-      if (!a) return
-      const k = 1 / this.area().k
-      if (!a.anc || !a.canto) {
-        this.aplicarXf({ x: a.x + (e.clientX - a.px) * k, y: a.y + (e.clientY - a.py) * k, s: a.s })
-        return
-      }
-      const p = this.ponto(e)
-      const d0 = Math.hypot(a.p0.x - a.anc.x, a.p0.y - a.anc.y) || 1
-      const d1 = Math.hypot(p.x - a.anc.x, p.y - a.anc.y)
-      const s = Math.min(3, Math.max(0.25, (a.s * d1) / d0))
-      this.aplicarXf({ x: a.anc.x - a.canto.x * s, y: a.anc.y - a.canto.y * s, s })
-    })
-    const fim = () => {
-      if (!this.arr) return
-      this.arr = null
-      const g = useMotion.getState().giz
-      if (g && g.tipo === 'tpl') salvarXfTpl()
-    }
-    box.addEventListener('pointerup', fim)
-    box.addEventListener('pointercancel', fim)
     this.giz = g
     return g
+  }
+  /** O motion do gizmo, entre os que estão na tela. */
+  private doGizmo(): Visivel | null {
+    const g = useMotion.getState().giz
+    return g?.tipo === 'mo' ? (this.vis.find((v) => v.m.id === g.id) ?? null) : null
+  }
+  private primeiroTexto() {
+    const v = this.doGizmo()
+    if (!v?.m.id) return
+    const { campos, lugares } = textosParados(v.m, quadroAgora())
+    const c = campos.find((x) => lugares.some((l) => l.id === x.id)) ?? campos[0]
+    if (c) abrirTexto({ k: 'motion', id: v.m.id }, c.id)
+  }
+  /** O texto deste motion que está sob o mouse: só no já escolhido (o primeiro clique escolhe, o seguinte escreve). */
+  private textoEm(v: Visivel | null, e: MouseEvent) {
+    if (v?.tipo !== 'mo' || useMotion.getState().sel !== v.m.id) return null
+    const p = this.ponto(e)
+    return textoSob(textosDoMotion(v.m, v.t, quadroAgora()), p.x, p.y)
+  }
+  /** Segura o motion do gizmo, ou um canto dele: arrastando, ele anda (ou muda de tamanho); solto sem arrastar, abre este texto dele. */
+  private pegar(e: PointerEvent, h: HTMLElement | null, texto?: string) {
+    const m = this.objGizmo()
+    if (!m) return
+    const Q = quadroAgora()
+    const bx = moBoxTela(m, Q)
+    const xf = moXfEf(m, Q) || { x: 0, y: 0, s: 1 }
+    const p0 = this.ponto(e)
+    let anc: { x: number; y: number } | null = null
+    let canto = { x: 0, y: 0 }
+    if (h) {
+      const c = h.classList
+      const dx = c.contains('nw') || c.contains('sw')
+      const dy = c.contains('nw') || c.contains('ne')
+      anc = { x: dx ? bx.x1 : bx.x0, y: dy ? bx.y1 : bx.y0 }
+      canto = { x: dx ? bx.b.x1 : bx.b.x0, y: dy ? bx.b.y1 : bx.b.y0 }
+    }
+    let mexeu = false
+    this.segura = true
+    this.contorno.mostrar(null, this.area())
+    const mover = (ev: PointerEvent) => {
+      if (!mexeu && Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) < ARRASTA) return
+      mexeu = true
+      const p = this.ponto(ev)
+      if (!anc) return this.aplicarXf({ x: xf.x + p.x - p0.x, y: xf.y + p.y - p0.y, s: xf.s })
+      const s = Math.min(3, Math.max(0.25, (xf.s * Math.hypot(p.x - anc.x, p.y - anc.y)) / (Math.hypot(p0.x - anc.x, p0.y - anc.y) || 1)))
+      this.aplicarXf({ x: anc.x - canto.x * s, y: anc.y - canto.y * s, s })
+    }
+    const fim = (ev: PointerEvent) => {
+      removeEventListener('pointermove', mover)
+      removeEventListener('pointerup', fim)
+      removeEventListener('pointercancel', fim)
+      this.segura = false
+      const g = useMotion.getState().giz
+      if (mexeu && g?.tipo === 'tpl') salvarXfTpl()
+      else if (!mexeu && texto && ev.type === 'pointerup' && g?.tipo === 'mo') abrirTexto({ k: 'motion', id: g.id }, texto)
+    }
+    addEventListener('pointermove', mover)
+    addEventListener('pointerup', fim)
+    addEventListener('pointercancel', fim)
   }
 
   /** Grava a posição/tamanho no dono: o tipo (padrão dos próximos) ou o motion. null = Restaurar (padrão). */
@@ -377,7 +417,8 @@ export class MotionPrevia {
       }
       return
     }
-    const m = this.objGizmo()
+    // (escrevendo, a moldura não cobre o texto)
+    const m = motionAberto() ? null : this.objGizmo()
     const g = this.elGizmo()
     const box = g.querySelector<HTMLElement>('.gbox')!
     if (!m) {
@@ -400,6 +441,7 @@ export class MotionPrevia {
     const nome = MO_TPL[m.tpl].n + (m.xf ? ' · ajustado' : moDesviou(m, Q) ? ' · longe do rosto' : ' · posição padrão') + ' · ' + Math.round((ef.s || 1) * 100) + '%'
     const sp = tag.querySelector('span')!
     if (sp.textContent !== nome) sp.textContent = nome
+    tag.querySelector<HTMLElement>('[data-g=texto]')!.hidden = useMotion.getState().giz?.tipo !== 'mo'
   }
 
   /** O motion visível sob o mouse (o de cima primeiro). */
@@ -414,7 +456,7 @@ export class MotionPrevia {
     return null
   }
 
-  /** Clique no preview: em cima de um motion abre o gizmo (e não dá play); fora dele fecha. */
+  /** Clique no preview: em cima de um motion abre o gizmo (e não dá play) e já dá para arrastar; no já escolhido, abre o texto; fora dele, fecha. */
   private eventos() {
     const box = this.box
     const down = (e: PointerEvent) => {
@@ -425,43 +467,68 @@ export class MotionPrevia {
         this.engole = true
         e.stopPropagation()
         e.preventDefault()
-        // (um momento de impacto ocupa a tela toda: não há o que mover, só o escolhe)
-        if (MO_TPL[v.m.tpl].cena) useMotion.setState({ giz: null, ...(v.m.id && { sel: v.m.id }) })
-        else if (v.tipo === 'tpl') useMotion.setState({ giz: { tipo: 'tpl', tpl: v.m.tpl } })
-        else if (v.m.id) {
-          useMotion.setState({ giz: { tipo: 'mo', id: v.m.id }, sel: v.m.id })
+        // (tocando, ele sairia da tela com os ajustes abertos)
+        const p = previaAtual.p
+        if (p && (!p.paused || p.tocando)) p.pause()
+        if (v.tipo === 'rasc') {
+          useMotion.setState({ giz: null, sel: null, pedFoco: v.m.uid, marcando: null, prevTpl: null })
+          return abrirControle()
         }
-        if (v.m.id) abrirControle()
+        const texto = this.textoEm(v, e)?.id
+        const { id } = v.m
+        // (um momento de impacto ocupa a tela toda: não há o que mover, só o escolhe)
+        const cena = MO_TPL[v.m.tpl].cena
+        if (cena) useMotion.setState({ giz: null, ...(id && { sel: id }) })
+        else if (v.tipo === 'tpl') useMotion.setState({ giz: { tipo: 'tpl', tpl: v.m.tpl } })
+        else if (id) useMotion.setState({ giz: { tipo: 'mo', id }, sel: id })
+        if (id) abrirControle()
         this.pintarGizmo()
+        if (!cena) this.pegar(e, null, texto)
+        else if (id && texto) {
+          const solta = (ev: PointerEvent) => {
+            removeEventListener('pointerup', solta)
+            removeEventListener('pointercancel', solta)
+            if (ev.type === 'pointerup' && Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) < ARRASTA * 2) abrirTexto({ k: 'motion', id }, texto)
+          }
+          addEventListener('pointerup', solta)
+          addEventListener('pointercancel', solta)
+        }
       } else if (useMotion.getState().giz) {
-        this.engole = true
-        e.stopPropagation()
-        e.preventDefault()
+        // (só com a moldura à vista: o de um motion que já saiu da tela não come o clique em outra coisa)
+        if (this.objGizmo()) {
+          this.engole = true
+          e.stopPropagation()
+          e.preventDefault()
+        }
         this.fecharGizmo()
       }
     }
+    // (vale até o próximo aperto do mouse: os dois cliques seguidos num motion também são dele)
     const engolir = (e: Event) => {
-      if (!this.engole) return
+      if (!this.engole || (e.type === 'click' && !(e as MouseEvent).detail)) return
       // dentro do gizmo o clique segue até os botões dele
-      if ((e.target as HTMLElement).closest('.mogiz')) {
-        if (e.type !== 'mouseup') this.engole = false
-        return
-      }
+      if (e.type !== 'dblclick' && (e.target as HTMLElement).closest('.mogiz')) return
       e.stopPropagation()
       e.preventDefault()
-      if (e.type !== 'mouseup') this.engole = false
     }
     const mexe = (e: PointerEvent) => {
-      if (this.arr) return
-      box.classList.toggle('mo-hover', !!this.acerta(e))
+      if (this.segura) return
+      const v = this.acerta(e)
+      box.classList.toggle('mo-hover', !!v)
+      const p = previaAtual.p
+      const naMao = v && !(e.target as HTMLElement).closest('.gh,.gtag') && !(p && (!p.paused || p.tocando)) && !useTextoNaTela.getState().aberto
+      this.contorno.mostrar(naMao ? this.textoEm(v, e) : null, this.area())
     }
+    const saiu = () => this.contorno.mostrar(null, this.area())
     box.addEventListener('pointerdown', down, true)
     for (const t of ['click', 'dblclick', 'mouseup']) box.addEventListener(t, engolir, true)
     box.addEventListener('pointermove', mexe)
+    box.addEventListener('pointerleave', saiu)
     return () => {
       box.removeEventListener('pointerdown', down, true)
       for (const t of ['click', 'dblclick', 'mouseup']) box.removeEventListener(t, engolir, true)
       box.removeEventListener('pointermove', mexe)
+      box.removeEventListener('pointerleave', saiu)
     }
   }
 }

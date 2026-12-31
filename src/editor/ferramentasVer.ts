@@ -7,7 +7,7 @@ import { GRUPOS_KIT } from '../core/kits'
 import { foraDeOrdem, ordemDoRoteiro } from '../core/montagem'
 import { MO_COMUNS, MO_TPL, moFalaDe, type Motion } from '../core/motion'
 import { CENAS_NA_TELA, guiaImpacto } from '../core/motionCena'
-import { guiaFala, guiaTipos } from '../core/motionIA'
+import { guiaDela, guiaFala, guiaTipos } from '../core/motionIA'
 import type { Tema } from '../core/ponte'
 import type { FalaComTempo } from '../core/publicar'
 import type { TextoTela } from '../core/telaIdiomas'
@@ -25,6 +25,7 @@ import { faltaTraduzir } from './legendasIA'
 import { baseDaTraducao, IDIOMAS, idiomaDe, useTraducoes, type BaseTrad, type Idioma } from './legendasIdiomas'
 import { capturarQuadro } from './miniatura'
 import { descreve } from './modelosServe'
+import { motionDela } from './motionEstado'
 import { caminhoPasta, carregarPool, usePool } from './pool'
 import { nomeAtual } from './projetos'
 import { capitulosAgora, usePublicar } from './publicar'
@@ -244,13 +245,15 @@ const lista = (xs: [string, string][]) => xs.map(([id, d]) => '- ' + id + ': ' +
 const grupoDe = new Map<string, string>(GRUPOS_KIT)
 
 const OPCOES: Record<Tema, () => string> = {
-  motions: () =>
-    [
+  motions: () => {
+    const dela = motionDela()
+    return [
       'Os tipos: "- id = nome (os textos que ele usa): como preencher".',
-      guiaTipos([...MO_COMUNS, ...CENAS_NA_TELA]),
+      guiaTipos([...MO_COMUNS, ...CENAS_NA_TELA]) + (dela ? '\n' + guiaDela(dela, true) : ''),
       guiaFala(),
       guiaImpacto(0, CENAS_NA_TELA, ehVertical(ED().fontes), false),
-    ].join('\n\n'),
+    ].join('\n\n')
+  },
   templates: () => {
     const { meus } = useKits.getState()
     return 'Em uso: ' + resolverKit().id + '\n' + lista(todosKits().map((k) => [k.id, k.n + ' (' + (meus.includes(k) ? 'criado pela pessoa' : (grupoDe.get(k.grupo ?? '') ?? 'outro')) + '). ' + k.desc]))

@@ -4,7 +4,8 @@ import { useEffect, useRef, type CSSProperties, type Ref } from 'react'
 import { Traco } from './ControleVoz'
 import { IconeTocar } from './IconeTocar'
 import { teclaVeloc } from './rodaLinha'
-import { mudarVeloc, useVeloc, VELOCIDADES } from './velocidade'
+import { sairTelaCheia, useTelaCheia } from './telaCheia'
+import { mudarVeloc, nomeVeloc, useVeloc, VELOCIDADES } from './velocidade'
 
 const AVISO_VELOC = 'A velocidade de reprodução não afeta o vídeo, é somente para a visualização.'
 
@@ -71,7 +72,7 @@ export function Tocador({ tocando, parado, aoTocar, aoComeco, agora, total, p, r
   )
 }
 
-/** A velocidade de reprodução da prévia, em %, com o aviso de que ela não muda o vídeo. Clicar no número volta aos 100%. */
+/** A velocidade de reprodução da prévia, com o aviso de que ela não muda o vídeo. Clicar no número volta a 1.0x. */
 export function VelocLinha() {
   const v = useVeloc((s) => s.v)
   const ref = useRef<HTMLDivElement>(null)
@@ -96,14 +97,25 @@ export function VelocLinha() {
         <button type="button" aria-label="Mais devagar" aria-keyshortcuts="<" disabled={v === VELOCIDADES[0]} onClick={() => mudarVeloc(-1)}>
           <Traco d="M6 12h12" />
         </button>
-        <button type="button" className="num" aria-label={v + '%' + (v === 100 ? '' : ': voltar para 100%')} title={v === 100 ? undefined : 'Voltar para 100%'} disabled={v === 100} onClick={() => mudarVeloc(0)}>
-          {v}%
+        <button type="button" className="num" aria-label={nomeVeloc(v) + (v === 100 ? '' : ': voltar para ' + nomeVeloc(100))} title={v === 100 ? undefined : 'Voltar para ' + nomeVeloc(100)} disabled={v === 100} onClick={() => mudarVeloc(0)}>
+          {nomeVeloc(v)}
         </button>
         <button type="button" aria-label="Mais rápido" aria-keyshortcuts=">" disabled={v === VELOCIDADES[VELOCIDADES.length - 1]} onClick={() => mudarVeloc(1)}>
           <Traco d="M6 12h12M12 6v12" />
         </button>
       </div>
     </>
+  )
+}
+
+/** Na tela cheia, a saída fica na ponta da linha do tempo. */
+export function SairTelaCheia() {
+  if (!useTelaCheia((s) => s.on)) return null
+  return (
+    <button type="button" className="tsair" title="Voltar ao editor (Esc)" onClick={() => sairTelaCheia()}>
+      <Traco d="M9 4v2.5A2.5 2.5 0 0 1 6.5 9H4M20 9h-2.5A2.5 2.5 0 0 1 15 6.5V4M15 20v-2.5a2.5 2.5 0 0 1 2.5-2.5H20M4 15h2.5A2.5 2.5 0 0 1 9 17.5V20" />
+      Sair da tela cheia
+    </button>
   )
 }
 

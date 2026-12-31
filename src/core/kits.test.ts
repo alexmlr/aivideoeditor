@@ -1,6 +1,7 @@
 // Os templates dos motions (no código, "kits"): a ficha (dos prontos e a que a IA monta) é sempre válida, e o texto sempre se lê.
 import { describe, expect, it } from 'vitest'
-import { GRUPOS_KIT, HEX, KITS, KIT_PADRAO, OPCOES_KIT, ajustarKit, arranjoDe, brilho, contraste, coresMo, coresNoPar, coresVivas, filtrarKits, kitDaIA, kitGuardado, parVivo, type CoresKit, type FichaKit } from './kits'
+import { GRUPOS_KIT, HEX, KITS, KIT_PADRAO, OPCOES_KIT, ajustarKit, arranjoDe, brilho, contraste, coresMo, coresNoPar, coresVivas, filtrarKits, kitComTexto, kitDaIA, kitGuardado, parVivo, type CoresKit, type FichaKit } from './kits'
+import type { DesenhoLivre } from './motionLivre'
 
 const FONTES = new Set(['anton', 'inter', 'jersey', 'pixelify', 'fredoka', ...KITS.flatMap((k) => Object.values(k.fontes))])
 const PARTES = Object.keys(OPCOES_KIT) as (keyof typeof OPCOES_KIT)[]
@@ -198,6 +199,29 @@ describe('guardar e ajustar', () => {
   it('o que se estragou não volta; a capa só é uma imagem', () => {
     for (const j of [null, {}, { id: '' }, { id: 'ia:1' }, { ...kit(), id: 3 }]) expect(kitGuardado(j, FONTES)).toBeNull()
     expect(kitGuardado({ ...kit(), capa: 'https://exemplo.com/x.png' }, FONTES)).not.toHaveProperty('capa')
+  })
+  it('a cor do texto, a transparência e o desenho que a pessoa escolheu voltam como estavam', () => {
+    // (uma letra clara numa placa clara: a IA não a deixaria passar, mas quem escolheu foi a pessoa)
+    const k = kitGuardado({ ...kit(), opaco: 0.2, cores: { ...kit().cores, fundo: '#ffffff', tinta: '#EEEEEE' } }, FONTES)!
+    expect(k).toMatchObject({ opaco: 0.2, cores: { fundo: '#ffffff', tinta: '#eeeeee' } })
+    const livre: DesenhoLivre = { pe: false, camadas: [{ id: 'a', tipo: 'forma', qual: 'ret', x: 1, y: 2, w: 30, h: 40, quando: 0, cor: '#ff0000', ent: 'mola' }], saida: 'some', som: 'pop', dur: 3 }
+    expect(kitGuardado(JSON.parse(JSON.stringify({ ...kit(), livre })), FONTES)!.livre).toEqual(livre)
+    expect(kitGuardado({ ...kit(), livre: { camadas: [] } }, FONTES)).not.toHaveProperty('livre')
+  })
+  it('as mudanças de um motion viram um template: as letras, as cores e o fundo', () => {
+    const k = KITS[0]
+    expect(kitComTexto(k, undefined)).toBe(k)
+    expect(kitComTexto(k, {})).toBe(k)
+    const n = kitComTexto(k, { fonte: 'anton', peso: 200, cor: '#010203', ac: '#0f0f0f', bg: '#fafafa', caixa: !k.caixa, esp: 4 })
+    expect(n).toMatchObject({ fontes: { titulo: 'anton', texto: 'anton', detalhe: 'anton' }, cores: { ...k.cores, fundo: '#fafafa', tinta: '#010203', destaque: '#0f0f0f' }, caixa: !k.caixa, placa: k.placa })
+    expect(n.pesos.titulo).toBe(Math.min(900, k.pesos.titulo + 200))
+    expect(n.esp).toBeGreaterThan(0)
+    expect(n.esp).toBeLessThanOrEqual(0.2)
+    // sem fundo, as letras vão direto sobre o vídeo
+    expect(kitComTexto(k, { bg: 'none' })).toMatchObject({ placa: 'nada', tiras: false, soltos: false, cores: k.cores })
+    // e o par de cores da marca entra como entraria no motion
+    const marca: [string, string] = ['#ff0055', '#00ccff']
+    expect(kitComTexto(k, { marca }).cores).toEqual(coresNoPar(k.cores, marca))
   })
   it('o ajuste da pessoa muda só o que ela mexeu', () => {
     const k = KITS[0]

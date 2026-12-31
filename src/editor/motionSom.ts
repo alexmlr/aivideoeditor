@@ -4,7 +4,7 @@
 // numa faixa de áudio própria do XML.
 import { wavEstereo } from '../core/audio/wav'
 import type { SomKit } from '../core/kits'
-import { fichaDe, moSons, type Desenhavel, type Quadro } from './motionDesenho'
+import { fichaDoMotion, moSons, type Desenhavel, type Quadro } from './motionDesenho'
 
 /** O que acontece num motion: a placa entra, bate, um item chega, um tique, uma tecla, a caneta marca, um check, um alerta, um clique,
  *  um aviso, algo que sobe e o fechamento. */
@@ -646,7 +646,7 @@ type Somavel = Desenhavel & { som?: false }
 
 /** A trilha de um motion: o que acontece nele, com as vozes do kit. */
 function moSomEventos(m: Somavel, Q: Quadro): Evento[] {
-  const { som } = fichaDe(m.kit)
+  const { som } = fichaDoMotion(m)
   const V = VOZES[som]
   const ult = new Map<EventoSom, number>()
   const out: Evento[] = []

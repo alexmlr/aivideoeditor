@@ -148,7 +148,10 @@ export function arteGuardada(j: unknown, fontes: ReadonlySet<string>): ArteAbert
   return a && { ...a, ...(logo && { logo }) }
 }
 /** O modelo da vinheta que usa esta arte: as cores são sempre as dela. */
-export const modeloComArte = (m: ModeloVinheta, arte: ArteAbertura): ModeloVinheta => ({ ...m, id: arte.id, arte, c1: arte.kit.cores.destaque, c2: arte.kit.cores.destaque2, cf: undefined, ct: undefined })
+export const modeloComArte = (m: ModeloVinheta, arte: ArteAbertura): ModeloVinheta => ({ ...m, id: arte.id, arte, c1: arte.kit.cores.destaque, c2: arte.kit.cores.destaque2, c3: undefined, cf: undefined, ct: undefined })
+/** A terceira cor dela, a dos detalhes, pinta alguma coisa? (Senão, trocá-la não mudaria nada.) */
+export const temDetalhe = ({ kit: { formas = [] }, arranjo, cenario, logo }: ArteAbertura) =>
+  !!logo || !formas.length || formas.some((f) => f.cor === 'extra') || cenario === 'degrade' || arranjo === 'explode' || arranjo === 'desfile'
 
 // ---------- os tempos ----------
 /** Quando (s) cada coisa acontece: o desenho e o som usam os mesmos. */

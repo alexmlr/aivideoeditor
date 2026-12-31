@@ -9,6 +9,7 @@ import { CabecalhoRoteiro } from './CabecalhoRoteiro'
 import { useCortadas } from './cortadas'
 import { DivisorMeio, DivisorRoteiro, meioMinimo, textoMinimo, useLargura, useLarguraMeio } from './DivisorRoteiro'
 import { EditorShell, type Etapa } from './EditorShell'
+import { Estudio } from './Estudio'
 import { JanelaEnquadramento } from './JanelaEnquadramento'
 import { PainelPrevia } from './PainelPrevia'
 import { previaAtual } from './previa'
@@ -173,6 +174,7 @@ export function TelaEdicao({ etapa, modo, titulo, texto, resumo, cartao, ajuste,
           aoFechar={() => setEnq(false)}
         />
       )}
+      {modo === 'ed' && <Estudio />}
     </EditorShell>
   )
 }

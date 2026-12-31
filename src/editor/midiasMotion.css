@@ -53,6 +53,12 @@ body.marcandotx{-webkit-user-select:none;user-select:none}
 .edv .colmo .cxmoped canvas{opacity:.72;transition:opacity .18s}
 .edv .colmo .cxmoped:is(:hover,.on) canvas{opacity:1}
 .edv .colmo .cxmoped::after{content:"";position:absolute;inset:0;border-radius:7px;background:linear-gradient(to bottom,transparent 45%,rgba(6,8,18,.86));pointer-events:none}
+/* (sem template ainda: só o convite) */
+.edv .colmo .cxmoped.falta{container-type:size;background:color-mix(in srgb,var(--cor-motion) 13%,var(--sunk))}
+.edv .colmo .cxmoped.falta::after{display:none}
+.edv .colmo .cxqual{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;gap:4px;padding:3px;color:var(--ink);font-size:10.5px;font-weight:650;line-height:1.15;text-align:center;pointer-events:none}
+.edv .colmo .cxqual .vztraco{width:18px;height:18px;color:var(--cor-motion)}
+@container (max-height:46px){.edv .colmo .cxqual .vztraco{display:none}}
 .edv .colmo .cxmoalvo{position:absolute;left:-4px;right:-4px;z-index:1;border-radius:11px;background:color-mix(in srgb,var(--cor-motion) 14%,transparent);box-shadow:inset 0 0 0 2px var(--cor-motion);pointer-events:none}
 .edv .colmo .cxfala.vazia .mais{color:var(--cor-motion)}
 .edv .colmo .cxfala.vazia:is(:hover,:focus-visible){border-color:var(--cor-motion);opacity:1;outline:0}
@@ -98,6 +104,7 @@ body.marcandotx{-webkit-user-select:none;user-select:none}
 .edv .molane .mo.ped::before{background:linear-gradient(160deg,color-mix(in srgb,var(--cm) 24%,transparent),color-mix(in srgb,#2b0b1c 80%,transparent));box-shadow:none;border:1.5px dashed var(--cm)}
 .edv .molane .mo.ped:is(.on,.menu){box-shadow:0 0 0 2px color-mix(in srgb,var(--cm) 45%,transparent)}
 .edv .molane .mo.ped:is(.on,.menu)::before{border-style:solid}
+.edv .molane .mo.ped.falta{align-items:center;padding-block:0}
 .edv .molane .momais{top:4px;right:7px;width:24px;background:var(--cm);color:#fff}
 .edv .molane .momais:is(:hover,.on){background:color-mix(in srgb,var(--cm) 78%,#fff)}
 .edv .molane .mo:is(:hover,.on)>.momais{display:grid}

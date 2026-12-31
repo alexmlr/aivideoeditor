@@ -11,6 +11,7 @@ import { Traco } from './ControleVoz'
 import { useDublagens } from './dubEstado'
 import { quadroFinal } from './enquadramento'
 import { relogio } from './formato'
+import { GraficosNoClipe, type Graficos } from './graficosClipe'
 import { IconeTocar } from './IconeTocar'
 import { useLegendas } from './legendas'
 import { idiomaDe, useTraducoes } from './legendasIdiomas'
@@ -52,6 +53,8 @@ interface Props {
   espera?: ReactNode
   /** Parado e sem ouvir as teclas: outra coisa está na frente dele. */
   parado?: boolean
+  /** Os gráficos podem ser mexidos na própria tela: quem guarda os lugares deles. */
+  graficos?: Graficos
   /** Começou a tocar ou parou. */
   aoTocar?: (toca: boolean) => void
   /** Na barra de baixo, antes da tela cheia. */
@@ -59,7 +62,7 @@ interface Props {
   /** Por cima do vídeo, no alto. */
   children?: ReactNode
 }
-export function Tocador({ ref, id = '', m, rotulo, emPe, capa = 0, marcas = [], espera, parado = false, aoTocar, botoes, children }: Props) {
+export function Tocador({ ref, id = '', m, rotulo, emPe, capa = 0, marcas = [], espera, parado = false, graficos, aoTocar, botoes, children }: Props) {
   const tela = useRef<HTMLDivElement>(null)
   const caixa = useRef<HTMLDivElement>(null)
   const barra = useRef<HTMLInputElement>(null)
@@ -70,9 +73,9 @@ export function Tocador({ ref, id = '', m, rotulo, emPe, capa = 0, marcas = [], 
   /** A pessoa ainda não tocou nem mexeu na agulha. */
   const intocado = useRef(true)
   const onde = useRef(0)
-  const agora = useRef({ m, capa, marcas })
+  const agora = useRef({ m, capa, marcas, graficos })
   useLayoutEffect(() => {
-    agora.current = { m, capa, marcas }
+    agora.current = { m, capa, marcas, graficos }
   })
   // (com os mesmos arquivos ele segue o mesmo; a abertura e a janela em pé pedem outro)
   const chave = m ? m.cena.fontes.map((f) => f.url).join('|') + (m.cena.enqEm ? ' janela' : '') + (m.cena.ranges.some(daVinheta) ? ' abertura' : '') : ''
@@ -111,9 +114,11 @@ export function Tocador({ ref, id = '', m, rotulo, emPe, capa = 0, marcas = [], 
     const { cena, midias } = agora.current.m!
     const t = new TocadorFinal(caixa.current, cena, midias, andou)
     toc.current = t
+    const g = agora.current.graficos && new GraficosNoClipe(caixa.current, t, () => agora.current.graficos!)
     const x = intocado.current ? agora.current.capa : onde.current
     if (x > 0) t.irPara(x)
     return () => {
+      g?.destruir()
       t.destruir()
       toc.current = null
       setTocando(false)

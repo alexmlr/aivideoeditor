@@ -1,16 +1,18 @@
 // Os modelos de abertura e de encerramento (aba Abertura): Canvas 2D, como função do tempo. A mesma função desenha a miniatura do
 // painel, a prévia e os quadros da exportação. As contas são num quadro de 1920×1080 (em pé, 1080×1920); o destino só muda a escala.
 import { COLA, daDireita, ENTRE_PALAVRAS, semEspaco, toques } from '../core/escritas'
+import { juntos } from '../core/escrito'
 import { contraste } from '../core/kits'
 import { fixaNo } from '../core/palavrasFixas'
 import type { ModeloVinheta, Vinheta } from '../core/vinheta'
+import { anotar } from './escrito'
 import { fonteMo, letrasProntas, ligarFonte } from './fontesMo'
 import {
-  acaso, alfa, bolha, bordas, type C, caixa, cheio, chega, cl, cobre, coluna, coresDoFundo, deFoto, degrade, escreve, esquecerMedidas, freia, type ImagensModelo,
+  acaso, alfa, bolha, bordas, type C, caixa, cheio, chega, cl, cobre, coluna, coresDoFundo, deFoto, degrade, escreve, esquecerMedidas, fixa, fixas, freia, type ImagensModelo,
   FAMILIAS, type Letra, letraNo, luzes, mistura, type Modelo, mola, NOITE, noTom, pedir, poeLogo, porLetras, pr, type Quadro, respira, sobre, texto, tracar, usar,
-  usarIdioma, vai,
+  type LogoSolto, noLugar, usarIdioma, usarLugar, vai,
 } from './vinhetaBase'
-import { modeloDaArte } from './vinhetaArte'
+import { doZero, modeloDaArte } from './vinhetaArte'
 import { CINEMA } from './vinhetaCinema'
 import { LETRAS } from './vinhetaLetras'
 import { MODERNAS } from './vinhetaModernas'
@@ -65,7 +67,11 @@ export const botaoDe = (texto: string): ['Seguir', 'Seguindo'] | ['Inscrever-se'
 function noBotao(m: ModeloVinheta): string[] {
   const { titulo, sub } = m.de ?? m
   const ps = botaoDe(titulo + ' ' + sub)
-  return m.idioma ? ps.map((p) => fixaNo(p === 'Inscrever-se' ? 'Inscreva-se' : p, m.idioma)) : ps
+  return ps.map((p) => {
+    const no = m.idioma ? fixaNo(p === 'Inscrever-se' ? 'Inscreva-se' : p, m.idioma) : p
+    // (sem nada escrito não há botão: volta a palavra de sempre)
+    return fixa(m, p, no).trim() || no
+  })
 }
 /** A cor dele depois do clique. */
 const CLICADO = '#f3f2f8'
@@ -167,9 +173,14 @@ const DAQUI: Modelo[] = [
         c.restore()
       }
       respira(q, 0.03)
-      const T = texto(c, m.titulo, ANTON, L * 0.86, v ? 5 : 3, v ? 250 : 300, 1.04, A * (m.sub ? 0.64 : 0.76))
+      const T = texto(c, m.titulo, ANTON, L * 0.86, v ? 5 : 3, v ? 250 : 300, 1.04, A * ((m.sub ? 0.64 : 0.76) - (q.logo ? 0.16 : 0)))
       const S = m.sub ? texto(c, m.sub, JAKARTA_LEVE, L * 0.7, 1, v ? 42 : 46, 1.3) : null
-      const [y1, y2] = coluna(q, [T.alt, S ? S.alt + 44 : 0], 40)
+      const [yl, y1, y2] = coluna(q, [q.logo ? 130 : 0, T.alt, S ? S.alt + 44 : 0], 40)
+      if (q.logo) {
+        c.globalAlpha = chega(pr(u, 0.3 * k, 0.5 * k))
+        poeLogo(c, q.logo, cx, yl + 65, 460, 130, 1, q.foto ? q.atras : fundo)
+        c.globalAlpha = 1
+      }
       T.linhas.forEach((l, n) => {
         const p = freia(pr(u, 0.05 * n * k, 0.7 * k))
         c.save()
@@ -331,7 +342,9 @@ const DAQUI: Modelo[] = [
       if (logo) {
         c.globalAlpha = chega(pr(e, 0.95, 0.5))
         const k = Math.min(340 / (logo.naturalWidth || 1), 130 / (logo.naturalHeight || 1))
-        c.drawImage(logo, dir ? x0 - logo.naturalWidth * k : x0, y0, logo.naturalWidth * k, logo.naturalHeight * k)
+        const [w, h] = [logo.naturalWidth * k, logo.naturalHeight * k]
+        const x = dir ? x0 - w : x0
+        noLugar(c, x + w / 2, y0 + h / 2, () => c.drawImage(logo, x, y0, w, h))
         c.globalAlpha = 1
       }
       escreve(c, T, x0, y1, q.tx, { al, sobe: (i) => freia(pr(e, 0.95 + i * 0.07, 0.9)) })
@@ -673,6 +686,11 @@ const DAQUI: Modelo[] = [
       c.scale(z, z)
       escreve(c, T, 0, -T.alt / 2, tom)
       c.restore()
+      if (q.logo) {
+        c.globalAlpha = chega(pr(t, 0.15, 0.5))
+        poeLogo(c, q.logo, cx, v ? cy - R - 170 : (cy - R) / 2, v ? 560 : 420, v ? 170 : 96, 1, foto ? q.atras : fundo)
+        c.globalAlpha = 1
+      }
       if (m.titulo) {
         const S = texto(c, m.titulo, JAKARTA_BOTAO, L * 0.8, v ? 2 : 1, v ? 52 : 50, 1.3)
         c.globalAlpha = chega(pr(t, 0.15, 0.5))
@@ -839,27 +857,31 @@ const DAQUI: Modelo[] = [
       const R = v ? 130 : 105
       const yc = v ? y0 + 2 * h + 60 + 60 + R : A - 66 - R
       const pc = mola(pr(e, 0.7, 0.7))
-      c.save()
-      c.translate(cx, yc)
-      c.scale(Math.max(0.001, pc), Math.max(0.001, pc))
-      c.fillStyle = degrade(c, -R, -R, R, R, m.c1, m.c2)
-      c.beginPath()
-      c.arc(0, 0, R, 0, Math.PI * 2)
-      c.fill()
-      if (logo) {
+      const disco = () => {
         c.save()
+        c.translate(cx, yc)
+        c.scale(Math.max(0.001, pc), Math.max(0.001, pc))
+        c.fillStyle = degrade(c, -R, -R, R, R, m.c1, m.c2)
         c.beginPath()
-        c.arc(0, 0, R - 8, 0, Math.PI * 2)
-        c.clip()
-        cobre(c, logo, -R, -R, 2 * R, 2 * R)
+        c.arc(0, 0, R, 0, Math.PI * 2)
+        c.fill()
+        if (logo) {
+          c.save()
+          c.beginPath()
+          c.arc(0, 0, R - 8, 0, Math.PI * 2)
+          c.clip()
+          cobre(c, logo, -R, -R, 2 * R, 2 * R)
+          c.restore()
+        }
+        c.strokeStyle = alfa(m.c2, 0.6 * (1 - ((t * 0.7) % 1)))
+        c.lineWidth = 5
+        c.beginPath()
+        c.arc(0, 0, R + 60 * ((t * 0.7) % 1), 0, Math.PI * 2)
+        c.stroke()
         c.restore()
       }
-      c.strokeStyle = alfa(m.c2, 0.6 * (1 - ((t * 0.7) % 1)))
-      c.lineWidth = 5
-      c.beginPath()
-      c.arc(0, 0, R + 60 * ((t * 0.7) % 1), 0, Math.PI * 2)
-      c.stroke()
-      c.restore()
+      if (logo) noLugar(c, cx, yc, disco)
+      else disco()
       if (m.sub) {
         const S = texto(c, m.sub, SORA_LEVE, v ? L * 0.8 : L * 0.36, 1, v ? 40 : 38, 1.3)
         c.globalAlpha = 0.85 * chega(pr(e, 0.9, 0.6))
@@ -994,7 +1016,7 @@ function marca(q: Quadro) {
     c.fillStyle = degrade(c, -k / 2, -k / 2, k / 2, k / 2, m.c1, m.c2)
     c.fill()
     c.shadowColor = 'transparent'
-    const I = texto(c, iniciais(m) || '★', SORA_FORTE, k * 0.8, 1, k * 0.44, 1)
+    const I = texto(c, fixa(m, 'iniciais', iniciais(m) || '★'), SORA_FORTE, k * 0.8, 1, k * 0.44, 1)
     escreve(c, I, 0, -I.alt / 2, sobre(mistura(m.c1, m.c2, 0.5)))
     // o reflexo que passa
     c.save()
@@ -1026,6 +1048,7 @@ function noQuadro(c: C, W: number, H: number, t: number, D: number, m: ModeloVin
   const [L, A] = v ? [1080, 1920] : [1920, 1080]
   const T = Math.max(0, Math.min(D, t))
   usarIdioma(m.idioma)
+  usarLugar()
   c.save()
   try {
     // (o quadro de destino pode ter outra proporção: preenche, e o que sobra fica de fora)
@@ -1035,14 +1058,25 @@ function noQuadro(c: C, W: number, H: number, t: number, D: number, m: ModeloVin
     c.beginPath()
     c.rect(0, 0, L, A)
     c.clip()
+    const M = modeloDe(m)
+    const fila: LogoSolto[] | undefined = M.solta ? [] : undefined
+    if (m.lugar) usarLugar({ ...m.lugar, L, A, T: c.getTransform(), fila })
     const ok = (im?: HTMLImageElement | null) => (im && im.complete && im.naturalWidth ? im : null)
     const foto = ok(img.foto)
-    const M = modeloDe(m)
     const { cf: fu, ct } = coresDoFundo(M, m)
     const tx = m.ct ?? (foto && !M.emoldura ? '#ffffff' : ct)
     desenha({ c, L, A, cx: L / 2, cy: A / 2, v, t: T, D, e: T / Math.min(1, D / 4), m, fu, tx, claro: sobre(fu) !== '#ffffff', atras: foto && !M.emoldura ? (sobre(tx) === '#ffffff' ? '#ececec' : '#1d1d26') : fu, logo: ok(img.logo), foto })
+    usarLugar()
+    for (const f of fila ?? []) {
+      c.save()
+      c.setTransform(f.T)
+      c.globalAlpha = f.a
+      f.pinta()
+      c.restore()
+    }
   } finally {
     usarIdioma()
+    usarLugar()
     c.restore()
   }
 }
@@ -1089,6 +1123,12 @@ export const tituloParado = (v: Pick<Vinheta, 'modelo' | 'dur'>) =>
 export function desenharVinheta(c: C, W: number, H: number, t: number, v: Pick<Vinheta, 'modelo' | 'midia' | 'dur'>, img: ImagensModelo = {}) {
   if (!v.midia) desenharModelo(c, W, H, t, v.dur, v.modelo, img)
   else if (v.midia.titulo) desenharTitulo(c, W, H, t, v.dur, v.modelo)
+}
+/** Tudo o que está escrito nela no instante t, onde está cada texto e onde está a logo (px do quadro W×H). E as palavras que são do modelo. */
+export function vinhetaEscrito(v: Pick<Vinheta, 'modelo' | 'midia' | 'dur'>, W: number, H: number, t: number, img: ImagensModelo = {}) {
+  fixas.clear()
+  const { textos, imagens } = doZero(() => anotar(W, H, (c) => desenharVinheta(c, W, H, t, v, img), new Set(img.logo ? [img.logo] : [])))
+  return { textos, logo: imagens.length ? imagens.reduce(juntos) : null, fixas: new Map(fixas) }
 }
 /** Tem o que desenhar por cima (ou no lugar) do arquivo. */
 export const temDesenho = (v: Pick<Vinheta, 'midia'>) => !v.midia || !!v.midia.titulo

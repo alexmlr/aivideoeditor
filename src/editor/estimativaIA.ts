@@ -178,8 +178,14 @@ export function estimarTela(chars: number, n: number, motions: number): number {
 }
 /** "Títulos e capítulos": a fala inteira com os tempos; voltam os títulos, a descrição, os capítulos, as tags e um texto por rede. */
 export const estimarPublicar = (chars: number, falas: number) => textos('publicar', 1, chars + 12 * falas, falas, 2200 + chars / 50)
+/** Cortes por pedido (a função não devolve mais que isto): pedindo mais, vão em pedidos seguidos, e todos levam a fala inteira. */
+export const LOTE_CORTES = 20
 /** "Cortes para Reels e Shorts": a fala inteira com os tempos; voltam os trechos, cada um com título, gancho e motivo. */
-export const estimarCortes = (chars: number, falas: number, cortes: number) => textos('cortes', 1, chars + 12 * falas, falas, 150 + 130 * cortes + chars / 40)
+export function estimarCortes(chars: number, falas: number, cortes: number): number {
+  let usd = 0
+  for (let i = 0; i < cortes; i += LOTE_CORTES) usd += textos('cortes', 1, chars + 12 * falas, falas, 150 + 130 * Math.min(LOTE_CORTES, cortes - i) + chars / 40)
+  return usd
+}
 /** A dublagem para um idioma: o texto que cabe no tempo (Claude) e a voz (ElevenLabs), que cobra pelas letras faladas. */
 export const estimarDublagem = (chars: number, falas: number): { texto: number; voz: number } => ({
   texto: textos('dublar', lotesDe(chars, LOTE_TEXTO), chars + 6 * falas, falas, 60 * lotesDe(chars, LOTE_TEXTO) + chars / 3.2 + 9 * falas),

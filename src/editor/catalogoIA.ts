@@ -177,7 +177,7 @@ export const NOMES: Record<ItemPlano, string> = {
   motions: 'Motion Graphics',
   legendas: 'Legendas Animadas',
   encerramento: 'Encerramento',
-  miniatura: 'Miniatura',
+  miniatura: 'Miniatura (thumbnail)',
 }
 export interface LinhaPlano {
   k: ItemPlano

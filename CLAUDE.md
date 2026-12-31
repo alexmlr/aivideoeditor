@@ -100,7 +100,18 @@ Fluxo:
   - **Nunca em cima do rosto:** o editor acha o rosto no próprio vídeo (`src/media/rosto.ts`) e procura outra posição para o motion ou o encolhe
     (`src/editor/motionLugar.ts`); a legenda também desvia. Tudo roda no computador da pessoa: a rede é a YuNet (licença MIT), em
     `src/media/rosto.bin`, feita pelo `scripts/pesos-rosto.mjs`.
+  - **Criar do zero** (o estúdio, `Estudio.tsx`): a pessoa monta o motion dela com textos, formas e imagens (o tipo `lv`; os dados estão em
+    `src/core/motionLivre.ts`). Ele vai para o vídeo, vira um template que veste também os outros tipos (`fichaDoDesenho`) ou serve de base para a IA
+    criar um completo. Feito no estúdio, nada vai para a IA.
+  - "Salvar como padrão dos próximos" guarda a cara de um motion, e os motions seguintes já nascem com ela.
+  - Palavras marcadas no roteiro não viram motion sozinhas: antes, a pessoa escolhe o template.
   - Os templates e os sons da pessoa ("Meus templates", "Meus sons") ficam no navegador dela.
+- **Editar na prévia:** um clique num motion, na abertura ou no encerramento abre os controles dele. Os textos se trocam ali mesmo (`textoNaTela.ts`):
+  dois cliques no motion, um na abertura. Vale também para as palavras que o desenho escreve ("Seguir", "PLAY").
+  - O desenho não conta onde pôs cada texto nem que cor pinta o quê: o editor descobre refazendo o desenho à parte (`escrito.ts` e `mapaCores.ts`).
+  - Palavra que um desenho escreve por conta própria passa por `fixa(…)` (`motionEscrita.ts` nos motions, `vinhetaBase.ts` nas aberturas): sem isso, a
+    pessoa não consegue trocá-la.
+  - Todo editor de template tem "Resetar", que volta ao que veio com ele.
 - **Editar o vídeo todo com Zivo IA** (Upload): a pessoa escolhe o estilo em cartões e conta o que mais quiser, a IA monta o plano e a pessoa
   escolhe quanto ela pode gastar. O editor faz as etapas chamando as mesmas funções dos botões (`src/editor/editarTudo.ts`).
   - O que ela marca nos cartões (`src/editor/escolhasIA.ts`) vai por escrito no recado e também entra no plano por cima da resposta da IA
@@ -127,8 +138,13 @@ Fluxo:
   - Os motions saem em qualquer escrita, com a fonte parecida (`fonteNo`), e viram para o outro lado em árabe e hebraico (`src/core/escritas.ts`).
   - O som da abertura é o mesmo em todos os idiomas.
 - **Cortes para Reels e Shorts:** a IA escolhe os trechos, e o recorte em pé, que segue o rosto, é feito no navegador (`src/exportar/clipe.ts`).
+  - A pessoa diz quantos quer, até o que cabe no vídeo. A `textos-ia` devolve no máximo 20 por chamada: acima disso, o editor pede de novo (`clipes.ts`).
+  - A frase, a legenda e os motions se ajustam na prévia de cada corte (`graficosClipe.ts`). O ajuste vale só nele (`ajustes`, em `src/core/clipes.ts`).
+- **Miniatura (thumbnail):** sem o texto da capa, nada vai para a IA: uma janela avisa e já traz o campo (`TextoDaMiniatura.tsx`).
 - **Trilha e efeitos sonoros:** ficam numa aba da etapa Mídias, e clicar num som da linha do tempo abre os controles dele no Controle de Efeitos. A
   etapa "Tratamento da Voz" cuida só da voz. "Tirar um som específico" e "Voz de estúdio" saíram: a API da ElevenLabs só separa a voz do resto.
+  - **Subir a trilha com a mídia** (parte Som dos controles dela; `sobe`, no item): a música cresce enquanto a mídia aparece e volta ao normal no fim. A
+    conta é uma só na prévia e na exportação (`subidaEm`, em `src/core/audio/sons.ts`).
 - **Trilha com IA:** clima novo entra em `CLIMAS` (`src/editor/sonsIA.ts`), com a descrição em inglês, sem republicar a função `gerar-som`.
 - **Aberturas e encerramentos:** os modelos são desenhados em código. Modelo novo = o desenho (no arquivo da família dele, `vinheta*.ts`), a partitura
   do som (`vinhetaPartituras.ts`) e a linha dele em `SERVE` (`modelosServe.ts`), que conta para a IA quando usar. Um logo que sumiria no fundo ganha
@@ -142,6 +158,8 @@ Fluxo:
     recorte ou faz sem a logo (`LogoDaArte.tsx`, `JanelaLogo.tsx`). Só quando ele não acha, a IA diz onde ela está. Os oito jeitos de ela aparecer estão em
     `vinhetaLogo.ts`. A logo também entra, troca ou sai de uma abertura já criada, sem gastar.
   - Nada entra no vídeo sem a pessoa escolher: "+ Abertura" e "+ Encerramento", na linha do tempo, só abrem a aba Aberturas (Vinhetas).
+  - O que a pessoa muda fica no modelo (`ModeloVinheta`): as cores, o lugar e o tamanho da logo (`lugar`) e as palavras do desenho (`trocas`). A mesma
+    abertura pode se repetir no encerramento (`repetirNoEncerramento`), e depois cada um muda sozinho.
   - Mudou um desenho de abertura: suba `VERSAO` em `src/exportar/vinhetas.ts`.
 - **Sons da abertura:** os prontos são feitos pelo nosso código (`src/editor/vinhetaSintese.ts`). Som gerado na ElevenLabs não
   pode virar biblioteca para todos os clientes (termos deles): só quem gerou o reutiliza.

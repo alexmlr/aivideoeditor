@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Intervalo } from '../tipos'
 import { comVinhetas, trechoVinheta, type TempoVinheta, type TrilhaVinheta } from '../vinheta'
 import { energiaK, lufs } from './medir'
-import { cortarMistura, duraNoVideo, emLaco, ganhoDaTrilha, misturar, montarMistura, naVolta, ondeEntra, ondeFala, prender, prepararSom, SOBE, solta, temPausa, trocaDe, TRILHA_MIN, voltaDa, type Mistura, type PedidoMistura, type SomExtra, type VinhetaNaMistura } from './sons'
+import { cortarMistura, duraNoVideo, emLaco, ganhoDaTrilha, misturar, montarMistura, naVolta, ondeEntra, ondeFala, prender, prepararSom, SOBE, solta, subidaEm, temPausa, trocaDe, TRILHA_MIN, voltaDa, type Mistura, type PedidoMistura, type SomExtra, type Subida, type VinhetaNaMistura } from './sons'
 
 const SR = 16000
 const tom = (f: number, dur: number, g = 0.3) => Float32Array.from({ length: Math.round(dur * SR) }, (_, i) => g * Math.sin((2 * Math.PI * f * i) / SR))
@@ -169,6 +169,43 @@ describe('o volume da trilha', () => {
   })
 })
 
+describe('a trilha que sobe com uma mídia', () => {
+  const m = (a: number, b: number, db = 9, s = 0.8): Subida => ({ a, b, db, s })
+  const em = (lista: Subida[], ...ts: number[]) => ts.map((t) => +subidaEm(lista)(t).toFixed(3))
+  it('sobe quando a mídia entra e já voltou quando ela acaba', () => {
+    expect(em([m(10, 20)], 9.9, 10, 10.4, 10.8, 15, 19.2, 19.6, 20, 21)).toEqual([0, 0, 4.5, 9, 9, 9, 4.5, 0, 0])
+    expect(em([], 0, 5)).toEqual([0, 0])
+    // (uma mídia sem duração não muda nada)
+    expect(em([m(10, 10), m(20, 15)], 10, 17)).toEqual([0, 0])
+  })
+  it('numa mídia curta, a transição é o que cabe nela; de uma vez, não estala', () => {
+    expect(em([m(10, 11, 9, 3)], 10, 10.25, 10.5, 10.75)).toEqual([0, 4.5, 9, 4.5])
+    expect(em([m(10, 20, 9, 0)], 10, 10.005, 10.01, 19.99, 19.995)).toEqual([0, 4.5, 9, 9, 4.5])
+  })
+  it('de uma mídia para a outra, colada nela, a música não desce', () => {
+    const direto = subidaEm([m(10, 20), m(20, 30)])
+    for (let t = 10.8; t < 29.2; t += 0.05) expect(direto(t), t + '').toBeCloseTo(9, 6)
+    expect(direto(29.6)).toBeCloseTo(4.5, 6)
+    // (nem com um espaço bem curto entre elas; com um maior, volta e sobe de novo)
+    const perto = subidaEm([m(20.3, 30), m(10, 20)])
+    for (let t = 10.8; t < 29.2; t += 0.05) expect(perto(t), t + '').toBeCloseTo(9, 6)
+    expect(em([m(10, 20), m(21, 30)], 19.6, 20, 20.5, 21, 21.4)).toEqual([4.5, 0, 0, 0, 4.5])
+  })
+  it('entre duas forças diferentes, vai direto de uma para a outra', () => {
+    const f = subidaEm([m(10, 20, 6), m(20, 30, 14)])
+    expect([f(19.9), f(20), f(20.4), f(20.8), f(29)].map((x) => +x.toFixed(3))).toEqual([6, 6, 10, 14, +subidaEm([m(20, 30, 14)])(29).toFixed(3)])
+    const g = subidaEm([m(10, 20, 14), m(20, 30, 6)])
+    expect([g(19.2), g(19.6), g(20), g(25)].map((x) => +x.toFixed(3))).toEqual([14, 10, 6, 6])
+  })
+  it('uma por cima da outra: vale a maior, e nunca há um buraco no meio', () => {
+    const f = subidaEm([m(10, 30, 9), m(15, 20, 15)])
+    for (let t = 10.8; t < 29.2; t += 0.05) expect(f(t), t + '').toBeGreaterThan(8.999)
+    expect([f(17), f(25)]).toEqual([15, 9])
+    const meio = subidaEm([m(10, 20), m(18, 30)])
+    for (let t = 10.8; t < 29.2; t += 0.05) expect(meio(t), t + '').toBeCloseTo(9, 6)
+  })
+})
+
 describe('onde o efeito toca', () => {
   // duas partes: [0, 10) e, com o intervalo entre elas, [12, 20)
   const fontes = [{ id: 7, off: 0, dur: 10 }, { id: 9, off: 12, dur: 8 }]
@@ -219,6 +256,18 @@ describe('a mistura', () => {
     const [l, r] = inteira(m)
     expect(volume(l, r, 3 * SR, 19 * SR)).toBeCloseTo(-32, 0)
     expect(volume(l, r, 23 * SR, 36 * SR)).toBeCloseTo(-32 + SOBE, 0)
+  })
+  it('com uma mídia que sobe a trilha, o volume cresce só enquanto ela aparece', () => {
+    const [sem, com] = [undefined, [{ a: 5, b: 15, db: 9, s: 1 }]].map((subidas) => montarMistura({ ...base, sons: [TRILHA], subidas }))
+    const mais = (t: number) => emDb(com.trilha!.ganho(t) / sem.trilha!.ganho(t))
+    expect([4, 5, 5.5, 6, 10, 14, 14.5, 15, 25].map((t) => Math.round(mais(t) * 100) / 100 || 0)).toEqual([0, 0, 4.5, 9, 9, 9, 4.5, 0, 0])
+    const [l, r] = inteira(com)
+    expect(volume(l, r, 6.5 * SR, 13.5 * SR)).toBeCloseTo(-32 + 9, 0)
+    expect(volume(l, r, 16 * SR, 19 * SR)).toBeCloseTo(-32, 0)
+    // (alta como for, ela nunca passa do limite de pico)
+    const alta = montarMistura({ ...base, sons: [{ ...TRILHA, vol: 0 }], subidas: [{ a: 5, b: 15, db: 18, s: 1 }] })
+    expect(alta.trilha!.ganho(10) * audios.m.pico).toBeCloseTo(0.9, 5)
+    expect(alta.trilha!.ganho(18) * audios.m.pico).toBeLessThan(0.9)
   })
   it('em pedaços sai igual a de uma vez só', () => {
     const m = montarMistura({ ...base, sons: [TRILHA, { id: 'x', tipo: 'efeito', som: 'e', nome: 'Pop', vol: -6, fonte: 1, t: 9.9 }] })

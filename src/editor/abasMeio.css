@@ -387,6 +387,11 @@
 .metpl>button:first-child{width:100%;height:100%}
 .metpl>.pmins{position:absolute;left:50%;top:0;z-index:2;margin-top:calc(37.5% - 14px);opacity:0;transform:translateX(-50%) scale(.9)}
 .metpl:hover>.pmins,.metpl>.pmins:focus-visible{opacity:1;transform:translateX(-50%)}
+/* no motion que a pessoa fez do zero: abre o estúdio */
+.metpl>.metest{position:absolute;right:5px;bottom:4px;z-index:2;display:grid;place-items:center;width:23px;height:23px;padding:0;border:0;border-radius:8px;background:color-mix(in srgb,var(--pa) 30%,transparent);color:var(--ink);cursor:pointer;transition:background .16s,color .16s,transform .2s var(--mola)}
+.metpl>.metest:hover{background:var(--pa);color:#fff;transform:scale(1.1)}
+.metest .vztraco{width:15px;height:15px}
+.metpl:has(>.metest) b{padding-right:31px}
 .mekia{flex:none;display:flex;align-items:center;gap:11px;min-width:0;min-height:52px;padding:7px 13px 7px 9px;border:0;border-radius:16px;background:linear-gradient(120deg,color-mix(in srgb,var(--pa) 30%,var(--sunk)),color-mix(in srgb,var(--pb) 12%,var(--sunk)));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 48%,transparent);color:var(--ink);text-align:left;transition:box-shadow .2s}
 .mekia:hover{box-shadow:inset 0 0 0 1.5px var(--pa),0 14px 24px -18px var(--pa)}
 .mekia>svg:first-child{flex:none;width:34px;height:34px;padding:8px;border-radius:11px;background:var(--grad-btn);color:#fff}
@@ -407,6 +412,7 @@
 .mekcab b{overflow:hidden;font-size:15px;line-height:1.3;white-space:nowrap;text-overflow:ellipsis}
 .mekcab small{overflow:hidden;font-size:11.5px;color:var(--muted);white-space:nowrap;text-overflow:ellipsis}
 .mekcab .mebt{flex:none}
+.mereset:disabled{opacity:.42}
 .mekcab .mebt[aria-pressed=true]{background:color-mix(in srgb,var(--pa) 22%,var(--sunk));box-shadow:inset 0 0 0 1.5px var(--pa)}
 .mekvolta{flex:none;display:grid;place-items:center;width:34px;height:34px;padding:0;border:0;border-radius:50%;background:var(--sunk);box-shadow:var(--anel);color:var(--muted);transition:background .16s,box-shadow .16s,color .16s}
 .mekvolta:hover{color:var(--ink);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 55%,var(--line))}
@@ -486,6 +492,14 @@
 .medit>.merol>*{flex:none}
 .medit .meregua{min-height:42px}
 .medit>footer{flex:none;display:flex;gap:7px;padding-top:11px;background:var(--linha-x) 0 0/100% 1px no-repeat}
+@container pool (max-width:460px){.medit>header>.mereset{width:34px;padding:0;font-size:0;gap:0}}
+/* a cara deste motion como a dos próximos */
+.mepadrao{justify-content:center}
+.edv .mebt.mepadrao{min-height:38px}
+.mepadrao>.vztraco{width:17px;height:17px;color:#ffc94d}
+.mepadrao.on{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:3px 9px;min-height:38px;padding:5px 14px;border-radius:14px;background:color-mix(in srgb,#ffc94d 9%,var(--sunk));box-shadow:inset 0 0 0 1px color-mix(in srgb,#ffc94d 34%,transparent);font-size:12.5px;font-weight:600}
+.mepadrao.on>.vztraco{fill:#ffc94d}
+.mepadrao.on>span{flex:1 1 auto}
 .metxt{display:grid;gap:10px}
 .metxt>header{display:flex;align-items:center;gap:8px;min-height:20px}
 .metxt>header>.metit{flex:1;white-space:nowrap}

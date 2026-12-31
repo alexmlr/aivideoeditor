@@ -15,13 +15,14 @@ import { useIntroIA } from './iaIntro'
 import { IconeIA } from './IconeIA'
 import { falasDeGancho, nomeDoLugar } from './lugarAbertura'
 import { usePool } from './pool'
+import { IC_REPETE } from './iconesEdicao'
 import { IconeLixeira } from './IconeLixeira'
 import { previaAtual } from './previa'
 import { ehVertical, useEditor } from './store'
 import { SimboloTransicao, topoAcima } from './Transicoes'
 import { desenharModelo, fontesDoModelo, instanteBom } from './vinhetaDesenho'
 import { imagensDo } from './vinhetaPrevia'
-import { irNaVinheta, limitesDur, mudarVinheta, NOME_LADO, noVideo, removerVinheta, selecionarVinheta, useSelVinheta, useIntro, verPassagem, verVinheta, type ParteIntro } from './vinhetas'
+import { irNaVinheta, limitesDur, mesmaImagem, mudarVinheta, NOME_LADO, noVideo, removerVinheta, repetirNoEncerramento, selecionarVinheta, useSelVinheta, useIntro, verPassagem, verVinheta, type ParteIntro } from './vinhetas'
 import './vinheta.css'
 
 const segundos = (s: number) => s.toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' s'
@@ -370,7 +371,9 @@ export const abrirMenuVinheta = (lado: LadoVinheta, x: number, y: number) => use
 
 export function MenuVinheta() {
   const m = useMenuVinheta()
-  const v = useEditor((s) => (m ? s.vinhetas.find((x) => x.lado === m.lado) : undefined))
+  const abre = useEditor((s) => s.vinhetas.find((x) => x.lado === 'abre'))
+  const fecha = useEditor((s) => s.vinhetas.find((x) => x.lado === 'fecha'))
+  const v = m?.lado === 'fecha' ? fecha : m && abre
   const ref = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     if (ref.current && m) ref.current.style.top = topoAcima(m.y, ref.current.offsetHeight) + 'px'
@@ -379,21 +382,23 @@ export function MenuVinheta() {
     if (!m) return
     const fora = (e: PointerEvent) => !(e.target as HTMLElement).closest('.mmenu') && fechar()
     const esc = (e: KeyboardEvent) => e.key === 'Escape' && fechar()
+    // (só a rolagem dela: ao escolher um item, as listas e o roteiro também andam sozinhos)
+    const rola = (e: WheelEvent) => !(e.target as HTMLElement).closest('.mmenu') && fechar()
     addEventListener('pointerdown', fora, true)
     addEventListener('keydown', esc)
-    addEventListener('scroll', fechar, true)
+    addEventListener('wheel', rola, true)
     addEventListener('resize', fechar)
     return () => {
       removeEventListener('pointerdown', fora, true)
       removeEventListener('keydown', esc)
-      removeEventListener('scroll', fechar, true)
+      removeEventListener('wheel', rola, true)
       removeEventListener('resize', fechar)
     }
   }, [m])
   useEffect(() => fechar, [])
   if (!m || !v) return null
   const { lado } = m
-  const W = 252
+  const W = 268
   const bt = (nome: string, d: string, f: () => void) => (
     <button
       type="button"
@@ -417,6 +422,7 @@ export function MenuVinheta() {
       </div>
       {bt('Editar ' + (lado === 'abre' ? 'a abertura' : 'o encerramento'), 'M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4', () => abrirIntro(lado, 'visual'))}
       {bt('Ver no preview', 'M8 5.5v13l10.5-6.5z', () => verVinheta(lado))}
+      {abre && !mesmaImagem(abre, fecha) && bt(lado === 'abre' ? 'Repetir no encerramento' : 'Deixar igual à abertura', IC_REPETE, repetirNoEncerramento)}
       <div className="mmsep" />
       {bt('Transição', 'M3.5 6.5h9v11h-9zM11.5 6.5h9v11h-9z', () => abrirIntro(lado, 'passagem'))}
       {bt('Som e trilha', 'M9 18V6l11-2v12M9 18a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM20 16a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z', () => abrirIntro(lado, 'som'))}

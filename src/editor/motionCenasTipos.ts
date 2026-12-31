@@ -9,7 +9,7 @@ import { caixaDaJanela, contornoJanela, type Cena, type Janela, type Rosto } fro
 import {
   cantoDe, chuvisco, corQueLe, clarao, estouro, faiscas, fitaCorrendo, fundoDoKit, largaMoldura, moldura, pedePlaca, poeira, raios, reflexo, setaMao, soltas, tubo, velozes, vinheta, voltaMao,
 } from './motionCenasArte'
-import { compor, moMed, noTom, semMarcas, semSombra, sombra, type Ctx } from './motionEscrita'
+import { compor, moMed, noTom, noVazio, semMarcas, semSombra, sombra, type Ctx } from './motionEscrita'
 import { explosao, reticula } from './motionEstilo'
 import { numero } from './motionGraficos'
 import type { Caixa } from './motionLugar'
@@ -298,7 +298,7 @@ export const CENAS: Record<CenaId, Monta> = {
     const j: Janela = v ? { x: 190, y: 300, w: 700, h: 860, r: cantoDe(X) } : { x: 640, y: 72, w: 640, h: 670, r: cantoDe(X) }
     const B = base(X, j)
     const Y: Ctx = { ...X, solto: false }
-    const s = semMarcas(f.texto) || 'Palavra'
+    const s = noVazio(X, 'texto', semMarcas(f.texto), 'Palavra')
     const d = hora(X, f.texto, 0.32, 0.1, 0.1)
     const compoe = (px: number) => {
       const G = compor(Y, s, { papel: 'titulo', px, larg: W * 0.93, linhas: 1, min: 0.12, d: 0 })
@@ -874,7 +874,7 @@ export const CENAS: Record<CenaId, Monta> = {
     const larg = v ? 936 : 1030 - largaMoldura(X)
     const desce = largaMoldura(X, true)
     const d = 0.4
-    const N = numero(Y, f.numero || '100%', { d, px: v ? 380 : 400, larg, cor: legivel(a, X.k.cores.fundo, 4.8) })!
+    const N = numero(Y, noVazio(X, 'numero', f.numero, '100%'), { d, px: v ? 380 : 400, larg, cor: legivel(a, X.k.cores.fundo, 4.8) })!
     const S = titulo(Y, f.legenda, { d: Math.max(d + 0.35, 0.8), px: v ? 70 : 64, larg, linhas: 2, alinha: v ? 'centro' : 'esq' })
     const q = pilha([N, 10 * e, S], v ? 'centro' : 'esq')
     const p = cabe(pedePlaca(X) ? cartao(X, q, { d: d - 0.1, porte: 'medio', al: v ? 'centro' : 'esq' }) : comVeu(X, q, 0.55), larg, v ? 600 - desce : 740)
@@ -912,7 +912,7 @@ export const CENAS: Record<CenaId, Monta> = {
     const j: Janela = v ? { x: 130, y: 330, w: 820, h: 960, r: cantoDe(X) } : { x: 540, y: 128, w: 840, h: 720, r: cantoDe(X) }
     const B = base(X, j)
     const cs = X.k.cores
-    const s = semMarcas(f.texto) || 'Agora'
+    const s = noVazio(X, 'texto', semMarcas(f.texto), 'Agora')
     // (a frase aparece inteira: as fitas esperam a última palavra dela)
     const q = palavrasEm(X, f.texto)
     const d = q ? Math.max(0.1, q[q.length - 1] - 0.3) : 0.3
@@ -1055,7 +1055,7 @@ export const CENAS: Record<CenaId, Monta> = {
     const fundo = fundoDoKit(X)
     const pg = v ? { x: 40, y: 190, w: 1000, h: H } : { x: 130, y: 70, w: 1660, h: H + 60 }
     const m = 56
-    const M = titulo(P, f.rotulo || fixaNo('Notícia', X.idioma), { d: 0.3, px: v ? 108 : 104, larg: pg.w - m * 2, linhas: 1, alinha: 'centro', quando: null, cor: tinta, enf: '' })!
+    const M = titulo(P, noVazio(X, 'rotulo', f.rotulo, fixaNo('Notícia', X.idioma)), { d: 0.3, px: v ? 108 : 104, larg: pg.w - m * 2, linhas: 1, alinha: 'centro', quando: null, cor: tinta, enf: '' })!
     const yT = pg.y + 34 + M.h + 34
     const larg = v ? pg.w - m * 2 : 760
     const T = titulo(P, f.titulo, { d: 0.55, px: v ? 100 : 96, larg, linhas: v ? 3 : 4, cor: tinta })
@@ -1181,8 +1181,8 @@ export const CENAS: Record<CenaId, Monta> = {
       const t = corpo(Y, tx, { d: d + 0.24, px: (v ? 44 : 42) * e, larg: larg - 90 * e, linhas: v ? 3 : 6, peso: Math.max(500, X.k.pesos.texto) })
       return { d, p: cabe(cartao(X, pilha([fila([m, 18 * e, r]), 18 * e, t]), { d, tom, porte: 'medio', larg, n: certo ? 3 : 1 }), larg, v ? 300 : 640) }
     }
-    const nao = lado(f.rotulo || fixaNo('Mito', X.idioma), f.texto, false, 0.35)
-    const sim = lado(f.rotulo2 || fixaNo('Verdade', X.idioma), f.texto2, true, Math.max(1.25, nao.p.fim + 0.15))
+    const nao = lado(noVazio(X, 'rotulo', f.rotulo, fixaNo('Mito', X.idioma)), f.texto, false, 0.35)
+    const sim = lado(noVazio(X, 'rotulo2', f.rotulo2, fixaNo('Verdade', X.idioma)), f.texto2, true, Math.max(1.25, nao.p.fim + 0.15))
     const mito: Peca = {
       ...nao.p,
       des(c, x, y, t) {

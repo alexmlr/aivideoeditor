@@ -2,6 +2,8 @@
 // sons) que veste todos os tipos de motion. A ficha é só dados: os prontos (kitsProntos.ts), os que a IA cria a partir de um arquivo
 // da pessoa e os ajustes de cor e de fonte passam pelo mesmo desenho (src/editor/motionPecas.ts).
 import { formasDe, type FormaKit } from './formasKit'
+import type { TextoMo } from './motion'
+import { desenhoGuardado, vestirDesenho, type DesenhoLivre } from './motionLivre'
 import { KITS, KIT_PADRAO } from './kitsProntos'
 
 export { KITS, KIT_PADRAO }
@@ -144,6 +146,8 @@ export interface FichaKit {
   /** Criado pela IA a partir deste arquivo, e a miniatura dele. */
   de?: string
   capa?: string
+  /** O motion que a pessoa fez do zero e guardou como template: ele é um dos tipos, e os outros se vestem com a mesma cara. */
+  livre?: DesenhoLivre
 }
 
 // ---------- cores ----------
@@ -279,9 +283,32 @@ export interface AjusteKit {
   cores?: Partial<CoresKit>
   fontes?: Partial<FontesKit>
 }
+/** (o motion que a pessoa desenhou nele acompanha as cores e as letras novas) */
+const comDesenho = (antes: FichaKit, k: FichaKit): FichaKit => (k.livre ? { ...k, livre: vestirDesenho(k.livre, antes, k) } : k)
 export function ajustarKit(k: FichaKit, a: AjusteKit | undefined): FichaKit {
   if (!a || (!a.cores && !a.fontes)) return k
-  return { ...k, cores: { ...k.cores, ...a.cores }, fontes: { ...k.fontes, ...a.fontes } }
+  return comDesenho(k, { ...k, cores: { ...k.cores, ...a.cores }, fontes: { ...k.fontes, ...a.fontes } })
+}
+/** O tamanho (px do quadro) das letras de um título: o espaço entre elas, que no motion é em px, no template é uma fração dele. */
+const PX_TITULO = 90
+/**
+ * O template com o que a pessoa mudou num motion dele (a letra, o peso, as cores, o fundo), para virar outro template. Sem nada mudado, é o próprio.
+ */
+export function kitComTexto(k: FichaKit, tx: TextoMo | undefined): FichaKit {
+  if (!tx || !Object.keys(tx).length) return k
+  const { fonte: f, peso = 0, esp, caixa, cor, ac, bg, marca } = tx
+  const cores = { ...(marca ? coresNoPar(k.cores, marca) : k.cores), ...(bg && bg !== 'none' && { fundo: bg }), ...(cor && { tinta: cor }), ...(ac && { destaque: ac }) }
+  const pesa = (p: number) => Math.max(100, Math.min(900, p + peso))
+  return comDesenho(k, {
+    ...k,
+    cores,
+    ...(f && { fontes: { titulo: f, texto: f, detalhe: f } }),
+    pesos: { titulo: pesa(k.pesos.titulo), texto: pesa(k.pesos.texto), detalhe: pesa(k.pesos.detalhe) },
+    caixa: caixa ?? k.caixa,
+    esp: esp == null ? k.esp : Math.min(0.2, Math.round((esp / PX_TITULO) * 1000) / 1000),
+    // (sem fundo: as letras vão direto sobre o vídeo)
+    ...(bg === 'none' && { placa: 'nada' as const, tiras: false, soltos: false }),
+  })
 }
 const CHAVES_COR = ['fundo', 'tinta', 'destaque', 'destaque2', 'extra'] as const
 const texto = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().replace(/\s+/g, ' ').slice(0, max) : '')
@@ -349,5 +376,10 @@ export function kitGuardado(j: unknown, fontes: ReadonlySet<string>): FichaKit |
   const o = (j ?? {}) as Partial<FichaKit>
   if (typeof o.id !== 'string' || !o.id) return null
   const k = kitDaIA({ ...o, nome: o.n, descricao: o.desc }, o.id, fontes)
-  return k && { ...k, ...(typeof o.de === 'string' && { de: o.de.slice(0, 120) }), ...(typeof o.capa === 'string' && o.capa.startsWith('data:image/') && { capa: o.capa }) }
+  // (a cor do texto e a transparência que a pessoa escolheu valem como estão)
+  const { tinta } = o.cores ?? {}
+  if (k && HEX.test(String(tinta))) k.cores.tinta = String(tinta).toLowerCase()
+  if (k) k.opaco = num(o.opaco, 0, 1, k.opaco)
+  const livre = desenhoGuardado(o.livre, fontes)
+  return k && { ...k, ...(typeof o.de === 'string' && { de: o.de.slice(0, 120) }), ...(typeof o.capa === 'string' && o.capa.startsWith('data:image/') && { capa: o.capa }), ...(livre && { livre }) }
 }

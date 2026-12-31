@@ -7,13 +7,13 @@ import { mistura, sobreCor, type CoresKit, type FichaKit } from '../core/kits'
 import { fonteMo, pesoPerto, versaoFontes } from './fontesMo'
 import { caixa, chega, cl, disco, freia, mola, pr, semente, vai, type C } from './motionBase'
 import { estouro, fitaCorrendo } from './motionCenasArte'
-import { compor, fazCtx, noTom, type Ctx, type Tom } from './motionEscrita'
+import { compor, noTom, type Ctx, type Tom } from './motionEscrita'
 import { escalaDe } from './motionEstilo'
 import type { Caixa } from './motionLugar'
 import { titulo } from './motionPecas'
 import { tecer } from './motionPlacas'
 import {
-  bloco, caixaNo, CENARIOS, colocar, corteEm, deTamanho, elemento, emVolta, entrando, lerCores, LEVA, metade, noMeio, onda, poe, respingo, solta, telaNo, texturaTela, tomGrande, tomNo, tremor,
+  bloco, caixaNo, CENARIOS, colocar, corteEm, ctxDaArte, deTamanho, elemento, emVolta, entrando, lerCores, LEVA, metade, noMeio, onda, poe, respingo, solta, telaNo, texturaTela, tomGrande, tomNo, tremor,
   type DoisJeitos, type Mesa, type OpBloco, type Pinta, type Posto,
 } from './vinhetaArtePecas'
 import { deFoto, type Letra, type Modelo, type Quadro } from './vinhetaBase'
@@ -428,9 +428,9 @@ function montar(q: Quadro, a: ArteAbertura): Cena {
   const { m, L: W, A: H, v, D } = q
   if (q.logo && comLogo(m)) return montarLogo(q, a, q.logo)
   const cs = a.kit.cores
-  const cores: CoresKit = { ...cs, destaque: m.c1, destaque2: m.c2, fundo: q.foto ? q.atras : q.fu, tinta: q.tx }
+  const cores: CoresKit = { destaque: m.c1, destaque2: m.c2, extra: m.c3 ?? cs.extra, fundo: q.foto ? q.atras : q.fu, tinta: q.tx }
   const formas = a.kit.formas?.length ? a.kit.formas : SIMPLES
-  const X = fazCtx({ ...a.kit, cores, formas }, { w: W, h: H }, semente(a.id), undefined, null, m.idioma)
+  const X = ctxDaArte(m, { ...a.kit, cores, formas }, W, H, semente(a.id))
   const T = temposDaArte(a, D)
   // (no lado a lado, as duas cores já são os dois lados)
   const pinta = CENARIOS[a.arranjo === 'lado' && a.cenario === 'duas' ? 'liso' : a.cenario](X, W, H, formas, T.k)
@@ -474,14 +474,24 @@ function montar(q: Quadro, a: ArteAbertura): Cena {
 }
 const prontas = new WeakMap<FichaKit, Map<string, Cena>>()
 const CABEM = 10
+let aparte: Map<string, Cena> | null = null
+/** Faz algo com as cenas montadas de novo, sem as que já estão prontas: é quando cada folha delas é pintada. */
+export function doZero<T>(f: () => T): T {
+  aparte = new Map()
+  try {
+    return f()
+  } finally {
+    aparte = null
+  }
+}
 /** O instante t. A cena é montada uma vez para cada combinação de textos, cores e tamanho. */
 function desenha(q: Quadro) {
   const { m, D } = q
   const a = m.arte!
-  let guardadas = prontas.get(a.kit)
+  let guardadas = aparte ?? prontas.get(a.kit)
   if (!guardadas) prontas.set(a.kit, (guardadas = new Map()))
   const tela = Math.round(Math.log2(Math.max(0.01, escalaDe(q.c))) * 2)
-  const chave = [comLogo(m) ? a.revela : a.arranjo, a.cenario, a.ritmo, m.titulo, m.sub, m.c1, m.c2, q.fu, q.tx, m.idioma, q.L, D.toFixed(2), versaoFontes.v, q.logo?.src, q.foto?.src, tela].join('|')
+  const chave = [comLogo(m) ? a.revela : a.arranjo, a.cenario, a.ritmo, m.titulo, m.sub, m.c1, m.c2, m.c3, q.fu, q.tx, m.idioma, q.L, D.toFixed(2), versaoFontes.v, q.logo?.src, q.foto?.src, tela, JSON.stringify(m.trocas ?? 0)].join('|')
   let cena = guardadas.get(chave)
   if (!cena) {
     if (guardadas.size >= CABEM) guardadas.delete(guardadas.keys().next().value!)

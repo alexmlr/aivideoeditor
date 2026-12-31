@@ -6,6 +6,7 @@ import { ENTRE_PALAVRAS } from './escritas'
 import { textoMantido } from './inserts'
 import { CENA_DUR_MIN, CENAS_NA_TELA, CENAS_TPL, camposDaCena, ehCena, type CenaId } from './motionCena'
 import { falasEmOrdem } from './montagem'
+import { camposDoDesenho, camposNaIA, type DesenhoLivre } from './motionLivre'
 import { donoDoVao, ed2srcIni, ehVao, montados, src2ed } from './trechos'
 import { foraDaVinheta } from './vinheta'
 import type { Banda, Fala, Intervalo, ItemRoteiro } from './tipos'
@@ -18,12 +19,16 @@ export const MO_FPS = 30000 / 1001
 /** Duração da saída (fade + leve deslocamento) no fim de cada motion. */
 export const MO_SAI = 0.45
 
-/** Os tipos de motion: os 17 do protótipo, na segunda linha os do app novo e, por fim, os momentos de impacto (motionCena.ts). */
+/** Os tipos de motion: os 17 do protótipo, na segunda linha os do app novo, os momentos de impacto (motionCena.ts) e, por fim, o que a pessoa fez
+ *  do zero (motionLivre.ts). */
 export type TplId =
   | 'let' | 'cx' | 'tt' | 'nb' | 'ls' | 'nc' | 'en' | 'hl' | 'co' | 'pb' | 'vs' | 'et' | 'qt' | 'ck' | 'al' | 'qz' | 'tw'
   | 'so' | 'lo' | 'ft' | 'cp' | 'ma' | 'ci' | 'fo' | 'lt' | 'rk' | 'an' | 'gb' | 'gl' | 'ad' | 'pr' | 'ct' | 'bu' | 'no' | 'ch' | 'cm' | 'de' | 'eq' | 'bt'
   | CenaId
+  | 'lv'
 export type Campos = Record<string, string>
+/** Nos campos, com um # na frente, vão as palavras que o próprio desenho escreve e a pessoa trocou ("#Seguir"). (O @ do fim marca o original, no traduzido.) */
+export const ehTroca = (k: string) => k[0] === '#' && !k.endsWith('@')
 
 /** Dados de um tipo de motion (o desenho fica em motionTipos). campos = [chave, rótulo, multilinha]. */
 export interface MetaTpl {
@@ -138,9 +143,24 @@ export const MO_TPL: Record<TplId, MetaTpl> = {
   eq: { n: 'Enquete', uso: 'Uma pergunta com o resultado', dur: 6, campos: [['titulo', 'Pergunta'], ['itens', 'Opção: % (uma por linha)', true]], demo: { titulo: 'Quando você grava?', itens: 'De manhã: 36%\nÀ noite: 64%' } },
   bt: { n: 'Botão', uso: 'Inscreva-se, siga, compre', dur: 4.5, campos: [['texto', 'Texto do botão'], ['legenda', 'Texto de apoio']], demo: { texto: 'Inscreva-se', legenda: 'e ative o sininho' } },
   ...CENAS_TPL,
+  // (os textos dele são os do desenho: camposDe)
+  lv: {
+    n: 'Meu motion', uso: 'O que você fez do zero', dur: 5,
+    campos: [['t1', 'Texto 1', true], ['t2', 'Texto 2', true], ['t3', 'Texto 3', true], ['t4', 'Texto 4', true], ['t5', 'Texto 5', true], ['t6', 'Texto 6', true], ['t7', 'Texto 7', true], ['t8', 'Texto 8', true]],
+    demo: {},
+  },
 }
-export const MO_IDS = Object.keys(MO_TPL) as TplId[]
-export const ehTpl = (k: unknown): k is TplId => typeof k === 'string' && Object.prototype.hasOwnProperty.call(MO_TPL, k)
+/** Os tipos que se escolhem numa lista. O feito do zero só existe com o desenho dele: ele entra pelo template, pelo estúdio ou, com o desenho, pela IA. */
+export const MO_IDS: TplId[] = (Object.keys(MO_TPL) as TplId[]).filter((k) => k !== 'lv')
+export const ehTpl = (k: unknown): k is TplId => MO_IDS.includes(k as TplId)
+/** O que a pessoa pode arrastar do template para o vídeo: os da lista e o que ela fez do zero. */
+export const ehPeca = (k: unknown): k is TplId => k === 'lv' || ehTpl(k)
+/** Os campos de um motion: os do tipo ou, num feito do zero, só os textos que o desenho dele tem. */
+export function camposDe(tpl: TplId, campos: Campos): MetaTpl['campos'] {
+  if (tpl !== 'lv') return MO_TPL[tpl].campos
+  const cs = MO_TPL.lv.campos.filter(([k]) => campos[k] != null)
+  return cs.length === 1 ? [[cs[0][0], 'Texto', true]] : cs
+}
 
 /** Os tipos por assunto, na ordem em que aparecem dentro de um kit. */
 export const MO_CATS: [string, string, TplId[]][] = [
@@ -160,7 +180,7 @@ export const MO_COMUNS = MO_IDS.filter((k) => !ehCena(k))
 export const MO_DUR_MIN: Record<TplId, number> = {
   let: 2.5, cx: 5, tt: 3, nb: 3.5, ls: 5, nc: 4, en: 3, hl: 3, co: 3.5, pb: 3.5, vs: 5, et: 5, qt: 5, ck: 5, al: 3.5, qz: 5, tw: 4.5,
   so: 4, lo: 3, ft: 3, cp: 3, ma: 4.5, ci: 3, fo: 4.5, lt: 6, rk: 5, an: 3.5, gb: 5, gl: 5, ad: 4, pr: 4, ct: 3, bu: 4, no: 3.5, ch: 5, cm: 4, de: 5, eq: 5, bt: 3.5,
-  ...CENA_DUR_MIN,
+  ...CENA_DUR_MIN, lv: 3,
 }
 /** Campos que a IA preenche (os que o tipo não usa voltam vazios). */
 export const MO_CAMPOS_IA = ['titulo', 'texto', 'rotulo', 'numero', 'legenda', 'itens', 'nome', 'cargo', 'subtitulo', 'destaque', 'rotulo2', 'texto2']
@@ -220,6 +240,8 @@ export interface Motion {
   naFala?: false
   /** Onde cada linha dos textos é dita (tempo T), quando a IA contou: a linha (chaveDito) → T. */
   diz?: Record<string, number>
+  /** O desenho dele, quando a pessoa o fez do zero (tipo 'lv'). É uma cópia: mudar ou apagar o template não o estraga. */
+  livre?: DesenhoLivre
 }
 
 /** Fala marcada para virar motion: palavras marcadas, duração digitada (ou null = a das palavras) e tipo. */
@@ -228,6 +250,8 @@ export interface Pedido {
   sel: number[]
   dur: number | null
   tpl: 'auto' | TplId
+  /** O template escolhido para ele. Sem: a pessoa ainda não escolheu, e nada aparece no vídeo. */
+  kit?: string
 }
 
 export const moFmt = (x: number) => (Math.round(x * 10) / 10).toFixed(1).replace('.', ',')
@@ -683,12 +707,12 @@ export interface PedidoIA {
   inf: InfoPedido
 }
 
-/** As falas marcadas que ainda têm palavras mantidas, numeradas na ordem em que foram marcadas. */
+/** As falas marcadas que ainda têm palavras mantidas, numeradas na ordem em que foram marcadas. (As de um motion feito do zero não vão para a IA.) */
 export function moPedidosIA(items: ItemRoteiro[], peds: Pedido[], ranges: Intervalo[], edDur: number): PedidoIA[] {
   const out: PedidoIA[] = []
   peds.forEach((p, k) => {
     const it = items.find((x) => x.uid === p.uid)
-    if (!it || it.type !== 'row') return
+    if (!it || it.type !== 'row' || p.tpl === 'lv') return
     const inf = moPedInfo(it, p.sel, ranges, edDur)
     if (inf) out.push({ k, it, p, inf })
   })
@@ -770,11 +794,12 @@ function acharMarcas(items: ItemRoteiro[], marcas: [string, string][], desde: nu
   return Object.keys(out).length ? out : null
 }
 
-/** Campos da resposta da IA para o tipo (vazia ou sem nada → montados com o texto) e as marcas de onde cada um é dito. */
-function camposDaIA(tpl: TplId, r: RespostaMotion): { campos: Campos; marcas: [string, string][] } {
+/** Campos da resposta da IA para o tipo (vazia ou sem nada → montados com o texto) e as marcas de onde cada um é dito. livre = o desenho, num feito do zero. */
+function camposDaIA(tpl: TplId, r: RespostaMotion, livre?: DesenhoLivre): { campos: Campos; marcas: [string, string][] } {
   const campos: Campos = {}
-  MO_TPL[tpl].campos.forEach(([c]) => {
-    campos[c] = String(r[c] || '').trim()
+  const deOnde = livre ? camposNaIA(livre).map(([c, k]) => [c.campo, k]) : MO_TPL[tpl].campos.map(([c]) => [c, c])
+  deOnde.forEach(([c, k]) => {
+    campos[c] = String(r[k] || '').trim()
   })
   const marcas = lerMarcas(campos)
   if (MO_TPL[tpl].pos) campos.pos = tpl === 'co' ? 'dir' : 'esq'
@@ -837,7 +862,7 @@ export function moTextoRoteiro(items: ItemRoteiro[], motions: Motion[], ranges: 
 
 /**
  * Motions que a IA escolheu no roteiro inteiro (sem resposta: as sugestões por regras). Cada um dura o tempo do trecho
- * citado, com o mínimo de leitura do tipo, sem invadir o próximo motion.
+ * citado, com o mínimo de leitura do tipo, sem invadir o próximo motion. livre = o motion que a pessoa fez do zero, se a IA pode usá-lo.
  */
 export function moAplicarAuto(
   items: ItemRoteiro[],
@@ -846,6 +871,7 @@ export function moAplicarAuto(
   ranges: Intervalo[],
   edDur: number,
   novoId: () => string,
+  livre?: DesenhoLivre,
 ): Motion[] {
   const falas = moFalasIA(items, ranges)
   // sem falas com palavras o protótipo nem chama a IA
@@ -856,11 +882,14 @@ export function moAplicarAuto(
   if (res) {
     res.forEach((r) => {
       const it = falas[r.fala as number]
-      if (!it || ocupadas.has(it) || !ehTpl(r.template)) return
+      const dela = r.template === 'lv' ? livre : undefined
+      if (!it || ocupadas.has(it) || !(dela || ehTpl(r.template))) return
       const ix = moAcharTrecho(it, r.trecho)
       if (!ix.length) return
-      const tpl = r.template
-      const { campos, marcas } = camposDaIA(tpl, r)
+      const tpl = r.template as TplId
+      const { campos, marcas } = camposDaIA(tpl, r, dela)
+      // (no feito do zero, o que a IA não escreveu fica como a pessoa deixou; sem o texto principal, vai a frase)
+      if (dela) for (const [c, s] of Object.entries(camposDoDesenho(dela, ix.map((i) => it.words![i].t).join(' ')))) campos[c] ||= s
       if (tpl === 'let') campos.texto = moUmaPalavra(campos.texto)
       const s = it.words![ix[0]].s
       const e = it.words![ix[ix.length - 1]].e
@@ -883,12 +912,14 @@ export function moAplicarAuto(
   return props.map((p) => {
     const s = ed(p.srcT)
     const prox = todos.find((x) => x > s + 0.01)
-    let d = Math.max(p.durPal, MO_DUR_MIN[p.tpl] || 3)
+    const dela = p.tpl === 'lv' ? livre : undefined
+    let d = Math.max(p.durPal, dela?.dur ?? (MO_DUR_MIN[p.tpl] || 3))
     if (prox != null) d = Math.min(d, Math.max(1.5, prox - s - 0.3))
     d = Math.min(d, edDur - s, 30)
     const m: Motion = { id: novoId(), tpl: p.tpl, campos: p.campos, srcT: p.srcT, dur: Math.round(d * 100) / 100, ia: !!p.ia }
     if (p.chave) m.chave = p.chave
     if (p.diz) m.diz = p.diz
+    if (dela) m.livre = dela
     return m
   })
 }

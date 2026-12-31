@@ -107,7 +107,8 @@ export function MedidorAudio({ origem = 'previa' }: { origem?: 'previa' | 'uploa
     let raf = 0
     const passo = (t: number) => {
       raf = requestAnimationFrame(passo)
-      const dt = Math.min(0.1, (t - ant) / 1000)
+      // (ao abrir a página, a hora do quadro pode ser anterior à da montagem: com o tempo negativo, a barra subiria sozinha)
+      const dt = Math.max(0, Math.min(0.1, (t - ant) / 1000))
       ant = t
       const canais = fonteDoSom(origem)
       for (let c = 0; c < 2; c++) {

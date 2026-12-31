@@ -27,6 +27,7 @@ export const CINEMA: Modelo[] = [
     fontes: [MARCELLUS, JOST_CAIXA],
     cores: ['#4aa6ff', '#ffb27a'],
     fundo: '#070a11',
+    solta: true,
     desenha(q) {
       const { c, L, A, t, D, e, v, m, cx, cy, tx, claro } = q
       if (q.foto) deFoto(q, 0.6)

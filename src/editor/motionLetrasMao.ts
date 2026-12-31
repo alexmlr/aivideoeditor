@@ -3,7 +3,7 @@ import { letrasDe } from '../core/escritas'
 import { alfa, brilho, mistura, type LetraKit } from '../core/kits'
 import { fixaNo } from '../core/palavrasFixas'
 import { acaso, caixa, chega, cl, degrade, disco, freia, mancha, mola, pr, quica, rasgado, risco, linhaAte, texturizar, trama, treme, vai, type C } from './motionBase'
-import { semSombra, sombra, type Ctx } from './motionEscrita'
+import { fixa, semSombra, sombra, type Ctx } from './motionEscrita'
 import { bilhete, codigoBarras, dentes, dentroDe, esculpe, explosao, faisca, guardado, letreiro, listradas, ondulada, pontas, redondo, reticula, soSombra } from './motionEstilo'
 import { acaoDe, aguada, alga, colunas, escorre, nevoa, pinceladas, recadinho, respingos } from './motionEstiloPapel'
 import { cartao, peca, type Peca, type Som } from './motionPecas'
@@ -78,8 +78,8 @@ export const LETRAS_MAO: Lets = {
       g.clip(q)
       texturizar(g, 'papel', -20, -20, W + 40, H + 40, 1.4)
       const f = 26 * e
-      letreiro(g, X, 'Nº ' + Math.floor(1000 + acaso(X.n) * 8000), f, topo * 0.46, 17 * e, tinta, { papel: 'texto', caixa: false })
-      letreiro(g, X, fixaNo('Edição extra', X.idioma), W - f, topo * 0.46, 17 * e, tinta, { papel: 'texto', al: 'dir', caixa: false })
+      letreiro(g, X, fixa(X, 'Nº', 'Nº ' + Math.floor(1000 + acaso(X.n) * 8000)), f, topo * 0.46, 17 * e, tinta, { papel: 'texto', caixa: false })
+      letreiro(g, X, fixa(X, 'Edição extra', fixaNo('Edição extra', X.idioma)), W - f, topo * 0.46, 17 * e, tinta, { papel: 'texto', al: 'dir', caixa: false })
       g.fillStyle = tinta
       pontas(g, W / 2, topo * 0.46, 9 * e)
       g.fill()

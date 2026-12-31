@@ -157,5 +157,5 @@
   .edv .abdest>.inttextos{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);height:var(--pe)}
   .edv .abdest>.inttextos>.mecampo{grid-column:auto;display:grid;grid-template-columns:minmax(0,1fr);padding:0 12px}
   .edv .abdest>.inttextos>.mecampo+.mecampo:not(:focus-within){background:linear-gradient(var(--line),var(--line)) 0 50%/1px 18px no-repeat}
-  .edv .abdest>.inttextos>.mecampo>span{display:none}
+  .edv .abdest>.inttextos>.mecampo>span,.edv .abdest>.inttextos>.txoutros{display:none}
 }

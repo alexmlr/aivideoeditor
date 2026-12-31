@@ -1,5 +1,6 @@
 // Editor do motion → "Texto e posição": fonte, peso, tamanho, espaço entre letras, maiúsculas, cores (texto, destaque
 // e fundo) e a posição (PosicaoMotion.tsx). Fica gravado no motion (tx e xf): vale na prévia, nas miniaturas e no export.
+// Num motion feito do zero, só o tamanho e a posição: a letra e as cores de cada parte mudam no estúdio.
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { coresNoPar } from '../core/kits'
@@ -10,7 +11,7 @@ import { ligarFonte, ligarFontes, MO_FONTE_CATS, MO_FONTES, NOMES_PESO, pesoPert
 import { useKits } from './kits'
 import { fichaDe, moBBox, moXfEf, quadroMo } from './motionDesenho'
 import { useVertical } from './MiniMotion'
-import { mudarMotion, restaurarVisual, temAjustes } from './motionEstado'
+import { mudarMotion } from './motionEstado'
 import { situar } from './motionSituado'
 import { Cores, Escolha, Regua, type Amostra } from './PecasMeio'
 import { PosicaoMotion } from './PosicaoMotion'
@@ -37,12 +38,15 @@ const familiaCss = (fam: string) => ({ fontFamily: '"' + fam + '",sans-serif' })
 /** Sem acento e em minúsculas, para a busca. */
 const simples = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 
+/** Onde a lista aparece: numa janela, dentro dela; senão, por cima da página. */
+const emCima = (el: HTMLElement): HTMLElement => el.closest('dialog') ?? document.body
+
 /**
  * Lista suspensa das fontes, por categoria e com busca: cada nome aparece escrito na própria fonte. Com `padrao`, a primeira opção
  * tem esse nome e vale por não escolher nenhuma (id vazio).
  */
 export function SeletorFonte({ atual, escolher, padrao }: { atual: string; escolher: (id: string) => void; padrao?: string }) {
-  const [pos, setPos] = useState<{ x: number; y: number; w: number; alt: number; cima: boolean } | null>(null)
+  const [pos, setPos] = useState<{ x: number; y: number; w: number; alt: number; cima: boolean; em: HTMLElement } | null>(null)
   const [busca, setBusca] = useState('')
   const bt = useRef<HTMLButtonElement>(null)
   const lista = useRef<HTMLDivElement>(null)
@@ -62,6 +66,7 @@ export function SeletorFonte({ atual, escolher, padrao }: { atual: string; escol
     }
     const tecla = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        e.preventDefault()
         e.stopPropagation()
         fecha()
         bt.current?.focus()
@@ -101,7 +106,7 @@ export function SeletorFonte({ atual, escolher, padrao }: { atual: string; escol
     // abre embaixo; em cima se lá couber mais
     const baixo = innerHeight - r.bottom - 12
     const cima = r.top - 12 > baixo
-    setPos({ x: r.left, y: cima ? r.top - 4 : r.bottom + 4, w: r.width, alt: Math.min(440, Math.max(220, cima ? r.top - 12 : baixo)), cima })
+    setPos({ x: r.left, y: cima ? r.top - 4 : r.bottom + 4, w: r.width, alt: Math.min(440, Math.max(220, cima ? r.top - 12 : baixo)), cima, em: emCima(bt.current!) })
   }
   const q = simples(busca.trim())
   // acha pelo nome da fonte ou da categoria ("manuscritas", "serifa"...)
@@ -160,7 +165,7 @@ export function SeletorFonte({ atual, escolher, padrao }: { atual: string; escol
               {!achadas.length && <div className="mtxflnada">Nenhuma fonte com “{busca.trim()}”</div>}
             </div>
           </div>,
-          document.body,
+          pos.em,
         )}
     </>
   )
@@ -170,18 +175,19 @@ export function SeletorFonte({ atual, escolher, padrao }: { atual: string; escol
  * Lista suspensa das variações (pesos) da fonte: só as que ela tem, cada uma escrita no próprio peso. Com `padrao`,
  * a primeira opção (null) segue o peso do estilo.
  */
-export function SeletorPeso({ fonte, atual, padrao, escolher }: { fonte: string; atual: number | null; padrao: number; escolher: (w: number | null) => void }) {
-  const [pos, setPos] = useState<{ x: number; y: number; w: number; cima: boolean } | null>(null)
+export function SeletorPeso({ fonte, atual, padrao, escolher }: { fonte: string; atual: number | null; padrao?: number; escolher: (w: number | null) => void }) {
+  const [pos, setPos] = useState<{ x: number; y: number; w: number; cima: boolean; em: HTMLElement } | null>(null)
   const bt = useRef<HTMLButtonElement>(null)
   const lista = useRef<HTMLDivElement>(null)
   const f = MO_FONTES.find((q) => q.id === fonte) || MO_FONTES[0]
-  const ef = pesoPerto(f, atual ?? padrao)
+  const ef = pesoPerto(f, atual ?? padrao ?? 700)
   useEffect(() => {
     if (!pos) return
     const fecha = () => setPos(null)
     const fora = (e: PointerEvent) => !lista.current?.contains(e.target as Node) && !bt.current?.contains(e.target as Node) && fecha()
     const tecla = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        e.preventDefault()
         e.stopPropagation()
         fecha()
         bt.current?.focus()
@@ -212,7 +218,7 @@ export function SeletorPeso({ fonte, atual, padrao, escolher }: { fonte: string;
     const r = bt.current!.getBoundingClientRect()
     const alt = 46 + (f.pesos.length + 1) * 38
     const cima = innerHeight - r.bottom - 12 < Math.min(alt, 380) && r.top > innerHeight - r.bottom
-    setPos({ x: r.left, y: cima ? r.top - 4 : r.bottom + 4, w: r.width, cima })
+    setPos({ x: r.left, y: cima ? r.top - 4 : r.bottom + 4, w: r.width, cima, em: emCima(bt.current!) })
   }
   const opcao = (w: number | null, nome: string, peso: number, dica?: string) => {
     const on = w === atual
@@ -260,12 +266,12 @@ export function SeletorPeso({ fonte, atual, padrao, escolher }: { fonte: string;
             style={{ left: pos.x, width: Math.max(pos.w, 220), maxHeight: 380, ...(pos.cima ? { bottom: innerHeight - pos.y } : { top: pos.y }) }}
           >
             <div className="mtxflrol" role="listbox" aria-label={'Variações do ' + f.n}>
-              {opcao(null, 'Do estilo', pesoPerto(f, padrao), NOMES_PESO[pesoPerto(f, padrao)])}
+              {padrao != null && opcao(null, 'Do estilo', pesoPerto(f, padrao), NOMES_PESO[pesoPerto(f, padrao)])}
               <div className="mtxflcat">{f.n} · {f.pesos.length > 1 ? f.pesos.length + ' variações' : '1 variação'}</div>
               {f.pesos.map((w) => opcao(w, NOMES_PESO[w], w))}
             </div>
           </div>,
-          document.body,
+          pos.em,
         )}
     </>
   )
@@ -288,8 +294,8 @@ export function TextoMotion({ m }: { m: Motion }) {
   const { x, y, s } = moXfEf(no, Q) ?? { x: 0, y: 0, s: 1 }
   // tamanho: escala em volta do centro do motion (ele cresce no lugar)
   const mudaTam = (s2: number) => {
-    const { x1: w, y1: h } = moBBox(no, Q)
-    mudarMotion(m.id, { xf: { x: Math.round(x + (w * (s - s2)) / 2), y: Math.round(y + (h * (s - s2)) / 2), s: s2 } })
+    const { x0, y0, x1, y1 } = moBBox(no, Q)
+    mudarMotion(m.id, { xf: { x: Math.round(x + ((x0 + x1) * (s - s2)) / 2), y: Math.round(y + ((y0 + y1) * (s - s2)) / 2), s: s2 } })
   }
   const caixa = tx.caixa ?? kit.caixa
   // a do template (ou a da marca da pessoa), as outras cores dele e mais algumas
@@ -302,15 +308,25 @@ export function TextoMotion({ m }: { m: Motion }) {
     return [{ c: pad, dica: pad === dele[k] ? 'A do template' : 'A da sua marca', tipo: 'pad' }, ...(k === 'bg' && !ehCena(m.tpl) ? [{ c: 'none', dica: 'Sem fundo', tipo: 'nada' as const }] : []), ...cs.map((c) => ({ c, dica: c }))]
   }
 
+  const tamanho = <Regua d={IC_TAM} nome="Tamanho" txt={Math.round(s * 100) + '%'} v={Math.round(s * 100)} min={30} max={160} step={1} mudar={(v) => mudaTam(v / 100)} />
+  const lugar = !MO_TPL[m.tpl].cheia && <PosicaoMotion m={m} Q={Q} />
+  if (m.tpl === 'lv')
+    return (
+      <section className="metxt" aria-label="Tamanho e posição">
+        <header>
+          <h3 className="metit">Tamanho e posição</h3>
+        </header>
+        <div className="mecorpos">
+          <div>{tamanho}</div>
+          {lugar}
+        </div>
+      </section>
+    )
+
   return (
     <section className="metxt" aria-label="Texto e posição">
       <header>
         <h3 className="metit">Texto e posição</h3>
-        {temAjustes(m) && (
-          <button type="button" className="vzlink" title="Voltar à letra, às cores e à posição do template" onClick={() => restaurarVisual(m.id)}>
-            Restaurar
-          </button>
-        )}
       </header>
       <div className="meduo">
         <SeletorFonte atual={tx.fonte || ''} padrao="Fontes do template" escolher={(id) => mudaTx({ fonte: id || undefined })} />
@@ -320,7 +336,7 @@ export function TextoMotion({ m }: { m: Motion }) {
       </div>
       <Escolha rotulo="Peso do texto" atual={String(tx.peso || 0)} escolher={(v) => mudaTx({ peso: +v })} opcoes={PESOS} />
       <div className="mereguas">
-        <Regua d={IC_TAM} nome="Tamanho" txt={Math.round(s * 100) + '%'} v={Math.round(s * 100)} min={30} max={160} step={1} mudar={(v) => mudaTam(v / 100)} />
+        {tamanho}
         <Regua d={IC_ESP} nome="Espaçamento" title="Espaço entre as letras" txt={(tx.esp || 0).toLocaleString('pt-BR') + ' px'} v={tx.esp || 0} min={0} max={16} step={0.5} mudar={(v) => mudaTx({ esp: v })} />
       </div>
       <div className="mecorpos">
@@ -329,7 +345,7 @@ export function TextoMotion({ m }: { m: Motion }) {
             <Cores key={k} nome={NOME_COR[k]} amostras={cores(k)} atual={tx[k] || 'pad'} escolher={(a) => mudaTx({ [k]: a.tipo === 'pad' ? undefined : a.c })} livre={(c) => mudaTx({ [k]: c })} />
           ))}
         </div>
-        {!MO_TPL[m.tpl].cheia && <PosicaoMotion m={m} Q={Q} />}
+        {lugar}
       </div>
     </section>
   )

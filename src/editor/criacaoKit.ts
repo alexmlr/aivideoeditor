@@ -4,14 +4,15 @@
 import { create } from 'zustand'
 import { comDirecao, direcaoGuardada, SEM_DIRECAO, textoDirecao, textoMudancas, type DirecaoKit, type MudancaKit } from '../core/direcaoKit'
 import { kitGuardado, type FichaKit } from '../core/kits'
+import { fichaDoDesenho, vestirDesenho, type DesenhoLivre } from '../core/motionLivre'
 import { coresDaCara } from '../core/paleta'
-import { deOnde, fichaParaIA, imagensDasRefs, MAX_REFS, nomeLivre, type Referencia } from '../core/pedidoKit'
+import { deOnde, fichaParaIA, imagensDasRefs, MAX_REFS, nomeLivre, SOBRE_DESENHO, textoDoDesenho, type Referencia } from '../core/pedidoKit'
 import type { LogoAchada } from '../core/arteAbertura'
 import { useAbaMeio } from './abaMeio'
 import { estimarKits, type Parte } from './estimativaIA'
 import { IDS_FONTES } from './fontesMo'
 import { kitsDaResposta, lerReferencia, partesKit } from './kitIA'
-import { escolherKit, guardarKit, resolverKit, todosKits, useKits } from './kits'
+import { apagarKit, escolherKit, guardarKit, resolverKit, todosKits, useKits } from './kits'
 import { barraAndando, chamarMotionIA, terminarBarra, useMotion } from './motionEstado'
 
 export interface Ref extends Referencia {
@@ -166,11 +167,23 @@ const pedidoVariar = ({ de, mudar, livre, quantos }: Variacao) => {
   const capa = de.capa?.startsWith('data:image/jpeg;base64,') ? de.capa.slice(23) : ''
   return { imagens: capa ? [capa] : [], sobre: capa ? 'Imagem 1: a referência que deu origem ao kit de partida, em miniatura.' : '', cores: '', base: fichaParaIA(de), mudar: textoMudancas(mudar, livre), quantos }
 }
+/** O motion que ela fez do zero (Estudio.tsx), para virar um template completo. capa = ele numa imagem (JPEG). */
+export interface DoDesenho {
+  d: DesenhoLivre
+  nome: string
+  capa: string
+  livre: string
+  quantos: Quantos
+}
+const pedidoDoDesenho = ({ d, nome, capa, livre, quantos }: DoDesenho) => ({
+  imagens: [capa.slice(capa.indexOf(',') + 1)], sobre: SOBRE_DESENHO, cores: '', base: fichaParaIA(fichaDoDesenho(d, 'dela', nome || 'Meu motion', IDS_FONTES)), mudar: textoDoDesenho(d, quantos, livre), quantos,
+})
 type Pedido = ReturnType<typeof pedidoNovo> | ReturnType<typeof pedidoVariar>
 const letras = (p: Pedido) => ('escolhas' in p ? p.escolhas.length + p.ideia.length : JSON.stringify(p.base).length + p.mudar.length)
 const parte = (nome: string, p: Pedido): Parte => ({ nome, usd: estimarKits(p.imagens.length, p.quantos, letras(p)) })
 export const custoCriar = (s: Pick<EstCriacao, 'refs' | 'dir' | 'ideia' | 'quantos'>): Parte => parte('Templates novos (Claude)', pedidoNovo(s))
 export const custoVariar = (v: Variacao): Parte => parte('Variações do template (Claude)', pedidoVariar(v))
+export const custoDoDesenho = (v: DoDesenho): Parte => parte('Template a partir do seu motion (Claude)', pedidoDoDesenho(v))
 
 /** Chama a IA e abre a janela com o que ela criou, os novos na frente. */
 async function criar(p: Pedido, vestir: (k: FichaKit, i: number) => FichaKit) {
@@ -203,8 +216,11 @@ export function criarTemplates() {
   const { refs, dir } = s
   return criar(pedidoNovo(s), (k, i) => ({ ...comDirecao(k, dir, i), de: deOnde(refs), ...(refs[0] && { capa: refs[0].capa }) }))
 }
-/** Outros a partir de um que ela gostou. */
-export const criarVariacoes = (v: Variacao) => criar(pedidoVariar(v), (k) => ({ ...k, de: v.de.de ?? v.de.n, ...(v.de.capa && { capa: v.de.capa }) }))
+/** Outros a partir de um que ela gostou. O motion que ela fez do zero vai junto, com as cores e as letras de cada um. */
+export const criarVariacoes = ({ de, ...v }: Variacao) =>
+  criar(pedidoVariar({ de, ...v }), (k) => ({ ...k, de: de.de ?? de.n, ...(de.capa && { capa: de.capa }), ...(de.livre && { livre: vestirDesenho(de.livre, de, k, true) }) }))
+/** O template completo do motion que ela fez: ele continua lá dentro, como o primeiro tipo. */
+export const criarDoDesenho = (v: DoDesenho) => criar(pedidoDoDesenho(v), (k) => ({ ...k, de: v.nome || 'seu motion', capa: v.capa, livre: v.d }))
 
 // ---------- os criados ----------
 
@@ -218,16 +234,21 @@ function porNovos(novos: FichaKit[]) {
 /** Tira de "Suas criações" um que ela não quis (os guardados saem por removerKit). */
 export const tirarNovo = (id: string) => porNovos(E().novos.filter((k) => k.id !== id))
 export const renomearNovo = (id: string, n: string) => porNovos(E().novos.map((k) => (k.id === id ? { ...k, n: n.trim().slice(0, 28) || k.n } : k)))
-/** Vai para "Meus templates": fica para os próximos projetos. */
-export function guardarNovo(id: string) {
+/** Vai para "Meus templates": fica para os próximos projetos. false = sem espaço no navegador: ele continua entre os novos. */
+export function guardarNovo(id: string): boolean {
   const k = E().novos.find((x) => x.id === id)
-  if (!k) return
-  guardarKit(k)
-  tirarNovo(id)
+  if (!k) return true
+  if (guardarKit(k)) {
+    tirarNovo(id)
+    return true
+  }
+  apagarKit(id)
+  useCriacao.setState({ erro: 'Não há espaço no navegador para guardar este template. Exclua um que não usa mais e tente de novo.' })
+  return false
 }
 /** O template passa a ser o dos próximos motions, aberto na aba "Templates". */
 export function usarCriado(id: string) {
-  guardarNovo(id)
+  if (!guardarNovo(id)) return
   escolherKit(id)
   useCriacao.setState({ vista: null })
   useMotion.setState({ kitAberto: true, prevTpl: null })

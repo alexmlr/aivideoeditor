@@ -18,7 +18,7 @@ import './publicacao.css'
 
 const CERTO = 'M6 12.5l4 4 8-9'
 const ABAS: { id: AbaPublicar; n: string; ico: IdVidro; Corpo: () => ReactNode }[] = [
-  { id: 'miniatura', n: 'Miniatura', ico: 'capa', Corpo: AbaMiniatura },
+  { id: 'miniatura', n: 'Miniatura (thumbnail)', ico: 'capa', Corpo: AbaMiniatura },
   { id: 'cortes', n: 'Cortes para Reels e Shorts', ico: 'redes', Corpo: AbaCortes },
   { id: 'textos', n: 'Títulos e capítulos', ico: 'textos', Corpo: AbaTextos },
   { id: 'idiomas', n: 'Outros idiomas', ico: 'idiomas', Corpo: AbaIdiomas },

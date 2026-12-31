@@ -1,7 +1,7 @@
 // O vídeo pronto, com tudo no lugar dele: é o que a prévia da Finalização mostra (tocadorFinal.ts) e o que a exportação desenha. Um clipe
 // (Reels e Shorts) é um pedaço dele num quadro em pé: a câmera vista pela janela que segue o rosto, as mídias, os motions e a legenda no
 // lugar que têm na tela em pé, e o gancho no alto.
-import { caixaNaJanela, enqEmPe, enqNaJanela, janelaEm, recortar, type Clipe, type Enq, type PassoJanela, type Tamanho } from '../core/clipes'
+import { caixaNaJanela, enqEmPe, enqNaJanela, janelaEm, recortar, type AjustesClipe, type Clipe, type Enq, type LugarNoClipe, type PassoJanela, type Tamanho } from '../core/clipes'
 import type { Motion } from '../core/motion'
 import type { Intervalo } from '../core/tipos'
 import { src2ed } from '../core/trechos'
@@ -14,7 +14,7 @@ import { falasDaGravacao } from './falasVideo'
 import { prepararGancho, tempoGancho, type Gancho } from './gancho'
 import { aplicarJuntas, midiasPorCamada, type Ativo, type Rabo } from './juntas'
 import { planejarLegenda, prepararLegenda, type LegendaPronta, type PlanoLeg } from './legendaDesenho'
-import { tamanhoLegenda, useLegendas, type CfgLeg } from './legendas'
+import { LARG_MIN, largLegenda, tamanhoLegenda, useLegendas, type CfgLeg } from './legendas'
 import { soEmArquivo, traducaoDoVideo } from './legendasIdiomas'
 import { prepararFontesMo, quadroMo } from './motionDesenho'
 import { juntarCaixas, type Caixa } from './motionLugar'
@@ -44,6 +44,8 @@ export interface CenaPronta {
   vinhetas: Vinheta[]
   legenda: LegendaPronta | null
   gancho: Gancho | null
+  /** Num vídeo curto: os lugares que a pessoa escolheu e que já estão nesta cena. */
+  ajustes?: AjustesClipe
 }
 export interface MidiasNaCena {
   camadas: Ativo[][]
@@ -89,14 +91,27 @@ export async function videoPronto({ legendas, dub }: { legendas: boolean; dub?: 
 
 // ---------- um clipe ----------
 
-/** A legenda no vídeo em pé: a de um vídeo deitado fica no meio, maior e acima dos botões do aplicativo. */
-export function cfgDoClipe(cfg: CfgLeg, deitado: boolean): CfgLeg {
-  if (!deitado) return cfg
-  return { ...cfg, x: 50, y: 70, larg: null, tam: Math.min(200, Math.round(cfg.tam * (cfg.estilo === 'palavra' || cfg.estilo === 'letra' ? 1.15 : 1.35))) }
+/** A legenda no vídeo em pé: a de um vídeo deitado fica no meio, maior e acima dos botões do aplicativo. em = onde a pessoa a deixou. */
+export function cfgDoClipe(cfg: CfgLeg, deitado: boolean, em?: LugarNoClipe): CfgLeg {
+  const base = deitado ? { ...cfg, x: 50, y: 70, larg: null, tam: Math.min(200, Math.round(cfg.tam * (cfg.estilo === 'palavra' || cfg.estilo === 'letra' ? 1.15 : 1.35))) } : cfg
+  if (!em) return base
+  // (fora do meio, a linha encurta: ela nunca é cortada na beirada)
+  const cabe = Math.max(LARG_MIN, Math.round(200 * Math.min(em.x, 1 - em.x)) - 4)
+  const posta = { ...base, x: em.x * 100, tam: Math.round(base.tam * em.s), larg: Math.min(largLegenda(base, true), cabe) }
+  const meia = Math.min(48, tamanhoLegenda(posta, true).h / 2 + 1)
+  return { ...posta, y: Math.max(meia, Math.min(100 - meia, em.y * 100)) }
 }
 /** Um motion que entra em cima da hora de acabar não chega a ser lido; o que vem de antes do começo já entra pela metade. */
 const NO_FIM = 0.8
 const ANTES = 0.25
+/** Os motions que aparecem num pedaço do vídeo, e quando cada um entra nele (s). */
+export function motionsDoClipe([x0, x1]: [number, number]): { m: Motion; inicio: number }[] {
+  const { ranges, edDur } = trechosDaGravacao()
+  return useEditor
+    .getState()
+    .motions.map((m) => ({ m, inicio: src2ed(ranges, edDur, m.srcT) - x0 }))
+    .filter(({ inicio }) => inicio >= -ANTES && inicio <= x1 - x0 - NO_FIM)
+}
 
 /** Onde uma caixa do quadro aparece na janela, nestes instantes (px do vídeo em pé). */
 function naJanela(cs: Caixa[], xs: number[], passos: PassoJanela[], Q: Tamanho): Caixa[] {
@@ -110,7 +125,7 @@ export interface JeitoClipe {
   gancho: boolean
 }
 /** O clipe como um vídeo à parte. lim = onde ele está no vídeo sem a abertura (s). */
-export async function clipePronto(c: Pick<Clipe, 'gancho'>, lim: [number, number], jeito: JeitoClipe): Promise<CenaPronta> {
+export async function clipePronto(c: Pick<Clipe, 'gancho' | 'ajustes'>, lim: [number, number], jeito: JeitoClipe): Promise<CenaPronta> {
   const grav = trechosDaGravacao()
   const { items, fontes } = grav
   const [x0, x1] = lim
@@ -118,17 +133,21 @@ export async function clipePronto(c: Pick<Clipe, 'gancho'>, lim: [number, number
   const Q = quadroFinal(ehVertical(fontes))
   const deitado = Q.w > Q.h
   const passos = await janelaDoClipe(lim, jeito.seguir)
-  const { motions } = useEditor.getState()
-  const dele = motions.map((m) => ({ m, inicio: src2ed(grav.ranges, grav.edDur, m.srcT) - x0 })).filter(({ inicio }) => inicio >= -ANTES && inicio <= edDur - NO_FIM)
+  const mexidos = c.ajustes?.motions
+  const dele = motionsDoClipe(lim).flatMap(({ m, inicio }) => {
+    const a = mexidos?.[m.id]
+    return a?.fora ? [] : [{ m: a?.campos ? { ...m, campos: a.campos } : m, inicio }]
+  })
   await Promise.all([prepararFontesMo(dele.map((x) => situarNoIdioma(x.m, grav))), olharRostos(dele.map((x) => x.m), grav)])
   const naCena: MotionNaCena[] = dele.map(({ m, inicio }) => {
     const s = situarNoIdioma(m, grav)
-    if (!deitado) return { id: m.id, m: s, inicio }
+    const xf = mexidos?.[m.id]?.xf
+    if (!deitado) return { id: m.id, m: xf ? { ...s, xf } : s, inicio }
     // (o lugar escolhido no vídeo deitado não existe na tela em pé: ele volta para o do tipo, longe do rosto)
     const rostos = naJanela(s.rostos ?? [], [inicio, inicio + m.dur / 2, inicio + m.dur], passos, Q)
-    return { id: m.id, m: { ...s, xf: undefined, lugar: undefined, rostos }, inicio }
+    return { id: m.id, m: { ...s, xf, lugar: undefined, rostos }, inicio }
   })
-  const cfg = cfgDoClipe(useLegendas.getState(), deitado)
+  const cfg = cfgDoClipe(useLegendas.getState(), deitado, c.ajustes?.legenda)
   let plano: PlanoLeg | null = null
   const trad = traducaoDoVideo()
   if (jeito.legendas && !soEmArquivo(trad?.id)) {
@@ -144,8 +163,9 @@ export async function clipePronto(c: Pick<Clipe, 'gancho'>, lim: [number, number
     const xs = [0.05, 0.25, 0.5, 0.75, 0.95].map((u) => u * ate)
     const cabecas = await cabecasNoTempo({ fontes, ranges, edDur }, xs)
     const rostos = juntarCaixas(cabecas.flatMap((cs, i) => naJanela(cs, [xs[i]], passos, Q)))
-    const pe = plano ? ((cfg.y - tamanhoLegenda(cfg, true).h / 2) / 100) * EM_PE.h : EM_PE.h * 0.8
-    gancho = await prepararGancho(c.gancho, { W: EM_PE.w, H: EM_PE.h, ate, rostos, pe, fonte: cfg.fonte === 'roboto' ? 'montserrat' : cfg.fonte })
+    // (com a legenda levada para o alto, ele fica embaixo dela)
+    const pe = plano && cfg.y > 45 ? ((cfg.y - tamanhoLegenda(cfg, true).h / 2) / 100) * EM_PE.h : EM_PE.h * 0.8
+    gancho = await prepararGancho(c.gancho, { W: EM_PE.w, H: EM_PE.h, ate, rostos, pe, fonte: cfg.fonte === 'roboto' ? 'montserrat' : cfg.fonte, em: c.ajustes?.gancho })
   }
   return {
     fontes, ranges, edDur, Q: EM_PE,
@@ -159,6 +179,7 @@ export async function clipePronto(c: Pick<Clipe, 'gancho'>, lim: [number, number
     vinhetas: [],
     legenda: await prontaDe(plano),
     gancho,
+    ajustes: c.ajustes,
   }
 }
 

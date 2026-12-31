@@ -1,20 +1,33 @@
 // O editor de um motion, na coluna do meio: o tipo e o template (trocados pelas miniaturas deles), os textos, a letra, a posição, a
 // entrada (junto com a fala ou de uma vez), a duração, o som, ±0,5 s, Ver e Remover. "Concluir" volta para a aba.
 import { useMemo, useState } from 'react'
-import { MO_TPL, moFmt, moSugeridos, moUmaPalavra, type Campos, type Motion, type TplId } from '../core/motion'
+import { ehTroca, MO_TPL, moFmt, moSugeridos, type Campos, type Motion, type TplId } from '../core/motion'
 import { acompanha } from '../core/motionFala'
+import { textoPrincipal } from '../core/motionLivre'
 import { src2ed } from '../core/trechos'
 import { sairDoControle } from './abaMeio'
 import { useTrechos } from './agora'
+import { CamposMotion } from './CamposMotion'
 import { Traco } from './ControleVoz'
 import { Segundos, TiposMotion } from './EscolherMotion'
-import { verTemplates } from './GaleriaTemplates'
+import { abrirEstudio } from './estudioEstado'
+import { IC } from './EstudioPecas'
+import { IC_GALERIA, verTemplates } from './GaleriaTemplates'
+import { IC_ESTRELA } from './iconesEdicao'
 import { resolverKit, useKits } from './kits'
 import { CapaKit, MiniTipo, useKitPronto } from './MiniMotion'
+import { desenhoDe } from './motionDesenho'
+import { fichaLivre } from './motionLivre'
 import { TextoMotion } from './MotionTexto'
 import { Escolha } from './PecasMeio'
-import { camposNoTipo, comTempo, deslocarMotion, kitDoMotion, mostrarMotion, mudarMotion, removerMotion, trocarKit, trocarTemplate, useMotion, verEntrada } from './motionEstado'
+import {
+  camposNoTipo, comTempo, deslocarMotion, ehPadrao, kitDoMotion, modeloDele, mostrarMotion, mudarMotion, quadroAgora, removerMotion, restaurarVisual, salvarComoPadrao, temAjustes, temLetraDela,
+  trocarKit, trocarTemplate, useMotion, verEntrada, vestirTodos,
+} from './motionEstado'
 import { situar } from './motionSituado'
+import { IC_DESFAZ, OutrosTextos } from './OutrosTextos'
+import { useEditor } from './store'
+import { escrever, textosParados } from './textoNaTela'
 
 const parar = (e: React.SyntheticEvent) => e.stopPropagation()
 
@@ -29,16 +42,20 @@ const IC_LIXO = 'M5 7h14M10 7V4.5h4V7M7 7l1 12.5h8L17 7M10.5 11v5M13.5 11v5'
 /** Trocar o tipo: os mesmos cartões de quando o motion é criado, com os textos dele. */
 function TrocarTipo({ m, voltar }: { m: Motion; voltar: () => void }) {
   const kit = resolverKit(kitDoMotion(m))
+  const [antes] = useState(m)
+  // (um feito do zero continua na lista: cada tipo que a pessoa experimenta parte dele, e o desenho não se perde)
+  const feito = antes.tpl === 'lv' ? antes : null
+  const de = feito ?? m
   // (os textos de cada tipo só são montados de novo quando o motion muda)
   const campos = useMemo(() => {
     const feitos = new Map<TplId, Campos>()
     return (t: TplId) => {
-      const c = feitos.get(t) ?? camposNoTipo(m, t)
+      const c = feitos.get(t) ?? camposNoTipo(de, t)
       feitos.set(t, c)
       return c
     }
-  }, [m])
-  const texto = m.de || Object.entries(m.campos).filter(([k]) => k !== 'pos').map(([, v]) => v).join(' ')
+  }, [de])
+  const texto = de.de || (feito ? textoPrincipal(feito) : Object.entries(m.campos).filter(([k]) => k !== 'pos' && !ehTroca(k)).map(([, v]) => v).join(' '))
   return (
     <div className="medit" onMouseDown={parar} onClick={parar} onKeyDown={parar}>
       <header>
@@ -58,8 +75,10 @@ function TrocarTipo({ m, voltar }: { m: Motion; voltar: () => void }) {
         atual={m.tpl}
         campos={campos}
         kit={kit}
+        dela={feito ? fichaLivre(desenhoDe(feito)) : kit.livre && kit}
         escolher={(t) => {
-          trocarTemplate(m.id, t)
+          if (feito) mudarMotion(m.id, { kit: undefined, lugar: undefined, chave: undefined, ...feito })
+          if (t !== feito?.tpl) trocarTemplate(m.id, t)
           mostrarMotion(m.id)
         }}
         criar={voltar}
@@ -92,13 +111,43 @@ function Entrada({ m }: { m: Motion }) {
   )
 }
 
+/** A cara deste motion (a letra, as cores, o lugar e o tamanho) vira a dos próximos e, se a pessoa quiser, a dos que já estão no vídeo. */
+function ComoPadrao({ m }: { m: Motion }) {
+  useKits((s) => s.atual)
+  const kit = kitDoMotion(m)
+  const outros = useEditor((s) => s.motions.reduce((n, x) => n + (x.id !== m.id && !x.livre && (kitDoMotion(x) !== kit || temLetraDela(x) || x.tx?.marca) ? 1 : 0), 0))
+  if (!ehPadrao(m))
+    return (
+      <button type="button" className="mebt mepadrao" title="Os próximos motions já saem com esta letra, estas cores e este lugar. Fica em Meus templates." onClick={() => salvarComoPadrao(m.id)}>
+        <Traco d={IC_ESTRELA} />
+        Salvar como padrão dos próximos
+      </button>
+    )
+  return (
+    <div className="mepadrao on">
+      <Traco d={IC_ESTRELA} />
+      <span>Este é o padrão dos próximos motions</span>
+      {outros > 0 && (
+        <button type="button" className="vzlink" title="Todos os motions do vídeo com esta letra e estas cores" onClick={() => vestirTodos(kit)}>
+          {outros === 1 ? 'Usar também no outro' : 'Usar nos outros ' + outros}
+        </button>
+      )}
+    </div>
+  )
+}
+
 export function EditorMotion({ m }: { m: Motion }) {
   const { ranges, edDur } = useTrechos()
   const T = MO_TPL[m.tpl]
   const campo = (k: string, v: string) => mudarMotion(m.id, (x) => ({ campos: { ...x.campos, [k]: v } }))
   useKits() // (um ajuste no template muda as miniaturas)
   const kit = resolverKit(kitDoMotion(m))
-  const pronto = useKitPronto(kit)
+  /** O desenho dele, se a pessoa o fez do zero. */
+  const dele = m.tpl === 'lv' ? desenhoDe(m) : null
+  /** Feito do zero e ainda não guardado: não é de template nenhum. */
+  const solto = !!m.livre && !modeloDele(m)
+  const cara = dele ? fichaLivre(dele) : kit
+  const pronto = useKitPronto(cara)
   const [tipos, setTipos] = useState(false)
   /** Quanto ele precisa ficar para tudo ser dito e lido. */
   const ate = comTempo(m).dur
@@ -119,6 +168,19 @@ export function EditorMotion({ m }: { m: Motion }) {
         </div>
         <button
           type="button"
+          className="mebt mereset"
+          disabled={!temAjustes(m)}
+          title={temAjustes(m) ? 'Volta à letra, às cores, ao lugar e às palavras do template. O que você escreveu fica.' : 'Este motion já está como no template'}
+          onClick={() => {
+            restaurarVisual(m.id)
+            mostrarMotion(m.id)
+          }}
+        >
+          <Traco d={IC_DESFAZ} />
+          Resetar
+        </button>
+        <button
+          type="button"
           className="mebt cheio"
           onClick={() => {
             useMotion.setState({ sel: null })
@@ -132,57 +194,41 @@ export function EditorMotion({ m }: { m: Motion }) {
       <div className="merol">
         <div className="crdois">
           <button type="button" title="Trocar o tipo" onClick={() => setTipos(true)}>
-            <MiniTipo kit={kit} tpl={m.tpl} pronto={pronto} campos={m.campos} alto={200} />
+            <MiniTipo kit={cara} tpl={m.tpl} pronto={pronto} campos={m.campos} alto={200} />
             <span>
               <small>Tipo</small>
               <b>{T.n}</b>
             </span>
           </button>
-          <button type="button" title="Trocar o template" onClick={() => verTemplates({ atual: kit.id, escolher: visual })}>
-            <CapaKit kit={kit} parada />
+          <button type="button" title={solto ? 'Passar este texto para um template' : 'Trocar o template'} onClick={() => verTemplates({ atual: solto ? '' : kit.id, escolher: visual })}>
+            {solto ? (
+              <i className="crsem" aria-hidden="true">
+                <Traco d={IC_GALERIA} />
+              </i>
+            ) : (
+              <CapaKit kit={kit} parada />
+            )}
             <span>
               <small>Template</small>
-              <b>{kit.n}</b>
+              <b>{solto ? 'Escolher um' : kit.n}</b>
             </span>
           </button>
         </div>
-        <div className="mecampos">
-          {T.campos.map(([k, lab, multi]) => (
-            <label key={k} className={'mecampo' + (multi ? ' largo' : '')}>
-              <span>{lab}</span>
-              {multi ? (
-                <textarea className="mtexto" rows={4} value={m.campos[k] || ''} onChange={(e) => campo(k, e.target.value)} />
-              ) : m.tpl === 'let' && k === 'texto' ? (
-                // Lettering: uma palavra só — não deixa digitar espaço e, ao colar várias, fica a palavra-chave
-                <input
-                  type="text"
-                  placeholder="uma palavra"
-                  value={m.campos[k] || ''}
-                  onKeyDown={(e) => e.key === ' ' && e.preventDefault()}
-                  onChange={(e) => {
-                    const v = e.target.value
-                    campo(k, /\s/.test(v.trim()) ? moUmaPalavra(v) : v.replace(/\s/g, ''))
-                  }}
-                />
-              ) : (
-                // uma linha só (Enter não quebra), mas a caixa cresce quando o texto é longo
-                <textarea
-                  className="mtexto um"
-                  rows={1}
-                  value={m.campos[k] || ''}
-                  onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()}
-                  onChange={(e) => campo(k, e.target.value.replace(/\s*\n\s*/g, ' '))}
-                />
-              )}
-            </label>
-          ))}
-        </div>
+        {dele && (
+          <button type="button" className="vzgrad local meest" title="Os textos, as formas, as imagens, as cores e o movimento de cada parte" onClick={() => void abrirEstudio({ k: 'motion', id: m.id })}>
+            <Traco d={IC.estudio} />
+            <span>Editar no estúdio</span>
+          </button>
+        )}
+        <CamposMotion tpl={m.tpl} campos={m.campos} mudar={campo} />
+        <OutrosTextos campos={textosParados(m, quadroAgora()).campos} mudar={(c, v) => escrever({ k: 'motion', id: m.id }, c, v)} />
         <TextoMotion m={m} />
+        <ComoPadrao m={m} />
         {acompanha(m.tpl) && <Entrada m={m} />}
         <div className="melin">
           <span>Duração</span>
           <div className="meduo">
-            <Segundos valor={m.dur} padrao={T.dur} dica="Quanto o motion fica na tela" mudar={(v) => mudarMotion(m.id, { dur: v ?? comTempo({ ...m, dur: T.dur }).dur })} />
+            <Segundos valor={m.dur} padrao={dele?.dur ?? T.dur} dica="Quanto o motion fica na tela" mudar={(v) => mudarMotion(m.id, { dur: v ?? comTempo({ ...m, dur: dele?.dur ?? T.dur }).dur })} />
             <button type="button" className="mesom" aria-pressed={m.som !== false} aria-label="Efeito sonoro deste motion" title={m.som !== false ? 'Com efeito sonoro. Clique para tirar' : 'Sem efeito sonoro. Clique para pôr'} onClick={() => mudarMotion(m.id, { som: m.som === false ? undefined : false })}>
               <Traco d={m.som !== false ? IC_SOM : IC_MUDO} />
               <span>Som</span>

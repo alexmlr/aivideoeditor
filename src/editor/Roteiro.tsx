@@ -11,7 +11,7 @@ import { alternarCorte, juntarComAbaixo, novoBloco, removerBloco, renomearBloco,
 import { ordemDoRoteiro, velDaFala } from '../core/montagem'
 import { rowKeepDur } from '../core/trechos'
 import { avaliarComparacao, type PontoComparacao } from '../core/validacao'
-import { ehTpl, type Pedido } from '../core/motion'
+import { ehPeca, type Pedido } from '../core/motion'
 import { correcaoDe } from '../core/regravar'
 import type { Banda, Fala, ItemRoteiro, PalavraFala } from '../core/tipos'
 import { achadoAtual, lerMarcas, marcasDaFala, useAchar } from './acharPalavra'
@@ -457,7 +457,7 @@ const Linha = memo(function Linha({ it, i, modo, parte, nomeParte, setFoco, wdiv
           ? (e) => {
               const k = e.dataTransfer.getData('text/x-motion')
               setAlvo?.(null)
-              if (!ehTpl(k)) return
+              if (!ehPeca(k)) return
               e.preventDefault()
               soltarTemplate(it.uid!, k)
             }

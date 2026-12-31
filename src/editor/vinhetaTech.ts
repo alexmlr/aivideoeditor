@@ -1,7 +1,7 @@
 // Aberturas de tecnologia e jogos: o painel de ficção científica, o editor de código, a rede de pontos e a arena.
 import { trama } from './motionBase'
 import {
-  acaso, alfa, bolha, bordas, caixa, cheio, chega, cl, contorno, deFoto, degrade, escreve, freia, idioma, type Letra, mistura, type Modelo, mola, NOITE, noTom, poeLogo, pr, seLe, sobre, texto, usar, vai,
+  acaso, alfa, bolha, bordas, caixa, cheio, chega, cl, contorno, deFoto, degrade, escreve, fixa, freia, idioma, type Letra, mistura, type Modelo, mola, NOITE, noTom, poeLogo, pr, seLe, sobre, texto, usar, vai,
 } from './vinhetaBase'
 import { baseDa, bloco, clarao, logoNo, porLinha, reflexo, reta, semSombra, soltas, sombra, treme } from './vinhetaPecas'
 
@@ -162,6 +162,7 @@ export const TECH: Modelo[] = [
     fontes: [JET, JET_LEVE],
     cores: ['#7aa2ff', '#8df0a6'],
     fundo: '#0c0f17',
+    solta: true,
     desenha(q) {
       const { c, L, A, t, D, e, v, m, cx, cy, tx, fu, claro } = q
       if (q.foto) deFoto(q, 0.5)
@@ -447,7 +448,7 @@ export const TECH: Modelo[] = [
           c.restore()
           if (q.logo) poeLogo(c, q.logo, 0, -re * 0.06, re * 1.16, re * 0.96, 1, mistura(m.c1, escuro, 0.4))
           else {
-            const I = texto(c, iniciais(m.titulo) || '★', RUSSO, re * 1.1, 1, re * 0.86)
+            const I = texto(c, fixa(m, 'iniciais', iniciais(m.titulo) || '★'), RUSSO, re * 1.1, 1, re * 0.86)
             escreve(c, I, 6, -re * 0.06 - I.alt / 2 + 7, alfa(NOITE, 0.5))
             escreve(c, I, 0, -re * 0.06 - I.alt / 2, '#ffffff')
           }

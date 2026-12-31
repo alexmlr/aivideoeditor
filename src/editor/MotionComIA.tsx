@@ -16,7 +16,7 @@ import { escolherKit, resolverKit, useKits } from './kits'
 import { UsarEmTodos } from './KitsMotion'
 import { CapaKit, useVertical } from './MiniMotion'
 import { CartaoImpacto } from './MomentosImpacto'
-import { cenasMarcadas, definirQuanto, gerarComIA, gerarPlanoIA, guiaDaIA, planoDeMotions, quantosMotions, soImpactos, useDaAba, useMotion, type Quanto } from './motionEstado'
+import { cenasMarcadas, definirQuanto, gerarComIA, gerarPlanoIA, guiaDaIA, motionDela, planoDeMotions, quantosMotions, soImpactos, useDaAba, useMotion, type Quanto } from './motionEstado'
 import { Passo } from './PecasMeio'
 
 /** O template em uso, vivo: um clique abre todos. */
@@ -30,7 +30,7 @@ function Visual({ parada }: { parada: boolean }) {
         <CapaKit kit={kit} viva />
         <span>
           <b>{kit.n}</b>
-          <small>{kit.desc}</small>
+          <small>{motionDela(kit.id) ? 'O motion que você fez também entra no vídeo' : kit.desc}</small>
           <em>Trocar</em>
         </span>
       </button>
@@ -104,7 +104,7 @@ export function MotionComIA() {
   // a estimativa (em R$ para o admin, em créditos para os demais)
   const custo = useMemo(() => {
     const daMarcada = marcadas && n > 0 && { nome: 'Motions das falas marcadas (Claude)', usd: estimarMotion(guiaDaIA(null, cenasMarcadas(peds)).length + moTextoPedidos(items, pedsIA).length, n) }
-    const doVideo = (marcadas ? cenas : falas && alvo) > 0 && { nome: im?.so ? 'Momentos de impacto (Claude)' : 'Motions do vídeo todo (Claude)', usd: estimarMotion(guiaDaIA(im).length + moTextoRoteiro(items, motions, ranges, edDur).length, alvo) }
+    const doVideo = (marcadas ? cenas : falas && alvo) > 0 && { nome: im?.so ? 'Momentos de impacto (Claude)' : 'Motions do vídeo todo (Claude)', usd: estimarMotion(guiaDaIA(im, undefined, motionDela()).length + moTextoRoteiro(items, motions, ranges, edDur).length, alvo) }
     return [daMarcada, doVideo].filter((x) => !!x)
   }, [marcadas, n, falas, items, peds, pedsIA, motions, ranges, edDur, alvo, im, cenas, sobre]) // eslint-disable-line react-hooks/exhaustive-deps
 

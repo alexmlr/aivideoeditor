@@ -1,19 +1,21 @@
 // Criar um motion à mão, na coluna do meio da etapa das mídias. Primeiro a pessoa passa o marca-texto nas palavras, no roteiro
-// (ConviteMarcar mostra como); depois escolhe o visual e o tipo vendo cada um com as palavras dela: nos cartões e entrando no vídeo.
-import { useDeferredValue, useEffect, useMemo } from 'react'
-import { moSugeridos, type Pedido, type TplId } from '../core/motion'
+// (ConviteMarcar mostra como); depois escolhe o template e, por fim, o tipo, vendo cada um com as palavras dela. Nada entra no vídeo antes de
+// ela escolher o template.
+import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react'
+import { moSugeridos, type InfoPedido, type Pedido, type TplId } from '../core/motion'
 import type { Fala } from '../core/tipos'
 import { useTrechos } from './agora'
-import { useAbaMeio } from './abaMeio'
+import { sairDoControle, useAbaMeio } from './abaMeio'
 import { IC_MARCA } from './ColunaMotion'
 import { Traco } from './ControleVoz'
 import { Segundos, TiposMotion } from './EscolherMotion'
-import { IC_GALERIA, verTemplates } from './GaleriaTemplates'
+import { abrirEstudio } from './estudioEstado'
+import { Cartoes, FiltroKits, IC_GALERIA, verTemplates } from './GaleriaTemplates'
 import { IconeIA } from './IconeIA'
-import { escolherKit, resolverKit, useKits } from './kits'
-import { CapaKit } from './MiniMotion'
+import { resolverKit, useFiltroKits, useKits, useKitsFiltrados } from './kits'
+import { CapaDoTexto, CapaKit } from './MiniMotion'
 import {
-  camposDoTexto, criarDoRascunho, desmarcar, durDoPedido, esperarMarcacao, infoPedido, marcarFalaInteira, mudarPedido, tipoDoPedido,
+  camposDoTexto, criarDoRascunho, desmarcar, durDoPedido, escolherTemplate, esperarMarcacao, infoPedido, marcarFalaInteira, mudarPedido, tipoDoPedido,
   useMotion, verEntrada, verRascunho,
 } from './motionEstado'
 
@@ -23,47 +25,98 @@ const IC_CERTO = 'M5.5 12.5l4.5 4.5 8.5-10'
 const IC_LIXO = 'M5 7h14M10 7V4.5h4V7M7 7l1 12.5h8L17 7M10.5 11v5M13.5 11v5'
 
 /** Voltar: a coluna mostra de novo a aba, e o texto continua marcado. */
-const fechar = () => useMotion.setState({ pedFoco: null })
+const fechar = () => {
+  useMotion.setState({ pedFoco: null })
+  sairDoControle()
+}
 
-/** O texto está marcado: o visual, o tipo, a duração e o botão que cria. */
+/** O alto das duas telas: voltar, o que se escolhe nela, a troca pela Zivo IA e desmarcar o texto. */
+const Topo = ({ uid, voltar, dica, children }: { uid: number; voltar: () => void; dica: string; children: ReactNode }) => (
+  <header>
+    <button type="button" className="mekvolta" aria-label="Voltar" title={dica} onClick={voltar}>
+      <Traco d={IC_VOLTA} />
+    </button>
+    <b>{children}</b>
+    <button
+      type="button"
+      className="mebt cria pr-api"
+      title="A Zivo IA escolhe o tipo e escreve o texto das falas marcadas"
+      onClick={() => {
+        useMotion.setState({ pedFoco: null })
+        useAbaMeio.setState({ aba: 'motion', sub: 'ia', antes: null })
+      }}
+    >
+      <IconeIA />
+      <span>Com Zivo IA</span>
+    </button>
+    <button type="button" className="mebt tira" aria-label="Desmarcar o texto" title="Desmarcar o texto" onClick={() => desmarcar(uid)}>
+      <Traco d={IC_LIXO} />
+    </button>
+  </header>
+)
+
+/** O texto está marcado: em qual template, depois o tipo, a duração e o botão que cria. */
 export function CriarMotion({ it, p }: { it: Fala; p: Pedido }) {
   useTrechos() // (a duração das palavras depende dos trechos)
-  const kit = resolverKit(useKits((s) => s.atual))
   useKits((s) => s.ajustes)
-  const uid = it.uid!
   const inf = infoPedido(it, p)
   // arrastando nas palavras, os cartões acompanham sem travar o traço
   const texto = useDeferredValue(inf?.texto ?? '')
   if (!inf) return null
-  const mostrar = () => verRascunho(uid, true)
-  const visual = (id: string) => {
-    escolherKit(id)
-    mostrar()
-  }
+  return p.kit ? <QualTipo it={it} p={p} inf={inf} texto={texto} kitId={p.kit} /> : <QualTemplate it={it} p={p} inf={inf} texto={texto} />
+}
+interface PropsPasso {
+  it: Fala
+  p: Pedido
+  inf: InfoPedido
+  texto: string
+}
+
+/** Em qual template? Cada cartão já mostra o motion com o texto marcado. */
+function QualTemplate({ it, p, inf, texto }: PropsPasso) {
+  const atual = useKits((s) => s.atual)
+  const uid = it.uid!
+  const tpl = tipoDoPedido(inf, p)
+  const campos = camposDoTexto(it, tpl, texto)
+  const rol = useRef<HTMLDivElement>(null)
+  const onde = useKitsFiltrados().grupo + ' ' + useFiltroKits((s) => s.busca.trim())
+  useLayoutEffect(() => {
+    if (rol.current) rol.current.scrollTop = 0
+  }, [onde])
   return (
     <div className="crmo" onKeyDown={(e) => e.stopPropagation()}>
-      <header>
-        <button type="button" className="mekvolta" aria-label="Voltar" title="Voltar (o texto continua marcado)" onClick={fechar}>
-          <Traco d={IC_VOLTA} />
-        </button>
-        <b>Novo motion</b>
-        <button
-          type="button"
-          className="mebt cria pr-api"
-          title="A Zivo IA escolhe o tipo e escreve o texto das falas marcadas"
-          onClick={() => {
-            useAbaMeio.setState({ sub: 'ia' })
-            fechar()
-          }}
-        >
-          <IconeIA />
-          <span>Com Zivo IA</span>
-        </button>
-        <button type="button" className="mebt tira" aria-label="Desmarcar o texto" title="Desmarcar o texto" onClick={() => desmarcar(uid)}>
-          <Traco d={IC_LIXO} />
-        </button>
-      </header>
-      <button type="button" className="crvis" title="Trocar o template" onClick={() => verTemplates({ atual: kit.id, escolher: visual })}>
+      <Topo uid={uid} voltar={fechar} dica="Voltar (o texto continua marcado)">
+        Em qual template?
+      </Topo>
+      <p className="crfrase" title={texto}>
+        <mark>{texto}</mark>
+      </p>
+      <FiltroKits />
+      <div className="merol" ref={rol}>
+        <Cartoes
+          atual={atual}
+          escolher={(id) => escolherTemplate(uid, id)}
+          doZero={() => void abrirEstudio({ k: 'pedido', uid })}
+          naFrente
+          // (num que ela fez do zero, é o motion dela que recebe o texto)
+          capa={(k) => (k.livre ? <CapaDoTexto kit={k} tpl="lv" campos={camposDoTexto(it, 'lv', texto, k.id)} /> : <CapaDoTexto kit={k} tpl={tpl} campos={campos} />)}
+        />
+      </div>
+    </div>
+  )
+}
+
+/** O template já está escolhido: o tipo, a duração e o botão que cria. */
+function QualTipo({ it, p, inf, texto, kitId }: PropsPasso & { kitId: string }) {
+  const uid = it.uid!
+  const kit = resolverKit(kitId)
+  const mostrar = () => verRascunho(uid, true)
+  return (
+    <div className="crmo" onKeyDown={(e) => e.stopPropagation()}>
+      <Topo uid={uid} voltar={() => mudarPedido(uid, { kit: undefined })} dica="Voltar aos templates">
+        Qual tipo?
+      </Topo>
+      <button type="button" className="crvis" title="Trocar o template" onClick={() => verTemplates({ atual: kit.id, escolher: (id) => escolherTemplate(uid, id), doZero: () => void abrirEstudio({ k: 'pedido', uid }) })}>
         <CapaKit kit={kit} />
         <span>
           <small>Template</small>
@@ -77,8 +130,9 @@ export function CriarMotion({ it, p }: { it: Fala; p: Pedido }) {
       <TiposMotion
         sugeridos={moSugeridos(inf)}
         atual={tipoDoPedido(inf, p)}
-        campos={(t: TplId) => camposDoTexto(it, t, texto)}
+        campos={(t: TplId) => camposDoTexto(it, t, texto, kit.id)}
         kit={kit}
+        dela={kit.livre && kit}
         escolher={(t) => {
           mudarPedido(uid, { tpl: t })
           mostrar()

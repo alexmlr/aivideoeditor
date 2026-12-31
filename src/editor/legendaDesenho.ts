@@ -252,6 +252,8 @@ export interface LegendaPronta {
   pintar: (c: Tela2D, q: number) => void
   /** Onde ela está no quadro q (px); null = não há legenda nele. */
   area: (q: number) => Ret | null
+  /** O ponto em volta do qual ela é escrita no quadro q (px). */
+  centro: (q: number) => { x: number; y: number }
   /** O quadro q é igual ao anterior. */
   igual: (q: number) => boolean
 }
@@ -458,6 +460,7 @@ export async function prepararLegenda(p: PlanoLeg): Promise<LegendaPronta> {
       const y = (alturaEm(alturas, q) / 100) * H
       return r.x1 > r.x0 ? { x0: X + r.x0, x1: X + r.x1, y0: y + r.y0, y1: y + r.y1 } : null
     },
+    centro: (q) => ({ x: X, y: (alturaEm(alturas, q) / 100) * H }),
     igual(q) {
       if (q <= 0) return false
       const s = passoEm(q)

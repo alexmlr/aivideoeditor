@@ -196,6 +196,7 @@ export const MODERNAS: Modelo[] = [
     cores: ['#6f5bff', '#2fe3b4'],
     fundo: '#0b0c12',
     emoldura: true,
+    solta: true,
     desenha(q) {
       const { c, t, e, v, m, fu, tx, logo, foto } = q
       cheio(q, fu)
@@ -250,7 +251,10 @@ export const MODERNAS: Modelo[] = [
           c.arc(w / 2, h / 2, 70 + 300 * u, 0, Math.PI * 2)
           c.stroke()
         }
-        if (logo) return poeLogo(c, logo, w / 2, h / 2, w * 0.62, h * 0.5, 1, m.c1)
+        if (logo) poeLogo(c, logo, w / 2, h / 2, w * 0.62, h * 0.5, 1, m.c1)
+        // (com o logo em outro lugar, o cartão não fica vazio: volta o play)
+        const foi = m.lugar && (Math.abs(m.lugar.x * q.L) > w * 0.5 || Math.abs(m.lugar.y * q.A) > h * 0.5)
+        if (logo && !foi) return
         c.fillStyle = sobre(m.c1)
         c.beginPath()
         c.arc(w / 2, h / 2, 86, 0, Math.PI * 2)

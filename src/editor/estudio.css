@@ -1,0 +1,238 @@
+/* O estúdio (Estudio.tsx): a janela em que a pessoa faz um motion do zero. A janela é a das outras (.trfoco, .trjan); as réguas, as escolhas e os campos são
+   os das abas (abasMeio.css); a janelinha da cor é a das aberturas (janelaCor.css). Azul: tudo roda no computador dela. Só o botão da Zivo IA é roxo. */
+.trfoco:has(>.estjan){grid-template-rows:minmax(0,1fr);overflow:hidden}
+.rotjan.estjan{width:min(clamp(1240px,78vw,1820px),100%);height:min(clamp(700px,85vh,1060px),100%);gap:14px;padding-bottom:20px;outline:0}
+.rotjan.estjan.inicio{width:min(clamp(1040px,62vw,1500px),100%);height:auto;max-height:100%;gap:18px}
+.estjan>.trtopo{flex:none}
+.estjan>.trtopo>.blic{background:var(--grad-local);box-shadow:0 8px 18px -8px color-mix(in srgb,#1c74fd 85%,transparent)}
+.estjan>.trtopo>div>*{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.estdenovo{flex:none;min-height:36px;padding-inline:14px}
+
+/* ---------- por onde começar ---------- */
+.estcomeco{display:flex;flex-direction:column;gap:16px;min-height:0;overflow:hidden auto;scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent;margin:-4px;padding:4px}
+.estcomeco>*{flex:none}
+.estfrase{display:flex;align-items:center;gap:14px;min-width:0;margin:0;font-size:12.5px;color:var(--muted)}
+.estfrase mark{flex:0 1 auto;min-width:0;overflow:hidden;padding:3px 10px;border-radius:9px;background:color-mix(in srgb,var(--cor-motion) 30%,transparent);color:var(--ink);font-size:14px;font-weight:600;white-space:nowrap;text-overflow:ellipsis}
+.estfrase span{flex:none}
+.estresto{display:flex;align-items:center;gap:13px;min-width:0;padding:8px 12px 8px 8px;border-radius:17px;background:linear-gradient(110deg,color-mix(in srgb,var(--pa) 20%,transparent),color-mix(in srgb,var(--pb) 7%,transparent)),color-mix(in srgb,var(--sunk) 60%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 34%,transparent)}
+.estresto img{flex:none;display:block;height:54px;width:auto;border-radius:11px;box-shadow:0 0 0 1px var(--line-strong)}
+.estresto>span{flex:1;min-width:0;display:grid;line-height:1.4}
+.estresto b{font-size:14px;font-weight:650}
+.estresto small{overflow:hidden;font-size:12px;color:var(--muted);white-space:nowrap;text-overflow:ellipsis}
+.estresto .mebt{flex:none}
+.estresto .mebt.cheio{min-height:38px;padding-inline:20px}
+.estpartidas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px 16px}
+.estpartidas.pe{grid-template-columns:repeat(8,minmax(0,1fr));gap:14px}
+.estpartidas>button{display:grid;grid-template-rows:auto auto 1fr;gap:2px;min-width:0;padding:0;border:0;background:none;color:var(--ink);text-align:left;transition:opacity .25s}
+.estpartidas :is(canvas,.estbranco){display:block;width:100%;aspect-ratio:16/9;margin-bottom:7px;border-radius:16px;background:#1b2030;box-shadow:0 0 0 1px var(--line-strong),0 18px 32px -24px #000;transition:transform .26s var(--mola),box-shadow .2s}
+.estpartidas.pe :is(canvas,.estbranco){aspect-ratio:9/16;border-radius:14px}
+.estpartidas>button:hover :is(canvas,.estbranco){transform:translateY(-3px);box-shadow:0 0 0 2px var(--pa),0 22px 34px -22px var(--pa)}
+.estpartidas .estbranco{display:grid;place-items:center;box-sizing:border-box;background:color-mix(in srgb,var(--pa) 7%,var(--sunk));box-shadow:none;outline:1.5px dashed color-mix(in srgb,var(--pa) 50%,var(--line-strong));outline-offset:-1.5px;color:color-mix(in srgb,var(--pa) 60%,var(--ink))}
+.estbranco .vztraco{width:34px;height:34px;stroke-width:1.7}
+.estpartidas b{overflow:hidden;padding:0 4px;font-size:14px;font-weight:650;line-height:1.35;white-space:nowrap;text-overflow:ellipsis}
+.estpartidas small{padding:0 4px;font-size:12px;line-height:1.35;color:var(--muted);text-wrap:pretty}
+.estpartidas.pe b{font-size:13px;white-space:normal}
+.estpartidas.pe small{font-size:11.5px}
+
+/* ---------- a mesa: o que pôr | o quadro e as camadas | os controles ---------- */
+.estcorpo{flex:1;min-height:0;display:grid;grid-template:minmax(0,1fr)/clamp(112px,8%,136px) minmax(0,1fr) 344px;gap:18px}
+.estmais{display:flex;flex-direction:column;gap:7px;min-height:0;overflow:hidden auto;scrollbar-width:none;margin:-3px;padding:3px}
+.estmais>button{flex:none;display:flex;align-items:center;gap:9px;min-height:42px;padding:4px 10px 4px 11px;border:0;border-radius:14px;background:var(--sunk);box-shadow:var(--anel);color:var(--ink);font-size:13px;font-weight:600;text-align:left;transition:background .16s,box-shadow .16s}
+.estmais>button:first-child{background:var(--grad-local);box-shadow:0 8px 18px -10px color-mix(in srgb,var(--pa) 85%,transparent);color:#fff}
+.estmais>button:first-child:hover{filter:brightness(1.1)}
+.estmais>button:not(:first-child):hover{background:color-mix(in srgb,var(--pa) 14%,var(--sunk));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 60%,var(--line))}
+.estmais>button>.vztraco{flex:none;width:19px;height:19px}
+.estmais>button>img{flex:none;width:24px;height:24px;object-fit:contain;border-radius:6px}
+.estformas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:3px}
+.estformas>button{display:grid;place-items:center;min-width:0;min-height:40px;padding:4px;border:0;border-radius:12px;background:var(--sunk);box-shadow:var(--anel);transition:background .16s,box-shadow .16s,transform .2s var(--mola)}
+.estformas canvas{display:block;max-width:100%;height:auto;max-height:36px}
+.estformas>button:hover{background:color-mix(in srgb,var(--pa) 14%,var(--sunk));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 60%,var(--line));transform:translateY(-1px)}
+.estformas>[aria-checked=true]{background:color-mix(in srgb,var(--pa) 24%,var(--sunk));box-shadow:inset 0 0 0 1.5px var(--pa)}
+.estformas.pequenas{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:0}
+.estformas.pequenas>button{min-height:36px;border-radius:10px}
+.estformas.pequenas canvas{width:36px;max-height:26px}
+
+/* o meio: a barra, o quadro e, embaixo, as camadas; num vídeo em pé, as camadas ficam ao lado */
+.estmeio{position:relative;min-width:0;min-height:0;display:grid;grid-template:auto minmax(0,1fr) clamp(116px,24%,212px)/minmax(0,1fr);gap:9px}
+.estmeio.pe{grid-template:auto minmax(0,1fr)/minmax(0,1fr) minmax(300px,1.15fr);gap:9px 16px}
+.estpalcao{display:contents}
+.estbarra{display:flex;align-items:center;gap:10px;min-width:0}
+.estmeio.pe>.estpalcao>.estbarra{grid-column:1/-1}
+.estbarra>div{display:flex;gap:1px;padding:3px;border-radius:99px;background:color-mix(in srgb,var(--sunk) 80%,transparent);box-shadow:var(--anel);transition:opacity .2s}
+.estbarra>.quieta{opacity:.45}
+.estbarra>.fim{margin-left:auto}
+.estbarra button{display:grid;place-items:center;width:32px;height:28px;padding:0;border:0;border-radius:99px;background:none;color:var(--ink);transition:background .16s,color .16s,opacity .16s}
+.estbarra button:disabled{color:var(--muted);opacity:.6;cursor:default}
+.estbarra>.quieta button:disabled{opacity:1}
+.estbarra button:hover:not(:disabled){background:color-mix(in srgb,var(--pa) 24%,transparent)}
+.estbarra .tira:hover:not(:disabled){background:var(--cut-bg);color:var(--cut)}
+.estbarra [aria-pressed=true]{background:color-mix(in srgb,var(--pa) 30%,transparent)}
+.estbarra svg{width:17px;height:17px}
+
+/* ---------- o quadro ---------- */
+.estpalco{container-type:size;position:relative;min-width:0;min-height:0;display:grid;place-items:center;padding:24px;border-radius:20px;background:color-mix(in srgb,var(--sunk) 55%,transparent);box-shadow:var(--anel);touch-action:none;user-select:none;transition:box-shadow .2s}
+.estpalco.pega{cursor:move}
+.estpalco.solta{box-shadow:inset 0 0 0 2px var(--pa)}
+.estquadro{position:relative;width:min(100cqw,100cqh*var(--w)/var(--h));aspect-ratio:var(--w)/var(--h)}
+.estquadro>canvas{display:block;width:100%;height:100%;border-radius:5px;background:#1b2030;box-shadow:0 0 0 1px var(--line-strong),0 26px 50px -34px #000}
+.estmarcas{position:absolute;inset:0;pointer-events:none;transition:opacity .15s}
+.estquadro.anda .estmarcas{opacity:0}
+.estquadro.anda .estmarcas *{pointer-events:none}
+.estpassa{position:absolute;border-radius:3px;box-shadow:0 0 0 1.5px color-mix(in srgb,var(--pb) 80%,transparent)}
+.estsel{position:absolute;border-radius:2px;box-shadow:0 0 0 1.5px var(--pa),0 0 0 2.5px rgba(255,255,255,.4)}
+.estsel.varias{box-shadow:none;outline:1.5px dashed var(--pa);outline-offset:4px}
+.estsel>i{position:absolute;box-sizing:border-box;width:13px;height:13px;margin:-6.5px 0 0 -6.5px;border:2px solid var(--pa);border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.45);pointer-events:auto}
+.estsel>i::after{content:"";position:absolute;inset:-8px}
+.estsel>[data-a=nw]{left:0;top:0}
+.estsel>[data-a=ne]{left:100%;top:0}
+.estsel>[data-a=se]{left:100%;top:100%}
+.estsel>[data-a=sw]{left:0;top:100%}
+.estsel>:is([data-a=w],[data-a=e]){top:50%;width:9px;height:22px;margin:-11px 0 0 -4.5px;border-radius:99px}
+.estsel>:is([data-a=n],[data-a=s]){left:50%;width:22px;height:9px;margin:-4.5px 0 0 -11px;border-radius:99px}
+.estsel>[data-a=e]{left:100%}
+.estsel>[data-a=w]{left:0}
+.estsel>[data-a=n]{top:0}
+.estsel>[data-a=s]{top:100%}
+/* girar: uma bolinha com a seta, presa por um fio */
+.estsel>[data-a=giro]{left:50%;top:-24px;width:22px;height:22px;margin:-11px 0 0 -11px;border:0;background:var(--pa);color:#fff;cursor:grab}
+.estsel>[data-a=giro]:active{cursor:grabbing}
+.estsel>[data-a=giro]>.vztraco{position:absolute;inset:4px;width:14px;height:14px;stroke-width:2.6;pointer-events:none}
+.estsel>[data-a=giro].embaixo{top:calc(100% + 24px)}
+.estsel>[data-a=giro].dentro{top:26px}
+.estguia{position:absolute;background:#ff4d9d;box-shadow:0 0 6px #ff4d9d}
+.estguia.v{top:0;bottom:0;width:1px;margin-left:-.5px}
+.estguia.h{left:0;right:0;height:1px;margin-top:-.5px}
+.estlaco{position:absolute;border-radius:4px;background:color-mix(in srgb,var(--pa) 18%,transparent);box-shadow:inset 0 0 0 1px var(--pa)}
+/* o quadro ainda vazio */
+.estvazio{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:4px;padding:12px;color:#fff;text-align:center;text-shadow:0 2px 10px rgba(0,0,0,.6);background:rgba(12,14,24,.46);border-radius:5px;cursor:default}
+.estvazio b{font-size:22px;font-weight:700;letter-spacing:-.01em}
+.estvazio span{font-size:13.5px;text-wrap:balance}
+.estvazio div{display:flex;gap:10px;margin-top:12px;text-shadow:none}
+.estvazio .mebt{min-height:40px;padding-inline:20px}
+.estvazio .mebt:not(.cheio){background:rgba(255,255,255,.16);box-shadow:inset 0 0 0 1px rgba(255,255,255,.4);color:#fff;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.estvazio .mebt:not(.cheio):hover{background:rgba(255,255,255,.28)}
+.estaviso{position:absolute;z-index:4;left:50%;bottom:calc(clamp(116px,24%,212px) + 20px);display:flex;align-items:center;gap:9px;max-width:92%;margin:0;padding:8px 16px 8px 11px;border-radius:99px;background:var(--panel);box-shadow:0 0 0 1px color-mix(in srgb,var(--ok) 60%,var(--line)),0 18px 34px -16px rgba(0,0,0,.7);font-size:13px;font-weight:600;line-height:1.35;transform:translateX(-50%);animation:estaviso .3s var(--mola)}
+.estmeio.pe>.estaviso{bottom:14px}
+@keyframes estaviso{from{opacity:0;transform:translate(-50%,10px)}}
+.estaviso>.vztraco{flex:none;width:18px;height:18px;color:var(--ok);stroke-width:2.4}
+.estaviso.erro{box-shadow:0 0 0 1px color-mix(in srgb,var(--warn) 70%,var(--line)),0 18px 34px -16px rgba(0,0,0,.7)}
+.estaviso.erro>.vztraco{color:var(--warn)}
+.estaviso .vzlink{margin-left:2px;color:var(--ok)}
+.estmenu{z-index:1003}
+
+/* ---------- as camadas e o tempo ---------- */
+.estcam{min-width:0;min-height:0;border-radius:18px;background:color-mix(in srgb,var(--sunk) 70%,transparent);box-shadow:var(--anel);overflow:hidden}
+.estgrade{--nome:clamp(166px,19%,210px);--fim:14px;--lin:30px;position:relative;box-sizing:border-box;height:100%;overflow:hidden auto;scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent;display:grid;grid-template-columns:var(--nome) minmax(0,1fr);grid-auto-rows:var(--lin);align-content:start;gap:2px 0;padding-bottom:6px;overscroll-behavior:contain;user-select:none}
+.estmeio.pe .estgrade{--nome:clamp(166px,38%,190px);--lin:34px}
+:is(.estcab,.estregua){position:sticky;top:0;z-index:3;height:36px;background:color-mix(in srgb,var(--sunk) 88%,var(--panel))}
+.estgrade{grid-template-rows:36px}
+.estcab{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 10px 0 6px}
+.estplay{flex:none;display:grid;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:50%;background:var(--grad-local);color:#fff;transition:filter .16s,transform .2s var(--mola)}
+.estplay:hover:not(:disabled){filter:brightness(1.12);transform:scale(1.06)}
+.estplay:disabled{opacity:.4}
+.estplay svg{width:20px;height:20px}
+.estregua{margin-right:var(--fim);cursor:pointer;touch-action:none}
+.estregua>i{position:absolute;left:0;top:0;bottom:0;padding:9px 0 0 5px;border-left:1px solid var(--line-strong);color:var(--muted);font-size:11px;font-style:normal;font-variant-numeric:tabular-nums;line-height:1.3;pointer-events:none}
+.estregua>i:first-child{border-color:transparent}
+.estlin{grid-column:1/-1;display:grid;grid-template-columns:subgrid;min-width:0;transition:transform .18s}
+.estlin.solta{z-index:2;transition:none;filter:drop-shadow(0 8px 14px rgba(0,0,0,.45))}
+.estgrade:not(.arrasta)>.estlin{transition:none}
+.estnome{display:flex;align-items:center;gap:8px;min-width:0;margin:0 0 0 4px;padding:0 8px 0 6px;border:0;border-radius:9px 0 0 9px;background:none;color:var(--muted);font-size:12.5px;font-weight:600;text-align:left;cursor:grab;touch-action:none;transition:background .16s,color .16s}
+.estnome :is(canvas,img,svg){flex:none;width:22px;height:17px;object-fit:contain;pointer-events:none}
+.estnome>.vztraco{padding:0 2.5px}
+.estnome span{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;pointer-events:none}
+.estlin:hover .estnome{color:var(--ink)}
+.estlin.solta .estnome{background:var(--panel);cursor:grabbing}
+.esttrilho{position:relative;margin-right:var(--fim);touch-action:none}
+.esttrilho::before{content:"";position:absolute;inset:0;border-radius:8px;background:color-mix(in srgb,var(--ink) 4%,transparent)}
+.estbarrinha{--cm:var(--cor-motion);position:absolute;right:0;top:3px;bottom:3px;border-radius:8px;background:linear-gradient(90deg,color-mix(in srgb,var(--cm) 62%,transparent) calc(var(--e)*100%),color-mix(in srgb,var(--cm) 34%,transparent) 0);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--cm) 70%,transparent),inset 4px 0 0 var(--cm);cursor:ew-resize;transition:box-shadow .16s,filter .16s}
+.estbarrinha:hover{filter:brightness(1.15)}
+.estlin.on .estnome{background:color-mix(in srgb,var(--pa) 20%,transparent);color:var(--ink)}
+.estlin.on .estbarrinha{box-shadow:inset 0 0 0 2px var(--pa),inset 5px 0 0 1px var(--cm)}
+.estagulha{position:absolute;z-index:4;left:calc(var(--nome) + (100% - var(--nome) - var(--fim))*var(--t,0));top:0;width:2px;height:calc(36px + (var(--lin) + 2px)*var(--n));margin-left:-1px;border-radius:2px;background:var(--pb);box-shadow:0 0 8px var(--pb);opacity:0;pointer-events:none}
+.estagulha::before{content:"";position:absolute;left:-5px;top:0;border:6px solid transparent;border-top:8px solid var(--pb)}
+.noinstante>.estagulha{opacity:1}
+
+/* ---------- os controles ---------- */
+.estajustes{display:flex;flex-direction:column;gap:11px;min-width:0;min-height:0;padding:14px 14px 0;border-radius:22px;background:linear-gradient(170deg,color-mix(in srgb,var(--pa) 13%,transparent),color-mix(in srgb,var(--pb) 4%,transparent) 60%),color-mix(in srgb,var(--sunk) 45%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 24%,transparent)}
+.estajustes>*{flex:none}
+.estajustes h3{margin:0;overflow:hidden;font-size:15px;font-weight:700;line-height:1.3;letter-spacing:-.01em;white-space:nowrap;text-overflow:ellipsis}
+.estajustes h4{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:5px 0 -3px;font-size:12.5px;font-weight:650;line-height:1.3}
+.estajustes h4>small{font-size:11.5px;font-weight:500;color:var(--muted)}
+.estajustes>.estrol{flex:1;min-height:0;display:flex;flex-direction:column;gap:9px;margin:0 -8px;padding:1px 8px 14px;overflow:hidden auto;scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent;overscroll-behavior:contain}
+.estrol>*{flex:none}
+.estrol .meregua{min-height:40px}
+.estescreve{display:grid;gap:7px}
+.estjan .estescreve textarea{min-height:2lh;max-height:6lh;font-size:15px}
+.estescreve>.mebt{justify-self:start;min-height:30px;font-size:12px}
+.estgrupo{flex:none;display:flex;gap:1px;padding:3px;border-radius:99px;background:var(--sunk);box-shadow:var(--anel)}
+.estgrupo button{display:grid;place-items:center;width:34px;height:32px;padding:0;border:0;border-radius:99px;background:none;color:var(--muted);transition:background .16s,color .16s}
+.estgrupo button:hover{color:var(--ink)}
+.estgrupo [aria-checked=true]{background:color-mix(in srgb,var(--pa) 30%,var(--panel));color:var(--ink)}
+.estgrupo .vztraco{width:18px;height:18px}
+.estsolta{justify-self:start;align-self:flex-start;font-size:12px}
+.estdois{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.estdois.opaco{grid-template-columns:minmax(0,1.22fr) minmax(0,1fr)}
+.estdois .meregua{gap:7px;padding-inline:10px}
+.estdois .meregua output{font-size:13px}
+.estcores{padding:7px 6px 5px}
+.estcores>.sem>i{background:none;box-shadow:inset 0 0 0 1.5px var(--line-strong);color:var(--muted)}
+.estcores>.sem:hover>i{color:var(--ink)}
+.estcores>.sem .vztraco{width:15px;height:15px}
+/* as amostras de um efeito */
+.estams{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 7px}
+.estams>button{display:grid;gap:3px;min-width:0;padding:0;border:0;background:none;color:var(--muted);font-size:11px;font-weight:600;line-height:1.3;text-align:center;transition:color .16s}
+.estams canvas{display:block;width:100%;aspect-ratio:148/68;border-radius:10px;background:#232a3d;box-shadow:0 0 0 1px var(--line-strong);transition:box-shadow .18s}
+.estams.claro canvas{background:#d9dfec}
+.estams span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.estams>button:hover{color:var(--ink)}
+.estams>button:hover canvas{box-shadow:0 0 0 1.5px color-mix(in srgb,var(--pa) 70%,var(--line))}
+.estams>[aria-checked=true]{color:var(--ink)}
+.estams>[aria-checked=true] canvas{box-shadow:0 0 0 2.5px var(--pa)}
+.estimagem{display:flex;align-items:center;gap:12px;min-width:0;padding:7px 14px 7px 7px;border:0;border-radius:15px;background:var(--sunk);box-shadow:var(--anel);color:var(--ink);font-size:13px;font-weight:600;text-align:left;transition:box-shadow .16s}
+.estimagem:hover{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 60%,var(--line))}
+.estimagem>i{flex:none;display:grid;place-items:center;width:64px;height:48px;overflow:hidden;border-radius:10px;background:repeating-conic-gradient(#8a8a99 0 25%,#b9b9c6 0 50%) 0 0/12px 12px}
+.estimagem img{max-width:100%;max-height:100%;object-fit:contain}
+.estchips{display:flex;flex-wrap:wrap;gap:6px}
+.estchips .espil{min-height:30px;padding:0 12px;font-size:12px}
+.estchips .espil[aria-checked=true]{background:var(--grad-local);box-shadow:none;color:#fff}
+.estnota{margin:8px 0 0;padding:10px 13px;border-radius:13px;background:color-mix(in srgb,var(--pa) 9%,transparent);font-size:12px;line-height:1.45;color:var(--muted);text-wrap:pretty}
+
+/* ---------- embaixo: para onde ele vai ---------- */
+.estpe{flex:none;display:flex;align-items:center;gap:10px;min-width:0}
+.estpe>.cwnome{flex:1 1 180px;max-width:320px;margin-right:auto}
+.estpe>.cwnome input{font-size:17px}
+.estpe>.cwnome input::placeholder{color:var(--muted);opacity:.8}
+.estpe .mebt{flex:none;min-height:42px;padding-inline:17px;font-size:13px}
+.estpe .mebt:disabled{opacity:.5;cursor:default}
+.estpe>.vzgrad{flex:none;min-width:180px;min-height:44px}
+.estia{position:relative;flex:none;display:flex}
+.estpe .estiabt{background:color-mix(in srgb,var(--pa) 26%,var(--sunk));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 55%,transparent)}
+.estpe .estiabt:hover:not(:disabled),.estiabt[aria-expanded=true]{background:color-mix(in srgb,var(--pa) 42%,var(--sunk));box-shadow:inset 0 0 0 1.5px var(--pa)}
+.estiabt>svg{width:16px;height:16px}
+.estia>.estiapainel{position:absolute;right:0;bottom:calc(100% + 14px);width:348px}
+.estiapainel>p{margin:0;font-size:12.5px;line-height:1.45;color:var(--muted);text-wrap:pretty}
+.estiapainel>.espede{flex:none;max-width:none;height:38px}
+.estiapainel .vzgrad{width:100%;min-width:0;min-height:42px}
+
+/* aplicar ou sair */
+.estsaindo{position:absolute;inset:0;z-index:5;display:grid;place-items:center;background:var(--veu);-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);animation:enqveu .16s ease-out}
+
+/* ---------- janela baixa ou estreita ---------- */
+@media (max-height:760px){
+  .rotjan.estjan{gap:9px;padding-block:16px 14px}
+  .estcorpo{gap:14px;grid-template-columns:104px minmax(0,1fr) 340px}
+  .estmais{gap:5px}
+  .estmais>button{min-height:36px}
+  .estformas>button{min-height:33px}
+  .estformas canvas{max-height:29px}
+  .estpalco{padding:18px}
+  .estpe .mebt{min-height:36px}
+  .estpe>.vzgrad{min-height:38px}
+  .estpartidas{gap:12px}
+}
+@media (max-width:1320px){
+  .estpe>.vzgrad{min-width:150px;padding-inline:16px}
+  .estpe .mebt{padding-inline:12px}
+}
+@media (prefers-reduced-motion:reduce){:is(.estaviso,.estsaindo){animation:none}}

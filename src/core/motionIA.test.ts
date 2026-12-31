@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { OPCOES_KIT } from './kits'
 import { MO_CAMPOS_IA, MO_CATS, MO_COMUNS, MO_DUR_MIN, MO_IDS, MO_TPL, semMarca } from './motion'
 import { CENAS_NA_TELA, SEM_IMPACTO, type GostoImpacto } from './motionCena'
-import { contaMotions, guiaFala, guiaKit, guiaMotions, guiaTipos, impactoDe, tiposDoPedido } from './motionIA'
+import { contaMotions, guiaDela, guiaFala, guiaKit, guiaMotions, guiaTipos, impactoDe, tiposDoPedido, type MotionDela } from './motionIA'
+import type { CamadaTexto, DesenhoLivre } from './motionLivre'
 
 describe('os tipos de motion', () => {
   it('cada um está em um assunto só, com exemplo, duração e campos que a IA preenche', () => {
@@ -52,6 +53,35 @@ describe('o guia', () => {
     expect(tiposDoPedido(im({ so: true, ids: ['xn', 'xz'] }))).toEqual(['xn', 'xz'])
     // nas falas marcadas, as cenas que ela já escolheu para elas
     expect(tiposDoPedido(null, ['xq'])).toEqual([...MO_COMUNS, 'xq'])
+  })
+  it('o motion que a pessoa fez do zero entra como mais um tipo, com o que cada texto dele é', () => {
+    const texto = (id: string, campo: string, s: string, px: number): CamadaTexto => ({
+      id, tipo: 'texto', campo, s, x: 0, y: 0, w: 400, h: 100, quando: 0, fonte: 'inter', peso: 700, px, cor: '#ffffff', realce: '#ffd23f', efeito: '#000000',
+      caixa: false, esp: 0, lh: 1.2, alinha: 'esq', estilo: 'liso', enf: 'cor', ent: 'sobe',
+    })
+    const d: DesenhoLivre = { pe: false, camadas: [texto('a', 't1', 'Dica\ndo dia', 40), texto('b', 't2', 'Grave perto da janela', 110), texto('c', 't3', 'x'.repeat(300), 30)], saida: 'some', som: 'suave', dur: 5 }
+    const dela: MotionDela = { n: 'Meu "quadro"\nda semana', d }
+    const g = guiaDela(dela)
+    expect(g.split('\n')).toHaveLength(1)
+    expect(g).toMatch(/^- lv = /)
+    // (na ordem em que se leem; o de letra maior é o título)
+    expect(g).toContain('(texto, titulo, rotulo)')
+    expect(g).toContain('titulo = "Grave perto da janela", até 29 letras')
+    expect(g).toContain('texto = "Dica / do dia", até 15 letras')
+    expect(g).toContain('até 140 letras')
+    expect(g).not.toContain('x'.repeat(81))
+    // (nas ferramentas de quem conecta a IA dela, os campos são os próprios textos)
+    expect(guiaDela(dela, true)).toContain('(t1, t2, t3)')
+    expect(tiposDoPedido(null, [], dela)).toEqual([...MO_COMUNS, 'lv'])
+    const inteiro = guiaMotions(null, [], dela)
+    expect(inteiro).toBe(guiaTipos() + '\n' + g + '\n\n' + guiaFala())
+    // quando ela quer só os momentos de impacto, ele fica de fora
+    const so = impactoDe({ ...SEM_IMPACTO, on: true, so: true }, 240, 40, false)!
+    expect(tiposDoPedido(so, [], dela)).toEqual([...CENAS_NA_TELA])
+    expect(guiaMotions(so, [], dela)).not.toContain('lv = ')
+    const todos = impactoDe({ ...SEM_IMPACTO, on: true }, 240, 40, false)!
+    expect(tiposDoPedido(todos, [], dela)).toEqual([...MO_COMUNS, ...CENAS_NA_TELA, 'lv'])
+    expect(guiaMotions(todos, [], dela).length).toBeLessThan(21000)
   })
   it('explica todas as opções de um kit', () => {
     const linhas = guiaKit().split('\n')

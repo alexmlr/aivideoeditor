@@ -2,11 +2,12 @@
 // com a janela seguindo o rosto de quem fala. Só o texto das falas sobe; o recorte e a exportação são feitos no computador da pessoa
 // (exportar/clipe.ts). As contas estão em core/clipes.ts.
 import { create } from 'zustand'
-import { andarPonta, caminhoDaJanela, escolherClipes, limitesDoClipe, recortar, type Clipe, type PassoJanela, type TrechoIA } from '../core/clipes'
+import { andarPonta, caminhoDaJanela, escolherClipes, limitesDoClipe, recortar, type AjustesClipe, type Clipe, type LugarNoClipe, type MotionNoClipe, type PassoJanela, type TrechoIA } from '../core/clipes'
 import { pontoDe } from '../core/publicar'
 import type { Trechos } from '../core/vinheta'
 import { trechosDaGravacao } from './agora'
 import { quadroFinal } from './enquadramento'
+import { LOTE_CORTES } from './estimativaIA'
 import { comTempo, falasDaGravacao } from './falasVideo'
 import { andamento } from './funcaoIA'
 import { rostoAoLongo } from './rostos'
@@ -19,7 +20,9 @@ export const DURACOES: { id: DurClipe; n: string; min: number; max: number }[] =
   { id: 'medio', n: '30 a 60 s', min: 28, max: 60 },
   { id: 'longo', n: '60 a 90 s', min: 55, max: 90 },
 ]
-export const QUANTOS = [3, 5, 8] as const
+const faixaDe = (dur: DurClipe) => DURACOES.find((x) => x.id === dur)!
+/** Quantos vídeos curtos desta duração cabem no vídeo, sem repetir um momento. */
+export const quantosCabem = (dur: DurClipe) => Math.max(1, Math.floor(trechosDaGravacao().edDur / faixaDe(dur).min))
 
 export interface EstadoClipes {
   dur: DurClipe
@@ -66,29 +69,45 @@ export async function acharMomentos() {
   const { token, fontes } = useEditor.getState()
   const falas = falasDaGravacao()
   if (!falas.length) return
-  const { dur, quantos, procurar, lista: antes } = EST()
-  const jaTem = antes.flatMap((c) => {
-    const lim = limitesAgora(c)
-    return lim ? [lim] : []
-  })
-  const total = trechosDaGravacao().edDur
-  const faixa = DURACOES.find((x) => x.id === dur)!
-  useClipes.setState({ indo: 0.03, erro: '' })
-  const parar = andamento(8 + letras(falas) / 900, (indo) => useClipes.setState({ indo }))
-  try {
-    const r = await pedirTexto<{ cortes: TrechoIA[] }>({
-      acao: 'cortes',
-      falas: comTempo(falas),
-      pedido: juntar(
-        'Quantos cortes: ' + quantos + '.',
-        'Duração de cada corte: de ' + Math.min(faixa.min, Math.round(total * 0.5)) + ' a ' + Math.min(faixa.max, Math.round(total)) + ' segundos.',
-        !!procurar.trim() && 'O que o criador quer nos cortes: ' + procurar.trim(),
-        jaTem.length > 0 && 'Estes trechos o criador já tem; escolha outros: ' + jaTem.map(([a, b]) => 'de ' + Math.round(a) + ' a ' + Math.round(b) + ' s').join(', ') + '.',
-        sobreVideo(),
-      ),
+  const { dur, procurar, lista: antes } = EST()
+  const quantos = Math.min(EST().quantos, quantosCabem(dur))
+  const comLugar = (cs: Clipe[]) =>
+    cs.flatMap((c) => {
+      const lim = limitesAgora(c)
+      return lim ? [lim] : []
     })
-    if (useEditor.getState().token !== token) return
-    const novos = escolherClipes(r.cortes ?? [], falas, fontes, faixa, quantos, () => crypto.randomUUID().slice(0, 8), jaTem)
+  const jaTem = comLugar(antes)
+  const total = trechosDaGravacao().edDur
+  const faixa = faixaDe(dur)
+  const novos: Clipe[] = []
+  useClipes.setState({ indo: 0.03, erro: '' })
+  const parar = andamento((8 + letras(falas) / 900) * Math.ceil(quantos / LOTE_CORTES), (indo) => useClipes.setState({ indo }))
+  try {
+    // (muitos vão em pedidos seguidos: cada um sabe o que já foi escolhido)
+    while (novos.length < quantos) {
+      const n = Math.min(LOTE_CORTES, quantos - novos.length)
+      const r = await pedirTexto<{ cortes: TrechoIA[] }>({
+        acao: 'cortes',
+        falas: comTempo(falas),
+        pedido: juntar(
+          'Quantos cortes: ' + n + '.',
+          'Duração de cada corte: de ' + Math.min(faixa.min, Math.round(total * 0.5)) + ' a ' + Math.min(faixa.max, Math.round(total)) + ' segundos.',
+          !!procurar.trim() && 'O que o criador quer nos cortes: ' + procurar.trim(),
+          jaTem.length > 0 && 'Estes trechos o criador já tem; escolha outros: ' + jaTem.map(([a, b]) => 'de ' + Math.round(a) + ' a ' + Math.round(b) + ' s').join(', ') + '.',
+          sobreVideo(),
+        ),
+      }).catch((e) => {
+        // (o que já veio continua valendo)
+        if (!novos.length) throw e
+        return { cortes: [] }
+      })
+      if (useEditor.getState().token !== token) return
+      const mais = escolherClipes(r.cortes ?? [], falas, fontes, faixa, n, () => crypto.randomUUID().slice(0, 8), jaTem)
+      novos.push(...mais)
+      jaTem.push(...comLugar(mais))
+      // (veio menos do que o pedido: não há outro que funcione sozinho)
+      if (mais.length < n) break
+    }
     if (!novos.length) throw new Error('A Zivo IA não achou ' + (jaTem.length ? 'outro' : 'um') + ' trecho que funcione sozinho neste vídeo. Tente outra duração ou diga o que procurar.')
     useClipes.setState((s) => ({ lista: [...s.lista, ...novos], ver: novos[0].id, procurando: false, poucos: novos.length < quantos ? [quantos, novos.length] : null }))
   } catch (e) {
@@ -101,6 +120,25 @@ export async function acharMomentos() {
 export const marcarClipe = (id: string) => useClipes.setState((s) => ({ fora: s.fora.includes(id) ? s.fora.filter((x) => x !== id) : [...s.fora, id] }))
 export const tirarClipe = (id: string) => useClipes.setState((s) => ({ lista: s.lista.filter((c) => c.id !== id), fora: s.fora.filter((x) => x !== id), ver: s.ver === id ? null : s.ver }))
 export const mudarClipe = (id: string, p: Partial<Pick<Clipe, 'titulo' | 'gancho'>>) => useClipes.setState((s) => ({ lista: s.lista.map((c) => (c.id === id ? { ...c, ...p } : c)) }))
+
+// ---------- os gráficos de cada um ----------
+const comAjustes = (c: Clipe, fn: (a: AjustesClipe) => AjustesClipe): Clipe => {
+  const cheios = Object.entries(fn(c.ajustes ?? {})).filter(([, v]) => v && Object.keys(v).length)
+  return { ...c, ajustes: cheios.length ? (Object.fromEntries(cheios) as AjustesClipe) : undefined }
+}
+const mudarUm = (id: string, fn: (a: AjustesClipe) => AjustesClipe) => useClipes.setState((s) => ({ lista: s.lista.map((c) => (c.id === id ? comAjustes(c, fn) : c)) }))
+/** O que muda num motion só neste vídeo curto (null = ele volta a ser como no vídeo). */
+export const ajustarMotion = (id: string, motion: string, p: Partial<MotionNoClipe> | null) =>
+  mudarUm(id, (a) => {
+    const { [motion]: antes, ...outros } = a.motions ?? {}
+    const novo = p && Object.fromEntries(Object.entries({ ...antes, ...p }).filter(([, v]) => v !== undefined))
+    return { ...a, motions: novo && Object.keys(novo).length ? { ...outros, [motion]: novo } : outros }
+  })
+/** O lugar e o tamanho da legenda ou da frase do alto neste vídeo curto (null = os de sempre). */
+export const porNoLugar = (id: string, k: 'legenda' | 'gancho', l: LugarNoClipe | null) => mudarUm(id, (a) => ({ ...a, [k]: l ?? undefined }))
+/** O mesmo lugar em todos. */
+export const lugarEmTodos = (k: 'legenda' | 'gancho', l: LugarNoClipe | null) => useClipes.setState((s) => ({ lista: s.lista.map((c) => comAjustes(c, (a) => ({ ...a, [k]: l ?? undefined }))) }))
+
 /** Uma fala a mais ou a menos numa das pontas (só pergunta, sem mudar nada: dá para fazer?). */
 export function ajustarPonta(c: Clipe, ponta: 'de' | 'ate', dir: -1 | 1, soVer = false): boolean {
   const onde = limitesAgora(c)

@@ -4,8 +4,8 @@ import { alfa, brilho, contraste, legivel, mistura, sobreCor, type Arranjo, type
 import { fixaNo } from '../core/palavrasFixas'
 import { familiaMo, fonteMo, fonteNo, pedirLetras, pesoPerto } from './fontesMo'
 import { acaso, caixa, chega, cl, cursor, degrade, disco, freia, linhaAte, malha, mola, pr, rasgado, riscar, risco, rr, texturizar, treme, vai, volta, type C } from './motionBase'
-import { cartao, peca, pilha, texto, titulo, type Peca, type Som } from './motionPecas'
-import { emTexto, moMed, noTom, semSombra, sombra, type Ctx } from './motionEscrita'
+import { cartao, peca, pilha, texto, titulo, vazio, type Peca, type Som } from './motionPecas'
+import { emTexto, fixa, moMed, noTom, noVazio, semSombra, sombra, type Ctx } from './motionEscrita'
 import { estiloDe } from './motionEstilos'
 import { noFundo } from './motionFormas'
 import { LETRAS_LUZ } from './motionLetrasLuz'
@@ -240,14 +240,14 @@ export const LET: Partial<Record<LetraKit, (X: Ctx, s: string) => Peca>> = {
   codigo(X, s) {
     const { e } = X
     const p = titulo(X, s, { d: 0.42, px: 132 * e, larg: larguraLet(X) - 110, linhas: 1, min: 0.3 })!
-    const det = (z: string, d: number, cor = X.c.suave) => texto(X, z, { papel: 'detalhe', px: 21 * e, larg: 600, linhas: 1, d, cor, ent: 'embaralha' })!
-    const [a, b] = [det('// ' + String([...s].length).padStart(2, '0') + ' ' + fixaNo('letras', X.idioma).toLocaleUpperCase(X.idioma ?? 'pt-BR'), 0.4), det('100%', 0.9, X.c.realce)]
+    const det = (z: string, d: number, cor = X.c.suave) => texto(X, z, { papel: 'detalhe', px: 21 * e, larg: 600, linhas: 1, d, cor, ent: 'embaralha' }) ?? vazio()
+    const [a, b] = [det(fixa(X, '// letras', '// ' + String([...s].length).padStart(2, '0') + ' ' + fixaNo('letras', X.idioma).toLocaleUpperCase(X.idioma ?? 'pt-BR')), 0.4), det(fixa(X, '100%'), 0.9, X.c.realce)]
     const d = pilha([
       peca(p.w, a.h, 1.1, (c, x, y, t) => (a.des(c, x, y, t), undefined)),
       2 * e,
       p,
       14 * e,
-      peca(p.w, b.h, 1.4, (c, x, y, t) => {
+      peca(p.w, Math.max(b.h, 12), 1.4, (c, x, y, t) => {
         // a barra de leitura
         const u = vai(pr(t, 0.4, 0.85))
         const q = Math.max(6, Math.round((p.w - b.w - 24 * e) / 15))
@@ -445,7 +445,7 @@ export const LET: Partial<Record<LetraKit, (X: Ctx, s: string) => Peca>> = {
   },
 }
 /** O Lettering do kit. */
-export const lettering = (X: Ctx, s: string): Peca => (LET[X.k.letra] ?? LET.mascara!)(X, s || 'Palavra')
+export const lettering = (X: Ctx, s: string): Peca => (LET[X.k.letra] ?? LET.mascara!)(X, noVazio(X, 'texto', s, 'Palavra'))
 
 // ---------- a tela cheia do encerramento ----------
 /** O fundo do kit, na tela toda: entra em uns 0,7 s. Devolve também os enfeites, que vêm por cima dele. */

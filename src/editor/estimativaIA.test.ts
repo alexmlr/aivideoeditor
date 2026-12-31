@@ -43,6 +43,14 @@ describe('estimativa de custo da IA', () => {
     expect(estimarIdeias(200_000)).toBe(estimarIdeias(17_500))
   })
 
+  it('muitos cortes vão em mais de um pedido, de até vinte, e cada um lê a fala de novo', () => {
+    const [um, vinte, vinteEUm, quarenta] = [1, 20, 21, 40].map((n) => estimarCortes(20_000, 200, n))
+    expect(vinte).toBeGreaterThan(um)
+    expect(vinteEUm).toBeCloseTo(vinte + um, 9)
+    expect(quarenta).toBeCloseTo(2 * vinte, 9)
+    expect(estimarCortes(20_000, 200, 0)).toBe(0)
+  })
+
   it('corrigir uma palavra custa a frase inteira, uma vez por versão', () => {
     expect(estimarPalavra(100, 3)).toBeCloseTo((300 * PRECOS.falaMil) / 1000)
     expect(estimarPalavra(100, 3)).toBeLessThan(0.03)

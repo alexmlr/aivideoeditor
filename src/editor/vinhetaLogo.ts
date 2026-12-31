@@ -7,11 +7,11 @@ import { contornosDe, hexDe, partesDaLogo, tamanho } from '../core/logo'
 import { coresDaCara, paletaDe } from '../core/paleta'
 import { acaso, caixa, chega, cl, degrade, freia, mancha, mola, penumbra, pontoEm, pr, semente, treme, vai, type C } from './motionBase'
 import { velozes } from './motionCenasArte'
-import { fazCtx, semSombra, sombra, type Ctx } from './motionEscrita'
+import { semSombra, sombra, type Ctx } from './motionEscrita'
 import { escalaDe, guardado } from './motionEstilo'
 import type { Caixa } from './motionLugar'
 import { tecer } from './motionPlacas'
-import { bloco, caixaNo, CENARIOS, colocar, corteEm, emVolta, lerCores, metade, onda, poe, telaNo, texturaTela, tomGrande, tremor, type DoisJeitos, type Mesa, type OpBloco, type Pinta } from './vinhetaArtePecas'
+import { bloco, caixaNo, CENARIOS, colocar, corteEm, ctxDaArte, emVolta, lerCores, metade, onda, poe, telaNo, texturaTela, tomGrande, tremor, type DoisJeitos, type Mesa, type OpBloco, type Pinta } from './vinhetaArtePecas'
 import { apareceEm, deFoto, fundoPara, seLe, type Quadro } from './vinhetaBase'
 
 // ---------- o que se lê dela ----------
@@ -779,9 +779,9 @@ export function montarLogo(q: Quadro, a: ArteAbertura, im: HTMLImageElement): (q
   const { m, L: W, A: H, v, D } = q
   const M = Math.min(W, H)
   const fundo = q.foto ? q.atras : fundoDela(im, m, q.fu)
-  const cores: CoresKit = { ...a.kit.cores, destaque: m.c1, destaque2: m.c2, fundo, tinta: m.ct ?? seLe(a.kit.cores.tinta, fundo, 4.5) }
+  const cores: CoresKit = { destaque: m.c1, destaque2: m.c2, extra: m.c3 ?? a.kit.cores.extra, fundo, tinta: m.ct ?? seLe(a.kit.cores.tinta, fundo, 4.5) }
   const formas = a.kit.formas ?? []
-  const X = fazCtx({ ...a.kit, cores, ...(formas.length && { formas }) }, { w: W, h: H }, semente(a.id), undefined, null, m.idioma)
+  const X = ctxDaArte(m, { ...a.kit, cores, ...(formas.length && { formas }) }, W, H, semente(a.id))
   const T = { vira: 1, ...temposDaArte(a, D, true) }
   const cen = a.cenario === 'estampa' && !formas.length ? 'liso' : a.cenario
   const pinta = cen === 'duas' ? duasCores(X, W, H, T.k, (z) => destaca(im, z, a.logo?.difusa)) : CENARIOS[cen](X, W, H, formas, T.k)
@@ -863,8 +863,15 @@ export function montarLogo(q: Quadro, a: ArteAbertura, im: HTMLImageElement): (q
     const depois = (t - T.vira) / T.k
     const pulo = jeito.pulo && depois > 0 ? 1 + jeito.pulo * Math.exp(-6 * depois) * Math.sin(Math.min(depois, 1) * 20 + 0.6) : 1
     const tam = (z0 + (1 - z0) * desce) * pulo
+    // (ela se mostra no meio da tela e só então vai para onde a pessoa a pôs)
+    const l = z.m.lugar
+    const anda = !l ? 0 : so ? vai(pr(t, T.vira + 0.1 * T.k, 0.62 * T.k)) : desce
+    const noDela = () => {
+      c.translate(W / 2 + (l?.x ?? 0) * W * anda, y + (l?.y ?? 0) * H * anda)
+      if (l) c.scale(1 + (l.s - 1) * anda, 1 + (l.s - 1) * anda)
+    }
     c.save()
-    c.translate(W / 2, y)
+    noDela()
     if (nuvem) {
       c.save()
       c.scale(tam, tam)
@@ -876,7 +883,7 @@ export function montarLogo(q: Quadro, a: ArteAbertura, im: HTMLImageElement): (q
     c.restore()
     enfeites?.(c, t)
     c.save()
-    c.translate(W / 2, y)
+    noDela()
     c.save()
     jeito.clipe?.(c, t)
     c.scale(tam, tam)

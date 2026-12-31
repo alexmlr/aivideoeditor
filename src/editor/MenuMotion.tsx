@@ -1,19 +1,22 @@
 // Menu do motion (botão direito ou ⋯ na caixa da coluna do roteiro e no bloco da faixa): editar, ver, duplicar,
 // encaixar no começo da fala, mover 0,5 s, efeito sonoro, voltar o texto ao padrão e apagar.
-// No trecho marcado (que ainda não virou motion): escolher o tipo, ver, criar agora e desmarcar.
+// No trecho marcado (que ainda não virou motion): escolher o template e o tipo, ver, criar agora e desmarcar.
 import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { create } from 'zustand'
 import { MO_TPL, moTplAuto, moPedInfo } from '../core/motion'
 import type { Fala } from '../core/tipos'
 import { trechosAgora } from './agora'
-import { useAbaMeio } from './abaMeio'
 import { Traco } from './ControleVoz'
+import { abrirEstudio } from './estudioEstado'
+import { IC } from './EstudioPecas'
 import {
-  acharMotion, criarDoRascunho, desmarcar, deslocarMotion, duplicarMotion, encaixarNaFala, inicioDaFalaDoMotion, mudarMotion, pedDe,
-  removerMotion, restaurarVisual, selecionarMotion, temAjustes, useMotion, verEntrada, verRascunho,
+  abrirPedido, acharMotion, criarDoRascunho, desmarcar, deslocarMotion, duplicarMotion, encaixarNaFala, inicioDaFalaDoMotion, mudarMotion, pedDe,
+  ehPadrao, removerMotion, restaurarVisual, salvarComoPadrao, selecionarMotion, temAjustes, useMotion, verEntrada,
 } from './motionEstado'
 import { IconeLixeira } from './IconeLixeira'
+import { IC_ESTRELA } from './iconesEdicao'
+import { IC_DESFAZ } from './OutrosTextos'
 import { useEditor } from './store'
 import { topoAcima } from './Transicoes'
 
@@ -89,14 +92,16 @@ export function MenuMotion() {
       if (!(e.target as HTMLElement).closest('.mmenu, .momais')) fechar()
     }
     const esc = (e: KeyboardEvent) => e.key === 'Escape' && fechar()
+    // (só a rolagem dela: ao escolher um item, as listas e o roteiro também andam sozinhos)
+    const rola = (e: WheelEvent) => !(e.target as HTMLElement).closest('.mmenu') && fechar()
     addEventListener('pointerdown', fora, true)
     addEventListener('keydown', esc)
-    addEventListener('scroll', fechar, true)
+    addEventListener('wheel', rola, true)
     addEventListener('resize', fechar)
     return () => {
       removeEventListener('pointerdown', fora, true)
       removeEventListener('keydown', esc)
-      removeEventListener('scroll', fechar, true)
+      removeEventListener('wheel', rola, true)
       removeEventListener('resize', fechar)
     }
   }, [menu])
@@ -132,6 +137,12 @@ export function MenuMotion() {
         <Ic d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" />
         Editar motion
       </button>
+      {m.tpl === 'lv' && (
+        <button type="button" role="menuitem" title="Os textos, as formas, as imagens, as cores e o movimento de cada parte" onClick={faz(() => void abrirEstudio({ k: 'motion', id }))}>
+          <Ic d={IC.estudio} />
+          Editar no estúdio
+        </button>
+      )}
       <button
         type="button"
         role="menuitem"
@@ -190,11 +201,15 @@ export function MenuMotion() {
         type="button"
         role="menuitem"
         disabled={!temAjustes(m)}
-        title={temAjustes(m) ? 'Fonte, cores, tamanho e posição voltam aos do template' : 'O texto e a posição já são os do template'}
+        title={temAjustes(m) ? 'Volta à letra, às cores, ao lugar e às palavras do template. O que você escreveu fica.' : 'Este motion já está como no template'}
         onClick={faz(() => restaurarVisual(id))}
       >
-        <Ic d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4" />
-        Restaurar texto e posição
+        <Ic d={IC_DESFAZ} />
+        Resetar alterações
+      </button>
+      <button type="button" role="menuitem" disabled={ehPadrao(m)} title={ehPadrao(m) ? 'Os próximos já saem com a cara dele' : 'Os próximos motions já saem com esta letra, estas cores e este lugar'} onClick={faz(() => salvarComoPadrao(id))}>
+        <Ic d={IC_ESTRELA} />
+        Salvar como padrão
       </button>
       <div className="mmsep" />
       <button type="button" role="menuitem" className="mmdel" onClick={faz(() => acharMotion(id) && removerMotion(id))}>
@@ -214,16 +229,13 @@ function MenuPedido({ uid, fala, tpl, x, y, W, refEl }: { uid: number; fala: Fal
   const p = pedDe(uid)
   const { ranges, edDur } = trechosAgora()
   const inf = p ? moPedInfo(fala, p.sel, ranges, edDur) : null
-  const nomeTpl = tpl && tpl !== 'auto' && tpl in MO_TPL ? MO_TPL[tpl as keyof typeof MO_TPL].n : inf ? 'Automático: ' + MO_TPL[moTplAuto(inf)].n : 'Automático'
+  const falta = !p?.kit
+  const nomeTpl = falta ? 'Sem template' : tpl && tpl !== 'auto' && tpl in MO_TPL ? MO_TPL[tpl as keyof typeof MO_TPL].n : inf ? 'Automático: ' + MO_TPL[moTplAuto(inf)].n : 'Automático'
   const faz = (f: () => void) => () => {
     fechar()
     f()
   }
-  const abrirPainel = () => {
-    useMotion.setState({ sel: null })
-    useAbaMeio.setState({ aba: 'motion' })
-    verRascunho(uid)
-  }
+  const abrirPainel = () => abrirPedido(uid)
   return (
     <div ref={refEl} className="mmenu mmmo" role="menu" style={{ left: x, top: y, width: W }} onContextMenu={(e) => e.preventDefault()}>
       <div className="mmmotit ped">
@@ -232,23 +244,27 @@ function MenuPedido({ uid, fala, tpl, x, y, W, refEl }: { uid: number; fala: Fal
       </div>
       <button type="button" role="menuitem" onClick={faz(abrirPainel)}>
         <Ic d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" />
-        Escolher o tipo
+        {falta ? 'Escolher o template' : 'Escolher o tipo'}
       </button>
-      <button
-        type="button"
-        role="menuitem"
-        onClick={faz(() => {
-          abrirPainel()
-          if (inf) verEntrada(inf.s)
-        })}
-      >
-        <Ic d="M8 5.5v13l10.5-6.5z" cheio />
-        Ver no preview
-      </button>
-      <button type="button" role="menuitem" title="Cria o motion com o texto marcado, sem chamar a Zivo IA" onClick={faz(() => criarDoRascunho(uid))}>
-        <Ic d="M5 12.5l4.5 4.5L19 7.5" />
-        Criar o motion agora
-      </button>
+      {!falta && (
+        <>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={faz(() => {
+              abrirPainel()
+              if (inf) verEntrada(inf.s)
+            })}
+          >
+            <Ic d="M8 5.5v13l10.5-6.5z" cheio />
+            Ver no preview
+          </button>
+          <button type="button" role="menuitem" title="Cria o motion com o texto marcado, sem chamar a Zivo IA" onClick={faz(() => criarDoRascunho(uid))}>
+            <Ic d="M5 12.5l4.5 4.5L19 7.5" />
+            Criar o motion agora
+          </button>
+        </>
+      )}
       <div className="mmsep" />
       <button type="button" role="menuitem" className="mmdel" onClick={faz(() => desmarcar(uid))}>
         <span className="mmic">

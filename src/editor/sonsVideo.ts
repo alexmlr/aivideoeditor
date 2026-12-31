@@ -3,8 +3,11 @@
 import { create } from 'zustand'
 import { falasNoEditado } from '../core/audio/agenda'
 import { TETO_PADRAO } from '../core/audio/ajustes'
-import { montarMistura, type Mistura, type SomExtra, type SomPronto } from '../core/audio/sons'
+import { montarMistura, type Mistura, type SomExtra, type SomPronto, type Subida } from '../core/audio/sons'
+import { CAMADAS_MAX, insDe, insFaixas } from '../core/inserts'
+import type { Fala } from '../core/tipos'
 import { trechosAgora, trechosDaGravacao, trechosDoVideo } from './agora'
+import type { Insert } from './buscaInserts'
 import { dubParaExportar, type Dublagem } from './dubEstado'
 import { useEditor } from './store'
 import { sonsDasVinhetas, useSomVinheta, vinhetasNaMistura } from './vinhetaSom'
@@ -44,13 +47,22 @@ export function volumeDaVoz(): number {
 /** Com a trilha e os efeitos somados à voz, nada passa disto (dB): o limite do tratamento ou, sem ele, logo antes do estouro. */
 export const tetoDosSons = () => (tratada() ? (useEditor.getState().audio.teto ?? TETO_PADRAO) : -0.5)
 
+/** As mídias que sobem a trilha, onde cada uma aparece no vídeo editado. */
+function subidasDasMidias({ items, fontes, ranges, edDur, fps }: ReturnType<typeof trechosAgora>): Subida[] {
+  const sobe = (i: number, camada: number) => (items[i].type === 'row' ? (insDe(items[i] as Fala, camada) as Insert | undefined)?.sobe : undefined)
+  return Array.from({ length: CAMADAS_MAX }, (_, camada) =>
+    items.some((_, i) => sobe(i, camada)) ? insFaixas(items, fontes, ranges, edDur, fps, camada).flatMap(({ i, a, b }) => (sobe(i, camada) ? [{ a, b, ...sobe(i, camada)! }] : [])) : [],
+  ).flat()
+}
+
 let ult: { de: unknown[]; m: Mistura; voz: number } | null = null
 /** O que toca junto com a voz agora (guardado enquanto nada muda: a prévia pergunta a cada quadro). */
 export const misturaAgora = () => misturar(trechosAgora)
 function misturar(trechos: typeof trechosAgora): Mistura | null {
   const { sons, vinhetas } = useEditor.getState()
   if (!sons.length && !vinhetas.some((v) => v.som)) return null
-  const { items, fontes, ranges, edDur } = trechos()
+  const agora = trechos()
+  const { items, fontes, ranges, edDur } = agora
   // (nas etapas de antes de Mídias, a abertura e o encerramento ainda não estão no vídeo)
   const vin = vinhetasNaMistura(vinhetas.filter((v) => ranges.some((r) => r.vazio === v.lado)))
   if (!sons.length && !vin.some((v) => v.som)) return null
@@ -63,6 +75,7 @@ function misturar(trechos: typeof trechosAgora): Mistura | null {
       m: montarMistura({
         sons, fontes, ranges, edDur, voz, sr: SR_SONS, vinhetas: vin,
         audio: (id) => criado(id)?.som,
+        subidas: subidasDasMidias(agora),
         palavras: falasNoEditado(items, ranges).palavras,
       }),
     }

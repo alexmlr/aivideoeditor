@@ -19,7 +19,7 @@ import { renderizarMp4 } from './mp4'
 const SR = 48000
 
 export interface PedidoClipe {
-  clipe: Pick<Clipe, 'gancho'>
+  clipe: Pick<Clipe, 'gancho' | 'ajustes'>
   /** Onde ele está no vídeo sem a abertura (s). */
   lim: [number, number]
   jeito: JeitoClipe

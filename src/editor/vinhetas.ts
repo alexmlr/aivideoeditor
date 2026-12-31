@@ -31,7 +31,8 @@ const TEXTOS: Record<string, [string, string]> = {
 const EXEMPLO = 'Título do vídeo'
 /** O texto de exemplo do modelo: o título do vídeo, quando a decupagem já sugeriu um. (as feitas da arte da pessoa servem nos dois lados) */
 export function textosDe(id: string, lado: LadoVinheta = 'abre'): [string, string] {
-  return TEXTOS[id] ?? (lado === 'fecha' ? TEXTOS.obrigado : [useEditor.getState().titulo.trim() || EXEMPLO, ''])
+  if (lado === 'fecha') return modeloDe(id).lado === 'fecha' ? (TEXTOS[id] ?? TEXTOS.obrigado) : TEXTOS.obrigado
+  return TEXTOS[id] ?? [useEditor.getState().titulo.trim() || EXEMPLO, '']
 }
 /** O texto de exemplo que ainda aparece nela ('' = nenhum): a Finalização avisa. */
 export const textoDeExemplo = (v: Vinheta) =>
@@ -122,16 +123,28 @@ export const coresDoModelo = (m: ModeloVinheta) => {
 }
 /** A logo que veio de uma arte é só dela. */
 const semLogoDaArte = (m: ModeloVinheta): ModeloVinheta => (m.logo?.daArte ? { ...m, logo: undefined } : m)
+/** Sem as palavras trocadas e com a logo no lugar do modelo. */
+const semAjustes = (m: ModeloVinheta): ModeloVinheta => (m.trocas || m.lugar ? { ...m, trocas: undefined, lugar: undefined } : m)
 /** O mesmo pedido em outro modelo: as cores que a pessoa escolheu ficam; as do modelo antigo dão lugar às do novo (e o texto de
  *  exemplo também). Um feito da arte dela vem sempre com as cores (e a logo) da arte, e a logo que veio de uma arte sai com ela. */
 export function emOutroModelo(m: ModeloVinheta, id: string, lado: LadoVinheta = 'abre'): ModeloVinheta {
   if (id === m.id) return m
+  m = semAjustes(m)
   const [titulo, sub] = eraExemplo(m, lado) ? textosDe(id, lado) : [m.titulo, m.sub]
   const arte = arteDe(id)
   if (arte) return vestirArte({ ...m, titulo, sub }, arte)
   const [c1, c2] = coresDoModelo(m) ? modeloDe(id).cores : [m.c1, m.c2]
   const { arte: _, ...resto } = semLogoDaArte(m)
-  return { ...resto, id, titulo, sub, c1, c2 }
+  return { ...resto, id, titulo, sub, c1, c2, c3: undefined }
+}
+/** A pessoa mudou o modelo: as cores, as palavras que são dele ou o lugar da logo. (Os textos, a logo e o fundo são dela.) */
+export const mudouDoModelo = (m: ModeloVinheta) => !coresDoModelo(m) || !!m.c3 || !!m.cf || !!m.ct || !!m.trocas || !!m.lugar
+/** Volta ao modelo como ele é, com os textos, a logo e o fundo da pessoa. */
+export function resetarModelo(lado: LadoVinheta) {
+  const m = vinhetaAtual(lado).modelo
+  const [c1, c2] = modeloDe(m).cores
+  mudarModelo(lado, { ...semAjustes(m), trocas: undefined, lugar: undefined, c1, c2, c3: undefined, cf: undefined, ct: undefined })
+  mostrarVinheta(lado)
 }
 export const trocarModelo = (lado: LadoVinheta, id: string) => mudarVinheta(lado, { midia: undefined, modelo: emOutroModelo(vinhetaAtual(lado).modelo, id, lado) })
 /** Usa um vídeo ou uma imagem da pessoa no lugar do modelo. O vídeo entra inteiro (até 60 s) e com o som dele. */
@@ -141,7 +154,7 @@ export function usarMidia(lado: LadoVinheta, m: MidiaVinheta) {
 /** Usa uma vinheta já escrita (uma ideia da IA): o modelo, os textos e as cores de uma vez. O logo e o fundo da pessoa ficam. */
 export function usarPronta(lado: LadoVinheta, m: Partial<ModeloVinheta>) {
   // (o fundo e o texto que a pessoa tinha pintado eram das cores de antes)
-  mudarVinheta(lado, { midia: undefined, modelo: { ...semLogoDaArte(vinhetaAtual(lado).modelo), arte: undefined, cf: undefined, ct: undefined, ...m } })
+  mudarVinheta(lado, { midia: undefined, modelo: { ...semAjustes(semLogoDaArte(vinhetaAtual(lado).modelo)), arte: undefined, c3: undefined, cf: undefined, ct: undefined, ...m } })
   if (!noVideo(lado)) useRascunho.setState((s) => ({ [lado]: { ...s[lado], escrito: true } }))
 }
 /** Troca o som dela (null = sem som: a trilha do vídeo toca por baixo dela inteira). */
@@ -233,6 +246,25 @@ export function removerVinheta(lado: LadoVinheta) {
   useRascunho.setState({ [lado]: { ...v, escrito: true } })
   useEditor.setState((s) => ({ vinhetas: s.vinhetas.filter((x) => x.lado !== lado) }))
   if (useSelVinheta.getState().lado === lado) selecionarVinheta(null)
+}
+
+/** As duas mostram a mesma coisa? (O som, a duração e a transição de cada uma podem ser outros.) */
+export function mesmaImagem(a: Vinheta | null | undefined, b: Vinheta | null | undefined): boolean {
+  if (!a || !b) return false
+  const ficha = ({ midia, modelo: { logo, foto, arte, trocas, lugar, ...m } }: Vinheta) =>
+    JSON.stringify([midia && [midia.url, midia.mi, midia.titulo], Object.entries(m).filter(([, v]) => v != null).sort(), logo?.url, foto?.url, arte?.id, trocas, lugar])
+  return a.modelo === b.modelo ? a.midia?.url === b.midia?.url : ficha(a) === ficha(b)
+}
+/** O encerramento passa a ser igual à abertura (a imagem, os textos, as cores, a logo, o som e a transição) e toca. Depois, cada um muda sozinho. */
+export function repetirNoEncerramento() {
+  const { depois: _, ...v } = vinhetaAtual('abre')
+  const igual: Vinheta = { ...v, lado: 'fecha' }
+  if (noVideo('fecha')) useEditor.setState((s) => ({ vinhetas: s.vinhetas.map((x) => (x.lado === 'fecha' ? igual : x)) }))
+  else useRascunho.setState({ fecha: { ...igual, escrito: true } })
+  irParaLado('fecha')
+  useIntro.setState({ fonte: null, aba: null })
+  selecionarVinheta('fecha')
+  porOuVer('fecha')
 }
 
 /** Toca a vinheta; ainda fora do vídeo, antes a põe nele. */
@@ -364,6 +396,12 @@ export function mostrarVinheta(lado: LadoVinheta) {
   if (nela && !p.paused) return
   const s = v.midia ? Math.min(v.dur - 0.1, 0.5) : instanteBom(v.modelo, v.dur)
   if (!nela || (!v.midia && Math.abs(T - ZONA[lado] - s) > 0.01)) irNaVinheta(lado, s)
+}
+
+/** Mudou uma cor: com a agulha já nela, a pessoa continua vendo o instante em que está. */
+export function deixarNaTela(lado: LadoVinheta) {
+  const T = previaAtual.p?.currentTime
+  if (T == null || !ehVinheta(T) || ladoDe(T) !== lado) mostrarVinheta(lado)
 }
 
 /** Leva a agulha ao segundo s da vinheta, parada (logo depois de mudar a duração, a prévia ainda não sabe dos trechos novos). */

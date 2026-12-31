@@ -97,7 +97,43 @@ button.jpmold:fullscreen{width:100%;height:100%;aspect-ratio:auto;border-radius:
 .jpfita .quadro>span{position:absolute;inset:auto 0 0;padding:12px 4px 4px;background:linear-gradient(transparent,rgba(5,6,16,.86));color:#fff;font-size:10.5px;font-weight:650}
 .jpfita .indo{background:radial-gradient(circle at 50% 30%,color-mix(in srgb,var(--pa) 55%,var(--sunk)),var(--sunk));color:var(--ink);font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}
 
-/* ---------- Miniatura ---------- */
+/* ---------- Miniatura (thumbnail) ---------- */
+/* o texto que vai nela: a primeira coisa da coluna e, enquanto está vazio, com a luz dando a volta */
+.jptexto{position:relative;display:grid;gap:10px;padding:13px 13px 13px;border-radius:20px;background:radial-gradient(120% 130% at 0 0,color-mix(in srgb,var(--pa) 34%,transparent),transparent 76%),radial-gradient(90% 120% at 100% 100%,color-mix(in srgb,var(--pb) 18%,transparent),transparent 72%),var(--sunk);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 46%,var(--line)),0 16px 30px -24px var(--pa)}
+.jptexto>label{display:grid;gap:10px;cursor:text}
+.jptexto>label>span{display:flex;align-items:center;gap:9px;min-width:0}
+.jptexto>label>span>i{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:9px;background:var(--grad-btn);color:#fff}
+.jptexto>label>span>i .vztraco{width:16px;height:16px;stroke-width:2.2}
+.jptexto>label>span>b{font-size:14.5px;font-weight:700;letter-spacing:-.01em;white-space:nowrap}
+.jptexto>label>span>small{margin-left:auto;overflow:hidden;font-size:11.5px;color:var(--muted);white-space:nowrap;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.jptexto>label>span>small.muito{color:var(--warn)}
+.jptexto textarea{appearance:none;box-sizing:border-box;display:block;field-sizing:content;width:100%;min-height:calc(2lh + 20px);max-height:calc(4lh + 20px);margin:0;padding:10px 13px;border:0;border-radius:14px;background:color-mix(in srgb,var(--panel) 78%,transparent);box-shadow:var(--anel-forte);color:var(--ink);font:750 19px/1.22 var(--ui,inherit);letter-spacing:-.015em;resize:none;scrollbar-width:none;transition:box-shadow .16s}
+.jptexto textarea:focus-visible{outline:0;box-shadow:inset 0 0 0 2px var(--pa),0 0 0 4px color-mix(in srgb,var(--pa) 22%,transparent)}
+.jptexto textarea::placeholder{color:color-mix(in srgb,var(--ink) 46%,var(--faint));font-weight:600;opacity:1}
+.jptexto>.jpideias{margin-top:0}
+
+/* o aviso de que falta o texto */
+.rotjan.jpfalta{width:min(760px,100%);gap:18px}
+.jpfalta .blic.aviso{flex:none;background:linear-gradient(140deg,#ffb52e,#ff7a45);box-shadow:0 8px 18px -8px color-mix(in srgb,#ff8a3d 85%,transparent);color:#fff}
+.jpfalta .trtopo>div b{font-size:18px;letter-spacing:-.015em}
+.jpfalta .trtopo>div span{font-size:13px}
+.jpfcorpo{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);align-items:center;gap:22px}
+.jpfcorpo:has(>.em-pe){grid-template-columns:minmax(0,150px) minmax(0,1fr)}
+.jpfcorpo>div{display:grid;gap:13px;min-width:0}
+.jpfcorpo p{margin:0;font-size:13.5px;line-height:1.5;color:color-mix(in srgb,var(--ink) 82%,var(--muted));text-wrap:pretty}
+.jpfcorpo figure{container-type:size;position:relative;isolation:isolate;display:grid;place-items:end center;aspect-ratio:16/9;margin:0;padding:7%;border-radius:18px;overflow:hidden;background:radial-gradient(80% 90% at 50% 20%,color-mix(in srgb,var(--pa) 44%,var(--sunk)),var(--sunk));box-shadow:var(--anel)}
+.jpfcorpo figure.em-pe{aspect-ratio:9/16}
+.jpfcorpo figure>img{position:absolute;inset:0;z-index:-1;width:100%;height:100%;object-fit:cover;filter:brightness(.74)}
+.jpfcorpo figure>span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;box-sizing:border-box;max-width:100%;padding:.34em .6em .4em;border-radius:.5em;color:#fff;font-size:max(13px,7.6cqw);font-weight:800;line-height:1.16;letter-spacing:-.02em;text-align:center;text-wrap:balance;overflow-wrap:anywhere}
+.jpfcorpo figure.em-pe>span{font-size:max(12px,11cqw)}
+.jpfcorpo figure>span:not(.tem){background:rgba(8,8,22,.5);outline:2px dashed rgba(255,255,255,.85);outline-offset:-2px;animation:jpfpulsa 1.8s ease-in-out infinite}
+.jpfcorpo figure>.tem{background:#fff;color:#11131c;animation:jpbrota .3s var(--mola)}
+@keyframes jpfpulsa{50%{outline-color:rgba(255,255,255,.35);background:rgba(8,8,22,.3)}}
+.jpfalta>footer{display:flex;align-items:flex-start;justify-content:flex-end;gap:20px}
+.jpfalta>footer>.vzlink{min-height:46px;padding-inline:6px}
+.jpfalta>footer>div{display:grid;gap:8px;justify-items:center;width:min(320px,100%)}
+.jpfalta>footer .vzgrad{width:100%;min-height:46px;border-radius:16px;font-size:14px}
+@media (max-width:760px){.jpfcorpo{grid-template-columns:minmax(0,1fr)}.jpfcorpo figure{display:none}}
 .jpideias{display:flex;flex-wrap:wrap;gap:6px;margin-top:-6px}
 .jpideias button{max-width:100%;overflow:hidden;padding:5px 12px;border:0;border-radius:99px;background:color-mix(in srgb,var(--pa) 13%,var(--sunk));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 30%,var(--line));color:var(--ink);font-size:12px;font-weight:600;white-space:nowrap;text-overflow:ellipsis;transition:background .16s,box-shadow .16s}
 .jpideias button:is(:hover,[aria-pressed=true]){background:color-mix(in srgb,var(--pa) 26%,var(--sunk));box-shadow:inset 0 0 0 1.5px var(--pa)}
@@ -116,6 +152,24 @@ button.jpmold:fullscreen{width:100%;height:100%;aspect-ratio:auto;border-radius:
 .jpnota b{color:var(--ink);font-weight:650}
 .jpvolta{justify-self:start;align-self:flex-start;display:inline-flex;align-items:center;gap:5px;margin:-4px 0 -4px -4px;font-size:12.5px}
 .jpvolta .vztraco{width:15px;height:15px;stroke-width:2.2}
+/* quantos vídeos: os dois botões, o número (que se digita) e a régua, embaixo */
+.jpquantos{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;padding:5px;border-radius:18px;background:var(--sunk);box-shadow:var(--anel);transition:box-shadow .16s}
+.jpquantos:hover{box-shadow:var(--anel-forte)}
+.jpquantos:has(>label>input:focus){box-shadow:inset 0 0 0 1.5px var(--pa)}
+.jpquantos>button{display:grid;place-items:center;height:40px;padding:0;border:0;border-radius:14px;background:none;color:var(--ink);transition:background .16s,color .16s}
+.jpquantos>button:hover:not(:disabled){background:color-mix(in srgb,var(--pa) 22%,transparent)}
+.jpquantos>button:disabled{opacity:.3}
+.jpquantos .vztraco{width:18px;height:18px;stroke-width:2.3}
+.jpquantos>label{display:flex;align-items:baseline;justify-content:center;gap:6px;min-width:0;cursor:text}
+.jpquantos>label>input{field-sizing:content;min-width:1ch;max-width:4ch;margin:0;padding:0;border:0;background:none;box-shadow:none;color:var(--ink);font:750 23px/1.2 var(--ui,inherit);letter-spacing:-.02em;font-variant-numeric:tabular-nums;text-align:right}
+.jpquantos>label>input:focus-visible{outline:0}
+.jpquantos>label>span{font-size:13px;font-weight:600;color:var(--muted)}
+.jpquantos>input{appearance:none;-webkit-appearance:none;grid-column:1/-1;width:calc(100% - 18px);height:20px;margin:0 9px 4px;padding:0;border:0;background:none;box-shadow:none;cursor:pointer}
+.jpquantos>input::-webkit-slider-runnable-track{height:5px;border-radius:99px;background:linear-gradient(90deg,var(--pa),var(--pb)) 0/calc(var(--n)*100%) 100% no-repeat,var(--trilha)}
+.jpquantos>input::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:17px;height:17px;margin-top:-6px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px rgba(20,22,50,.16),0 2px 7px rgba(10,12,40,.42);transition:transform .16s var(--mola)}
+.jpquantos>input:hover::-webkit-slider-thumb{transform:scale(1.12)}
+.jpquantos>input::-moz-range-track{height:5px;border-radius:99px;background:linear-gradient(90deg,var(--pa),var(--pb)) 0/calc(var(--n)*100%) 100% no-repeat,var(--trilha)}
+.jpquantos>input::-moz-range-thumb{width:17px;height:17px;border:0;border-radius:50%;background:#fff}
 .jpjeitos{display:grid;gap:7px}
 .jpjeitos .mechave{width:100%;min-height:40px;justify-content:space-between;padding:0 8px 0 15px;font-size:12.5px}
 
@@ -189,6 +243,21 @@ button.jpmold:fullscreen{width:100%;height:100%;aspect-ratio:auto;border-radius:
 .jpponta q{overflow:hidden;font-size:13px;font-weight:500;white-space:nowrap;text-overflow:ellipsis;quotes:"“" "”"}
 .jpponta .mebt{flex:none;min-height:30px;padding-inline:12px;font-size:12px}
 .jpponta .mebt:disabled{opacity:.35;pointer-events:none}
+/* os gráficos dele: escolher um abre os ajustes, embaixo */
+.jpgraf{display:grid;gap:10px}
+.jpgitens{display:flex;flex-wrap:wrap;gap:6px}
+.jpgitens>button{display:inline-flex;align-items:center;gap:7px;min-width:0;min-height:34px;padding:4px 14px 4px 11px;border:0;border-radius:99px;background:var(--sunk);box-shadow:var(--anel);color:var(--ink);font-size:12.5px;font-weight:600;transition:background .16s,box-shadow .16s,opacity .16s}
+.jpgitens>button:hover{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 60%,var(--line))}
+.jpgitens>button[aria-pressed=true]{background:linear-gradient(160deg,color-mix(in srgb,var(--pa) 30%,var(--panel)),color-mix(in srgb,var(--pb) 11%,var(--panel)));box-shadow:inset 0 0 0 1.5px var(--pa)}
+.jpgitens .vztraco{flex:none;width:15px;height:15px;color:color-mix(in srgb,var(--pb) 66%,var(--ink))}
+.jpgitens small{font-size:12px;font-weight:500;color:var(--muted);font-variant-numeric:tabular-nums}
+.jpgitens>.fora{opacity:.55}
+.jpgitens>.fora>span{text-decoration:line-through}
+.jpgraf .mecampos{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+.jpgraf .meregua{min-height:42px}
+.jpgpe{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.jpgpe>.mebt{flex:none;min-height:34px;padding-inline:12px 15px;font-size:12.5px}
+.jpgpe>.vzlink{margin-left:auto}
 .jpporque{display:flex;align-items:center;gap:14px;padding:12px 16px 12px 13px;border-radius:17px;background:color-mix(in srgb,var(--accent) 9%,var(--sunk));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 24%,var(--line))}
 .jpporque>i{position:relative;isolation:isolate;flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:conic-gradient(var(--accent) calc(var(--n)*1turn),color-mix(in srgb,var(--accent) 18%,var(--trilha)) 0);font-style:normal}
 .jpporque>i::before{content:"";position:absolute;inset:4.5px;z-index:-1;border-radius:50%;background:var(--panel)}

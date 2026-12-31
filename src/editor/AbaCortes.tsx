@@ -1,13 +1,13 @@
 // "Prepare a publicação" → Cortes para Reels e Shorts: a Zivo IA escolhe os melhores momentos e cada um vira um vídeo em pé. Antes, as escolhas e três
 // telinhas com quadros do próprio vídeo; depois, a lista dos momentos, a prévia de verdade e o que dá para mudar em cada um.
-import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import type { Clipe } from '../core/clipes'
 import { pontoDe } from '../core/publicar'
 import { useTrechos } from './agora'
 import { assistir } from './BandejaDownloads'
 import { BotaoIA, BotaoLocal } from './BotaoIA'
-import { clipePronto, midiasDoClipe } from './cenaFinal'
-import { acharMomentos, ajustarPonta, curtoDemais, DURACOES, larguraJanela, limitesAgora, marcarClipe, mudarClipe, QUANTOS, tirarClipe, useClipes } from './clipes'
+import { clipePronto, midiasDoClipe, type CenaPronta } from './cenaFinal'
+import { acharMomentos, ajustarPonta, curtoDemais, DURACOES, larguraJanela, limitesAgora, marcarClipe, mudarClipe, quantosCabem, tirarClipe, useClipes } from './clipes'
 import { Traco } from './ControleVoz'
 import { CustoEstimado } from './CustoEstimado'
 import { fraseFalta } from './downloads'
@@ -16,6 +16,8 @@ import { exportando, exportarClipes, pararExportacao, useExporta } from './expor
 import { estimarCortes, somar } from './estimativaIA'
 import { falasDaGravacao } from './falasVideo'
 import { fmtPeso, relogio } from './formato'
+import { escolherGrafico } from './graficosClipe'
+import { graficosDe, GraficosDoClipe } from './GraficosDoClipe'
 import { IconeIA } from './IconeIA'
 import { IconeLixeira } from './IconeLixeira'
 import { DemoLeg, useRelogioLeg } from './LegendasAnimadas'
@@ -23,7 +25,7 @@ import { useLegendas } from './legendas'
 import { useTraducoes } from './legendasIdiomas'
 import { Chave, Escolha } from './PecasMeio'
 import { Escolhas, Grupo, OndeVai } from './PecasPublicar'
-import { Tocador, type Montada } from './PlayerFinal'
+import { Tocador, type Comando, type Montada } from './PlayerFinal'
 import { usePosters } from './postersClipes'
 import { useRostos } from './rostos'
 import { useEditor } from './store'
@@ -90,9 +92,51 @@ function Exemplos() {
     </section>
   )
 }
+/** De um até quantos couberem no vídeo: os botões, as setas, a régua ou o número digitado. */
+function Quantos({ n, cabem }: { n: number; cabem: number }) {
+  const [txt, setTxt] = useState<string | null>(null)
+  const por = (v: number) => useClipes.setState({ quantos: Math.min(cabem, Math.max(1, Math.round(v))) })
+  return (
+    <div className="jpquantos" style={{ '--n': cabem > 1 ? (n - 1) / (cabem - 1) : 1 } as CSSProperties}>
+      <button type="button" aria-label="Um vídeo a menos" disabled={n <= 1} onClick={() => por(n - 1)}>
+        <Traco d="M6 12h12" />
+      </button>
+      <label>
+        <input
+          type="text"
+          inputMode="numeric"
+          aria-label="Quantos vídeos"
+          value={txt ?? String(n)}
+          onFocus={(e) => (setTxt(String(n)), e.currentTarget.select())}
+          onChange={(e) => {
+            const t = e.target.value.replace(/\D/g, '').slice(0, 3)
+            setTxt(t)
+            if (+t >= 1) por(+t)
+          }}
+          onBlur={() => setTxt(null)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') e.currentTarget.blur()
+            else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+              e.preventDefault()
+              setTxt(null)
+              por(n + (e.key === 'ArrowUp' ? 1 : -1))
+            }
+          }}
+        />
+        <span>{n === 1 ? 'vídeo' : 'vídeos'}</span>
+      </label>
+      <button type="button" aria-label="Um vídeo a mais" disabled={n >= cabem} onClick={() => por(n + 1)}>
+        <Traco d="M12 6v12M6 12h12" />
+      </button>
+      {cabem > 1 && <input type="range" aria-label="Quantos vídeos" min={1} max={cabem} value={n} onChange={(e) => por(+e.target.value)} />}
+    </div>
+  )
+}
 function Procurar() {
-  const { dur, quantos, procurar, indo, erro, lista } = useClipes()
+  const { dur, quantos: pedidos, procurar, indo, erro, lista } = useClipes()
   const { items, fontes } = useTrechos()
+  const cabem = quantosCabem(dur)
+  const quantos = Math.min(pedidos, cabem)
   const est = useMemo(() => {
     const falas = falasDaGravacao()
     return falas.length ? somar({ nome: 'Melhores momentos (Claude)', usd: estimarCortes(falas.reduce((a, f) => a + f.t.length, 0), falas.length, quantos) }) : null
@@ -121,8 +165,8 @@ function Procurar() {
             {lista.length === 1 ? 'Voltar para o momento' : 'Voltar para os ' + lista.length + ' momentos'}
           </button>
         )}
-        <Grupo nome="Quantos vídeos">
-          <Escolha rotulo="Quantos vídeos" atual={String(quantos)} escolher={(n) => useClipes.setState({ quantos: +n })} opcoes={QUANTOS.map((n) => ({ id: String(n), n: String(n) }))} />
+        <Grupo nome="Quantos vídeos" nota={cabem === 1 ? 'Cabe 1 neste vídeo' : 'Cabem até ' + cabem + ' neste vídeo'}>
+          <Quantos n={quantos} cabem={cabem} />
         </Grupo>
         <Grupo nome="Duração de cada um">
           <Escolha rotulo="Duração de cada vídeo" atual={dur} escolher={(d) => useClipes.setState({ dur: d })} opcoes={DURACOES.map(({ id, n }) => ({ id, n }))} />
@@ -250,7 +294,7 @@ const final = (t: string, n = 6) => {
   const ps = t.split(/\s+/)
   return (ps.length > n ? '…' : '') + ps.slice(-n).join(' ')
 }
-function Detalhes({ c, lim }: { c: Clipe; lim: [number, number] | null }) {
+function Detalhes({ c, lim, cena, ir }: { c: Clipe; lim: [number, number] | null; cena: CenaPronta | null; ir: (x: number) => void }) {
   const saiu = useExporta((s) => s.clipes.find((x) => x.id === c.id))
   const [sumiu, setSumiu] = useState('')
   const falas = falasDaGravacao()
@@ -265,7 +309,7 @@ function Detalhes({ c, lim }: { c: Clipe; lim: [number, number] | null }) {
         </label>
         <label className="mecampo">
           <span>Frase de impacto</span>
-          <input type="text" maxLength={80} value={c.gancho} placeholder="Aparece no alto, no começo do vídeo" onChange={(e) => mudarClipe(c.id, { gancho: e.target.value })} />
+          <input type="text" className="jpfrase" maxLength={80} value={c.gancho} placeholder="Aparece no alto, no começo do vídeo" onChange={(e) => mudarClipe(c.id, { gancho: e.target.value })} />
         </label>
       </div>
       {a && b && (
@@ -278,6 +322,7 @@ function Detalhes({ c, lim }: { c: Clipe; lim: [number, number] | null }) {
           </Ponta>
         </div>
       )}
+      {lim && <GraficosDoClipe c={c} lim={lim} cena={cena} ir={ir} />}
       {c.motivo && (
         <div className="jpporque">
           <i style={{ '--n': c.nota / 100 } as CSSProperties} title={'Nota da Zivo IA: ' + c.nota + ' de 100'}>
@@ -335,7 +380,7 @@ function useCena(c: Clipe, lim: [number, number] | null) {
       clearTimeout(id)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [c.id, c.gancho, onde, items, fontes, ranges, seguir, legendas, gancho, motions, cfg, trads, rostos])
+  }, [c.id, c.gancho, c.ajustes, onde, items, fontes, ranges, seguir, legendas, gancho, motions, cfg, trads, rostos])
   return feita
 }
 function Momentos() {
@@ -351,6 +396,10 @@ function Momentos() {
   const indo = useExporta(exportando)
   // (a prévia é sempre com a voz gravada)
   useEffect(() => useDublagens.setState({ ouvir: null }), [])
+  // (cada vídeo tem os gráficos dele)
+  useEffect(() => () => escolherGrafico(null), [c.id])
+  const graficos = useMemo(() => graficosDe(c.id), [c.id])
+  const tocador = useRef<Comando>(null)
   return (
     <>
       <Escolhas className="jplista pr-local" pe={<PeExportar marcados={marcados} />}>
@@ -374,12 +423,12 @@ function Momentos() {
       </Escolhas>
       <div className="jpdupla">
         <div className="jpvert">
-          <Tocador id={cena?.id} m={cena?.m ?? null} rotulo={'Prévia de ' + c.titulo} emPe />
+          <Tocador ref={tocador} id={cena?.id} m={cena?.m ?? null} rotulo={'Prévia de ' + c.titulo} emPe graficos={graficos} />
           <div className={'jpcobre' + (pronta ? ' some' : '')} style={{ backgroundImage: foto ? `url("${foto}")` : undefined }} aria-hidden={pronta}>
             {!pronta && <span className="anelvivo pr-local">{lim ? 'Montando…' : 'Este trecho saiu do vídeo'}</span>}
           </div>
         </div>
-        <Detalhes key={c.id} c={c} lim={lim} />
+        <Detalhes key={c.id} c={c} lim={lim} cena={pronta ? cena.m.cena : null} ir={(x) => (tocador.current?.pausar(), tocador.current?.irPara(x))} />
       </div>
     </>
   )

@@ -61,6 +61,12 @@ export interface MidiaVinheta {
   /** É a logo tirada da arte da pessoa: qual delas (LogoArte). */
   daArte?: string
 }
+/** Quanto a logo saiu do lugar do modelo (em frações da largura e da altura do quadro) e o tamanho dela (1 = o do modelo). */
+export interface LugarLogo {
+  x: number
+  y: number
+  s: number
+}
 /** Um dos modelos prontos (editor/vinhetaDesenho.ts), com os textos, as cores e as imagens da pessoa. */
 export interface ModeloVinheta {
   id: string
@@ -73,9 +79,15 @@ export interface ModeloVinheta {
   /** A cor do fundo e a do texto, quando a pessoa as escolhe (sem elas, valem as que o modelo tira das outras duas). */
   cf?: string
   ct?: string
+  /** A dos detalhes, que só as feitas da arte da pessoa têm (sem ela, vale a da arte). */
+  c3?: string
   logo?: MidiaVinheta
+  /** A logo fora do lugar do modelo. */
+  lugar?: LugarLogo
   /** Foto (ou imagem feita com IA) atrás do desenho. */
   foto?: MidiaVinheta
+  /** As palavras que o próprio modelo escreve ("Inscrever-se", "PLAY") e a pessoa trocou: a de sempre → a dela (vazia = tirada). */
+  trocas?: Record<string, string>
   /** Traduzida (core/telaIdiomas.ts): o idioma e os textos originais, de onde saem o botão dela e o ritmo, que é o do som. */
   idioma?: string
   de?: { titulo: string; sub: string }

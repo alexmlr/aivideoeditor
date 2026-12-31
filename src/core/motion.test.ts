@@ -2,9 +2,10 @@
 // (gabaritos gerados por scripts/gerar-gabaritos-motion.mjs, com os textos genéricos do app novo).
 import { describe, expect, it } from 'vitest'
 import gab from './__gabaritos__/motion.json'
+import type { CamadaTexto, DesenhoLivre } from './motionLivre'
 import {
-  moAcharTrecho, moAparar, moAplicarAuto, moAplicarPedidos, moArrastaDur, moCalcSugs, moCamposDeTexto, moCamposPadrao, moPedDur, moPedInfo,
-  moPedidosIA, moSugeridos, moTextoPedidos, moTextoRoteiro, moTplAuto, moUmaPalavra, MO_TPL, type Motion, type Pedido, type RespostaMotion, type TplId,
+  camposDe, ehPeca, ehTpl, moAcharTrecho, moAparar, moAplicarAuto, moAplicarPedidos, moArrastaDur, moCalcSugs, moCamposDeTexto, moCamposPadrao, moPedDur, moPedInfo,
+  moPedidosIA, moSugeridos, moTextoPedidos, moTextoRoteiro, moTplAuto, moUmaPalavra, MO_IDS, MO_TPL, type Motion, type Pedido, type RespostaMotion, type TplId,
 } from './motion'
 import { calcRanges, src2ed } from './trechos'
 import type { Fala, Fonte, ItemRoteiro } from './tipos'
@@ -122,6 +123,47 @@ describe('os textos montados por regras', () => {
   it('a palavra em destaque continua na frase', () => {
     expect(moAparar({ texto: 'ele vai para', destaque: 'para' }, 'ele vai para a rua')).toEqual({ texto: 'ele vai', destaque: 'ele' })
     expect(moAparar({ texto: 'você bate o', destaque: 'bate' }, fala)).toEqual({ texto: 'você bate', destaque: 'bate' })
+  })
+})
+
+describe('o motion que a pessoa fez do zero, nas mãos da IA', () => {
+  const texto = (id: string, campo: string, s: string, px: number): CamadaTexto => ({
+    id, tipo: 'texto', campo, s, x: 0, y: 0, w: 400, h: 100, quando: 0, fonte: 'inter', peso: 700, px, cor: '#ffffff', realce: '#ffd23f', efeito: '#000000',
+    caixa: false, esp: 0, lh: 1.2, alinha: 'esq', estilo: 'liso', enf: 'cor', ent: 'sobe',
+  })
+  const d: DesenhoLivre = { pe: false, camadas: [texto('a', 't1', 'Dica do dia', 40), texto('b', 't2', 'O seu texto', 110)], saida: 'some', som: 'suave', dur: 4 }
+  /** Falas de uma palavra por meio segundo, com 6 s entre o começo de uma e o da outra. */
+  const falas = ['grave perto da janela para ter luz boa', 'depois limpe a lente da câmera sempre'].map((t, i) => {
+    const words = t.split(' ').map((w, k) => ({ t: w, s: i * 6 + k * 0.5, e: i * 6 + k * 0.5 + 0.4, cut: false }))
+    return { type: 'row', uid: i + 1, cut: false, t, words, start: words[0].s, end: words[words.length - 1].e }
+  }) as unknown as ItemRoteiro[]
+  const aplicar = (r: RespostaMotion[], livre: DesenhoLivre | undefined = d) => moAplicarAuto(falas, [], r, [{ s: 0, e: 12, he: false, acc: 0 }], 12, contador(), livre)
+  it('os textos dela são trocados pelos da fala, e o que é fixo continua', () => {
+    const [m] = aplicar([{ fala: 0, trecho: 'grave perto da janela', template: 'lv', titulo: 'Perto da janela @ perto da janela', texto: '' } as RespostaMotion])
+    expect(m).toMatchObject({ tpl: 'lv', campos: { t1: 'Dica do dia', t2: 'Perto da janela' }, srcT: 0, dur: 4, ia: true, diz: { 'Perto da janela': 0.5 } })
+    expect(m.livre).toBe(d)
+    expect(m.campos).not.toHaveProperty('t3')
+  })
+  it('sem o texto principal, vai a frase citada', () => {
+    expect(aplicar([{ fala: 1, trecho: 'limpe a lente', template: 'lv', texto: 'Limpeza' } as RespostaMotion])[0].campos).toEqual({ t1: 'Limpeza', t2: 'limpe a lente' })
+  })
+  it('sem um desenho para usar, a resposta não vale', () => {
+    expect(moAplicarAuto(falas, [], [{ fala: 0, trecho: 'grave', template: 'lv', titulo: 'x' } as RespostaMotion], [{ s: 0, e: 12, he: false, acc: 0 }], 12, contador())).toEqual([])
+  })
+  it('não invade o próximo motion', () => {
+    const ms = aplicar([
+      { fala: 0, trecho: 'para ter luz boa', template: 'lv', titulo: 'Luz boa' } as RespostaMotion,
+      { fala: 1, trecho: 'depois limpe', template: 'hl', texto: 'Limpe a lente' } as RespostaMotion,
+    ])
+    expect(ms.map((m) => m.tpl)).toEqual(['lv', 'hl'])
+    expect(ms[0].srcT + ms[0].dur).toBeLessThanOrEqual(ms[1].srcT)
+    expect(ms[1]).not.toHaveProperty('livre')
+  })
+  it('não é um tipo que se escolhe na lista, e os campos dele são só os textos que ele tem', () => {
+    expect([MO_IDS.includes('lv'), ehTpl('lv'), ehPeca('lv'), ehPeca('hl'), ehPeca('zz')]).toEqual([false, false, true, true, false])
+    expect(camposDe('lv', { t1: 'a', t2: '' }).map(([k]) => k)).toEqual(['t1', 't2'])
+    expect(camposDe('lv', { t3: 'a' })).toEqual([['t3', 'Texto', true]])
+    expect(camposDe('hl', {})).toBe(MO_TPL.hl.campos)
   })
 })
 

@@ -53,9 +53,9 @@ export function ColunaMeio() {
     },
     [],
   )
-  // marcou uma fala: a coluna vai para a aba Motion Graphics
+  // marcou uma fala: a coluna vai para a aba Motion Graphics (o clique num trecho já marcado abre no Controle de Efeitos)
   useEffect(() => {
-    if (ped) useAbaMeio.setState({ aba: 'motion' })
+    if (ped && useAbaMeio.getState().aba !== 'efeitos') useAbaMeio.setState({ aba: 'motion' })
   }, [pedFoco, !!ped]) // eslint-disable-line react-hooks/exhaustive-deps
   const abas = <Abas />
   const criando = fala?.type !== 'row' ? null : ped ? <CriarMotion key={ped.uid} it={fala} p={ped} /> : <ConviteMarcar key={fala.uid} it={fala} />

@@ -1,12 +1,15 @@
 // A imagem de quem fala nas miniaturas dos momentos de impacto: a do vídeo da pessoa, com o enquadramento que ela escolheu e o rosto achado
 // no próprio computador (media/rosto.ts). Sem vídeo, entra uma silhueta.
 import { useEffect, useState } from 'react'
+import { fonteDe } from '../core/partes'
+import { semGravacao } from '../core/trechos'
 import { rostosNaImagem } from '../media/rosto'
 import { geoMidia, enqPadrao } from './enquadramento'
 import { imagemDe } from './miniaturas'
 import type { Pintor } from './motionCenas'
 import { quadroMo } from './motionDesenho'
 import { cabecaToda, type Caixa } from './motionLugar'
+import { previaAtual } from './previa'
 import { noQuadro } from './rostos'
 import { ehVertical, useEditor, type FonteVideo } from './store'
 
@@ -49,25 +52,31 @@ function rostosDela(im: HTMLImageElement): Promise<Caixa[]> {
   return p
 }
 
-async function montar(f: Pick<FonteVideo, 'thumb' | 'enq' | 'w' | 'h'> | undefined, vertical: boolean): Promise<QuemFala> {
+type Fonte = Pick<FonteVideo, 'thumb' | 'enq' | 'w' | 'h'>
+/** A imagem de um vídeo no quadro, com o enquadramento que a pessoa escolheu. */
+function pintorDe(im: CanvasImageSource, w: number, h: number, f: Fonte, Q: { w: number; h: number }): Pintor {
+  const { full: g, cx, cy, r } = geoMidia(f.enq ?? enqPadrao(), f.w || w, f.h || h, Q.w, Q.h)
+  return (c, p) => {
+    c.save()
+    c.translate(p.x, p.y)
+    c.scale(p.s, p.s)
+    c.translate(cx, cy)
+    c.rotate((r * Math.PI) / 180)
+    c.drawImage(im, g.left - cx, g.top - cy, g.width, g.height)
+    c.restore()
+  }
+}
+
+async function montar(f: Fonte | undefined, vertical: boolean): Promise<QuemFala> {
   const Q = quadroMo(vertical)
   const im = await imagemDe(f?.thumb || null)
   if (!f || !im) {
     const { cv, rosto } = silhueta(Q.w, Q.h)
     return { rostos: [rosto], pinta: (c, p) => c.drawImage(cv, p.x, p.y, Q.w * p.s, Q.h * p.s) }
   }
-  const { full: g, cx, cy, r } = geoMidia(f.enq ?? enqPadrao(), f.w || im.naturalWidth, f.h || im.naturalHeight, Q.w, Q.h)
   return {
     rostos: (await rostosDela(im)).map((x) => noQuadro(cabecaToda(x), f, Q)).filter((x) => x.x1 > x.x0 && x.y1 > x.y0),
-    pinta: (c, p) => {
-      c.save()
-      c.translate(p.x, p.y)
-      c.scale(p.s, p.s)
-      c.translate(cx, cy)
-      c.rotate((r * Math.PI) / 180)
-      c.drawImage(im, g.left - cx, g.top - cy, g.width, g.height)
-      c.restore()
-    },
+    pinta: pintorDe(im, im.naturalWidth, im.naturalHeight, f, Q),
   }
 }
 
@@ -87,4 +96,40 @@ export function useQuemFala(): QuemFala | null {
     }
   }, [chave]) // eslint-disable-line react-hooks/exhaustive-deps
   return q
+}
+
+let daAgulha: { chave: string; quem: QuemFala } | null = null
+/** O quadro que está na prévia, grande. null = ele ainda não chegou ou, ali, não há gravação (a abertura, um espaço em branco). */
+function lerAgulha(): QuemFala | null {
+  const p = previaAtual.p
+  const { fontes } = useEditor.getState()
+  if (!p || !fontes.length) return null
+  const [t, v] = [p.currentTime, p.el]
+  const f = fontes[fonteDe(fontes, t)]
+  if (!f || semGravacao(t) || !v || v.readyState < 2 || v.seeking || !v.videoWidth) return null
+  const pe = ehVertical(fontes)
+  const chave = JSON.stringify([f.url, v.currentTime, pe, f.enq])
+  if (daAgulha?.chave !== chave) {
+    const k = Math.min(1, 1920 / Math.max(v.videoWidth, v.videoHeight))
+    const cv = Object.assign(document.createElement('canvas'), { width: Math.round(v.videoWidth * k), height: Math.round(v.videoHeight * k) })
+    cv.getContext('2d')!.drawImage(v, 0, 0, cv.width, cv.height)
+    daAgulha = { chave, quem: { rostos: [], pinta: pintorDe(cv, cv.width, cv.height, f, quadroMo(pe)) } }
+  }
+  return daAgulha.quem
+}
+/** O vídeo onde a agulha está: é ali que o motion do estúdio vai entrar. Enquanto a imagem não chega (ou sem ela), quem aparece no começo. */
+export function useQuadroDaAgulha(): QuemFala | null {
+  const quem = useQuemFala()
+  const [q, setQ] = useState(lerAgulha)
+  useEffect(() => {
+    if (q) return
+    let n = 0
+    const id = setInterval(() => {
+      const x = lerAgulha()
+      if (x) setQ(x)
+      if (x || ++n > 20) clearInterval(id)
+    }, 120)
+    return () => clearInterval(id)
+  }, [q])
+  return q ?? quem
 }
