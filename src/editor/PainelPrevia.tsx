@@ -8,7 +8,7 @@ import { TXT_INS_IA, useInsIA } from './insercaoIA'
 import { useBarraLeg } from './legendasIA'
 import { AlcaLinha } from './AlcasLinha'
 import { MedidorAudio } from './MedidorAudio'
-import { TituloLinha, Tocador, VelocLinha, ZoomLinha } from './ControlesLinha'
+import { SairTelaCheia, TituloLinha, Tocador, VelocLinha, ZoomLinha } from './ControlesLinha'
 import { Traco } from './ControleVoz'
 import { marcasRemovidas } from '../core/cortes'
 import { arrastarInsert, CAMADAS_MAX, insDe, insFaixas, insRange, limitesInsert, type FaixaInsert } from '../core/inserts'
@@ -22,6 +22,7 @@ import { trechosAgora, useAgora, useTrechos } from './agora'
 import { controlarMidia, soltarEscolha } from './controle'
 import { AvisoImagem } from './AvisoImagem'
 import { tamanhoDe } from './tamanhoCaixa'
+import { alternarTelaCheia, sairTelaCheia } from './telaCheia'
 import { anguloComIma, enqLimpaMidia, enqPadrao, fmtAgulha, fmtT, geoMidia, girarPonto, type EnqMidia, type Recorte } from './enquadramento'
 import { imaGrade } from './grade'
 import { BarraPrevia, BotaoBarra } from './BarraPrevia'
@@ -55,6 +56,9 @@ import { MenuVideo } from './MenuVideo'
 import { cortarBloco, mudarEspaco, selecionarBloco, useSelVideo } from './montagemVideo'
 import { cenaNaTela, MotionPrevia, motionsNaTela } from './motionPrevia'
 import { VinhetaPrevia } from './vinhetaPrevia'
+import { soltarLogo, tirarLogo, useLogoNaTela, VinhetaNaTela } from './vinhetaNaTela'
+import { TextoNaPrevia } from './TextoNaPrevia'
+import { JanelaCor } from './JanelaCor'
 import { useArquivosNoAr } from './arrasteAbertura'
 import { abrirIntro } from './abrirIntro'
 import { abrirMenuVinheta, ConvitesVinheta, MenuVinheta, VinhetasNaLinha } from './VinhetaNaLinha'
@@ -121,7 +125,6 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
   }, [modo])
   const prevRef = useRef<HTMLDivElement>(null)
   // Decupagem e Inserção de Mídias: o botão de expandir põe a prévia em tela cheia (Esc sai)
-  const cardRef = useRef<HTMLDivElement>(null)
   const enquadrarRef = useRef(aoEnquadrar)
   enquadrarRef.current = aoEnquadrar
   // o enquadramento do vídeo gravado, para quem está fora daqui (o Controle de Efeitos)
@@ -136,12 +139,10 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
     }
   }, [])
   const usaTelaCheia = modo !== 'mo'
-  // Decupagem e Tratamento da Voz: clicar na prévia toca ou pausa
+  // Decupagem e Tratamento da Voz: clicar na prévia toca ou pausa (em Mídias também, onde não há nada por cima do vídeo: `baixo`, mais abaixo)
   const clicaToca = modo === 'cut' || modo === 'au'
-  const alternarTelaCheia = () => {
-    if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
-    else cardRef.current?.requestFullscreen().catch(() => {})
-  }
+  // (a etapa trocou: a tela cheia era desta)
+  useEffect(() => () => void sairTelaCheia(), [])
   const tlineRef = useRef<HTMLDivElement>(null)
   const tscrollRef = useRef<HTMLDivElement>(null)
   const agRef = useRef<HTMLDivElement>(null)
@@ -177,6 +178,7 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
   const sobRef = useRef<Sobreposicao[]>([])
   const raboRef = useRef<Sobreposicao[]>([])
   const vinRef = useRef<VinhetaPrevia | null>(null)
+  const naTelaRef = useRef<VinhetaNaTela | null>(null)
   const pronto = prontoPrevia(fontes)
   const copiando = fontes.some((f) => f.proxying)
   // dados mais recentes para o laço da prévia (que não re-renderiza)
@@ -326,6 +328,7 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
         s.pintar(ed, q.tocando, r, r && ed < r.ate ? 0 : 1)
       })
       vinRef.current?.pintar(c.ranges, c.edDur, ed, q.tocando, q.trecho)
+      naTelaRef.current?.pintar()
     },
     [pintaAgulha, pintaLegenda],
   )
@@ -370,6 +373,10 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
         // Shift + espaço: toca do começo
         e.preventDefault()
         if (!e.repeat) document.getElementById(e.shiftKey ? 'bRestart' : 'bPlay')?.click()
+      } else if ((e.key === 'Delete' || e.key === 'Backspace') && comInserts && useLogoNaTela.getState().lado) {
+        // a logo da abertura, com a moldura dela à vista
+        e.preventDefault()
+        tirarLogo(useLogoNaTela.getState().lado!)
       } else if ((e.key === 'Delete' || e.key === 'Backspace') && comInserts && useSelVinheta.getState().lado) {
         // a abertura ou o encerramento
         e.preventDefault()
@@ -397,7 +404,7 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
         e.preventDefault()
         removerSelVarias()
       } else if (e.key === 'Escape' && comInserts) {
-        soltarEscolha()
+        if (!soltarLogo()) soltarEscolha()
       } else if ((e.key === 'Delete' || e.key === 'Backspace') && comInserts && !soMotion && useSelMidia.getState().sel) {
         e.preventDefault()
         removerSelecionada()
@@ -407,7 +414,7 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
     return () => removeEventListener('keydown', tecla)
   }, [comInserts, soMotion, modo])
 
-  // inserts por cima da prévia (clicar neles toca/pausa)
+  // inserts por cima da prévia (clicar neles escolhe; no vídeo, toca ou pausa)
   useEffect(() => {
     if (!pronto || !comInserts || !prevRef.current) return
     const box = prevRef.current
@@ -567,20 +574,43 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
         abrirMenuMidia({ preventDefault() {}, stopPropagation() {}, clientX: r.left, clientY: r.bottom + 6 }, d.uid, d.camada)
       }
     }
+    const pararSeToca = () => {
+      const p = previaAtual.p
+      if (p && (!p.paused || p.tocando)) p.pause()
+    }
+    // um clique (sem arrastar) no vídeo toca ou pausa; o segundo, logo depois, desfaz o primeiro, e o enquadramento abre onde a agulha estava
+    let clique = { quando: -1e4, t: 0 }
+    const tocarNoClique = (e: PointerEvent) => {
+      const up = (ev: PointerEvent) => {
+        removeEventListener('pointerup', up)
+        removeEventListener('pointercancel', up)
+        const p = previaAtual.p
+        if (!p || ev.type !== 'pointerup' || Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) > 5) return
+        if (ev.timeStamp - clique.quando > 600) clique = { quando: ev.timeStamp, t: p.currentTime }
+        p.alternar()
+      }
+      addEventListener('pointerup', up)
+      addEventListener('pointercancel', up)
+    }
     // a abertura e o encerramento cobrem o quadro: o clique é neles
     const naVinheta = (e: MouseEvent) => (e.target as HTMLElement).closest?.<HTMLElement>('.vinov')?.dataset.lado as LadoVinheta | undefined
     const baixo = (e: PointerEvent) => {
       // (a legenda tem o arrasto dela: a mídia que está por baixo não vai junto)
       if (e.button !== 0 || soMotion || (e.target as HTMLElement).closest?.('.prevleg')) return
       const vin = naVinheta(e)
-      if (vin) return abrirIntro(vin)
+      if (vin) {
+        pararSeToca()
+        return naTelaRef.current ? naTelaRef.current.apertou(e, vin) : abrirIntro(vin)
+      }
       const alca = (e.target as HTMLElement).closest?.('.selalca, .selgira') as HTMLElement | null
       const selAgora = useSelMidia.getState().sel
       if (alca && selAgora && alca.dataset.alca === 'gira') return girar(e, selAgora.camada)
       if (alca && selAgora) return redimensionar(e, alca.dataset.alca || 'se', selAgora.camada)
       const alvo = achar(e.clientX, e.clientY)
-      // clicar fora das mídias solta o que estava escolhido; com o Controle de Efeitos aberto, ele passa a mostrar o vídeo gravado que está na tela
+      // clicar fora das mídias solta o que estava escolhido e toca ou pausa (com a moldura de uma mídia à vista, o primeiro clique só a solta); com o
+      // Controle de Efeitos aberto, ele passa a mostrar o vídeo gravado que está na tela
       if (!alvo) {
+        if (!ss.some((s) => s.midiaSelecionada()) && !(e.target as HTMLElement).closest?.('button')) tocarNoClique(e)
         soltarEscolha()
         const { fala, vao } = useAgora.getState()
         const uid = vao ?? trechosAgora().items[fala]?.uid
@@ -588,6 +618,7 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
         return
       }
       // a mídia clicada fica selecionada (moldura); sem arrastar, abrem os controles dela
+      pararSeToca()
       selecionarVinheta(null)
       selecionarMidia({ uid: alvo.uid, camada: alvo.c })
       e.preventDefault()
@@ -671,7 +702,9 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
       if (soMotion || e.button !== 0 || naVinheta(e)) return
       const alvo = achar(e.clientX, e.clientY, true)
       if (!alvo) {
-        previaAtual.p?.pause()
+        const p = previaAtual.p
+        p?.pause()
+        if (p && e.timeStamp - clique.quando < 1200) p.irPara(clique.t, true)
         enquadrarRef.current()
         return
       }
@@ -710,9 +743,13 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
     if (!pronto || !comInserts || !prevRef.current) return
     const v = new VinhetaPrevia(prevRef.current)
     vinRef.current = v
+    const toque = new VinhetaNaTela(prevRef.current)
+    naTelaRef.current = toque
     return () => {
       v.destruir()
       vinRef.current = null
+      toque.destruir()
+      naTelaRef.current = null
     }
   }, [pronto, comInserts])
 
@@ -894,6 +931,7 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
         <TituloLinha />
         <VelocLinha />
         <ZoomLinha id="tzoom" zoom={zoom} fator={fator} aoMudar={(v) => aplicaZoom(v, ancoraAgulha())} />
+        <SairTelaCheia />
       </div>
       {/* as camadas: na linha da régua, em cima do tocador */}
       {comInserts && <ControleCamadas />}
@@ -1056,9 +1094,9 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
     </>
   )
   return (
-    <div className="card" ref={cardRef}>
+    <div className="card">
       <div
-        className={'prev' + (pronto && clicaToca ? ' clicavel' : '')}
+        className={'prev' + (pronto && (clicaToca || modo === 'ed') ? ' clicavel' : '')}
         ref={prevRef}
         onClick={pronto && clicaToca ? () => previaAtual.p?.alternar() : undefined}
       >
@@ -1094,11 +1132,13 @@ export function PainelPrevia({ faixa, modo, expandido, aoExpandir, aoEnquadrar }
         }}
         tela={
           usaTelaCheia
-            ? { nome: 'Tela cheia', dica: 'Tela cheia (Esc para sair)', aoClicar: alternarTelaCheia }
+            ? { nome: 'Tela cheia', dica: 'Tela cheia, com a linha do tempo ao passar o mouse embaixo (Esc para sair)', aoClicar: alternarTelaCheia }
             : { nome: expandido ? 'Reduzir' : 'Expandir', dica: expandido ? 'Voltar ao layout normal' : 'Expandir o preview', aberta: expandido, aoClicar: aoExpandir }
         }
       />
       {faixa ? createPortal(controles, faixa) : controles}
+      {comInserts && <TextoNaPrevia caixa={prevRef} />}
+      {comInserts && <JanelaCor />}
       {comInserts && <JanelaEnqInsert />}
       {comInserts && <JanelaEditarMidia />}
       {comInserts && <MenuMidia />}

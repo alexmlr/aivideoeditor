@@ -6,6 +6,7 @@ import { ed2src, src2ed } from '../core/trechos'
 import { daVinheta } from '../core/vinheta'
 import type { CenaPronta, MidiasNaCena } from './cenaFinal'
 import { MO_TPL } from '../core/motion'
+import type { AlvoGrafico } from './graficosClipe'
 import { cenasAntes, moDesenha, poseCena } from './motionDesenho'
 import { useMotion } from './motionEstado'
 import { areaPrevia, poseNaCaixa } from './motionPrevia'
@@ -17,7 +18,22 @@ import { VinhetaPrevia } from './vinhetaPrevia'
 
 const FPS = 30000 / 1001
 
+/** A legenda ou a frase do alto na mão da pessoa: o desenho pronto, com o ponto `de` levado para (x, y) e s vezes maior (px do vídeo). */
+export interface Vivo {
+  a: AlvoGrafico
+  de: { x: number; y: number }
+  x: number
+  y: number
+  s: number
+}
+
 export class TocadorFinal {
+  /** Vale até a cena ser refeita com o lugar novo. */
+  vivo: Vivo | null = null
+  /** Depois de cada quadro. */
+  aoPintar: (() => void) | null = null
+  /** A cena foi refeita e já está aqui. */
+  aoTrocar: (() => void) | null = null
   private p: Previa
   private box: HTMLElement
   private cv = document.createElement('canvas')
@@ -67,8 +83,10 @@ export class TocadorFinal {
     this.cena = cena
     this.midias = midias
     this.feito = ''
+    this.vivo = null
     if (mudouTempo) this.p.setRanges(cena.ranges, cena.edDur, cena.fontes)
     if (mudouEnq) this.p.aplicarEnquadramento(cena.fontes)
+    this.aoTrocar?.()
   }
 
   get dur() {
@@ -77,8 +95,25 @@ export class TocadorFinal {
   get x() {
     return src2ed(this.cena.ranges, this.cena.edDur, this.p.currentTime)
   }
+  /** O quadro da vez. */
+  get q() {
+    return this.quadroEm(this.x)
+  }
   get video() {
     return this.p.el
+  }
+  get toca() {
+    return !this.p.paused || this.p.tocando
+  }
+  get cenaAgora() {
+    return this.cena
+  }
+  /** Um gráfico dela mudou de lugar: o próximo quadro já mostra. */
+  repintar() {
+    this.feito = ''
+  }
+  quadroEm(x: number) {
+    return Math.max(0, Math.min(Math.round(this.cena.edDur * FPS) - 1, Math.round(x * FPS)))
   }
   irPara(x: number) {
     this.p.irPara(ed2src(this.cena.ranges, Math.max(0, Math.min(this.cena.edDur - 0.02, x))))
@@ -111,13 +146,14 @@ export class TocadorFinal {
       s.pintar(x, tocando, r, r && x < r.ate ? 0 : 1)
     })
     this.pintar(x)
+    this.aoPintar?.()
     this.vin?.pintar(ranges, edDur, x, tocando, false, this.cena.vinhetas)
     moSomPreview(tocando, useMotion.getState().somOn, x, motions.map(({ id, m, inicio }) => ({ chave: id, m, s: inicio })), Q)
     this.aoAndar(x, tocando)
   }
 
   private pintar(x: number) {
-    const { edDur, Q, motions, legenda, gancho } = this.cena
+    const { Q, motions, legenda, gancho } = this.cena
     const caixa = tamanhoDe(this.box)
     if (!caixa.w || !caixa.h) return
     const dpr = Math.min(devicePixelRatio || 1, Q.w / caixa.w)
@@ -127,7 +163,7 @@ export class TocadorFinal {
       this.cv.height = H
       this.feito = ''
     }
-    const q = Math.max(0, Math.min(Math.round(edDur * FPS) - 1, Math.round(x * FPS)))
+    const q = this.quadroEm(x)
     if (this.feito === String(q)) return
     this.feito = String(q)
     const c = this.cv.getContext('2d')!
@@ -141,7 +177,17 @@ export class TocadorFinal {
       moDesenha(c, m, x - inicio, Q)
     }
     this.p.posar(poseNaCaixa(pose, areaPrevia(caixa, Q)))
-    legenda?.pintar(c, q)
-    gancho?.pintar(c, x)
+    this.levado(c, 'legenda', () => legenda?.pintar(c, q))
+    this.levado(c, 'gancho', () => gancho?.pintar(c, x))
+  }
+  private levado(c: CanvasRenderingContext2D, a: AlvoGrafico, pinta: () => void) {
+    const v = this.vivo
+    if (v?.a !== a) return pinta()
+    c.save()
+    c.translate(v.x, v.y)
+    c.scale(v.s, v.s)
+    c.translate(-v.de.x, -v.de.y)
+    pinta()
+    c.restore()
   }
 }

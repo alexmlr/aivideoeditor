@@ -2,17 +2,17 @@
 // cenários e o bloco com o logo, o título e o subtítulo. Como eles se movem está em vinhetaArte.ts.
 import type { CenarioArte, TemposArte } from '../core/arteAbertura'
 import type { FormaKit } from '../core/formasKit'
-import { alfa, contraste, mistura, rgbDe, vazada, type CoresKit } from '../core/kits'
+import { alfa, contraste, mistura, rgbDe, vazada, type CoresKit, type FichaKit } from '../core/kits'
 import { caixa, chega, cl, degrade, freia, malha, mancha, mola, pr, texturizar, vai, type C } from './motionBase'
 import { raios } from './motionCenasArte'
-import { compor, noTom, semSombra, sombra, type Ctx, type Tom } from './motionEscrita'
+import { compor, fazCtx, noTom, semSombra, sombra, type Ctx, type Tom } from './motionEscrita'
 import { escalaDe, guardado } from './motionEstilo'
 import { estiloDe } from './motionEstilos'
 import { FUNDOS } from './motionLetras'
 import type { Caixa } from './motionLugar'
 import { cartao, peca, pilha, texto, titulo, type Peca } from './motionPecas'
 import { aurora, tecer } from './motionPlacas'
-import { poeLogo, type Quadro } from './vinhetaBase'
+import { fixas, poeLogo, type Quadro } from './vinhetaBase'
 
 export type Pinta = (c: C, t: number) => void
 /** O que cada movimento recebe para montar a cena dele. */
@@ -32,6 +32,12 @@ export interface Mesa {
   /** A cor que há atrás de um ponto (a média num raio). */
   chao: (x: number, y: number, r: number) => string
 }
+
+/** O contexto em que a ficha dela desenha. As palavras que o template escreve são contadas, e trocadas, como as dos outros modelos (fixa). */
+export const ctxDaArte = (m: Quadro['m'], kit: FichaKit, w: number, h: number, n: number): Ctx => ({
+  ...fazCtx(kit, { w, h }, n, undefined, null, m.idioma, Object.fromEntries(Object.entries(m.trocas ?? {}).map(([k, v]) => ['#' + k, v]))),
+  fixas,
+})
 
 // ---------- as cores ----------
 /** Um elemento de uma cor aparece sobre a outra: pela luz ou pela cor. */

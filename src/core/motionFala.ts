@@ -222,6 +222,7 @@ const ORDEM: Partial<Record<TplId, string>> = {
   bu: 'texto', no: '^titulo texto', ch: 'itens', cm: '^nome texto', de: 'texto nome cargo', eq: '^titulo itens',
   xq: '^rotulo titulo texto', xn: 'numero legenda', xz: 'texto', xp: 'texto legenda', xd: '^titulo itens', xi: 'texto nome', xh: 'titulo texto', xk: 'titulo subtitulo', xo: '^rotulo texto | ^rotulo2 texto2',
   xy: '^titulo numero legenda', xc: '^rotulo titulo', xg: 'titulo texto', xl: 'texto', xj: '^rotulo titulo texto', xw: 'titulo texto', xm: 'titulo texto numero', xv: '^rotulo titulo', xr: 'titulo texto',
+  lv: 't1 t2 t3 t4 t5 t6 t7 t8',
 }
 /** Este tipo mostra os textos junto com a fala? */
 export const acompanha = (tpl: TplId) => !!ORDEM[tpl]
@@ -247,7 +248,11 @@ interface Linha {
   desde?: number
   /** Achou o lugar dela. */
   achou: boolean
+  /** Quanto dela tem de ser dito para ser mesmo ela (0 a 1). */
+  vale: number
 }
+/** Num feito do zero há rótulos fixos ("Dica do dia"): uma palavra igual por acaso não os segura até ela ser dita. */
+const NO_ZERO = 0.5
 function linhasDe(tpl: TplId, campos: Campos): Linha[] {
   const out: Linha[] = []
   let parte = 0
@@ -261,7 +266,7 @@ function linhasDe(tpl: TplId, campos: Campos): Linha[] {
     const v = String(campos?.[campo] ?? '')
     for (const txt of campo === 'itens' ? v.split('\n') : [v]) {
       const ps = palavrasDito(txt)
-      if (ps.length) out.push({ campo, txt, ps, us: unidades(ps), parte, nome, conta: conta(tpl, campo), ts: ps.map(() => NaN), achou: false })
+      if (ps.length) out.push({ campo, txt, ps, us: unidades(ps), parte, nome, conta: conta(tpl, campo), ts: ps.map(() => NaN), achou: false, vale: tpl === 'lv' ? NO_ZERO : 0.2 })
     }
   }
   return out
@@ -275,7 +280,7 @@ function anotar(l: Linha, pares: [Unidade, Ouvida][]) {
   const forca = soma(pares.map(([u]) => u))
   const tudo = soma(l.us)
   // (uma linha só de palavras comuns, "Eu e você", vale quando quase todas casam)
-  const vale = tudo ? forca >= 0.4 && forca >= tudo * 0.2 : pares.length >= Math.max(1, l.us.filter((u) => u.peso).length * 0.75)
+  const vale = tudo ? forca >= 0.4 && forca >= tudo * l.vale : pares.length >= Math.max(1, l.us.filter((u) => u.peso).length * 0.75)
   if (!vale) return
   for (const [u, o] of pares) for (let i = u.de; i <= u.ate; i++) l.ts[i] = o.a
   l.achou = true
@@ -406,9 +411,9 @@ function encaixar(tpl: TplId, ls: Linha[]) {
       else if (b) comecar(l, Math.max(antes, ini(b) - Math.min(passo, (ini(b) - antes) / ix(b)) * (ix(b) - k)))
       else comecar(l, a ? ini(a) + passo * (k - ix(a)) : antes)
     })
-    // de cima para baixo (no ranking, cada colocado entra quando é dito; e o preço de hoje não espera pelo antigo)
+    // de cima para baixo (no ranking e no feito do zero, cada um entra quando é dito; e o preço de hoje não espera pelo antigo)
     let t = antes
-    if (tpl !== 'rk')
+    if (tpl !== 'rk' && tpl !== 'lv')
       for (const l of textos) {
         if (tpl === 'pr' && l.campo === 'texto') continue
         if (ini(l) < t) l.ts = l.ts.map((x) => Math.max(x, t + Math.min(0.3, x - ini(l))))
@@ -433,17 +438,21 @@ const LER = 0.55
 /** Esperando mais do que isto pela primeira palavra, a primeira linha entra junto com o motion: ele nunca fica vazio na tela (s). */
 const VAZIO = 0.8
 
+/** Num motion feito do zero, só o que é dito acompanha a fala: o resto entra na hora que a pessoa escolheu no desenho. */
+const soDitas = (tpl: TplId, ls: Linha[]) => (tpl === 'lv' ? ls.filter((l) => l.achou) : ls)
+
 /** A hora em que cada palavra do motion entra. null = ele entra de uma vez (a pessoa pediu, o tipo não acompanha ou nada dele é dito ali). */
 export function ditoDoMotion(m: Pick<Motion, 'tpl' | 'campos' | 'srcT' | 'dur' | 'diz' | 'naFala'>, f: Falado): Dito | null {
   if (m.naFala === false || !MO_TPL[m.tpl]) return null
   let ls = medirFala(m, f, m.dur)
   if (!ls) return null
+  ls = soDitas(m.tpl, ls)
   encaixar(m.tpl, ls)
   const prim = ls.indexOf(ls.reduce((a, b) => (ini(b) < ini(a) ? b : a)))
   if (ini(ls[prim]) > VAZIO) {
     // ela entra junto com o motion, e as de baixo não esperam mais por ela: cada uma volta para a hora em que é dita
     const antes = ls
-    ls = medirFala(m, f, m.dur)!
+    ls = soDitas(m.tpl, medirFala(m, f, m.dur)!)
     ls.forEach((l, k) => {
       if (k === prim) comecar(l, 0, 0)
       else if (!l.achou) l.ts = antes[k].ts
@@ -540,7 +549,7 @@ export function ditoTraduzido(m: Pick<Motion, 'tpl' | 'campos' | 'srcT' | 'dur' 
   if (!dito) return null
   const x0 = src2ed(f.ranges, f.edDur, m.srcT)
   const de = linhasDe(m.tpl, m.campos)
-  const ls = linhasDe(m.tpl, campos)
+  let ls = linhasDe(m.tpl, campos)
   /** A dublagem da fala que se ouve neste ponto do vídeo (s depois do começo do motion). */
   const falaEm = (t: number) => dub.findLast((d) => d.ini <= x0 + t + 0.05 && x0 + t < d.fim + 1.5)
   const naDub = (t: number) => {
@@ -581,6 +590,8 @@ export function ditoTraduzido(m: Pick<Motion, 'tpl' | 'campos' | 'srcT' | 'dur' 
       completar(l)
     } else l.ts = repartir(o.ps, horas.map(naDub), l.ps, id)
   }
+  ls = soDitas(m.tpl, ls)
+  if (!ls.length) return null
   encaixar(m.tpl, ls)
   const prim = ls.reduce((a, b) => (ini(b) < ini(a) ? b : a))
   if (ini(prim) > VAZIO) comecar(prim, 0, 0)
@@ -658,6 +669,7 @@ export function acertarNaFala(m: Motion, f: Falado, desde: number, limite: numbe
     const partes = !!m.ia && !fixo && (CENA_PARTES as readonly TplId[]).includes(m.tpl)
     ls = medirFala({ ...m, srcT }, f, Math.min(30, limite - xr), Math.min(partes ? LONGE_CENA : 30, limite - xr))
     if (!ls) return igual
+    ls = soDitas(m.tpl, ls)
     encaixar(m.tpl, ls)
     const textos = ls.filter((l) => l.achou && !l.nome).map(ini)
     const nomes = ls.filter((l) => l.achou && l.nome).map(ini)

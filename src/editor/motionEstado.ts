@@ -3,14 +3,14 @@
 // gráfico em uso, em kits.ts.
 import { create } from 'zustand'
 import {
-  MO_CATS, MO_DUR_MIN, MO_TPL, moAcharTrecho, moAparar, moAplicarAuto, moAplicarPedidos, moCamposDeTexto, moCamposPadrao, moFalaDe,
+  ehTroca, MO_CATS, MO_DUR_MIN, MO_TPL, moAcharTrecho, moAparar, moAplicarAuto, moAplicarPedidos, moCamposDeTexto, moCamposPadrao, moFalaDe,
   moFalasIA, moPedInfo, moPedidosIA, moTextoPedidos, moTextoRoteiro, moTplAuto, type Campos, type InfoPedido, type Motion, type Pedido,
   type RespostaMotion, type TextoMo, type TplId, type Xf,
 } from '../core/motion'
 import { textoMantido } from '../core/inserts'
 import { acertarNovos, acompanha, palavraDita } from '../core/motionFala'
 import { ehCena, gostoImpacto, type CenaId, type GostoImpacto } from '../core/motionCena'
-import { contaMotions, guiaMotions, quantosMotions, tiposDoPedido, type Impacto, type Quanto } from '../core/motionIA'
+import { contaMotions, guiaMotions, quantosMotions, tiposDoPedido, type Impacto, type MotionDela, type Quanto } from '../core/motionIA'
 import { inicioFala } from '../core/cortes'
 import { donoDoVao, ed2src, ed2srcIni, ehVao, ehVinheta, montados, semGravacao, src2ed, ZONA_VINHETA } from '../core/trechos'
 import type { Fala } from '../core/tipos'
@@ -20,9 +20,12 @@ import { abrirControle } from './abaMeio'
 import { trechosAgora } from './agora'
 import { useSelMidia } from './insercaoPool'
 import { projetoAtual, somarCustoIA } from './consumo'
-import { KIT_PADRAO } from '../core/kits'
+import { KIT_PADRAO, kitComTexto } from '../core/kits'
+import { assentado, caixaDoDesenho, camposDoDesenho, camposEm, comOutroDesenho, fichaDoDesenho, mesmoDesenho, porTextos, textoPrincipal, textosDo, type DesenhoLivre } from '../core/motionLivre'
+import { nomeLivre } from '../core/pedidoKit'
+import { IDS_FONTES } from './fontesMo'
 import { useGerar } from './geracaoIA'
-import { apagarKit, useKits } from './kits'
+import { ajustar, apagarKit, atualizarKit, escolherKit, guardarKit, kitOriginal, resolverKit, todosKits, useKits } from './kits'
 import { fichaDe, moBBox, moTEstatico, quadroMo, type Desenhavel, type Quadro } from './motionDesenho'
 import { situar, type NoTempo } from './motionSituado'
 import { moSomParar, moSomTocar } from './motionSom'
@@ -267,12 +270,28 @@ const IRMAOS: TplId[][] = [['ls', 'ck', 'et', 'rk'], ['nb', 'pb', 'an'], ['gb', 
 /** Os textos do motion em outro tipo: os dele, se os dois pedem o mesmo; senão, os das palavras marcadas ou da fala. */
 export function camposNoTipo(m: Motion, k: TplId): Campos {
   if (k === m.tpl || IRMAOS.some((g) => g.includes(k) && g.includes(m.tpl))) return m.campos
+  const livre = desenhoEm(k, m.kit)
+  if (livre) return noDesenho(m, livre)
   const { items } = ED()
   const it = moFalaDe(items, m.srcT)
   if (!it) return { ...MO_TPL[k].demo }
-  if (m.de) return moAparar(moCamposDeTexto(k, m.de, items, it), m.de)
+  const texto = m.de || (m.tpl === 'lv' && textoPrincipal(m))
+  if (texto) return moAparar(moCamposDeTexto(k, texto, items, it), texto)
   const wi = it.words ? Math.max(0, it.words.findIndex((w) => w.s >= m.srcT - 0.005)) : 0
   return moAparar(moCamposPadrao(k, items, it, wi), textoMantido(it))
+}
+/** O desenho que a pessoa fez do zero neste template, quando o tipo é o dele. */
+const desenhoEm = (tpl: TplId, kit?: string): DesenhoLivre | undefined => (tpl === 'lv' ? fichaDe(kit ?? kitAtual()).livre : undefined)
+/** O motion que a pessoa fez do zero e que vem neste template: a IA também o põe no vídeo, se há o que escrever nele. */
+export function motionDela(kit = kitAtual()): MotionDela | null {
+  const { n, livre } = fichaDe(kit)
+  return livre && textosDo(livre).length ? { n, d: livre } : null
+}
+/** Os textos deste motion num desenho feito do zero. */
+function noDesenho(m: Motion, d: DesenhoLivre): Campos {
+  if (m.livre) return camposEm(m.livre, d, m.campos)
+  const texto = textoPrincipal(m)
+  return porTextos(d, texto, MO_TPL[m.tpl].campos.map(([c]) => m.campos[c]?.trim()).filter((s) => s !== texto))
 }
 /** O motion com o tempo de dizer e ler tudo o que ele mostra, a partir de onde ele está. */
 export function comTempo(m: Motion): Motion {
@@ -282,8 +301,14 @@ export function comTempo(m: Motion): Motion {
 export function trocarTemplate(id: string, k: TplId) {
   const m = acharMotion(id)
   if (!m || m.tpl === k) return
-  const n: Motion = { ...m, tpl: k, campos: camposNoTipo(m, k), dur: m.de ? m.dur : MO_TPL[k].dur, chave: null, xf: undefined, lugar: xfDe(k, m.kit) }
+  const n = noTipo(m, k)
   mudarMotion(id, m.de ? noComeco(m, n) : comTempo(n))
+}
+function noTipo(m: Motion, k: TplId): Motion {
+  // (um feito do zero e nunca guardado não é de template nenhum: ao virar outro tipo, veste o que está em uso)
+  const kit = m.kit ?? kitAtual()
+  const livre = desenhoEm(k, kit)
+  return { ...m, kit, tpl: k, campos: camposNoTipo({ ...m, kit }, k), livre, dur: m.de ? m.dur : (livre?.dur ?? MO_TPL[k].dur), chave: null, xf: undefined, lugar: xfDe(k, kit) }
 }
 /** O começo (tempo T) do motion das palavras marcadas, no tipo dele. null = elas não estão mais inteiras na fala. */
 function comecoMarcado(m: Motion): number | null {
@@ -317,46 +342,201 @@ function ateProximo(x: number, menos?: string) {
 
 /** O motion com outro kit. Uma posição escolhida pela pessoa continua com o mesmo centro (o tamanho do desenho muda com o kit). */
 function comKit(m: Motion, kit: string): Motion {
+  // (o feito do zero já tem as cores e as letras dele)
+  if (m.livre) return { ...m, kit }
   const n: Motion = { ...m, kit, lugar: xfDe(m.tpl, kit) }
   if (!m.xf) return n
   const Q = quadroAgora()
   const [a, b] = [moBBox(m, Q), moBBox(n, Q)]
   const { x, y, s } = m.xf
-  n.xf = { x: Math.round(x + ((a.x1 - b.x1) * s) / 2), y: Math.round(y + ((a.y1 - b.y1) * s) / 2), s }
+  n.xf = { x: Math.round(x + ((a.x0 + a.x1 - b.x0 - b.x1) * s) / 2), y: Math.round(y + ((a.y0 + a.y1 - b.y0 - b.y1) * s) / 2), s }
   return n
 }
 export const kitDoMotion = (m: Desenhavel) => fichaDe(m.kit).id
+/** Os tipos que são uma frase, com um rótulo ou outro: num template feito do zero, eles viram o motion dele. (Uma lista ou um gráfico perderia o que tem.) */
+const FRASES: ReadonlySet<TplId> = new Set<TplId>(['let', 'hl', 'tt', 'cp', 'ma', 'en', 'qt', 'tw', 'cx', 'co', 'qz', 'al', 'ci', 'nc', 'so', 'lo', 'ft', 'nb', 'bt', 'bu', 'no', 'cm', 'de'])
+/** O motion no template que a pessoa escolheu para ele. Um feito do zero troca de desenho ou, num template sem desenho, vira o tipo que combina com o texto. */
+function noKit(m: Motion, kit: string): Motion {
+  const livre = desenhoEm('lv', kit)
+  if (livre && (m.livre || FRASES.has(m.tpl))) return { ...m, kit, tpl: 'lv', livre, campos: noDesenho(m, livre), xf: undefined, tx: undefined, lugar: xfDe('lv', kit) }
+  if (!m.livre) return comKit(m, kit)
+  const texto = textoPrincipal(m)
+  return noTipo({ ...m, kit }, moTplAuto({ texto, ix: texto.split(/\s+/).map((_, i) => i) }))
+}
 /** Troca o kit de um motion. */
 export function trocarKit(id: string, kit: string) {
-  setMotions((ms) => ms.map((m) => (m.id === id && kitDoMotion(m) !== kit ? comKit(m, kit) : m)))
+  setMotions((ms) => ms.map((m) => (m.id === id && (m.livre ? m.kit : kitDoMotion(m)) !== kit ? noKit(m, kit) : m)))
 }
-/** Veste com este kit todos os motions do vídeo. */
+/** Veste com este kit todos os motions do vídeo. (Os feitos do zero ficam como a pessoa os desenhou.) */
 export function usarKitNosMotions(kit: string) {
-  setMotions((ms) => ms.map((m) => (kitDoMotion(m) !== kit ? comKit(m, kit) : m)))
+  setMotions((ms) => ms.map((m) => (!m.livre && kitDoMotion(m) !== kit ? comKit(m, kit) : m)))
 }
 /** Pinta estes motions com as duas cores da pessoa (null = de volta às do template). */
 export function pintarMotions(ids: readonly string[], marca: [string, string] | null) {
   setMotions((ms) =>
     ms.map((m) => {
-      if (!ids.includes(m.id)) return m
+      if (!ids.includes(m.id) || m.livre) return m
       const { marca: _, ...resto } = m.tx ?? {}
       const tx: TextoMo = marca ? { ...resto, marca } : resto
       return { ...m, tx: Object.keys(tx).length ? tx : undefined }
     }),
   )
 }
-/** Tem ajuste de letra, cor ou posição? (as cores da marca são do vídeo todo: não contam) */
-export function temAjustes({ tx, xf }: Motion) {
+/** Mudou a letra ou alguma cor dele? (as cores da marca são do vídeo todo: não contam) */
+export function temLetraDela({ tx }: Pick<Motion, 'tx'>) {
   const { marca: _, ...resto } = tx ?? {}
-  return !!xf || Object.keys(resto).length > 0
+  return Object.keys(resto).length > 0
 }
-/** A letra, as cores e a posição voltam às do template (nas cores da marca, se ele está nelas). */
-export const restaurarVisual = (id: string) => mudarMotion(id, ({ tx }) => ({ tx: tx?.marca && { marca: tx.marca }, xf: undefined }))
-/** Apaga um kit da pessoa; os motions que o usavam passam para o que fica em uso. */
+/** O lugar em que um feito do zero foi desenhado. */
+export function ondeFoiFeito(d: DesenhoLivre): Xf {
+  const b = caixaDoDesenho(d)
+  return { x: Math.round(b.x0), y: Math.round(b.y0), s: 1 }
+}
+/** O template de um motion feito do zero, se ele foi guardado como um. */
+export const modeloDele = (m: Motion) => (m.livre && m.kit ? desenhoEm('lv', m.kit) : undefined)
+/** A pessoa o deixou num lugar ou num tamanho que não é o do template? */
+function foraDoLugar(m: Motion) {
+  if (!m.xf) return false
+  const t = xfDe(m.tpl, kitDoMotion(m)) ?? (m.livre && ondeFoiFeito(m.livre))
+  return !t || t.x !== m.xf.x || t.y !== m.xf.y || t.s !== m.xf.s
+}
+/** O desenho dele já não é o do template. */
+const redesenhado = (m: Motion) => {
+  const t = modeloDele(m)
+  return !!t && !mesmoDesenho(t, m.livre)
+}
+/** Tem ajuste de letra, de cor, de posição ou nas palavras do template? */
+export const temAjustes = (m: Motion) => foraDoLugar(m) || redesenhado(m) || (!m.livre && temLetraDela(m)) || Object.keys(m.campos).some(ehTroca)
+/** A letra, as cores, a posição e as palavras do desenho voltam às do template (nas cores da marca, se ele está nelas). O que a pessoa escreveu fica. */
+export const restaurarVisual = (id: string) =>
+  mudarMotion(id, (m) => {
+    const { tx, livre } = m
+    if (livre) {
+      const t = modeloDele(m)
+      return t ? { livre: t, campos: noDesenho(m, t), xf: undefined } : { xf: ondeFoiFeito(livre) }
+    }
+    return { tx: tx?.marca && { marca: tx.marca }, xf: undefined, campos: Object.fromEntries(Object.entries(m.campos).filter(([k]) => !ehTroca(k))) }
+  })
+
+const daChave = (kit: string) => (k: string) => k.startsWith(kit + ':') || k.startsWith('pe:' + kit + ':')
+/** Este template tem cores, fontes ou lugares mudados pela pessoa? */
+export const kitMudado = (id: string) => !!useKits.getState().ajustes[id] || Object.keys(UI().xfTpl).some(daChave(id))
+/** O template volta a ser como foi feito: as cores, as fontes e o lugar de cada tipo. */
+export function resetarKit(id: string) {
+  if (useKits.getState().ajustes[id]) ajustar(id, null)
+  const dele = daChave(id)
+  useMotion.setState((s) => ({ xfTpl: Object.fromEntries(Object.entries(s.xfTpl).filter(([k]) => !dele(k))) }))
+  salvarXfTpl()
+}
+
+const PADRAO = 'Meu padrão'
+/** Este motion já tem a cara dos próximos. */
+export const ehPadrao = (m: Motion) => (m.livre ? m.kit : kitDoMotion(m)) === kitAtual() && (m.livre ? !!modeloDele(m) && !redesenhado(m) : !temLetraDela(m) && !m.tx?.marca) && !foraDoLugar(m)
+/**
+ * O visual deste motion passa a ser o dos próximos: a letra e as cores viram um template da pessoa (em "Meus templates"), e o lugar e o tamanho,
+ * os deste tipo. Sem letra nem cor mudadas, o padrão é o próprio template dele.
+ */
+export function salvarComoPadrao(id: string) {
+  const m = acharMotion(id)
+  if (!m) return
+  if (m.livre) {
+    // (o padrão é o próprio desenho: ele vira um template, se ainda não é)
+    const d = noLugarDele(m)
+    const kit = m.kit && mesmoDesenho(modeloDele(m), d) ? m.kit : guardarDesenho(d, PADRAO)
+    if (!kit) return
+    escolherKit(kit)
+    return mudarMotion(id, { kit, livre: d, campos: camposEm(m.livre, d, m.campos), xf: undefined })
+  }
+  const de = fichaDe(m.kit)
+  const k = kitComTexto(de, m.tx)
+  const lugar = m.xf ?? m.lugar
+  let kit = de.id
+  if (k !== de) {
+    kit = 'meu:' + novoId()
+    const { grupo: _, ...ficha } = k
+    guardarKit({ ...ficha, id: kit, n: nomeLivre(PADRAO, todosKits().map((x) => x.n)), desc: 'A partir de ' + de.n })
+  }
+  escolherKit(kit)
+  if (lugar && (m.xf || kit !== de.id)) {
+    mudarXfTpl(m.tpl, { x: lugar.x, y: lugar.y, s: lugar.s })
+    salvarXfTpl()
+  }
+  // (no template novo, a letra e as cores já são dele; se ela o pôs num lugar, ele fica onde está, mesmo perto do rosto)
+  mudarMotion(id, { kit, tx: undefined, lugar: xfDe(m.tpl, kit) })
+}
+/** Todos os motions do vídeo com a cara do padrão, sem os ajustes de letra e de cor que tinham. */
+export function vestirTodos(kit = kitAtual()) {
+  setMotions((ms) => ms.map((m) => (!m.livre && (kitDoMotion(m) !== kit || m.tx) ? { ...comKit(m, kit), tx: undefined } : m)))
+}
+/** Apaga um kit da pessoa; os motions que o usavam passam para o que fica em uso. (Os feitos do zero levam o desenho com eles.) */
 export function removerKit(id: string) {
   const novo = kitAtual() === id ? KIT_PADRAO : kitAtual()
-  if (ED().motions.some((m) => kitDoMotion(m) === id)) setMotions((ms) => ms.map((m) => (kitDoMotion(m) === id ? comKit(m, novo) : m)))
+  if (ED().motions.some((m) => kitDoMotion(m) === id)) setMotions((ms) => ms.map((m) => (kitDoMotion(m) !== id ? m : m.livre ? { ...m, kit: undefined } : comKit(m, novo))))
+  if (ED().moPeds.some((p) => p.kit === id)) ED().set({ moPeds: ED().moPeds.map((p) => (p.kit === id ? { ...p, kit: novo, tpl: p.tpl === 'lv' ? 'auto' : p.tpl } : p)) })
   apagarKit(id)
+}
+
+// ---------- os feitos do zero (estudio.ts) ----------
+
+/** O desenho com as camadas onde elas estão na tela, se a pessoa mudou o motion de lugar ou de tamanho. */
+const noLugarDele = (m: Motion): DesenhoLivre => (m.livre && m.xf && foraDoLugar(m) ? assentado(m.livre, m.xf) : m.livre!)
+/** Guarda o desenho em "Meus templates" e devolve o id dele. null = não coube no navegador. capa = a imagem dele, para a Zivo IA ver. */
+export function guardarDesenho(d: DesenhoLivre, nome: string, capa?: string): string | null {
+  const id = 'meu:' + novoId()
+  const k = fichaDoDesenho(d, id, nomeLivre(nome.trim() || 'Meu motion', todosKits().map((x) => x.n)), IDS_FONTES)
+  if (guardarKit({ ...k, ...(capa && { capa }) })) return id
+  apagarKit(id)
+  return null
+}
+/** Muda o desenho de um template. Os motions do vídeo que ainda estão como ele estava mudam junto, com os textos deles. false = não coube. */
+export function atualizarDesenho(id: string, d: DesenhoLivre, capa?: string): boolean {
+  const [velho, era] = [kitOriginal(id), resolverKit(id)]
+  // (as cores e as letras que ela tinha trocado no template já estão no desenho que o estúdio abriu)
+  if (!atualizarKit({ ...comOutroDesenho(era, d, IDS_FONTES), ...(capa && { capa }) })) {
+    atualizarKit(velho)
+    return false
+  }
+  if (useKits.getState().ajustes[id]) ajustar(id, null)
+  const antes = era.livre
+  const igual = (m: Motion) => m.kit === id && !!m.livre && !!antes && mesmoDesenho(m.livre, antes)
+  if (ED().motions.some(igual)) setMotions((ms) => ms.map((m) => (igual(m) ? { ...m, livre: d, campos: camposEm(m.livre!, d, m.campos) } : m)))
+  return true
+}
+/** Põe um motion no vídeo, já escolhido, com os ajustes dele abertos, a entrada e o som. */
+function entrarNoVideo(m: Motion) {
+  ED().set({ motions: [...ED().motions, m] })
+  useMotion.setState({ sel: m.id, pedFoco: null, marcando: null, prevTpl: null, giz: null, entra: { de: m.id, t0: performance.now() } })
+  abrirControle()
+  irAte(m)
+  moSomTocar('tpl', m, 0, UI().somOn, quadroAgora())
+}
+/** O motion feito do zero entra onde a agulha está (dentro da abertura ou perto do fim, no lugar mais próximo em que ele cabe), como foi desenhado. */
+export function porDesenho(d: DesenhoLivre, kit?: string): string {
+  const { ranges, edDur } = trechosAgora()
+  const [ini, fim] = [foraDaVinheta(ranges, 0), foraDaVinheta(ranges, edDur)]
+  const dur = Math.max(1, Math.min(d.dur, fim - ini))
+  const x = Math.max(ini, Math.min(fim - dur, src2ed(ranges, edDur, previaAtual.p?.currentTime ?? 0)))
+  const m: Motion = { id: novoId(), tpl: 'lv', ...(kit && { kit }), campos: camposDoDesenho(d), livre: d, srcT: ed2srcIni(ranges, x), dur: mil(dur), xf: ondeFoiFeito(d), naFala: false }
+  entrarNoVideo(m)
+  return m.id
+}
+/** O feito do zero no lugar do trecho marcado: o que é dito acompanha a fala. */
+export function porDesenhoNaFala(uid: number, d: DesenhoLivre, kit?: string): string | null {
+  const [it, p] = [falaPorUid(uid), pedDe(uid)]
+  const inf = it && p && infoPedido(it, p)
+  if (!inf) return null
+  const { ranges, edDur } = trechosAgora()
+  const cabe = ateProximo(src2ed(ranges, edDur, inf.s))
+  const dur = p.dur || Math.max(inf.durPal, Math.min(cabe, Math.max(d.dur, inf.durPal + LER_ULTIMA)))
+  const m: Motion = { id: novoId(), tpl: 'lv', ...(kit && { kit }), campos: camposDoDesenho(d), livre: d, srcT: inf.s, dur: mil(dur), xf: ondeFoiFeito(d), de: inf.texto }
+  ED().set({ moPeds: ED().moPeds.filter((x) => x.uid !== uid) })
+  entrarNoVideo(m)
+  return m.id
+}
+/** O motion volta do estúdio com o desenho mudado. */
+export function redesenharMotion(id: string, d: DesenhoLivre, kit?: string) {
+  mudarMotion(id, { livre: d, campos: camposDoDesenho(d), dur: d.dur, xf: ondeFoiFeito(d), ...(kit && { kit }) })
+  mostrarMotion(id)
 }
 
 // ---------- falas marcadas ----------
@@ -375,7 +555,7 @@ export function infoPedido(it: Fala, p: Pedido): InfoPedido | null {
   const inf = moPedInfo(it, p.sel, ranges, edDur)
   if (!inf) return null
   const tpl = tipoDoPedido(inf, p)
-  return naHoraDele(it, inf, { tpl, campos: camposDoTexto(it, tpl, inf.texto) })
+  return naHoraDele(it, inf, { tpl, campos: camposDoTexto(it, tpl, inf.texto, p.kit) })
 }
 /** O Lettering mostra uma palavra só: com várias marcadas, ele espera a hora em que ela é dita. */
 function naHoraDele(it: Fala, inf: InfoPedido, { tpl, campos }: Pick<Motion, 'tpl' | 'campos'>): InfoPedido {
@@ -402,7 +582,7 @@ const todasPalavras = (uid: number) => falaPorUid(uid)?.words?.map((_, i) => i) 
 export function esperarMarcacao(uid: number | null) {
   useMotion.setState({ marcando: uid, sel: null, pedFoco: null, prevTpl: null, giz: null })
 }
-/** Terminou de marcar: o rascunho entra no preview, e a coluna do meio mostra os tipos com as palavras dele. */
+/** Terminou de marcar: a coluna do meio pergunta em qual template (com ele já escolhido antes, o rascunho entra de novo no preview). */
 export function soltarMarcacao(uid: number) {
   useMotion.setState({ marcando: null, sel: null })
   if (pedDe(uid)) verRascunho(uid, true)
@@ -414,8 +594,18 @@ export function marcarFalaInteira(uid: number) {
 /** Um motion do kit solto numa fala: fixa o tipo (e marca a fala inteira se nada estiver marcado nela). */
 export function soltarTemplate(uid: number, k: TplId) {
   if (!pedDe(uid)) marcarPalavras(uid, todasPalavras(uid))
-  if (!pedDe(uid)) return
-  mudarPedido(uid, { tpl: k })
+  const p = pedDe(uid)
+  if (!p) return
+  mudarPedido(uid, { tpl: k, kit: k === 'lv' ? kitAtual() : (p.kit ?? kitAtual()) })
+  verRascunho(uid, true)
+}
+/**
+ * A pessoa escolheu o template do trecho marcado: ele aparece no vídeo, no tipo que combina com o texto. (Num que ela fez do zero, é o motion dela.) O
+ * escolhido fica em uso.
+ */
+export function escolherTemplate(uid: number, kit: string) {
+  escolherKit(kit)
+  setPeds((ps) => ps.map((p) => (p.uid === uid ? { ...p, kit, tpl: p.tpl !== 'auto' && p.tpl !== 'lv' ? p.tpl : desenhoEm('lv', kit) ? 'lv' : 'auto' } : p)))
   verRascunho(uid, true)
 }
 /**
@@ -425,14 +615,11 @@ export function soltarTemplate(uid: number, k: TplId) {
 export function criarNoEspaco(uid: number, k: TplId) {
   const r = trechosAgora().ranges.find((x) => x.vazio === 'vao' && x.uid === uid)
   if (!r || ehCena(k)) return soltarTemplate(uid, k)
-  const m: Motion = { id: novoId(), tpl: k, kit: kitAtual(), campos: { ...MO_TPL[k].demo }, srcT: r.s, dur: mil(Math.max(MO_DUR_MIN[k], Math.min(MO_TPL[k].dur, r.e - r.s))), naFala: false }
+  const { campos, dur, livre } = exemploDe(k)
+  const m: Motion = { id: novoId(), tpl: k, kit: kitAtual(), campos: { ...campos }, srcT: r.s, dur: mil(Math.max(MO_DUR_MIN[k], Math.min(dur, r.e - r.s))), naFala: false, ...(livre && { livre }) }
   const lugar = xfDe(k)
   if (lugar) m.lugar = lugar
-  ED().set({ motions: [...ED().motions, m] })
-  useMotion.setState({ sel: m.id, pedFoco: null, marcando: null, prevTpl: null, giz: null, entra: { de: m.id, t0: performance.now() } })
-  abrirControle()
-  irAte(m)
-  moSomTocar('tpl', m, 0, UI().somOn, quadroAgora())
+  entrarNoVideo(m)
 }
 /** "Usar" num tipo do kit: ele vai para a fala em que a agulha está (numa pausa, a de antes; no encerramento, a última). */
 export function usarNaAgulha(k: TplId) {
@@ -457,22 +644,30 @@ export interface Rascunho {
   srcT: number
   dur: number
   kit: string
+  /** O desenho do template, num que a pessoa fez do zero. */
+  livre?: DesenhoLivre
   lugar?: Xf
+  /** Falta a pessoa escolher o template: ele tem só o lugar na linha do tempo. */
+  espera?: boolean
 }
 const rascCache = new Map<string, Campos>()
-/** Os textos de um tipo com as palavras marcadas (sempre o mesmo objeto enquanto elas são as mesmas). */
-export function camposDoTexto(it: Fala, tpl: TplId, texto: string): Campos {
+const noDesenhoCache = new WeakMap<DesenhoLivre, Map<string, Campos>>()
+/** Os textos de um tipo com as palavras marcadas (sempre o mesmo objeto enquanto elas são as mesmas). kit = de que template é o feito do zero. */
+export function camposDoTexto(it: Fala, tpl: TplId, texto: string, kit?: string): Campos {
+  const livre = desenhoEm(tpl, kit)
+  const cache = livre ? (noDesenhoCache.get(livre) ?? new Map<string, Campos>()) : rascCache
+  if (livre) noDesenhoCache.set(livre, cache)
   const k = tpl + '|' + it.uid + '|' + texto
-  let campos = rascCache.get(k)
+  let campos = cache.get(k)
   if (!campos) {
-    campos = moAparar(moCamposDeTexto(tpl, texto, ED().items, it), texto)
-    if (rascCache.size > 600) rascCache.clear()
-    rascCache.set(k, campos)
+    campos = livre ? camposDoDesenho(livre, texto) : moAparar(moCamposDeTexto(tpl, texto, ED().items, it), texto)
+    if (cache.size > 600) cache.clear()
+    cache.set(k, campos)
   }
   return campos
 }
 /** O tipo do rascunho: o que a pessoa escolheu ou o que combina com o texto. */
-export const tipoDoPedido = (inf: InfoPedido, p: Pedido): TplId => (p.tpl !== 'auto' ? p.tpl : moTplAuto(inf))
+export const tipoDoPedido = (inf: InfoPedido, p: Pedido): TplId => (p.tpl !== 'auto' && (p.tpl !== 'lv' || desenhoEm('lv', p.kit)) ? p.tpl : moTplAuto(inf))
 /** Depois da última palavra marcada, ele ainda fica um pouco: ela só entra quando é dita, e é preciso lê-la (s). */
 const LER_ULTIMA = 1.2
 /**
@@ -484,17 +679,21 @@ export function durDoPedido(inf: InfoPedido, p: Pedido): number {
   const tpl = tipoDoPedido(inf, p)
   const { ranges, edDur } = trechosAgora()
   const cabe = ateProximo(src2ed(ranges, edDur, inf.s))
-  return Math.max(inf.durPal, Math.min(Math.max(MO_DUR_MIN[tpl], acompanha(tpl) ? inf.durPal + LER_ULTIMA : 0), cabe))
+  return Math.max(inf.durPal, Math.min(Math.max(desenhoEm(tpl, p.kit)?.dur ?? MO_DUR_MIN[tpl], acompanha(tpl) ? inf.durPal + LER_ULTIMA : 0), cabe))
 }
 export function rascunho(it: Fala, p: Pedido): Rascunho | null {
   const inf = infoPedido(it, p)
   if (!inf) return null
   const tpl = tipoDoPedido(inf, p)
-  return { uid: it.uid!, tpl, campos: camposDoTexto(it, tpl, inf.texto), srcT: inf.s, dur: mil(durDoPedido(inf, p)), kit: kitAtual(), lugar: xfDe(tpl) }
+  const kit = p.kit ?? kitAtual()
+  const livre = desenhoEm(tpl, kit)
+  return { uid: it.uid!, tpl, campos: camposDoTexto(it, tpl, inf.texto, kit), srcT: inf.s, dur: mil(durDoPedido(inf, p)), kit, lugar: xfDe(tpl, kit), ...(livre && { livre }), ...(!p.kit && { espera: true }) }
 }
+/** Os que aparecem no vídeo: os que já têm template. */
 export function rascunhos(): Rascunho[] {
   const out: Rascunho[] = []
   for (const p of ED().moPeds) {
+    if (!p.kit) continue
     const it = falaPorUid(p.uid)
     const r = it && rascunho(it, p)
     if (r) out.push(r)
@@ -509,15 +708,22 @@ export function mostrarMotion(id: string) {
   useMotion.setState({ prevTpl: null, giz: null, entra: { de: id, t0: performance.now() } })
   moSomTocar('tpl', m, 0, UI().somOn && m.som !== false, quadroAgora())
 }
-/** Leva a agulha até o rascunho, já parado depois da entrada. entrando = mostra a entrada dele antes, com o som. */
+/** Leva a agulha até o rascunho, já parado depois da entrada. entrando = mostra a entrada dele antes, com o som (se já tem template). */
 export function verRascunho(uid: number, entrando = false) {
   const it = falaPorUid(uid)
   const p = pedDe(uid)
   const r = it && p && rascunho(it, p)
+  if (r?.espera) entrando = false
   useMotion.setState({ pedFoco: uid, marcando: null, prevTpl: null, giz: null, entra: r && entrando ? { de: uid, t0: performance.now() } : null })
   if (!r) return
   irAte(r, it)
   if (entrando) moSomTocar('tpl', r, 0, UI().somOn, quadroAgora())
+}
+/** Clique num trecho marcado: a agulha vai até ele, e os ajustes (o template, o tipo e a duração) abrem no Controle de Efeitos. */
+export function abrirPedido(uid: number) {
+  useMotion.setState({ sel: null })
+  verRascunho(uid)
+  abrirControle()
 }
 /** "Criar agora": o rascunho vira motion como está, sem chamar a IA. */
 export function criarDoRascunho(uid: number) {
@@ -527,6 +733,7 @@ export function criarDoRascunho(uid: number) {
   if (!r) return
   const m: Motion = { id: novoId(), tpl: r.tpl, kit: r.kit, campos: { ...r.campos }, srcT: r.srcT, dur: r.dur, de: infoPedido(it!, p!)?.texto }
   if (r.lugar) m.lugar = r.lugar
+  if (r.livre) m.livre = r.livre
   ED().set({ motions: [...ED().motions, m], moPeds: ED().moPeds.filter((x) => x.uid !== uid) })
   useMotion.setState({ sel: m.id, entra: null, pedFoco: UI().pedFoco === uid ? null : UI().pedFoco })
   abrirControle()
@@ -543,7 +750,12 @@ export function verTemplate(k: TplId) {
 }
 /** O exemplo de um tipo, onde a agulha está. */
 export function objTemplate(k: TplId): Desenhavel {
-  return situar({ tpl: k, campos: MO_TPL[k].demo, dur: MO_TPL[k].dur, xf: xfDe(k), srcT: previaAtual.p?.currentTime ?? 0, naFala: false })
+  return situar({ tpl: k, ...exemploDe(k), xf: xfDe(k), srcT: previaAtual.p?.currentTime ?? 0, naFala: false })
+}
+/** Os textos de exemplo e a duração de um tipo do kit em uso (no feito do zero, os do desenho). */
+function exemploDe(k: TplId): Pick<Desenhavel, 'campos' | 'dur' | 'livre'> {
+  const livre = desenhoEm(k)
+  return livre ? { campos: camposDoDesenho(livre), dur: livre.dur, livre } : { campos: MO_TPL[k].demo, dur: MO_TPL[k].dur }
 }
 
 // ---------- criação com a IA (função motion-kit) ----------
@@ -573,12 +785,12 @@ export async function chamarMotionIA(acao: 'pedidos' | 'auto' | 'kit', corpo: Re
   return j
 }
 /** O guia dos motions e, se a pessoa contou algo do vídeo (o mesmo texto de Gerar mídias), isso como contexto. */
-export function guiaDaIA(im?: Impacto | null, marcadas?: CenaId[]) {
+export function guiaDaIA(im?: Impacto | null, marcadas?: CenaId[], dela?: MotionDela | null) {
   const sobre = useGerar.getState().sobre.trim()
-  return guiaMotions(im, marcadas) + (sobre ? '\n\nSOBRE O VÍDEO, nas palavras de quem o fez. Use para decidir o que merece destaque e o tom; nos motions só entra o que é dito na fala:\n' + sobre : '')
+  return guiaMotions(im, marcadas, dela) + (sobre ? '\n\nSOBRE O VÍDEO, nas palavras de quem o fez. Use para decidir o que merece destaque e o tom; nos motions só entra o que é dito na fala:\n' + sobre : '')
 }
-async function motionsDaIA(acao: 'pedidos' | 'auto', corpo: Record<string, unknown>, im?: Impacto | null, marcadas?: CenaId[]): Promise<RespostaMotion[]> {
-  const j = await chamarMotionIA(acao, { ...corpo, tipos: tiposDoPedido(im, marcadas), guia: guiaDaIA(im, marcadas) })
+async function motionsDaIA(acao: 'pedidos' | 'auto', corpo: Record<string, unknown>, im?: Impacto | null, marcadas?: CenaId[], dela?: MotionDela | null): Promise<RespostaMotion[]> {
+  const j = await chamarMotionIA(acao, { ...corpo, tipos: tiposDoPedido(im, marcadas, dela), guia: guiaDaIA(im, marcadas, dela) })
   if (!Array.isArray(j.motions)) throw new Falha('resposta sem motions')
   return j.motions as RespostaMotion[]
 }
@@ -646,10 +858,10 @@ async function gerarMarcadas(segue: boolean): Promise<string | null> {
   } finally {
     parar()
   }
-  // um motion por pedido, na mesma ordem
-  const kit = kitAtual()
+  // um motion por pedido, na mesma ordem, no template que a pessoa escolheu para ele (ou no que está em uso)
   const criados = moAplicarPedidos(items, peds, lst, novoId).map((m, i): Motion => {
     const { it, inf, p, digitou } = peds[i]
+    const kit = p.kit ?? kitAtual()
     const lugar = xfDe(m.tpl, kit)
     const hora = naHoraDele(it, inf, m)
     return {
@@ -664,7 +876,8 @@ async function gerarMarcadas(segue: boolean): Promise<string | null> {
   const livres = criados.filter((_, i) => !peds[i].digitou)
   const certos = acertarNovos(livres, [...ED().motions, ...criados.filter((m) => !livres.includes(m))], { items, ranges, edDur }, true)
   const novos = criados.map((m) => certos[livres.indexOf(m)] ?? m)
-  ED().set({ motions: [...ED().motions, ...novos], moPeds: [] })
+  // (as que esperam um motion feito do zero continuam marcadas: elas não passam pela IA)
+  ED().set({ motions: [...ED().motions, ...novos], moPeds: ED().moPeds.filter((p) => p.tpl === 'lv') })
   const feito = novos.length + ' motion' + (novos.length > 1 ? 's criados' : ' criado')
   const continua = segue && !aviso
   useMotion.setState({
@@ -693,12 +906,13 @@ export function planoDeMotions(g: GostoMotions = UI(), motions = ED().motions) {
 /** n itens da lista, espalhados do começo ao fim. */
 const espalhar = <T,>(xs: T[], n: number): T[] => (xs.length <= n ? xs : Array.from({ length: n }, (_, i) => xs[Math.floor(((i + 0.5) * xs.length) / n)]))
 
-/** Motions novos com este kit, no lugar do tipo deles. Cada um começa quando o que ele mostra começa a ser dito e fica até a última palavra. */
+/** Motions novos com este kit (ou o que já têm), no lugar do tipo deles. Cada um começa quando o que ele mostra começa a ser dito e fica até a última palavra. */
 function vestirNovos(ms: Motion[], kit: string, onde: Pick<ReturnType<typeof trechosAgora>, 'items' | 'ranges' | 'edDur'>, outros: Motion[]): Motion[] {
   const criados = ms.map((m): Motion => {
-    const lugar = xfDe(m.tpl, kit)
+    const dele = m.kit ?? kit
+    const lugar = xfDe(m.tpl, dele)
     const it = m.ia ? null : moFalaDe(onde.items, m.srcT)
-    return { ...m, kit, ...(it && { campos: moAparar(m.campos, textoMantido(it)) }), ...(lugar && { lugar }) }
+    return { ...m, kit: dele, ...(it && { campos: moAparar(m.campos, textoMantido(it)) }), ...(lugar && { lugar }) }
   })
   return acertarNovos(criados, outros, onde)
 }
@@ -708,7 +922,7 @@ export function porMotions(lista: (RespostaMotion & { uid: number })[], kit = ki
   const { motions } = ED()
   const falas = moFalasIA(onde.items, onde.ranges)
   const res = lista.map(({ uid, ...r }): RespostaMotion => ({ ...r, fala: falas.findIndex((it) => it.uid === uid) }))
-  const novos = vestirNovos(moAplicarAuto(onde.items, motions, res, onde.ranges, onde.edDur, novoId), kit, onde, motions)
+  const novos = vestirNovos(moAplicarAuto(onde.items, motions, res, onde.ranges, onde.edDur, novoId, desenhoEm('lv', kit)), kit, onde, motions)
   if (novos.length) setMotions((ms) => [...ms, ...novos])
   return novos
 }
@@ -726,12 +940,14 @@ export async function gerarAuto(ini = 0.04, antes = '', g?: GostoMotions) {
     return
   }
   const motions = ED().motions
+  const kit = kitAtual()
+  const dela = motionDela(kit)
   useMotion.setState({ ocupado: true, fazendo: 'plano', msg: '', prevTpl: null })
   const parar = barraAndando(im ? 'A Zivo IA está lendo o roteiro e procurando os momentos de impacto…' : 'A Zivo IA está lendo o roteiro e escolhendo os motions…', ini, 0.95, 14 + alvo)
   let res: RespostaMotion[] | null = null
   let aviso = ''
   try {
-    res = await motionsDaIA('auto', { texto: moTextoRoteiro(items, motions, ranges, edDur), alvo }, im)
+    res = await motionsDaIA('auto', { texto: moTextoRoteiro(items, motions, ranges, edDur), alvo }, im, undefined, dela)
   } catch (e) {
     aviso = 'Zivo IA indisponível (' + ((e as Error).message || e) + ')' + (im?.so ? '. ' : ': motions sugeridos por regras. ')
     // (só a IA acha os pontos altos do vídeo: sem ela, nenhum momento de impacto é inventado)
@@ -739,7 +955,9 @@ export async function gerarAuto(ini = 0.04, antes = '', g?: GostoMotions) {
   } finally {
     parar()
   }
-  const novos = vestirNovos(espalhar(moAplicarAuto(items, motions, res, ranges, edDur, novoId), res ? 99 : alvo), kitAtual(), { items, ranges, edDur }, motions)
+  // (se a pessoa trocou de template enquanto a IA trabalhava, o motion que ela fez do zero continua sendo o do template em que foi pedido)
+  const escolhidos = moAplicarAuto(items, motions, res, ranges, edDur, novoId, dela?.d).map((m) => (m.livre ? { ...m, kit } : m))
+  const novos = vestirNovos(espalhar(escolhidos, res ? 99 : alvo), kitAtual(), { items, ranges, edDur }, motions)
   const fortes = novos.filter((m) => ehCena(m.tpl)).length
   ED().set({ motions: [...ED().motions, ...novos] })
   useMotion.setState({

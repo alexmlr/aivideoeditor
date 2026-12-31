@@ -1,7 +1,8 @@
 // A trilha e os efeitos sonoros (a aba Trilha e Efeitos Sonoros): onde cada um toca no vídeo editado e com que volume. A prévia, o
 // MP4 e os WAVs do XML usam as contas daqui, e por isso soam iguais.
 //   trilha: do começo ao fim do vídeo ou só no pedaço escolhido (ini e fim). Se for mais curta que ele, repete, com uma volta
-//           passando para a outra. O volume é contado a partir do da voz, e sobe quando ninguém fala.
+//           passando para a outra. O volume é contado a partir do da voz, e sobe quando ninguém fala e enquanto uma mídia que
+//           pede isso aparece (Subida).
 //   efeito: preso a um ponto de uma parte do vídeo. Se o ponto for cortado, toca no começo do próximo trecho mantido.
 //   vinheta: o som da abertura e o do encerramento, com a troca entre cada um e a trilha.
 import { fonteDe } from '../partes'
@@ -307,14 +308,59 @@ export function solta(falas: [number, number][]): (t: number) => number {
     return suave(Math.min(sobe, desce))
   }
 }
-/** O ganho da trilha em cada instante do vídeo editado. `pontas` diz como ela entra e sai (0 a 1). */
-export function ganhoDaTrilha(s: Pick<SomExtra, 'vol' | 'sobe'>, som: Pick<SomPronto, 'lufs' | 'pico'>, voz: number, dur: number, falas: [number, number][], pontas = pontasDaTrilha(dur).forca): (t: number) => number {
+/** O ganho da trilha em cada instante do vídeo editado. `pontas` diz como ela entra e sai (0 a 1); `mais`, quanto uma mídia a sobe (dB). */
+export function ganhoDaTrilha(
+  s: Pick<SomExtra, 'vol' | 'sobe'>, som: Pick<SomPronto, 'lufs' | 'pico'>, voz: number, dur: number, falas: [number, number][], pontas = pontasDaTrilha(dur).forca, mais = subidaEm([]),
+): (t: number) => number {
   const base = voz + s.vol - som.lufs
   const teto = PICO.trilha / som.pico
   const livre = solta(falas)
   return (t) => {
     const p = pontas(t)
-    return p && p * Math.min(teto, dB(base + (s.sobe === false ? 0 : SOBE * livre(t))))
+    return p && p * Math.min(teto, dB(base + (s.sobe === false ? 0 : SOBE * livre(t)) + mais(t)))
+  }
+}
+
+/** Uma mídia que sobe a trilha enquanto aparece: quanto (dB) e em quanto tempo a música sobe e volta (s). */
+export interface SobeTrilha {
+  db: number
+  s: number
+}
+/** Até onde os controles vão, e como ela começa. */
+export const SOBE_COM = { db: { min: 3, max: 18 }, s: { min: 0, max: 3 }, padrao: { db: 9, s: 0.8 } }
+/** A subida no vídeo editado: de onde até onde a mídia aparece (s). */
+export interface Subida extends SobeTrilha {
+  a: number
+  b: number
+}
+/** Com menos que isto entre duas mídias, a trilha não desce para subir de novo (s). */
+const COLADAS = 0.35
+/** Quanto a trilha está mais alta em cada instante (dB). A subida e a volta acontecem dentro do tempo da mídia: quando ela acaba, já está como antes. */
+export function subidaEm(lista: readonly Subida[]): (t: number) => number {
+  const cada = lista.flatMap((x) => {
+    if (!(x.b > x.a)) return []
+    // (a vizinha colada, ou a que está por cima, segura a música: de uma para a outra ela vai direto)
+    let b = x.b
+    let [antes, depois] = [0, 0]
+    for (const y of lista) {
+      if (y === x || !(y.b > y.a)) continue
+      const junto = Math.min(x.db, y.db)
+      if (y.a < x.a && y.b >= x.a - COLADAS) antes = Math.max(antes, junto)
+      if (y.b > x.b && y.a <= x.b + COLADAS) {
+        depois = Math.max(depois, junto)
+        b = Math.max(b, y.a)
+      }
+    }
+    return [{ a: x.a, b, antes, depois, db: x.db, s: Math.max(SECO, Math.min(x.s, (b - x.a) / 2)) }]
+  })
+  if (!cada.length) return () => 0
+  return (t) => {
+    let alto = 0
+    for (const { a, b, antes, depois, db, s } of cada) {
+      if (t < a || t >= b) continue
+      alto = Math.max(alto, Math.min(antes + (db - antes) * suave(de0a1((t - a) / s)), depois + (db - depois) * suave(de0a1((b - t) / s))))
+    }
+    return alto
   }
 }
 
@@ -492,8 +538,10 @@ export interface PedidoMistura {
   /** O volume da voz no vídeo (LUFS). */
   voz: number
   vinhetas?: VinhetaNaMistura[]
+  /** As mídias que sobem a trilha. */
+  subidas?: Subida[]
 }
-export function montarMistura({ sons, audio, sr, fontes, ranges, edDur, palavras, voz, vinhetas = [] }: PedidoMistura): Mistura {
+export function montarMistura({ sons, audio, sr, fontes, ranges, edDur, palavras, voz, vinhetas = [], subidas = [] }: PedidoMistura): Mistura {
   const m: Mistura = { dur: edDur, trilha: null, efeitos: [] }
   for (const s of sons) {
     const som = audio(s.som)
@@ -505,7 +553,7 @@ export function montarMistura({ sons, audio, sr, fontes, ranges, edDur, palavras
       const volta = voltaDa(som, sr, ate - zero)
       const [l, r] = volta ? [emLaco(som.l, volta), emLaco(som.r, volta)] : [som.l, som.r]
       const falas = ondeFala(palavras)
-      m.trilha = { som: s.som, nome: s.nome, l, r, volta, desde, ate, zero, livre: [semEscolha.desde, semEscolha.ate], entra, sai, ganho: ganhoDaTrilha(s, som, voz, edDur, falas, forca), pausas: temPausa(falas, edDur) }
+      m.trilha = { som: s.som, nome: s.nome, l, r, volta, desde, ate, zero, livre: [semEscolha.desde, semEscolha.ate], entra, sai, ganho: ganhoDaTrilha(s, som, voz, edDur, falas, forca, subidaEm(subidas)), pausas: temPausa(falas, edDur) }
     } else {
       const t = ondeEntra(s, fontes, ranges, edDur)
       if (t != null) m.efeitos.push({ id: s.id, som: s.som, nome: s.nome, l: som.l, r: som.r, t, g: Math.min(PICO.efeito / som.pico, dB(voz + s.vol - som.lufs)) })

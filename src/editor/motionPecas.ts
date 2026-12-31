@@ -11,7 +11,7 @@ import type { EventoSom } from './motionSom'
 import {
   acaso, caixa, chega, cl, degrade, disco, freia, icone, inclinada, linhaAte, mola, pr, risco, rr, vai, volta, type C, type Cor, type NomeIcone,
 } from './motionBase'
-import { compor, digitado, emTexto, fimEnf, noTom, pintarTexto, sombra, somEnf, tempoDe, type Bloco, type Ctx, type OpTexto, type Tom } from './motionEscrita'
+import { compor, digitado, emTexto, fimEnf, fixa, noTom, pintarTexto, semMarcas, sombra, somEnf, tempoDe, type Bloco, type Ctx, type OpTexto, type Tom } from './motionEscrita'
 import { barraDe, DURA, fita, FOLGA, listrasDe, PLACAS, PORTE, type DesPlaca, type OpPlaca } from './motionPlacas'
 
 /** Quando (s), o quê e o tom (1 = o normal). */
@@ -177,7 +177,7 @@ export function surge(p: Peca, d: number, L = 0.4): Peca {
 
 // ---------- textos ----------
 /** Os sons de um texto chegando: só os que se ouvem no jeito do kit. */
-function sonsTexto(X: Ctx, B: Bloco, o: OpTexto, T: ReturnType<typeof tempoDe>): Som[] {
+export function sonsTexto(X: Ctx, B: Bloco, o: OpTexto, T: ReturnType<typeof tempoDe>): Som[] {
   const out: Som[] = []
   if (o.papel === 'titulo' && T.ws) {
     if (T.ent === 'digita') out.push(...digitado(B, T).toques.slice(0, 60).map((d, i): Som => [d, 'digita', 1 + acaso(i) * 0.1]))
@@ -253,6 +253,9 @@ function comRotulo(p: Peca, t: number | ''): Peca {
   if (p.ini == null || !(t !== '' && t < p.ini - 0.45)) return p
   return { ...p, ini: t, cresce: [[t, 0], ...(p.cresce ?? [[p.ini, p.h] as Degrau])] }
 }
+/** O nome na barra da janela: um texto da pessoa muda com o campo dele; os outros ("lista.txt"), ela troca à parte. */
+const nomeBarra = (X: Ctx, b: string) =>
+  !b.trim() || Object.entries(X.campos ?? {}).some(([k, v]) => !/[#@]/.test(k) && semMarcas(v).length > 1 && b.includes(semMarcas(v))) ? b : fixa(X, b.replace(/\d+/g, ''), janelaNo(b, X.idioma))
 /** O conteúdo numa placa do kit. O que está dentro deve ter sido montado com `noTom(X, tom)`. */
 export function cartao(X: Ctx, conteudo: Peca, o: OpPlaca): Peca {
   const q = PORTE[o.porte ?? 'grande']
@@ -278,7 +281,7 @@ export function cartao(X: Ctx, conteudo: Peca, o: OpPlaca): Peca {
   // (os elementos do template, só no cartão principal)
   const espia = X.nu || o.n || o.pilula || (o.porte ?? 'grande') !== 'grande' ? null : espiando(X, w, h, d)
   const corBarra = Y.c.fundo === X.k.cores.fundo ? X.k.cores.extra : X.k.cores.fundo
-  const nome = topo && o.barra ? miudo({ ...Y, solto: false }, janelaNo(o.barra, X.idioma), { d: Math.max(d + 0.22, hora(X, naBarra, 0)), px: 25 * X.e, larg: w - topo * 3.2, linhas: 1, cor: legivel(X.k.cores.tinta, corBarra, 4.5), ent: 'corte' }) : null
+  const nome = topo && o.barra ? miudo({ ...Y, solto: false }, nomeBarra(X, o.barra), { d: Math.max(d + 0.22, hora(X, naBarra, 0)), px: 25 * X.e, larg: w - topo * 3.2, linhas: 1, cor: legivel(X.k.cores.tinta, corBarra, 4.5), ent: 'corte' }) : null
   const al = lado(o.al ?? 'esq', dentro.dir)
   const dx = al === 'centro' ? (w - listras + bl - br - dentro.w) / 2 : al === 'dir' ? w - listras - br - fh - dentro.w : bl + fh
   return {
@@ -842,7 +845,7 @@ export function avatar(X: Ctx, s: string | undefined, L: number, d: number, ic?:
   const { k, c: K } = X
   const quadrado = X.p === 'contorno' || X.p === 'papel' || X.p === 'tecnica' || X.p === 'janela' || X.p === 'faixa'
   const em = emCima(X)
-  const letra = ic ? null : texto(X, iniciais(s) || '•', { papel: 'titulo', px: L * 0.42, larg: L, linhas: 1, d: d + 0.12, quando: null, cor: em, ent: 'sobe', caixa: true, esp: 0 })
+  const letra = ic ? null : texto(X, fixa(X, 'iniciais', iniciais(s) || '•'), { papel: 'titulo', px: L * 0.42, larg: L, linhas: 1, d: d + 0.12, quando: null, cor: em, ent: 'sobe', caixa: true, esp: 0 })
   const cores: Cor = K.destaque
   return peca(L, L, d + 0.45, (c, x, y, t) => {
     const u = pr(t, d, 0.45)

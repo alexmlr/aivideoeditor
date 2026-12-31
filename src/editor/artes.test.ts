@@ -19,10 +19,12 @@ vi.mock('../lib/supabase', () => ({
 }))
 const { arteGuardada } = await import('../core/arteAbertura')
 const { ARTES_EXEMPLO } = await import('../core/artesExemplo')
+const { contraste } = await import('../core/kits')
 const { useEditor } = await import('./store')
 const { IDS_FONTES } = await import('./fontesMo')
 const { modeloDe } = await import('./vinhetaDesenho')
 const A = await import('./artes')
+const CV = await import('./coresVinheta')
 const F = await import('./modelosFiltro')
 const V = await import('./vinhetas')
 
@@ -97,6 +99,39 @@ describe('na abertura', () => {
     V.trocarModelo('abre', 'neon')
     expect(abre().modelo).toMatchObject({ id: 'neon', titulo: 'Meu título', c1: modeloDe('neon').cores[0], c2: modeloDe('neon').cores[1] })
     expect(abre().modelo.arte).toBeUndefined()
+  })
+  it('tem mais uma cor para trocar, a dos detalhes, que começa como a da arte e não vai para outro modelo', () => {
+    const vagas = () => CV.vagasDe(abre()).map(([k]) => k)
+    V.trocarModelo('abre', 'neon')
+    expect(vagas()).toEqual(['c1', 'c2', 'cf', 'ct'])
+    A.guardarArtes([arte('d', { cenario: 'degrade' })])
+    V.trocarModelo('abre', 'arte-d')
+    expect(vagas()).toEqual(['c1', 'c2', 'c3', 'cf', 'ct'])
+    expect(CV.asCores(abre()).c3).toBe(a1.kit.cores.extra)
+    expect(V.mudouDoModelo(abre().modelo)).toBe(false)
+    V.mudarModelo('abre', { c3: '#00aa88' })
+    expect(CV.asCores(abre()).c3).toBe('#00aa88')
+    expect(V.mudouDoModelo(abre().modelo)).toBe(true)
+    V.resetarModelo('abre')
+    expect(CV.asCores(abre()).c3).toBe(a1.kit.cores.extra)
+    for (const outro of ['neon', 'arte-2']) {
+      V.trocarModelo('abre', 'arte-d')
+      V.mudarModelo('abre', { c3: '#00aa88' })
+      V.trocarModelo('abre', outro)
+      expect(abre().modelo.c3, outro).toBeUndefined()
+    }
+  })
+  it('uma paleta leva os detalhes junto, e eles aparecem no fundo dela', () => {
+    const escura = { c1: '#0a84ff', c2: '#5ce1e6', cf: '#04142e', ct: '#eaf6ff' }
+    V.trocarModelo('abre', 'neon')
+    expect(CV.daPaleta(abre().modelo, escura)).toEqual({ ...escura, c3: undefined })
+    V.trocarModelo('abre', 'arte-1')
+    for (const p of [escura, { c1: '#ffd23f', c2: '#ff3b3b', cf: '#ffffff', ct: '#101014' }]) {
+      const x = CV.daPaleta(abre().modelo, p)
+      expect(x).toMatchObject(p)
+      expect(contraste(x.c3!, p.cf), p.cf).toBeGreaterThan(1.7)
+      expect(x.c3).not.toBe(p.c1)
+    }
   })
   it('trocar o movimento muda a guardada e a deste lado, e não a do outro', () => {
     V.usarModelo('abre', 'arte-1')
@@ -202,7 +237,7 @@ describe('a galeria', () => {
   it('as da pessoa vêm na frente, dos dois lados, e têm um filtro só delas', () => {
     expect(F.filtrarModelos('abre', 'minhas').map((m) => m.id)).toEqual(['arte-1', 'arte-2'])
     expect(F.filtrarModelos('abre', 'todos').slice(0, 3).map((m) => m.id.slice(0, 5))).toEqual(['arte-', 'arte-', expect.not.stringMatching('arte-')])
-    expect(F.filtrarModelos('fecha', 'alta').slice(0, 2).map((m) => m.id)).toEqual(['arte-1', 'arte-2'])
+    expect(F.filtrarModelos('fecha', 'fim').slice(0, 2).map((m) => m.id)).toEqual(['arte-1', 'arte-2'])
     expect(F.filtrarModelos('abre', 'alta').some((m) => m.id === 'arte-1')).toBe(false)
   })
   it('a busca as acha pelo nome e por "minha arte"', () => {

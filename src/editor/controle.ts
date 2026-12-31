@@ -59,6 +59,21 @@ export function useTransicaoAberta(uid: number, camada: number, lado: 'e' | 'd')
   return naAba && naParte && dela
 }
 
+// escolher um motion (na linha do tempo, na coluna do roteiro ou na prévia) solta a abertura e as mídias: os ajustes que aparecem são os dele
+const parar = useMotion.subscribe((s, a) => {
+  if (!(s.sel && s.sel !== a.sel) && !(s.pedFoco != null && s.pedFoco !== a.pedFoco)) return
+  if (useSelVinheta.getState().lado) selecionarVinheta(null)
+  if (useSelMidia.getState().sel || useSelVarias.getState().sel.length) selecionarMidia(null)
+})
+// e escolher a abertura (ou o encerramento) solta todo o resto
+const parar2 = useSelVinheta.subscribe((s, a) => {
+  if (!s.lado || s.lado === a.lado) return
+  if (useMotion.getState().sel || useMotion.getState().giz) useMotion.setState({ sel: null, giz: null })
+  if (useSelMidia.getState().sel || useSelVarias.getState().sel.length) selecionarMidia(null)
+  if (useSonsIA.getState().sel) useSonsIA.setState({ sel: '' })
+})
+import.meta.hot?.dispose(() => (parar(), parar2()))
+
 /** Solta o que estiver escolhido: a aba volta a ficar vazia. */
 export function soltarEscolha() {
   selecionarMidia(null)
@@ -66,12 +81,16 @@ export function soltarEscolha() {
   selecionarVinheta(null)
   selecionarBloco(null)
   if (useMotion.getState().sel) useMotion.setState({ sel: null })
+  // (na aba Motion Graphics, o motion que a pessoa está criando continua ali)
+  if (useMotion.getState().pedFoco != null && useAbaMeio.getState().aba === 'efeitos') useMotion.setState({ pedFoco: null })
   if (useSonsIA.getState().sel) useSonsIA.setState({ sel: '' })
 }
 
 export type Alvo =
   | { k: 'abertura'; lado: LadoVinheta }
   | { k: 'motion'; id: string }
+  /** O trecho marcado no roteiro, que ainda não virou motion. */
+  | { k: 'rascunho'; uid: number }
   | { k: 'som'; id: string }
   | { k: 'bloco'; uid: number }
   | { k: 'espaco'; uid: number }
@@ -83,6 +102,8 @@ export function useAlvo(): Alvo | null {
   const dentro = useEditor((s) => !!lado && s.vinhetas.some((v) => v.lado === lado))
   const mo = useMotion((s) => s.sel)
   const temMo = useEditor((s) => !!mo && s.motions.some((m) => m.id === mo))
+  const ped = useMotion((s) => s.pedFoco)
+  const temPed = useEditor((s) => ped != null && s.moPeds.some((p) => p.uid === ped))
   const som = useSonsIA((s) => s.sel)
   const temSom = useEditor((s) => !!som && s.sons.some((x) => x.id === som))
   const bloco = useSelVideo((s) => s.sel)
@@ -90,6 +111,7 @@ export function useAlvo(): Alvo | null {
   const uma = useSelMidia((s) => s.sel)
   if (dentro) return { k: 'abertura', lado: lado! }
   if (temMo) return { k: 'motion', id: mo! }
+  if (temPed) return { k: 'rascunho', uid: ped! }
   if (temSom) return { k: 'som', id: som }
   if (bloco) return { k: bloco.vao ? 'espaco' : 'bloco', uid: bloco.uid }
   if (varias.length > 1) return { k: 'midias', refs: varias }

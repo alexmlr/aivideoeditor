@@ -1,5 +1,6 @@
 // O gancho de um vídeo curto: a frase que segura quem está passando, em caixas brancas no alto da tela, nos primeiros segundos. Ela já
 // está no primeiro quadro, que é a capa do Reels e do Shorts. A prévia e a exportação desenham daqui.
+import type { LugarNoClipe } from '../core/clipes'
 import { carregarFonte, fonteMo, pesoPerto } from './fontesMo'
 import type { Caixa } from './motionLugar'
 
@@ -13,6 +14,8 @@ export interface Gancho {
 
 /** As medidas para um vídeo de 1080 × 1920 (px). */
 const LARGURA = 0.86
+/** O mais largo que ele fica quando a pessoa o aumenta. */
+export const CHEIO = 0.96
 const FOLGA = { x: 26, y: 13 }
 const ENTRE = 9
 /** Os tamanhos de letra que ele tenta: o primeiro em que a frase cabe em três linhas. */
@@ -71,8 +74,8 @@ export function tempoGancho(dur: number, motions: { inicio: number }[]): number 
   return ate >= MINIMO ? ate : 0
 }
 
-/** O gancho pronto para pintar (null = sem frase, ou sem tempo de ler). fonte = a da legenda, para os dois combinarem. */
-export async function prepararGancho(texto: string, o: { W: number; H: number; ate: number; rostos: Caixa[]; pe: number; fonte?: string }): Promise<Gancho | null> {
+/** O gancho pronto para pintar (null = sem frase, ou sem tempo de ler). fonte = a da legenda, para os dois combinarem. em = onde a pessoa o pôs. */
+export async function prepararGancho(texto: string, o: { W: number; H: number; ate: number; rostos: Caixa[]; pe: number; fonte?: string; em?: LugarNoClipe }): Promise<Gancho | null> {
   const frase = texto.trim()
   if (!frase || o.ate <= 0) return null
   const { W, H, ate } = o
@@ -80,7 +83,7 @@ export async function prepararGancho(texto: string, o: { W: number; H: number; a
   const peso = pesoPerto(f, 800)
   await carregarFonte(f, peso)
   await document.fonts.load(peso + ' 40px "' + f.fam + '"', frase).catch(() => undefined)
-  const k = W / 1080
+  let k = W / 1080
   const regua = document.createElement('canvas').getContext('2d')!
   const comFonte = (c: CanvasRenderingContext2D, px: number) => {
     c.font = peso + ' ' + px + 'px "' + f.fam + '","Montserrat","Segoe UI",Arial,sans-serif'
@@ -95,13 +98,22 @@ export async function prepararGancho(texto: string, o: { W: number; H: number; a
     linhas = linhasGancho(frase, cabe, (t) => regua.measureText(t).width)
     if (linhas.length <= MAX_LINHAS) break
   }
+  // (no tamanho que a pessoa escolheu, com as mesmas linhas, sem passar da largura da tela)
+  comFonte(regua, px)
+  const z0 = Math.min(o.em?.s ?? 1, (W * CHEIO) / Math.min(W * LARGURA, Math.max(...linhas.map((l) => regua.measureText(l).width)) + 2 * FOLGA.x * k))
+  k *= z0
+  px *= z0
+  comFonte(regua, px)
   const m = regua.measureText('Ágj')
   const [sobe, desce] = [m.actualBoundingBoxAscent, m.actualBoundingBoxDescent]
   const alt = sobe + desce + 2 * FOLGA.y * k
-  const larg = linhas.map((l) => Math.min(W * LARGURA, regua.measureText(l).width + 2 * FOLGA.x * k))
+  const larg = linhas.map((l) => Math.min(W * LARGURA * z0, regua.measureText(l).width + 2 * FOLGA.x * k))
   const h = linhas.length * alt + (linhas.length - 1) * ENTRE * k
   const w = Math.max(...larg)
-  const y0 = lugarGancho(h, o.rostos, H, o.pe)
+  const beira = ((1 - CHEIO) / 2) * W
+  const dentro = (v: number, meia: number, tam: number) => Math.max(meia + beira, Math.min(tam - meia - beira, v))
+  const xm = o.em ? dentro(o.em.x * W, w / 2, W) : W / 2
+  const y0 = o.em ? dentro(o.em.y * H, h / 2, H) - h / 2 : lugarGancho(h, o.rostos, H, o.pe)
 
   // as caixas são pintadas uma vez só, com a sombra
   const sobra = Math.ceil(46 * k)
@@ -125,13 +137,13 @@ export async function prepararGancho(texto: string, o: { W: number; H: number; a
   for (const b of caixas) c.fillText(b.l, cx, b.y + FOLGA.y * k + sobe)
   return {
     ate,
-    caixa: { x0: (W - w) / 2, x1: (W + w) / 2, y0, y1: y0 + h },
+    caixa: { x0: xm - w / 2, x1: xm + w / 2, y0, y1: y0 + h },
     pintar(d, t) {
       if (t < 0 || t >= ate) return
       const { op, z } = poseGancho(t, ate)
       d.save()
       d.globalAlpha = op
-      d.translate(W / 2, y0 + h / 2)
+      d.translate(xm, y0 + h / 2)
       d.scale(z, z)
       d.drawImage(cv, -cv.width / 2, -cv.height / 2)
       d.restore()

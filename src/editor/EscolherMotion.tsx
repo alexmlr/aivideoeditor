@@ -14,12 +14,14 @@ const IC_BRILHO = 'M12 3.5l1.9 5.6 5.6 1.9-5.6 1.9L12 18.5l-1.9-5.6L4.5 11l5.6-1
  * Os tipos em cartões: primeiro os que combinam com o texto e, nas outras abas, todos por assunto. Um clique escolhe; dois já criam
  * (criar).
  */
-export function TiposMotion({ sugeridos, atual, campos, kit, escolher, criar }: {
+export function TiposMotion({ sugeridos, atual, campos, kit, dela, escolher, criar }: {
   sugeridos: TplId[]
   atual: TplId
   /** Os textos da pessoa no tipo (o mesmo objeto enquanto eles não mudam). */
   campos: (k: TplId) => Campos
   kit: FichaKit
+  /** O motion que ela fez do zero, com o desenho dele: é o primeiro cartão. */
+  dela?: FichaKit
   escolher: (k: TplId) => void
   criar?: () => void
 }) {
@@ -28,11 +30,13 @@ export function TiposMotion({ sugeridos, atual, campos, kit, escolher, criar }: 
   const [extra, setExtra] = useState<TplId | null>(null)
   if (atual !== extra && !sugeridos.includes(atual)) setExtra(atual)
   const pronto = useKitPronto(kit)
+  const prontoDela = useKitPronto(dela ?? kit)
   const rol = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (rol.current) rol.current.scrollTop = 0
   }, [aba])
-  const ks = aba === 'sug' ? (extra && !sugeridos.includes(extra) ? [extra, ...sugeridos] : sugeridos) : (MO_CATS.find((x) => x[0] === aba)?.[2] ?? MO_IDS)
+  const lista = aba === 'sug' ? (extra && extra !== 'lv' && !sugeridos.includes(extra) ? [extra, ...sugeridos] : sugeridos) : (MO_CATS.find((x) => x[0] === aba)?.[2] ?? MO_IDS)
+  const ks: TplId[] = dela && (aba === 'sug' || aba === 'todos') ? ['lv', ...lista] : lista
   const chip = (id: string, nome: string, dica?: string) => (
     <button key={id} type="button" aria-pressed={aba === id} title={dica} onClick={() => setAba(id)}>
       {id === 'sug' && <Traco d={IC_BRILHO} />}
@@ -50,7 +54,7 @@ export function TiposMotion({ sugeridos, atual, campos, kit, escolher, criar }: 
         <div className="megrade crgrade" role="radiogroup" aria-label="Tipo do motion">
           {ks.map((t) => (
             <button key={t} type="button" role="radio" aria-checked={t === atual} title={MO_TPL[t].n + ' · ' + MO_TPL[t].uso + (criar ? '\nDois cliques já criam' : '')} onClick={() => escolher(t)} onDoubleClick={criar}>
-              <MiniTipo kit={kit} tpl={t} pronto={pronto} campos={campos(t)} alto={200} />
+              <MiniTipo kit={t === 'lv' ? (dela ?? kit) : kit} tpl={t} pronto={t === 'lv' ? prontoDela : pronto} campos={campos(t)} alto={200} />
               <b>{MO_TPL[t].n}</b>
               <i aria-hidden="true">
                 <Traco d={IC_CERTO} />

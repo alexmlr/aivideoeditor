@@ -30,7 +30,7 @@ export function PosicaoMotion({ m, Q }: { m: Motion; Q: Quadro }) {
   useRostos((s) => s.v)
   const no = situar(m, tr)
   const rostos = no.rostos ?? []
-  const { x1: w, y1: h } = moBBox(no, Q)
+  const z = moBBox(no, Q)
   const b = moBoxTela(no, Q)
   const aqui = porCima(b, rostos) > 0
   return (
@@ -45,7 +45,7 @@ export function PosicaoMotion({ m, Q }: { m: Motion; Q: Quadro }) {
         {V.map((v) =>
           H.map((lado) => {
             const x = moXfEm(no, Q, lado, v)!
-            const cobre = porCima({ x0: x.x, y0: x.y, x1: x.x + w * x.s, y1: x.y + h * x.s }, rostos) > 0
+            const cobre = porCima({ x0: x.x + z.x0 * x.s, y0: x.y + z.y0 * x.s, x1: x.x + z.x1 * x.s, y1: x.y + z.y1 * x.s }, rostos) > 0
             const nome = 'Encostar ' + NOME[v] + ', ' + NOME[lado] + (cobre ? ' (cobre o rosto)' : '')
             return (
               <button key={lado + v} type="button" className={cobre ? 'cobre' : undefined} title={nome} aria-label={nome} onClick={() => mudarMotion(m.id, { xf: x })}>

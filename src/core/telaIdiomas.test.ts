@@ -31,6 +31,26 @@ describe('o que precisa de tradução', () => {
   })
 })
 
+describe('os textos que não são de um campo de sempre', () => {
+  it('num motion feito do zero, cada texto dele vai e volta', () => {
+    const c = { t1: 'Dica do dia', t2: 'Grave perto\nda *janela*', t4: '85%' }
+    expect(os('lv', c)).toEqual(['Dica do dia', 'Grave perto ⏎ da *janela*'])
+    expect(ida('lv', c)).toMatchObject({ t1: '[Dica do dia]', t2: '[Grave perto\nda *janela*]', t4: '85%', 't1@': 'Dica do dia' })
+  })
+  it('as palavras do desenho que a pessoa trocou também: as tiradas continuam tiradas', () => {
+    const c = { nome: '@seucanal', texto: 'Siga para mais', rotulo: 'Instagram', '#Seguir': 'Quero mais', '#Seguindo': '' }
+    expect(os('so', c)).toEqual(['Siga para mais', 'Quero mais'])
+    expect(ida('so', c)).toMatchObject({ '#Seguir': '[Quero mais]', '#Seguindo': '', rotulo: 'Instagram' })
+  })
+  it('e as da abertura', () => {
+    const m = { id: 'vhs', titulo: 'Meu canal', sub: '', c1: '#000000', c2: '#ffffff', trocas: { PLAY: 'No ar', '0:00:03': '0:00:09', SP: '' } }
+    expect(textosDoModelo(m).map((t) => t.o)).toEqual(['Meu canal', 'No ar'])
+    expect(modeloNo(m, { 'Meu canal': 'My channel', 'No ar': 'On air' }, 'en')).toMatchObject({ titulo: 'My channel', trocas: { PLAY: 'On air', '0:00:03': '0:00:09', SP: '' } })
+    // (sem nenhuma trocada, o modelo não ganha a parte delas)
+    expect(modeloNo({ ...m, trocas: undefined }, {}, 'en').trocas).toBeUndefined()
+  })
+})
+
 describe('de volta para o lugar', () => {
   it('cada texto volta para o campo dele, e o que é só número muda a pontuação', () => {
     const c = ida('pr', { rotulo: 'Oferta', numero: 'R$ 1.297,90', texto: 'R$ 1.997', legenda: 'só até sexta' })

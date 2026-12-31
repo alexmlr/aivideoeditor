@@ -10,7 +10,7 @@ import { gravar, lerArquivo, procurar } from './pasta'
 
 const FPS = 30000 / 1001
 /** Muda quando o desenho dos modelos muda: os arquivos de antes não servem mais. */
-const VERSAO = 7
+const VERSAO = 8
 export const ARQ_LADO: Record<LadoVinheta, string> = { abre: 'abertura', fecha: 'encerramento' }
 
 /** As fontes e as imagens do desenho, carregadas: o primeiro quadro já sai com elas. */

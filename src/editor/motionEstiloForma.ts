@@ -2,7 +2,7 @@
 // retrospectiva.
 import { alfa, brilho, mistura } from '../core/kits'
 import { acaso, caixa, chega, degrade, disco, freia, linhaAte, mancha, pr, texturizar, vai, type C } from './motionBase'
-import { semSombra, sombra, type Ctx } from './motionEscrita'
+import { fixa, semSombra, sombra, type Ctx } from './motionEscrita'
 import { chanfro, estilo, faisca, gomos, letreiro, listradas, pontas, porDentro, redondo, soSombra, tela, type Corpo } from './motionEstilo'
 import type { OpPlaca } from './motionPlacas'
 
@@ -51,7 +51,7 @@ export const suico = estilo({
     const [f, y] = [48 * X.e, 42 * X.e]
     g.fillStyle = cor
     g.fillRect(f, y, w - f * 2, 2.6)
-    letreiro(g, X, String(Math.floor(10 + acaso(q.n) * 89)), f, 24 * X.e, 21 * X.e, cor, { peso: 700, esp: 0 })
+    letreiro(g, X, fixa(X, 'número da folha', String(Math.floor(10 + acaso(q.n) * 89))), f, 24 * X.e, 21 * X.e, cor, { peso: 700, esp: 0 })
     // a seta do canto
     const s = 13 * X.e
     const [a, b] = [w - f - s, 24 * X.e]

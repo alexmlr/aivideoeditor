@@ -21,11 +21,13 @@ const ler = (k: string): unknown => {
     return null
   }
 }
-function guardar(k: string, v: unknown) {
+/** false = não coube no navegador (ou é navegação privada): vale até fechar a aba. */
+function guardar(k: string, v: unknown): boolean {
   try {
     localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v))
+    return true
   } catch {
-    /* sem espaço ou navegação privada: vale até fechar a aba */
+    return false
   }
 }
 function inicial(): EstKits {
@@ -66,11 +68,12 @@ export function resolverKit(id?: string): FichaKit {
   return k
 }
 
-/** A galeria grande aberta: o que vem marcado, o que fazer com o escolhido e com "Criar com IA" (sem isto, ele não aparece). */
+/** A galeria grande aberta: o que vem marcado, o que fazer com o escolhido, com "Criar com Zivo IA" e com "Criar do zero" (sem isto, eles não aparecem). */
 export interface JanelaKits {
   atual: string | null
   escolher: (id: string) => void
   criar?: () => void
+  doZero?: () => void
 }
 /** O que a galeria mostra: todos, só os da pessoa ou um dos estilos, e a busca (que olha em todos). */
 export const useFiltroKits = create<{ grupo: GrupoKit | 'todos' | 'meus'; busca: string; janela: JanelaKits | null }>(() => ({ grupo: 'todos', busca: '', janela: null }))
@@ -97,11 +100,17 @@ export function ajustar(id: string, a: AjusteKit | null) {
   useKits.setState({ ajustes: n })
   guardar(CHAVE_AJ, n)
 }
-/** Põe um template novo em "Meus templates" (o mais novo primeiro). */
-export function guardarKit(k: FichaKit) {
+/** Põe um template novo em "Meus templates" (o mais novo primeiro). false = ele não coube no navegador e só vale até fechar a aba. */
+export function guardarKit(k: FichaKit): boolean {
   const meus = [k, ...useKits.getState().meus.filter((x) => x.id !== k.id)]
   useKits.setState({ meus })
-  guardar(CHAVE_MEUS, meus)
+  return guardar(CHAVE_MEUS, meus)
+}
+/** Troca um template dela pelo que ela mudou, no mesmo lugar da lista. */
+export function atualizarKit(k: FichaKit): boolean {
+  const meus = useKits.getState().meus.map((x) => (x.id === k.id ? k : x))
+  useKits.setState({ meus })
+  return guardar(CHAVE_MEUS, meus)
 }
 export function renomearKit(id: string, n: string) {
   const meus = useKits.getState().meus.map((k) => (k.id === id ? { ...k, n: n.trim().slice(0, 28) || k.n } : k))

@@ -1,7 +1,7 @@
 // Aberturas retrô: a fita VHS, o sol dos anos 80, as faixas dos anos 70, o cromado da virada do século, o videogame de 8 bits e o quadrinho.
 import { trama } from './motionBase'
 import {
-  acaso, alfa, bolha, bordas, type C, cheio, chega, cl, contorno, deFoto, degrade, escreve, freia, fundoPara, type Letra, mistura, type Modelo, mola, NOITE, noTom, poeLogo, pr, type Quadro, seLe, sobre, type Texto, texto, usar, vai,
+  acaso, alfa, bolha, bordas, type C, cheio, chega, cl, contorno, deFoto, degrade, escreve, fixa, freia, fundoPara, type Letra, mistura, type Modelo, mola, NOITE, noLugar, noTom, poeLogo, pr, type Quadro, seLe, sobre, type Texto, texto, usar, vai,
 } from './vinhetaBase'
 import { bloco, cintila, clarao, emPassos, logoNo, meioTom, metal, organico, pontas, porLinha, raios, reflexo, semSombra, soltas, sombra, treme } from './vinhetaPecas'
 
@@ -155,9 +155,10 @@ export const RETRO: Modelo[] = [
       usar(c, VT, 74)
       c.fillStyle = osd
       const y = v ? 210 : 132
-      if (e > 0.25 || n % 2) {
-        c.fillText('PLAY', mg, y)
-        const x = mg + c.measureText('PLAY').width + 18
+      const play = fixa(m, 'PLAY').trim()
+      if (play && (e > 0.25 || n % 2)) {
+        c.fillText(play, mg, y)
+        const x = mg + c.measureText(play).width + 18
         c.beginPath()
         c.moveTo(x, y - 42)
         c.lineTo(x + 34, y - 21)
@@ -165,9 +166,9 @@ export const RETRO: Modelo[] = [
         c.fill()
       }
       const s = Math.floor(t)
-      const rel = '0:00:' + String(s).padStart(2, '0')
+      const rel = fixa(m, '0:00:00', '0:00:' + String(s).padStart(2, '0'))
       c.fillText(rel, L - mg - c.measureText(rel).width, y)
-      c.fillText('SP', mg, A - (v ? 190 : 84))
+      c.fillText(fixa(m, 'SP'), mg, A - (v ? 190 : 84))
     },
   },
   {
@@ -652,14 +653,16 @@ export const RETRO: Modelo[] = [
           c.translate(cx - (v ? 0 : rx * 0.2), Math.max(h / 2 + 34, yb - ry + 4))
           c.rotate(-0.03)
           c.scale(z, z)
-          c.fillStyle = preto
-          c.fillRect(-w / 2 + 10, -h / 2 + 11, w, h)
-          c.fillStyle = fundoPara(q.logo, '#ffffff', preto)
-          c.fillRect(-w / 2, -h / 2, w, h)
-          c.strokeStyle = preto
-          c.lineWidth = 7
-          c.strokeRect(-w / 2, -h / 2, w, h)
-          poeLogo(c, q.logo, 0, 0, w - 56, h - 40)
+          noLugar(c, 0, 0, () => {
+            c.fillStyle = preto
+            c.fillRect(-w / 2 + 10, -h / 2 + 11, w, h)
+            c.fillStyle = fundoPara(q.logo!, '#ffffff', preto)
+            c.fillRect(-w / 2, -h / 2, w, h)
+            c.strokeStyle = preto
+            c.lineWidth = 7
+            c.strokeRect(-w / 2, -h / 2, w, h)
+            poeLogo(c, q.logo!, 0, 0, w - 56, h - 40)
+          })
           c.restore()
         }
       }

@@ -1,6 +1,7 @@
 // O pedido de "Crie o template": quais imagens das referências vão para a IA e como elas são descritas, e um template pronto como ponto de
 // partida das variações dele. O que a pessoa escolheu está em direcaoKit.ts.
 import type { FichaKit } from './kits'
+import { ehTexto, type DesenhoLivre } from './motionLivre'
 import type { CorMedida } from './paleta'
 
 /** Um arquivo que a pessoa enviou, já lido no computador dela. */
@@ -59,9 +60,39 @@ export const deOnde = (refs: readonly Pick<Referencia, 'nome'>[]) =>
 
 /** A ficha de um template no formato em que a IA devolve um: o ponto de partida das variações. */
 export function fichaParaIA(k: FichaKit): Record<string, unknown> {
-  const { id: _i, n, desc, de: _d, capa: _c, grupo: _g, ...resto } = k
+  const { id: _i, n, desc, de: _d, capa: _c, grupo: _g, livre: _l, ...resto } = k
   return { nome: n, descricao: desc, ...resto }
 }
+
+const umaLinha = (s: string, n: number) => s.replace(/\*/g, '').replace(/\s+/g, ' ').trim().slice(0, n)
+/** Cada parte do motion que ela fez, da frente para trás, com o que a imagem não conta: a letra, o acabamento e o movimento. */
+const partesDele = (d: DesenhoLivre) =>
+  d.camadas
+    .toReversed()
+    .slice(0, 16)
+    .map((c) => {
+      if (ehTexto(c))
+        return [
+          'texto “' + umaLinha(c.s, 40) + '”: letra ' + c.fonte + ' ' + c.peso + (c.caixa ? ' em maiúsculas' : ''), 'cor ' + c.cor, c.s.includes('*') && 'palavra em destaque ' + c.realce + ' (' + c.enf + ')',
+          c.estilo !== 'liso' && 'acabamento ' + c.estilo + ' ' + c.efeito, c.fundo && 'fundo ' + c.fundo.cor + (c.fundo.jeito === 'linhas' ? ' em tiras, uma por linha' : ' numa caixa') + ', cantos ' + Math.round(c.fundo.raio), 'entra: ' + c.ent,
+        ]
+      if (c.tipo === 'imagem') return ['imagem dela' + (c.raio ? ', cantos ' + Math.round(c.raio) : ''), 'entra: ' + c.ent]
+      return ['forma ' + c.qual, c.cor && 'cor ' + c.cor + (c.cor2 ? ' a ' + c.cor2 : ''), c.contorno && 'contorno ' + c.contorno, c.raio ? 'cantos ' + Math.round(c.raio) : '', 'entra: ' + c.ent]
+    })
+    .map((x) => '  - ' + x.filter(Boolean).join('; '))
+    .join('\n')
+export const SOBRE_DESENHO = 'Imagem 1: o motion que a pessoa montou do zero, num fundo cinza neutro que não faz parte dele.'
+/** "Gerar com Zivo IA a partir deste": o template completo com a identidade do motion dela. livre = o que ela escreveu no pedido. */
+export const textoDoDesenho = (d: DesenhoLivre, quantos: number, livre = '') =>
+  [
+    '- A pessoa montou o motion da imagem 1, e ele é a identidade que ela quer. O kit de partida foi medido nele: o que ele diz das cores e das letras vale como está.',
+    '- Crie o template completo: os títulos, as listas, os números, as comparações e os momentos de impacto têm de parecer feitos pela mesma mão, com o mesmo tipo de placa, de canto, de contorno, de sombra e de movimento. Escolha a placa, a forma, os enfeites e a textura que mais lembram o que ela desenhou.',
+    quantos > 1 && '- O primeiro é o mais fiel ao motion dela. Os outros mantêm as cores e as letras e propõem outra composição ou outra animação.',
+    '- O que ela montou, da frente para trás:\n' + partesDele(d),
+    livre.trim() && '- Nas palavras da pessoa: ' + livre.trim(),
+  ]
+    .filter(Boolean)
+    .join('\n')
 
 /** Um nome que ainda não existe: o segundo "Feira" vira "Feira 2". */
 export function nomeLivre(n: string, usados: readonly string[]): string {

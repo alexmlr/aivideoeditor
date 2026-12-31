@@ -3,8 +3,10 @@ import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 're
 import type { FichaKit } from '../core/kits'
 import { MO_TPL, type Campos, type TplId } from '../core/motion'
 import type { CenaId } from '../core/motionCena'
+import { camposDoDesenho } from '../core/motionLivre'
 import { fundoMini, girarMini, imagemDe, ligarMini } from './miniaturas'
 import { carregarKit, moEnt, moMini, moTEstatico, quadroMo, type Desenhavel } from './motionDesenho'
+import { fichaLivre } from './motionLivre'
 import { useQuemFala } from './quemFala'
 import { ehVertical, useEditor } from './store'
 
@@ -89,6 +91,10 @@ export function useVitrine(grade: RefObject<HTMLElement | null>, tempo = 3800) {
   }, [grade, tempo])
 }
 
+/** O exemplo de um tipo num template: no que a pessoa fez do zero, os textos e o tempo são os do desenho dela. */
+const exemplo = (kit: FichaKit, tpl: TplId, campos?: Campos): Desenhavel =>
+  tpl === 'lv' && kit.livre ? { tpl, kit, campos: campos ?? camposDoDesenho(kit.livre), dur: kit.livre.dur } : { tpl, kit, campos: campos ?? MO_TPL[tpl].demo, dur: MO_TPL[tpl].dur }
+
 interface PropsTipo {
   kit: FichaKit
   tpl: TplId
@@ -105,7 +111,7 @@ interface PropsTipo {
 export const MiniTipo = (p: PropsTipo) => (MO_TPL[p.tpl].cena ? <MiniCena {...p} /> : <MiniComum {...p} />)
 
 /** Um momento de impacto, com a imagem de quem fala no vídeo da pessoa. */
-function MiniCena({ kit, tpl, pronto, campos = MO_TPL[tpl].demo, larg = 320, alto = 240, direto = false }: PropsTipo) {
+function MiniCena({ kit, tpl, pronto, campos, larg = 320, alto = 240, direto = false }: PropsTipo) {
   const cv = useRef<HTMLCanvasElement>(null)
   const im = useImagem()
   const quem = useQuemFala()
@@ -116,7 +122,7 @@ function MiniCena({ kit, tpl, pronto, campos = MO_TPL[tpl].demo, larg = 320, alt
     if (!pronto || !quem || im === undefined || !cv.current) return
     const mesmo = antes.current === kit.id + tpl
     antes.current = kit.id + tpl
-    const m: Desenhavel = { tpl, campos, dur: MO_TPL[tpl].dur, kit, rostos: quem.rostos }
+    const m: Desenhavel = { ...exemplo(kit, tpl, campos), rostos: quem.rostos }
     return ligarMini(
       cv.current,
       (c, t, w, h) => {
@@ -131,7 +137,7 @@ function MiniCena({ kit, tpl, pronto, campos = MO_TPL[tpl].demo, larg = 320, alt
   return <canvas ref={cv} width={larg} height={alto} onMouseEnter={(e) => girarMini(e.currentTarget, true)} onMouseLeave={(e) => girarMini(e.currentTarget, false)} aria-hidden="true" />
 }
 
-function MiniComum({ kit, tpl, pronto, campos = MO_TPL[tpl].demo, larg = 320, alto = 240, direto = false, noMeio }: PropsTipo) {
+function MiniComum({ kit, tpl, pronto, campos, larg = 320, alto = 240, direto = false, noMeio }: PropsTipo) {
   const cv = useRef<HTMLCanvasElement>(null)
   const im = useImagem()
   const pe = useVertical()
@@ -141,7 +147,7 @@ function MiniComum({ kit, tpl, pronto, campos = MO_TPL[tpl].demo, larg = 320, al
     if (!pronto || im === undefined || !cv.current) return
     const mesmo = antes.current === kit.id + tpl
     antes.current = kit.id + tpl
-    const m: Desenhavel = { tpl, campos, dur: MO_TPL[tpl].dur, kit }
+    const m = exemplo(kit, tpl, campos)
     return ligarMini(
       cv.current,
       (c, t, w, h) => {
@@ -156,12 +162,25 @@ function MiniComum({ kit, tpl, pronto, campos = MO_TPL[tpl].demo, larg = 320, al
   return <canvas ref={cv} width={larg} height={alto} onMouseEnter={(e) => girarMini(e.currentTarget, true)} onMouseLeave={(e) => girarMini(e.currentTarget, false)} aria-hidden="true" />
 }
 
+/** A capa de um template com o texto da pessoa, num tipo. (as fontes só são pedidas quando ela chega perto da tela) */
+export function CapaDoTexto({ kit, tpl, campos }: { kit: FichaKit; tpl: TplId; campos: Campos }) {
+  const ref = useRef<HTMLElement>(null)
+  const pronto = useKitPronto(kit, usePerto(ref))
+  return (
+    <i className="mekcapa" ref={ref}>
+      <MiniTipo kit={kit} tpl={tpl} pronto={pronto} campos={campos} larg={352} alto={220} />
+    </i>
+  )
+}
+
 /** A capa de um template: um título; com o mouse em cima, ela passa por alguns dos outros tipos. */
 const DESFILE: TplId[] = ['tt', 'nb', 'ls', 'let', 'nc', 'gb']
+/** Num que a pessoa fez do zero, o motion dela vem primeiro. */
+const DESFILE_DELA: TplId[] = ['lv', 'tt', 'nb', 'ls', 'let', 'nc']
 /** Quanto cada tipo fica na capa (s). */
 export const TEMPO_CAPA = 2.6
 /** tipos = os que ela mostra; viva = grande e em destaque: passa por eles uma vez, sozinha, assim que aparece. */
-export function CapaKit({ kit, tipos = DESFILE, parada = false, viva = false }: { kit: FichaKit; tipos?: TplId[]; parada?: boolean; viva?: boolean }) {
+export function CapaKit({ kit, tipos = kit.livre ? DESFILE_DELA : DESFILE, parada = false, viva = false }: { kit: FichaKit; tipos?: TplId[]; parada?: boolean; viva?: boolean }) {
   const cv = useRef<HTMLCanvasElement>(null)
   const im = useImagem()
   const perto = usePerto(cv)
@@ -173,7 +192,7 @@ export function CapaKit({ kit, tipos = DESFILE, parada = false, viva = false }: 
     const mesmo = antes.current === kit.id
     antes.current = kit.id
     const Q = quadroMo(false)
-    const ms = tipos.map((tpl): Desenhavel => ({ tpl, campos: MO_TPL[tpl].demo, dur: TEMPO_CAPA, kit }))
+    const ms = tipos.map((tpl): Desenhavel => ({ ...exemplo(kit, tpl), dur: TEMPO_CAPA }))
     return ligarMini(
       cv.current,
       (c, t, w, h) => {
@@ -234,7 +253,9 @@ export function DesfileCenas({ kit, ids }: { kit: FichaKit; ids: readonly CenaId
 }
 
 /** Um motion do vídeo (ou o rascunho de um), já parado, como ele fica no quadro. */
-export function MiniDoVideo({ m, kit, w, h }: { m: Desenhavel; kit: FichaKit; w: number; h: number }) {
+export function MiniDoVideo({ m, kit: doTemplate, w, h }: { m: Desenhavel; kit: FichaKit; w: number; h: number }) {
+  // (o feito do zero leva o desenho com ele: pode já não ser o do template)
+  const kit = m.tpl === 'lv' && m.livre ? fichaLivre(m.livre) : doTemplate
   const cv = useRef<HTMLCanvasElement>(null)
   const im = useImagem()
   const pe = useVertical()

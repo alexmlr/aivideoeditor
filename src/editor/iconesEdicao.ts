@@ -17,3 +17,7 @@ export const ICONES: Record<ItemPasso, string> = {
   miniatura: 'M5.5 5h13A2.5 2.5 0 0 1 21 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16.5v-9A2.5 2.5 0 0 1 5.5 5zM6.5 9.5h5M6.5 13h3M11.5 19c.4-3 2-4.6 4.3-4.6s3.9 1.6 4.3 4.6M15.8 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
 }
 export const IC_CERTO = 'M5.5 12.6l4.3 4.2L18.6 7.6'
+/** O padrão dos próximos motions. */
+export const IC_ESTRELA = 'M12 4.2l2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.6-4.8 2.6.9-5.4L4.2 9.9l5.4-.8z'
+/** A mesma imagem outra vez (a abertura também no encerramento). */
+export const IC_REPETE = 'M4 7.5A2.5 2.5 0 0 1 6.5 5h7A2.5 2.5 0 0 1 16 7.5v5a2.5 2.5 0 0 1-2.5 2.5h-7A2.5 2.5 0 0 1 4 12.5zM8.5 19h9a2.5 2.5 0 0 0 2.5-2.5V10'

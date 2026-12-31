@@ -3,15 +3,18 @@
 // pessoa, também o nome. (No código, um template é um "kit".)
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import type { CoresKit, FichaKit, FontesKit } from '../core/kits'
-import { MO_CATS, MO_IDS, MO_TPL } from '../core/motion'
+import { MO_CATS, MO_IDS, MO_TPL, type TplId } from '../core/motion'
 import { useAbaMeio } from './abaMeio'
 import { Traco } from './ControleVoz'
+import { abrirEstudio } from './estudioEstado'
+import { IC } from './EstudioPecas'
 import { Galeria } from './GaleriaTemplates'
 import { IconeIA } from './IconeIA'
 import { ajustar, renomearKit, resolverKit, useKits } from './kits'
 import { MiniTipo, useKitPronto } from './MiniMotion'
-import { definirCategoria, kitDoMotion, removerKit, useMotion, usarKitNosMotions, usarNaAgulha, verTemplate } from './motionEstado'
+import { definirCategoria, kitDoMotion, kitMudado, removerKit, resetarKit, useMotion, usarKitNosMotions, usarNaAgulha, verTemplate } from './motionEstado'
 import { SeletorFonte } from './MotionTexto'
+import { IC_DESFAZ } from './OutrosTextos'
 import { useEditor } from './store'
 import maoArrastar from './img/mao-arrastar.png'
 
@@ -28,7 +31,7 @@ export function KitsMotion() {
 
 /** Motions do vídeo com outro visual: um clique veste todos com este template. */
 export function UsarEmTodos({ id }: { id: string }) {
-  const n = useEditor((s) => s.motions.reduce((t, m) => t + (kitDoMotion(m) !== id ? 1 : 0), 0))
+  const n = useEditor((s) => s.motions.reduce((t, m) => t + (!m.livre && kitDoMotion(m) !== id ? 1 : 0), 0))
   if (!n) return null
   return (
     <div className="mekusar">
@@ -43,10 +46,14 @@ export function UsarEmTodos({ id }: { id: string }) {
 function KitAberto({ k }: { k: FichaKit }) {
   const cat = useMotion((s) => s.cat)
   const tplSel = useMotion((s) => s.tplSel)
+  useMotion((s) => s.xfTpl) // (o lugar de um tipo também conta como mudança)
+  const mudou = kitMudado(k.id)
   const [cores, setCores] = useState(false)
   const pronto = useKitPronto(k)
   const grade = useRef<HTMLDivElement>(null)
-  const ks = MO_CATS.find((x) => x[0] === cat)?.[2] ?? MO_IDS
+  const doTema = MO_CATS.find((x) => x[0] === cat)?.[2] ?? MO_IDS
+  // (o motion que ela fez do zero é a razão deste template: aparece em todas as partes)
+  const ks: readonly TplId[] = k.livre ? ['lv', ...doTema] : doTema
   // trocar de categoria ou de template: a grade volta ao começo
   useEffect(() => {
     if (grade.current) grade.current.scrollTop = 0
@@ -66,6 +73,10 @@ function KitAberto({ k }: { k: FichaKit }) {
           <b>{k.n}</b>
           <small>{k.desc}</small>
         </div>
+        <button type="button" className="mebt mereset" disabled={!mudou} title={mudou ? 'Volta às cores, às fontes e aos lugares deste template' : 'Nada mudado neste template'} onClick={() => resetarKit(k.id)}>
+          <Traco d={IC_DESFAZ} />
+          Resetar
+        </button>
         <button type="button" className="mebt" aria-expanded={cores} aria-pressed={cores} onClick={() => setCores(!cores)}>
           <Traco d={IC_CORES} />
           Cores e fontes
@@ -101,6 +112,11 @@ function KitAberto({ k }: { k: FichaKit }) {
                     <MiniTipo kit={k} tpl={t} pronto={pronto} />
                     <b>{MO_TPL[t].n}</b>
                   </button>
+                  {t === 'lv' && (
+                    <button type="button" className="metest" title="Editar no estúdio" aria-label="Editar no estúdio" onClick={() => void abrirEstudio({ k: 'kit', id: k.id })}>
+                      <Traco d={IC.estudio} />
+                    </button>
+                  )}
                   <button type="button" className="pmins" title="Usar na fala em que a agulha está" onClick={() => usarNaAgulha(t)}>
                     <Traco d="M12 5.5v13M5.5 12h13" />
                     Usar
@@ -139,7 +155,6 @@ const AMOSTRAS = ['tt', 'let', 'nb', 'gb', 'ls', 'nc', 'bt', 'en'] as const
 
 function AjustesKit({ k }: { k: FichaKit }) {
   const meu = useKits((s) => s.meus.some((x) => x.id === k.id))
-  const mudou = useKits((s) => !!s.ajustes[k.id])
   const pronto = useKitPronto(k)
   return (
     <div className="merol">
@@ -163,15 +178,10 @@ function AjustesKit({ k }: { k: FichaKit }) {
           </span>
         ))}
       </div>
-      {(meu || mudou) && (
+      {meu && (
         <div className="mekpe">
-          {meu && <NomeKit key={k.id} k={k} />}
-          {mudou && (
-            <button type="button" className="mebt" onClick={() => ajustar(k.id, null)}>
-              Voltar às cores e fontes do template
-            </button>
-          )}
-          {meu && <ApagarKit key={'x' + k.id} id={k.id} />}
+          <NomeKit key={k.id} k={k} />
+          <ApagarKit key={'x' + k.id} id={k.id} />
         </div>
       )}
     </div>

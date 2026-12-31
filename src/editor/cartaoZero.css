@@ -1,0 +1,16 @@
+/* "Criar do zero" (CartaoZero.tsx): do tamanho de um template, no azul do que roda no computador da pessoa. Com o mouse em cima, as peças se mexem. */
+.mekit.mekzero{background:linear-gradient(150deg,color-mix(in srgb,var(--pa) 58%,var(--sunk)),color-mix(in srgb,var(--pa) 24%,var(--sunk)))}
+.mekzero>svg{display:block;width:100%;aspect-ratio:16/10;background:radial-gradient(90% 120% at 18% 0%,color-mix(in srgb,var(--pb) 42%,transparent),transparent 64%)}
+.mekzero .zbola{fill:color-mix(in srgb,var(--pb) 78%,#fff)}
+.mekzero .zestrela{fill:#ffd23f;stroke:#ffd23f;stroke-width:3;stroke-linejoin:round;transform-origin:121px 25px}
+.mekzero .zfio{fill:rgba(8,14,34,.62);stroke:#fff;stroke-width:1.6}
+.mekzero text{fill:#fff;font-size:35px;font-weight:800;letter-spacing:-.02em}
+.mekzero .zalca{fill:#fff;stroke:var(--pa);stroke-width:1.8}
+.mekzero .zseta{fill:#fff;stroke:#0b1030;stroke-width:1.4;stroke-linejoin:round}
+.mekzero :is(.zbola,.zestrela,.zquadro){transition:transform .5s var(--mola)}
+.mekzero .zquadro{transform-origin:45px 28px}
+.mekzero:hover .zbola{transform:translate(-9px,-6px)}
+.mekzero:hover .zestrela{transform:rotate(72deg) scale(1.12)}
+.mekzero:hover .zquadro{transform:scale(1.07)}
+.mekzero>span{justify-content:center}
+.mekzero b{flex:0 1 auto}

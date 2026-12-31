@@ -18,6 +18,26 @@
 .fpcx .vincapa{position:absolute;inset:0;z-index:8;pointer-events:none}
 .fpcx :is(.insov,.vinov,.vinov>*,.vincapa)[hidden]{display:none}
 
+/* ---------- mexer nos gráficos na própria tela (graficosClipe.ts) ---------- */
+.fpcx.gcsobre{cursor:move}
+.gcmold,.gcsob,.gcguia{position:absolute;z-index:9;pointer-events:none}
+.gcmold{box-sizing:border-box;border:1.5px solid #fff;border-radius:4px;box-shadow:0 0 0 1px rgba(0,0,0,.45),inset 0 0 0 1px rgba(0,0,0,.25)}
+.gcmold>.gh{position:absolute;width:13px;height:13px;border:2px solid #1c8dfd;border-radius:4px;background:#fff;pointer-events:auto;touch-action:none}
+.gcmold>.nw{left:-7px;top:-7px;cursor:nwse-resize}
+.gcmold>.se{right:-7px;bottom:-7px;cursor:nwse-resize}
+.gcmold>.ne{right:-7px;top:-7px;cursor:nesw-resize}
+.gcmold>.sw{left:-7px;bottom:-7px;cursor:nesw-resize}
+.gcmold.fixo>.gh{display:none}
+.gcmold>span{position:absolute;left:50%;bottom:calc(100% + 9px);padding:3px 11px;border-radius:99px;background:linear-gradient(100deg,#1c8dfd,#4f7bff);color:#fff;font-size:11.5px;font-weight:650;line-height:1.5;white-space:nowrap;font-variant-numeric:tabular-nums;transform:translateX(-50%);box-shadow:0 4px 12px -4px rgba(0,0,0,.6)}
+.gcmold.baixo>span{top:calc(100% + 9px);bottom:auto}
+.gcsob{box-sizing:border-box;border:1.5px dashed rgba(255,255,255,.85);border-radius:5px;background:rgba(255,255,255,.07);box-shadow:0 0 0 1px rgba(8,6,24,.4)}
+.gcguia{left:50%;top:0;bottom:0;width:0;border-left:1.5px dashed #37b6ff;filter:drop-shadow(0 0 3px rgba(0,0,0,.6))}
+:is(.gcmold,.gcsob,.gcguia)[hidden]{display:none}
+/* (com um gráfico na mão, o play não fica por cima dele) */
+.fptela[data-mexe] .fpplay{opacity:0;pointer-events:none}
+.jpvert .fpctl{pointer-events:none}
+.jpvert .fpctl>*{pointer-events:auto}
+
 /* ---------- os controles ---------- */
 .fpplay{position:absolute;left:50%;top:50%;z-index:10;display:grid;place-items:center;width:clamp(54px,8.4cqw,92px);aspect-ratio:1;padding:0;border:0;border-radius:50%;background:rgba(18,20,44,.42);-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.34),0 18px 40px -14px rgba(0,0,0,.6);color:#fff;transform:translate(-50%,-50%);transition:opacity .22s,transform .3s var(--mola),background .2s}
 .fpplay:hover{background:rgba(28,116,253,.62);transform:translate(-50%,-50%) scale(1.06)}

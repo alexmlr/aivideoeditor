@@ -19,10 +19,11 @@ import { previaAtual } from './previa'
 import { pontoPerto } from './snap'
 import { agulhaNoVideo } from './sonsIA'
 import type { FonteVideo } from './store'
+import { nomeVeloc } from './velocidade'
 import './faixaVideo.css'
 
 /** "1,5×" */
-export const fmtVel = (v: number) => String(Math.round(v * 100) / 100).replace('.', ',') + '×'
+export const fmtVel = (v: number) => nomeVeloc(Math.round(v * 100))
 export const fmtSeg = (s: number) => s.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' s'
 /** O texto mantido da fala. */
 export const textoDoBloco = (b: Bloco) => (b.it.words?.length ? b.it.words.filter((w) => !w.cut).map((w) => w.t).join(' ') : b.it.t || '')

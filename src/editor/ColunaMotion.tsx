@@ -3,20 +3,21 @@
 // na altura do tempo dele. Arrastar a caixa muda o começo; as alças mudam o começo ou o fim. As caixinhas "+" das falas
 // recebem um motion arrastado de um kit; clicar numa delas deixa a fala pronta para o marca-texto (marcarPalavras.ts).
 import { useRef, useState } from 'react'
-import { ehTpl, MO_TPL, moArrastaDur, moFmt, type Motion } from '../core/motion'
+import { ehPeca, MO_TPL, moArrastaDur, moFmt, type Motion } from '../core/motion'
 import { ed2srcIni, src2ed } from '../core/trechos'
 import { foraDaVinheta } from '../core/vinheta'
 import type { Fala } from '../core/tipos'
 import { trechosAgora, useTrechos } from './agora'
 import { useAbaMeio } from './abaMeio'
 import { Traco } from './ControleVoz'
+import { IC_GALERIA } from './GaleriaTemplates'
 import { tempoDoY, useLinhasRoteiro, yDoTempo, type Linha } from './linhasRoteiro'
 import { imaMotion, irParaFala, largarImaMotion, largarMira, mirarFala, useImaMotion } from './irFala'
 import { abrirMenuMotion, abrirMenuPedido, BotaoMaisMotion, useMotionDoMenu, usePedidoDoMenu } from './MenuMotion'
 import { resolverKit, useKits } from './kits'
 import { MiniDoVideo } from './MiniMotion'
 import { irAoBloco } from './montagemVideo'
-import { criarNoEspaco, esperarMarcacao, moIrEm, mudarMotion, rascunho, selecionarMotion, soltarTemplate, useMotion, verRascunho, type Rascunho } from './motionEstado'
+import { abrirPedido, criarNoEspaco, esperarMarcacao, moIrEm, mudarMotion, rascunho, selecionarMotion, soltarTemplate, useMotion, type Rascunho } from './motionEstado'
 import { useEditor } from './store'
 
 const PAD = 6 // folga entre a caixa e a borda da linha
@@ -102,7 +103,7 @@ export function ColunaMotion() {
       const k = e.dataTransfer.getData(TIPO)
       const f = falaNoY(e)
       setAlvo(null)
-      if (!ehTpl(k) || !f) return
+      if (!ehPeca(k) || !f) return
       e.preventDefault()
       e.stopPropagation()
       if (f.vao != null) criarNoEspaco(f.vao, k)
@@ -190,27 +191,32 @@ function MaisNoEspaco({ uid, top, h }: { uid: number; top: number; h: number }) 
   )
 }
 
-/** O trecho marcado, já com a cara do motion que ele vai virar. Clicar reabre os tipos na coluna do meio. */
+/** O trecho marcado: até a pessoa escolher o template, só o lugar dele; depois, já com a cara do motion que ele vai virar. Clicar abre os ajustes. */
 function CaixaRascunho({ c, larg, on, menu }: { c: Marcada; larg: number; on: boolean; menu: boolean }) {
   const { r } = c
   useKits() // (um ajuste no kit muda a miniatura)
   return (
     <div
-      className={'cxfala cxmoped' + (on ? ' on' : '') + (menu ? ' menu' : '')}
+      className={'cxfala cxmoped' + (r.espera ? ' falta' : '') + (on ? ' on' : '') + (menu ? ' menu' : '')}
       onContextMenu={(e) => abrirMenuPedido(e, r.uid)}
       style={{ top: c.top, height: c.bot - c.top }}
-      title={MO_TPL[r.tpl].n + ' · ' + moFmt(r.dur) + ' s · ainda não criado: clique para escolher o tipo e criar'}
-      onClick={() => {
-        useMotion.setState({ sel: null })
-        useAbaMeio.setState({ aba: 'motion' })
-        verRascunho(r.uid)
-      }}
+      title={r.espera ? 'Texto marcado: clique para escolher o template' : MO_TPL[r.tpl].n + ' · ' + moFmt(r.dur) + ' s · ainda não criado: clique para escolher o tipo e criar'}
+      onClick={() => abrirPedido(r.uid)}
     >
-      <MiniDoVideo m={r} kit={resolverKit(r.kit)} w={288} h={altoDaMini(c.bot - c.top, larg)} />
-      <span className="cxmorot">
-        <b>{MO_TPL[r.tpl].n}</b>
-        <small>{moFmt(r.dur)} s</small>
-      </span>
+      {r.espera ? (
+        <span className="cxqual">
+          <Traco d={IC_GALERIA} />
+          Escolha o template
+        </span>
+      ) : (
+        <>
+          <MiniDoVideo m={r} kit={resolverKit(r.kit)} w={288} h={altoDaMini(c.bot - c.top, larg)} />
+          <span className="cxmorot">
+            <b>{MO_TPL[r.tpl].n}</b>
+            <small>{moFmt(r.dur)} s</small>
+          </span>
+        </>
+      )}
       <BotaoMaisMotion ped={r.uid} />
     </div>
   )

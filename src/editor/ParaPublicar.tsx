@@ -53,7 +53,7 @@ function Cartao({ aba, ico, nome, diz, pct, feito, children }: { aba: AbaPublica
 function Capas() {
   const { lista, indo } = useMiniaturas()
   return (
-    <Cartao aba="miniatura" ico="capa" nome="Miniatura" diz="A capa que dá vontade de clicar" pct={indo?.pct ?? null} feito={lista.length ? plural(lista.length, 'pronta', 'prontas') : ''}>
+    <Cartao aba="miniatura" ico="capa" nome="Miniatura (thumbnail)" diz="A capa que dá vontade de clicar" pct={indo?.pct ?? null} feito={lista.length ? plural(lista.length, 'pronta', 'prontas') : ''}>
       {lista.length
         ? lista.slice(0, 3).map((m) => <img key={m.id} src={m.url} alt="" className={m.formato === '9:16' ? 'em-pe' : undefined} />)
         : (['impacto', 'dramatico', 'limpo'] as const).map((id) => <AmostraCapa key={id} id={id} />)}

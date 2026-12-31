@@ -40,7 +40,7 @@ const parar = [
   useSelMidia.subscribe((s) => s.sel && largar()),
   useSelVarias.subscribe((s) => s.sel.length && largar()),
   useSelVinheta.subscribe((s) => s.lado && largar()),
-  useMotion.subscribe((s, a) => s.sel && s.sel !== a.sel && largar()),
+  useMotion.subscribe((s, a) => ((s.sel && s.sel !== a.sel) || (s.pedFoco != null && s.pedFoco !== a.pedFoco)) && largar()),
   useSonsIA.subscribe((s) => s.sel && largar()),
 ]
 import.meta.hot?.dispose(() => parar.forEach((p) => p()))

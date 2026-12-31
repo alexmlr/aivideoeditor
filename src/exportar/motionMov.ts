@@ -6,14 +6,15 @@
 // dos pedaços, que é só uma cópia.
 import { MO_FPS, MO_TPL } from '../core/motion'
 import { rostoDe } from '../editor/motionCenas'
-import { fichaDe, moDesenha, moIgual, moXfEf, prepararFontesMo, type Desenhavel, type Quadro } from '../editor/motionDesenho'
+import { fichaDoMotion, moDesenha, moIgual, moXfEf, prepararFontesMo, type Desenhavel, type Quadro } from '../editor/motionDesenho'
 import { criarMontador, montador } from './ffmpeg'
 
 /** Muda quando o desenho dos motions muda (ou a cor em que eles são gravados): os arquivos de antes não servem mais. */
 const DESENHO = 5
 export function moChave(m: Desenhavel, Q: Quadro): string {
-  // (do kit, só o que aparece no desenho)
-  const { n: _n, desc: _d, de: _de, capa: _c, ...kit } = fichaDe(m.kit)
+  // (do kit, só o que aparece no desenho; no feito do zero, ele é o desenho inteiro)
+  const { n: _n, desc: _d, de: _de, capa: _c, livre, ...resto } = fichaDoMotion(m)
+  const kit = m.tpl === 'lv' ? livre : resto
   // (num momento de impacto não há posição a escolher, e os enfeites seguem o rosto)
   const lugar = MO_TPL[m.tpl].cena ? rostoDe(m.rostos, Q) : moXfEf(m, Q)
   return JSON.stringify([DESENHO, m.tpl, m.campos, m.dur, kit, Q.w, Q.h, lugar, m.tx || null, ...(m.dito ? [m.dito] : [])])

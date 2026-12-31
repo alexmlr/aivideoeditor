@@ -248,7 +248,7 @@ const MiniOnda = ({ c }: { c: Criado | undefined }) => (
 )
 
 /** Escreve num elemento, umas doze vezes por segundo, onde a agulha está (variáveis do CSS: nada se redesenha). */
-function useAcompanha(ref: React.RefObject<HTMLElement | null>, escrever: (el: HTMLElement, x: number, tocando: boolean) => void) {
+export function useAcompanha(ref: React.RefObject<HTMLElement | null>, escrever: (el: HTMLElement, x: number, tocando: boolean) => void) {
   const fn = useRef(escrever)
   useEffect(() => {
     fn.current = escrever
@@ -474,6 +474,24 @@ const ALCAS: [ParteTrilha, string][] = [
   ['ini', 'Começo da trilha'],
   ['fim', 'Fim da trilha'],
 ]
+/** A altura das barras da trilha entre dois pontos do vídeo (s): a força da música no que toca ali, com a entrada, a saída e as subidas. */
+export function useBarrasDaTrilha(som: Criado['som'] | undefined, tr: NonNullable<Mistura['trilha']>, x0: number, x1: number): (a: number, b: number) => number {
+  return useMemo(() => {
+    if (!som) return () => 0
+    const o = ondaDo(som, SR_SONS)
+    const len = x1 - x0
+    // (o ponto mais alto enche a faixa: a procura é fina o bastante para achar a subida de uma mídia curta num vídeo longo)
+    const n = Math.min(3000, Math.max(64, Math.ceil(len * 3)))
+    let alto = 1e-6
+    for (let k = 0; k < n; k++) alto = Math.max(alto, tr.ganho(x0 + ((k + 0.5) / n) * len))
+    return (a: number, b: number) => {
+      const [x, y] = [x0 + a * len, x0 + b * len]
+      const s = naVolta(tr.volta, Math.max(0, Math.round((x - tr.zero) * SR_SONS))) / SR_SONS
+      return Math.pow(forcaEntre(o, s, s + (y - x)), 0.8) * Math.pow(Math.min(1, tr.ganho((x + y) / 2) / alto), 0.6)
+    }
+  }, [som, tr, x0, x1])
+}
+
 /** O bloco da trilha com o desenho do que toca, as alças das pontas e os pontos da entrada e da saída (aqui e na linha do tempo aberta). */
 interface PropsBloco {
   c: Criado | undefined
@@ -491,18 +509,7 @@ export function BlocoTrilha({ c, m, faixa, aoClicar, aoMenu, on, dica, children 
   const tr = m.trilha!
   const { parte } = useArrasteTrilha()
   const len = tr.ate - tr.desde
-  const som = c?.som
-  const forca = useMemo(() => {
-    if (!som) return () => 0
-    const o = ondaDo(som, SR_SONS)
-    // (a força da música no ponto que toca ali, com a entrada, a saída e a subida nas pausas; a mais forte delas enche a faixa)
-    const alto = Math.max(1e-6, ...Array.from({ length: 64 }, (_, k) => tr.ganho(tr.desde + ((k + 0.5) / 64) * len)))
-    return (a: number, b: number) => {
-      const [x, y] = [tr.desde + a * len, tr.desde + b * len]
-      const s = naVolta(tr.volta, Math.max(0, Math.round((x - tr.zero) * SR_SONS))) / SR_SONS
-      return Math.pow(forcaEntre(o, s, s + (y - x)), 0.8) * Math.pow(Math.min(1, tr.ganho((x + y) / 2) / alto), 0.6)
-    }
-  }, [som, tr, len])
+  const forca = useBarrasDaTrilha(c?.som, tr, tr.desde, tr.ate)
   const pc = (x: number) => (x / m.dur) * 100 + '%'
   const tecla = (p: ParteTrilha) => (e: KeyboardEvent) => teclaTrilha(e, p)
   return (

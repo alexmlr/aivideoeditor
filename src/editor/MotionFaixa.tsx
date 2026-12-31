@@ -3,7 +3,7 @@
 // (ainda sem motion) aparecem tracejadas, com a duração que o motion vai ter. Um tipo do template arrastado até aqui vai para a fala que está
 // embaixo do ponteiro, como no roteiro.
 import { useRef, useState } from 'react'
-import { ehTpl, MO_TPL, moArrastaDur, moFmt, type Motion } from '../core/motion'
+import { ehPeca, MO_TPL, moArrastaDur, moFmt, type Motion } from '../core/motion'
 import { donoDoVao, ed2srcIni, ehVao, src2ed } from '../core/trechos'
 import type { Fala, Intervalo, ItemRoteiro } from '../core/tipos'
 import { foraDaVinheta } from '../core/vinheta'
@@ -13,7 +13,7 @@ import { imaMotion, largarImaMotion, useImaMotion } from './irFala'
 import { resolverKit, useKits } from './kits'
 import { abrirMenuMotion, abrirMenuPedido, BotaoMaisMotion, useMotionDoMenu, usePedidoDoMenu } from './MenuMotion'
 import { MiniDoVideo } from './MiniMotion'
-import { moIrEm, mudarMotion, rascunho, selecionarMotion, soltarTemplate, useMotion, verRascunho } from './motionEstado'
+import { abrirPedido, moIrEm, mudarMotion, rascunho, selecionarMotion, soltarTemplate, useMotion } from './motionEstado'
 import { useEditor } from './store'
 
 /** Rola o roteiro até a fala (a que contém o motion; num espaço em branco, a que vem depois dele). */
@@ -123,9 +123,9 @@ export function FaixaMotions({ items, ranges, edDur, figura }: { items: ItemRote
       onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setAlvo(null)}
       onDrop={(e) => {
         const k = e.dataTransfer.getData('text/x-motion')
-        const f = ehTpl(k) ? falaNoX(e.clientX) : null
+        const f = ehPeca(k) ? falaNoX(e.clientX) : null
         setAlvo(null)
-        if (!ehTpl(k) || !f) return
+        if (!ehPeca(k) || !f) return
         e.preventDefault()
         e.stopPropagation()
         soltarTemplate(f.uid!, k)
@@ -181,25 +181,23 @@ export function FaixaMotions({ items, ranges, edDur, figura }: { items: ItemRote
         const it = items.find((x) => x.uid === p.uid) as Fala | undefined
         const r = it && it.type === 'row' ? rascunho(it, p) : null
         if (!r) return null
-        const nome = MO_TPL[r.tpl].n
+        const nome = r.espera ? 'Escolha o template' : MO_TPL[r.tpl].n
         return (
           <div
             key={'p' + p.uid}
-            className={'mo ped' + (pedFoco === p.uid ? ' on' : '') + (pedMenu === p.uid ? ' menu' : '')}
+            className={'mo ped' + (r.espera ? ' falta' : '') + (pedFoco === p.uid ? ' on' : '') + (pedMenu === p.uid ? ' menu' : '')}
             style={pc(ed(r.srcT), r.dur)}
-            title={nome + ' · ' + moFmt(r.dur) + ' s · ainda não criado: clique para escolher o tipo e criar'}
+            title={r.espera ? 'Texto marcado: clique para escolher o template' : nome + ' · ' + moFmt(r.dur) + ' s · ainda não criado: clique para escolher o tipo e criar'}
             onPointerDown={(e) => {
               e.stopPropagation()
               e.preventDefault()
               if (e.button !== 0) return
-              useMotion.setState({ sel: null })
-              useAbaMeio.setState({ aba: 'motion' })
-              verRascunho(p.uid)
+              abrirPedido(p.uid)
               mostrarFala(items, r.srcT)
             }}
             onContextMenu={(e) => abrirMenuPedido(e, p.uid)}
           >
-            {figura && (
+            {figura && !r.espera && (
               <span className="mofig">
                 <MiniDoVideo m={r} kit={resolverKit(r.kit)} w={240} h={150} />
               </span>

@@ -147,6 +147,74 @@ describe('as cores', () => {
   })
 })
 
+describe('as palavras do modelo e o lugar da logo', () => {
+  const mexer = () => {
+    V.trocarModelo('abre', 'vhs')
+    V.mudarModelo('abre', { titulo: 'Meu canal', logo: V.daPool('foto')!, foto: V.daPool('outra')!, c1: '#112233', cf: '#fff4e0', ct: '#201000', trocas: { PLAY: 'NO AR' }, lugar: { x: 0.2, y: 0.3, s: 1.5 } })
+  }
+  it('são daquele modelo: em outro, saem; o que é da pessoa fica', () => {
+    mexer()
+    V.trocarModelo('abre', 'neon')
+    expect(abre().modelo).toMatchObject({ id: 'neon', titulo: 'Meu canal', c1: '#112233', logo: { pool: 'foto' } })
+    expect([abre().modelo.trocas, abre().modelo.lugar]).toEqual([undefined, undefined])
+  })
+  it('"Resetar" volta ao modelo como ele é, com os textos, a logo e o fundo da pessoa', () => {
+    V.trocarModelo('abre', 'vhs')
+    expect(V.mudouDoModelo(abre().modelo)).toBe(false)
+    V.mudarModelo('abre', { titulo: 'Meu canal', logo: V.daPool('foto')! })
+    // (o texto e a logo são dela: não há o que resetar)
+    expect(V.mudouDoModelo(abre().modelo)).toBe(false)
+    for (const p of [{ c1: '#112233' }, { cf: '#fff4e0' }, { ct: '#201000' }, { trocas: { PLAY: 'NO AR' } }, { lugar: { x: 0.2, y: 0.3, s: 1.5 } }]) {
+      V.mudarModelo('abre', p)
+      expect(V.mudouDoModelo(abre().modelo), JSON.stringify(p)).toBe(true)
+      V.resetarModelo('abre')
+      expect(V.mudouDoModelo(abre().modelo), JSON.stringify(p)).toBe(false)
+    }
+    mexer()
+    V.resetarModelo('abre')
+    const [c1, c2] = modeloDe('vhs').cores
+    expect(abre().modelo).toMatchObject({ id: 'vhs', titulo: 'Meu canal', logo: { pool: 'foto' }, foto: { pool: 'outra' }, c1, c2, cf: undefined, ct: undefined, trocas: undefined, lugar: undefined })
+  })
+})
+
+describe('a mesma abertura no encerramento', () => {
+  const fecha = () => V.vinhetaAtual('fecha')
+  it('ele fica igual a ela, já no vídeo, e depois cada um muda sozinho', () => {
+    V.trocarModelo('abre', 'neon')
+    V.mudarModelo('abre', { titulo: 'Meu canal', c1: '#112233', logo: V.daPool('foto')! })
+    V.mudarVinheta('abre', { dur: 6 })
+    V.escolherSom('abre', { id: 'lib:cinema', nome: 'Cinema' })
+    V.inserirVinheta('abre', false)
+    expect(V.mesmaImagem(abre(), fecha())).toBe(false)
+    V.repetirNoEncerramento()
+    expect(V.noVideo('fecha')).toMatchObject({ lado: 'fecha', dur: 6, som: { id: 'lib:cinema' }, modelo: { id: 'neon', titulo: 'Meu canal', c1: '#112233', logo: { pool: 'foto' } } })
+    expect(V.noVideo('abre')!.lado).toBe('abre')
+    expect(V.mesmaImagem(abre(), fecha())).toBe(true)
+    // (o som e a duração de cada um são outra coisa)
+    V.mudarVinheta('fecha', { dur: 4 })
+    expect(V.mesmaImagem(abre(), fecha())).toBe(true)
+    V.mudarModelo('fecha', { titulo: 'Até a próxima' })
+    expect([abre().modelo.titulo, V.mesmaImagem(abre(), fecha())]).toEqual(['Meu canal', false])
+  })
+  it('com um encerramento já no vídeo, ele toma o lugar dele', () => {
+    V.trocarModelo('fecha', 'obrigado')
+    V.inserirVinheta('fecha', false)
+    V.usarNaVinheta('abre', 'clipe')
+    V.repetirNoEncerramento()
+    expect(useEditor.getState().vinhetas.map((v) => [v.lado, v.midia?.pool])).toEqual([['abre', 'clipe'], ['fecha', 'clipe']])
+    expect(V.mesmaImagem(abre(), fecha())).toBe(true)
+  })
+  it('um modelo de abertura escolhido para o fim já vem com um texto de despedida', () => {
+    V.trocarModelo('fecha', 'neon')
+    expect([fecha().modelo.titulo, fecha().modelo.sub]).toEqual(['Obrigado por assistir!', '@seucanal'])
+    expect(V.textoDeExemplo(fecha())).toBe('@seucanal')
+    // (é um texto de exemplo: num modelo de encerramento, dá lugar ao dele)
+    V.trocarModelo('fecha', 'inscreva')
+    expect(fecha().modelo.titulo).toBe('Inscreva-se no canal')
+    expect(V.textosDe('neon')).toEqual(['Título do vídeo', ''])
+  })
+})
+
 describe('o vídeo ou a imagem da pessoa', () => {
   it('o vídeo entra inteiro e com o som dele; voltando ao modelo, volta o som do modelo', () => {
     V.usarMidia('abre', V.daPool('clipe')!)

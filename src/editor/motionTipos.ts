@@ -15,7 +15,7 @@ import {
 } from './motionPecas'
 import { fita, type OpPlaca } from './motionPlacas'
 import { CENAS } from './motionCenasTipos'
-import { noTom, semMarcas, semPlaca, sombra, type Ctx, type OpTexto, type Tom } from './motionEscrita'
+import { fixa, noTom, noVazio, semMarcas, semPlaca, sombra, type Ctx, type OpTexto, type Tom } from './motionEscrita'
 
 /** Onde cada tipo entra: h e v do quadro deitado; em pé, ele fica no meio, em cima ou embaixo. */
 export interface Lugar {
@@ -189,7 +189,9 @@ function sinal(X: Ctx, z: 'mais' | 'igual' | 'seta' | 'vs', L: number, d: number
   const tom: Tom = z === 'vs' && !tomBom(X.p).startsWith('fundo') && X.p !== 'solida' ? (X.p === 'papel' || X.p === 'listras' ? 'tinta' : 'destaque2') : z === 'vs' && X.p === 'linhas' ? 'tinta' : 'destaque'
   const Z = noTom(X, tom).c
   const [cheia, em] = [Z.fundo, vazada(k.placa) ? emCima(X, tom === 'destaque2' ? tom : 'destaque') : Z.tinta]
-  const p = z === 'vs' ? texto(solto ? semPlaca(X) : X, k.enfase === 'italico' ? fixaNo('ou', X.idioma) : 'VS', { papel: 'titulo', px: L * (solto ? 0.6 : 0.5), larg: L * 2, linhas: 1, d: d + 0.1, cor: solto ? K.realce : em, ent: 'sobe', ital: k.enfase === 'italico', esp: 0 }) : null
+  const vs = z === 'vs' ? fixa(X, 'VS', k.enfase === 'italico' ? fixaNo('ou', X.idioma) : 'VS') : ''
+  if (z === 'vs' && !vs.trim()) return vazio(L, L)
+  const p = z === 'vs' ? texto(solto ? semPlaca(X) : X, vs, { papel: 'titulo', px: L * (solto ? 0.6 : 0.5), larg: L * 2, linhas: 1, d: d + 0.1, cor: solto ? K.realce : em, ent: 'sobe', ital: k.enfase === 'italico', esp: 0 }) : null
   return surge(peca(L, L, d + 0.4, (c, x, y, t) => {
     const [cx, cy] = [x + L / 2, y + L / 2]
     if (!solto) {
@@ -311,11 +313,13 @@ const iconeRede = (s: string | undefined): NomeIcone => ICONE_REDE.find(([r]) =>
 
 // ---------- os tipos ----------
 export const TIPOS: Record<TplId, Monta> = {
+  // (o feito do zero tem o próprio desenho: motionLivre.ts)
+  lv: () => vazio(1, 1),
   // ----- títulos
   tt: (X, f) => bloco(X, { selo: f.rotulo, titulo: f.titulo, px: 78, janela: 'titulo.txt' }),
   cp(X, f) {
     const { k, e } = X
-    const n = semMarcas(f.numero) || '1'
+    const n = noVazio(X, 'numero', semMarcas(f.numero), '1')
     const papel = X.p === 'papel' || X.p === 'faixa' || X.p === 'contorno'
     // (um título comprido precisa do espaço do número)
     const longo = semMarcas(f.titulo).length > 26
@@ -328,7 +332,7 @@ export const TIPOS: Record<TplId, Monta> = {
       return fila([N, X.p === 'contorno' ? -10 * e : 6 * e, T])
     }
     const N = texto(X, n, { papel: 'titulo', px: (X.v ? 190 : 150) * z * e, ...deN, linhas: 1, d: 0.2, cor: X.c.realce, lh: 0.94, ital: k.enfase === 'italico' })!
-    const T = pilha([selo(X, fixaNo('Capítulo', X.idioma), 0.32), 12 * e, titulo(X, f.titulo, { d: 0.42, px: 56 * e, larg: X.L - N.w - (X.p === 'nada' ? 64 : 150) * e, linhas: 3 })])
+    const T = pilha([selo(X, fixa(X, 'Capítulo', fixaNo('Capítulo', X.idioma)), 0.32), 12 * e, titulo(X, f.titulo, { d: 0.42, px: 56 * e, larg: X.L - N.w - (X.p === 'nada' ? 64 : 150) * e, linhas: 3 })])
     const fio = peca(2, Math.max(N.h * 0.8, T.h), 0.8, (c, x, y, t) => {
       const h = Math.max(N.h * 0.8, T.h) * freia(pr(t, 0.3, 0.6))
       caixa(c, x, y + (Math.max(N.h * 0.8, T.h) - h) / 2, 2, h, 0, X.c.fio)
@@ -428,9 +432,10 @@ export const TIPOS: Record<TplId, Monta> = {
     const { e } = X
     const s = semMarcas(f.texto)
     const ic = icon(X, 'documento', 30 * e, 0.16)
-    const tem = /^fonte\b/i.test(semMarcas(original(f, 'texto')))
+    const antes = /^fonte\b/i.test(semMarcas(original(f, 'texto'))) ? '' : fixa(X, 'Fonte', fixaNo('Fonte', X.idioma)).trim()
+    const tem = !antes
     const q = X.dito?.[chaveDito(s)]
-    const p = miudo(X, tem ? s : fixaNo('Fonte', X.idioma) + ': ' + s, { d: 0.16, px: 27 * e, larg: X.L - 90 * e, linhas: 2, cor: X.c.tinta, quando: q && !tem ? [q[0], ...q] : undefined })
+    const p = miudo(X, tem ? s : antes + ': ' + s, { d: 0.16, px: 27 * e, larg: X.L - 90 * e, linhas: 2, cor: X.c.tinta, quando: q && !tem ? [q[0], ...q] : undefined })
     return cartao(X, fila([ic, 12 * e, p]), { d: 0, porte: 'fino', pad: X.p === 'nada' ? [0, 0] : [11 * e, 22 * e], pilula: X.p === 'vidro' })
   },
   // ----- explicações
@@ -806,7 +811,7 @@ export const TIPOS: Record<TplId, Monta> = {
   // ----- redes e telas
   bt(X, f) {
     const { e } = X
-    const s = semMarcas(f.texto) || fixaNo('Inscreva-se', X.idioma)
+    const s = noVazio(X, 'texto', semMarcas(f.texto), fixaNo('Inscreva-se', X.idioma))
     // (o ícone sai do que a pessoa escreveu, também no motion traduzido)
     const [diz, apoio] = [semMarcas(original(f, 'texto')) || 'Inscreva-se', original(f, 'legenda')]
     const clica = 1.35
@@ -817,7 +822,7 @@ export const TIPOS: Record<TplId, Monta> = {
   },
   bu(X, f) {
     const { k, e } = X
-    const s = semMarcas(f.texto) || 'como fazer'
+    const s = noVazio(X, 'texto', semMarcas(f.texto), 'como fazer')
     const Y: Ctx = X
     const L = X.v ? X.L - 40 * e : 900
     const d = 0.5
@@ -863,7 +868,7 @@ export const TIPOS: Record<TplId, Monta> = {
     const { e } = X
     const L = Math.min(X.L, 660 * e)
     const ic = avatar(X, '', 84 * e, 0.18, 'sino')
-    const agora = miudo(X, fixaNo('agora', X.idioma), { d: 0.4, px: 24 * e, larg: 200, linhas: 1 })!
+    const agora = miudo(X, fixa(X, 'agora', fixaNo('agora', X.idioma)), { d: 0.4, px: 24 * e, larg: 200, linhas: 1 }) ?? vazio()
     const w = L - 84 * e - 90 * e
     const T = titulo(X, f.titulo, { d: 0.24, px: 36 * e, larg: w - agora.w - 20 * e, linhas: 1, ate: 2, min: 0.6, ent: 'sobe' })
     const cab = naHora(X, peca(w, Math.max(T?.h ?? 0, agora.h), X.dito ? Math.max(0.8, T?.fim ?? 0) : 0.8, (c, x, y, t) => {
@@ -964,9 +969,9 @@ export const TIPOS: Record<TplId, Monta> = {
     const A = avatar(X, f.nome, 82 * e, 0.16)
     const T = corpo(X, f.texto, { d: 0.36, px: 36 * e, larg: w, linhas: 5 })
     const d = (T?.fim ?? 0.8) - 0.1
-    const n = numero(X, '248', { d: d + 0.1, px: 27 * e, papel: 'detalhe', cor: X.c.suave, quando: null })!
+    const n = numero(X, fixa(X, '248'), { d: d + 0.1, px: 27 * e, papel: 'detalhe', cor: X.c.suave, quando: null })
     const pe = fila([
-      peca(34 * e, 34 * e, d + 0.4, (c, x, y, t) => {
+      n && peca(34 * e, 34 * e, d + 0.4, (c, x, y, t) => {
         const u = mola(pr(t, d, 0.4), 2.6)
         if (u <= 0) return
         c.save()
@@ -980,10 +985,10 @@ export const TIPOS: Record<TplId, Monta> = {
         c.fill(new Path2D('M12 19.6S4.4 15.2 4.4 9.6A4.1 4.1 0 0 1 12 7.4a4.1 4.1 0 0 1 7.6 2.2c0 5.6-7.6 10-7.6 10z'))
         c.restore()
       }, [[d, 'item', 1.3]]),
-      10 * e,
-      { ...n, sons: [] },
+      n && 10 * e,
+      n && { ...n, sons: [] },
       26 * e,
-      miudo(X, fixaNo('Responder', X.idioma), { d: d + 0.1, px: 25 * e, larg: 300, linhas: 1 }),
+      miudo(X, fixa(X, 'Responder', fixaNo('Responder', X.idioma)), { d: d + 0.1, px: 25 * e, larg: 300, linhas: 1 }),
     ])
     return cartao(X, fila([A, 20 * e, pilha([miudo(X, f.nome, { d: 0.24, px: 28 * e, larg: w, linhas: 1 }), 6 * e, T, 16 * e, pe])], 'topo'), { d: 0, porte: 'medio', pad: [30 * e, 32 * e], barra: 'comentario' })
   },
@@ -1086,7 +1091,8 @@ function pessoa(X: Ctx, nome: string | undefined, linha: string | undefined, o: 
   const A = o.ic ? (semAvatar ? icon(X, o.ic, 62 * e, 0.22) : avatar(X, '', 88 * e, 0.2, o.ic)) : semAvatar ? null : avatar(X, nome, 92 * e, 0.2)
   // (junto com a fala, o clique espera o convite)
   const clica = Math.max(1.7, hora(X, linha, 0, -1.1))
-  const B = o.seguir && X.p !== 'nada' ? botao(X, fixaNo('Seguir', X.idioma), { d: 0.7, px: 30, clica, larg: 300 * e }) : null
+  const seguir = o.seguir && X.p !== 'nada' ? fixa(X, 'Seguir', fixaNo('Seguir', X.idioma)).trim() : ''
+  const B = seguir ? botao(X, seguir, { d: 0.7, px: 30, clica, larg: 300 * e }) : null
   const w = larg - (A ? A.w + 24 * e : 0) - (B ? B.w + 26 * e : 0) - 110 * e
   const N = titulo(X, nome, { d: 0.26, px: 54 * e, larg: w, linhas: 1, ate: 2, min: 0.45, caixa: o.seguir ? false : undefined })
   const L = corpo(X, linha, { d: 0.5, px: 32 * e, larg: w, linhas: 1, ate: 2, min: 0.6, cor: X.c.suave, ital: k.enfase === 'italico' })
@@ -1233,5 +1239,6 @@ export const LUGAR: Record<TplId, Lugar> = {
   nb: { h: 'dir', v: 'topo' }, pb: { h: 'dir', v: 'topo' }, an: { h: 'dir', v: 'topo' }, gb: { h: 'dir', v: 'topo', p: 'base' }, gl: { h: 'dir', v: 'topo', p: 'base' }, ad: { h: 'dir', v: 'topo' }, pr: { h: 'dir', v: 'topo' }, ct: { h: 'dir', v: 'topo' },
   bt: { h: 'centro', v: 'base' }, bu: { h: 'centro', v: 'base' }, no: { h: 'dir', v: 'topo', p: 'topo' }, ch: { h: 'dir', v: 'topo', p: 'base' }, cm: { h: 'esq', v: 'base' }, de: { h: 'esq', v: 'topo', p: 'base' }, eq: { h: 'dir', v: 'topo', p: 'base' },
   ...(Object.fromEntries(CENA_IDS.map((k) => [k, { h: 'centro', v: 'meio' }])) as Record<CenaId, Lugar>),
+  lv: { h: 'centro', v: 'meio' },
 }
 export type { OpTexto }

@@ -1,4 +1,4 @@
-// As cores da abertura (e do encerramento): o botão que mostra as quatro de agora e o painel em que a pessoa escolhe uma paleta, pega as do logo dela
+// As cores da abertura (e do encerramento): o botão que mostra as de agora e o painel em que a pessoa escolhe uma paleta, pega as do logo dela
 // ou muda cor por cor. O fundo e o texto começam automáticos: cada modelo tira os dele das outras duas. Tudo aparece na amostra, nos cartões e na prévia
 // enquanto ela mexe.
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
@@ -8,6 +8,7 @@ import { contraste } from '../core/kits'
 import type { LadoVinheta, ModeloVinheta, Vinheta } from '../core/vinheta'
 import { BotaoFechar } from './BotaoFechar'
 import { Traco } from './ControleVoz'
+import { apontarCor, asCores, daPaleta, vagasDe, type Cores, type Vaga } from './coresVinheta'
 import { useCoresDe } from './coresVivas'
 import { Imagem, Quadro, Uma } from './SeletorCores'
 import { useEditor } from './store'
@@ -15,11 +16,10 @@ import { coresDoFundo, modeloDe } from './vinhetaDesenho'
 import { coresDoModelo, mostrarVinheta, mudarModelo, useVinheta } from './vinhetas'
 import './painelCores.css'
 
-const IC_PALETA = 'M12 3.5a8.5 8.5 0 0 0 0 17c1.3 0 2-.9 2-1.9 0-1.3-1-1.6-1-2.7 0-.9.7-1.6 1.7-1.6h2.1a3.7 3.7 0 0 0 3.7-3.7C20.5 6.5 16.7 3.5 12 3.5zM7.8 12.5h.01M8.8 8.5h.01M12.7 6.9h.01M16.5 8.7h.01'
+export const IC_PALETA = 'M12 3.5a8.5 8.5 0 0 0 0 17c1.3 0 2-.9 2-1.9 0-1.3-1-1.6-1-2.7 0-.9.7-1.6 1.7-1.6h2.1a3.7 3.7 0 0 0 3.7-3.7C20.5 6.5 16.7 3.5 12 3.5zM7.8 12.5h.01M8.8 8.5h.01M12.7 6.9h.01M16.5 8.7h.01'
 const IC_SETA = 'M9.5 6l6 6-6 6'
 const IC_X = 'M7 7l10 10M17 7L7 17'
 
-type Cores = Pick<ModeloVinheta, 'c1' | 'c2' | 'cf' | 'ct'>
 interface PaletaPronta extends Cores {
   n: string
 }
@@ -46,26 +46,11 @@ export const PALETAS: PaletaPronta[] = [
 ]
 /** Quantas o painel mostra, contando as da pessoa (do logo e do vídeo) e a do modelo. */
 const VISTAS = 20
-const VAGAS = [
-  ['c1', 'Principal'],
-  ['c2', 'Destaque'],
-  ['cf', 'Fundo'],
-  ['ct', 'Texto'],
-] as const
-type Vaga = (typeof VAGAS)[number][0]
 /** Abaixo disto o texto quase some no fundo (o contraste, de 1 a 21). */
 const MIN_CONTRASTE = 2.4
 
-/** As quatro cores como elas aparecem no desenho: por cima de uma foto (ou do vídeo da pessoa), o texto automático é claro. */
-const asQuatro = ({ modelo: m, midia }: Pick<Vinheta, 'modelo' | 'midia'>): Record<Vaga, string> => {
-  const M = modeloDe(m)
-  const { cf, ct } = coresDoFundo(M, m)
-  return { c1: m.c1, c2: m.c2, cf, ct: m.ct ?? (midia || (m.foto && !M.emoldura) ? '#ffffff' : ct) }
-}
-/** As que aparecem: num vídeo da pessoa com o título por cima, não há fundo para pintar. */
-const vagasDe = ({ midia }: Pick<Vinheta, 'midia'>) => VAGAS.filter(([k]) => !midia || k !== 'cf')
-const iguais = (a: Cores, b: Cores) => a.c1 === b.c1 && a.c2 === b.c2 && a.cf === b.cf && a.ct === b.ct
-const doModelo = (m: ModeloVinheta) => coresDoModelo(m) && !m.cf && !m.ct
+const iguais = (a: Cores, b: Cores) => a.c1 === b.c1 && a.c2 === b.c2 && a.c3 === b.c3 && a.cf === b.cf && a.ct === b.ct
+const doModelo = (m: ModeloVinheta) => coresDoModelo(m) && !m.c3 && !m.cf && !m.ct
 
 /** O painel aberto: de que lado e o lugar do botão que o abriu. */
 export const usePainelCores = create<{ lado: LadoVinheta; de: HTMLElement } | null>(() => null)
@@ -75,8 +60,8 @@ const fechar = () => usePainelCores.setState(null, true)
 export function BotaoCores({ lado, v }: { lado: LadoVinheta; v: Vinheta }) {
   const aberto = usePainelCores((s) => s?.lado === lado)
   const m = v.modelo
-  const q = asQuatro(v)
-  const nome = doModelo(m) ? 'Do modelo' : (PALETAS.find((p) => iguais(p, m))?.n ?? 'Do seu jeito')
+  const q = asCores(v)
+  const nome = doModelo(m) ? 'Do modelo' : (PALETAS.find((p) => iguais(daPaleta(m, p), m))?.n ?? 'Do seu jeito')
   return (
     <button
       type="button"
@@ -125,7 +110,7 @@ function Painel({ lado, de }: { lado: LadoVinheta; de: HTMLElement }) {
   const { v, dentro } = useVinheta(lado)
   const m = v.modelo
   const M = modeloDe(m)
-  const q = asQuatro(v)
+  const q = asCores(v)
   const [qual, setQual] = useState<Vaga>('c1')
   const muda = (p: Partial<Cores>) => {
     mudarModelo(lado, p)
@@ -135,7 +120,8 @@ function Painel({ lado, de }: { lado: LadoVinheta; de: HTMLElement }) {
   const doLogo = useCoresDe(m.logo?.url)
   const dela = (n: string, [c1, c2]: [string, string]): PaletaPronta => ({ n, c1, c2, cf: undefined, ct: undefined })
   const minhas = [dela('Do modelo', M.cores), ...(doLogo ? [dela('Do seu logo', doLogo)] : []), ...(doVideo ? [dela('Do seu vídeo', doVideo)] : [])]
-  const paletas = [...minhas, ...PALETAS].slice(0, VISTAS)
+  // (a do modelo não mexe nos detalhes: eles já são da arte)
+  const paletas = [...minhas, ...PALETAS].slice(0, VISTAS).map((p, i) => ({ n: p.n, ...(i ? daPaleta(m, p) : p) }))
   const on = doModelo(m) ? 0 : paletas.findIndex((p, i) => i > 0 && iguais(p, m))
 
   const ref = useRef<HTMLDivElement>(null)
@@ -148,7 +134,7 @@ function Painel({ lado, de }: { lado: LadoVinheta; de: HTMLElement }) {
     el.style.top = Math.max(8, Math.min(innerHeight - el.offsetHeight - 8, r.top + r.height / 2 - el.offsetHeight * 0.62)) + 'px'
   }, [de])
   useEffect(() => {
-    const fora = (e: globalThis.PointerEvent) => !(e.target as HTMLElement).closest('.corpainel, .intcor, .prev, .prevbarra, .transport, .intcampos, .abajustes, .abamostra') && fechar()
+    const fora = (e: globalThis.PointerEvent) => !(e.target as HTMLElement).closest('.corpainel, .corjan, .intcor, .prev, .prevbarra, .transport, .intcampos, .abajustes, .abamostra') && fechar()
     const esc = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return
       e.preventDefault()
@@ -190,7 +176,7 @@ function Painel({ lado, de }: { lado: LadoVinheta; de: HTMLElement }) {
                   aria-label={p.n}
                   title={p.n}
                   style={{ '--f': cf, '--t': p.ct ?? ct, '--c': p.c1, '--d': p.c2 } as CSSProperties}
-                  onClick={() => muda({ c1: p.c1, c2: p.c2, cf: p.cf, ct: p.ct })}
+                  onClick={() => muda({ c1: p.c1, c2: p.c2, c3: p.c3, cf: p.cf, ct: p.ct })}
                 >
                   <b>Aa</b>
                   <i />
@@ -202,23 +188,21 @@ function Painel({ lado, de }: { lado: LadoVinheta; de: HTMLElement }) {
           <p className="corqual" aria-live="polite">
             {on >= 0 ? paletas[on].n : 'Do seu jeito'}
           </p>
-          <Imagem atual={q[qual]} aoLer={([a, b]) => (setQual('c1'), muda({ c1: a, c2: b ?? '#ffffff' }))} usar={(c) => muda({ [qual]: c })} />
+          <Imagem atual={q[qual]} aoLer={([a, b]) => (setQual('c1'), muda({ c1: a, c2: b ?? '#ffffff', c3: daPaleta(m, { ...m, c1: a }).c3 }))} usar={(c) => muda({ [qual]: c })} />
         </div>
         <div>
           <div className="corvagas">
             {vagasDe(v).map(([k, n]) => {
               const auto = k === 'cf' || k === 'ct'
               return (
-                <div key={k} className="corvaga">
+                <div key={k} className="corvaga" onPointerEnter={() => apontarCor(lado, k)} onPointerLeave={() => apontarCor(lado, null)}>
                   <Uma nome={n} cor={q[k]} on={qual === k} abrir={() => setQual(k)} mudar={(c) => muda({ [k]: c })} />
-                  {auto &&
-                    (m[k] ? (
-                      <button type="button" aria-label={n + ': voltar para a automática'} title="Voltar para a cor automática" onClick={() => muda({ [k]: undefined })}>
-                        <Traco d={IC_X} />
-                      </button>
-                    ) : (
-                      <em title="Automática: o modelo tira esta cor das outras">auto</em>
-                    ))}
+                  {(auto || k === 'c3') && m[k] && (
+                    <button type="button" aria-label={n + ': voltar para a ' + (auto ? 'automática' : 'da arte')} title={'Voltar para a cor ' + (auto ? 'automática' : 'da arte')} onClick={() => muda({ [k]: undefined })}>
+                      <Traco d={IC_X} />
+                    </button>
+                  )}
+                  {auto && !m[k] && <em title="Automática: o modelo tira esta cor das outras">auto</em>}
                 </div>
               )
             })}
@@ -232,7 +216,7 @@ function Painel({ lado, de }: { lado: LadoVinheta; de: HTMLElement }) {
         </div>
       </div>
       <footer className="trpe">
-        <button type="button" className="trremover" disabled={doModelo(m)} onClick={() => muda({ c1: M.cores[0], c2: M.cores[1], cf: undefined, ct: undefined })}>
+        <button type="button" className="trremover" disabled={doModelo(m)} onClick={() => muda({ c1: M.cores[0], c2: M.cores[1], c3: undefined, cf: undefined, ct: undefined })}>
           Voltar às do modelo
         </button>
         <button type="button" className="trok" onClick={fechar}>

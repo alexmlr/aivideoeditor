@@ -167,6 +167,6 @@ export const variarArte = (lado: LadoVinheta, v: VariacaoArte) => {
 export function usarArte(lado: LadoVinheta, id: string) {
   verArte(null)
   soltarDestaque()
-  useFiltroModelos.setState({ filtro: 'minhas', busca: '' })
+  useFiltroModelos.setState({ filtro: 'minhas', filtroFim: 'minhas', busca: '' })
   usarModelo(lado, id)
 }

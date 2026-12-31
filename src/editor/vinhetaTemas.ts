@@ -1,7 +1,7 @@
 // Aberturas por assunto: podcast, notícia, viagem, negócios e os adesivos dos vídeos curtos.
 import { curvaPor, icone, linhaAte, type NomeIcone, pontoEm } from './motionBase'
 import {
-  acaso, alfa, bolha, bordas, type C, caixa, cheio, chega, cl, cobre, deFoto, degrade, escreve, freia, fundoPara, type Letra, mistura, type Modelo, mola, NOITE, noTom, poeLogo, pr, seLe, sobre, texto, usar, vai,
+  acaso, alfa, bolha, bordas, type C, caixa, cheio, chega, cl, cobre, deFoto, degrade, escreve, freia, fundoPara, type Letra, mistura, type Modelo, mola, NOITE, noLugar, noTom, poeLogo, pr, seLe, sobre, texto, usar, vai,
 } from './vinhetaBase'
 import { baseDa, organico, pontas, porLinha, semSombra, sombra, treme } from './vinhetaPecas'
 
@@ -795,8 +795,10 @@ export const TEMAS: Modelo[] = [
           c.rotate(-0.03)
           c.scale(z, z)
           const w = Math.min(420, ((q.logo.naturalWidth || 1) / (q.logo.naturalHeight || 1)) * 120)
-          adesivo(c, z, () => caixa(c, -w / 2 - 24, -80, w + 48, 160, 36), fundoPara(q.logo!, '#ffffff', '#1b1630'), 8)
-          poeLogo(c, q.logo, 0, 0, w, 120)
+          noLugar(c, 0, 0, () => {
+            adesivo(c, z, () => caixa(c, -w / 2 - 24, -80, w + 48, 160, 36), fundoPara(q.logo!, '#ffffff', '#1b1630'), 8)
+            poeLogo(c, q.logo!, 0, 0, w, 120)
+          })
           c.restore()
         }
       }

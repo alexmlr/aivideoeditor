@@ -92,6 +92,24 @@ describe('cada linha entra quando é dita', () => {
   })
 })
 
+describe('o motion feito do zero', () => {
+  const f = falado('Grave perto da janela porque a luz do dia deixa o vídeo mais bonito')
+  it('só o que é dito acompanha a fala: o resto entra na hora do desenho', () => {
+    // ("dia" é dito ali, mas o rótulo não é: uma palavra igual por acaso não o segura)
+    const d = ditoDoMotion(mo('lv', { t1: 'Dica do dia', t2: 'Perto da janela', t3: '@seucanal' }), f)!
+    expect(Object.keys(d)).toEqual(['Perto da janela'])
+  })
+  it('um texto de cima dito depois não segura o de baixo', () => {
+    const h = horas(mo('lv', { t1: 'Vídeo mais bonito', t2: 'Perto da janela' }), f)
+    expect(h('Perto da janela')).toBeCloseTo(0.42, 2)
+    expect(h('Vídeo mais bonito')).toBeCloseTo(5.42, 2)
+  })
+  it('nada dele é dito ali, ou a pessoa pediu: entra tudo como foi desenhado', () => {
+    expect(ditoDoMotion(mo('lv', { t1: 'Episódio', t2: '@seucanal' }), f)).toBeNull()
+    expect(ditoDoMotion(mo('lv', { t1: 'Vídeo mais bonito' }, 10, 12, { naFala: false }), f)).toBeNull()
+  })
+})
+
 describe('os números', () => {
   const casos: [string, string][] = [
     ['85%', 'oitenta e cinco por cento'],

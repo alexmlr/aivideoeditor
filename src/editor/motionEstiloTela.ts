@@ -3,7 +3,7 @@
 import { alfa, brilho, mistura } from '../core/kits'
 import { familiaMo } from './fontesMo'
 import { acaso, caixa, chega, cl, degrade, disco, freia, icone, linhaAte, malha, mancha, mola, pr, texturizar, trama, treme, vai, type C } from './motionBase'
-import { semSombra, sombra, type Ctx } from './motionEscrita'
+import { fixa, semSombra, sombra, type Ctx } from './motionEscrita'
 import { chanfro, codigoBarras, degraus, estilo, fala, letreiro, listradas, porDentro, porFora, redondo, soSombra, tela, type Corpo } from './motionEstilo'
 
 const BR = '#ffffff'
@@ -53,7 +53,7 @@ export const cyber = estilo({
     if (grande(q)) {
       const y = h - 34
       codigoBarras(g, w - 190, y, 150, 20, X.n, cor)
-      letreiro(g, X, 'ID ' + String(Math.floor(acaso(X.n) * 9000 + 1000)) + ' / V2', c * 1.1, y + 10, 17, alfa(cor, 0.75), { esp: 0.1, caixa: true })
+      letreiro(g, X, fixa(X, 'ID', 'ID ' + String(Math.floor(acaso(X.n) * 9000 + 1000)) + ' / V2'), c * 1.1, y + 10, 17, alfa(cor, 0.75), { esp: 0.1, caixa: true })
       listradas(g, 0, 0, Math.min(150, w * 0.26), 10, 16, cor, 0.5, 1)
     }
     g.fillStyle = destaque
@@ -139,15 +139,17 @@ export const vhs = estilo({
     if (grande(q)) {
       const y = 30 * X.e
       const cor = brilho(q.cor) < 0.4 ? BR : '#0a0a0a'
-      const l = letreiro(g, X, 'PLAY', 26 * X.e, y, 26 * X.e, cor, { caixa: true })
-      g.fillStyle = cor
-      g.beginPath()
-      const a = 26 * X.e + l + 12 * X.e
-      g.moveTo(a, y - 9 * X.e)
-      g.lineTo(a + 15 * X.e, y)
-      g.lineTo(a, y + 9 * X.e)
-      g.fill()
-      if (w > 380 * X.e) letreiro(g, X, 'SP 0:' + String(10 + Math.floor(acaso(X.n) * 49)) + ':' + String(10 + Math.floor(acaso(X.n + 1) * 49)), w - 26 * X.e, y, 26 * X.e, cor, { al: 'dir' })
+      const l = letreiro(g, X, fixa(X, 'PLAY'), 26 * X.e, y, 26 * X.e, cor, { caixa: true })
+      if (l) {
+        g.fillStyle = cor
+        g.beginPath()
+        const a = 26 * X.e + l + 12 * X.e
+        g.moveTo(a, y - 9 * X.e)
+        g.lineTo(a + 15 * X.e, y)
+        g.lineTo(a, y + 9 * X.e)
+        g.fill()
+      }
+      if (w > 380 * X.e) letreiro(g, X, fixa(X, 'SP 0:00', 'SP 0:' + String(10 + Math.floor(acaso(X.n) * 49)) + ':' + String(10 + Math.floor(acaso(X.n + 1) * 49))), w - 26 * X.e, y, 26 * X.e, cor, { al: 'dir' })
       chiado(g, 0, h - 12, w, 12, X.n)
     }
     g.restore()
@@ -171,16 +173,18 @@ export const vhs = estilo({
       trama(g, 'varredura', 0, 0, W, H, PT, 0.17)
       const e = X.e * 1.7
       const m = Math.min(W, H) * 0.09
-      const l = letreiro(g, X, 'PLAY', m, m + 10, 40 * e, BR, { caixa: true })
-      g.fillStyle = BR
-      g.beginPath()
-      g.moveTo(m + l + 18 * e, m + 10 - 14 * e)
-      g.lineTo(m + l + 42 * e, m + 10)
-      g.lineTo(m + l + 18 * e, m + 10 + 14 * e)
-      g.fill()
-      letreiro(g, X, 'SP', W - m, m + 10, 40 * e, BR, { al: 'dir', caixa: true })
-      letreiro(g, X, '--:--', m, H - m, 40 * e, BR)
-      letreiro(g, X, 'STEREO', W - m, H - m, 40 * e, BR, { al: 'dir', caixa: true })
+      const l = letreiro(g, X, fixa(X, 'PLAY'), m, m + 10, 40 * e, BR, { caixa: true })
+      if (l) {
+        g.fillStyle = BR
+        g.beginPath()
+        g.moveTo(m + l + 18 * e, m + 10 - 14 * e)
+        g.lineTo(m + l + 42 * e, m + 10)
+        g.lineTo(m + l + 18 * e, m + 10 + 14 * e)
+        g.fill()
+      }
+      letreiro(g, X, fixa(X, 'SP'), W - m, m + 10, 40 * e, BR, { al: 'dir', caixa: true })
+      letreiro(g, X, fixa(X, '--:--'), m, H - m, 40 * e, BR)
+      letreiro(g, X, fixa(X, 'STEREO'), W - m, H - m, 40 * e, BR, { al: 'dir', caixa: true })
     },
     (c, _X, W, H, t) => {
       const n = Math.floor(t * 12)
@@ -334,12 +338,14 @@ export const terminal = estilo({
     g.stroke()
     g.restore()
     if (grande(q) && w > 300) {
-      const s = '[ ' + ['sys', 'run', 'log', 'out'][Math.floor(acaso(X.n) * 4)] + ' ]'
+      const s = fixa(X, '[ sys ]', '[ ' + ['sys', 'run', 'log', 'out'][Math.floor(acaso(X.n) * 4)] + ' ]')
       const l = letreiro(g, X, s, -5000, 0, 22 * X.e, q.luz)
-      g.save()
-      g.fillStyle = X.k.cores.fundo
-      g.fillRect(i + 34, i - 8, l + 20, 16)
-      g.restore()
+      if (l) {
+        g.save()
+        g.fillStyle = X.k.cores.fundo
+        g.fillRect(i + 34, i - 8, l + 20, 16)
+        g.restore()
+      }
       letreiro(g, X, s, i + 44, i, 22 * X.e, q.luz)
     }
   },
@@ -530,7 +536,7 @@ export function cota(c: C, X: Ctx, x: number, y: number, L: number, cor: string,
   c.strokeStyle = c.fillStyle = cor
   c.lineWidth = 1.8
   const l = letreiro(c, X, s, -9000, 0, 21, cor)
-  const v = l / 2 + 9
+  const v = l && l / 2 + 9
   c.beginPath()
   c.moveTo(0, 0)
   c.lineTo(L / 2 - v, 0)
@@ -591,7 +597,7 @@ export const planta = estilo({
     }
     if (!grande(q)) return
     c.globalAlpha *= pr(t, 0.55, 0.3)
-    cota(c, X, i, h - 17 * X.e, w - i * 2, X.k.cores.extra, String(Math.round(w)))
+    cota(c, X, i, h - 17 * X.e, w - i * 2, X.k.cores.extra, fixa(X, 'medida', String(Math.round(w))))
   },
   fundo: tela(
     'lados',
@@ -630,8 +636,8 @@ export const planta = estilo({
       risca([[cx - R * 1.3, cy], [cx + R * 1.3, cy]], destaque2, 1.6)
       risca([[cx, cy - R * 1.3], [cx, cy + R * 1.3]], destaque2, 1.6)
       c.globalAlpha *= pr(t, 1, 0.4)
-      cota(c, X, x, y + s * 1.24, s * 1.3, extra, '4,20 m')
-      cota(c, X, cx - R, cy + R * 1.36, R * 2, extra, 'ø 120')
+      cota(c, X, x, y + s * 1.24, s * 1.3, extra, fixa(X, '4,20 m'))
+      cota(c, X, cx - R, cy + R * 1.36, R * 2, extra, fixa(X, 'ø 120'))
     },
   ),
 })
@@ -850,7 +856,7 @@ export const conversa = estilo({
     c.fillStyle = extra
     c.fill(new Path2D('M12 20.4S3.4 15.4 3.4 9.4A4.7 4.7 0 0 1 12 6.8a4.7 4.7 0 0 1 8.6 2.6c0 6-8.6 11-8.6 11z'))
     c.restore()
-    letreiro(c, X, String(2 + Math.floor(acaso(X.n) * 7)), 14 * e, 0.5, 25 * e, '#3a4256', { al: 'centro', peso: 800 })
+    letreiro(c, X, fixa(X, 'curtidas', String(2 + Math.floor(acaso(X.n) * 7))), 14 * e, 0.5, 25 * e, '#3a4256', { al: 'centro', peso: 800 })
   },
   fundo: tela(
     'sobe',

@@ -1,5 +1,6 @@
 // "Cortes para Reels e Shorts": os melhores momentos do vídeo, cada um como um vídeo curto em pé, sem rede nem tela. Quem escolhe os trechos é a IA
 // (editor/clipes.ts); daqui saem os limites de cada um, o vídeo recortado e o caminho da janela em pé, que segue o rosto de quem fala.
+import type { Campos, Xf } from './motion'
 import { pontoDe, tempoDe, type FalaComTempo, type Parte, type Ponto } from './publicar'
 import { durEd, fimEd, noT, src2ed } from './trechos'
 import type { Intervalo } from './tipos'
@@ -13,6 +14,24 @@ export interface TrechoIA {
   motivo: string
   nota: number
 }
+/** Onde a pessoa deixou a legenda ou a frase do alto: o centro (0 a 1 da tela em pé) e o tamanho (1 = o de sempre). */
+export interface LugarNoClipe {
+  x: number
+  y: number
+  s: number
+}
+/** O que ela mudou num motion só neste vídeo curto: o lugar e o tamanho (px de 1080 × 1920), os textos, ou ele fora daqui. */
+export interface MotionNoClipe {
+  xf?: Xf
+  campos?: Campos
+  fora?: boolean
+}
+export interface AjustesClipe {
+  /** Pelo id do motion. */
+  motions?: Record<string, MotionNoClipe>
+  legenda?: LugarNoClipe
+  gancho?: LugarNoClipe
+}
 export interface Clipe {
   id: string
   /** Onde começa e acaba, na gravação. */
@@ -25,6 +44,8 @@ export interface Clipe {
   motivo: string
   /** 0 a 100. */
   nota: number
+  /** Os gráficos que a pessoa mexeu na prévia dele. */
+  ajustes?: AjustesClipe
 }
 export interface FaixaDur {
   min: number

@@ -325,6 +325,7 @@ export const PAPEL: Modelo[] = [
     fontes: [FREDOKA, FREDOKA_LEVE],
     cores: ['#2b2f9c', '#ff7f6e'],
     fundo: '#fff2de',
+    solta: true,
     tinta: (m) => seLe(mistura(m.c1, NOITE, 0.35), m.cf, 4.5),
     desenha(q) {
       const { c, L, A, t, D, e, v, m, cx, cy, tx, fu, foto } = q

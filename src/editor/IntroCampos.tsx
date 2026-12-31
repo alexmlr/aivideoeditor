@@ -5,7 +5,10 @@ import { Traco } from './ControleVoz'
 import { ehDaIA } from './iaIntro'
 import { abrirJanelaImagem } from './janelaImagemEstado'
 import { BotaoCores } from './PainelCores'
+import { OutrosTextos } from './OutrosTextos'
 import { Chave, Regua } from './PecasMeio'
+import { escrever, vinhetaParada } from './textoNaTela'
+import { quadroAgora } from './motionEstado'
 import { limitesDur, mostrarVinheta, mudarModelo, mudarVinheta } from './vinhetas'
 
 /** (com espaço fixo: o número nunca se separa do s) */
@@ -57,6 +60,7 @@ export function Textos({ lado, v }: { lado: LadoVinheta; v: Vinheta }) {
         <span>{abre ? 'Subtítulo' : 'Texto menor'}</span>
         <input type="text" value={v.modelo.sub} maxLength={90} placeholder={abre ? 'Seu canal' : '@seucanal'} onChange={(e) => muda({ sub: e.target.value })} />
       </label>
+      {!v.midia && <OutrosTextos campos={vinhetaParada(v, quadroAgora()).campos} mudar={(c, t) => escrever({ k: 'vinheta', lado }, c, t)} />}
     </>
   )
 }

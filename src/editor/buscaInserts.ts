@@ -1,6 +1,7 @@
 // As mídias por cima da gravação (inserts) e o que se faz com cada uma: pôr, mover, cortar, trocar o arquivo, a transição, o efeito, o som…
 // O insert fica em it.v (camada 1) e nos campos das camadas de cima. O que chega depois (o som, o tamanho) só é gravado se o insert ainda for
 // o mesmo (v.bid).
+import { SOBE_COM, type SobeTrilha } from '../core/audio/sons'
 import { efeitoVideo } from '../core/efeitosVideo'
 import { campoCamada, insRange, selRange, TRANSICAO_PADRAO, ZOOM_EFEITO, type Efeito, type Transicao } from '../core/inserts'
 import type { EfeitoFala, Fala, InsertFala } from '../core/tipos'
@@ -50,6 +51,8 @@ export interface Insert extends InsertFala {
   semAud?: boolean
   /** Volume do áudio da mídia (0 a 1). Sem ele: 100%. */
   vol?: number
+  /** A trilha sonora sobe enquanto a mídia aparece, e volta ao normal quando ela acaba. */
+  sobe?: SobeTrilha
 }
 
 // ---------- estado ----------
@@ -335,6 +338,18 @@ export function definirAudioInsert(uid: number, mud: { aud?: boolean; vol?: numb
     }
     return nv
   }, undefined, camada)
+}
+
+/** A trilha sobe com estas mídias (null = segue como sempre). Muda só o que veio em `mud`, a partir do que cada uma já tem. */
+export function definirSubida(refs: readonly { uid: number; camada: number }[], mud: Partial<SobeTrilha> | null) {
+  for (const { uid, camada } of refs)
+    mudarV(uid, (v) => {
+      if (v.kind !== 'up') return null
+      const nv = { ...v }
+      if (mud) nv.sobe = { ...SOBE_COM.padrao, ...v.sobe, ...mud }
+      else delete nv.sobe
+      return nv
+    }, undefined, camada)
 }
 
 /**

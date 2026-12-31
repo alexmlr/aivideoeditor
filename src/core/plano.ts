@@ -315,7 +315,7 @@ export function montarPlano(e: EntradaPlano): ResultadoPlano {
       const o: MotionXml & { tamanho: number; nota: string } = {
         nome: arq.nome, tamanho: arq.tamanho, caminho: arq.caminho, largura: mw, altura: mh, inicio: ini, fim: r3(Math.min(ini + du, OFF + edDur)),
         duracao: du, fps: 29.97,
-        nota: MO_TPL[m.tpl].n + ' · ' + Object.entries(m.campos).filter(([k]) => k !== 'pos' && !k.includes('@')).map(([, v]) => String(v).replace(/\n/g, ' / ')).join(' — ').slice(0, 90),
+        nota: MO_TPL[m.tpl].n + ' · ' + Object.entries(m.campos).filter(([k]) => k !== 'pos' && !/[#@]/.test(k)).map(([, v]) => String(v).replace(/\n/g, ' / ')).join(' — ').slice(0, 90),
       }
       if (som && m.som !== false && e.somOn !== false) o.som = som
       return o

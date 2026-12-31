@@ -7,6 +7,7 @@ import { BotaoIA } from './BotaoIA'
 import { contarIdeia, criarTemplates, custoCriar, pedirQuantos, temDeOnde, useCriacao, useCriados, verCriado } from './criacaoKit'
 import { CustoEstimado } from './CustoEstimado'
 import { somar } from './estimativaIA'
+import { abrirEstudio } from './estudioEstado'
 import { JanelaCriacoes } from './JanelaCriacoes'
 import { aquecerEstilos, JanelaDirecao, type ParteDir } from './JanelaDirecao'
 import { CapaKit } from './MiniMotion'
@@ -100,7 +101,14 @@ export function CriarTemplate() {
           <BotaoIA pct={pct} off={!pode || ocupado || lendo > 0} aoClicar={() => void criarTemplates()}>
             {rotulo}
           </BotaoIA>
-          {pct == null && <CustoEstimado est={est} rotulo="Custo estimado" />}
+          {pct == null && (
+            <div className="ctsob">
+              <CustoEstimado est={est} rotulo="Custo estimado" />
+              <button type="button" className="vzlink" title="Monte o motion do seu jeito, com textos, formas e imagens, sem usar a IA" onClick={() => void abrirEstudio()}>
+                Ou crie do zero
+              </button>
+            </div>
+          )}
         </div>
       </footer>
       {parte && <JanelaDirecao abrirEm={parte} fechar={() => setParte(null)} />}

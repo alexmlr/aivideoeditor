@@ -35,6 +35,9 @@ const { noVideo } = await import('./vinhetas')
 const { falasDoVideo } = await import('./falasVideo')
 const { trechosDoVideo } = await import('./agora')
 const { previaAtual } = await import('./previa')
+const K = await import('./kits')
+const { guardarDesenho } = await import('./motionEstado')
+type CamadaTexto = import('../core/motionLivre').CamadaTexto
 
 const TEXTOS = [
   'Olá pessoal hoje eu vou falar de foco.',
@@ -289,6 +292,43 @@ describe('motions', () => {
     expect(await recusa('mudar_motion', { id: 'x', segundos: 2 })).toMatch(/Não existe o motion/)
     expect((await faz('tirar_motions', { ids: [id, 'x'] })).texto).toMatch(/Não existe o motion "x"/)
     expect(ED().motions).toEqual([])
+  })
+  describe('o que a pessoa fez do zero', () => {
+    const t = (id: string, campo: string, s: string, px: number): CamadaTexto => ({
+      id, tipo: 'texto', campo, s, x: 200, y: 900 - px, w: 600, h: px, quando: 0, fonte: 'inter', peso: 700, px, cor: '#ffffff', realce: '#ffd23f', efeito: '#0a0a0c',
+      caixa: false, esp: 0, lh: 1.1, alinha: 'esq', estilo: 'liso', enf: 'cor', ent: 'sobe',
+    })
+    const guardar = (nome: string, ...camadas: CamadaTexto[]) => guardarDesenho({ pe: false, camadas, saida: 'some', som: 'suave', dur: 4 }, nome)!
+    const m = () => ED().motions[0]
+    beforeEach(() => K.useKits.setState({ meus: [], ajustes: {}, atual: ORDEM_KITS[0] }))
+    it('só existe com o template dele em uso, e as opções dizem os textos que ele tem', async () => {
+      expect((await faz('ver_opcoes', { tema: 'motions' })).texto).not.toContain('- lv = ')
+      expect(await recusa('criar_motions', { motions: [{ fala: 4, tipo: 'lv', textos: { t1: 'x' } }] })).toMatch(/Não existe o tipo de motion "lv"/)
+      const kit = guardar('Quadro', t('a', 't1', 'Dica do dia', 40), t('b', 't2', 'Escreva aqui', 110))
+      K.escolherKit(kit)
+      expect((await faz('ver_opcoes', { tema: 'motions' })).texto).toMatch(/- lv = "Quadro".*\(t1, t2\)/)
+      expect(await recusa('criar_motions', { motions: [{ fala: 4, tipo: 'lv', textos: { titulo: 'x' } }] })).toMatch(/usa t1, t2, e não titulo/)
+      await faz('criar_motions', { motions: [{ fala: 4, tipo: 'lv', textos: { t2: 'Uma tarefa só' } }] })
+      expect(m()).toMatchObject({ tpl: 'lv', kit, campos: { t1: 'Dica do dia', t2: 'Uma tarefa só' } })
+      expect(m().livre).toBe(K.resolverKit(kit).livre)
+    })
+    it('num template pronto, vira o tipo que combina com o texto; noutro feito do zero, usa os textos do novo', async () => {
+      const [um, dois] = [guardar('Um', t('a', 't1', 'Dica do dia', 40), t('b', 't2', 'Escreva aqui', 110)), guardar('Dois', t('x', 't1', 'Grande', 120), t('y', 't2', 'Médio', 60), t('z', 't3', 'Menor', 30))]
+      await faz('criar_motions', { template: um, motions: [{ fala: 4, tipo: 'lv', textos: { t2: 'Uma tarefa só' } }] })
+      const { id } = m()
+      await faz('mudar_motion', { id, template: dois, textos: { t3: 'Fim' } })
+      expect(m()).toMatchObject({ tpl: 'lv', kit: dois, campos: { t1: 'Uma tarefa só', t3: 'Fim' } })
+      expect(await recusa('mudar_motion', { id, template: ORDEM_KITS[2], textos: { t1: 'x' } })).toMatch(/diga também o tipo/)
+      await faz('mudar_motion', { id, template: ORDEM_KITS[2] })
+      expect(m()).toMatchObject({ kit: ORDEM_KITS[2], livre: undefined })
+      expect(m().tpl).not.toBe('lv')
+      expect(Object.values(m().campos)).toContain('Uma tarefa só')
+      // (e de volta, com o tipo pedido)
+      await faz('mudar_motion', { id, tipo: 'lv', template: um })
+      expect(m()).toMatchObject({ tpl: 'lv', kit: um, campos: { t2: 'Uma tarefa só' } })
+      await faz('mudar_motion', { id, tipo: 'nb', template: ORDEM_KITS[2], textos: { numero: '1' } })
+      expect(m()).toMatchObject({ tpl: 'nb', kit: ORDEM_KITS[2], campos: { numero: '1' }, livre: undefined })
+    })
   })
   it('as cores pedidas valem para os que existem e para os próximos', async () => {
     const kit = ORDEM_KITS[3]

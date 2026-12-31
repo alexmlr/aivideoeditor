@@ -1,14 +1,16 @@
 // A galeria dos templates dos motions, por estilo ou pela busca: dentro da aba "Templates" e na janela grande, que abre de todo lugar em que
 // se escolhe um. O destaque é sempre "Criar com Zivo IA"; depois dele vem o que está em uso. (No código, um template é um "kit".)
-import { useLayoutEffect, useRef } from 'react'
+import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { filtrarKits, GRUPOS_KIT, KITS } from '../core/kits'
+import { filtrarKits, GRUPOS_KIT, KITS, type FichaKit } from '../core/kits'
 import type { TplId } from '../core/motion'
 import { aoCancelar } from './aoCancelar'
 import { BotaoFechar } from './BotaoFechar'
 import { irCriar } from './abaMeio'
 import { CartaoCriar, type TelaCriar } from './CartaoCriar'
+import { CartaoZero } from './CartaoZero'
 import { Traco } from './ControleVoz'
+import { abrirEstudio } from './estudioEstado'
 import { escolherKit, resolverKit, useFiltroKits, useKits, useKitsFiltrados, type JanelaKits } from './kits'
 import { CapaKit, TEMPO_CAPA } from './MiniMotion'
 import { useMotion } from './motionEstado'
@@ -39,7 +41,7 @@ export function FiltroKits({ ampliar }: { ampliar?: boolean }) {
       </div>
       <Lupa rotulo="Buscar um template" valor={busca} mudar={(v) => useFiltroKits.setState({ busca: v })} />
       {ampliar && (
-        <button type="button" className="mebtr" aria-label="Ver todos numa janela maior" title="Ver todos numa janela maior" onClick={() => verTemplates({ atual: resolverKit().id, escolher: abrirKit, criar: irCriar })}>
+        <button type="button" className="mebtr" aria-label="Ver todos numa janela maior" title="Ver todos numa janela maior" onClick={() => verTemplates({ atual: resolverKit().id, escolher: abrirKit, criar: irCriar, doZero: criarDoZero })}>
           <Traco d={IC_AMPLIAR} />
         </button>
       )}
@@ -51,16 +53,16 @@ export function FiltroKits({ ampliar }: { ampliar?: boolean }) {
 const DA_ARTE: Record<string, TplId[]> = { Feira: ['tt', 'ls'], Arena: ['nb', 'let'], Ateliê: ['nc', 'tt'], Recreio: ['let', 'gb'] }
 const TelaTemplate = ({ a }: TelaCriar) => <CapaKit kit={a.kit} tipos={DA_ARTE[a.kit.n]} viva parada />
 
-/** Os cartões que passam no filtro: em destaque, o de criar um novo (criar); depois, o que está em uso, os da pessoa e os prontos. selo = o que o
- *  marcado diz; daIA = o que a IA escolheu (em "Editar o vídeo todo com Zivo IA"). */
-export function Cartoes({ atual, escolher, criar, selo = 'Em uso', daIA }: JanelaKits & { selo?: string; daIA?: string }) {
+/** Os cartões que passam no filtro: em destaque, os de criar um novo (criar e doZero); depois, o que está em uso, os da pessoa e os prontos. selo = o que o
+ *  marcado diz; daIA = o que a IA escolheu (em "Editar o vídeo todo com Zivo IA"); capa = outra imagem no cartão; naFrente = o em uso vem antes. */
+export function Cartoes({ atual, escolher, criar, doZero, selo = 'Em uso', daIA, capa, naFrente = !!criar }: JanelaKits & { selo?: string; daIA?: string; capa?: (k: FichaKit) => ReactNode; naFrente?: boolean }) {
   const busca = useFiltroKits((s) => s.busca.trim())
   const { meus, prontos } = useKitsFiltrados()
   const cartao = (id: string, meu: boolean) => {
     const k = resolverKit(id)
     return (
       <button key={id} type="button" className="mekit" data-v={id} aria-pressed={id === atual} title={k.n + '\n' + k.desc + (k.de ? '\nCriado com a Zivo IA a partir de ' + k.de : '')} onClick={() => escolher(id)}>
-        <CapaKit kit={k} />
+        {capa ? capa(k) : <CapaKit kit={k} />}
         <span>
           <b>{k.n}</b>
           {id === daIA ? <em className="daia">Da Zivo IA</em> : id === atual ? selo && <em>{selo}</em> : meu && <em className="meu">Meu</em>}
@@ -70,7 +72,7 @@ export function Cartoes({ atual, escolher, criar, selo = 'Em uso', daIA }: Janel
   }
   if (!meus.length && !prontos.length) return <p className="menada">Nenhum template com “{busca}”. Tente um estilo, uma cor ou um material.</p>
   // (na janela e nas telas de escolha sem o destaque, cada um fica no lugar dele)
-  const frente = criar && [...meus, ...prontos].some((k) => k.id === atual) ? atual : null
+  const frente = naFrente && [...meus, ...prontos].some((k) => k.id === atual) ? atual : null
   return (
     <div className="mekits">
       {criar && !busca && (
@@ -78,6 +80,7 @@ export function Cartoes({ atual, escolher, criar, selo = 'Em uso', daIA }: Janel
           Envie uma arte sua, e ela vira um template de motion
         </CartaoCriar>
       )}
+      {doZero && !busca && <CartaoZero aoClicar={doZero} />}
       {frente && cartao(frente, meus.some((k) => k.id === frente))}
       {meus.map((k) => k.id !== frente && cartao(k.id, true))}
       {prontos.map((k) => k.id !== frente && cartao(k.id, false))}
@@ -101,11 +104,12 @@ export function Galeria() {
     <>
       <FiltroKits ampliar />
       <div className="merol" ref={rol} onScroll={(e) => (rolada.y = e.currentTarget.scrollTop)}>
-        <Cartoes atual={atual} escolher={abrirKit} criar={irCriar} />
+        <Cartoes atual={atual} escolher={abrirKit} criar={irCriar} doZero={criarDoZero} />
       </div>
     </>
   )
 }
+const criarDoZero = () => void abrirEstudio()
 function abrirKit(id: string) {
   escolherKit(id)
   useMotion.setState({ kitAberto: true, prevTpl: null })
@@ -115,7 +119,7 @@ export function JanelaTemplates() {
   const j = useFiltroKits((s) => s.janela)
   return j && <Janela {...j} />
 }
-function Janela({ atual, escolher, criar }: JanelaKits) {
+function Janela({ atual, escolher, criar, doZero }: JanelaKits) {
   const ref = useRef<HTMLDialogElement>(null)
   const rol = useRef<HTMLDivElement>(null)
   const { grupo } = useKitsFiltrados()
@@ -130,6 +134,13 @@ function Janela({ atual, escolher, criar }: JanelaKits) {
     ref.current?.close()
     useFiltroKits.setState({ janela: null })
   }
+  /** Fecha e segue para onde o cartão leva. */
+  const sair = (f?: () => void) =>
+    f &&
+    (() => {
+      fechar()
+      f()
+    })
   return createPortal(
     <dialog
       ref={ref}
@@ -159,13 +170,8 @@ function Janela({ atual, escolher, criar }: JanelaKits) {
               escolher(id)
               fechar()
             }}
-            criar={
-              criar &&
-              (() => {
-                criar()
-                fechar()
-              })
-            }
+            criar={sair(criar)}
+            doZero={sair(doZero)}
           />
         </div>
       </div>

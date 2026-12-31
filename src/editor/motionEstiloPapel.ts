@@ -3,7 +3,7 @@
 import { alfa, brilho, mistura } from '../core/kits'
 import { fixaNo } from '../core/palavrasFixas'
 import { acaso, caixa, degrade, disco, icone, malha, mancha, pincelSeco, rasgado, texturizar, trama, treme, type C } from './motionBase'
-import { semSombra, sombra, type Ctx } from './motionEscrita'
+import { fixa, semSombra, sombra, type Ctx } from './motionEscrita'
 import { bilhete, codigoBarras, costura, dentes, estilo, explosao, letreiro, listradas, ondulada, pontas, porDentro, redondo, reticula, soSombra, tela, tesoura, type Corpo } from './motionEstilo'
 import type { OpPlaca } from './motionPlacas'
 
@@ -160,8 +160,8 @@ export const jornal = estilo({
     const f = 30
     g.save()
     g.clip(p)
-    letreiro(g, X, 'Nº ' + Math.floor(1000 + acaso(q.n) * 8000), f, 22 * e, 17 * e, cor, { papel: 'texto', caixa: false })
-    letreiro(g, X, fixaNo('Edição extra', X.idioma), w - f, 22 * e, 17 * e, cor, { papel: 'texto', al: 'dir', caixa: false })
+    letreiro(g, X, fixa(X, 'Nº', 'Nº ' + Math.floor(1000 + acaso(q.n) * 8000)), f, 22 * e, 17 * e, cor, { papel: 'texto', caixa: false })
+    letreiro(g, X, fixa(X, 'Edição extra', fixaNo('Edição extra', X.idioma)), w - f, 22 * e, 17 * e, cor, { papel: 'texto', al: 'dir', caixa: false })
     g.fillStyle = cor
     pontas(g, w / 2, 22 * e, 9 * e)
     g.fill()
@@ -612,7 +612,7 @@ export const lousa = estilo({
       g.restore()
     })
     // as contas pela metade
-    ;['2 + 2 = 4', 'A B C', 'x² + y²', '3,14159'].forEach((s, i) => letreiro(g, X, s, w * (v ? [0.42, 0.4, 0.42, 0.4] : [0.2, 0.68, 0.2, 0.68])[i], h * [0.09, 0.14, 0.9, 0.86][i], D * 0.3, alfa(tinta, 0.4), { papel: 'texto' }))
+    ;['2 + 2 = 4', 'A B C', 'x² + y²', '3,14159'].forEach((s, i) => letreiro(g, X, fixa(X, s), w * (v ? [0.42, 0.4, 0.42, 0.4] : [0.2, 0.68, 0.2, 0.68])[i], h * [0.09, 0.14, 0.9, 0.86][i], D * 0.3, alfa(tinta, 0.4), { papel: 'texto' }))
     trama(g, 'toner', 0, 0, w, h, fundo, 0.8)
     g.restore()
   }),
@@ -1137,12 +1137,12 @@ export const cupom = estilo({
       const e = X.e
       const f = 26
       const num = String(Math.floor(100000 + acaso(q.n) * 899999))
-      letreiro(g, X, (X.idioma ? fixaNo('Cupom nº', X.idioma) : 'CUPOM Nº') + ' ' + num, w / 2, 30 * e, 19 * e, cor, { al: 'centro' })
+      letreiro(g, X, fixa(X, 'CUPOM Nº', (X.idioma ? fixaNo('Cupom nº', X.idioma) : 'CUPOM Nº') + ' ' + num), w / 2, 30 * e, 19 * e, cor, { al: 'centro' })
       tracejada(g, f, 49 * e, w - f * 2, alfa(cor, 0.75))
       tracejada(g, f, h - 72 * e, w - f * 2, alfa(cor, 0.75))
       const bw = Math.min(w - f * 2, 250 * e)
       codigoBarras(g, (w - bw) / 2, h - 60 * e, bw, 28 * e, q.n, cor)
-      letreiro(g, X, num.split('').join(' '), w / 2, h - 21 * e, 14 * e, cor, { al: 'centro' })
+      letreiro(g, X, fixa(X, 'código', num.split('').join(' ')), w / 2, h - 21 * e, 14 * e, cor, { al: 'centro' })
     }
     g.restore()
   },
@@ -1169,7 +1169,7 @@ export const cupom = estilo({
       for (let i = 0; i < linhas; i++) {
         const y = y0 + i * px * 1.7
         colunas(g, f, y, w * (0.3 + acaso(y) * 0.2), px * 0.8, 1, alfa(extra, 0.8), px * 0.9, i + y)
-        letreiro(g, X, (acaso(y + i) * 90 + 9).toFixed(2).replace('.', ','), w - f, y + px * 0.16, px * 0.8, extra, { al: 'dir' })
+        letreiro(g, X, fixa(X, 'Preço ' + (i + 1), (acaso(y + i) * 90 + 9).toFixed(2).replace('.', ',')), w - f, y + px * 0.16, px * 0.8, extra, { al: 'dir' })
       }
     }
     itens(160)
@@ -1245,7 +1245,7 @@ export const ingresso = estilo({
     g.save()
     g.translate(corte + (w - corte) / 2, h / 2)
     g.rotate(-Math.PI / 2)
-    letreiro(g, X, 'Nº ' + String(Math.floor(1000 + acaso(q.n) * 8999)), 0, 0, 24 * X.e, cor, { al: 'centro', papel: 'titulo' })
+    letreiro(g, X, fixa(X, 'Nº', 'Nº ' + String(Math.floor(1000 + acaso(q.n) * 8999))), 0, 0, 24 * X.e, cor, { al: 'centro', papel: 'titulo' })
     g.restore()
     g.fillStyle = cor
     for (const y of [r + 22, h - r - 22]) {

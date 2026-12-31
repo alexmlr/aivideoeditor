@@ -2,7 +2,7 @@
 // com a palavra importante destacada. Um *asterisco* de cada lado destaca a palavra; o campo "destaque" faz o mesmo.
 import { COLA, daDireita, letrasDe, letrasLigadas, ordemNaTela, prenderDirecao } from '../core/escritas'
 import { alfa, arranjoDe, brilho, coresMo, coresNoPar, legivel, mistura, sobreCor, vazada, type Arranjo, type CoresKit, type CoresMo, type EnfaseKit, type EntradaKit, type FichaKit } from '../core/kits'
-import { moNorm, type TextoMo } from '../core/motion'
+import { moNorm, type Campos, type TextoMo } from '../core/motion'
 import type { Dito } from '../core/motionFala'
 import { altoDaLinha, AUMENTO, familiaMo, fonteMo, fonteNo, pedirLetras, pesoPerto, versaoFontes } from './fontesMo'
 import { acaso, caixa, chega, cl, degrade, freia, inclinada, linhaAte, mola, pincelada, pincelSeco, pr, quica, risco, rr, vai, volta, type C, type Cor } from './motionBase'
@@ -35,10 +35,30 @@ export interface Ctx {
   nu: boolean
   /** Sem placa, direto sobre o vídeo: as letras levam uma sombra. */
   solto: boolean
+  /** A cor do contorno das letras, quando foi a pessoa que a escolheu (motionLivre.ts). */
+  borda?: string
   /** A hora em que cada palavra é dita, linha por linha. Sem ela, o motion entra de uma vez. */
   dito?: Dito | null
   /** O idioma dos textos, quando eles foram traduzidos (core/telaIdiomas.ts). */
   idioma?: string
+  /** Os textos do motion: os campos dele e, com um #, as palavras do desenho que a pessoa trocou (fixa). */
+  campos?: Campos
+  /** As palavras que o desenho escreve por conta própria e como cada uma aparece. */
+  fixas: Map<string, string>
+}
+/**
+ * Uma palavra que o próprio desenho escreve ("Seguir", "VS", "PLAY"): a que a pessoa pôs no lugar ou a de sempre (`no` = como ela sai aqui: em outro
+ * idioma ou noutro jeito do template). Vazia = a pessoa a tirou, e o que vai em volta dela sai junto.
+ */
+export function fixa(X: Ctx, base: string, no?: string): string {
+  X.fixas.set(base, no ?? base)
+  return X.campos?.['#' + base] ?? no ?? base
+}
+/** O que aparece no lugar de um campo que a pessoa deixou vazio: ela o troca escrevendo no campo. */
+export function noVazio(X: Ctx, campo: string, valor: string | undefined, padrao: string): string {
+  if (valor?.trim()) return valor
+  X.fixas.set('@' + campo, padrao)
+  return padrao
 }
 /** As cores do texto por cima da placa do kit: no degradê, o fundo de verdade é mais claro que o da ficha (as manchas passam atrás). */
 function coresNaPlaca(k: FichaKit, cores: CoresKit): CoresMo {
@@ -48,7 +68,7 @@ function coresNaPlaca(k: FichaKit, cores: CoresKit): CoresMo {
   const le = (z: string) => legivel(z, f, 3.4)
   return { ...c, realce: le(c.realce), realce2: le(c.realce2), gradTexto: c.gradTexto.map(le), suave: legivel(c.suave, f, 5) }
 }
-export function fazCtx(k: FichaKit, Q: Quadro, n: number, tx?: TextoMo, dito?: Dito | null, idioma?: string): Ctx {
+export function fazCtx(k: FichaKit, Q: Quadro, n: number, tx?: TextoMo, dito?: Dito | null, idioma?: string, campos?: Campos): Ctx {
   const f = tx?.fonte
   const kit: FichaKit =
     f || tx?.caixa != null
@@ -68,7 +88,7 @@ export function fazCtx(k: FichaKit, Q: Quadro, n: number, tx?: TextoMo, dito?: D
   const v = Q.h > Q.w
   const nu = tx?.bg === 'none'
   const p = arranjoDe(k.placa)
-  return { k: { ...kit, cores }, p, c, Q, v, e: v ? 1.34 : 1.25, L: v ? 936 : 720, n, dp: tx?.peso || 0, esp: tx?.esp, nu, solto: nu || p === 'nada', dito, idioma }
+  return { k: { ...kit, cores }, p, c, Q, v, e: v ? 1.34 : 1.25, L: v ? 936 : 720, n, dp: tx?.peso || 0, esp: tx?.esp, nu, solto: nu || p === 'nada', dito, idioma, campos, fixas: new Map() }
 }
 export type Tom = 'fundo' | 'tinta' | 'destaque' | 'destaque2' | 'extra'
 /** As cores quando o fundo é outra das cores do kit. */
@@ -872,7 +892,7 @@ export function metalica(c: C, X: Ctx, cor: Cor, yb: number, cap: number): Canva
 const letraEscura = (cor: Cor) => typeof cor === 'string' && cor.startsWith('#') && brilho(cor) < 0.2
 /** O acabamento do template vale para este texto? O contorno vale também para os textos menores direto sobre o vídeo, e nunca em volta de uma letra escura. */
 export function acaba(X: Ctx, tit: boolean, cor: Cor): boolean {
-  if (X.k.acabamento === 'contorno') return (tit || X.solto) && !letraEscura(cor)
+  if (X.k.acabamento === 'contorno') return (tit || X.solto) && (!!X.borda || !letraEscura(cor))
   return tit && X.k.acabamento !== 'liso'
 }
 /** A sombra que separa do vídeo o texto sem placa. O texto escuro está por cima de uma peça clara (sem sombra) ou, se a pessoa tirou o fundo, leva uma clara. */
@@ -917,7 +937,7 @@ export function acabar(c: C, X: Ctx, px: number, cor: Cor, tudo: (dx: number, dy
       sombra(c, 'rgba(0,0,0,.6)', px * 0.2, 0, px * 0.07)
       c.lineJoin = 'round'
       c.lineWidth = px * 0.2
-      c.strokeStyle = brilho(cores.fundo) < 0.3 ? cores.fundo : '#0a0a0c'
+      c.strokeStyle = X.borda ?? (brilho(cores.fundo) < 0.3 ? cores.fundo : '#0a0a0c')
       tudo(0, px * 0.012)
       riscadas = false
       break

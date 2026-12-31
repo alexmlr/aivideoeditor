@@ -2,7 +2,7 @@
 // tradução e como volta para o lugar dele. O mesmo caminho (trocarTextos) recolhe e devolve, para os dois nunca se desencontrarem.
 // Quem pede a tradução é editor/telaIA.ts; quem guarda, editor/telaTraduzida.ts.
 import { numerosNo, separar } from './escritas'
-import { MO_TPL, moNorm, type Campos, type TplId } from './motion'
+import { ehTroca, MO_TPL, moNorm, type Campos, type TplId } from './motion'
 import type { ModeloVinheta } from './vinheta'
 
 /** Um texto da tela. */
@@ -89,6 +89,8 @@ function trocarTextos(tpl: TplId, campos: Campos, troca: Troca, num: (s: string)
       else out[k] = v
     } else out[k] = um(v, troca, num, tpl === 'let')
   }
+  // (as palavras do desenho que a pessoa trocou)
+  for (const [k, v] of Object.entries(campos)) if (ehTroca(k) && v.trim()) out[k] = f(v)
   return out
 }
 
@@ -120,11 +122,12 @@ export function camposNo(tpl: TplId, campos: Campos, mapa: MapaTela, id: string)
 export const original = (campos: Campos, k: string): string | undefined => campos[k + '@'] ?? campos[k]
 
 /** Os textos da abertura ou do encerramento. */
-export const textosDoModelo = (m: Pick<ModeloVinheta, 'titulo' | 'sub'>): TextoTela[] => [m.titulo, m.sub].flatMap((s) => (s?.trim() && temPalavra(numaLinha(s)) ? [{ o: numaLinha(s) }] : []))
+export const textosDoModelo = (m: Pick<ModeloVinheta, 'titulo' | 'sub' | 'trocas'>): TextoTela[] => [m.titulo, m.sub, ...Object.values(m.trocas ?? {})].flatMap((s) => (s?.trim() && temPalavra(numaLinha(s)) ? [{ o: numaLinha(s) }] : []))
 /** O modelo dela no outro idioma. */
 export function modeloNo(m: ModeloVinheta, mapa: MapaTela, id: string): ModeloVinheta {
   const f = (s: string) => um(s ?? '', ({ o }) => (mapa[o] == null ? undefined : separar(mapa[o], id)), (x) => numerosNo(x, id))
-  return { ...m, titulo: f(m.titulo), sub: f(m.sub), idioma: id, de: { titulo: m.titulo, sub: m.sub } }
+  const trocas = m.trocas && Object.fromEntries(Object.entries(m.trocas).map(([k, v]) => [k, f(v)]))
+  return { ...m, titulo: f(m.titulo), sub: f(m.sub), ...(trocas && { trocas }), idioma: id, de: { titulo: m.titulo, sub: m.sub } }
 }
 
 /** Todos os textos, um de cada. */

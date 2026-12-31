@@ -2,7 +2,6 @@
    etapas descontam na altura da prévia (100% - 42px). */
 .edv .left>.card:first-child{position:relative;isolation:isolate;border-radius:16px;background:var(--panel)}
 .edv .left>.card:first-child::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;background:radial-gradient(75% 34% at 50% 100%,color-mix(in srgb,#1c74fd 15%,transparent),transparent 76%),radial-gradient(70% 34% at 14% 0%,color-mix(in srgb,var(--accent) 19%,transparent),transparent 74%)}
-.edv .left>.card:fullscreen::before{display:none}
 .edv .left .prev{border-radius:12px}
 /* o último quadro da etapa anterior, na frente do vídeo até ele ter imagem (quadroPreso.ts) */
 .pvpreso{z-index:2;pointer-events:none;transition:opacity .16s linear}

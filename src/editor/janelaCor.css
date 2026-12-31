@@ -1,0 +1,54 @@
+/* As cores da abertura nos controles e a janelinha de uma cor (JanelaCor.tsx). Ela flutua (.trpainel, em transicoes.css); o quadro, o matiz e o
+   código são os do seletor de cores (seletorCores.css). Na prévia: o nome da cor junto do mouse e o foco no que ela pinta (vinhetaNaTela.ts). */
+
+/* ---------- todas à vista, com o nome do que pintam ---------- */
+.corlin{display:grid;grid-template-columns:repeat(auto-fit,minmax(42px,1fr));gap:3px;padding:5px 5px 4px;border-radius:14px;background:var(--sunk);box-shadow:var(--anel)}
+.corlin>button{display:grid;gap:3px;min-width:0;padding:2px 0 1px;border:0;border-radius:11px;background:none;color:var(--muted);font-size:10.5px;font-weight:600;line-height:1.35;text-align:center;transition:color .16s}
+.corlin>button>i{display:grid;place-items:center;height:27px;margin:0 2px;border-radius:9px;background:var(--c);box-shadow:inset 0 0 0 1px rgba(140,140,165,.45);transition:transform .2s var(--mola),box-shadow .16s}
+.corlin>button:hover{color:var(--ink)}
+.corlin>button:hover>i{transform:translateY(-1px);box-shadow:inset 0 0 0 1px rgba(140,140,165,.45),0 0 0 2px var(--panel),0 0 0 3.5px color-mix(in srgb,var(--pa) 70%,transparent)}
+.corlin>button[aria-expanded=true]{color:var(--ink)}
+.corlin>button[aria-expanded=true]>i{box-shadow:inset 0 0 0 1px rgba(140,140,165,.45),0 0 0 2px var(--panel),0 0 0 4px var(--pa)}
+.corlin span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.corlin>.corpal>i{background:color-mix(in srgb,var(--pa) 17%,var(--panel));color:var(--pb)}
+.corlin>.corpal .vztraco{width:17px;height:17px}
+/* (numa coluna estreita, em duas filas: o nome de cada cor sai inteiro) */
+@container pool (max-width:270px){.corlin{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:5px}}
+@container pool (max-width:325px){.corlin:has(>:nth-child(6)){grid-template-columns:repeat(3,minmax(0,1fr));row-gap:5px}}
+
+/* ---------- a janelinha ---------- */
+.corjan{width:304px;box-sizing:border-box;gap:10px;padding:12px 13px 11px;border-radius:20px}
+/* (as feitas da arte da pessoa têm uma a mais) */
+.corjan:has(.corjvagas>:nth-child(5)){width:336px}
+.edv .corjan>.trtopo,.corjan>.trtopo{align-items:flex-start;gap:6px;margin:0 0 3px}
+.corjan>.trtopo>.corjvagas{flex:1;min-width:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:2px}
+.corjvagas>button{display:grid;justify-items:center;gap:4px;min-width:0;padding:3px 0 2px;border:0;border-radius:10px;background:none;color:var(--muted);font-size:10.5px;font-weight:600;line-height:1.3}
+.corjvagas>button>i{width:24px;height:24px;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 1px rgba(140,140,165,.5);transition:box-shadow .16s,transform .2s var(--mola)}
+.corjvagas>button:hover{color:var(--ink)}
+.corjvagas>button:hover>i{transform:scale(1.07)}
+.corjvagas>[aria-pressed=true]{color:var(--ink)}
+.corjvagas>[aria-pressed=true]>i{box-shadow:inset 0 0 0 1px rgba(140,140,165,.5),0 0 0 2px var(--panel),0 0 0 4px var(--pa)}
+.corjan>.trtopo>div span{color:inherit;font-size:10.5px}
+.corjan .scquadro{flex:none;height:118px;min-height:0;border-radius:14px}
+.corjuma{position:relative;display:grid}
+.corjuma>.scuma{grid-area:auto;grid-template-columns:32px minmax(0,1fr);padding:6px 40px 5px 6px;border-radius:14px}
+.corjuma>.scuma>button{width:32px;height:32px;border-radius:10px}
+.corjuma>button{position:absolute;right:7px;top:50%;display:grid;place-items:center;width:30px;height:30px;padding:0;border:0;border-radius:50%;background:none;color:var(--muted);transform:translateY(-50%);transition:background .16s,color .16s}
+.corjuma>button:hover{background:color-mix(in srgb,var(--pa) 20%,transparent);color:var(--ink)}
+.corjuma>button .vztraco{width:16px;height:16px;stroke-width:2.2}
+.corjprontas{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}
+.corjprontas>button{display:grid;place-items:center;aspect-ratio:1;padding:0;border:0;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 1px rgba(140,140,165,.5);transition:transform .2s var(--mola)}
+.corjprontas>button:hover{transform:scale(1.14)}
+.corjprontas>[aria-pressed=true]{box-shadow:inset 0 0 0 1px rgba(140,140,165,.5),0 0 0 2px var(--panel),0 0 0 3.5px var(--pa)}
+.corjprontas .vztraco{width:13px;height:13px;padding:2px;border-radius:50%;background:rgba(12,10,30,.6);color:#fff;stroke-width:3.4}
+.corjpal{justify-self:center;margin:-2px 0 0;font-size:12px}
+@media (max-height:720px){.corjan .scquadro{height:84px}}
+
+/* ---------- na prévia ---------- */
+/* o foco: escurece tudo, menos o que a cor pinta */
+.edv .prev .corfoco{position:absolute;z-index:8;opacity:0;pointer-events:none;transition:opacity .18s}
+.edv .prev .corfoco.on{opacity:1}
+/* o nome da cor que o clique vai abrir, junto do mouse */
+.edv .prev .cordica{position:absolute;left:0;top:0;z-index:9;display:flex;align-items:center;gap:6px;padding:4px 10px 4px 6px;border-radius:99px;background:rgba(13,10,28,.86);box-shadow:inset 0 0 0 1px rgba(255,255,255,.2),0 8px 18px -8px rgba(0,0,0,.7);color:#fff;font-size:11.5px;font-weight:600;line-height:1.4;white-space:nowrap;pointer-events:none;animation:txchega .16s ease-out}
+.edv .prev .cordica>i{width:14px;height:14px;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 1px rgba(255,255,255,.45)}
+@media (prefers-reduced-motion:reduce){.edv .prev .corfoco{transition:none}}

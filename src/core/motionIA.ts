@@ -3,6 +3,7 @@
 import { OPCOES_KIT } from './kits'
 import { MO_COMUNS, MO_TPL, type TplId } from './motion'
 import { CENAS_NA_TELA, GUIA_CENA, guiaImpacto, quantosImpactos, tetoImpactos, type CenaId, type GostoImpacto } from './motionCena'
+import { camposNaIA, type DesenhoLivre } from './motionLivre'
 
 /** Quantos motions a IA põe no vídeo todo. */
 export type Quanto = 'poucos' | 'medida' | 'muitos'
@@ -55,10 +56,29 @@ const GUIA: Record<TplId, string> = {
   eq: 'uma pergunta com o resultado em porcentagens ditas: título curto e linhas no formato "opção: 64%".',
   bt: 'quando a fala pede para se inscrever, seguir, comprar ou clicar: botão de 1 ou 2 palavras e legenda de até 5.',
   ...GUIA_CENA,
+  // (o guia dele sai do próprio desenho: guiaDela)
+  lv: '',
 }
 
 /** A lista dos tipos para a IA: o id, o nome, os campos que ele usa e como preencher. */
 export const guiaTipos = (ids: readonly TplId[] = MO_COMUNS) => ids.map((k) => '- ' + k + ' = ' + MO_TPL[k].n + ' (' + MO_TPL[k].campos.map(([c]) => c).join(', ') + '): ' + GUIA[k]).join('\n')
+
+/** O motion que a pessoa fez do zero e que vem no template em uso: a IA também o põe no vídeo. */
+export interface MotionDela {
+  /** O nome do template. */
+  n: string
+  d: DesenhoLivre
+}
+const numaLinha = (s: string) => s.trim().replace(/\s*\n\s*/g, ' / ').replace(/"/g, "'")
+/** Como preenchê-lo: um campo por texto dele, com o que ela deixou de exemplo. proprios = com os nomes que os textos têm no motion (a IA conectada). */
+export function guiaDela({ n, d }: MotionDela, proprios = false): string {
+  const cs = camposNaIA(d).map(([c, k]) => ({ k: proprios ? c.campo : k, s: numaLinha(c.s), max: Math.max(12, Math.min(140, Math.round(c.s.length * 1.4))) }))
+  return (
+    '- lv = "' + numaLinha(n) + '", o motion que a própria pessoa desenhou (' + cs.map((c) => c.k).join(', ') + '): ela espera vê-lo no vídeo. Use-o sempre que a fala preencher todos os campos dele, sem o pôr em dois motions seguidos. ' +
+    'Cada campo entra no lugar de um texto que ela deixou de exemplo: ' + cs.map((c) => c.k + ' = "' + (c.s.length > 80 ? c.s.slice(0, 79) + '…' : c.s) + '", até ' + c.max + ' letras').join('; ') + '. ' +
+    'O que serve para qualquer momento (o nome do quadro, um @, um rótulo fixo) você copia igual.'
+  )
+}
 
 /**
  * Quando cada coisa aparece. O editor anima as palavras no instante em que elas são ditas (motionFala.ts); a marca " @ " diz onde está, na
@@ -97,11 +117,13 @@ export function contaMotions(quanto: Quanto, g: GostoImpacto, v: { dur: number; 
   const comuns = g.on && g.so ? 0 : quantosMotions(v.dur, v.falas, quanto, v.emPe, Math.max(0, v.tem - v.cenas))
   return { im, alvo: Math.max(n, Math.min(40, v.falas, comuns + n)) }
 }
-/** Os tipos que a IA pode usar num pedido. marcadas = as cenas que a pessoa já escolheu para falas marcadas. */
-export const tiposDoPedido = (im?: Impacto | null, marcadas: readonly CenaId[] = []): TplId[] => [...(im?.so ? [] : MO_COMUNS), ...(im?.ids ?? marcadas)]
+/** Os tipos que a IA pode usar num pedido. marcadas = as cenas que a pessoa já escolheu para falas marcadas; dela = o que ela fez do zero. */
+export const tiposDoPedido = (im?: Impacto | null, marcadas: readonly CenaId[] = [], dela?: MotionDela | null): TplId[] => [
+  ...(im?.so ? [] : MO_COMUNS), ...(im?.ids ?? marcadas), ...(dela && !im?.so ? ['lv' as const] : []),
+]
 /** O guia que vai em todo pedido de motions. */
-export const guiaMotions = (im?: Impacto | null, marcadas: readonly CenaId[] = []) =>
-  guiaTipos(tiposDoPedido(im, marcadas)) + '\n\n' + guiaFala() + (im ? '\n\n' + guiaImpacto(im.n, im.ids, im.emPe, im.so) : '')
+export const guiaMotions = (im?: Impacto | null, marcadas: readonly CenaId[] = [], dela?: MotionDela | null) =>
+  guiaTipos(tiposDoPedido(im, marcadas)) + (dela && !im?.so ? '\n' + guiaDela(dela) : '') + '\n\n' + guiaFala() + (im ? '\n\n' + guiaImpacto(im.n, im.ids, im.emPe, im.so) : '')
 
 type Diz = { [P in keyof typeof OPCOES_KIT]: Record<(typeof OPCOES_KIT)[P][number], string> }
 /** O que é cada opção de um template. */

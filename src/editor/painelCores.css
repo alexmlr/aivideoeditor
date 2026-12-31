@@ -42,6 +42,7 @@
 /* uma por uma: o fundo e o texto dizem se são os automáticos */
 .corvagas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
 .corvaga{position:relative;min-width:0;display:grid}
+.corvaga:last-child:nth-child(odd){grid-column:1/-1}
 .corvaga>.scuma{grid-area:auto;grid-template-columns:34px minmax(0,1fr);column-gap:9px;padding:7px 8px 6px 7px;border-radius:14px}
 .corvaga>.scuma>button{width:34px;height:34px;border-radius:11px}
 .corvaga>.scuma>input{font-size:12.8px}

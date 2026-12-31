@@ -2,7 +2,7 @@
 // o ritmo, as cores, o texto que cabe no lugar dele e as peças que se repetem.
 import { COLA, daDireita, letrasLigadas, ordemNaTela, prenderDirecao, toques } from '../core/escritas'
 import { contraste, legivel } from '../core/kits'
-import type { LadoVinheta, ModeloVinheta } from '../core/vinheta'
+import type { LadoVinheta, LugarLogo, ModeloVinheta } from '../core/vinheta'
 import { altoDaLinha, AUMENTO, fonteMo, fonteNo, pedirLetras, pesoPerto } from './fontesMo'
 import { riscar } from './motionBase'
 
@@ -112,6 +112,13 @@ export interface Texto {
 export let idioma: string | undefined
 export const usarIdioma = (id?: string) => {
   idioma = id
+}
+/** As palavras que o modelo escreve por conta própria, e como cada uma aparece (quem as lê é o vinhetaEscrito). */
+export const fixas = new Map<string, string>()
+/** Uma delas: a que a pessoa pôs no lugar (vazia = ela a tirou) ou a de sempre. `no` = como ela sai aqui, quando não é ela mesma. */
+export function fixa(m: Pick<ModeloVinheta, 'trocas'>, base: string, no = base): string {
+  fixas.set(base, no)
+  return m.trocas?.[base] ?? no
 }
 export const familia = (id: string) => '"' + fonteMo(id).fam + '","Poppins","Segoe UI",Arial,sans-serif'
 /** Como o canvas devolve cada letra que já recebeu: trocar a letra é caro, e quem já está com ela não troca. */
@@ -425,8 +432,40 @@ export const apareceEm = (im: HTMLImageElement, cor: string, bem = false) => som
 /** A primeira destas cores em que o logo aparece inteiro (ou a em que ele mais aparece). */
 export const fundoPara = (im: HTMLImageElement, ...cores: string[]) =>
   cores.find((k) => some(im, k) <= SOME) ?? cores.reduce((a, b) => (some(im, b) < some(im, a) ? b : a))
+/** O logo que sai de dentro de uma peça do desenho: os eixos e a transparência com que ele vai, no fim, por cima de tudo. */
+export type LogoSolto = { T: DOMMatrix; a: number; pinta: () => void }
+/** Onde a pessoa pôs o logo, no quadro que está sendo desenhado (noQuadro). T = os eixos do quadro. */
+let lugar: (LugarLogo & { L: number; A: number; T: DOMMatrix; fila?: LogoSolto[] }) | null = null
+export const usarLugar = (l: typeof lugar = null) => {
+  lugar = l
+}
+/** Desenha o logo, e o que vai preso a ele, onde a pessoa o pôs: (x, y) é o centro dele no lugar do modelo. */
+export function noLugar(c: C, x: number, y: number, pinta: () => void) {
+  const l = lugar
+  if (!l) return pinta()
+  // (o quanto ele andou, nos eixos em que o modelo está desenhando agora)
+  const T = c.getTransform()
+  const [a, b] = [l.x * l.L, l.y * l.A]
+  const [X, Y] = [l.T.a * a + l.T.c * b, l.T.b * a + l.T.d * b]
+  const det = T.a * T.d - T.b * T.c
+  if (!det) return
+  lugar = null
+  c.save()
+  try {
+    c.translate(x + (T.d * X - T.c * Y) / det, y + (T.a * Y - T.b * X) / det)
+    c.scale(l.s, l.s)
+    c.translate(-x, -y)
+    // (dentro de um cartão ou de uma janela ele sairia cortado: espera o fim do quadro)
+    if (l.fila) l.fila.push({ T: c.getTransform(), a: c.globalAlpha, pinta })
+    else pinta()
+  } finally {
+    c.restore()
+    lugar = l
+  }
+}
 /** O logo dentro de uma caixa centrada em (x, y). Se ele some na cor que fica atrás (um logo branco no papel claro), ganha uma placa. */
-export function poeLogo(c: C, im: HTMLImageElement, x: number, y: number, w: number, h: number, z = 1, atras?: string) {
+export const poeLogo = (c: C, im: HTMLImageElement, x: number, y: number, w: number, h: number, z = 1, atras?: string) => noLugar(c, x, y, () => pintaLogo(c, im, x, y, w, h, z, atras))
+function pintaLogo(c: C, im: HTMLImageElement, x: number, y: number, w: number, h: number, z: number, atras?: string) {
   const placa = atras && some(im, atras) > SOME ? fundoPara(im, '#ffffff', '#17151f') : ''
   const borda = placa && some(im, placa) < some(im, atras!) ? h * 0.16 : 0
   const k = Math.min((w - borda * 2.6) / (im.naturalWidth || 1), (h - borda * 2) / (im.naturalHeight || 1)) * z
@@ -497,6 +536,8 @@ export interface Modelo {
   bom?: number
   /** Precisa de um logo para mostrar o melhor dele. */
   logo?: boolean
+  /** O logo fica dentro de uma peça do desenho (um cartão, uma janela): se a pessoa o tira do lugar, ele vai por cima de tudo. */
+  solta?: boolean
   desenha: (q: Quadro) => void
 }
 /** O fundo e o texto do modelo com estas cores, sem as que a pessoa escolheu para os dois. */

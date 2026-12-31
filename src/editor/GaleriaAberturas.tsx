@@ -14,13 +14,13 @@ import { verArte } from './criacaoArte'
 import { IC_GALERIA } from './GaleriaTemplates'
 import { IconeTocar } from './IconeTocar'
 import { MiniVinheta } from './MiniVinheta'
-import { filtrarModelos, FILTROS, filtroCom, passarNoModelo, soltarDestaque, useEmDestaque, useFiltroModelos, type FiltroModelo } from './modelosFiltro'
+import { filtrarModelos, filtrarPor, filtroCom, filtrosDe, passarNoModelo, soltarDestaque, useEmDestaque, useFiltroDe, useFiltroModelos, type FiltroModelo } from './modelosFiltro'
 import { SERVE } from './modelosServe'
 import { IC_LAPIS } from './PecasCriadas'
 import { Lupa } from './PecasMeio'
 import { ehVertical, useEditor } from './store'
 import type { Modelo } from './vinhetaDesenho'
-import { emOutroModelo, trocarModelo, usarModelo, useVinheta, verVinheta } from './vinhetas'
+import { emOutroModelo, mesmaImagem, repetirNoEncerramento, trocarModelo, usarModelo, useVinheta, verVinheta } from './vinhetas'
 import './galeriaAberturas.css'
 
 export const IC_USAR = 'M12 5.5v13M5.5 12h13'
@@ -31,8 +31,10 @@ const MINHAS = ['minhas', 'Minhas'] as const
 const VOLTA: Record<LadoVinheta, number> = { abre: 4, fecha: 6 }
 
 /** As famílias e a busca. ampliar = com o botão da janela grande. */
-function Filtros({ ampliar, troca = false }: { ampliar?: LadoVinheta; troca?: boolean }) {
-  const { filtro, busca } = useFiltroModelos()
+function Filtros({ lado, ampliar, troca = false }: { lado: LadoVinheta; ampliar?: boolean; troca?: boolean }) {
+  const busca = useFiltroModelos((s) => s.busca)
+  const filtro = useFiltroDe(lado)
+  const filtros = filtrosDe(lado)
   const temMinhas = useArtes((s) => s.lista.length > 0)
   const fila = useRef<HTMLDivElement>(null)
   // (numa linha só, a família aberta vem para a vista)
@@ -43,10 +45,10 @@ function Filtros({ ampliar, troca = false }: { ampliar?: LadoVinheta; troca?: bo
   return (
     <div className="megal intfil">
       <div className="mecats" role="group" aria-label="Estilos" ref={fila} onWheel={(e) => (e.currentTarget.scrollLeft += e.deltaY)}>
-        {(temMinhas ? [MINHAS, ...FILTROS] : FILTROS).map(([id, n]) => {
-          const quantos = filtrarModelos('abre', id).length
+        {(temMinhas ? [MINHAS, ...filtros] : filtros).map(([id, n]) => {
+          const quantos = filtrarModelos(lado, id).length
           return (
-            <button key={id} type="button" aria-pressed={filtro === id} title={id === 'minhas' ? 'As feitas da sua arte com Zivo IA' : quantos + ' modelos'} onClick={() => useFiltroModelos.setState({ filtro: id })}>
+            <button key={id} type="button" aria-pressed={filtro === id} title={id === 'minhas' ? 'As feitas da sua arte com Zivo IA' : quantos + ' modelos'} onClick={() => filtrarPor(lado, id)}>
               {n.split(' e ')[0]}
               {id === 'todos' && <small>{quantos}</small>}
             </button>
@@ -55,7 +57,7 @@ function Filtros({ ampliar, troca = false }: { ampliar?: LadoVinheta; troca?: bo
       </div>
       <Lupa rotulo="Buscar um modelo" valor={busca} mudar={(v) => useFiltroModelos.setState({ busca: v })} />
       {ampliar && (
-        <button type="button" className="mebtr" aria-label="Ver todos numa janela maior" title="Ver todos numa janela maior" onClick={() => useFiltroModelos.setState({ janela: ampliar, troca })}>
+        <button type="button" className="mebtr" aria-label="Ver todos numa janela maior" title="Ver todos numa janela maior" onClick={() => useFiltroModelos.setState({ janela: lado, troca })}>
           <Traco d={IC_AMPLIAR} />
         </button>
       )}
@@ -109,6 +111,26 @@ const Cartao = memo(function Cartao({ m, base, lado, on, escolher, usar, usado, 
   )
 })
 
+/** No encerramento: a mesma imagem da abertura, com os textos, as cores, a logo e o som dela. */
+function CartaoDaAbertura({ v }: { v: Vinheta }) {
+  const abre = useEditor((s) => s.vinhetas.find((x) => x.lado === 'abre'))
+  const [anda, setAnda] = useState(false)
+  if (!abre || mesmaImagem(abre, v)) return null
+  const foto = abre.midia && (abre.midia.thumb ?? (abre.midia.video ? undefined : abre.midia.url))
+  return (
+    <div className="abc daabre" title="O encerramento fica igual à abertura. Depois, cada um muda sozinho." onPointerEnter={() => setAnda(true)} onPointerLeave={() => setAnda(false)}>
+      <button type="button" onClick={repetirNoEncerramento}>
+        <span className="abmini">{foto ? <img src={foto} alt="" draggable={false} /> : <MiniVinheta modelo={abre.modelo} dur={VOLTA.abre} anda={anda} naGaleria />}</span>
+        <b>Igual à abertura</b>
+      </button>
+      <button type="button" className="pmins" title="Pôr no vídeo como encerramento" onClick={repetirNoEncerramento}>
+        <Traco d={IC_USAR} />
+        Usar
+      </button>
+    </div>
+  )
+}
+
 interface PropsCartoes extends Pick<PropsCartao, 'lado' | 'escolher' | 'usar' | 'passar'> {
   v: Vinheta
   lista: Modelo[]
@@ -129,6 +151,7 @@ function Cartoes({ lado, v, lista, mostra = Infinity, escolher, usar, passar, ma
   const vistos = eleito ? [...cabem.slice(0, -1), eleito] : cabem
   return (
     <div className="megrade intmods" role="radiogroup" aria-label="Modelos" ref={grade}>
+      {lado === 'fecha' && lista.some((m) => m.lado === 'fecha') && <CartaoDaAbertura v={v} />}
       {vistos.map((m) => (
         <Cartao key={m.id} m={m} base={base} lado={lado} on={m.id === atual} usado={!!usar && noVideo && m.id === v.modelo.id} escolher={escolher} usar={usar} passar={passar} />
       ))}
@@ -177,14 +200,20 @@ function useModelos(lado: LadoVinheta, filtro: FiltroModelo, busca: string): Mod
   // eslint-disable-next-line react-hooks/exhaustive-deps
   return useMemo(() => filtrarModelos(lado, filtro, busca), [lado, filtro, busca, artes])
 }
+/** Passa para o filtro em que este modelo aparece (procurando algo, nada muda). */
+const mostrarNoFiltro = (lado: LadoVinheta, id: string) => {
+  const s = useFiltroModelos.getState()
+  if (!s.busca) filtrarPor(lado, filtroCom(id, lado === 'abre' ? s.filtro : s.filtroFim, lado))
+}
 /** Os modelos que passam no filtro. A galeria abre com o escolhido à vista, também quando ele não está entre os que estão em alta. */
 function useLista(lado: LadoVinheta, v: Vinheta, grade: RefObject<HTMLDivElement | null>): { lista: Modelo[]; busca: string } {
-  const { filtro, busca } = useFiltroModelos()
+  const busca = useFiltroModelos((s) => s.busca)
+  const filtro = useFiltroDe(lado)
   const lista = useModelos(lado, filtro, busca)
-  const [ao] = useState(() => (lado === 'abre' && !v.midia ? v.modelo.id : ''))
+  const [ao] = useState(() => (v.midia ? '' : v.modelo.id))
   useLayoutEffect(() => {
-    if (ao) useFiltroModelos.setState((s) => (s.busca ? s : { filtro: filtroCom(ao, s.filtro) }))
-  }, [ao])
+    if (ao) mostrarNoFiltro(lado, ao)
+  }, [lado, ao])
   useLayoutEffect(() => {
     const rolo = grade.current?.parentElement
     if (!rolo) return
@@ -210,7 +239,7 @@ export function Galeria({ lado, v }: { lado: LadoVinheta; v: Vinheta }) {
   )
   return (
     <>
-      {lado === 'abre' && <Filtros ampliar={lado} troca />}
+      <Filtros lado={lado} ampliar troca />
       <div className="introla">
         {lista.length ? <Cartoes lado={lado} v={v} lista={lista} mostra={mostra} escolher={escolher} grade={grade} /> : <Nada busca={busca} />}
       </div>
@@ -235,7 +264,7 @@ export function GaleriaDupla({ lado, v, dentro }: { lado: LadoVinheta; v: Vinhet
   useEffect(() => soltarDestaque, [lado])
   return (
     <>
-      {lado === 'abre' && <Filtros ampliar={lado} />}
+      <Filtros lado={lado} ampliar />
       <div className="abrol">
         {lista.length ? <Cartoes lado={lado} v={v} lista={lista} marcado={fica || (v.midia && dentro ? '' : v.modelo.id)} escolher={escolher} usar={usar} passar={passarNoModelo} grade={grade} /> : <Nada busca={busca} />}
       </div>
@@ -251,7 +280,8 @@ export function JanelaAberturas() {
 }
 function Janela({ lado }: { lado: LadoVinheta }) {
   const { v, dentro } = useVinheta(lado)
-  const { filtro, busca, troca } = useFiltroModelos()
+  const { busca, troca } = useFiltroModelos()
+  const filtro = useFiltroDe(lado)
   const fica = useEmDestaque((s) => s.fica)
   const vert = useEditor((s) => ehVertical(s.fontes))
   const ref = useRef<HTMLDialogElement>(null)
@@ -263,16 +293,20 @@ function Janela({ lado }: { lado: LadoVinheta }) {
   useLayoutEffect(() => {
     if (rol.current) rol.current.scrollTop = 0
   }, [filtro, busca])
-  const fechar = useCallback((id?: string) => {
-    ref.current?.close()
-    // (na volta, a galeria da aba mostra o que foi escolhido)
-    useFiltroModelos.setState((s) => ({ janela: null, busca: '', filtro: id ? filtroCom(id, s.filtro) : s.filtro }))
-  }, [])
+  const fechar = useCallback(
+    (id?: string) => {
+      ref.current?.close()
+      useFiltroModelos.setState({ janela: null, busca: '' })
+      // (na volta, a galeria da aba mostra o que foi escolhido)
+      if (id) mostrarNoFiltro(lado, id)
+    },
+    [lado],
+  )
   const escolher = useCallback(
     (id: string) => {
       if (troca) trocarModelo(lado, id)
       else verNoDestaque(lado, id, dentro)
-      fechar(lado === 'abre' ? id : undefined)
+      fechar(id)
       if (troca && dentro) verVinheta(lado)
     },
     [lado, dentro, troca, fechar],
@@ -280,7 +314,7 @@ function Janela({ lado }: { lado: LadoVinheta }) {
   const usar = useCallback(
     (id: string) => {
       soltarDestaque()
-      fechar(lado === 'abre' ? id : undefined)
+      fechar(id)
       usarModelo(lado, id)
     },
     [lado, fechar],
@@ -306,7 +340,7 @@ function Janela({ lado }: { lado: LadoVinheta }) {
           </div>
           <BotaoFechar aoClicar={() => fechar()} />
         </header>
-        {lado === 'abre' && <Filtros />}
+        <Filtros lado={lado} />
         <div className="merol" ref={rol}>
           {lista.length ? <Cartoes lado={lado} v={v} lista={lista} marcado={fica || undefined} escolher={escolher} usar={usar} /> : <Nada busca={busca} />}
         </div>

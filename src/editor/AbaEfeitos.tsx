@@ -8,12 +8,13 @@ import { INSERT_MIN, quadrosEmS } from '../core/inserts'
 import { VAO_MIN, velDaFala } from '../core/montagem'
 import { fonteDe } from '../core/partes'
 import { ed2src, ed2srcIni } from '../core/trechos'
-import type { EfeitoFala } from '../core/tipos'
+import type { EfeitoFala, Fala } from '../core/tipos'
 import { ControleSom } from './AbaSons'
 import { trechosAgora, useTrechos } from './agora'
 import {
   definirAudioInsert, definirEnqInsert, definirOpInsert, fxDaMidia, fxNovo, insertAtual, insRotulo, mudarEfeitosMidia, removerInsert, type Insert,
 } from './buscaInserts'
+import { CriarMotion } from './CriarMotion'
 import { useAlvo, useControle, type Alvo, type LadoTr, type ParteMidia, type ParteVideo } from './controle'
 import { Traco } from './ControleVoz'
 import { baixarArquivo } from './downloads'
@@ -49,6 +50,7 @@ import { midiaPorId } from './pool'
 import { previaAtual } from './previa'
 import { centroDoRosto } from './rostos'
 import { ehVertical, useEditor, type FonteVideo } from './store'
+import { SubirTrilha } from './SubirTrilha'
 import { EditorTransicao } from './Transicoes'
 import './abaEfeitos.css'
 
@@ -76,14 +78,21 @@ const IC = {
 export function AbaEfeitos({ abas }: { abas: ReactNode }) {
   const alvo = useAlvo()
   const m = useEditor((s) => (alvo?.k === 'motion' ? s.motions.find((x) => x.id === alvo.id) : undefined))
+  const ped = useEditor((s) => (alvo?.k === 'rascunho' ? s.moPeds.find((p) => p.uid === alvo.uid) : undefined))
+  const fala = useEditor((s) => (ped ? (s.items.find((x) => x.uid === ped.uid) as Fala | undefined) : undefined))
   useEffect(() => void carregarSons(), [])
-  const classe = m ? ' moedcol' : alvo?.k === 'som' ? ' mopool intpool sompool' : alvo?.k === 'abertura' ? ' mopool intpool' : ''
+  const classe = m ? ' moedcol' : ped ? ' mopool' : alvo?.k === 'som' ? ' mopool intpool sompool' : alvo?.k === 'abertura' ? ' mopool intpool' : ''
   return (
     <section className={'pool cepool pr-local' + classe} aria-label="Controle de Efeitos">
       {abas}
       {m ? (
         <>
           <EditorMotion key={m.id} m={m} />
+          <JanelaTemplates />
+        </>
+      ) : ped && fala ? (
+        <>
+          <CriarMotion key={ped.uid} it={fala} p={ped} />
           <JanelaTemplates />
         </>
       ) : (
@@ -239,7 +248,6 @@ function PainelMidia({ refs }: { refs: RefMidia[] }) {
     const x = insertAtual(r.uid, r.camada)
     return !!x && temSom(x)
   })
-  const parte = pedida === 'som' && !comSom.length ? 'ajustes' : pedida
   /** Toca a passagem da transição: o que vem antes, ela e um pouco depois. */
   const ver = (lado: LadoTr) => {
     const agora = trechoDaMidia(uma) ?? t
@@ -269,16 +277,16 @@ function PainelMidia({ refs }: { refs: RefMidia[] }) {
       />
       <Escolha
         rotulo="O que ajustar"
-        atual={parte}
+        atual={pedida}
         escolher={(midia: ParteMidia) => useControle.setState({ midia, volta: null })}
         opcoes={[
           { id: 'efeitos', n: 'Efeitos', d: IC.efeitos, acesa: !!fxDaMidia(v).length },
           { id: 'ajustes', n: 'Ajustes', d: IC.ajustes, acesa: !!v.enq || v.op != null },
           { id: 'transicao', n: 'Transição', d: IC.transicao, peso: 1.1, acesa: !!v.tr },
-          ...(comSom.length ? [{ id: 'som' as const, n: 'Som', d: IC.som, peso: 0.8, acesa: !!v.aud }] : []),
+          { id: 'som', n: 'Som', d: IC.som, peso: 0.8, acesa: !!v.aud || !!v.sobe },
         ]}
       />
-      {parte === 'efeitos' ? (
+      {pedida === 'efeitos' ? (
         <EscolherEfeitos
           fx={fxDaMidia(v)}
           mudar={(f) => mudarEfeitosMidia(refs, f)}
@@ -287,12 +295,15 @@ function PainelMidia({ refs }: { refs: RefMidia[] }) {
           src={v.thumb || (!v.isVideo && v.url) || ''}
           emPe={ehVertical(fontes)}
         />
-      ) : parte === 'ajustes' ? (
+      ) : pedida === 'ajustes' ? (
         <AjustesMidia refs={refs} v={v} />
-      ) : parte === 'transicao' ? (
+      ) : pedida === 'transicao' ? (
         <EditorTransicao alvos={refs} ver={ver} />
       ) : (
-        <SomMidia refs={comSom} />
+        <>
+          {comSom.length > 0 && <SomMidia refs={comSom} />}
+          <SubirTrilha refs={refs} tocar={tocarEntre} />
+        </>
       )}
     </>
   )

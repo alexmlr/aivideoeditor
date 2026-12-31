@@ -2,8 +2,11 @@
 // É função só do tempo: a mesma conta faz a miniatura, a prévia por cima do vídeo e os quadros da exportação. O quadro tem o formato do
 // vídeo (1920×1080 deitado, 1080×1920 em pé), e cada motion é arrumado para ele.
 import { MO_SAI, MO_TPL, type Campos, type TextoMo, type TplId, type Xf } from '../core/motion'
+import type { Escrito } from '../core/escrito'
 import type { Dito } from '../core/motionFala'
 import type { FichaKit, LetraKit } from '../core/kits'
+import { caixaDoDesenho, cantoDoDesenho, cobreTudo, type DesenhoLivre } from '../core/motionLivre'
+import { anotar } from './escrito'
 import { carregarFonte, fonteMo, letrasProntas, pesoPerto, versaoFontes } from './fontesMo'
 import { resolverKit } from './kits'
 import { acaso, cl, mola, pr, semente, vai, type C } from './motionBase'
@@ -11,8 +14,9 @@ import { desenharCena, momentoDa, parada, rostoDe, type Momento, type Pintor, ty
 import { estiloDe } from './motionEstilos'
 import type { Peca, Som } from './motionPecas'
 import { fazCtx, type Ctx, type Quadro } from './motionEscrita'
+import { fichaLivre, imagensProntas, letrasDoDesenho, pecaLivre } from './motionLivre'
 import { longeDosRostos, type Caixa, type Margens } from './motionLugar'
-import { LUGAR, TIPOS } from './motionTipos'
+import { LUGAR, TIPOS, type Lugar } from './motionTipos'
 
 export type { Quadro }
 export { LUGAR as TIPOS_LUGAR }
@@ -35,8 +39,14 @@ export interface Desenhavel {
   dito?: Dito | null
   /** Os rostos que aparecem enquanto ele está na tela, em px do quadro (rostos.ts). */
   rostos?: Caixa[]
+  /** O desenho do que a pessoa fez do zero (tipo 'lv'). Sem ele, vale o do template. */
+  livre?: DesenhoLivre
 }
 export const fichaDe = (k: Desenhavel['kit']): FichaKit => (k && typeof k === 'object' ? k : resolverKit(k))
+const SEM_DESENHO: DesenhoLivre = { pe: false, camadas: [], saida: 'some', som: 'suave', dur: 5 }
+export const desenhoDe = (m: Pick<Desenhavel, 'kit' | 'livre'>): DesenhoLivre => m.livre ?? fichaDe(m.kit).livre ?? SEM_DESENHO
+/** A ficha com que este motion se veste: a do template ou, no feito do zero, a que nasce do próprio desenho. */
+export const fichaDoMotion = (m: Pick<Desenhavel, 'tpl' | 'kit' | 'livre'>): FichaKit => (m.tpl === 'lv' ? fichaLivre(desenhoDe(m)) : fichaDe(m.kit))
 
 // ---------- a montagem (guardada: só é refeita quando o texto, o kit, o formato ou as fontes mudam) ----------
 interface Montagem {
@@ -46,9 +56,11 @@ interface Montagem {
   vivo: number
   /** Junto com a fala: as horas em que algo entra (s). */
   pulsos?: number[]
+  /** O que ele ocupa, contado do canto dele, quando não é o tamanho da peça (o feito do zero, com outros textos). */
+  caixa?: Caixa
 }
 const SEMPRE = 1e6
-const montagens = new Map<string, Montagem>()
+let montagens = new Map<string, Montagem>()
 let versao = -1
 const numeros = new WeakMap<FichaKit, number>()
 let proximo = 0
@@ -71,26 +83,32 @@ function vida(X: Ctx, tpl: TplId): number {
   if (cheia || k.placa === 'degrade' || k.placa === 'tecnica' || k.selo === 'colchete' || tpl === 'bu') return Math.max(10, doEstilo)
   return Math.max(doEstilo, k.selo === 'ponto' && tpl !== 'let' ? 12 : mao ? 5 : 0)
 }
+const emOrdem = (ts: number[]) => [...new Set(ts)].sort((a, b) => a - b)
 function montar(m: Desenhavel, Q: Quadro): Montagem {
   if (versao !== versaoFontes.v) {
     versao = versaoFontes.v
     montagens.clear()
   }
-  const k = fichaDe(m.kit)
+  const k = fichaDoMotion(m)
   const chave = m.tpl + chaveKit(k) + '|' + Q.w + 'x' + Q.h + '|' + (m.tpl === 'ct' ? m.dur : '') + JSON.stringify([m.campos, m.tx || null, m.dito || null])
   let M = montagens.get(chave)
+  if (!M && m.tpl === 'lv') {
+    const p = pecaLivre(desenhoDe(m), m.campos || {}, m.dito)
+    if (montagens.size > 260) montagens.clear()
+    montagens.set(chave, (M = { p, X: fazCtx(k, Q, 0), vivo: p.viva ? SEMPRE : 0, pulsos: m.dito ? emOrdem([0, ...Object.values(m.dito).flat(), ...p.marcas]) : undefined, caixa: p.caixa }))
+  }
   if (!M) {
     // (um momento de impacto precisa do fundo dele: tirá-lo não se aplica)
     const tx = MO_TPL[m.tpl].cena && m.tx?.bg === 'none' ? { ...m.tx, bg: undefined } : m.tx
-    const X = fazCtx(k, Q, semente(m.tpl + k.id), tx, m.dito, m.campos?.['@'])
+    const X = fazCtx(k, Q, semente(m.tpl + k.id), tx, m.dito, m.campos?.['@'], m.campos)
     if (montagens.size > 260) montagens.clear()
-    const pulsos = m.dito ? [...new Set([0, ...Object.values(m.dito).flat()])].sort((a, b) => a - b) : undefined
+    const pulsos = m.dito ? emOrdem([0, ...Object.values(m.dito).flat()]) : undefined
     montagens.set(chave, (M = { p: TIPOS[m.tpl](X, m.campos || {}, m.dur), X, vivo: vida(X, m.tpl), pulsos }))
   }
   return M
 }
-/** Num motion curto a entrada corre mais, para sobrar tempo de ler. (Junto com a fala, quem manda é ela.) */
-const pressa = (M: Montagem, m: Desenhavel) => (m.tpl === 'ct' || M.pulsos ? 1 : Math.max(1, M.p.fim / Math.max(0.6, m.dur - MO_SAI - 0.4)))
+/** Num motion curto a entrada corre mais, para sobrar tempo de ler. (Junto com a fala, quem manda é ela; no feito do zero, a pessoa.) */
+const pressa = (M: Montagem, m: Desenhavel) => (m.tpl === 'ct' || M.pulsos ? 1 : Math.max(1, M.p.fim / Math.max(0.6, m.dur - MO_SAI - (m.tpl === 'lv' ? 0 : 0.4))))
 
 /** Quando ele acaba de entrar (s). */
 export function moEnt(m: Desenhavel, Q: Quadro): number {
@@ -309,6 +327,19 @@ export function moDesenha(c: C, m: Desenhavel, t: number, Q: Quadro, semPosicao 
   }
 }
 
+// ---------- o que ele escreve ----------
+/** Tudo o que está escrito nele em t, e onde (px do quadro). (Feito do zero: o que já estava pintado numa folha guardada não seria visto.) */
+export function moEscrito(m: Desenhavel, t: number, Q: Quadro): { textos: Escrito[]; fixas: Map<string, string> } {
+  const guardadas = montagens
+  montagens = new Map()
+  try {
+    const { textos } = anotar(Q.w, Q.h, (c) => moDesenha(c, m, t, Q))
+    return { textos, fixas: montar(m, Q).X.fixas }
+  } finally {
+    montagens = guardadas
+  }
+}
+
 // ---------- posição e tamanho ----------
 // Sem m.xf, cada tipo tem o seu lugar (LUGAR): encostado nas margens e acima da legenda. Se ali houver um rosto, ele vai para o lugar
 // livre mais perto (motionLugar.ts).
@@ -319,23 +350,31 @@ const MARGEM: Record<'deitado' | 'pe', Margens> = {
 }
 const ACIMA_DA_CABECA = 330
 const margens = (Q: Quadro) => (Q.h > Q.w ? MARGEM.pe : MARGEM.deitado)
-/** O tamanho do desenho, na escala 1. */
-export function moBBox(m: Desenhavel, Q: Quadro): { x0: number; y0: number; x1: number; y1: number } {
-  const { p } = montar(m, Q)
-  return { x0: 0, y0: 0, x1: p.w, y1: p.h }
+/** O que ele ocupa na escala 1, contado do canto dele. (No feito do zero, um texto maior ou menor que o do desenho passa do canto ou fica para dentro.) */
+export function moBBox(m: Desenhavel, Q: Quadro): Caixa {
+  const { p, caixa } = montar(m, Q)
+  return caixa ?? { x0: 0, y0: 0, x1: p.w, y1: p.h }
 }
 function ancorado(m: Desenhavel, Q: Quadro, h: 'esq' | 'centro' | 'dir', v: 'topo' | 'meio' | 'base', s: number): Xf {
-  const { x1: w, y1: a } = moBBox(m, Q)
+  const { x0, y0, x1, y1 } = moBBox(m, Q)
+  const [w, a] = [x1 - x0, y1 - y0]
   const g = margens(Q)
   const x = h === 'esq' ? g.lado : h === 'dir' ? Q.w - g.lado - w * s : (Q.w - w * s) / 2
   const y = v === 'topo' ? g.topo : v === 'base' ? Q.h - g.base - a * s : (g.topo + Q.h - g.base - a * s) / 2
-  return { x: Math.round(x), y: Math.round(y), s }
+  return { x: Math.round(x - x0 * s), y: Math.round(y - y0 * s), s }
 }
 function lugarDele(m: Desenhavel, Q: Quadro): Xf {
   if (m.lugar) return m.lugar
-  const L = LUGAR[m.tpl]
+  const d = m.tpl === 'lv' ? desenhoDe(m) : null
+  if (d && d.pe === Q.h > Q.w) {
+    // (ele fica onde foi desenhado)
+    const { x0, y0 } = caixaDoDesenho(d)
+    return { x: Math.round(x0), y: Math.round(y0), s: 1 }
+  }
+  const L: Lugar = d ? cantoDoDesenho(d) : LUGAR[m.tpl]
   const g = margens(Q)
-  const { x1: w, y1: a } = moBBox(m, Q)
+  const b = moBBox(m, Q)
+  const [w, a] = [b.x1 - b.x0, b.y1 - b.y0]
   const s = Math.floor(Math.min(1, (Q.w - g.lado * 2) / w, (Q.h - g.topo - g.base) / a) * 1000) / 1000
   const pe = Q.h > Q.w
   let h = L.h
@@ -350,9 +389,11 @@ function lugarDele(m: Desenhavel, Q: Quadro): Xf {
 export function moXfAuto(m: Desenhavel, Q: Quadro): Xf | null {
   if (MO_TPL[m.tpl].cheia) return null
   const de = lugarDele(m, Q)
-  if (!m.rostos?.length) return de
-  const { x1, y1 } = moBBox(m, Q)
-  return longeDosRostos(x1, y1, de, m.rostos, Q, margens(Q))
+  if (!m.rostos?.length || (m.tpl === 'lv' && cobreTudo(desenhoDe(m)))) return de
+  const { x0, y0, x1, y1 } = moBBox(m, Q)
+  const dele = { x: de.x + x0 * de.s, y: de.y + y0 * de.s, s: de.s }
+  const z = longeDosRostos(x1 - x0, y1 - y0, dele, m.rostos, Q, margens(Q))
+  return z === dele ? de : { x: Math.round(z.x - x0 * z.s), y: Math.round(z.y - y0 * z.s), s: z.s }
 }
 /** Ele saiu do lugar dele por causa de um rosto. */
 export function moDesviou(m: Desenhavel, Q: Quadro): boolean {
@@ -369,7 +410,7 @@ export const moXfEf = (m: Desenhavel, Q: Quadro): Xf | null => m.xf || moXfAuto(
 export function moBoxTela(m: Desenhavel, Q: Quadro) {
   const b = moBBox(m, Q)
   const { x, y, s } = moXfEf(m, Q) || { x: 0, y: 0, s: 1 }
-  return { x0: x, y0: y, x1: x + b.x1 * s, y1: y + b.y1 * s, b, s }
+  return { x0: x + b.x0 * s, y0: y + b.y0 * s, x1: x + b.x1 * s, y1: y + b.y1 * s, b, s }
 }
 
 // ---------- miniaturas ----------
@@ -401,9 +442,9 @@ export function moMini(c: C, m: Desenhavel, t: number, w: number, h: number, ver
   const Q = quadroMo(vertical)
   const b = moBBox(m, Q)
   const f = Math.min(w, h) * folga
-  const s = Math.min((w - f * 2) / b.x1, (h - f * 2) / b.y1, w / 560)
+  const s = Math.min((w - f * 2) / (b.x1 - b.x0), (h - f * 2) / (b.y1 - b.y0), w / 560)
   c.save()
-  c.translate((w - b.x1 * s) / 2, (h - b.y1 * s) / 2)
+  c.translate((w - (b.x0 + b.x1) * s) / 2, (h - (b.y0 + b.y1) * s) / 2)
   c.scale(s, s)
   moDesenha(c, m, t, Q, true)
   c.restore()
@@ -426,11 +467,16 @@ export async function carregarKit(k: FichaKit): Promise<void> {
     if (k.enfase === 'italico' && f.ital) ps.push(carregarFonte(f, k.pesos[p], true))
   }
   for (const [id, w] of FONTES_LETRA[k.letra] ?? []) ps.push(carregarFonte(fonteMo(id), w))
+  // (o motion que a pessoa desenhou nele tem as letras e as imagens dele)
+  if (k.livre) {
+    for (const [id, w] of letrasDoDesenho(k.livre)) ps.push(carregarFonte(fonteMo(id), pesoPerto(fonteMo(id), w)))
+    ps.push(imagensProntas(k.livre))
+  }
   await Promise.all(ps)
 }
 /** Antes de exportar: as fontes de todos os motions já carregadas (senão os primeiros quadros saem na fonte reserva). Nos traduzidos, também as da escrita do idioma. */
 export async function prepararFontesMo(ms: Desenhavel[]): Promise<void> {
-  const kits = new Set(ms.map((m) => fichaDe(m.kit)))
+  const kits = new Set(ms.map(fichaDoMotion))
   await Promise.all([
     ...[...kits].map(carregarKit),
     ...ms.flatMap((m) => {

@@ -9,6 +9,8 @@ import { aoCancelar } from './aoCancelar'
 import { BotaoFechar } from './BotaoFechar'
 import { Traco } from './ControleVoz'
 import { criarVariacoes, custoVariar, guardarNovo, renomearNovo, tirarNovo, usarCriado, useCriacao, useCriados, verCriado } from './criacaoKit'
+import { abrirEstudio } from './estudioEstado'
+import { IC } from './EstudioPecas'
 import { IconeIA } from './IconeIA'
 import { renomearKit } from './kits'
 import { CapaKit, MiniTipo, useKitPronto, useVertical } from './MiniMotion'
@@ -19,6 +21,8 @@ import './criarTemplate.css'
 const IC_GUARDA = 'M7.5 4.5h9a1.5 1.5 0 0 1 1.5 1.5v13.5l-6-4-6 4V6a1.5 1.5 0 0 1 1.5-1.5z'
 /** Os tipos que mostram um template: os do dia a dia e, no fim, três momentos de impacto. */
 const TIPOS: TplId[] = ['tt', 'nb', 'ls', 'let', 'cx', 'qt', 'nc', 'gb', 'en', 'xq', 'xn', 'xz']
+/** Num que nasceu de um motion feito do zero, ele é o primeiro. */
+const TIPOS_DELA: TplId[] = ['lv', ...TIPOS.filter((t) => t !== 'en')]
 /** Os nomes que não cabem embaixo de uma miniatura. */
 const CURTO: Partial<Record<TplId, string>> = { nb: 'Número', xq: 'Manchete', xz: 'Zoom' }
 
@@ -59,6 +63,12 @@ function Janela({ criados: todos, vista }: { criados: { k: FichaKit; novo: boole
     if (novo) tirarNovo(k.id)
     else removerKit(k.id)
   }
+  /** (para mudar um que acabou de chegar, ele é guardado antes) */
+  const noEstudio = () => {
+    if (!guardarNovo(k.id)) return
+    fechar()
+    void abrirEstudio({ k: 'kit', id: k.id })
+  }
   const nNovos = criados.filter((c) => c.novo).length
   return createPortal(
     <dialog
@@ -97,6 +107,12 @@ function Janela({ criados: todos, vista }: { criados: { k: FichaKit; novo: boole
           <Palco key={k.id} k={k} />
           <div className="cwlado">
             <Ficha key={k.id} k={k} rotulo="O template" usar="Usar no meu vídeo" aoUsar={() => usarCriado(k.id)} nomear={(n) => (novo ? renomearNovo : renomearKit)(k.id, n)} excluir={excluir}>
+              {k.livre && (
+                <button type="button" className="mebt cwest" title={'Mude o seu motion, peça por peça' + (novo ? '. O template fica guardado em Meus templates' : '')} onClick={noEstudio}>
+                  <Traco d={IC.estudio} />
+                  Editar no estúdio
+                </button>
+              )}
               {novo ? (
                 <button type="button" className="mebt" title="Fica em Meus templates, para os próximos projetos" onClick={() => guardarNovo(k.id)}>
                   <Traco d={IC_GUARDA} />
@@ -134,7 +150,7 @@ function Palco({ k }: { k: FichaKit }) {
         <span>{tipo ? <MiniTipo key={tipo} kit={k} tpl={tipo} pronto={pronto} larg={960} alto={600} /> : <CapaKit kit={k} viva />}</span>
       </div>
       <div className={'cwtipos' + (pe ? ' pe' : '')} role="group" aria-label="Tipos de motion">
-        {TIPOS.map((t) => (
+        {(k.livre ? TIPOS_DELA : TIPOS).map((t) => (
           <button key={t} type="button" aria-pressed={tipo === t} title={MO_TPL[t].n + ' · ' + MO_TPL[t].uso} onClick={() => setTipo(tipo === t ? null : t)}>
             <MiniTipo kit={k} tpl={t} pronto={pronto} larg={208} alto={130} direto />
             <b>{CURTO[t] ?? MO_TPL[t].n}</b>

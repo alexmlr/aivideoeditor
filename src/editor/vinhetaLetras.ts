@@ -2,7 +2,7 @@
 import { letrasDe } from '../core/escritas'
 import { linhaAte, pincelada, risco, texturizar, volta } from './motionBase'
 import {
-  acaso, alfa, caixa, cheio, chega, cl, cobre, deFoto, escreve, freia, fundoPara, type Letra, mistura, type Modelo, mola, NOITE, poeLogo, pr, seLe, sobre, type Texto, texto, usar,
+  acaso, alfa, caixa, cheio, chega, cl, cobre, deFoto, escreve, freia, fundoPara, type Letra, mistura, type Modelo, mola, NOITE, noLugar, poeLogo, pr, seLe, sobre, type Texto, texto, usar,
   vai,
 } from './vinhetaBase'
 import { bloco, emLinhas, esticado, logoNo, porLinha, reta } from './vinhetaPecas'
@@ -153,6 +153,7 @@ export const LETRAS: Modelo[] = [
     fundo: '#f3efe4',
     tinta: (m) => seLe(m.c2, m.cf, 4.5),
     emoldura: true,
+    solta: true,
     desenha(q) {
       const { c, L, A, t, e, v, m, tx, fu, foto, logo } = q
       cheio(q, fu)
@@ -213,9 +214,11 @@ export const LETRAS: Modelo[] = [
         const [w, h] = [logo.naturalWidth * k, logo.naturalHeight * k]
         const x = xis(L - mg) - (T.dir ? 0 : w)
         c.globalAlpha = chega(pr(e, 0.9, 0.5))
-        c.fillStyle = fundoPara(logo, fu, '#17151f', '#ffffff')
-        c.fillRect(x - 30, mg - 26, w + 60, h + 52)
-        c.drawImage(logo, x, mg, w, h)
+        noLugar(c, x + w / 2, mg + h / 2, () => {
+          c.fillStyle = fundoPara(logo, fu, '#17151f', '#ffffff')
+          c.fillRect(x - 30, mg - 26, w + 60, h + 52)
+          c.drawImage(logo, x, mg, w, h)
+        })
         c.globalAlpha = 1
       }
       const y1 = v ? Math.max(yT, mg + 60 + (S?.alt ?? 0) + 60) : yT

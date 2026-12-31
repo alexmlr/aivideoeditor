@@ -28,7 +28,7 @@ Com os valores iniciais, R$ 1 de custo real desconta 30 créditos. O fator, o va
 - A conferência exige apenas saldo, não a estimativa do pedido: o custo real só se sabe depois da resposta.
 - **Reserva e limite de pedidos** (30/12/2026, da plataforma): a conferência passou a ser a `pedirIA`, também em `_shared/saldo.ts`. Ela separa o
   valor estimado antes da chamada e limita os pedidos por minuto e por dia (402 sem saldo, 429 no limite). A `comPedidos`, em volta da função,
-  solta a reserva no fim. A `motion-kit` e a `ideias-abertura` ainda usam a `conferirSaldo`.
+  solta a reserva no fim. Todas as funções em uso passam por ela.
 - **Função de IA nova** chama `pedirIA` depois de validar a conta, dentro de `comPedidos`.
 - **Todas as funções que falam com o Claude usam o Opus 5.6**, que custa o mesmo que o 5.5 (US$ 4 e US$ 20 por milhão de tokens). A tabela
   `_shared/custo.ts` ainda não tem esse modelo e o cobraria como `claude-opus-5`, 25% mais caro. O `_shared/claude.ts` contorna isso sozinho
@@ -48,6 +48,7 @@ Com os valores iniciais, R$ 1 de custo real desconta 30 créditos. O fator, o va
   - **Custo real medido** (28/12/2026, num vídeo de 47 s com 740 letras de fala): revisar de R$ 0,04 a R$ 0,07 (cresce com o que ela corrige),
     destaques R$ 0,06, cada idioma R$ 0,08, quebra de linha R$ 0,08, Reels e Shorts R$ 0,09, títulos e capítulos R$ 0,29 e dublagem R$ 0,38 por
     idioma (R$ 0,32 é a voz). Títulos e Reels quase não mudam com a duração do vídeo; os outros crescem com a quantidade de fala.
+  - Os cortes para Reels e Shorts são pedidos de 20 em 20: quem pede mais que isso paga uma chamada a cada 20, e a estimativa da tela já conta assim.
   - Em 30/12/2026, um idioma num vídeo de 4 min: a legenda (61 falas) R$ 0,29 e 14 textos da tela R$ 0,08.
 - **Valor autorizado:** na edição do vídeo todo, a pessoa escolhe antes quanto a IA pode gastar. Quem não é admin não recebe o custo das
   funções: o editor lê o gasto no extrato (`creditos_movimentos`) e, se não conseguir, conta pela estimativa

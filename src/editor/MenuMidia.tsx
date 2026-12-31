@@ -8,8 +8,9 @@ import { insDe } from '../core/inserts'
 import { IconeBaixar } from './baixar'
 import { baixarArquivo } from './downloads'
 import { IconeLixeira } from './IconeLixeira'
-import { definirAudioInsert, definirOpInsert, fxDaMidia, removerInsert, type Insert } from './buscaInserts'
-import { controlarMidia, controlarTransicao, type LadoTr } from './controle'
+import { definirAudioInsert, definirOpInsert, definirSubida, fxDaMidia, removerInsert, type Insert } from './buscaInserts'
+import { abrirControle } from './abaMeio'
+import { controlarMidia, controlarTransicao, useControle, type LadoTr } from './controle'
 import { Traco } from './ControleVoz'
 import { abrirEnqInsert, agulhaDentro, cortarClipe, duplicarClipe, naSelVarias, removerSelVarias, useSelVarias } from './insercaoPool'
 import { abrirEditarMidia, podeEditarMidia } from './JanelaEditarMidia'
@@ -17,6 +18,7 @@ import { useEditor } from './store'
 import { abrirRegenerar } from './geracaoIA'
 import { IconeIA } from './IconeIA'
 import { midiaPorId } from './pool'
+import { IC_SOBE } from './SubirTrilha'
 import { nomeTransicao, topoAcima } from './Transicoes'
 
 const useMenuMidia = create<{ uid: number; camada: number; x: number; y: number } | null>(() => null)
@@ -35,6 +37,7 @@ export function MenuMidia() {
   const items = useEditor((s) => s.items)
   const [sub, setSub] = useState(false)
   const varias = useSelVarias((s) => s.sel)
+  const temTrilha = useEditor((s) => s.sons.some((x) => x.tipo === 'trilha'))
   useEffect(() => {
     setSub(false)
     if (!m) return
@@ -42,14 +45,16 @@ export function MenuMidia() {
       if (!(e.target as HTMLElement).closest('.mmenu, .mmmais')) fechar()
     }
     const esc = (e: KeyboardEvent) => e.key === 'Escape' && fechar()
+    // (só a rolagem dela: ao escolher um item, as listas e o roteiro também andam sozinhos)
+    const rola = (e: WheelEvent) => !(e.target as HTMLElement).closest('.mmenu') && fechar()
     addEventListener('pointerdown', fora, true)
     addEventListener('keydown', esc)
-    addEventListener('scroll', fechar, true)
+    addEventListener('wheel', rola, true)
     addEventListener('resize', fechar)
     return () => {
       removeEventListener('pointerdown', fora, true)
       removeEventListener('keydown', esc)
-      removeEventListener('scroll', fechar, true)
+      removeEventListener('wheel', rola, true)
       removeEventListener('resize', fechar)
     }
   }, [m])
@@ -293,6 +298,29 @@ export function MenuMidia() {
           </span>
           Efeitos
           {efeitos && <span className="mmefon">{efeitos}</span>}
+        </button>
+      )}
+      {v.kind === 'up' && temTrilha && (
+        <button
+          type="button"
+          role="menuitemcheckbox"
+          aria-checked={!!v.sobe}
+          title="A música cresce enquanto a mídia aparece e volta ao normal quando ela acaba"
+          onClick={() => {
+            fechar()
+            definirSubida(emGrupo ? varias : [{ uid: m.uid, camada: m.camada }], v.sobe ? null : {})
+            // (ligou: os controles de quanto e em quanto tempo já aparecem)
+            if (v.sobe) return
+            if (!emGrupo) return controlarMidia(m.uid, m.camada, 'som')
+            useControle.setState({ midia: 'som', volta: null })
+            abrirControle()
+          }}
+        >
+          <span className="mmic">
+            <Traco d={IC_SOBE} />
+          </span>
+          Subir a trilha sonora
+          {v.sobe && <span className="mmefon">+{v.sobe.db} dB</span>}
         </button>
       )}
       {ehVideo && (

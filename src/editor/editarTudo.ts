@@ -338,7 +338,7 @@ async function porMotions(so = false): Promise<string> {
   criados.motions.push(...novos.map((m) => m.id))
   if (!novos.length) throw new Error('Nenhum motion novo.')
   if (p.cores) pintar(novos.map((m) => m.id))
-  const semIA = /^IA indisponível \((.*?)\)/.exec(useMotion.getState().msg)
+  const semIA = /^Zivo IA indisponível \((.*?)\)/.exec(useMotion.getState().msg)
   return nomeMotions(novos.length, novos.filter((m) => ehCena(m.tpl)).length) + (semIA ? ' escolhidos sem a Zivo IA (' + semIA[1] + ')' : '')
 }
 /** Nas cores da pessoa, ou de volta às do template. */

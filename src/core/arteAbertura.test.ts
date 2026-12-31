@@ -2,9 +2,10 @@
 import { describe, expect, it } from 'vitest'
 import {
   arteDaIA, arteGuardada, arteParaIA, comALogo, comDirecaoArte, comLogo, direcaoArteGuardada, ehArte, guiaArte, logoGuardada, MAX_ELEMENTOS, modeloComArte, NOMES_ARTE, OPCOES_ARTE, opcoesArte,
-  partesDaArte, quantasDaArte, recadoArte, recadoMudancas, SEM_DIRECAO_ARTE, semRepetirArte, temposDaArte, type ArteAbertura, type LogoArte, type ParteArte,
+  partesDaArte, quantasDaArte, recadoArte, recadoMudancas, SEM_DIRECAO_ARTE, semRepetirArte, temDetalhe, temposDaArte, type ArteAbertura, type LogoArte, type ParteArte,
 } from './arteAbertura'
 import { exemploComLogo } from './artesExemplo'
+import type { FormaKit } from './formasKit'
 import { contraste, KITS } from './kits'
 import { guiaKit } from './motionIA'
 
@@ -101,6 +102,16 @@ it('na vinheta, as cores são as da arte, e o texto da pessoa fica', () => {
   expect(m.cf).toBeUndefined()
   expect(ehArte(m.id)).toBe(true)
   expect(ehArte('neon')).toBe(false)
+})
+
+it('a cor dos detalhes só se troca onde ela pinta alguma coisa', () => {
+  const a = { ...arte(), arranjo: 'moldura', cenario: 'liso', logo: undefined } as ArteAbertura
+  const com = (cor: string, o: Partial<ArteAbertura> = {}) => temDetalhe({ ...a, ...o, kit: { ...a.kit, formas: [{ ...circulo(1), cor } as FormaKit] } })
+  expect(com('extra')).toBe(true)
+  expect(com('destaque')).toBe(false)
+  for (const o of [{ arranjo: 'explode' }, { arranjo: 'desfile' }, { cenario: 'degrade' }] as const) expect(com('destaque', o), JSON.stringify(o)).toBe(true)
+  // (sem elementos, entram três formas simples, e uma delas é dessa cor)
+  expect(temDetalhe({ ...a, kit: { ...a.kit, formas: undefined } })).toBe(true)
 })
 
 describe('os tempos', () => {

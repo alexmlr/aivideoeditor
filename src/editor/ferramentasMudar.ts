@@ -6,7 +6,8 @@ import { efeitoVideo, usaPonto } from '../core/efeitosVideo'
 import { insDe } from '../core/inserts'
 import { HEX } from '../core/kits'
 import { acharCorrecoes, acharPalavras, falasTexto } from '../core/legendasIA'
-import { ehTpl, MO_TPL, moFalaDe, textosNovos, type Campos, type Motion, type RespostaMotion, type TplId } from '../core/motion'
+import { camposDe, ehTpl, MO_TPL, moFalaDe, textosNovos, type Campos, type Motion, type RespostaMotion, type TplId } from '../core/motion'
+import { camposDoDesenho, camposNaIA } from '../core/motionLivre'
 import { fonteDe } from '../core/partes'
 import type { EtapaIA } from '../core/ponte'
 import { hashtag, pontoDe } from '../core/publicar'
@@ -24,13 +25,14 @@ import { COMECO_S } from './geracaoIA'
 import { desfazer, podeDesfazer, podeRefazer, refazer } from './historico'
 import { soltarDaIA } from './insercaoPool'
 import { removerInsert } from './buscaInserts'
+import { daPaleta } from './coresVinheta'
 import { irParaFala } from './irFala'
 import { escolherKit, resolverKit, todosKits } from './kits'
 import { ESTILOS_LEG, mudarLegendas, useLegendas, type CfgLeg } from './legendas'
 import { faltaTraduzir, porCorrecoes } from './legendasIA'
 import { juntarTraducao, porTraducao, soEmArquivo, useTraducoes, type BaseTrad } from './legendasIdiomas'
 import { blocoDe, mudarEfeitos, porAntesDe, porCortes, todosOsBlocos, velocidadeDosBlocos, voltarBloco } from './montagemVideo'
-import { acharMotion, comTempo, mudarMotion, pintarMotions, porMotions, removerMotion, trocarKit, trocarTemplate, usarKitNosMotions } from './motionEstado'
+import { acharMotion, comTempo, motionDela, mudarMotion, pintarMotions, porMotions, removerMotion, trocarKit, trocarTemplate, usarKitNosMotions } from './motionEstado'
 import { centroDoRosto } from './rostos'
 import { carregarPool, midiaPorId } from './pool'
 import { previaAtual } from './previa'
@@ -41,7 +43,7 @@ import { ehVertical, useEditor } from './store'
 import { plural } from './textosIA'
 import { faltaTela, porTela } from './telaTraduzida'
 import { modeloDe } from './vinhetaDesenho'
-import { inserirVinheta, mudarModelo, mudarVinheta, noVideo, removerVinheta, trocarModelo, usarPronta } from './vinhetas'
+import { inserirVinheta, mudarModelo, mudarVinheta, noVideo, removerVinheta, trocarModelo, usarPronta, vinhetaAtual } from './vinhetas'
 
 const ED = () => useEditor.getState()
 const duracao = () => trechosDoVideo().edDur
@@ -219,9 +221,13 @@ export async function mudarEfeitosIA({ falas, efeito, forca, tirar }: { falas?: 
 // ---------- motions ----------
 
 const kitCerto = (id: string) => (todosKits().some((k) => k.id === id) ? id : nao('Não existe o template "' + id + '": os ids estão em ver_opcoes "templates".'))
-const tipoCerto = (k: string): TplId => (ehTpl(k) ? k : nao('Não existe o tipo de motion "' + k + '": os ids estão em ver_opcoes "motions".'))
-function textosCertos(tpl: TplId, textos: Record<string, string>) {
-  const campos = MO_TPL[tpl].campos.map(([c]) => c)
+/** kit = o template do motion: o que a pessoa fez do zero ("lv") só existe no dele. */
+const tipoCerto = (k: string, kit?: string): TplId => (ehTpl(k) || (k === 'lv' && motionDela(kit)) ? (k as TplId) : nao('Não existe o tipo de motion "' + k + '": os ids estão em ver_opcoes "motions".'))
+/** Os textos com que o motion que a pessoa fez do zero começa. */
+const comeca = (tpl: TplId, kit?: string): Campos => (tpl === 'lv' ? camposDoDesenho(motionDela(kit)!.d) : {})
+/** era = os textos que o motion já tem: um feito do zero só usa os do desenho dele. */
+function textosCertos(tpl: TplId, textos: Record<string, string>, era: Campos = {}) {
+  const campos = camposDe(tpl, era).map(([c]) => c)
   const fora = Object.keys(textos).filter((c) => !campos.includes(c))
   if (fora.length) nao('O tipo ' + tpl + ' (' + MO_TPL[tpl].n + ') usa ' + campos.join(', ') + ', e não ' + fora.join(', ') + '.')
   if (!Object.values(textos).some((t) => t.trim())) nao('Faltam os textos do tipo ' + tpl + ': ' + campos.join(', ') + '.')
@@ -246,13 +252,14 @@ export async function criarMotions({ motions, template }: { motions: { fala: num
   const avisos: string[] = []
   const { erros } = await cada(motions, ({ fala, tipo, trecho, textos }) => {
     const { it } = falaNoVideo(fala)
-    const tpl = tipoCerto(tipo)
-    textosCertos(tpl, textos)
+    const tpl = tipoCerto(tipo, kit)
+    textosCertos(tpl, textos, comeca(tpl, kit))
     const id = jaTem.get(fala)
     if (id != null) nao('A fala ' + fala + (id ? ' já tem o motion ' + id + ': mude-o com mudar_motion.' : ' aparece duas vezes: cada fala leva um só.'))
     jaTem.set(fala, '')
     if (!seguidas(it, trecho)) avisos.push('Na fala ' + fala + ' não achei o trecho ' + aspas(trecho!) + ': o motion acompanha a fala inteira.')
-    pedidos.push({ ...textos, uid: fala, template: tpl, trecho })
+    const escritos = tpl === 'lv' ? Object.fromEntries(camposNaIA(motionDela(kit)!.d).map(([c, k]) => [k, textos[c.campo] ?? ''])) : textos
+    pedidos.push({ ...escritos, uid: fala, template: tpl, trecho })
     return ''
   })
   const novos = pedidos.length ? porMotions(pedidos, kit) : []
@@ -267,9 +274,16 @@ export function mudarMotionIA({ id, tipo, textos, segundos, template }: { id: st
   const era: Motion = acharMotion(id) ?? nao('Não existe o motion "' + id + '": os ids estão em ver_projeto.')
   if (!tipo && !textos && segundos == null && !template) nao('Diga o que muda: tipo, textos, segundos ou template.')
   const kit = template && kitCerto(template)
-  const tpl = tipo ? tipoCerto(tipo) : era.tpl
-  if (textos) textosCertos(tpl, textos)
-  if (tpl !== era.tpl) trocarTemplate(id, tpl)
+  const doKit = kit || era.kit
+  // (um feito do zero, num template pronto, vira o tipo que combina com o texto dele)
+  const vira = !!kit && era.tpl === 'lv' && (!tipo || tipo === 'lv') && !motionDela(kit)
+  if (vira && (tipo || textos)) nao('O template ' + kit + ' não tem um motion feito do zero: ' + (tipo ? 'escolha outro tipo.' : 'diga também o tipo, com os textos dele.'))
+  if (vira) trocarKit(id, kit)
+  const tpl = vira ? acharMotion(id)!.tpl : tipo && tipo !== era.tpl ? tipoCerto(tipo, doKit) : era.tpl
+  if (textos) textosCertos(tpl, textos, tpl === era.tpl && !(kit && tpl === 'lv') ? era.campos : comeca(tpl, doKit))
+  // (o que a pessoa fez do zero vem do template: ele entra antes)
+  if (kit && tpl === 'lv') trocarKit(id, kit)
+  if (tpl !== acharMotion(id)!.tpl) trocarTemplate(id, tpl)
   if (textos)
     mudarMotion(id, (m) => {
       const { campos, diz } = textosNovos(tpl, textos, ED().items, m.srcT)
@@ -348,7 +362,7 @@ export function mudarAbertura(e: { lado?: 'abertura' | 'encerramento'; modelo?: 
   } else {
     if (era.midia && !id) nao(nome[0].toUpperCase() + nome.slice(1) + ' é um arquivo da pessoa, sem textos nem cores para mudar. Para trocá-lo, diga um modelo.')
     if (id && (era.midia || id !== era.modelo.id)) trocarModelo(lado, id)
-    if (Object.keys(textos).length) mudarModelo(lado, { ...textos, ...(c1 && { cf: undefined, ct: undefined }) })
+    if (Object.keys(textos).length) mudarModelo(lado, { ...textos, ...(c1 && daPaleta(vinhetaAtual(lado).modelo, { c1, c2: c2! })) })
   }
   if (e.segundos != null) mudarVinheta(lado, { dur: e.segundos })
   if (!era) inserirVinheta(lado, false)

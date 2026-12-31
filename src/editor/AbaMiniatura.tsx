@@ -1,4 +1,4 @@
-// "Prepare a publicação" → Miniatura: a pessoa escreve o texto da capa, escolhe o estilo e arrasta a tira até o melhor momento do vídeo; a Zivo IA
+// "Prepare a publicação" → Miniatura (thumbnail): a pessoa escreve o texto dela, escolhe o estilo e arrasta a tira até o melhor momento do vídeo; a Zivo IA
 // cria a capa a partir daquele quadro. No palco fica uma coisa por vez, grande: o quadro, a que está sendo criada ou uma pronta.
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { quadroNoTempo } from '../core/trechos'
@@ -17,6 +17,7 @@ import { Chave, Escolha } from './PecasMeio'
 import { Escolhas, Grupo } from './PecasPublicar'
 import { usePublicar } from './publicar'
 import { ehVertical } from './store'
+import { AvisoSemTexto, TextoDaMiniatura } from './TextoDaMiniatura'
 import { useTiraDoVideo } from './tiraDoVideo'
 
 const IC_DEITADO = 'M5 7h14a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z'
@@ -101,8 +102,11 @@ export function AbaMiniatura() {
   const criando = !atual && !!indo && p.vista !== 'quadro'
   const noQuadro = !atual && !criando
   const [falhou, setFalhou] = useState('')
+  /** Pediu sem escrever o texto: o aviso está aberto e nada foi para a IA. */
+  const [avisa, setAvisa] = useState(false)
 
   const criar = async () => {
+    setAvisa(false)
     mudar({ vista: null })
     const nova = await criarMiniatura(async () => {
       const { k, t } = quadroNoTempo(fontes, ranges, x)
@@ -117,12 +121,16 @@ export function AbaMiniatura() {
     baixarMiniatura(y).catch((e) => setFalhou((e as Error).message || 'Não deu para gravar.'))
   }
 
+  const custo = <CustoEstimado est={somar({ nome: 'Miniatura (' + MOTOR_IMAGEM.nome + ')', usd: MOTOR_IMAGEM.usd })} rotulo="Custo estimado" />
+  const texto = { valor: p.titulo, mudar: (titulo: string) => mudar({ titulo }), ideias }
+
   return (
     <>
+      {avisa && <AvisoSemTexto {...texto} formato={formato} quadro={p.usarQuadro ? perto : undefined} custo={custo} fechar={() => setAvisa(false)} criar={() => void criar()} />}
       <Escolhas
         pe={
           <>
-            <BotaoIA pct={indo ? indo.pct : null} off={!!indo} aoClicar={() => void criar()}>
+            <BotaoIA pct={indo ? indo.pct : null} off={!!indo} aoClicar={() => (p.titulo.trim() ? void criar() : setAvisa(true))}>
               {indo ? 'Criando… ' + Math.round(indo.pct * 100) + '%' : lista.length ? 'Criar outra com Zivo IA' : 'Criar miniatura com Zivo IA'}
             </BotaoIA>
             {erro && !indo && (
@@ -130,23 +138,11 @@ export function AbaMiniatura() {
                 {erro}
               </p>
             )}
-            <CustoEstimado est={somar({ nome: 'Miniatura (' + MOTOR_IMAGEM.nome + ')', usd: MOTOR_IMAGEM.usd })} rotulo="Custo estimado" />
+            {custo}
           </>
         }
       >
-        <label className="mecampo">
-          <span>Texto da capa</span>
-          <input type="text" maxLength={120} value={p.titulo} placeholder="Ex.: 3 erros que te fazem ser ignorado" onChange={(e) => mudar({ titulo: e.target.value })} />
-        </label>
-        {!!ideias?.length && (
-          <div className="jpideias" role="group" aria-label="Ideias da Zivo IA">
-            {ideias.map((t) => (
-              <button key={t} type="button" aria-pressed={p.titulo === t} title="Usar este texto" onClick={() => mudar({ titulo: t })}>
-                {t}
-              </button>
-            ))}
-          </div>
-        )}
+        <TextoDaMiniatura {...texto} />
         <Grupo nome="Estilo" nota={ESTILOS_MINI.find((s) => s.id === p.estilo)?.nome}>
           <div className="jpestilos" role="radiogroup" aria-label="Estilo da miniatura">
             {ESTILOS_MINI.map((s) => (

@@ -2,7 +2,7 @@
 import { letrasDe } from '../core/escritas'
 import { alfa, brilho, mistura, sobreCor, type LetraKit } from '../core/kits'
 import { acaso, caixa, chega, cl, degrade, disco, freia, linhaAte, mola, pr, riscar, treme, vai, type C } from './motionBase'
-import { semSombra, sombra, type Ctx } from './motionEscrita'
+import { fixa, semSombra, sombra, type Ctx } from './motionEscrita'
 import { dentroDe, esculpe, fala, letreiro, listradas, soSombra } from './motionEstilo'
 import { aba, alfinete, cota, onda } from './motionEstiloTela'
 import { cartao, peca, titulo, type Peca, type Som } from './motionPecas'
@@ -316,7 +316,7 @@ export const LETRAS_TELA: Lets = {
       const a = pr(t, 1.05, 0.4)
       if (a > 0) {
         c.globalAlpha *= a
-        cota(c, X, x, y + h - 14 * X.e, w, extra, String(Math.round(w)))
+        cota(c, X, x, y + h - 14 * X.e, w, extra, fixa(X, 'medida', String(Math.round(w))))
       }
       c.restore()
     }, [[0.15, 'marca'], [0.4, 'digita'], [0.7, 'digita', 1.1], [1.05, 'tique']])
