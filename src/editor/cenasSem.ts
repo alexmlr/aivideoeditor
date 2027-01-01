@@ -1,5 +1,5 @@
 // As explicações sem o mascote (o padrão; o Zivo volta em Configurações, Aparência). As cenas das dicas estão no AcoesSem.tsx. Aqui ficam os textos
-// que mudam sem ele, as animações do Upload e dos projetos, que nunca têm o mascote, e como ficam os textos das cenas que servem aos dois
+// que mudam sem ele, as imagens do Upload e dos projetos, que nunca têm o mascote, e como ficam os textos das cenas que servem aos dois
 // jeitos (semMascote).
 import type { CenaDados, Peca, Ponteiro, Pose } from './cenaDados'
 import type { IdDica } from './dicas'
@@ -10,12 +10,7 @@ type Mais = Partial<Pose>
 
 const peca = (t: Peca['t'], txt: string | undefined, [x, y, w, h]: Lugar, em?: Em, mais?: Mais): Peca => ({ t, txt, de: { x, y, w, h, ...mais }, em })
 const foto = (mundo: Pose['mundo'], l: Lugar, em?: Em, mais?: Mais) => peca('foto', undefined, l, em, { mundo, ...mais })
-const painel = (l: Lugar, em?: Em, mais?: Mais) => peca('painel', undefined, l, em, mais)
 const sinal = (s: Peca['sinal'], l: Lugar, em?: Em, mais?: Mais): Peca => ({ ...peca('sinal', undefined, l, em, mais), sinal: s })
-/** Escondida até o quadro q (e pequena, para entrar crescendo). */
-const NADA = { o: 0, s: 0.6 }
-const surge = (q: number, mais?: Mais): Em => ({ [q]: { o: 1, s: 1, ...mais } })
-const clica = (x: number, y: number): Ponteiro => ({ x, y, clica: true })
 const em = (x: number, y: number): Ponteiro => ({ x, y })
 
 /** O que a dica diz sem o mascote (sem nada aqui, é a fala dele sem o "!"). */
@@ -56,37 +51,30 @@ export const FALAS_SEM: Partial<Record<IdDica, string>> = {
   projetos: 'Abra aqui os vídeos que você já começou',
 }
 
-// ---------- as telas vazias: sempre sem o mascote ----------
+// ---------- as telas vazias: imagens paradas, sempre sem o mascote ----------
 
-/** Upload: procurar nas pastas do computador e arrastar o vídeo para o editor. */
+/** Upload: o vídeo sai da pasta do computador e é solto no editor. */
 export const CENA_ENVIO: CenaDados = {
-  quadros: [0, 0, 0, 0, 0, 0],
-  mouse: { 0: em(30, 74), 1: clica(13.5, 48), 2: clica(35, 40), 3: em(76, 48), 4: em(82, 80) },
+  quadros: [0],
+  mouse: { 0: em(84, 62) },
   pecas: [
     peca('janela', undefined, [1, 8, 49, 84]),
-    ...['Vídeos', 'Fotos', 'Músicas'].map((t, i) => peca('pasta', t, [[6, 20.5, 35][i], 30, 11, 34], { 1: i === 0 ? { on: true } : {}, 2: { o: 0, s: 0.8 }, 5: { o: 0 } }, { s: 1 })),
-    foto('surf', [6, 30, 19, 26], surge(2), NADA),
-    foto('fala', [28, 30, 19, 26], surge(2), NADA),
-    foto('montanha', [6, 61, 19, 24], surge(2), NADA),
-    foto('cozinha', [28, 61, 19, 24], surge(2), NADA),
-    peca('solta', undefined, [57, 8, 42, 84], { 3: { on: true }, 5: { on: false } }),
-    foto('fala', [28, 30, 19, 26], { 2: { o: 1 }, 3: { x: 62, y: 22, w: 32, h: 47 }, 5: { o: 1 } }, { o: 0 }),
-    sinal('certo', [73.5, 62, 9, 18], { 4: { o: 1, s: 1, on: true } }, NADA),
+    foto('surf', [6, 30, 19, 26]),
+    peca('vaga', undefined, [28, 30, 19, 26]),
+    foto('montanha', [6, 61, 19, 24]),
+    foto('cozinha', [28, 61, 19, 24]),
+    peca('solta', undefined, [57, 8, 42, 84], undefined, { on: true }),
+    foto('fala', [61, 24, 34, 48]),
   ],
 }
-/** Meus projetos: cada vídeo editado fica guardado sozinho, um ao lado do outro. */
-const FEITOS = ['surf', 'cozinha', 'montanha'] as const
+/** Meus projetos: os vídeos editados, guardados. */
 export const CENA_PROJETOS: CenaDados = {
-  quadros: [0, 0, 0, 0, 0, 0, 0],
+  quadros: [0],
   pecas: [
-    ...FEITOS.map((_, i) => peca('vaga', undefined, [8 + i * 29.5, 69, 25, 28])),
-    painel([27, 1, 46, 58]),
-    ...FEITOS.flatMap((m, i): Peca[] => {
-      const q = i * 2
-      const lugar = { x: 8 + i * 29.5, y: 69, w: 25, h: 28 }
-      return [foto(m, [29.5, 4, 41, 44], { [q]: { o: 1 }, [q + 2]: { ...lugar, o: 1 } }, { o: 0 }), sinal('certo', [lugar.x + 21.5, 64, 6, 10.7], { [q + 2]: { o: 1, s: 1, on: true } }, NADA)]
-    }),
-    peca('enche', undefined, [31, 51.5, 38, 3.6], { 0: { v: 30 }, 1: { v: 100 }, 2: { v: 30 }, 3: { v: 100 }, 4: { v: 30 }, 5: { v: 100 }, 6: { v: 0 } }, { v: 0 }),
+    foto('surf', [1, 42, 42, 48], undefined, { o: 0.55 }),
+    foto('montanha', [57, 42, 42, 48], undefined, { o: 0.55 }),
+    foto('cozinha', [22, 30, 56, 66]),
+    sinal('certo', [71, 21, 12, 21.3], undefined, { on: true }),
   ],
 }
 

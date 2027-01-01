@@ -38,6 +38,25 @@
 .usolta h2,.uqlendo b{margin:0;font-size:20px;font-weight:700;letter-spacing:-.01em;line-height:1.3;text-wrap:balance}
 .usolta p,.uqlendo small{margin:0;font-size:12.5px;color:var(--muted)}
 .usolta .vzgrad{min-height:46px;margin:3px 0;padding-inline:30px;font-size:14.5px}
+/* (no Upload, é o botão principal da tela: grande, na largura que houver, e em duas linhas quando ela não chega) */
+.ulay .usolta{container-type:inline-size}
+.ulay .usolta .vzgrad{min-width:0;max-width:100%;min-height:68px;margin:9px 0 5px;padding:12px clamp(20px,5cqw,40px);gap:13px;font-size:clamp(16px,3.6cqw,19px);font-weight:700;line-height:1.25}
+.ulay .usolta .vzgrad>svg{width:25px;height:25px}
+@container (max-width:430px){.ulay .usolta>button.vzgrad>span{display:grid;white-space:nowrap}}
+@container (max-width:290px){
+  .ulay .usolta>button.vzgrad{padding-inline:12px;gap:8px;font-size:14px}
+  .ulay .usolta>button.vzgrad>svg{width:19px;height:19px}
+}
+@container (max-width:212px){
+  .ulay .usolta>button.vzgrad{padding-inline:8px;font-size:13px}
+  .ulay .usolta>button.vzgrad>svg{display:none}
+}
+/* (numa coluna minúscula, só o botão: ele diz o mesmo que o título) */
+@container (max-width:165px){
+  .ulay .usolta>:not(button){display:none}
+  .ulay .usolta>button.vzgrad{border-radius:18px;padding-inline:6px;font-size:12.5px}
+  .ulay .usolta>button.vzgrad>span{display:block;white-space:normal;text-wrap:balance}
+}
 
 /* ---------- o enquadramento: três prontos, com o vídeo da pessoa dentro, e o zoom ---------- */
 .uenq{grid-area:e}
@@ -254,7 +273,8 @@
   .ulay .usolta{gap:7px;padding:10px 16px}
   .ulay .usolta>.cncena{width:min(232px,60%,29vh);margin-bottom:0}
   .ulay .usolta h2{font-size:16px}
-  .ulay .usolta .vzgrad{min-height:40px;margin:2px 0;font-size:13.5px}
+  .ulay .usolta .vzgrad{min-height:52px;margin:3px 0;padding:8px 24px;gap:11px;font-size:15.5px}
+  .ulay .usolta .vzgrad>svg{width:21px;height:21px}
   .ulay .usolta p{font-size:12px}
   .uduo small{display:none}
   /* todas as opções à vista, sem rolar (o motor, que só o administrador vê, fica numa linha só) */

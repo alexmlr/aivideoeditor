@@ -39,6 +39,8 @@ const ESTOURO = -0.3
 /** Quanto a barra cai por segundo (dB) e quanto tempo a marca do pico fica parada (ms). */
 const QUEDA = 26
 const SEGURA = 1500
+/** Sem som nenhum, de quanto em quanto tempo ele confere se algo começou a tocar (ms). A cada quadro, a página parada trabalharia à toa. */
+const DORME = 100
 
 function fracao(db: number) {
   if (db <= PISO) return 0
@@ -105,8 +107,8 @@ export function MedidorAudio({ origem = 'previa' }: { origem?: 'previa' | 'uploa
     const picoEm = [0, 0]
     let ant = performance.now()
     let raf = 0
+    let sono = 0
     const passo = (t: number) => {
-      raf = requestAnimationFrame(passo)
       // (ao abrir a página, a hora do quadro pode ser anterior à da montagem: com o tempo negativo, a barra subiria sozinha)
       const dt = Math.max(0, Math.min(0.1, (t - ant) / 1000))
       ant = t
@@ -143,9 +145,15 @@ export function MedidorAudio({ origem = 'previa' }: { origem?: 'previa' | 'uploa
         if (leitura.current.textContent !== txt) leitura.current.textContent = txt
         leitura.current.classList.toggle('alto', p > -6)
       }
+      const quieto = !canais && Math.max(...nivel, ...pico) <= PISO
+      if (quieto) sono = window.setTimeout(() => (raf = requestAnimationFrame(passo)), DORME)
+      else raf = requestAnimationFrame(passo)
     }
     raf = requestAnimationFrame(passo)
-    return () => cancelAnimationFrame(raf)
+    return () => {
+      cancelAnimationFrame(raf)
+      clearTimeout(sono)
+    }
   }, [origem])
 
   const limpar = () => {

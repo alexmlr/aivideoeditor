@@ -1,5 +1,5 @@
 // Etapa 1: Upload do vídeo (um ou vários arquivos), enquadramento, opções da transcrição e roteiro opcional.
-import { CenaViva } from './Cena'
+import { Cena } from './Cena'
 import { CENA_ENVIO } from './cenasSem'
 import { BotaoComo } from './ComoFunciona'
 import { useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react'
@@ -225,7 +225,7 @@ export function Upload() {
           <div className="mhead">
             <h1>Envie o vídeo bruto</h1>
             <BotaoComo id="up" />
-            <p>O vídeo fica no seu computador. Só o áudio vai para a transcrição.</p>
+            <p>O vídeo fica no seu computador. Só o áudio é enviado.</p>
             {lidos && !ed.enviado && <AvisoProjeto />}
           </div>
           {/* o mesmo lugar para tudo, com ou sem vídeo: quadro | enquadramento e partes | opções, e a linha do tempo embaixo.
@@ -321,7 +321,7 @@ function AreaEnvio({ procurar, soltar }: { procurar: () => void; soltar: (files:
         void videosSoltos(ev.dataTransfer).then(soltar)
       }}
     >
-      <CenaViva c={CENA_ENVIO} ms={1400} className="solta" sem />
+      <Cena c={CENA_ENVIO} q={0} className="solta parada" sem />
       <h2>Arraste o vídeo (ou as partes) para cá</h2>
       <button
         type="button"
@@ -332,9 +332,11 @@ function AreaEnvio({ procurar, soltar }: { procurar: () => void; soltar: (files:
         }}
       >
         <Traco d={IC_ENVIAR} />
-        <span>Selecionar vídeos</span>
+        <span>
+          <span>Selecionar seus vídeos</span> <span>gravados para upload</span>
+        </span>
       </button>
-      <p>Qualquer formato e tamanho · o arquivo não sai do seu computador</p>
+      <p>Qualquer formato e tamanho</p>
     </div>
   )
 }

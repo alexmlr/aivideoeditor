@@ -8,6 +8,7 @@ import { CENA_ENVIO, CENA_PROJETOS, FALAS_SEM, semMascote } from './cenasSem'
 import { DICAS } from './dicas'
 import { EXEMPLO_TIPO, exemploDe } from './exemplos'
 import { ABAS } from './escolhasIA'
+import { ImagemPorta, IDS_PORTA } from './ImagensPorta'
 import { IDS_IMAGEM } from './ImagensSem'
 import { quadrosDe } from './movimento'
 
@@ -32,6 +33,16 @@ describe('explicações sem o mascote', () => {
       expect(temZivo(fala), k).toBe(false)
       expect(/\beu\b|\bminhas\b|^me /i.test(fala), k + ': ' + fala).toBe(false)
       expect(fala.length, k).toBeLessThanOrEqual(100)
+    }
+  })
+  it('no Upload as imagens são paradas, sem o Zivo, e cada cartão tem também a versão pequena', () => {
+    for (const [k, c] of soltas) expect(c.quadros, k).toHaveLength(1)
+    expect(IDS_PORTA).toEqual(['tudo', 'modelo'])
+    for (const k of IDS_PORTA) {
+      const html = renderToStaticMarkup(createElement(ImagemPorta, { k }))
+      expect(temZivo(html), k).toBe(false)
+      expect(html, k).toContain('chimg parada')
+      expect(html, k).toContain('class="mini"')
     }
   })
   it('o movimento escrito curto vira os quadros do navegador', () => {

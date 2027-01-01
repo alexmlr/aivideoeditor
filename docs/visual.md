@@ -71,8 +71,9 @@ O Zivo é um software novo: quem abre uma tela precisa entender sozinho para que
 - **O padrão é sem o mascote, adulto e criativo ao mesmo tempo:** cada cartão é uma cena de cinema com um objeto de verdade que faz o que aquilo faz. O vídeo vira um avião de papel no Upload, a voz passa por um prisma, um painel de aeroporto traduz, um nível a laser endireita o quadro na Grade. Miniatura da tela com blocos e números foi recusada: não explica nada.
   - As cenas ficam no `AcoesSem.tsx`, e nenhuma se repete. O movimento é escrito curto (`"0 o0 y10|15 o1 y0"`), e quem lê é o `movimento.ts`. Cada uma dá uma volta de 6 a 8 segundos; parada, fica no ponto em que já se vê o resultado. As imagens (pessoa sem rosto, praia, montanha…) são as do `ImagensSem.tsx`.
   - O texto sai sem balão com bico e sem "!", e ninguém fala em primeira pessoa. As cenas do "Como funciona" são as mesmas nos dois jeitos: `semMascote` troca os textos, e a imagem troca sozinha.
-  - Nas telas vazias (a área de envio do Upload e "Meus projetos"), a cena é sempre sem o mascote (`CENA_ENVIO` e `CENA_PROJETOS`).
+  - Nas telas vazias (a área de envio do Upload e "Meus projetos"), a imagem é parada e sempre sem o mascote (`CENA_ENVIO` e `CENA_PROJETOS`).
   - A dica de Upload tem uma seta em diagonal, no canto, que aponta para a área de envio.
+- **No Upload, as imagens que ficam à vista são paradas**, com uma linha curta de texto: muita coisa andando disputa a atenção. Ali, a animação fica para o que a pessoa abre (o cartão ao passar o mouse e o "Como funciona"). A classe `parada` segura também as ondas, a fumaça e a nuvem das imagens.
 - **O Zivo é uma escolha da pessoa:** Configurações, Aparência, "Animações das explicações" (`guia`, no `preferencias.ts`). Botão ou aba nova ganha as duas cenas: a do `AcoesSem.tsx` e a do `AcoesZivo.tsx`. Um teste confere. Os textos sem ele ficam no `cenasSem.ts`.
 - **Com o Zivo**, quem explica é ele, o mascote (`Zivo.tsx`: o desenho original, com poses, bocas, roupas e braços que se mexem).
   - Ele é quem fala nas cenas e também o que aparece nas imagens e nos vídeos delas: cozinhando, surfando, jogando, no foguete… Os mundos ficam no `MundosZivo.tsx`, todos desenhados em código. Mundo novo entra ali.
@@ -162,7 +163,9 @@ Todas as etapas usam o desenho que nasceu no Tratamento da Voz: blocos com luz n
   - "Novo projeto" fica sempre na lateral. Se algo ainda está sendo feito, uma janela pergunta antes de sair ("Continuar aqui" é o botão em destaque).
 - **Upload** (`Upload.tsx`): um clique no quadro abre o enquadramento, e o que a pessoa ajusta vale na hora, sem botão de aplicar.
   - Com várias partes (`PartesVideo.tsx`), há um cartão para cada, na ordem do vídeo, e um botão só para repetir o enquadramento em todas. Com um vídeo só, uma imagem só, com a resolução e o tamanho: vários quadros dele pareceriam partes.
-  - Ali embaixo do roteiro, deitados e um sobre o outro (lado a lado só em tela baixa com o vídeo lido), "Editar o vídeo todo automaticamente com Zivo IA", o grande e pintado, e "Editar com base em um vídeo já editado" aparecem inteiros em qualquer janela a partir de 1600×675.
+  - Ali embaixo do roteiro, deitados e um sobre o outro (lado a lado só em tela baixa com o vídeo lido), "Editar o vídeo todo automaticamente com Zivo IA", o grande e pintado, e "Editar com base em um vídeo já editado" aparecem inteiros em qualquer janela a partir de 1366×650.
+    - Cada um mostra numa imagem o que faz (`ImagensPorta.tsx`): "Antes" e "Depois" no primeiro; "Modelo" e "Seu vídeo", com a mesma cara, no segundo.
+    - Quem manda é a altura que sobra (`@container`, no `chatEdicao.css`): a imagem encolhe junto e, quando os textos dela não se leriam, entra a versão sem eles.
 - **Falas cortadas** (`CabecalhoRoteiro.tsx`): uma chave no cabeçalho da Decupagem mostra ou esconde, com quantas são.
 - **Cortes finos** (`CortesFinos.tsx`): a fala é um clipe com as palavras no tempo delas.
   - Puxar uma ponta, ou usar as setas dela, corta ou devolve frames, sempre de 1 em 1. A seta aponta para onde a ponta vai, e o número é o que muda mesmo no vídeo.

@@ -7,7 +7,7 @@ import './iconesVidro.css'
 const placa = (x: number, y: number, w: number, h: number, r: number) =>
   `M${x + r} ${y}h${w - 2 * r}a${r} ${r} 0 0 1 ${r} ${r}v${h - 2 * r}a${r} ${r} 0 0 1-${r} ${r}h-${w - 2 * r}a${r} ${r} 0 0 1-${r}-${r}v-${h - 2 * r}a${r} ${r} 0 0 1 ${r}-${r}z`
 /** Uma estrela de quatro pontas. */
-const estrela = (x: number, y: number, r: number) => {
+export const estrela = (x: number, y: number, r: number) => {
   const c = r * 0.16
   return `M${x} ${y - r}C${x + c} ${y - c * 2} ${x + c * 2} ${y - c} ${x + r} ${y}C${x + c * 2} ${y + c} ${x + c} ${y + c * 2} ${x} ${y + r}C${x - c} ${y + c * 2} ${x - c * 2} ${y + c} ${x - r} ${y}C${x - c * 2} ${y - c} ${x - c} ${y - c * 2} ${x} ${y - r}z`
 }
