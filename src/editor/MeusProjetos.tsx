@@ -6,7 +6,7 @@ import { useNavigate } from 'react-router-dom'
 import { create } from 'zustand'
 import { aoCancelar } from './aoCancelar'
 import { BotaoFechar } from './BotaoFechar'
-import { CenaViva } from './Cena'
+import { Cena } from './Cena'
 import { CENA_PROJETOS } from './cenasSem'
 import { Traco } from './ControleVoz'
 import { emAndamento, largarAndamento, type EmAndamento } from './emAndamento'
@@ -296,10 +296,9 @@ export function SemProjetos({ busca, alto }: { busca?: string; alto?: number }) 
       {busca ? (
         <Ilustra k="busca" />
       ) : (
-        <CenaViva c={CENA_PROJETOS} ms={1300} className="solta" sem />
+        <Cena c={CENA_PROJETOS} q={0} className="solta parada" sem />
       )}
       <b>{busca ? 'Nenhum projeto com “' + busca.trim() + '”' : 'Seus projetos vão aparecer aqui'}</b>
-      {!busca && <p>Tudo o que você editar fica salvo sozinho neste computador, para continuar de onde parou.</p>}
     </div>
   )
 }

@@ -91,6 +91,8 @@ Fluxo:
     `src/editor/dicas.ts`: botão ou aba nova ganha a dela, com duas cenas só dela: sem o mascote (`AcoesSem.tsx`) e com ele
     (`AcoesZivo.tsx`). O cartão é só a cena e uma frase, que é sempre a ação ("Arraste o seu vídeo pra cá!"). A chave "Dicas", ao lado de
     "Como funciona", desliga os cartões.
+  - **No Upload, as imagens que ficam à vista são paradas, com uma linha curta de texto:** os dois cartões da Zivo IA (`ImagensPorta.tsx`), a área de enviar o
+    vídeo e "Meus projetos" vazio (`cenasSem.ts`). Ali, animação só no que a pessoa abre: o cartão ao passar o mouse e o "Como funciona".
 - **Três cores em todo esquema:** primária, secundária e terciária, nas paletas, nos templates, nos motions, nas aberturas, na marca e na IA
   (`src/core/kits.ts`). Desenho novo usa as três.
 - **Motions:** são templates gráficos (no código, `kit`). Cada template é uma ficha (cores, fontes, placa, letra, movimento e sons)

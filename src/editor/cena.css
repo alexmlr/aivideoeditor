@@ -14,6 +14,8 @@
 .cn-pessoa,.cn-foto{overflow:hidden}
 /* a cena solta na tela, sem moldura (Upload e Meus projetos vazios) */
 .cncena.solta{overflow:visible;border-radius:0;background:none;box-shadow:none}
+/* (imagem parada: nem as ondas, nem a fumaça, nem a nuvem andam) */
+.parada *{animation:none!important}
 .cn-foto{box-shadow:0 0 0 .22cqw color-mix(in srgb,#fff 26%,transparent),0 1.4cqw 3cqw -1.6cqw rgba(8,6,30,.7)}
 .cnp.pe{border-radius:2.4cqw;box-shadow:0 0 0 .7cqw #14122a,0 0 0 1cqw color-mix(in srgb,#fff 30%,transparent)}
 .cn-pessoa>svg,.cn-foto>svg{display:block;width:100%;height:100%;transform:rotate(var(--r)) scale(var(--s));filter:hue-rotate(var(--tom))}

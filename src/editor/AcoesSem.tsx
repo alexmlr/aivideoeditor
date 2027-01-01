@@ -54,7 +54,7 @@ function Palco({ de, ate, luz = '#fff', lx = 80, ly = 30, d = 6, children }: { d
   )
 }
 /** Uma imagem com os cantos redondos e o meio em (x, y). */
-function Img({ k, x = 0, y = 0, w, h, r = 2.5, fio = true }: { k: Mundo; x?: number; y?: number; w: number; h: number; r?: number; fio?: boolean }) {
+export function Img({ k, x = 0, y = 0, w, h, r = 2.5, fio = true }: { k: Mundo; x?: number; y?: number; w: number; h: number; r?: number; fio?: boolean }) {
   const id = 'cl' + useId().replace(/[^\w-]/g, '')
   return (
     <g transform={`translate(${x - w / 2} ${y - h / 2})`}>
@@ -89,7 +89,7 @@ const T = ({ children, x = 0, y = 0, s = 7, c = '#fff', a = 'middle', w = 750, o
   </text>
 )
 /** Uma placa com texto, com o meio em (0, 0). */
-const Placa = ({ t, c, w, h = 12, s = 7, cor = '#fff' }: { t?: string; c: string; w: number; h?: number; s?: number; cor?: string }) => (
+export const Placa = ({ t, c, w, h = 12, s = 7, cor = '#fff' }: { t?: string; c: string; w: number; h?: number; s?: number; cor?: string }) => (
   <>
     <rect x={-w / 2} y={-h / 2 + 1.4} width={w} height={h} rx={h * 0.28} fill={ES} opacity=".35" />
     <rect x={-w / 2} y={-h / 2} width={w} height={h} rx={h * 0.28} fill={c} />
