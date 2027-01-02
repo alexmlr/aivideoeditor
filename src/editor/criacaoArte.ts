@@ -105,8 +105,10 @@ type Pedido = ReturnType<typeof pedidoNovo> | ReturnType<typeof pedidoVariar>
 const podeTerLogo = (p: Pedido) => !!p.logo || p.procura
 /** O que vai no pedido além das imagens (letras). */
 const letras = (p: Pedido) => guiaArte(podeTerLogo(p)).length + p.escolhas.length + ('ideia' in p ? p.ideia.length : JSON.stringify(p.base).length + p.mudar.length)
-const parte = (nome: string, p: Pedido): Parte => ({ nome, usd: estimarKits(p.imagens.length + (p.logo?.so ? 1 : 0), p.quantos, letras(p)) })
-export const custoArte = (lado: LadoVinheta): Parte => parte(lado === 'abre' ? 'Aberturas da sua arte (Claude)' : 'Encerramentos da sua arte (Claude)', pedidoNovo(lado))
+const parte = (nome: string, p: Pedido, minimo = 0): Parte => ({ nome, usd: estimarKits(Math.max(minimo, p.imagens.length + (p.logo?.so ? 1 : 0)), p.quantos, letras(p)) })
+/** (antes de ela enviar a arte, a conta é com uma imagem: o preço já está no botão) */
+export const custoArte = (lado: LadoVinheta): Parte =>
+  parte(lado === 'abre' ? 'Aberturas da sua arte (Claude)' : 'Encerramentos da sua arte (Claude)', pedidoNovo(lado), podeCriarArte(useCriacao.getState().refs.length, E().ideia) ? 0 : 1)
 export const custoVariarArte = (lado: LadoVinheta, v: VariacaoArte): Parte => parte('Variações (Claude)', pedidoVariar(lado, v))
 
 const NOMES: Record<LadoVinheta, [string, string]> = { abre: ['a abertura', 'aberturas'], fecha: ['o encerramento', 'encerramentos'] }

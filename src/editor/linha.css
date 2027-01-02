@@ -24,28 +24,25 @@
 .edv .camctl{gap:3px;width:max-content;padding:0 4px 0 13px;font-size:12px}
 .edv .camctl>span{margin-right:auto;padding-right:7px}
 .edv .camctl b{min-width:15px;text-align:center}
-/* a velocidade, com o aviso ao lado: fora dos 100%, o número acende (clicar nele volta) */
-.edv .tvelnota{flex:none;display:flex;align-items:center;gap:7px;max-width:232px;margin:0 2px 0 0;font-size:11px;line-height:1.28;color:var(--muted);text-wrap:balance}
-.edv .tvelnota .vztraco{flex:none;width:16px;height:16px;stroke-width:1.9;color:color-mix(in srgb,var(--ok) 70%,var(--muted))}
-.edv .tvelnota:has(+.tveloc.fora){color:var(--ink)}
+/* a velocidade: fora dos 100%, o número acende (clicar nele volta) */
 .edv .tveloc{gap:3px;padding:0 6px 0 14px}
 .edv .tveloc>span{margin-right:5px}
 .edv .tveloc .num{width:48px;border-radius:99px;background:none;color:inherit;font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums;cursor:pointer}
 .edv .tveloc .num:disabled{opacity:1}
 .edv .tveloc.fora .num{background:var(--grad-btn);color:#fff}
 /* menos espaço: o nome da velocidade em duas linhas e o zoom mais curto */
-@container tlcab (max-width:1160px){
+@container tlcab (max-width:780px){
   .edv .tveloc>span{width:84px;white-space:normal;font-size:11.5px;line-height:1.15}
   .edv .tzoombar label{display:none}
   .edv .tzoombar input{width:88px}
 }
-/* (janela de 1280 px: o título em duas linhas e o zoom sem o número; mais estreita ainda, só o desenho do título) */
-@container tlcab (max-width:985px){
+/* (mais estreita: o título em duas linhas e o zoom sem o número; no fim, só o desenho do título) */
+@container tlcab (max-width:640px){
   .edv .tltit{width:112px;font-size:14.5px;line-height:1.15;white-space:normal}
   .edv .tzoombar b{display:none}
   .edv .tzoombar{padding-inline:7px}
 }
-@container tlcab (max-width:890px){
+@container tlcab (max-width:540px){
   .edv .tltit{width:auto;gap:0;font-size:0}
   .edv .tzoombar input{display:none}
 }

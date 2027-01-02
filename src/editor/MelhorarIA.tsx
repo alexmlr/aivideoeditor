@@ -2,7 +2,7 @@
 // foi mandado fica guardado: ligar e desligar não custa. O do vídeo todo fica na tela da IA do painel (VozComIA.tsx), que
 // usa as mesmas contas (useSepararVoz).
 import { USD_MINUTO_IA, faltaIA, melhorarComIA, cancelarIA, segundosDe, segundosPagos, useVozIA } from './vozIA'
-import { CustoEstimado } from './CustoEstimado'
+import { FaltaCredito, Preco } from './Creditos'
 import { IconeIA } from './IconeIA'
 import { somar } from './estimativaIA'
 
@@ -62,7 +62,7 @@ export function MelhorarIA({ quer, ligada, aoLigar }: Props) {
                   : 'Separa a sua voz de ruídos, eco e música · ' + fmtMin(seg) + ' de áudio'}
           </small>
         </span>
-        {pronta && <i className="vzchave" aria-hidden="true" />}
+        {pronta ? <i className="vzchave" aria-hidden="true" /> : !enviando && <Preco est={custo} />}
       </button>
       {enviando && (
         <button type="button" className="vzlink" onClick={cancelarIA}>
@@ -70,7 +70,7 @@ export function MelhorarIA({ quer, ligada, aoLigar }: Props) {
         </button>
       )}
       {erro && <p className="vzerro">Não deu certo: {erro}</p>}
-      <CustoEstimado est={custo} />
+      {!pronta && !enviando && <FaltaCredito est={custo} />}
     </div>
   )
 }

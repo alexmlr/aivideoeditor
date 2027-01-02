@@ -1,5 +1,5 @@
 /* Aberturas › Criar com Zivo IA: ideias, imagem e vídeo (IntroIA.tsx), e a janela do fundo (JanelaImagem.tsx). Tudo em roxo, porque é IA.
-   As peças são as de abasMeio.css; o botão com o custo embaixo, o de painelVoz.css. "Minha arte" tem o estilo dela em arteIA.css. */
+   As peças são as de abasMeio.css; o botão da IA, o de painelVoz.css. "Minha arte" tem o estilo dela em arteIA.css. */
 .intmodo{flex:none;display:flex;align-items:center;gap:7px}
 .intmodo>.meseg{flex:1}
 /* o botão fica preso embaixo, com o resto passando por trás (o que vem para a vista para antes dele) */

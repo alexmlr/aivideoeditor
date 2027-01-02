@@ -176,7 +176,7 @@ export function AnelVoz({ nota, antes, carga, ajustando, original, api }: Props)
       className={'vzanel' + (api ? ' pr-api' : '')}
       role="img"
       aria-label={nota == null ? 'Analisando a voz' : 'Nota da voz: ' + nota + ' de 100' + (era != null ? '; antes do tratamento, ' + era : '')}
-      title="Nota da sua voz, de 0 a 100: ruído, eco, volume, equilíbrio entre as falas e defeitos da gravação. Medida aqui no seu computador."
+      data-zivo="nota"
     >
       <canvas ref={tela} aria-hidden="true" />
       <span>

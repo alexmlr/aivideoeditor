@@ -1,5 +1,6 @@
 // Decupagem: texto enviado à IA (mesmo formato do claudeDecupar do protótipo) e leitura da resposta em streaming.
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { guiaRoteiro, parecerTopicos } from '../core/roteiroTopicos'
 import type { Trecho } from '../core/tipos'
 import { marcarAdmin } from './quemVe'
 
@@ -12,7 +13,7 @@ vi.mock('../lib/supabase', () => ({
   supabase: { auth: { getSession: async () => ({ data: { session: { access_token: 'tk' } } }) } },
 }))
 
-const { decupagemExemplo, decupar, montarPedido } = await import('./decupagem')
+const { comparacaoExemplo, decupagemExemplo, decupar, montarPedido } = await import('./decupagem')
 const { SemChave } = await import('./transcricao')
 
 const trecho = (id: number, start: number, end: number, text: string, parte?: number, spk?: string): Trecho =>
@@ -43,8 +44,10 @@ describe('montarPedido', () => {
         'Vídeo: p1.mp4 · duração 0:30 · idioma EN · pessoas falando: 2\n\nTrechos:\n' +
         '--- Parte 1 (p1.mp4) ---\n0 [0:01–0:04] A.\n' +
         '--- Parte 2 (p2.mp4) ---\n1 [0:02–0:06] B.\n2 [0:08–0:13] C.' +
-        '\n\nRoteiro planejado (compare com a gravação, como pedido em "comparacao"):\nRoteiro aqui',
+        '\n\n' +
+        guiaRoteiro('Roteiro aqui'),
     )
+    expect(txt.endsWith('\n\nO roteiro:\nRoteiro aqui')).toBe(true)
   })
 })
 
@@ -80,6 +83,24 @@ describe('decupar (resposta em streaming)', () => {
     await expect(decupar(segs, ctx, () => {})).rejects.toThrow('caiu antes do fim')
     responder(200, JSON.stringify({ t: '{' }) + '\n' + JSON.stringify({ fim: 'max_tokens' }) + '\n')
     await expect(decupar(segs, ctx, () => {})).rejects.toThrow('longa demais')
+  })
+})
+
+describe('comparacaoExemplo', () => {
+  const dito = (id: number, text: string): Trecho => ({ ...trecho(id, id * 3, id * 3 + 3, text), words: text.split(' ').map((t) => ({ t, s: 0, e: 0 })) }) as Trecho
+  const segs = [dito(0, 'Olá, pessoal, hoje eu apresento a nossa loja.'), dito(1, 'O preço começa em dez reais.')]
+  it('um texto: a fala que não aparece e a que mudou', () => {
+    const c = comparacaoExemplo(segs, 'Olá, pessoal, hoje eu apresento a nossa loja. O preço começa em vinte reais. A entrega é feita no mesmo dia.')
+    expect(c.map((x) => [x.tipo, x.trecho, x.gravado])).toEqual([
+      ['diverge', 1, 'dez'],
+      ['faltou', 1, ''],
+    ])
+  })
+  it('só os tópicos: cada um é procurado em todas as falas', () => {
+    const ts = ['Loja', 'Preços e descontos', 'Entrega']
+    const c = comparacaoExemplo(segs, '- Loja\n- Preços e descontos\n- Entrega')
+    expect(parecerTopicos(ts, c).topicos.map((x) => x.st)).toEqual(['falou', 'parte', 'faltou'])
+    expect(c.find((x) => x.tipo === 'diverge')).toMatchObject({ trecho: 1, gravado: 'preço' })
   })
 })
 

@@ -1,0 +1,52 @@
+/* O parecer do roteiro (ParecerRoteiro.tsx). Azul = falado, como tudo o que já está certo no editor; âmbar = o que falta conferir. */
+.psinal{flex:none;width:20px;height:20px;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.psinal circle{stroke:var(--warn)}
+.psinal .m{fill:var(--warn);stroke:none}
+.psinal.falou circle{fill:var(--ok);stroke:var(--ok)}
+.psinal .v{stroke:var(--ok-tx,#fff);stroke-width:2.3}
+.pselo{flex:none;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:color-mix(in srgb,var(--warn) 24%,transparent);color:var(--warn)}
+.pselo .vztraco{width:13px;height:13px;stroke-width:2.8}
+
+.parecer{flex:1 1 0;display:flex;flex-direction:column;gap:12px;min-width:0;min-height:0}
+.emjan .parecer{flex:none}
+.parecer>header{flex:none;display:flex;align-items:center;gap:16px;min-height:52px;padding:10px 18px 10px 12px;border-radius:18px;background:linear-gradient(120deg,color-mix(in srgb,var(--pa) 20%,var(--sunk)),color-mix(in srgb,var(--pb) 7%,var(--sunk)));box-shadow:var(--anel)}
+.parecer>header>b{font-size:17px;font-weight:700;letter-spacing:-.01em;line-height:1.3;text-wrap:balance}
+.parecer>header>.psinal{width:26px;height:26px;margin-left:5px}
+/* o anel: um pedaço por assunto */
+.panel{position:relative;flex:none;display:grid;place-items:center;width:78px;height:78px}
+.panel>svg{position:absolute;inset:0;width:100%;height:100%;rotate:-90deg;fill:none;stroke-width:5.5}
+.panel circle{stroke:var(--ok)}
+.panel .faltou{stroke:color-mix(in srgb,var(--ink) 15%,transparent)}
+.panel .parte{stroke:var(--warn)}
+.panel>b{display:grid;justify-items:center;font-size:21px;font-weight:750;line-height:1;font-variant-numeric:tabular-nums}
+.panel small{margin-top:2px;font-size:10.5px;font-weight:600;color:var(--muted)}
+
+.prola{flex:0 1 auto;min-height:0;overflow:hidden auto;scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent}
+.emjan .prola{max-height:min(430px,50vh)}
+.parecer ul{display:grid;gap:7px;margin:0;padding:0;list-style:none}
+/* o sinal, o nome e o estado numa linha; a explicação embaixo, na largura toda */
+.parecer li>*{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-content:start;align-items:start;gap:2px 11px;width:100%;min-height:40px;padding:10px 12px;border:0;border-radius:14px;background:var(--sunk);box-shadow:var(--anel);color:var(--ink);text-align:left}
+.parecer li>button{transition:box-shadow .16s,background .16s}
+.parecer li>button:hover{box-shadow:inset 0 0 0 1.5px var(--warn)}
+.parecer li>.psinal{width:20px}
+.parecer .pend>*{background:color-mix(in srgb,var(--warn-bg) 62%,var(--panel));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--warn) 27%,transparent)}
+.parecer li span{display:contents}
+.parecer li em{grid-area:1/3}
+.parecer li small{grid-column:2/-1}
+.parecer li b{font-size:13.5px;font-weight:650;line-height:20px;overflow-wrap:anywhere}
+.parecer li small{font-size:12.5px;line-height:1.4;color:var(--muted)}
+.parecer li em,.plinha em{flex:none;padding:2px 10px;border-radius:99px;font-size:11.5px;font-style:normal;font-weight:700;line-height:16px;color:var(--warn);background:color-mix(in srgb,var(--warn) 16%,transparent)}
+.parecer .feito :is(b,small){color:var(--muted)}
+.parecer .feito em{color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)}
+@container cprot (min-width:620px){.parecer ul.duas{display:block;columns:2;column-gap:8px}.duas>li{break-inside:avoid;padding-bottom:7px}}
+@container cprot (max-height:390px){.parecer{gap:8px}.parecer>header{padding-block:6px}.panel{width:54px;height:54px}.panel>b{font-size:16px}.panel small{margin-top:0;font-size:9px}.parecer>header>b{font-size:15px}.parecer li>*{min-height:36px;padding-block:8px}}
+
+/* o parecer numa linha: só o que falta (embaixo do roteiro e na faixa das partes). O que não couber vira um "+2" (.fora = só para medir) */
+.plinha{position:relative;display:flex;gap:6px;height:34px;min-width:0;overflow:hidden}
+.plinha>*{flex:0 1 auto;display:flex;align-items:center;gap:8px;min-width:0;max-width:100%;height:34px;padding:0 6px 0 8px;border:0;border-radius:99px;background:color-mix(in srgb,var(--warn-bg) 62%,var(--panel));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--warn) 30%,transparent);color:var(--ink);font-size:12.5px;font-weight:600}
+.plinha>button:hover{box-shadow:inset 0 0 0 1.5px var(--warn)}
+.plinha>.fora{position:absolute;visibility:hidden}
+.plinha>.mais{flex:none;min-width:46px;justify-content:center;padding:0 12px;color:var(--warn);font-weight:700}
+.plinha span{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.plinha .psinal{width:17px;height:17px}
+.plinha>b{padding-right:16px;background:color-mix(in srgb,var(--ok) 9%,var(--sunk));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ok) 36%,transparent)}

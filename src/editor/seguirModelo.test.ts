@@ -1,4 +1,4 @@
-// "Com base num vídeo já editado": o que a pessoa liga e desliga, o que já se sabe do modelo e como o pedido vai escrito para a IA.
+// "Editar no estilo de outro vídeo": o que a pessoa liga e desliga, o que já se sabe do modelo e como o pedido vai escrito para a IA.
 import { describe, expect, it } from 'vitest'
 import { formaDoPlano, MODELO, NAO, planoPadrao, SEM_ESCOLHAS, type Escolhas, type Forma } from '../core/edicaoIA'
 import { opcoesEdicao } from './catalogoIA'

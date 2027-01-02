@@ -23,7 +23,7 @@ import { previaAtual } from './previa'
 import { iniciarCopiaLeve, lerComAndamento, novoIdFonte } from './processar'
 import { apagarDoBanco, gravarProjeto, gravarResumo, lerDados, lerPesos, lerResumo, listarResumos, soltarPesos } from './projetosBanco'
 import {
-  acharArquivo, arrumarItens, arrumarVinhetas, CAMPOS_ED, chavesDe, doBanco, nomeDoArquivo, paraBanco, porPeso, tamanhoDe, tirarPeso,
+  acharArquivo, arrumarItens, arrumarVinhetas, CAMPOS_ED, chavesDe, doBanco, jaEnquadrou, nomeDoArquivo, paraBanco, porPeso, tamanhoDe, tirarPeso,
   type DadosProjeto, type DaPool, type Edicao, type ParteSalva, type Peso, type ResumoProjeto,
 } from './projetosDados'
 import { usePublicar, type Publicacao, type Tom } from './publicar'
@@ -706,6 +706,7 @@ async function montar(id: string, d: DadosProjeto, arqs: File[], lista: string[]
   const st = (n: number): EstadoEtapa[] => [0, 1, 2, 3].map((i) => (i < n ? 'ok' : ''))
   ED().set({
     ...ed,
+    enqOk: jaEnquadrou(ed, d.partes),
     items: comIds(items),
     vinhetas: v.vinhetas,
     sons: ed.sons.map((x) => (x.fonte == null ? x : { ...x, fonte: ids[x.fonte] })),

@@ -21,8 +21,16 @@ Com os valores iniciais, R$ 1 de custo real desconta 30 créditos. O fator, o va
 
 ## Ligado no editor e nas funções (26/12/2026)
 
-- **Estimativa nos botões.** Quem não é admin vê "~N créditos", com aviso de saldo baixo e o link "Ver planos"
-  (`src/editor/CustoEstimado.tsx` e `src/lib/creditosIA.ts`). O admin continua vendo em R$.
+- **O preço dentro dos botões** (02/01/2027): todo botão que usa a IA leva a moeda e quantos créditos a ação deve descontar, sem texto embaixo
+  (`src/editor/Creditos.tsx` e `src/lib/creditosIA.ts`). Vale para todos, também para o admin, que vê o custo real em R$ ao parar o mouse na moeda.
+  - A conversão é a de Configurações → Planos: o custo estimado em dólar × `creditos_por_dolar`. Em 02/01/2027, US$ 1 = 172,2 créditos. Até a
+    resposta do banco chegar, vale esse número (`CREDITOS_POR_DOLAR`).
+  - O número é a estimativa da ação. O desconto de verdade é pelo custo real, que costuma ficar entre 0,7 e 1,5 vez dela: a faixa aparece ao parar
+    o mouse na moeda.
+  - **Decupar e comparar com o roteiro** (a mesma chamada) foram acertados em 02/01/2027 com seis chamadas de verdade, de vídeos de 49 s a 7 min e
+    meio: antes, o botão mostrava o dobro nos vídeos curtos. Comparar um vídeo de 49 s com um roteiro de oito tópicos custou R$ 0,20 e descontou 6
+    créditos.
+  - Só quando o saldo não cobre a ação aparece um aviso embaixo do botão, com o link "Ver planos".
 - **Sem saldo, a IA não é chamada.** As 16 funções de IA usam `conferirSaldo` (`_shared/saldo.ts`) e respondem 402 com
   `codigo: 'sem_saldo'`. Inclui a `transcricao-token`. Admin não é bloqueado; se a conferência falhar, o pedido segue.
 - A conferência exige apenas saldo, não a estimativa do pedido: o custo real só se sabe depois da resposta.

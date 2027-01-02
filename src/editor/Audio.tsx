@@ -65,7 +65,7 @@ export function Audio() {
                 nav('/inserts')
               }}
             >
-              Ir para a Edição
+              Ir para Edição
             </BotaoProxima>
           </div>
         </div>

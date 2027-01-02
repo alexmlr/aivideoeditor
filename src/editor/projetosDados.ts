@@ -11,6 +11,7 @@ import type { Fala, ItemRoteiro } from '../core/tipos'
 import type { PontoComparacao } from '../core/validacao'
 import type { Vinheta } from '../core/vinheta'
 import type { Insert } from './buscaInserts'
+import { enqIgual, enqPadrao } from './enquadramento'
 import type { Etapa } from './etapas'
 import type { CfgLeg } from './legendas'
 import type { Enquadramento } from './store'
@@ -58,6 +59,8 @@ export interface Edicao {
   comparacao: PontoComparacao[] | null
   decExemplo: boolean
   pronto: boolean
+  /** (os projetos de antes dela não a têm: jaEnquadrou) */
+  enqOk?: boolean
   cortesOk: boolean
   audioOk: boolean
   insertsOk: boolean
@@ -72,7 +75,7 @@ export interface Edicao {
   sons: SomExtra[]
 }
 export const CAMPOS_ED = [
-  'idioma', 'falantes', 'motor', 'roteiro', 'roteiroInfo', 'roteiroUsado', 'titulo', 'comparacao', 'decExemplo', 'pronto', 'cortesOk', 'audioOk', 'insertsOk', 'motionOk', 'custoIA', 'decupagem',
+  'idioma', 'falantes', 'motor', 'roteiro', 'roteiroInfo', 'roteiroUsado', 'titulo', 'comparacao', 'decExemplo', 'pronto', 'enqOk', 'cortesOk', 'audioOk', 'insertsOk', 'motionOk', 'custoIA', 'decupagem',
   'items', 'motions', 'moPeds', 'vinhetas', 'audio', 'sons',
 ] as const satisfies readonly (keyof Edicao)[]
 
@@ -218,6 +221,9 @@ export function tamanhoDe(o: object): number {
 }
 
 // ---------- ao reabrir ----------
+/** O enquadramento já foi ajustado? Nos projetos de antes desta marca: sim, se a pessoa mexeu no quadro de alguma parte ou já passou da Decupagem. */
+export const jaEnquadrou = (ed: Pick<Edicao, 'enqOk' | 'cortesOk'>, partes: Pick<ParteSalva, 'enq'>[]): boolean =>
+  ed.enqOk ?? (!!ed.cortesOk || partes.some((p) => !enqIgual(p.enq, enqPadrao())))
 /**
  * As mídias que não existem mais (apagadas de Minhas mídias ou de um banco de vídeos, que o editor já não usa) saem da edição, como quando são
  * apagadas com o projeto aberto. `perdidas` = o nome de cada uma.

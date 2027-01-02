@@ -1,6 +1,6 @@
 // Aba Aberturas › Criar com Zivo IA: os jeitos de a IA fazer a abertura (ou o encerramento). Minha arte: ela nasce de uma arte da pessoa (ArteIA.tsx).
 // Ideias: a IA lê a fala e monta três prontas, com os nossos modelos; clicar numa já a põe no vídeo. Imagem: ela cria a cena, e o título entra por
-// cima. Vídeo: ainda não tem motor, e a tela diz isso. O que cada uma gasta aparece embaixo do botão. A lógica é a de iaIntro.ts.
+// cima. Vídeo: ainda não tem motor, e a tela diz isso. O que cada uma gasta aparece no botão. A lógica é a de iaIntro.ts.
 import { coresDoModeloDe } from './vinhetas'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { LadoVinheta, ModeloVinheta, Vinheta } from '../core/vinheta'
@@ -11,7 +11,6 @@ import { BotaoIA } from './BotaoIA'
 import { BotaoSobreVideo } from './BotaoSobreVideo'
 import { ArteCena, CENAS_PRONTAS } from './cenasIntro'
 import { Traco } from './ControleVoz'
-import { CustoEstimado } from './CustoEstimado'
 import { estimarIdeias, somar } from './estimativaIA'
 import { abrirRegenerar, roteiroMantido, useGerar } from './geracaoIA'
 import { IconeIA } from './IconeIA'
@@ -183,10 +182,10 @@ function Ideias({ lado, v, dentro }: { lado: LadoVinheta; v: Vinheta; dentro: bo
         </div>
       </div>
       <div className="vzacao intpe pr-api">
-        <BotaoIA pct={lendo ? pensando.pct : null} off={!!pensando} aoClicar={() => void pedirIdeias(lado)}>
+        <BotaoIA pct={lendo ? pensando.pct : null} off={!!pensando} est={somar({ nome: 'Três ideias (Claude)', usd: estimarIdeias(chars + sobre.length, lado === 'abre') })} aoClicar={() => void pedirIdeias(lado)}>
           {lendo ? 'Criando as ideias… ' + Math.round(pensando.pct * 100) + '%' : lista.length ? 'Criar outras 3 ideias' : 'Criar 3 ideias'}
         </BotaoIA>
-        {erroIdeias && !lendo ? <Erro txt={erroIdeias} /> : <CustoEstimado est={!lendo ? somar({ nome: 'Três ideias (Claude)', usd: estimarIdeias(chars + sobre.length, lado === 'abre') }) : null} />}
+        {erroIdeias && !lendo && <Erro txt={erroIdeias} />}
       </div>
     </>
   )
@@ -253,15 +252,13 @@ export function FormCena({ lado, fundo = false, pronto }: { lado: LadoVinheta; f
   )
   const acao = (
     <div className={'vzacao pr-api' + (fundo ? '' : ' intpe')}>
-      <BotaoIA pct={meu ? indo.pct : null} off={!!indo || !cena.trim()} aoClicar={criar}>
+      <BotaoIA pct={meu ? indo.pct : null} off={!!indo || !cena.trim()} est={somar({ nome: 'Imagem (' + MOTOR_IMAGEM.nome + ')', usd: MOTOR_IMAGEM.usd })} aoClicar={criar}>
         {meu ? 'Criando a imagem… ' + Math.round(indo.pct * 100) + '%' : fundo ? 'Criar o fundo' : 'Criar imagem'}
       </BotaoIA>
       {meu ? (
         <small className="intsegue">Pode continuar editando: {fundo ? 'ele' : lado === 'abre' ? 'a abertura' : 'o encerramento'} entra sozinh{fundo || lado === 'fecha' ? 'o' : 'a'} quando ficar pront{fundo || lado === 'fecha' ? 'o' : 'a'}.</small>
-      ) : erro ? (
-        <Erro txt={erro} />
       ) : (
-        <CustoEstimado est={somar({ nome: 'Imagem (' + MOTOR_IMAGEM.nome + ')', usd: MOTOR_IMAGEM.usd })} />
+        erro && <Erro txt={erro} />
       )}
     </div>
   )

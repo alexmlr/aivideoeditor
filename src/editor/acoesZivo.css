@@ -91,3 +91,12 @@
 @keyframes zarola{to{transform:translateX(-104px)}}
 @keyframes zaliga{0%,12%{transform:translateX(var(--x))}34%,78%{transform:none}100%{transform:translateX(var(--x))}}
 @keyframes zachoque{0%,33%{opacity:0}36%{opacity:1}42%{opacity:.3}48%,66%{opacity:1}78%,100%{opacity:0}}
+/* a pesca: a boia afunda, a linha sobe com a palavra, e a água espirra */
+@keyframes zapesca{0%,32%{opacity:1;transform:none}37%{transform:translateY(4px)}40%{transform:translateY(1px)}54%{transform:translateY(-38px)}60%,90%{opacity:1;transform:translateY(-34px)}95%{opacity:0;transform:translateY(-34px)}96%{opacity:0;transform:none}100%{opacity:1;transform:none}}
+@keyframes zarespinga{0%,43%{opacity:0;transform:scale(.4)}48%{opacity:1;transform:none}60%,100%{opacity:0;transform:translateY(3px) scale(1.25,.8)}}
+/* a placa do jurado vira de lado e volta com a nota nova */
+@keyframes zavira{0%,27%{transform:none}35%{transform:scaleX(0)}43%{transform:scale(1.16)}48%,91%{transform:none}96%{transform:scaleX(0)}100%{transform:none}}
+/* a esteira: ele anda, corre, e a faixa corre junto (os passos seguem o mesmo tempo) */
+@keyframes zatrota{0%{transform:none}8.5%{transform:translateY(-3px)}17%{transform:none}25.5%{transform:translateY(-3px)}34%{transform:none}36.6%{transform:translateY(-3px)}39.3%{transform:none}41.9%{transform:translateY(-3px)}44.5%{transform:none}47.1%{transform:translateY(-3px)}49.8%{transform:none}52.5%{transform:translateY(-3px)}55.1%{transform:none}57.8%{transform:translateY(-3px)}60.4%{transform:none}63%{transform:translateY(-3px)}65.6%{transform:none}68.3%{transform:translateY(-3px)}70.9%{transform:none}73.6%{transform:translateY(-3px)}76.2%{transform:none}78.8%{transform:translateY(-3px)}81.5%{transform:none}84.1%{transform:translateY(-3px)}86.7%{transform:none}89.3%{transform:translateY(-3px)}92%{transform:none}96%{transform:translateY(-3px)}100%{transform:none}}
+@keyframes zapasso{0%{transform:rotate(var(--a))}17%{transform:rotate(var(--b))}34%{transform:rotate(var(--a))}39.3%{transform:rotate(var(--b))}44.5%{transform:rotate(var(--a))}49.8%{transform:rotate(var(--b))}55.1%{transform:rotate(var(--a))}60.4%{transform:rotate(var(--b))}65.6%{transform:rotate(var(--a))}70.9%{transform:rotate(var(--b))}76.2%{transform:rotate(var(--a))}81.5%{transform:rotate(var(--b))}86.7%{transform:rotate(var(--a))}92%{transform:rotate(var(--b))}100%{transform:rotate(var(--a))}}
+@keyframes zaesteira{0%{transform:none}34%{transform:translateX(-24px)}92%{transform:translateX(-204px)}100%{transform:translateX(-216px)}}

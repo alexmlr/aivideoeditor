@@ -39,8 +39,11 @@ export function EnquadramentoEditor({ fonte: f, fontes, vertical, aoPiscar, peca
   const zMin = zoomMinimo(f.w, f.h, e.r, vertical)
 
   const mudar = useCallback(
-    (novo: Enquadramento) => atualizarFonte(f.id, { enq: enqLimpa(novo, f.w, f.h, vertical) }),
-    [atualizarFonte, f.id, f.w, f.h, vertical],
+    (novo: Enquadramento) => {
+      atualizarFonte(f.id, { enq: enqLimpa(novo, f.w, f.h, vertical) })
+      if (!useEditor.getState().enqOk) set({ enqOk: true })
+    },
+    [atualizarFonte, set, f.id, f.w, f.h, vertical],
   )
 
   // o quadro ocupa a célula (no vertical, a altura; no horizontal, a largura, sem passar da altura)
@@ -150,7 +153,7 @@ export function EnquadramentoEditor({ fonte: f, fontes, vertical, aoPiscar, peca
       zoomMin={zMin}
       mudar={mudar}
       aTodas={() => {
-        set({ fontes: useEditor.getState().fontes.map((o) => (o.id === f.id ? o : { ...o, enq: comEste(o) })) })
+        set({ enqOk: true, fontes: useEditor.getState().fontes.map((o) => (o.id === f.id ? o : { ...o, enq: comEste(o) })) })
         aoPiscar?.(fontes.map((o) => o.id))
       }}
     />

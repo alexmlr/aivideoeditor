@@ -406,6 +406,7 @@ const ATALHOS: [string, [string[], string][]][] = [
     [
       [[CTRL, 'Z'], 'Desfazer'],
       [[CTRL, 'Shift', 'Z'], 'Refazer'],
+      [[CTRL, 'F'], 'Pesquisar uma palavra no roteiro'],
       [['Delete'], 'Tirar o que está escolhido'],
       [['Esc'], 'Soltar a escolha ou fechar'],
       [['dois cliques'], 'No vídeo: ajustar o enquadramento'],

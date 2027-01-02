@@ -5,7 +5,6 @@ import { useMemo, useState } from 'react'
 import { escolhidoEm, PARTES_REF, quantasEscolhas, SECOES_DIR, type DirecaoKit, type SecaoDir } from '../core/direcaoKit'
 import { BotaoIA } from './BotaoIA'
 import { contarIdeia, criarTemplates, custoCriar, pedirQuantos, temDeOnde, useCriacao, useCriados, verCriado } from './criacaoKit'
-import { CustoEstimado } from './CustoEstimado'
 import { somar } from './estimativaIA'
 import { abrirEstudio } from './estudioEstado'
 import { JanelaCriacoes } from './JanelaCriacoes'
@@ -72,7 +71,7 @@ export function CriarTemplate() {
   const { dir, quantos, lendo } = s
   const erro = s.erroRef || s.erro
   const pode = temDeOnde(s)
-  const est = useMemo(() => (pode ? somar(custoCriar(s)) : null), [pode, s])
+  const est = useMemo(() => somar(custoCriar(s)), [s])
   const pct = ocupado && fazendo === 'kit' && barra ? barra.pct : null
   const rotulo = pct != null ? 'Criando ' + (quantos > 1 ? 'os templates' : 'o template') + '… ' + Math.round(pct * 100) + '%' : 'Criar ' + (quantos > 1 ? quantos + ' templates' : 'o template') + ' com Zivo IA'
   return (
@@ -98,16 +97,13 @@ export function CriarTemplate() {
               {erro}
             </p>
           )}
-          <BotaoIA pct={pct} off={!pode || ocupado || lendo > 0} aoClicar={() => void criarTemplates()}>
+          <BotaoIA pct={pct} off={!pode || ocupado || lendo > 0} est={est} aoClicar={() => void criarTemplates()}>
             {rotulo}
           </BotaoIA>
           {pct == null && (
-            <div className="ctsob">
-              <CustoEstimado est={est} rotulo="Custo estimado" />
-              <button type="button" className="vzlink" title="Monte o motion do seu jeito, com textos, formas e imagens, sem usar a IA" onClick={() => void abrirEstudio()}>
-                Ou crie do zero
-              </button>
-            </div>
+            <button type="button" className="vzlink ctzero" title="Monte o motion do seu jeito, com textos, formas e imagens, sem usar a IA" onClick={() => void abrirEstudio()}>
+              Ou crie do zero
+            </button>
           )}
         </div>
       </footer>

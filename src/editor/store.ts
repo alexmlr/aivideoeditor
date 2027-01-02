@@ -109,7 +109,9 @@ export interface EstadoEditor {
   /** Resposta da IA do último envio (null = sem IA). */
   decupagem: Decupagem | null
   items: ItemRoteiro[]
-  /** Clicou em "Ir para o Tratamento da Voz" na Decupagem: libera as etapas seguintes. */
+  /** A pessoa já ajustou o enquadramento (ou conferiu e concluiu na janela dele): no Upload, quem pulsa passa a ser o botão do próximo passo. */
+  enqOk: boolean
+  /** Clicou em "Ir para Tratamento da Voz" na Decupagem: libera as etapas seguintes. */
   cortesOk: boolean
   /** Passou pelo Tratamento da Voz (etapa opcional: não trava as seguintes). */
   audioOk: boolean
@@ -117,9 +119,9 @@ export interface EstadoEditor {
   audio: AjustesAudio
   /** A trilha (no máximo uma) e os efeitos sonoros do vídeo. */
   sons: SomExtra[]
-  /** Clicou em "Ir para Motion": libera o Motion. */
+  /** Clicou em "Ir para Finalização" na Edição: libera a Finalização. */
   insertsOk: boolean
-  /** Clicou em "Ir para a exportação": libera a Exportação. */
+  /** O mesmo, de quando o Motion era uma etapa à parte. */
   motionOk: boolean
   /** Motions do vídeo (etapa Motion). */
   motions: Motion[]
@@ -161,6 +163,7 @@ const inicial = () => ({
   segs: null,
   decupagem: null,
   items: [] as ItemRoteiro[],
+  enqOk: false,
   cortesOk: false,
   audioOk: false,
   audio: ajustesPadrao(),

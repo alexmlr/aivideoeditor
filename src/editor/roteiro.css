@@ -96,16 +96,18 @@
 .edv .fplay:hover{transform:scale(1.07);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 22%,transparent)}
 .edv .fplay:active{transform:scale(.94)}
 .edv .fplay:is(.atual,:hover){background:var(--grad-btn);color:#fff}
-.edv .rplay{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px 14px;min-height:46px;padding:7px 14px 7px 16px;background:var(--linha-x) bottom/100% 1px no-repeat}
+/* (à direita, o lugar da lupa: lupaRoteiro.css) */
+.edv .rplay{flex:none;position:relative;container:rplay/inline-size;display:flex;align-items:center;justify-content:space-between;gap:8px 14px;min-height:46px;padding:7px 54px 7px 16px;background:var(--linha-x) bottom/100% 1px no-repeat}
 .edv .rplay>span{display:flex;align-items:center;gap:8px;min-width:0;font-size:12.5px;font-weight:600;line-height:1.25;color:var(--muted)}
 .edv .rplay>span>.itocar{flex:none;width:15px;height:15px;color:var(--accent-ink)}
 .edv .rplay .meseg{flex:none;width:210px}
 .edv .rplay .meseg button{min-height:28px}
 @media (max-height:850px){
-  .edv .rplay{min-height:36px;padding-block:3px}
+  .edv .rplay{min-height:36px;padding:3px 50px 3px 16px}
   .edv .rplay .meseg button{min-height:24px}
-  /* (na Decupagem deitada, na linha do título: as falas ficam com a altura) */
-  .edv.modo-cortes:not(.modo-audio,.vertical) .rplay{position:absolute;top:11px;right:0;background:none}
+  /* (na Decupagem deitada, na linha do título: as falas ficam com a altura. Com a coluna estreita, no lugar dele) */
+  .edv.modo-cortes:not(.modo-audio,.vertical) .rplay{position:absolute;inset:11px 0 auto 54px;justify-content:flex-end;background:none}
+  @container rcab (max-width:790px){.edv.modo-cortes:not(.modo-audio,.vertical) .rhtit{opacity:0}}
 }
 .itocar{width:62%;height:62%}
 .itocar path{fill:currentColor;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round;transition:d .22s ease}
@@ -279,10 +281,11 @@
 
 /* ---------- embaixo: o tempo total (tela estreita) e o botão da próxima etapa ---------- */
 .edv .foot{flex:none;padding:10px 16px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-variant-numeric:tabular-nums}
-.export{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:46px;margin-top:14px;padding:8px 20px;border:0;border-radius:15px;background:var(--grad-btn);color:#fff;font-size:14px;font-weight:700;line-height:1.25;text-wrap:balance;box-shadow:0 10px 24px -12px color-mix(in srgb,var(--accent) 95%,transparent);transition:filter .16s,box-shadow .16s}
+.export{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:46px;margin-top:14px;padding:8px 20px;border:0;border-radius:15px;background:var(--grad-avanca);color:#fff;font-size:14px;font-weight:700;line-height:1.25;text-wrap:balance;box-shadow:0 10px 24px -12px color-mix(in srgb,var(--cor-avanca) 95%,transparent);transition:filter .16s,box-shadow .16s}
 .export svg{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s var(--mola)}
 .export:disabled{opacity:.4;box-shadow:none}
-.export:hover:not(:disabled){filter:brightness(1.08);box-shadow:0 12px 28px -10px color-mix(in srgb,var(--accent) 95%,transparent)}
+.export:hover:not(:disabled){filter:brightness(1.08);box-shadow:0 12px 28px -10px color-mix(in srgb,var(--cor-avanca) 95%,transparent)}
+.export.proxpasso{--ch:var(--cor-avanca)}
 .export:hover:not(:disabled) svg{transform:translateX(4px)}
 /* o que a IA fez (ou por que não fez), em cima do botão */
 .avisoia{flex:1 1 100%;display:flex;align-items:center;gap:9px;min-width:0;padding:7px 7px 7px 12px;border-radius:14px;background:color-mix(in srgb,var(--accent) 13%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 34%,transparent);font-size:12.5px;line-height:1.35}

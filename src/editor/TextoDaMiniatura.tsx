@@ -1,11 +1,13 @@
 // O texto que vai escrito na miniatura: o que mais pesa no clique. Ele abre a coluna, em destaque, e, se a pessoa pede a miniatura sem
 // escrever nada, nada vai para a IA: uma janela avisa e já traz o campo.
-import { useLayoutEffect, useRef, type ReactNode } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { aoCancelar } from './aoCancelar'
 import { BotaoFechar } from './BotaoFechar'
 import { BotaoIA } from './BotaoIA'
 import { Traco } from './ControleVoz'
+import { Preco } from './Creditos'
+import type { Estimativa } from './estimativaIA'
 import type { FormatoMini } from './miniatura'
 import './publicacao.css'
 
@@ -59,12 +61,13 @@ interface PropsAviso extends Omit<PropsTexto, 'foco'> {
   formato: FormatoMini
   /** O quadro do vídeo que vai com o pedido. */
   quadro?: string
-  custo: ReactNode
+  /** O preço de criar uma. */
+  est: Estimativa
   fechar: () => void
   criar: () => void
 }
 /** O aviso de que falta o texto. Fechar não gasta nada; "Criar sem texto" é para quem quer mesmo assim. */
-export function AvisoSemTexto({ formato, quadro, custo, fechar, criar, ...campo }: PropsAviso) {
+export function AvisoSemTexto({ formato, quadro, est, fechar, criar, ...campo }: PropsAviso) {
   const ref = useRef<HTMLDialogElement>(null)
   useLayoutEffect(() => {
     const d = ref.current
@@ -100,13 +103,13 @@ export function AvisoSemTexto({ formato, quadro, custo, fechar, criar, ...campo 
           {!texto && (
             <button type="button" className="vzlink" title="A Zivo IA cria a miniatura só com a imagem" onClick={criar}>
               Criar sem texto
+              <Preco est={est} />
             </button>
           )}
           <div>
-            <BotaoIA pct={null} off={!texto} aoClicar={criar}>
+            <BotaoIA pct={null} off={!texto} est={est} aoClicar={criar}>
               Criar com este texto
             </BotaoIA>
-            {custo}
           </div>
         </footer>
       </div>

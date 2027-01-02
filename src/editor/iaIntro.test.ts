@@ -100,7 +100,7 @@ describe('os nomes combinam com os da função "ideias-abertura"', () => {
       expect(Object.keys(vao).length).toBeLessThanOrEqual(limite('MAX_MODELOS'))
       for (const [id, d] of Object.entries(vao)) expect(d.length, id).toBeLessThanOrEqual(limite('MAX_LINHA'))
     }
-    // o custo mostrado embaixo do botão conta essa lista
+    // o preço mostrado no botão conta essa lista
     const letras = Object.entries(modelosPorEscrito('abre')).reduce((n, [id, d]) => n + id.length * 2 + d.length + 8, 0)
     const antes = bloco('  abre: {', '\n  },').length
     expect(Math.abs(letras - antes - LISTA_ABERTURAS) / LISTA_ABERTURAS).toBeLessThan(0.12)

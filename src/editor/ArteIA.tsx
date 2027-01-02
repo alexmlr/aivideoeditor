@@ -8,7 +8,6 @@ import { useArtes } from './artes'
 import { BotaoIA } from './BotaoIA'
 import { criarArtes, custoArte, pedirArte, podeCriarArte, useCriacaoArte, verArte } from './criacaoArte'
 import { useCriacao } from './criacaoKit'
-import { CustoEstimado } from './CustoEstimado'
 import { somar } from './estimativaIA'
 import { Textos } from './IntroCampos'
 import { escolhidaNaArte, JanelaDirecaoArte, partesDaDirecao } from './JanelaDirecaoArte'
@@ -34,7 +33,7 @@ export function ArteIA({ lado, v }: { lado: LadoVinheta; v: Vinheta }) {
   const pode = podeCriarArte(refs.length, ideia)
   const { titulo, sub } = v.modelo
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const est = useMemo(() => (pode ? somar(custoArte(lado)) : null), [pode, lado, refs, dir, ideia, quantas, titulo, sub])
+  const est = useMemo(() => somar(custoArte(lado)), [lado, refs, dir, ideia, quantas, titulo, sub])
   const pct = ocupado && fazendo === 'arte' && barra ? barra.pct : null
   const n = quantasDaArte(dir, !!logo) + (ideia.trim() ? 1 : 0)
   const [uma, varias] = abre ? ['a abertura', 'aberturas'] : ['o encerramento', 'encerramentos']
@@ -74,10 +73,9 @@ export function ArteIA({ lado, v }: { lado: LadoVinheta; v: Vinheta }) {
             {aviso}
           </p>
         )}
-        <BotaoIA pct={pct} off={!pode || ocupado || lendo > 0 || procurando} aoClicar={() => void criarArtes(lado)}>
+        <BotaoIA pct={pct} off={!pode || ocupado || lendo > 0 || procurando} est={est} aoClicar={() => void criarArtes(lado)}>
           {pct != null ? 'Criando ' + (quantas > 1 ? (abre ? 'as ' : 'os ') + varias : uma) + '… ' + Math.round(pct * 100) + '%' : 'Criar ' + (quantas > 1 ? quantas + ' ' + varias : uma) + ' com Zivo IA'}
         </BotaoIA>
-        {pct == null && <CustoEstimado est={est} rotulo="Custo estimado" />}
       </div>
       {direcao && <JanelaDirecaoArte base={v.modelo} abre={abre} logo={logo} fechar={() => setDirecao(false)} />}
     </>

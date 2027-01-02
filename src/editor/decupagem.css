@@ -8,102 +8,46 @@
 .edv .meio>.cprot{flex:1 1 0}
 .cpin{display:flex;flex-direction:column;gap:12px;height:100%;padding:13px 14px 14px}
 .cpcab{flex:none;display:flex;align-items:center;gap:11px;min-width:0}
-.cpcab>b{min-width:0;font-size:16px;font-weight:700;letter-spacing:-.01em;line-height:1.25}
-.cpcab>em{flex:none;padding:3px 11px;border-radius:99px;font-size:11.5px;font-style:normal;font-weight:600;color:var(--muted);background:var(--sunk);box-shadow:var(--anel)}
+.cpcab>b,.cpcab>div>b{min-width:0;font-size:16px;font-weight:700;letter-spacing:-.01em;line-height:1.25}
 .cpcab>small{margin-left:auto;font-size:12px;color:var(--muted);white-space:nowrap}
-.cpcab>.trx{margin-left:auto}
-
-/* o que a IA procura; depois de comparar, quanto falta resolver (âmbar, como no roteiro) */
-.cpcartoes{flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0;padding:0;list-style:none}
-.cpcartoes li{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;gap:12px;min-height:84px;padding:10px 13px 10px 11px;border-radius:16px;background:var(--sunk);box-shadow:var(--anel);transition:box-shadow .2s}
-.cpcartoes li::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(70% 100% at 10% 0%,color-mix(in srgb,var(--pa) 15%,transparent),transparent 76%)}
-.cpcartoes li>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.cpcartoes b{font-size:13.5px;font-weight:700;line-height:1.25}
-.cpcartoes small{font-size:12px;line-height:1.35;color:var(--muted);text-wrap:balance}
-.cpcartoes strong{flex:none;font-size:27px;font-weight:700;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-.cpcartoes .pend{--pa:var(--warn);--pb:var(--warn);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--warn) 42%,transparent)}
-.cpcartoes .pend strong{color:var(--warn)}
-.cpcartoes .pend .ilu .s{stroke:#241a05}
-.cpcartoes .zero strong{color:var(--ok)}
-.cpnota{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:3px 12px;margin:0;font-size:12px;line-height:1.35;color:var(--muted)}
-.cpnota b{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--ok)}
-.cpnota .vztraco{width:15px;height:15px;stroke-width:2.3}
-
-/* soltar, enviar ou colar o roteiro */
-.cpsolta{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:11px;padding:12px;border:1.5px dashed color-mix(in srgb,var(--pa) 42%,var(--line-strong));border-radius:18px;background:radial-gradient(54% 78% at 50% 18%,color-mix(in srgb,var(--pa) 15%,transparent),transparent 78%),color-mix(in srgb,var(--sunk) 60%,transparent);text-align:center;cursor:pointer;transition:border-color .2s,background-color .2s}
-.cpsolta .ilu{width:82px;height:70px}
-.cpsolta .ilu .b{transition:transform .3s var(--mola)}
-.cpsolta>b{font-size:15px;font-weight:700}
-.cpsolta>small{font-size:12px;color:var(--muted)}
-.cpsolta:hover,.sobre .cpsolta{border-color:var(--accent);background-color:color-mix(in srgb,var(--pa) 9%,var(--sunk))}
-.cpsolta:hover .ilu .b,.sobre .cpsolta .ilu .b{transform:translateY(-4px)}
-.cpbts{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
-.cpbt{display:inline-flex;align-items:center;justify-content:center;gap:8px;flex:none;min-height:38px;padding:0 17px;border:0;border-radius:99px;background:color-mix(in srgb,var(--panel) 78%,transparent);box-shadow:var(--anel-forte);font-size:13px;font-weight:600;white-space:nowrap;transition:background .16s,box-shadow .16s,filter .16s}
+.cpcab>div{flex:1;min-width:0}
+.cpcab em{display:inline-block;margin-left:9px;padding:2px 10px;border-radius:99px;font-size:11px;font-style:normal;font-weight:600;color:var(--muted);background:var(--sunk);box-shadow:var(--anel);vertical-align:1.5px}
+.cpcab>div>small{display:block;margin-top:2px;font-size:12.5px;line-height:1.35;color:var(--muted);text-wrap:balance}
+.cpcab>.trx{position:relative}
+.cpbt{display:inline-flex;align-items:center;justify-content:center;gap:8px;flex:none;min-height:34px;padding:0 16px;border:0;border-radius:99px;background:color-mix(in srgb,var(--panel) 78%,transparent);box-shadow:var(--anel-forte);font-size:12.5px;font-weight:600;white-space:nowrap;transition:background .16s,box-shadow .16s,filter .16s}
 .cpbt:hover:not(:disabled){background:color-mix(in srgb,var(--accent) 18%,transparent);box-shadow:inset 0 0 0 1px var(--accent)}
 .cpbt:disabled{opacity:.45;cursor:default}
-.cpbt .vztraco{width:17px;height:17px}
-.cpbt.cheio{background:var(--grad-btn);color:#fff;box-shadow:0 10px 22px -12px color-mix(in srgb,var(--accent) 95%,transparent)}
-.cpbt.cheio:hover{background:var(--grad-btn);filter:brightness(1.1);box-shadow:0 10px 22px -12px color-mix(in srgb,var(--accent) 95%,transparent)}
-.cpbts .cpbt{padding-left:14px}
+.cpbt svg{width:16px;height:16px}
 .cperro{flex:none;padding:8px 13px;border-radius:13px;font-size:12.5px;line-height:1.4;color:var(--cut);background:var(--cut-bg)}
-
-/* o roteiro escolhido (ou colado), o texto e o botão que compara */
-.cparq{flex:none;display:flex;align-items:center;gap:8px;min-height:52px;padding:8px 9px;border-radius:16px;background:linear-gradient(120deg,color-mix(in srgb,var(--pa) 19%,var(--sunk)),color-mix(in srgb,var(--pb) 6%,var(--sunk)));box-shadow:var(--anel)}
-.cparq>i{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:color-mix(in srgb,var(--pa) 24%,transparent);color:var(--accent-ink)}
-.cparq>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;margin-left:3px}
-.cparq b{overflow:hidden;font-size:13.5px;font-weight:600;line-height:1.3;white-space:nowrap;text-overflow:ellipsis}
-.cparq small{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
-.cparq .cpbt{min-height:32px;padding:0 14px;font-size:12.5px}
-.cparq .so{width:32px;padding:0}
-.cparq .so .vztraco{width:15px;height:15px;stroke-width:2.2}
-.cparq .so:hover:not(:disabled){background:var(--cut-bg);color:var(--cut);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--cut) 45%,transparent)}
-.cprot textarea{flex:1 1 110px;min-height:58px;width:100%;resize:none;padding:12px 15px;border:0;border-radius:16px;background:var(--sunk);box-shadow:var(--anel);color:var(--ink);font:inherit;line-height:1.6;scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent;transition:box-shadow .16s}
-.cprot textarea:focus{outline:none;box-shadow:inset 0 0 0 1.5px var(--accent)}
-.cprot textarea:disabled{opacity:.6}
+.cprot:not(.emjan) .rotin{flex:1 1 120px;min-height:0}
+.cprot:not(.emjan) .rotin textarea{height:100%;min-height:46px}
 .cppe{flex:none;display:flex;flex-direction:column;align-items:center;gap:8px}
 .cppe .vzgrad{width:min(100%,400px);min-height:42px}
+.cppe .trok{min-width:220px;margin:0}
 
-/* coluna baixa ou estreita: os cartões ficam menores e, sem contagem, dão lugar ao roteiro */
-@container cprot (max-width:640px) or (max-height:390px){
-  .cpcartoes{gap:8px}
-  .cpcartoes li{min-height:0;gap:9px;padding:8px 11px 8px 9px}
-  .cpcartoes .ilu{width:35px;height:30px}
-  .cpcartoes small{display:none}
-  .cpcartoes strong{font-size:20px}
-}
-@container cprot (max-width:640px){.cpcartoes b{font-size:12.5px}}
-@container cprot (max-width:460px){
-  .cpcartoes li{flex-direction:column;gap:5px;padding:9px 6px;text-align:center}
-  .cpcartoes li>div{flex:none}
-  .cpcartoes strong{position:absolute;right:8px;top:7px;font-size:15px}
-}
+/* coluna baixa: o desenho sai, e fica a caixa */
+@container cprot (max-height:600px){.cprot .exin{font-size:clamp(9.5px,1.5cqw,10.5px)}}
+@container cprot (max-height:450px){.cprot .exrot{display:none}}
 @container cprot (max-height:390px){
-  .cpin{gap:8px;padding-block:10px}
-  .cpsolta{gap:8px;padding:8px}
-  .cpsolta .ilu{width:58px;height:50px}
-  .cpnota span{display:none}
-  .cparq{min-height:0;padding-block:6px}
-  .cprot textarea{flex-basis:40px;min-height:40px;padding-block:8px}
-  .cppe{gap:5px}
-  .cppe .vzgrad{min-height:36px;padding-block:7px}
+  .cpin{gap:9px;padding-block:10px}
+  .cprot .rotin textarea{padding-block:9px}
+  .cppe .vzgrad{min-height:38px;padding-block:7px}
 }
-@container cprot (max-height:320px){.cpcartoes:not(.contados),.cpsolta>.ilu,.cpnota{display:none}}
-@container cprot (max-height:250px){
-  .cpcartoes.contados li{flex-direction:row;gap:6px;padding:4px 10px;text-align:left}
-  .cpcartoes.contados li>div{flex:1}
-  .cpcartoes.contados strong{position:static;font-size:15px}
-  .cpcartoes.contados .ilu,.cpin:has(.cparq)>.cpcab{display:none}
-}
-@container cprot (max-height:210px){.cpsolta>small,.cpsolta>b{display:none}}
-@container cprot (max-width:330px){.cpcab>em{display:none}}
+@container cprot (max-height:300px){.cpcab>div>small{display:none}}
+/* coluna estreita: do roteiro enviado fica o que importa, que é o que o editor reconheceu nele */
+@container cprot (max-width:640px){.rotact>small>i~span{display:none}}
+@container cprot (max-width:470px){.rotact>small>b~span{display:none}}
+@container cprot (max-width:420px){.rotact>small>i:not(:only-child){display:none}}
+@container cprot (max-width:400px){.cpcab em{display:none}}
+@container cprot (max-width:330px){.cpcab>.blic{display:none}.rotact:has(.rotx)>.mebt{padding-inline:12px}.rotact:has(.rotx)>.mebt>span{position:absolute;opacity:0}}
 
 /* na janela (vídeo horizontal): sem moldura, na altura do conteúdo */
-.rotjan:has(>.emjan){width:min(770px,100%)}
+.rotjan:has(>.emjan),.rotjan:has(>.exrot){width:min(770px,100%)}
 .cprot.emjan{container:cprot/inline-size;border:0;border-radius:0;background:none;overflow:visible}
 .emjan::before{display:none}
 .emjan>.cpin{height:auto;gap:15px;padding:0}
-.emjan .cpsolta{min-height:min(250px,34vh)}
-.emjan textarea{flex:none;height:min(270px,34vh)}
+.emjan .cpcab>div>b{font-size:17px}
+@media (max-height:640px){.rotjan .exrot{display:none}}
 
 /* o botão que abre a janela, ao lado do que leva à próxima etapa */
 .cpabre{position:relative;isolation:isolate;overflow:hidden;flex:1 1 auto;display:flex;align-items:center;gap:11px;min-width:0;min-height:46px;padding:5px 16px 5px 8px;border:0;border-radius:15px;background:linear-gradient(120deg,color-mix(in srgb,var(--accent) 24%,transparent),color-mix(in srgb,#d946ef 12%,transparent));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 45%,transparent);text-align:left;transition:box-shadow .16s,filter .16s}
@@ -114,14 +58,19 @@
 .cpabre:hover{box-shadow:inset 0 0 0 1.5px var(--accent)}
 .cpabre>i{position:absolute;left:0;top:0;bottom:0;z-index:-1;min-width:10px;background:linear-gradient(90deg,color-mix(in srgb,var(--pa) 50%,transparent),color-mix(in srgb,var(--pb) 55%,transparent));transition:width .3s ease-out}
 .cpresumo{flex:1 1 100%;min-width:0;display:flex;flex-direction:column;gap:8px}
-.cpresumo .cpcartoes{gap:8px}
-.cpresumo .cpnota span{display:none}
-.cpresumo .cpnota:not(:has(b)){display:none}
-.cpresumo .cpcartoes li{min-height:0;gap:9px;padding:7px 12px 7px 8px}
-.cpresumo .ilu{width:35px;height:30px}
-.cpresumo .cpcartoes b{font-size:12.5px}
-.cpresumo .cpcartoes small{display:none}
-.cpresumo .cpcartoes strong{font-size:20px}
+/* de um texto, quantos pontos de cada tipo faltam conferir (âmbar, como no roteiro) */
+.cpcartoes{flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0;padding:0;list-style:none}
+.cpcartoes li{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;gap:9px;padding:7px 12px 7px 8px;border-radius:16px;background:var(--sunk);box-shadow:var(--anel)}
+.cpcartoes li::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(70% 100% at 10% 0%,color-mix(in srgb,var(--pa) 15%,transparent),transparent 76%)}
+.cpcartoes .ilu{width:35px;height:30px}
+.cpcartoes b{flex:1;min-width:0;font-size:12.5px;font-weight:700;line-height:1.25}
+.cpcartoes strong{flex:none;font-size:20px;font-weight:700;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.cpcartoes .pend{--pa:var(--warn);--pb:var(--warn);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--warn) 42%,transparent)}
+.cpcartoes .pend strong{color:var(--warn)}
+.cpcartoes .pend .ilu .s{stroke:#241a05}
+.cpcartoes .zero strong{color:var(--ok)}
+.cpnota{flex:none;display:flex;align-items:center;gap:6px;margin:0;font-size:12px;font-weight:600;color:var(--ok)}
+.cpnota .vztraco{width:15px;height:15px;stroke-width:2.3}
 
 /* ---------- ordem das partes ---------- */
 .partes{position:relative;isolation:isolate;container:partes/inline-size;flex:none;display:flex;flex-direction:column;gap:11px;min-width:0;padding:12px 14px 13px;border:1px solid var(--line);border-radius:16px;background:var(--panel);overflow:hidden}
@@ -211,20 +160,23 @@
 }
 
 /* ---------- a faixa do roteiro, embaixo das partes: discreta, porque é opcional ---------- */
-.cpfaixa{flex:none;display:grid;gap:9px;min-width:0;padding:8px 9px 8px 14px;border:1px solid var(--line);border-radius:16px;background:var(--panel)}
+.cpfaixa{flex:none;container:cpfaixa/inline-size;display:grid;gap:9px;min-width:0;padding:8px 9px 8px 14px;border:1px solid var(--line);border-radius:16px;background:var(--panel)}
 .cpfaixa.sobre{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--panel))}
 .cpfaixa>div{display:flex;align-items:center;gap:11px;min-width:0}
 .cpfaixa>div>.vztraco{flex:none;width:20px;height:20px;color:var(--muted)}
 .cpfaixa>div>span{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:1px 9px}
-.cpfaixa b{font-size:13px;font-weight:650;white-space:nowrap}
-@media (max-height:900px){.cpfaixa small{display:none}.cpfaixa .cpbt{min-height:32px}}
-.cpfaixa small{font-size:12px;line-height:1.35;color:var(--muted)}
-.cpfaixa .cpcartoes{gap:8px;margin-left:-5px}
-.cpfaixa .cpcartoes li{min-height:0;gap:9px;padding:6px 12px 6px 8px}
-.cpfaixa .cpcartoes .ilu{width:35px;height:30px}
-.cpfaixa .cpcartoes small{display:none}
-.cpfaixa .cpcartoes strong{font-size:19px}
-.cpfaixa .cpnota{display:none}
+.cpfaixa>.plinha{gap:6px}
+.cpfaixa>div>span>b{font-size:13px;font-weight:650;white-space:nowrap}
+.cpfaixa>div>span>small{min-width:0;font-size:12px;line-height:1.35;color:var(--muted);overflow-wrap:anywhere}
+.cpfaixa>div>span i{font-style:normal}
+/* janela baixa: a faixa fica numa linha só */
+@media (max-height:900px){
+  .cpfaixa>div>.cpbt{min-height:32px}
+  @container cpfaixa (max-width:600px){.cpfaixa>div>span i{display:none}}
+  @container cpfaixa (max-width:430px){.cpfaixa>div>span>small{display:none}}
+}
+.cpfaixa>:is(.cpcartoes,.plinha){margin-left:-5px}
+.cpfaixa>.cpnota{display:none}
 @container partes (max-width:380px){.partes .cpcab>small{display:none}}
 @media (max-height:900px) and (min-width:1101px){
   .edv .partes{gap:7px;padding-block:8px 9px}

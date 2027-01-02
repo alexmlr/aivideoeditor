@@ -7,7 +7,6 @@ import { abrirPublicar } from './abaPublicar'
 import { BotaoIA } from './BotaoIA'
 import { Traco } from './ControleVoz'
 import { useCopiar } from './copiar'
-import { CustoEstimado } from './CustoEstimado'
 import { baixarArquivo } from './downloads'
 import { estimarPublicar, somar } from './estimativaIA'
 import { falasDoVideo } from './falasVideo'
@@ -297,7 +296,7 @@ export function AbaTextos() {
       <Escolhas
         pe={
           <>
-            <BotaoIA pct={indo} off={!est || indo != null} aoClicar={() => void escreverTextos()}>
+            <BotaoIA pct={indo} off={!est || indo != null} est={est} aoClicar={() => void escreverTextos()}>
               {indo != null ? 'Escrevendo… ' + Math.round(indo * 100) + '%' : r ? 'Escrever outros com Zivo IA' : 'Escrever com Zivo IA'}
             </BotaoIA>
             {erro && indo == null && (
@@ -305,7 +304,6 @@ export function AbaTextos() {
                 {erro}
               </p>
             )}
-            <CustoEstimado est={est} rotulo="Custo estimado" />
             {antes && indo == null && (
               <button type="button" className="vzlink" onClick={voltarTextos}>
                 {voltou ? 'Ir para os textos mais novos' : 'Voltar para os textos de antes'}

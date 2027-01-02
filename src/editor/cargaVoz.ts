@@ -3,6 +3,7 @@
 // até perto do fim (como a da transcrição no Upload) e nunca volta.
 import { useEffect } from 'react'
 import { create } from 'zustand'
+import { enchidoAgora } from './aplicaEstilo'
 import { useVoz } from './vozEstado'
 
 interface Carga {
@@ -14,10 +15,13 @@ interface Carga {
 }
 export const useCargaVoz = create<Carga>(() => ({ p: null, txt: '', umClique: false }))
 
-/** A etapa de agora: o texto, de onde a barra parte e até onde pode ir. `exato` = a posição certa, sem avançar sozinha. */
-export function etapaCarga(v: { fase: string; pct: number; volume: unknown }, umClique: boolean): { txt: string; de: number; ate: number; exato?: boolean } | null {
+/**
+ * A etapa de agora: o texto, de onde a barra parte e até onde pode ir. `exato` = a posição certa, sem avançar sozinha. `umClique` = quanto do 1
+ * clique já andou (null = ele não está rodando).
+ */
+export function etapaCarga(v: { fase: string; pct: number; volume: unknown }, umClique: number | null): { txt: string; de: number; ate: number; exato?: boolean } | null {
   if (v.fase === 'erro') return null
-  if (umClique && v.volume) return { txt: 'Ajustando a sua voz…', de: 0, ate: 97 }
+  if (umClique != null && v.volume) return { txt: 'Ajustando a sua voz…', de: umClique, ate: 99, exato: true }
   if (v.volume) return null
   if (v.fase === 'analisando') return { txt: 'Analisando a gravação…', de: 50, ate: 78 }
   if (v.fase === 'pronto') return { txt: 'Desenhando a onda…', de: 78, ate: 98 }
@@ -36,7 +40,7 @@ export function useMoverCarga() {
   useEffect(() => {
     const anda = () => {
       const { p, txt, umClique } = useCargaVoz.getState()
-      const e = etapaCarga(useVoz.getState(), umClique)
+      const e = etapaCarga(useVoz.getState(), umClique ? enchidoAgora() : null)
       if (e) useCargaVoz.setState({ p: passoCarga(p, e), txt: e.txt })
       else if (p != null || txt) useCargaVoz.setState({ p: null, txt: '' })
     }

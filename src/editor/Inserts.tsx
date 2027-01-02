@@ -46,7 +46,7 @@ export function Inserts() {
               nav('/exportacao')
             }}
           >
-            Ir para a finalização
+            Ir para Finalização
           </BotaoProxima>
         </div>
       }

@@ -30,24 +30,21 @@ import './chatEdicao.css'
 
 // ---------- as portas de entrada ----------
 
-/** No Upload, embaixo do roteiro: os dois jeitos de a IA editar tudo, cada um com a imagem do que ele faz. */
+/** No Upload, embaixo do roteiro: os dois jeitos de a IA editar tudo, cada um com a imagem do que ele faz e uma frase só. */
 export const ChamadaEdicao = () => (
   <div className="chchama pr-api">
     <div>
-      <Porta k="tudo" nome="Editar o vídeo todo automaticamente com Zivo IA" txt="Você só escolhe o estilo" principal aoClicar={() => abrirConversa()} />
-      <Porta k="modelo" nome="Editar com base em um vídeo já editado" txt="Fica no mesmo estilo" aoClicar={() => abrirConversa(true)} />
+      <Porta k="tudo" nome="Editar o vídeo todo com Zivo IA" principal aoClicar={() => abrirConversa()} />
+      <Porta k="modelo" nome="Editar no estilo de outro vídeo" aoClicar={() => abrirConversa(true)} />
     </div>
   </div>
 )
-function Porta({ k, nome, txt, principal, aoClicar }: { k: IdPorta; nome: string; txt: string; principal?: boolean; aoClicar: () => void }) {
+function Porta({ k, nome, principal, aoClicar }: { k: IdPorta; nome: string; principal?: boolean; aoClicar: () => void }) {
   return (
     <button type="button" className={'chporta' + (principal ? ' principal' : '')} data-zivo={k} onClick={aoClicar}>
       <span>
         <ImagemPorta k={k} />
-        <span>
-          <b>{nome}</b>
-          <small>{txt}</small>
-        </span>
+        <b>{nome}</b>
       </span>
     </button>
   )
@@ -90,7 +87,7 @@ function Janela() {
   const feito = useEdicao((s) => !!s.feito)
   const parte = useConversa((s) => (noModelo ? s.parte : ''))
   const segueUm = pede || noModelo
-  const nome = segueUm ? 'Editar com base em um vídeo já editado' : 'Editar o vídeo todo com Zivo IA'
+  const nome = segueUm ? 'Editar no estilo de outro vídeo' : 'Editar o vídeo todo com Zivo IA'
   useLayoutEffect(() => {
     if (ref.current && !ref.current.open) ref.current.showModal()
     // (o navegador põe o foco no primeiro botão)

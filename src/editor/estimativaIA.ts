@@ -1,6 +1,7 @@
-// Estimativa do custo de IA de cada ação, antes de clicar (mostrada só para administradores, em reais).
+// Estimativa do custo de IA de cada ação, antes de clicar: aparece dentro do botão, em créditos (Creditos.tsx).
 // É uma conta aproximada no navegador: tokens ≈ caracteres ÷ 3,5 e a saída proporcional à entrada.
 // Preços conferidos em 12/12/2026; quando mudarem, troque aqui (no futuro, uma tabela editável pelo admin).
+import { guiaRoteiro } from '../core/roteiroTopicos'
 
 /** Preços em dólar e câmbio usado na conversão. */
 export const PRECOS = {
@@ -51,17 +52,21 @@ export function estimarTranscricao(segundos: number): number {
   return segundos > 0 ? (segundos / 3600) * PRECOS.scribeHora : 0
 }
 
-/** Decupagem a partir do tamanho do pedido (caracteres do texto enviado à IA). Esforço médio, até 32 mil tokens de saída. */
+/**
+ * Decupagem, e a comparação com o roteiro, que é a mesma chamada, pelo tamanho do pedido (caracteres do texto enviado à IA). Esforço médio, até
+ * 32 mil tokens de saída: ela cresce com o que foi falado e com os assuntos do roteiro. Medido em seis chamadas de verdade, de vídeos de 49 s a
+ * 7 min e meio (até 02/01/2027): a conta dá entre 0,97 e 1,22 vez o que foi cobrado.
+ */
 export function estimarDecupagem(charsPedido: number): number {
   if (charsPedido <= 0) return 0
-  const ent = tok(FIXO.decupar + charsPedido) + EXTRA_FORMATO
-  const sai = Math.min(32000, 1500 + 0.35 * tok(charsPedido))
-  return claude(ent, sai)
+  return claude((FIXO.decupar + charsPedido) / CPT_MEDIDO + EXTRA_FORMATO, Math.min(32000, 250 + 0.22 * charsPedido))
 }
 
+/** O que explica à IA como ler o roteiro, seja ele um texto ou só tópicos (guiaRoteiro, em core/roteiroTopicos.ts). */
+const GUIA_ROTEIRO = guiaRoteiro('-').length
 /** Tamanho provável do pedido da decupagem quando ainda não há transcrição (só a duração). */
 export function charsPedidoPorDuracao(segundos: number, charsRoteiro = 0): number {
-  return (segundos / 60) * CHARS_POR_MINUTO + Math.min(charsRoteiro, 60000) + 300
+  return (segundos / 60) * CHARS_POR_MINUTO + (charsRoteiro > 0 ? GUIA_ROTEIRO + Math.min(charsRoteiro, 60000) : 0) + 300
 }
 
 /**

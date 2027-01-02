@@ -57,7 +57,6 @@
 .tria>.vzcomia{width:100%}
 .tria>.vzcomia.indo:disabled{opacity:1;cursor:progress}
 .tria .vzerro{text-align:center}
-.tria .custoest{margin:0}
 
 /* janela baixa: tudo mais junto */
 @media (max-height:900px){

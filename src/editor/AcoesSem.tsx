@@ -484,6 +484,35 @@ const CENAS: Record<IdDica, () => ReactNode> = {
       ))}
     </Palco>
   ),
+  /** A janela do trem: a paisagem corre mais depressa, e o rolo de filme, em cima da mesinha, continua igual. */
+  veloc: () => (
+    <Palco de="#4b3590" ate="#150e36" luz={AM} ly={28} d={7.5}>
+      <rect x="6" y="2" width="148" height="62" rx="14" fill="#241850" />
+      <clipPath id="sem-trem"><rect x="11" y="7" width="138" height="52" rx="10" /></clipPath>
+      <g clipPath="url(#sem-trem)">
+        <path d="M11 7h138v52H11z" fill="#ffb36b" /><path d="M11 30h138v29H11z" fill="#ff8f7a" /><circle cx="60" cy="29" r="9" fill="#fff3cf" />
+        <M f="0 x0 l|40 x-8 l|100 x-44"><path d="M0 44l24-18 16 13 26-23 24 22 22-14 24 18 24-21 26 23 20-15 24 14V60H0z" fill="#c0638f" /></M>
+        <M f="0 x0 l|40 x-24 l|100 x-150"><path d={'M0 50' + 'q20-13 40 0t40 0'.repeat(5) + 'V60H0z'} fill="#73408f" /></M>
+        <M f="0 x0 l|40 x-56 l|100 x-400">{Array.from({ length: 17 }, (_, i) => <path key={i} d={`M${i * 34 + 20} 60V46m-6.500 5l6.500-17 6.500 17z`} fill="#35205f" stroke="#35205f" strokeWidth="2" strokeLinejoin="round" />)}</M>
+        <path d="M11 55h138v5H11z" fill="#2a184e" />
+        <M f="0 o0|40 o0|50 o1"><M f="0 x40 l|40 x40 l|100 x-420"><path d={Array.from({ length: 14 }, (_, i) => `M${i * 42 + (i % 3) * 9} ${14 + ((i * 17) % 34)}h${18 + (i % 4) * 5}`).join('')} stroke="#fff" strokeOpacity=".75" strokeWidth="1.3" strokeLinecap="round" /></M></M>
+      </g>
+      <path d="M11 17a10 10 0 0 1 10-10h34L30 59h-9a10 10 0 0 1-10-10z" fill="#fff" opacity=".09" />
+      <M x={122} y={20} f="0 s1|39 s1|43 s1.18 b|50 s1">
+        <Placa c="#160f38" w={40} h={17} />
+        <M f="0 o1|40 o1|42 o0"><T y={3.8} s={10.5} w={800}>1,0 x</T></M>
+        <M f="0 o0|40 o0|42 o1"><T y={3.8} s={10.5} w={800} c={AM}>2,0 x</T></M>
+      </M>
+      <path d="M0 80h160v10H0z" fill="#8a5b45" /><path d="M0 80h160v2.2H0z" fill="#b77f5f" />
+      <g transform="translate(40 66)">
+        <circle r="14.5" fill="#dfe3f7" /><circle r="14.500" fill="none" stroke="#9aa2cf" strokeWidth="1.2" />
+        {[0, 1, 2, 3, 4].map((i) => <circle key={i} r="3.9" cx={(Math.sin(i * 1.2566) * 8.4).toFixed(2)} cy={(-Math.cos(i * 1.2566) * 8.4).toFixed(2)} fill="#2b2250" />)}<circle r="2" fill="#2b2250" />
+      </g>
+      <g transform="translate(86 72.500)"><Placa t="Seu vídeo: 0:42" c="#fff" cor="#2a1a5a" w={60} h={13} s={7.2} /></g>
+      <M x={120} y={72.5} f={surge(66)}><Certo r={7} /></M>
+      <Ponteiro f="0 x150 y88|28 x126 y23|44|58 x152 y70" clica={[39]} />
+    </Palco>
+  ),
   /** Um clique empurra a primeira peça do dominó, e cada uma faz a parte dela até o vídeo pronto. */
   tudo: () => (
     <Palco de="#4a28a8" ate="#120b35" luz="#c79bff">
@@ -629,6 +658,73 @@ const CENAS: Record<IdDica, () => ReactNode> = {
       <M x={80} f="0 y8|12 y8 l|66 y82|74 y108"><path d="M-6-6h12l2 8-8 7-8-7z" fill="#fff" /><rect x="-2" y="6" width="4" height="10" rx="2" fill="#d6ceff" stroke="#8f82cf" strokeWidth=".6" /></M>
       {[33, 53, 73].map((y, i) => <M key={y} x={80} y={y} f={surge(66 + i * 4)}>{i === 1 ? <><circle r="7" fill={AM} /><T y={3.6} s={10} w={900} c="#2a1a4a">!</T></> : <Certo r={6} />}</M>)}
       <M x={121} y={57} f={surge(74)}><T s={7.5} c={AM}>Faltou falar</T></M>
+    </Palco>
+  ),
+  /** A lupa corre pela folha: dentro dela o texto cresce e se lê, e a palavra procurada fica acesa por onde ela passa. */
+  lupa: () => {
+    const z = 1.7
+    /** Por onde a lupa vai: o ponto da volta (%) e o lugar. */
+    const passa = [[0, 186, -8], [13, 76, 21], [23, 76, 21], [37, 112, 47], [47, 112, 47], [61, 46, 72], [71, 46, 72], [84, 133, 73]]
+    const vai = (k: number) => passa.map(([p, x, y]) => `${p} x${(x * k).toFixed(1)} y${(y * k).toFixed(1)}`).join('|')
+    const folha = (lente?: boolean) => (
+      <>
+        <path d={'M25 21h15M46 21h12M94 21h20M120 21h14M25 34h26M57 34h13M76 34h24M106 34h28M25 47h12M43 47h22M71 47h22M131 47h3M25 60h22M53 60h26M85 60h10M101 60h28M65 73h19M90 73h12M108 73h16' + (lente ? '' : 'M66 21h20M102 47h20M36 73h20')} stroke="#cdd1ec" strokeWidth="4.8" strokeLinecap="round" />
+        {[[76, 21, 15], [112, 47, 39], [46, 73, 63]].map(([x, y, p]) => (
+          <g key={p} transform={`translate(${x} ${y})`}>
+            {lente && <T y={2.4} s={6.6} c="#2a2460">preço</T>}
+            <M f={`0 o0 s.7|${p} o0 s.7 b|${p + 5} o1 s1`}><rect x="-13" y="-5.6" width="26" height="11.2" rx="3.2" fill={AZ} /><T y={2.4} s={6.6}>preço</T></M>
+          </g>
+        ))}
+      </>
+    )
+    return (
+      <Palco de="#3346a8" ate="#0c1238" luz={CE} lx={60} ly={40} d={7}>
+        <path d="M14 8h132v92H14z" fill="#aeb9f5" opacity=".35" transform="rotate(-3.5 80 50)" />
+        <path d="M14 9h132v92H14z" fill={ES} opacity=".3" /><path d="M14 7h132v92H14z" fill="#fbfaff" />
+        {folha()}
+        <M f={vai(1)}>
+          <g transform="rotate(42)"><rect x="20" y="1" width="36" height="8.6" rx="4.3" fill={ES} opacity=".28" /><path d="M18-2.6h9v5.2h-9z" fill="#c3cbf2" /><rect x="25" y="-4.4" width="31" height="8.8" rx="4.4" fill="#5b36c9" /><rect x="28" y="-2.6" width="24" height="2" rx="1" fill="#fff" opacity=".4" /></g>
+          <circle cx="1.5" cy="3" r="20" fill={ES} opacity=".28" />
+          <clipPath id="sem-lupa"><circle r="18" /></clipPath>
+          <g clipPath="url(#sem-lupa)">
+            <circle r="18" fill="#fff" />
+            <M f={vai(-z)}><g transform={`scale(${z})`}>{folha(true)}</g></M>
+            <path d="M-18-18h20L-8 18h-10z" fill="#dff1ff" opacity=".4" />
+          </g>
+          <circle r="18.4" fill="none" stroke="#e9ecff" strokeWidth="3.2" /><circle r="16.9" fill="none" stroke="#8a93cf" strokeWidth=".7" />
+          <path d="M-13.7-5A14.6 14.6 0 0 1-5-13.7" fill="none" stroke="#a9d8ff" strokeWidth="1.8" strokeLinecap="round" />
+        </M>
+        <M x={124} y={17} f={surge(78)}><Placa t="3 vezes" c={RO} w={38} h={13} s={7.6} /></M>
+      </Palco>
+    )
+  },
+  /** O medidor de um som antigo: com a voz cheia de ruído, o ponteiro fica no vermelho; ela se limpa na tela, e ele sobe até perto de 100. */
+  nota: () => (
+    <Palco de="#4a3494" ate="#120a30" luz={AM} lx={54} ly={40} d={7}>
+      <path d="M22 80h18v6H22zM120 80h18v6h-18z" fill="#0d0826" />
+      <rect x="4" y="9" width="152" height="73" rx="8" fill="#8a5736" /><path d="M12 9h136a8 8 0 0 1 8 8v2H4v-2a8 8 0 0 1 8-8z" fill="#b67a4e" />
+      <rect x="11" y="16" width="138" height="59" rx="4" fill="#241b42" /><path d="M11 20a4 4 0 0 1 4-4h130a4 4 0 0 1 4 4v1H11z" fill="#fff" opacity=".14" />
+      <clipPath id="sem-vu"><rect x="17" y="22" width="80" height="47" rx="4" /></clipPath>
+      <g clipPath="url(#sem-vu)">
+        <path d="M17 22h80v47H17z" fill="#ffe3a6" /><circle cx="57" cy="76" r="48" fill="#fff6de" />
+        <g fill="none" strokeWidth="5"><path d="M26.4 50.3A40 40 0 0 1 57 36" stroke="#f0506e" /><path d="M57 36A40 40 0 0 1 77 41.4" stroke="#f5b02e" /><path d="M77 41.4A40 40 0 0 1 87.6 50.3" stroke="#1f8fff" /></g>
+        <path d={Array.from({ length: 11 }, (_, i) => { const a = ((i * 10 - 50) * Math.PI) / 180; const p = (r: number) => (57 + Math.sin(a) * r).toFixed(1) + ' ' + (76 - Math.cos(a) * r).toFixed(1); return 'M' + p(i % 5 ? 34.5 : 33) + 'L' + p(37.4) }).join('')} stroke="#4a3417" strokeWidth=".9" />
+        {([[0, 26.5, 61], [50, 57, 50.5], [100, 88, 61]] as const).map(([n, x, y]) => <T key={n} x={x} y={y} s={6.2} w={800} c="#4a3417">{n}</T>)}
+        <M x={57} y={76} f="0 r-50 b|9 r-22|13 r-27|17 r-20|22 r-26|27 r-21|33 r-24|38 r-22 l|55 r49|60 r46.5|66 r48.5|80 r47.5"><path d="M0 0V-42" stroke="#1b1330" strokeWidth="1.9" strokeLinecap="round" /></M>
+        <circle cx="57" cy="73" r="8" fill="#1b1330" /><path d="M17 22h34L33 69H17z" fill="#fff" opacity=".28" />
+      </g>
+      <rect x="103" y="22" width="40" height="23" rx="3" fill="#080d28" />
+      <g transform="translate(123 33.5)">
+        <Mostra por={<><path d="M-20-12h40v24h-40z" fill="#fff" /><M f="0 x-42|38 x-42 l|60 x0"><path d="M-20-12h40v24h-40z" fill="#000" /></M></>}><M f="0 y-.5 l|6 y.6 l|12 y-.6 l|18 y.6 l|24 y-.5"><Onda n={13} w={38} h={15} c="#ff6f8a" ruim /></M></Mostra>
+        <Mostra por={<M f="0 x-42|38 x-42 l|60 x0"><path d="M-20-12h40v24h-40z" fill="#fff" /></M>}><Onda n={13} w={38} h={19} c={CE} /></Mostra>
+        <M f="0 o0 x-21|38 o0 x-21|39 o1 x-21 l|60 o1 x21|61 o0"><path d="M0-11.5v23" stroke="#fff" strokeWidth="1.3" /></M>
+      </g>
+      {[28, 47, 66, 84, 98].map((n, i, { length }) => (
+        <M key={n} x={123} y={65} f={(i ? `0 o0|${37.4 + i * 4.4} o0|${37.8 + i * 4.4} o1` : '0 o1') + (i < length - 1 ? `|${41.8 + i * 4.4} o1|${42.2 + i * 4.4} o0` : ' s1|56 s1 b|60 s1.22|68 s1')}>
+          <T s={19} w={850} c={n < 50 ? '#ff8399' : n < 80 ? AM : '#6fd2ff'}>{n}</T>
+        </M>
+      ))}
+      <M x={123} y={58.5} f="0"><Faisca p={58} c="#6fd2ff" r={20} n={10} /></M>
     </Palco>
   ),
   /** Um clique solta uma onda de choque, e o som se arruma por onde ela passa. */

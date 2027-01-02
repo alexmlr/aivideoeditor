@@ -55,12 +55,14 @@ interface Props {
   semVideo?: boolean
   parada?: boolean
   dicaEnq: string
+  /** Enquadrar é o próximo passo: o botão pulsa devagar. */
+  chamaEnq?: boolean
   aoEnquadrar: () => void
   /** O último botão: a tela cheia ou, onde ela não existe, o que aumenta a prévia. */
   tela: { nome: string; dica: string; aberta?: boolean; aoClicar: () => void }
 }
 
-export function BarraPrevia({ rotulo, midia, legendas, semVideo, parada, dicaEnq, aoEnquadrar, tela }: Props) {
+export function BarraPrevia({ rotulo, midia, legendas, semVideo, parada, dicaEnq, chamaEnq, aoEnquadrar, tela }: Props) {
   return (
     <div className="prevbarra" role="toolbar" aria-label={rotulo}>
       {midia && (
@@ -77,7 +79,7 @@ export function BarraPrevia({ rotulo, midia, legendas, semVideo, parada, dicaEnq
         </button>
       )}
       <div className="pbgrupo pbdir">
-        {!semVideo && <BotaoBarra d="M7 3v11.5A2.5 2.5 0 0 0 9.5 17H21M3 7h11.5A2.5 2.5 0 0 1 17 9.5V21" nome="Enquadrar" dica={dicaEnq} zivo="enquadrar" parado={parada} aoClicar={aoEnquadrar} />}
+        {!semVideo && <BotaoBarra d="M7 3v11.5A2.5 2.5 0 0 0 9.5 17H21M3 7h11.5A2.5 2.5 0 0 1 17 9.5V21" nome="Enquadrar" dica={dicaEnq} zivo="enquadrar" classe={chamaEnq ? 'proxpasso' : undefined} parado={parada} aoClicar={aoEnquadrar} />}
         {!semVideo && <BotaoGrade />}
         <BotaoBarra d={tela.aberta ? FECHAR : ABRIR} nome={tela.nome} dica={tela.dica} zivo={tela.aberta ? undefined : 'tela'} apertado={tela.aberta} parado={parada} aoClicar={tela.aoClicar} />
       </div>

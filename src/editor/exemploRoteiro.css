@@ -1,0 +1,32 @@
+/* O desenho que explica o roteiro (ExemploRoteiro.tsx): só tons de roxo; o papel é claro nos dois temas, e o parecer tem a cara do editor. Tudo se mede
+   pela largura da caixa. */
+.exrot{flex:none;container:exrot/inline-size;min-width:0;border-radius:18px;background:radial-gradient(70% 130% at 82% 0%,color-mix(in srgb,#9a6bff 24%,transparent),transparent 74%),color-mix(in srgb,#7a45e6 9%,var(--sunk));box-shadow:var(--anel);overflow:hidden}
+.exin{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.16fr) minmax(0,1fr) auto minmax(0,1.62fr);align-items:end;gap:0 1.1em;padding:1.25em 1.9em 1em 1.5em;font-size:clamp(9.5px,1.72cqw,13px);line-height:1.25;color:var(--ink)}
+.exf{display:grid;justify-items:center;gap:.75em;min-width:0}
+.exf>small{font-size:max(1em,11px);font-weight:600;color:var(--muted);white-space:nowrap}
+.exf>i{display:flex;flex-direction:column;justify-content:center;gap:.62em;width:100%;height:7.7em;padding:0 1em;border-radius:.95em;background:#fff;box-shadow:0 .8em 1.5em -1em rgba(37,19,92,.55);color:#25135c;font-style:normal}
+.exf u{display:block;height:.42em;border-radius:1em;background:#d5cdf0;text-decoration:none}
+.exf.texto>i{rotate:-3deg;gap:.54em}
+.exf.notas>i{rotate:3deg;padding:.4em;background:linear-gradient(150deg,#d9cbff,#b8a2fb)}
+.exf.notas svg{width:100%;height:100%;fill:none;stroke:#4f2bb5;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.exf b{position:relative;display:flex;align-items:center;gap:.55em;min-width:0;font-size:1.12em;font-weight:700;white-space:nowrap}
+/* os tópicos: o do meio, na frente dos outros */
+.exf.topicos>i{height:8.9em;box-shadow:0 1em 1.8em -1em rgba(37,19,92,.7),0 0 0 .16em #8a5cf0;gap:.7em;padding-left:1.15em}
+.exf.topicos b::before{content:"";flex:none;width:.46em;height:.46em;border-radius:50%;background:#7a45e6}
+.exf.topicos>small{font-weight:750;color:var(--ink)}
+/* a Zivo IA, com o caminho que passa por ela */
+.exia{position:relative;display:grid;place-items:center;align-self:center;width:3.5em;height:3.5em;margin:-1.6em .9em 0;border-radius:50%;background:linear-gradient(140deg,#9a6bff,#5a4fe0);box-shadow:0 .7em 1.5em -.6em #5a2fd0}
+.exia>svg{width:62%;height:62%;color:#fff}
+.exia::before,.exia::after{content:"";position:absolute;top:50%;border:solid #8a5cf0;border-width:.19em .19em 0 0;width:.55em;height:.55em;margin-top:-.28em;rotate:45deg;border-radius:.06em}
+.exia::before{left:-1.05em}
+.exia::after{right:-1.05em}
+/* o parecer: uma peça do próprio editor */
+.exf.sai>i{height:8.9em;gap:.66em;padding:0 1.05em;background:var(--panel);color:var(--ink);box-shadow:0 1em 1.8em -1em rgba(20,10,60,.75),inset 0 0 0 1px color-mix(in srgb,#8a5cf0 40%,var(--line))}
+.exf.sai .psinal{width:1.35em;height:1.35em}
+.exf em{margin-left:auto;padding:.18em .7em;border-radius:99px;font-size:.84em;font-style:normal;font-weight:700;color:var(--warn);background:color-mix(in srgb,var(--warn) 15%,transparent)}
+.exf.sai>small{font-weight:750;color:var(--ink)}
+/* coluna estreita: só a lista e o parecer */
+@container exrot (max-width:470px){
+  .exin{grid-template-columns:minmax(0,1fr) auto minmax(0,1.3fr);font-size:clamp(9.5px,3cqw,12.5px);padding-inline:1.3em}
+  .exf.texto,.exf.notas{display:none}
+}

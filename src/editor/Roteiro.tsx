@@ -14,9 +14,10 @@ import { avaliarComparacao, type PontoComparacao } from '../core/validacao'
 import { ehPeca, type Pedido } from '../core/motion'
 import { correcaoDe } from '../core/regravar'
 import type { Banda, Fala, ItemRoteiro, PalavraFala } from '../core/tipos'
-import { achadoAtual, lerMarcas, marcasDaFala, useAchar } from './acharPalavra'
+import { achadoAtual, useAchar } from './acharPalavra'
 import { useAgora, useTrechos } from './agora'
 import { Apontamento } from './Apontamento'
+import { achadoDaBusca, agulhaDaBusca, useBusca } from './buscaRoteiro'
 import { CortesFinos, JuntarFalas } from './CortesFinos'
 import { EspacoRoteiro } from './EspacoRoteiro'
 import { IconeLapis } from './IconeLapis'
@@ -28,6 +29,7 @@ import { soltarTemplate, useMotion } from './motionEstado'
 import { irParaFala, largarMira, mirarFala, useImaFala } from './irFala'
 import { usePalavraIA } from './palavraIA'
 import { previaAtual } from './previa'
+import { lerMarcas, marcasDaFala, type Achado } from './procura'
 import { alternarRespiroFala, useRespiroEd } from './respiroEdicao'
 import { useEditor } from './store'
 import { andamento, useToca } from './tocaFala'
@@ -110,19 +112,20 @@ export function Roteiro({ modo = 'cut' }: { modo?: ModoRoteiro }) {
   // a fala que está tocando fica sempre na mesma altura da lista (topo a ~15%), deixando a anterior à vista
   // (fora do React: trocar de fala não redesenha a lista, só a fala que sai e a que entra)
   useEffect(() => {
-    const mostrar = (fala: number, vao: number | null = null) => {
+    const mostrar = (fala: number, vao: number | null = null, achado?: Achado) => {
       const box = rotRef.current
       const el = box?.querySelector<HTMLElement>(vao != null ? '[data-vao="' + vao + '"]' : '[data-i="' + fala + '"]')
       if (!box || !el || el.offsetParent === null) return
       // arrastando uma mídia na coluna do roteiro: a lista fica parada
       if (document.body.classList.contains('esticando') || document.body.classList.contains('movendo')) return
       // ouvindo a emenda de um corte fino (um pouco de cada lado dela) ou uma fala cortada: a lista não sai do lugar, nem no fim
-      if (/emenda|cortada/.test(useToca.getState().modo)) return
+      // (a não ser que uma procura peça outra fala)
+      if (!achado && /emenda|cortada/.test(useToca.getState().modo)) return
       if (box.scrollHeight <= box.clientHeight + 2) return
       const r = box.getBoundingClientRect()
       const e = el.getBoundingClientRect()
       // a palavra que a procura achou aparece mesmo no fim de uma fala mais alta que a lista
-      const x = achadoAtual()
+      const x = achado ?? achadoDaBusca() ?? achadoAtual()
       const w = x?.i === fala ? el.querySelector('.w[data-w="' + x.ate + '"]') : null
       const fim = el.querySelector('.tx')?.getBoundingClientRect().bottom ?? e.bottom
       const falaDela = useEditor.getState().items[fala]?.uid
@@ -133,9 +136,16 @@ export function Roteiro({ modo = 'cut' }: { modo?: ModoRoteiro }) {
     }
     mostrar(useAgora.getState().fala)
     // (quebrar ou juntar falas muda a numeração delas com a agulha parada: aí a lista fica onde está)
-    const sair = useAgora.subscribe((s, a) => (s.fala !== a.fala || s.vao !== a.vao) && previaAtual.p?.currentTime !== andamento().t && mostrar(s.fala, s.vao))
-    // "Corrigir palavra": o roteiro vai até a vez escolhida
-    const sairAchar = useAchar.subscribe((s, a) => s.ida !== a.ida && mostrar(achadoAtual(s)?.i ?? -1))
+    const sair = useAgora.subscribe((s, a) => {
+      if (s.fala === a.fala && s.vao === a.vao) return
+      const t = previaAtual.p?.currentTime
+      // (a lupa levou a agulha até uma palavra: quem mostra a fala dela é a própria lupa)
+      if (t !== andamento().t && (t == null || t !== agulhaDaBusca())) mostrar(s.fala, s.vao)
+    })
+    // a lupa do alto do roteiro e o "Corrigir palavra": a lista vai até a vez escolhida
+    const irAte = (x?: Achado) => x && mostrar(x.i, null, x)
+    const sairBusca = useBusca.subscribe((s, a) => s.ida !== a.ida && irAte(achadoDaBusca()))
+    const sairAchar = useAchar.subscribe((s, a) => s.ida !== a.ida && irAte(achadoAtual(s)))
     // caixinha "+": a fala que espera o marca-texto aparece inteira (e, se já aparece, não anda enquanto o mouse vai até ela)
     const sairMarca = useMotion.subscribe((s, a) => {
       if (s.marcando !== a.marcando && s.marcando != null) mostrar(useEditor.getState().items.findIndex((x) => x.uid === s.marcando))
@@ -146,6 +156,7 @@ export function Roteiro({ modo = 'cut' }: { modo?: ModoRoteiro }) {
     box?.addEventListener('pointermove', mexeu)
     return () => {
       sair()
+      sairBusca()
       sairAchar()
       sairMarca()
       box?.removeEventListener('pointermove', mexeu)
@@ -361,8 +372,8 @@ function palavrasNoTrecho(it: Fala, t: [number, number][]): string {
   return it.start != null && t.some(([a, b]) => it.start! < b && it.end > a) ? '-' : ''
 }
 
-/** As palavras da fala, com as que a procura achou dentro de um marca-texto (a vez escolhida, mais forte). */
-function comMarcas(ws: PalavraFala[], marcas: string, palavra: (w: PalavraFala, wi: number, espaco: boolean) => ReactNode) {
+/** As palavras da fala, com as que uma procura achou dentro de uma marca (a vez escolhida, mais forte): bu = as da lupa do alto do roteiro. */
+function comMarcas(ws: PalavraFala[], marcas: string, bu: boolean, palavra: (w: PalavraFala, wi: number, espaco: boolean) => ReactNode) {
   const out: ReactNode[] = []
   let i = 0
   for (const m of lerMarcas(marcas)) {
@@ -370,7 +381,7 @@ function comMarcas(ws: PalavraFala[], marcas: string, palavra: (w: PalavraFala, 
     out.push(
       <Fragment key={'m' + m.de}>
         {m.de > 0 && ' '}
-        <mark className={m.on ? 'on' : undefined}>{ws.slice(m.de, m.ate + 1).map((w, k) => palavra(w, m.de + k, k > 0))}</mark>
+        <mark className={(bu ? 'bu' : '') + (m.on ? ' on' : '')}>{ws.slice(m.de, m.ate + 1).map((w, k) => palavra(w, m.de + k, k > 0))}</mark>
       </Fragment>,
     )
     i = m.ate + 1
@@ -408,8 +419,9 @@ const Linha = memo(function Linha({ it, i, modo, parte, nomeParte, setFoco, wdiv
   // a janela do trecho aberta: as palavras dentro dele ('' = a fala não está no trecho; '-' = está, sem palavras)
   const noTrecho = useJanelaTrecho((s) => (modo === 'au' && s.t && !it.cut ? palavrasNoTrecho(it, s.t) : ''))
   const wtr = noTrecho && noTrecho !== '-' ? new Set(noTrecho.split(',').map(Number)) : null
-  // "Corrigir palavra": o que a procura achou nesta fala ('' = nada)
-  const achou = useAchar((s) => (modo === 'au' ? marcasDaFala(s, i) : ''))
+  // o que a lupa achou nesta fala ('' = nada); sem ela, o "Corrigir palavra"
+  const busca = useBusca((s) => marcasDaFala(s, i))
+  const achou = useAchar((s) => (modo === 'au' && !busca ? marcasDaFala(s, i) : '')) || busca
   // a que acabou de ser regravada (ou está sendo ouvida) fica acesa enquanto a ferramenta está aberta
   const feita = usePalavraIA((s) => (s.feita && modo === 'au' && it.words?.some((w) => correcaoDe(w) === s.feita) ? s.feita : ''))
   const acesa = useAchar((s) => !!feita && s.aberto)
@@ -528,7 +540,7 @@ const Linha = memo(function Linha({ it, i, modo, parte, nomeParte, setFoco, wdiv
                 if (corta && (e.target as HTMLElement).closest('.w') && !it.cut) e.stopPropagation()
               }}
             >
-              {ws && ws.length ? (achou ? comMarcas(ws, achou, palavra) : ws.map((w, wi) => palavra(w, wi, wi > 0))) : it.t}
+              {ws && ws.length ? (achou ? comMarcas(ws, achou, !!busca, palavra) : ws.map((w, wi) => palavra(w, wi, wi > 0))) : it.t}
             </span>
             {temAudio && !auAberto && <ResumoAudio it={it} />}
             {it.tag && <span className={'tag ' + it.tag[1]}>{it.tag[0]}</span>}

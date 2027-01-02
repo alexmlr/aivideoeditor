@@ -13,9 +13,9 @@ import { BotaoRoteiro } from './BotaoRoteiro'
 import { ChamadaEdicao } from './ChatEdicao'
 import { ControlesEnq } from './ControlesEnq'
 import { Traco } from './ControleVoz'
-import { CustoEstimado } from './CustoEstimado'
 import { estimativaEnvio } from './custoEnvio'
 import { BarraProcesso, EditorShell } from './EditorShell'
+import { useEdicao } from './editarTudo'
 import { EnquadramentoEditor } from './EnquadramentoEditor'
 import { pedirVideos, videosSoltos } from './escolherVideo'
 import { Ilustra } from './Ilustra'
@@ -24,6 +24,7 @@ import { LinhaPartes } from './LinhaPartes'
 import { MotorTranscricao } from './MotorTranscricao'
 import { AvisoProjeto, PainelProjetos } from './PainelProjetos'
 import { PartesVideo } from './PartesVideo'
+import { passoUpload } from './passoUpload'
 import { Chave, Escolha } from './PecasMeio'
 import { andamentoCopia, BLOCOS_AUTO_LIGADO, continuarSemIA, enviar, escolherVideos, resumoProcesso } from './processar'
 import { useProjetos } from './projetos'
@@ -51,6 +52,7 @@ export function Upload() {
   const admin = perfil?.role === 'admin'
   const nav = useNavigate()
   const voltando = useProjetos((s) => !!s.voltando)
+  const editando = useEdicao((s) => s.rodando)
   // barra embaixo do quadro (como a da prévia em Cortes): enquadramento (modo de foco), grade e tela cheia
   const grade = useGrade()
   const [enqAberto, setEnqAberto] = useState(false)
@@ -95,7 +97,9 @@ export function Upload() {
   const parou = !rodando && !!ed.proc?.estados.includes('err')
   const r = resumoProcesso(ed.proc, N, andamentoCopia(ed.fontes))
   const transcritoAntes = ed.motorInfo.startsWith('A transcrição atual')
-  // embaixo do Decupar com Zivo IA, sempre: quanto custa em média decupar este vídeo (ou o que falta, se parou no meio)
+  // o botão do próximo passo pulsa: enquadrar, decupar e, com tudo pronto, avançar
+  const passo = passoUpload({ quadro: quadroPronto, enqOk: ed.enqOk, podeDecupar: lidos && !rodando && !ed.enviado, pronto: ed.pronto, editando })
+  // no Decupar com Zivo IA: quanto deve custar decupar este vídeo (ou o que falta, se parou no meio)
   const custo = estimativaEnvio(ed, ed.enviado && !parou)
 
   const barraQuadro = (parada: boolean) => (
@@ -103,6 +107,7 @@ export function Upload() {
       rotulo="Ferramentas do quadro"
       parada={parada}
       dicaEnq="Ajustar o enquadramento (ou um clique no vídeo)"
+      chamaEnq={passo === 'enq'}
       aoEnquadrar={abrirEnq}
       tela={{ nome: 'Tela cheia', dica: 'Tela cheia (Esc para sair)', aberta: telaCheia, aoClicar: alternarTelaCheia }}
     />
@@ -180,18 +185,17 @@ export function Upload() {
           <BarraProcesso {...r} mini />
           {lidos && admin && <MotorTranscricao desabilitado={rodando} />}
           {lidos && (
-            <BotaoIA zivo="decupar" pct={decupando ? r.pct / 100 : null} off={ed.enviado && !parou} aoClicar={() => enviar()}>
+            <BotaoIA zivo="decupar" chama={passo === 'decupar'} pct={decupando ? r.pct / 100 : null} off={ed.enviado && !parou} est={custo} aoClicar={() => enviar()}>
               {decupando ? 'Decupando com Zivo IA…' : parou ? 'Tentar de novo' : !ed.enviado && transcritoAntes ? `Transcrever de novo com o ${MOTORES[ed.motor]}` : 'Decupar com Zivo IA'}
             </BotaoIA>
           )}
-          {lidos && <CustoEstimado est={custo} rotulo={parou ? 'Custo estimado do que falta' : 'Custo médio da IA'} />}
           {ed.podeSemIA && !rodando && (
             <button type="button" className="mebt" onClick={continuarSemIA}>
               Continuar sem a Zivo IA
             </button>
           )}
-          <BotaoProxima id="irCortes" zivo="cut" off={!ed.pronto} aoClicar={() => nav('/cortes')}>
-            Ir para a sessão Decupagem
+          <BotaoProxima id="irCortes" zivo="cut" off={!ed.pronto} chama={passo === 'avanca'} aoClicar={() => nav('/cortes')}>
+            Ir para Decupagem
           </BotaoProxima>
         </div>
       )}
@@ -209,7 +213,8 @@ export function Upload() {
           <b>Enquadramento</b>
           <small>{abrir ? 'O que você muda aqui já fica valendo' : 'Assim que a leitura terminar'}</small>
         </div>
-        <button type="button" className="mebt" disabled={!abrir} title="Abrir o ajuste livre: posição, zoom e giro (ou um clique no vídeo)" onClick={abrir}>
+        {/* (com a tela estreita não há a barra embaixo do quadro: quem pulsa é este) */}
+        <button type="button" className={'mebt' + (passo === 'enq' ? ' proxpasso soestreita' : '')} disabled={!abrir} title="Abrir o ajuste livre: posição, zoom e giro (ou um clique no vídeo)" onClick={abrir}>
           <Traco d={IC_LIVRE} />
           Ajuste livre
         </button>
@@ -224,7 +229,7 @@ export function Upload() {
         <div className="upprinc">
           <div className="mhead">
             <h1>Envie o vídeo bruto</h1>
-            <BotaoComo id="up" />
+            <BotaoComo id="up" quieto={!!passo} />
             <p>O vídeo fica no seu computador. Só o áudio é enviado.</p>
             {lidos && !ed.enviado && <AvisoProjeto />}
           </div>

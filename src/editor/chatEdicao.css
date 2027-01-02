@@ -2,8 +2,8 @@
    blocos (.bloco, .blic, .usolta) e o das janelas flutuantes (.trjan). Roxo (.pr-api) = usa a IA; azul (.pr-local) = no computador. */
 
 /* ---------- no Upload e na lateral ---------- */
-/* cada um mostra, numa imagem parada, o que faz (ImagensPorta.tsx). O que edita tudo é o maior e o único pintado, com a imagem em cima e o nome embaixo; no
-   outro, ela fica ao lado. Quem manda é a altura que sobra nas opções: com pouca, os dois ficam lado a lado e, no fim, a imagem perde os textos */
+/* cada um mostra, numa imagem parada, o que faz (ImagensPorta.tsx), e tem uma frase só. O que edita tudo é o maior e o único pintado, com a imagem em cima e
+   o nome embaixo; no outro, ela fica ao lado. Quem manda é a altura que sobra nas opções: com pouca, os dois ficam lado a lado e, no fim, o desenho é o simples */
 .uopts>.chchama{flex:1 1 52px;min-height:52px;max-height:376px;container:chama/size}
 .chchama>div{display:grid;grid-template:minmax(0,1.72fr) minmax(0,1fr)/minmax(0,1fr);gap:7px;height:100%}
 @container chama (max-height:175px) or (min-width:520px){.chchama>div{grid-template:minmax(0,1fr)/minmax(0,1.3fr) minmax(0,1fr)}}
@@ -12,54 +12,41 @@
 .chporta.principal{background:radial-gradient(70% 130% at 100% 0,color-mix(in srgb,#fff 20%,transparent),transparent 72%),linear-gradient(115deg,#7a45e6,#5a4fe0 52%,#2f6fe6);box-shadow:inset 0 0 0 1px rgba(255,255,255,.2),0 14px 30px -14px color-mix(in srgb,var(--pa) 90%,transparent);color:#fff}
 .chporta.principal:hover{filter:brightness(1.08);box-shadow:0 16px 34px -12px var(--pa)}
 .chporta>span{display:grid;height:100%;overflow:hidden;border-radius:inherit}
-.chporta>span>:last-child{min-width:0;display:grid;gap:3px;align-content:center}
-.chporta b{font-size:13.5px;font-weight:650;line-height:1.22;text-wrap:balance}
-.chporta small{font-size:12px;line-height:1.35;color:var(--muted);text-wrap:balance}
+.chporta b{min-width:0;align-self:center;font-size:14.5px;font-weight:650;line-height:1.24;text-wrap:balance}
 .chimg{position:relative;min-width:0;min-height:0}
 .chimg>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .chimg>.mini{display:none}
 .principal>span{grid-template:minmax(0,1fr) auto/minmax(0,1fr)}
-.principal>span>:last-child{padding:8px 16px 13px}
 .principal .chimg{margin:12px 12px 0}
-.chporta.principal b{font-size:16.5px;font-weight:750;line-height:1.2}
-.chporta.principal small{color:rgba(255,255,255,.86)}
-.chporta:not(.principal)>span{grid-template:minmax(0,1fr)/auto minmax(0,1fr);gap:12px;padding:8px 14px 8px 8px}
-.chimg.modelo{height:100%;max-width:52cqw;aspect-ratio:170/116}
+.chporta.principal b{padding:9px 14px 15px;font-size:16.5px;font-weight:750;line-height:1.2;text-align:center}
+.chporta:not(.principal)>span{grid-template:minmax(0,1fr)/auto minmax(0,1fr);gap:12px;padding:8px 14px 8px 12px}
+.chimg.modelo{height:100%;max-width:52cqw;aspect-ratio:170/106}
 @container porta (max-height:185px){
-  .principal>span>:last-child{padding:6px 15px 10px}
-  .chporta.principal b{font-size:15px}
-}
-@container porta (max-height:140px){.chporta.principal small{display:none}}
-/* (baixinho, o texto da imagem não se lê: fica a versão sem ele) */
-@container porta (max-height:92px) and (min-width:231px){
-  .chporta:not(.principal) .chimg{aspect-ratio:48/40}
-  .chporta:not(.principal) .chimg>svg{display:none}
-  .chporta:not(.principal) .chimg>.mini{display:block}
+  .principal .chimg{margin-top:8px}
+  .chporta.principal b{padding:6px 12px 10px;font-size:15px}
 }
 /* lado a lado: a imagem em cima nos dois */
 @container porta (max-width:230px){
-  .chporta small{display:none}
-  .chporta b{font-size:12.5px;line-height:1.18}
-  .chporta.principal b{font-size:13px;line-height:1.18}
-  .principal>span>:last-child{padding:4px 11px 9px}
+  .chporta b{font-size:12.5px;line-height:1.18;text-align:center}
+  .chporta.principal b{padding:4px 10px 9px;font-size:13px;line-height:1.18}
   .chporta:not(.principal)>span{grid-template:minmax(0,1fr) auto/minmax(0,1fr);gap:4px;padding:7px 11px 9px}
   .chimg.modelo{max-width:none;aspect-ratio:auto}
 }
-@container porta (max-width:230px) and (max-height:117px){
+@container porta (max-width:230px) and (max-height:88px){
   .chporta:is(.principal,:not(.principal))>span{grid-template:minmax(0,1fr)/auto minmax(0,1fr);align-items:center;gap:7px;padding:0 7px}
-  .principal>span>:last-child{padding:0}
-  .chporta b{font-size:11.5px}
+  .chporta b{font-size:11.5px;text-align:left}
+  .chporta.principal b{padding:0;text-align:left}
   .chporta .chimg{width:42px;height:35px;margin:0;aspect-ratio:auto}
   .chporta:not(.principal) .chimg{width:29px;height:24px}
   .chimg>svg{display:none}
   .chimg>.mini{display:block}
 }
 /* (com o vídeo em pé numa janela baixa, falta largura também) */
-@container porta (max-width:184px) and (max-height:117px){
+@container porta (max-width:184px) and (max-height:88px){
   .chporta.principal b{font-size:11px;line-height:1.16}
   .chporta.principal .chimg{width:36px;height:30px}
 }
-@container porta (max-width:140px) and (max-height:117px){.chporta b{font-size:11px;line-height:1.16}}
+@container porta (max-width:140px) and (max-height:88px){.chporta b{font-size:11px;line-height:1.16}}
 /* (numa janela estreita, a página rola e a altura é livre) */
 @media (max-width:1100px){.uopts>.chchama{flex:none;height:170px}}
 .chvolta{display:flex;align-items:center;gap:8px;margin-top:10px;padding:9px 11px;border:0;border-radius:14px;background:linear-gradient(135deg,color-mix(in srgb,var(--pa) 24%,transparent),color-mix(in srgb,var(--pb) 11%,transparent));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 42%,transparent);color:var(--ink);font-size:12.5px;font-weight:600;text-align:left;transition:box-shadow .18s}
@@ -153,14 +140,16 @@
 .chniveis{display:flex;gap:8px}
 .chniveis>*{flex:1 1 0;display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:0;padding:7px 13px 8px;border:0;border-radius:15px;background:var(--sunk);box-shadow:var(--anel);text-align:left;cursor:pointer;transition:background .2s,box-shadow .2s}
 .chniveis small{font-size:11.5px;font-weight:600;color:var(--muted);white-space:nowrap}
-.chniveis b,.chniveis input{font-size:16.5px;font-weight:750;letter-spacing:-.015em;line-height:1.3;white-space:nowrap;font-variant-numeric:tabular-nums}
+.chniveis :is(.moedas,.imoeda,input){font-size:16.5px;letter-spacing:-.015em;line-height:1.3}
+.chniveis .moedas{gap:.2em}
+.chniveis :is(b,input){font-weight:750;white-space:nowrap;font-variant-numeric:tabular-nums}
 /* (até ela escolher, ele se destaca) */
 .chniveis.pede>:not(:disabled){box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 45%,var(--line)),0 8px 20px -16px var(--pa)}
 .chniveis>:hover:not(:disabled){box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 65%,transparent)}
 .chniveis>:is([aria-checked=true],.on){background:linear-gradient(150deg,color-mix(in srgb,var(--pa) 36%,var(--sunk)),color-mix(in srgb,var(--pb) 13%,var(--sunk)));box-shadow:inset 0 0 0 2px var(--pa)}
 .chniveis>button[aria-checked=true] small{color:color-mix(in srgb,var(--ink) 82%,transparent)}
 .chniveis>:disabled{opacity:.45;cursor:default}
-.chniveis label>span{display:flex;align-items:baseline;gap:4px;width:100%;font-size:13px;font-weight:650}
+.chniveis label>span{display:flex;align-items:center;gap:3px;width:100%}
 .chniveis input{flex:1;min-width:0;width:0;padding:0;border:0;border-bottom:1.5px solid var(--line-strong);border-radius:0;outline:none;background:none;color:var(--ink)}
 .chniveis label input:focus{outline:none;border-color:var(--pa)}
 
@@ -171,7 +160,7 @@
 .chesc>label.parada{opacity:.6}
 .chesc>label textarea:focus-visible{outline:none}
 .chesc textarea{field-sizing:content;flex:1;min-width:0;min-height:36px;max-height:132px;padding:8px 0;border:0;outline:none;background:none;font-size:14px;line-height:1.45;resize:none;scrollbar-width:thin}
-.chmanda{flex:none;display:grid;place-items:center;width:36px;height:36px;padding:0;border:0;border-radius:50%;background:var(--grad-btn);color:#fff;transition:filter .15s,opacity .15s,transform .15s}
+.chmanda{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:36px;height:36px;padding:0 8px;border:0;border-radius:99px;font-size:13px;background:var(--grad-btn);color:#fff;transition:filter .15s,opacity .15s,transform .15s}
 .chmanda:hover:not(:disabled){filter:brightness(1.12);transform:translateY(-1px)}
 .chmanda:disabled{opacity:.35}
 .chmanda .vztraco{width:19px;height:19px;stroke-width:2.4}
@@ -221,9 +210,11 @@
 .chpainel>.chpassos li{flex:none}
 .chpainel>footer{display:flex;flex-direction:column;gap:9px;padding-top:12px;background:var(--linha-x) top/100% 1px no-repeat}
 .chpainel>footer>.vzgrad{width:100%;min-height:42px}
-.chgasto{display:flex;align-items:baseline;justify-content:space-between;margin:0;font-size:12.5px;color:var(--muted)}
-.chgasto b{color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums}
+.chgasto{display:flex;align-items:center;justify-content:space-between;margin:0;font-size:12.5px;color:var(--muted)}
+.chgasto .moedas{color:var(--ink)}
 .chlado{display:flex;gap:8px}
+.chlado>.export{flex:1 1 auto;width:auto;min-height:38px;margin:0;padding:4px 14px;gap:7px;border-radius:99px;font-size:12.5px;white-space:nowrap}
+.chlado>.export svg{width:16px;height:16px}
 .chpainel .mebt{min-height:38px}
 .chpainel .mebt:disabled{opacity:.5}
 @media (prefers-reduced-motion:reduce){.chenche{animation:none}.chpassos .indo .chest::after{animation-duration:6s}}

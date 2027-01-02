@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { guiaRoteiro } from '../core/roteiroTopicos'
 import {
   PRECOS, charsPedidoPorDuracao, detalhe, estimarAjusteAudio, estimarConversa, estimarCortes, estimarDecupagem, estimarDestaques, estimarDublagem, estimarIdeias, estimarKit, estimarKits, estimarMotion, estimarPalavra, estimarPlanoCenas, estimarPublicar, estimarQuebra, estimarRevisao, estimarSom, estimarTela, estimarTraducao, estimarTranscricao, formatarBRL, somar,
 } from './estimativaIA'
@@ -22,8 +23,21 @@ describe('estimativa de custo da IA', () => {
     expect(estimarDecupagem(0)).toBe(0)
     // saída limitada a 32 mil tokens: o custo de saída não passa de 32000 × US$ 20 / 1 mi
     const enorme = estimarDecupagem(10_000_000)
-    const soEntrada = ((5950 + 10_000_000) / 3.5 + 300) * PRECOS.claude.entrada / 1e6
+    const soEntrada = ((5950 + 10_000_000) / 2.5 + 300) * PRECOS.claude.entrada / 1e6
     expect(enorme - soEntrada).toBeLessThanOrEqual((32000 * PRECOS.claude.saida) / 1e6 + 1e-9)
+  })
+
+  it('decupagem: perto do que as chamadas de verdade custaram, também no vídeo curto', () => {
+    // [segundos do vídeo, tokens de entrada, de saída]
+    for (const [s, ...tokens] of [[59.2, 2983, 452], [100.2, 3795, 504], [319.3, 6447, 1350], [369.9, 4627, 1390], [454, 5173, 1927]]) {
+      const vezes = estimarDecupagem(charsPedidoPorDuracao(s)) / real(tokens)
+      expect(vezes).toBeGreaterThan(0.95)
+      expect(vezes).toBeLessThan(1.25)
+    }
+    // a comparação de um vídeo de 49 s com um roteiro de oito tópicos: 3.510 letras no pedido
+    const comTopicos = estimarDecupagem(3510) / real([4013, 939])
+    expect(comTopicos).toBeGreaterThan(1)
+    expect(comTopicos).toBeLessThan(1.1)
   })
 
   it('pedir o som por texto custa centavos e não passa do limite do pedido', () => {
@@ -65,8 +79,11 @@ describe('estimativa de custo da IA', () => {
   })
 
   it('roteiro aumenta o pedido (até 60 mil caracteres)', () => {
-    expect(charsPedidoPorDuracao(600, 5000)).toBe(charsPedidoPorDuracao(600) + 5000)
-    expect(charsPedidoPorDuracao(600, 90000)).toBe(charsPedidoPorDuracao(600) + 60000)
+    // (o texto dele e o que explica à IA como ler)
+    const guia = guiaRoteiro('-').length
+    expect(charsPedidoPorDuracao(600, 5000)).toBe(charsPedidoPorDuracao(600) + guia + 5000)
+    expect(charsPedidoPorDuracao(600, 90000)).toBe(charsPedidoPorDuracao(600) + guia + 60000)
+    expect(guia).toBeLessThan(2500)
   })
 
   it('busca de insert custa centavos', () => {

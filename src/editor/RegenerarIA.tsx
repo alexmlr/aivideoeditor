@@ -7,7 +7,7 @@ import { createPortal } from 'react-dom'
 import { aoCancelar } from './aoCancelar'
 import { BotaoFechar } from './BotaoFechar'
 import { BotaoIA } from './BotaoIA'
-import { CustoEstimado, useEhAdmin } from './CustoEstimado'
+import { useEhAdmin } from './Creditos'
 import { somar } from './estimativaIA'
 import { abrirRegenerar, fecharRegenerar, regenerarMidia, useRegenerar } from './geracaoIA'
 import { IconeIA } from './IconeIA'
@@ -134,10 +134,9 @@ function Janela({ m }: { m: MidiaPool & { ia: NonNullable<MidiaPool['ia']> } }) 
                 Voltar ao texto original
               </button>
               <div className="vzacao">
-                <BotaoIA pct={indo ? pct : null} off={!txt.trim()} aoClicar={regenerar}>
+                <BotaoIA pct={indo ? pct : null} off={!txt.trim()} est={somar({ nome: '1 × ' + MOTOR_IMAGEM.nome, usd: MOTOR_IMAGEM.usd })} aoClicar={regenerar}>
                   {indo ? 'Regenerando… ' + Math.round(pct * 100) + '%' : 'Regenerar'}
                 </BotaoIA>
-                <CustoEstimado est={somar({ nome: '1 × ' + MOTOR_IMAGEM.nome, usd: MOTOR_IMAGEM.usd })} rotulo="Custo estimado" />
               </div>
             </footer>
           </>

@@ -1,5 +1,5 @@
 // "Editar o vídeo todo com Zivo IA": escolher o vídeo que vai ser editado e, se a pessoa quiser, um já editado que serve de modelo. Quem vem pelo
-// botão "Com base num vídeo já editado" escolhe os dois no passo do modelo (ModeloEdicao.tsx).
+// botão "Editar no estilo de outro vídeo" escolhe os dois no passo do modelo (ModeloEdicao.tsx).
 import { useMemo, useState, type DragEvent, type ReactNode } from 'react'
 import { MODELO } from '../core/edicaoIA'
 import { coresDaCara } from '../core/paleta'

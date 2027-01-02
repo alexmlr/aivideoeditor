@@ -1,0 +1,13 @@
+/* O preço de uma ação da IA (Creditos.tsx): a moeda e os créditos. O desenho da moeda ocupa só o meio do arquivo: as margens tiram a folga */
+.moedas{display:inline-flex;align-items:center;flex:none;gap:.28em;font-variant-numeric:tabular-nums;white-space:nowrap}
+/* (um texto sem largura na frente: sem ele, a linha de base do preço era o pé da moeda, e o número subia ao lado de um título) */
+.moedas::before{content:"\200b";margin-right:-.28em}
+.imoeda{flex:none;width:1.75em;height:1.75em;margin:-.3em -.2em -.3em -.24em}
+.moedas>b{font-weight:700}
+.moedas>small{font-size:1em}
+/* dentro do botão: um recorte mais escuro, para o preço não se misturar com o nome da ação */
+.vzgrad>.moedas{margin-left:3px;padding:3px 10px 3px 7px;border-radius:99px;background:rgba(9,4,40,.26);box-shadow:inset 0 0 0 1px rgba(255,255,255,.13);font-size:.96em;line-height:1.35}
+.vzlink:has(>.moedas){display:inline-flex;align-items:center;gap:7px}
+/* o saldo não cobre: o aviso embaixo do botão */
+.semcred{display:block;font-size:11.5px;line-height:1.4;text-align:center;text-wrap:balance;color:var(--muted)}
+.semcred a{color:var(--accent-ink);font-weight:600;text-decoration:underline;text-underline-offset:2px;white-space:nowrap}

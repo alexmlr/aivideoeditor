@@ -8,7 +8,6 @@ import { BotaoIA, BotaoLocal } from './BotaoIA'
 import { Cena } from './CenaIA'
 import { CENAS_LEGENDA } from './CenasLegenda'
 import { Traco } from './ControleVoz'
-import { CustoEstimado } from './CustoEstimado'
 import { estimarDestaques, estimarQuebra, estimarRevisao, estimarTraducao, somar, type Estimativa } from './estimativaIA'
 import { IconeLixeira } from './IconeLixeira'
 import { irParaFala } from './irFala'
@@ -101,16 +100,15 @@ function useFalas() {
   }, [items])
 }
 
-/** O botão que chama a IA, com o andamento dela e, embaixo, o custo. */
-function Pedir({ fn, off, dica, indo, est, custo = 'Custo estimado', aoClicar, children }: { fn: FnLeg; off?: boolean; dica?: string; indo: string; est: Estimativa | null; custo?: string; aoClicar: () => void; children: ReactNode }) {
+/** O botão que chama a IA, com o preço e o andamento dela. */
+function Pedir({ fn, off, dica, indo, est, aoClicar, children }: { fn: FnLeg; off?: boolean; dica?: string; indo: string; est: Estimativa | null; aoClicar: () => void; children: ReactNode }) {
   const rodando = useLegIA((s) => s.indo)
   const pct = rodando?.fn === fn ? rodando.pct : null
   return (
     <div className="vzacao" title={rodando && pct == null ? 'Espere a Zivo IA terminar o que está fazendo nas legendas' : dica}>
-      <BotaoIA pct={pct} off={off || !!rodando} aoClicar={aoClicar}>
+      <BotaoIA pct={pct} off={off || !!rodando} est={est} aoClicar={aoClicar}>
         {pct != null ? indo + '… ' + Math.round(pct * 100) + '%' : children}
       </BotaoIA>
-      {pct == null && <CustoEstimado est={est} rotulo={custo} />}
     </div>
   )
 }
@@ -350,17 +348,16 @@ function Traduzir() {
 function PeTraduzir() {
   const sel = useLegIA((s) => s.sel)
   const { base, lista, velhas } = useBase()
-  // o custo do que está marcado (num idioma já feito, só o que mudou) ou, sem nada marcado, o de cada idioma
+  // o custo do que está marcado (num idioma já feito, só o que mudou)
   const est = useMemo(() => {
     const custo = (l: { o: string }[]) => estimarTraducao(l.reduce((a, b) => a + b.o.length, 0), l.length)
-    if (!base.length) return null
-    return sel.length ? somar(...sel.map((id) => ({ nome: 'Legenda em ' + idiomaDe(id).n.toLowerCase() + ' (Claude)', usd: custo(faltaTraduzir(base, id)) }))) : somar({ nome: 'Legenda num idioma (Claude)', usd: custo(base) })
+    return base.length ? somar(...sel.map((id) => ({ nome: 'Legenda em ' + idiomaDe(id).n.toLowerCase() + ' (Claude)', usd: custo(faltaTraduzir(base, id)) }))) : null
     // (a lista muda o que falta traduzir)
   }, [base, sel, lista]) // eslint-disable-line react-hooks/exhaustive-deps
   const n = sel.length
   const soMudou = n > 0 && sel.every((id) => velhas.has(id))
   return (
-    <Pedir fn="traduzir" off={!base.length || !n} dica={!base.length ? semFalas : n ? SO_TEXTO : 'Escolha um ou mais idiomas'} indo="Traduzindo" est={est} custo={n ? undefined : 'Cada idioma'} aoClicar={() => void traduzir()}>
+    <Pedir fn="traduzir" off={!base.length || !n} dica={!base.length ? semFalas : n ? SO_TEXTO : 'Escolha um ou mais idiomas'} indo="Traduzindo" est={est} aoClicar={() => void traduzir()}>
       {n ? (soMudou ? 'Atualizar ' : 'Traduzir ') + n + (n === 1 ? ' idioma' : ' idiomas') + ' com Zivo IA' : 'Escolha os idiomas'}
     </Pedir>
   )

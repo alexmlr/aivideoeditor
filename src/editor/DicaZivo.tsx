@@ -37,6 +37,8 @@ export function DicaZivo() {
     let calada: string | undefined
     let ali = [0, 0]
     let fechou = 0
+    // (pelo teclado, só para quem chega andando: o foco que volta a um botão, ao fechar uma janela ou a pesquisa com Esc, não abre nada)
+    let andou = false
     const abre = (el: HTMLElement, ms: number) => {
       clearTimeout(t)
       t = window.setTimeout(() => {
@@ -68,6 +70,7 @@ export function DicaZivo() {
     }
     const saiu = (e: PointerEvent) => !e.relatedTarget && fecha()
     const usou = (e: Event) => {
+      andou = e instanceof KeyboardEvent && /^(Tab|Arrow|Home|End)/.test(e.key)
       const id = (e.target as Element).closest?.<HTMLElement>('[data-zivo]')?.dataset.zivo
       if (id && e instanceof MouseEvent) {
         calada = id
@@ -77,7 +80,7 @@ export function DicaZivo() {
     }
     const foco = (e: FocusEvent) => {
       const el = (e.target as Element).closest?.<HTMLElement>('[data-zivo]')
-      if (!el || !el.matches(':focus-visible')) return
+      if (!el || !andou || !el.matches(':focus-visible')) return
       fecha()
       alvo = el
       abre(el, ESPERA)
@@ -123,9 +126,9 @@ function Cartao({ id, alvo }: Aberta) {
     let x = lado ? r.right + VAO : cabe(r.left + r.width / 2 - w / 2, w, innerWidth)
     let y = lado ? cabe(r.top + r.height / 2 - h / 2, h, innerHeight) : r.bottom + VAO
     let de = lado ? 'esq' : 'cima'
-    // (nos botões da IA, em cima: embaixo deles fica o custo, que não pode sumir)
-    const custo = alvo.classList.contains('vzgrad') && r.top - VAO - h >= BORDA
-    if (!lado && (custo || y + h > innerHeight - BORDA)) {
+    // (nos botões da IA, em cima: embaixo deles fica o próximo passo ou o aviso de que os créditos não chegam)
+    const daIA = alvo.classList.contains('vzgrad') && r.top - VAO - h >= BORDA
+    if (!lado && (daIA || y + h > innerHeight - BORDA)) {
       if (r.top - VAO - h >= BORDA) [y, de] = [r.top - VAO - h, 'baixo']
       // (nem embaixo nem em cima: ao lado, onde houver mais espaço)
       else {

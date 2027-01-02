@@ -8,7 +8,6 @@ import { irCriar } from './abaMeio'
 import { useTrechos } from './agora'
 import { BotaoIA } from './BotaoIA'
 import { BotaoSobreVideo } from './BotaoSobreVideo'
-import { CustoEstimado } from './CustoEstimado'
 import { estimarMotion, somar } from './estimativaIA'
 import { verTemplates } from './GaleriaTemplates'
 import { useGerar } from './geracaoIA'
@@ -101,7 +100,7 @@ export function MotionComIA() {
   const outros = motions.length - motions.filter((m) => ehCena(m.tpl)).length
   const soImpacto = impacto.on && (impacto.so || marcadas)
 
-  // a estimativa (em R$ para o admin, em créditos para os demais)
+  // a estimativa
   const custo = useMemo(() => {
     const daMarcada = marcadas && n > 0 && { nome: 'Motions das falas marcadas (Claude)', usd: estimarMotion(guiaDaIA(null, cenasMarcadas(peds)).length + moTextoPedidos(items, pedsIA).length, n) }
     const doVideo = (marcadas ? cenas : falas && alvo) > 0 && { nome: im?.so ? 'Momentos de impacto (Claude)' : 'Motions do vídeo todo (Claude)', usd: estimarMotion(guiaDaIA(im, undefined, motionDela()).length + moTextoRoteiro(items, motions, ranges, edDur).length, alvo) }
@@ -169,10 +168,9 @@ export function MotionComIA() {
       </div>
       <footer className="miape pr-api">
         <div className="vzacao" title={temOnde ? 'Vai para a Zivo IA só o texto do roteiro. O vídeo não é enviado.' : falta}>
-          <BotaoIA pct={pct} off={!temOnde || ocupado} aoClicar={() => void (marcadas ? gerarComIA() : gerarPlanoIA())}>
+          <BotaoIA pct={pct} off={!temOnde || ocupado} est={custo.length ? somar(...custo) : null} aoClicar={() => void (marcadas ? gerarComIA() : gerarPlanoIA())}>
             {rotulo}
           </BotaoIA>
-          {pct == null && <CustoEstimado est={custo.length ? somar(...custo) : null} rotulo="Custo estimado" />}
         </div>
       </footer>
     </>

@@ -7,11 +7,12 @@ import { palavrasDasLetras, type Encaixe, type Letras, type PedidoEncaixe } from
 import { fonteDe } from '../core/partes'
 import { correcaoDe, montarFrase, remarcar, trocarPalavras, type Frase } from '../core/regravar'
 import type { Fala, ItemRoteiro, PalavraFala } from '../core/tipos'
-import { useAchar, type Achado } from './acharPalavra'
+import { useAchar } from './acharPalavra'
 import { somarCustoIA } from './consumo'
 import { andamento, chamarIA } from './funcaoIA'
 import { semPasso } from './historico'
 import { marcarPrevia, tocarPassagem } from './passagem'
+import type { Achado } from './procura'
 import { correcao, correcoesAtivas, guardarCorrecao, remendosDe, type Correcao, type VersaoPalavra } from './remendos'
 import { useEditor, type FonteVideo } from './store'
 import { pedir, useVoz } from './vozEstado'
@@ -45,7 +46,7 @@ const semEd = useEditor.subscribe((s, a) => {
 })
 // outra palavra na busca: o resultado de antes sai da tela
 const semBusca = useAchar.subscribe((s, a) => {
-  if (s.errada === a.errada && s.certa === a.certa && s.ida === a.ida) return
+  if (s.texto === a.texto && s.certa === a.certa && s.ida === a.ida) return
   usePalavraIA.setState((x) => (x.feita || x.erro ? { feita: '', erro: '', fase: x.fase === 'erro' ? '' : x.fase } : x))
 })
 import.meta.hot?.dispose(() => {

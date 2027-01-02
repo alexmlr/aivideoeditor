@@ -1,5 +1,5 @@
-// A janela que cria com IA o som da abertura (ou do encerramento): o clima, um pedido escrito (se a pessoa quiser) e o custo embaixo
-// do botão. O som sai do tamanho da vinheta e já entra nela. Abre acima do botão, como as outras janelas da etapa.
+// A janela que cria com IA o som da abertura (ou do encerramento): o clima, um pedido escrito (se a pessoa quiser) e o botão, com
+// o preço. O som sai do tamanho da vinheta e já entra nela. Abre acima do botão, como as outras janelas da etapa.
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { create } from 'zustand'
@@ -7,7 +7,6 @@ import type { LadoVinheta } from '../core/vinheta'
 import { BotaoFechar } from './BotaoFechar'
 import { BotaoIA } from './BotaoIA'
 import { Traco } from './ControleVoz'
-import { CustoEstimado } from './CustoEstimado'
 import { estimarSom, somar } from './estimativaIA'
 import { CLIMAS_INTRO, criarSomIntro, MAX_QUER, segundosDoSom, useSomIntro, type ClimaIntro } from './somIntro'
 import { segundos } from './IntroCampos'
@@ -93,10 +92,10 @@ export function JanelaSomIntro() {
         />
       </div>
       <div className="vzacao">
-        <BotaoIA pct={criando ? pct : null} off={criando} aoClicar={criar}>
+        <BotaoIA pct={criando ? pct : null} off={criando} est={somar({ nome: 'Som de ' + segundos(seg) + ' (ElevenLabs)', usd: estimarSom('efeito', seg) })} aoClicar={criar}>
           {criando ? 'Criando o som… ' + Math.round(pct * 100) + '%' : <>Criar som <em>de {segundos(seg)}</em></>}
         </BotaoIA>
-        {erro ? <p className="vzerro" role="alert" title={erro}>{erro}</p> : <CustoEstimado est={somar({ nome: 'Som de ' + segundos(seg) + ' (ElevenLabs)', usd: estimarSom('efeito', seg) })} />}
+        {erro && <p className="vzerro" role="alert" title={erro}>{erro}</p>}
       </div>
     </div>,
     document.body,

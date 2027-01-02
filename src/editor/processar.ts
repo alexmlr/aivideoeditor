@@ -5,6 +5,7 @@
 // transcrição fica na memória (f.tr), para "Tentar de novo" não pagar a transcrição outra vez.
 import { montar } from '../core/montar'
 import { recalcOffsets } from '../core/partes'
+import { resumoDoRoteiro } from '../core/roteiroTopicos'
 import { segmentar } from '../core/segmentar'
 import type { Trecho } from '../core/tipos'
 import { assinaturaArquivo, copiaLeve, extrairAudio, sondar } from '../media/ler'
@@ -65,7 +66,7 @@ export async function adicionarPartes(lista: File[]) {
   if (ed.enviado || ed.pronto) return
   const novas = videosDe(lista).map(novaFonte)
   if (!novas.length) return
-  ed.set({ fontes: [...ed.fontes, ...novas] })
+  ed.set({ fontes: [...ed.fontes, ...novas], enqOk: false })
   await lerNovas(novas)
 }
 async function lerNovas(novas: FonteVideo[]) {
@@ -308,7 +309,7 @@ export async function enviar(opcoes: { exemplo?: boolean; decExemplo?: boolean }
   ED().set({ decupagem: res, items: comIds(m.items), cortesOk: false, audioOk: false, insertsOk: false, motionOk: false, motions: [], moPeds: [], decExemplo: !!opcoes.decExemplo, titulo: m.titulo, comparacao: m.comparacao, roteiroUsado: m.roteiroUsado })
   ms[3] =
     res.cortes.length + ' cortes · ' + res.blocos.length + ' blocos' +
-    (rt && Array.isArray(res.comparacao) ? ' · ' + res.comparacao.length + ' pontos do roteiro' : '') +
+    (rt && Array.isArray(res.comparacao) ? ' · ' + resumoDoRoteiro(rt, res.comparacao) : '') +
     (opcoes.decExemplo ? ' · decupagem de exemplo' : '')
   st[3] = 'ok'
   pc[3] = 100

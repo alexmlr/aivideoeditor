@@ -15,7 +15,7 @@ interface Caixa {
 const VAZIO: Caixa = { limite: null, gasto: 0, reservado: 0 }
 export const useCaixa = create<Caixa>(() => VAZIO)
 
-/** Quem paga: a tela informa (o administrador vê reais; os outros, créditos). */
+/** Quem paga: a tela informa. */
 export interface Conta {
   admin: boolean
   usuario: string

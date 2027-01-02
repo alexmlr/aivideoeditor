@@ -6,14 +6,15 @@ import { useNavigate } from 'react-router-dom'
 import { BarraViva } from './BarraViva'
 import { BotaoFechar } from './BotaoFechar'
 import { BotaoIA } from './BotaoIA'
+import { BotaoProxima } from './BotaoProxima'
 import { abrirConversa, completarEdicao, fecharConversa } from './conversaIA'
 import { Traco } from './ControleVoz'
-import { CustoEstimado } from './CustoEstimado'
 import { assistirVideo, comoFoi, NOME_PASSO, oQueFaltou, pararEdicao, pctDoPasso, pctGeral, useEdicao, type ItemPasso, type Passo } from './editarTudo'
 import { somar } from './estimativaIA'
 import { useCaixa } from './gastoEdicao'
 import { IC_CERTO, ICONES } from './iconesEdicao'
 import { IconeIA } from './IconeIA'
+import { Moedas } from './Creditos'
 import { useMoeda } from './moeda'
 
 /** O que é feito no computador da pessoa (em azul); o resto é da IA. */
@@ -60,10 +61,9 @@ export function Completar() {
   if (!ks.length) return null
   return (
     <div className="vzacao chcompleta">
-      <BotaoIA pct={null} aoClicar={() => void completarEdicao()}>
+      <BotaoIA pct={null} est={somar({ nome: emLista(ks.map((k) => NOME_PASSO[k])), usd: custo.usd })} aoClicar={() => void completarEdicao()}>
         {ks[0] === 'cortes' ? 'Tentar de novo' : 'Completar o que faltou'}
       </BotaoIA>
-      <CustoEstimado est={somar({ nome: emLista(ks.map((k) => NOME_PASSO[k])), usd: custo.usd })} rotulo="Custo estimado" />
     </div>
   )
 }
@@ -115,7 +115,7 @@ export function PainelEdicao() {
         {gasto > 0 && (
           <p className="chgasto">
             <span>{rodando ? 'IA até agora' : 'A Zivo IA gastou'}</span>
-            <b>{moeda.txt(gasto)}</b>
+            <Moedas n={moeda.creditos(gasto)} />
           </p>
         )}
         {rodando ? (
@@ -137,9 +137,9 @@ export function PainelEdicao() {
                 {erro ? 'Voltar à conversa' : 'Pedir uma mudança'}
               </button>
               {!erro && (
-                <button type="button" className="mebt" data-zivo="ex" onClick={() => (fecharConversa(), void nav('/exportacao'))}>
-                  Ir para a Finalização
-                </button>
+                <BotaoProxima zivo="ex" aoClicar={() => (fecharConversa(), void nav('/exportacao'))}>
+                  Ir para Finalização
+                </BotaoProxima>
               )}
             </div>
           </>

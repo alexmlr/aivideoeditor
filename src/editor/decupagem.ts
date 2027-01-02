@@ -1,6 +1,7 @@
 // Decupagem com IA. O navegador monta o texto dos trechos (igual ao claudeDecupar do protótipo) e manda para a função
 // "decupar" do Supabase, que tem as instruções, o formato e a chave; a resposta vem em streaming (NDJSON).
 import type { Decupagem } from '../core/montar'
+import { guiaRoteiro, topicosDo } from '../core/roteiroTopicos'
 import type { Trecho } from '../core/tipos'
 import type { PontoComparacao } from '../core/validacao'
 import { SUPABASE_CHAVE_PUBLICA, SUPABASE_URL, supabase } from '../lib/supabase'
@@ -40,9 +41,7 @@ export function montarPedido(segs: Trecho[], c: ContextoPedido): string {
     'Vídeo: ' + (vid ? vid.name : '') + ' · duração ' + fmtDur(c.fontes.reduce((a, f) => a + (f.dur || 0), 0)) +
     ' · idioma ' + c.idioma + ' · pessoas falando: ' + c.falantes +
     '\n\nTrechos:\n' + linhas +
-    (rt
-      ? '\n\nRoteiro planejado (compare com a gravação, como pedido em "comparacao"):\n' + rt.slice(0, 60000)
-      : '\n\nRoteiro: não enviado. Devolva "comparacao" vazia.')
+    '\n\n' + (rt ? guiaRoteiro(rt) : 'Roteiro: não enviado. Devolva "comparacao" vazia.')
   )
 }
 
@@ -155,6 +154,8 @@ export function decupagemExemplo(segs: Trecho[], roteiro = ''): Decupagem {
  */
 export function comparacaoExemplo(segs: Trecho[], roteiro: string, cortados = new Set<number>()): PontoComparacao[] {
   const pal = (t: string) => normal(t).split(' ').filter(Boolean)
+  const topicos = topicosDo(roteiro)
+  if (topicos) return topicosExemplo(segs, topicos, pal)
   const frases = roteiro
     .split(/(?<=[.!?…])\s+|\n+/)
     .map((f) => f.trim())
@@ -198,4 +199,23 @@ export function comparacaoExemplo(segs: Trecho[], roteiro: string, cortados = ne
     out.push({ tipo: 'a_mais', trecho: sg.id, roteiro: '', gravado: sg.text, explicacao: 'Este trecho gravado não está no roteiro.' })
   }
   return out.slice(0, 25)
+}
+
+/** O mesmo quando o roteiro é uma lista de tópicos: as palavras principais de cada um são procuradas em todas as falas, pela raiz. */
+function topicosExemplo(segs: Trecho[], topicos: string[], pal: (t: string) => string[]): PontoComparacao[] {
+  const raiz = (p: string) => p.slice(0, 5)
+  const faltou: PontoComparacao[] = []
+  const metade: PontoComparacao[] = []
+  let ultimo = -1
+  for (const t of topicos) {
+    const ps = pal(t).filter((p) => p.length > 3)
+    const quais = (ps.length ? ps : pal(t)).map(raiz)
+    const onde = segs.map((s) => ({ s, ws: s.words.filter((w) => quais.includes(raiz(normal(w.t)))) })).filter((x) => x.ws.length)
+    const achadas = new Set(onde.flatMap((x) => x.ws.map((w) => raiz(normal(w.t)))))
+    if (!onde.length) faltou.push({ tipo: 'faltou', trecho: ultimo, roteiro: t, gravado: '', explicacao: 'Nenhum trecho da gravação fala disto.' })
+    else if (achadas.size < quais.length)
+      metade.push({ tipo: 'diverge', trecho: onde[0].s.id, roteiro: t, gravado: onde[0].ws[0].t, explicacao: 'A gravação só cita o assunto, sem entrar nele.' })
+    if (onde.length) ultimo = onde.at(-1)!.s.id
+  }
+  return [...faltou, ...metade]
 }
