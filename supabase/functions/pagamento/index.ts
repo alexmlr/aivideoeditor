@@ -151,7 +151,7 @@ Deno.serve(async (req) => {
           primeira = lista.data?.[0]?.id ?? ''
         }
         if (!url) throw new Error('Asaas não devolveu a fatura da assinatura ' + sub.id)
-        // upgrade: só a primeira cobrança tem o desconto dos dias não usados
+        // upgrade: só a primeira cobrança tem o desconto dos créditos não usados
         if (c.desconto > 0) {
           await asaas(`/payments/${primeira}`, 'PUT', { billingType: 'UNDEFINED', value: (c.valor - c.desconto) / 100, dueDate: vencimento })
         }
@@ -176,7 +176,7 @@ Deno.serve(async (req) => {
         await servico.from('pagamento_clientes').upsert({ organizacao_id: organizacao, gateway: 'stripe', cliente_id: clienteId, documento })
       }
       const cupom = c.desconto > 0
-        ? await stripe.coupons.create({ amount_off: c.desconto, currency: moeda, duration: 'once', name: 'Dias não usados do plano anterior' })
+        ? await stripe.coupons.create({ amount_off: c.desconto, currency: moeda, duration: 'once', name: 'Créditos não usados do plano anterior' })
         : null
       // troca agendada: o cartão é informado agora e a cobrança acontece no fim do período pago (o Stripe exige ao
       // menos 48 horas de espera)
