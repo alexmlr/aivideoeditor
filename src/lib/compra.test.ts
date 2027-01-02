@@ -55,14 +55,20 @@ describe('resumoCompra', () => {
     const paga = (id: string, creditos: number, extra = {}) =>
       ({ ...ass(id, creditos), gateway: 'asaas' as const, valor_moeda: 9990, pago_ate: '2027-02-01T00:00:00Z', ...extra })
 
-    it('upgrade: paga agora com o desconto dos dias não usados', () => {
-      const r = resumoCompra(ind2, 'mensal', eu({ assinatura: paga('p1', 1000) }), 'BRL', agora)
-      expect(r).toMatchObject({ acao: 'upgrade', bloqueio: null, inicia: null, creditosAgora: 3000 })
-      expect(r.desconto).toBe(Math.floor(9990 * (15.5 / 31)))
-      expect(r.aPagar).toBe(r.preco - r.desconto)
+    it('upgrade: paga agora com o desconto dos créditos não usados', () => {
+      const r = resumoCompra(ind2, 'mensal', eu({ assinatura: paga('p1', 1000, { sobra: 2997 }) }), 'BRL', agora)
+      expect(r).toMatchObject({ acao: 'upgrade', bloqueio: null, inicia: null, creditosAgora: 3000, desconto: 2997, aPagar: 9990 - 2997 })
+    })
+    it('sem sobra de créditos não há desconto, mesmo com dias pagos pela frente', () => {
+      const r = resumoCompra(ind2, 'mensal', eu({ assinatura: paga('p1', 1000, { sobra: 0 }) }), 'BRL', agora)
+      expect(r).toMatchObject({ desconto: 0, aPagar: 9990 })
+    })
+    it('período pago já vencido não dá desconto', () => {
+      const r = resumoCompra(ind2, 'mensal', eu({ assinatura: paga('p1', 1000, { sobra: 2997 }) }), 'BRL', Date.parse('2027-02-02T00:00:00Z'))
+      expect(r.desconto).toBe(0)
     })
     it('o desconto deixa ao menos o mínimo do gateway', () => {
-      const r = resumoCompra(ind2, 'mensal', eu({ assinatura: paga('p1', 1000, { valor_moeda: 999999 }) }), 'BRL', agora)
+      const r = resumoCompra(ind2, 'mensal', eu({ assinatura: paga('p1', 1000, { sobra: 999999 }) }), 'BRL', agora)
       expect(r.aPagar).toBe(500)
     })
     it('plano menor vale no fim do período, sem cobrança agora', () => {
