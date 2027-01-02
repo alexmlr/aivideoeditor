@@ -4,7 +4,7 @@
 // (secreto, de uso único, com prazo), e o e-mail vem do convite, nunca do corpo do pedido.
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
-const ORIGENS = ['https://aivideoeditor-two.vercel.app', 'http://localhost:5173']
+const ORIGENS = ['https://app.zivoeditor.com', 'https://aivideoeditor-two.vercel.app', 'http://localhost:5173']
 const URL_SB = Deno.env.get('SUPABASE_URL')!
 const CHAVE_SERVICO = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
 

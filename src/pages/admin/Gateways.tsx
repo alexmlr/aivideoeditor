@@ -16,8 +16,8 @@ interface Status {
 }
 
 const GATEWAYS = [
-  { id: 'asaas', nome: 'Asaas', uso: 'Clientes do Brasil, em reais', dica: 'No Asaas: Integrações → Chaves de API.', exemplo: '$aact_…' },
-  { id: 'stripe', nome: 'Stripe', uso: 'Clientes de outros países, em dólar', dica: 'No Stripe: Developers → API keys → Secret key.', exemplo: 'sk_…' },
+  { id: 'asaas', nome: 'Asaas', uso: 'Desligado: o Stripe cobra também no Brasil. Fica para assinaturas antigas', dica: 'No Asaas: Integrações → Chaves de API.', exemplo: '$aact_…' },
+  { id: 'stripe', nome: 'Stripe', uso: 'Brasil (reais) e outros países (dólar)', dica: 'No Stripe: Developers → API keys → Secret key.', exemplo: 'sk_…' },
 ] as const
 
 const quando = (d: string) => new Date(d).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })

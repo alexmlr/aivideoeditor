@@ -13,7 +13,7 @@ import { registrarConsumo, semGasto, somarOpenRouter, type Gasto } from '../_sha
 import { perguntarClaude, textoClaude } from '../_shared/claude.ts'
 import { custoOpenRouter } from '../_shared/custo.ts'
 
-const ORIGENS = ['https://aivideoeditor-two.vercel.app', 'http://localhost:5173']
+const ORIGENS = ['https://app.zivoeditor.com', 'https://aivideoeditor-two.vercel.app', 'http://localhost:5173']
 const URL_SB = Deno.env.get('SUPABASE_URL')!
 const CHAVE_PUBLICA = Deno.env.get('SUPABASE_ANON_KEY')!
 const CHAVE_SERVICO = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!

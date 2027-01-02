@@ -1,7 +1,8 @@
 // Avisos do Stripe (publicada sem verificação de JWT: quem chama é o Stripe). Autenticada pela assinatura do
 // cabeçalho Stripe-Signature com o "signing secret" do webhook.
-// O webhook é cadastrado pela função "gateways", com os eventos: checkout.session.completed, checkout.session.expired, invoice.paid,
-// invoice.payment_failed e customer.subscription.deleted.
+// O webhook é cadastrado pela função "gateways", com os eventos: checkout.session.completed, checkout.session.expired,
+// checkout.session.async_payment_succeeded, checkout.session.async_payment_failed (boleto e Pix, confirmados depois),
+// invoice.paid, invoice.payment_failed e customer.subscription.deleted.
 // Cada aviso é gravado em gateway_eventos pelo id: o Stripe pode mandar o mesmo mais de uma vez.
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { credenciais } from '../_shared/gateways.ts'
@@ -19,6 +20,36 @@ type Obj = Record<string, unknown>
 const uuid = (v: unknown) => (typeof v === 'string' && UUID.test(v) ? v : null)
 const idDe = (v: unknown) => (typeof v === 'string' ? v : ((v as Obj | null)?.id as string | undefined) ?? null)
 
+const MEIOS: Record<string, 'cartao' | 'boleto' | 'pix'> = { card: 'cartao', boleto: 'boleto', pix: 'pix' }
+type Stripe = ReturnType<typeof clienteStripe>
+
+// O meio usado e a página do boleto (ou do Pix) ainda não pago. Falha aqui não impede registrar o pagamento.
+async function doPagamento(stripe: Stripe, intencao: unknown) {
+  const id = idDe(intencao)
+  if (!id) return { meio: null, url: null }
+  try {
+    const p = (await stripe.paymentIntents.retrieve(id, { expand: ['payment_method'] })) as unknown as Obj
+    const proximo = p.next_action as Obj | undefined
+    const pagina = (proximo?.boleto_display_details as Obj | undefined)?.hosted_voucher_url
+      ?? (proximo?.pix_display_qr_code as Obj | undefined)?.hosted_instructions_url
+    return { meio: MEIOS[String((p.payment_method as Obj | null)?.type)] ?? null, url: typeof pagina === 'string' ? pagina : null }
+  } catch (e) {
+    console.warn('meio do pagamento', id, String(e))
+    return { meio: null, url: null }
+  }
+}
+
+async function daAssinatura(stripe: Stripe, id: string) {
+  try {
+    const s = (await stripe.subscriptions.retrieve(id, { expand: ['default_payment_method', 'latest_invoice'] })) as unknown as Obj
+    const pagina = (s.latest_invoice as Obj | null)?.hosted_invoice_url
+    return { meio: MEIOS[String((s.default_payment_method as Obj | null)?.type)] ?? null, url: typeof pagina === 'string' ? pagina : null }
+  } catch (e) {
+    console.warn('dados da assinatura', id, String(e))
+    return { meio: null, url: null }
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method !== 'POST') return json(405, { erro: 'Método não permitido.' })
   const servico = createClient(URL_SB, CHAVE_SERVICO, { auth: { persistSession: false } })
@@ -26,9 +57,10 @@ Deno.serve(async (req) => {
   if (!gw?.segredo) return json(503, { erro: 'Webhook não configurado.' })
 
   const texto = await req.text()
+  const stripe = clienteStripe(gw.chave)
   let ev: { id: string; type: string; data: { object: Obj } }
   try {
-    ev = (await clienteStripe(gw.chave).webhooks.constructEventAsync(texto, req.headers.get('Stripe-Signature') ?? '', gw.segredo, undefined, cripto)) as unknown as typeof ev
+    ev = (await stripe.webhooks.constructEventAsync(texto, req.headers.get('Stripe-Signature') ?? '', gw.segredo, undefined, cripto)) as unknown as typeof ev
   } catch {
     return json(400, { erro: 'Assinatura inválida.' })
   }
@@ -48,13 +80,21 @@ Deno.serve(async (req) => {
   const o = ev.data.object
   try {
     switch (ev.type) {
-      case 'checkout.session.completed': {
+      case 'checkout.session.completed':
+      case 'checkout.session.async_payment_succeeded': {
         // compra de créditos avulsos (pagamento único)
         if (o.mode === 'payment') {
           const compra = uuid((o.metadata as Obj | undefined)?.compra_id)
-          if (!compra || o.payment_status !== 'paid') break
+          if (!compra) break
+          const pagamento = await doPagamento(stripe, o.payment_intent)
+          // boleto emitido (ou Pix gerado): os créditos só entram no aviso de pago; até lá, a tela aponta para ele
+          if (o.payment_status !== 'paid') {
+            if (pagamento.url) await servico.from('creditos_compras').update({ url: pagamento.url }).eq('id', compra).eq('situacao', 'aberto')
+            await marcar('processado')
+            return json(200, { ok: true })
+          }
           const { error } = await servico.rpc('creditos_compra_registrar', {
-            p_compra: compra, p_gateway: 'stripe', p_situacao: 'pago', p_gateway_id: String(o.id), p_meio: 'cartao',
+            p_compra: compra, p_gateway: 'stripe', p_situacao: 'pago', p_gateway_id: String(o.id), p_meio: pagamento.meio,
             p_pago_em: new Date().toISOString(),
           })
           if (error) throw new Error(error.message)
@@ -62,7 +102,8 @@ Deno.serve(async (req) => {
           return json(200, { ok: true })
         }
         const checkout = uuid(o.client_reference_id) ?? uuid((o.metadata as Obj | undefined)?.checkout_id)
-        if (o.mode !== 'subscription' || !checkout) break
+        // assinatura paga por boleto: quem confirma é o invoice.paid
+        if (ev.type !== 'checkout.session.completed' || o.mode !== 'subscription' || !checkout) break
         const sub = idDe(o.subscription)
         const cliente = idDe(o.customer)
         const { data: chk } = await servico.from('checkouts').update({ gateway_assinatura: sub })
@@ -76,6 +117,31 @@ Deno.serve(async (req) => {
         if (chk && cliente) {
           await servico.from('pagamento_clientes').upsert({ organizacao_id: chk.organizacao_id, gateway: 'stripe', cliente_id: cliente })
         }
+        // boleto ainda não pago: o "Pagar agora" do pedido aberto passa a abrir a fatura dele
+        if (chk && sub && o.payment_status === 'unpaid') {
+          const { url } = await daAssinatura(stripe, sub)
+          if (url) await servico.from('checkouts').update({ url }).eq('id', checkout).eq('situacao', 'aberto')
+        }
+        await marcar('processado')
+        return json(200, { ok: true })
+      }
+      case 'checkout.session.async_payment_failed': {
+        // o boleto (ou o Pix) venceu sem pagamento
+        const compra = uuid((o.metadata as Obj | undefined)?.compra_id)
+        if (o.mode === 'payment' && compra) {
+          const { error } = await servico.rpc('creditos_compra_registrar', {
+            p_compra: compra, p_gateway: 'stripe', p_situacao: 'cancelado', p_gateway_id: String(o.id), p_meio: null, p_pago_em: null,
+          })
+          if (error) throw new Error(error.message)
+          await marcar('processado')
+          return json(200, { ok: true })
+        }
+        const checkout = uuid(o.client_reference_id)
+        if (o.mode !== 'subscription' || !checkout) break
+        await servico.from('checkouts').update({ situacao: 'expirado', concluido_em: new Date().toISOString() })
+          .eq('id', checkout).eq('situacao', 'aberto')
+        const sub = idDe(o.subscription)
+        if (sub) await encerrarNoGateway(servico, [{ gateway: 'stripe', gateway_assinatura: sub }])
         await marcar('processado')
         return json(200, { ok: true })
       }
@@ -95,6 +161,9 @@ Deno.serve(async (req) => {
         const pago = ev.type === 'invoice.paid'
         // fatura de valor zero: é a do período de espera de uma troca agendada, não um pagamento
         if (pago && !Number(o.amount_paid)) break
+        // primeira fatura ainda sem pagamento (boleto emitido): o pedido continua aberto. Se vencer, o aviso é o
+        // checkout.session.async_payment_failed
+        if (!pago && o.billing_reason === 'subscription_create') break
         const pagoEm = Number((o.status_transitions as Obj | undefined)?.paid_at ?? 0)
         const { data: r, error } = await servico.rpc('pagamento_registrar', {
           p_gateway: 'stripe',
@@ -102,10 +171,9 @@ Deno.serve(async (req) => {
           p_assinatura_gw: sub,
           p_checkout: uuid(metadata.checkout_id),
           p_situacao: pago ? 'pago' : 'atrasado',
-          // os checkouts do Stripe são sempre em dólar (checkout_criar)
-          p_moeda: 'USD',
+          p_moeda: String(o.currency ?? '').toUpperCase() || null,
           p_valor: Number(pago ? o.amount_paid : o.amount_due) || 0,
-          p_meio: 'cartao',
+          p_meio: (await daAssinatura(stripe, sub)).meio,
           p_vencimento: o.due_date ? new Date(Number(o.due_date) * 1000).toISOString().slice(0, 10) : null,
           p_pago_em: pago ? new Date((pagoEm || Date.now() / 1000) * 1000).toISOString() : null,
           p_cobre_ate: pago ? fimDoPeriodo(o) : null,

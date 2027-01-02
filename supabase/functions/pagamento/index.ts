@@ -1,8 +1,10 @@
-// Pagamento online das assinaturas. Asaas para clientes do Brasil (reais) e Stripe para os de fora (dólar).
+// Pagamento online das assinaturas, pelo Stripe: reais para quem está no Brasil (cartão e boleto; Pix nos créditos
+// avulsos, quando liberado na conta) e dólar para os demais. O Asaas continua no código, desligado: quem diz qual
+// gateway cobra é o banco (checkout_criar e creditos_compra_criar).
 //   { acao: 'checkout', organizacao, plano, ciclo, pais, documento? } → { url }: abre a cobrança e devolve para onde
-//       mandar o cliente. No Brasil, o CPF ou CNPJ é obrigatório (o Asaas exige).
+//       mandar o cliente. No Brasil, o CPF ou CNPJ é obrigatório (para a nota fiscal).
 //       Com assinatura em vigor, é troca de plano: upgrade cobra agora com desconto; plano menor e reativação valem no
-//       fim do período pago, e então a resposta traz { agendado } (no Asaas, sem precisar sair da tela).
+//       fim do período pago, e então a resposta traz { agendado } (numa troca agendada no Asaas, sem precisar sair da tela).
 //   { acao: 'cancelar', organizacao } → { encerra_em }: cancela no gateway; a assinatura vale até o fim do período pago.
 //   { acao: 'desfazer', organizacao } → { ok }: desiste de uma troca agendada que ainda não foi paga.
 //   { acao: 'creditos', organizacao, valor, pais, documento? } → { url }: compra de créditos avulsos (valor em centavos).
@@ -15,7 +17,7 @@ import { credenciais } from '../_shared/gateways.ts'
 import { clienteStripe } from '../_shared/stripe.ts'
 import { encerrarNoGateway, type Substituida } from '../_shared/troca.ts'
 
-const ORIGENS = ['https://aivideoeditor-two.vercel.app', 'http://localhost:5173']
+const ORIGENS = ['https://app.zivoeditor.com', 'https://aivideoeditor-two.vercel.app', 'http://localhost:5173']
 const URL_SB = Deno.env.get('SUPABASE_URL')!
 const CHAVE_PUBLICA = Deno.env.get('SUPABASE_ANON_KEY')!
 const CHAVE_SERVICO = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
@@ -33,6 +35,11 @@ function cors(req: Request) {
 function resposta(req: Request, status: number, corpo: unknown) {
   return new Response(JSON.stringify(corpo), { status, headers: { ...cors(req), 'Content-Type': 'application/json' } })
 }
+
+// CPF ou CNPJ no formato que o Stripe guarda no cliente
+const documentoStripe = (d: string) => d.length === 11
+  ? { type: 'br_cpf' as const, value: d.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4') }
+  : { type: 'br_cnpj' as const, value: d.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, '$1.$2.$3/$4-$5') }
 
 const SEM_GATEWAY = { erro: 'O pagamento online ainda não está disponível. Fale com a gente para ativar o plano.', codigo: 'sem_gateway' }
 
@@ -74,7 +81,7 @@ Deno.serve(async (req) => {
     if (brasil && !documento) return resposta(req, 400, { erro: 'Informe um CPF ou CNPJ válido.' })
     const asaas = await abrirAsaas()
     const stripe = await abrirStripe()
-    if (brasil ? !asaas : !stripe) return resposta(req, 503, SEM_GATEWAY)
+    if (!stripe) return resposta(req, 503, SEM_GATEWAY)
 
     const { data: chk, error } = await servico.rpc('checkout_criar', {
       p_usuario: usuario.user.id,
@@ -85,7 +92,7 @@ Deno.serve(async (req) => {
     })
     if (error) return resposta(req, 400, { erro: error.message })
     const c = chk as {
-      id: string; plano: string; ciclo: 'mensal' | 'anual'; valor: number; organizacao_nome: string | null
+      id: string; gateway: 'asaas' | 'stripe'; moeda: 'BRL' | 'USD'; plano: string; ciclo: 'mensal' | 'anual'; valor: number; organizacao_nome: string | null
       organizacao_tipo: string; desconto: number; inicia_em: string | null; anteriores: { gateway: string; gateway_id: string | null; gateway_assinatura: string | null }[]
     }
 
@@ -93,7 +100,9 @@ Deno.serve(async (req) => {
     for (const a of c.anteriores) {
       try {
         if (a.gateway === 'asaas' && a.gateway_assinatura) await asaas?.(`/subscriptions/${a.gateway_assinatura}`, 'DELETE')
-        if (a.gateway === 'stripe' && a.gateway_id) await stripe?.checkout.sessions.expire(a.gateway_id)
+        // boleto emitido e ainda não pago: a sessão já terminou, quem precisa parar é a assinatura
+        if (a.gateway === 'stripe' && a.gateway_assinatura) await stripe.subscriptions.cancel(a.gateway_assinatura)
+        else if (a.gateway === 'stripe' && a.gateway_id) await stripe.checkout.sessions.expire(a.gateway_id)
       } catch (e) {
         console.warn('pedido anterior não fechado no gateway', a, String(e))
       }
@@ -103,11 +112,12 @@ Deno.serve(async (req) => {
     let criada: string | null = null
     try {
       const { data: cliente } = await servico.from('pagamento_clientes').select('cliente_id, documento')
-        .eq('organizacao_id', organizacao).eq('gateway', brasil ? 'asaas' : 'stripe').maybeSingle()
+        .eq('organizacao_id', organizacao).eq('gateway', c.gateway).maybeSingle()
       const nome = (c.organizacao_tipo === 'corporativo' && c.organizacao_nome) || perfil.nome || usuario.user.email || 'Cliente'
       const descricao = `${c.plano} (${c.ciclo})`
 
-      if (brasil && asaas) {
+      if (c.gateway === 'asaas') {
+        if (!asaas) throw new Error('Asaas desconectado')
         let clienteId = cliente?.documento === documento ? cliente?.cliente_id : null
         if (!clienteId) {
           const novo = await asaas<{ id: string }>('/customers', 'POST', {
@@ -155,24 +165,38 @@ Deno.serve(async (req) => {
         return resposta(req, 200, { url })
       }
 
+      const moeda = c.moeda.toLowerCase()
+      // no Brasil o cliente é criado antes, com o CPF ou CNPJ; fora, o próprio checkout cria
+      let clienteId = cliente?.cliente_id && (!brasil || cliente.documento === documento) ? cliente.cliente_id : null
+      if (brasil && !clienteId) {
+        const novo = await stripe.customers.create({
+          name: nome, email: usuario.user.email, tax_id_data: [documentoStripe(documento!)], metadata: { organizacao },
+        })
+        clienteId = novo.id
+        await servico.from('pagamento_clientes').upsert({ organizacao_id: organizacao, gateway: 'stripe', cliente_id: clienteId, documento })
+      }
       const cupom = c.desconto > 0
-        ? await stripe!.coupons.create({ amount_off: c.desconto, currency: 'usd', duration: 'once', name: 'Dias não usados do plano anterior' })
+        ? await stripe.coupons.create({ amount_off: c.desconto, currency: moeda, duration: 'once', name: 'Dias não usados do plano anterior' })
         : null
       // troca agendada: o cartão é informado agora e a cobrança acontece no fim do período pago (o Stripe exige ao
       // menos 48 horas de espera)
       const espera = c.inicia_em ? Math.max(Math.floor(new Date(c.inicia_em).getTime() / 1000), Math.floor(Date.now() / 1000) + 49 * 3600) : null
-      const sessao = await stripe!.checkout.sessions.create({
+      // sem payment_method_types o Stripe mostra o que estiver ligado na conta e servir para a cobrança (cartão, boleto);
+      // na troca agendada só o cartão, que é o que fica guardado para cobrar depois
+      const sessao = await stripe.checkout.sessions.create({
         mode: 'subscription',
+        locale: brasil ? 'pt-BR' : 'auto',
+        ...(espera ? { payment_method_types: ['card' as const] } : {}),
         line_items: [{
           quantity: 1,
           price_data: {
-            currency: 'usd',
+            currency: moeda,
             unit_amount: c.valor,
             recurring: { interval: c.ciclo === 'anual' ? 'year' : 'month' },
             product_data: { name: descricao },
           },
         }],
-        ...(cliente?.cliente_id ? { customer: cliente.cliente_id } : { customer_email: usuario.user.email }),
+        ...(clienteId ? { customer: clienteId } : { customer_email: usuario.user.email }),
         client_reference_id: c.id,
         metadata: { checkout_id: c.id, organizacao },
         subscription_data: { metadata: { checkout_id: c.id, organizacao }, ...(espera ? { trial_end: espera } : {}) },
@@ -194,9 +218,8 @@ Deno.serve(async (req) => {
     const brasil = corpo.pais === 'BR'
     const documento = brasil ? documentoValido(corpo.documento) : null
     if (brasil && !documento) return resposta(req, 400, { erro: 'Informe um CPF ou CNPJ válido.' })
-    const asaas = brasil ? await abrirAsaas() : null
-    const stripe = brasil ? null : await abrirStripe()
-    if (!asaas && !stripe) return resposta(req, 503, SEM_GATEWAY)
+    const stripe = await abrirStripe()
+    if (!stripe) return resposta(req, 503, SEM_GATEWAY)
     const { data: pedido, error } = await servico.rpc('creditos_compra_criar', {
       p_usuario: usuario.user.id,
       p_organizacao: organizacao,
@@ -204,15 +227,18 @@ Deno.serve(async (req) => {
       p_moeda: brasil ? 'BRL' : 'USD',
     })
     if (error) return resposta(req, 400, { erro: error.message })
-    const c = pedido as { id: string; valor: number; creditos: number; organizacao_nome: string | null; organizacao_tipo: string }
+    const c = pedido as { id: string; gateway?: 'asaas' | 'stripe'; valor: number; creditos: number; organizacao_nome: string | null; organizacao_tipo: string }
     const descricao = `${c.creditos} créditos avulsos`
+    const gateway = c.gateway ?? 'stripe'
     try {
       const { data: cliente } = await servico.from('pagamento_clientes').select('cliente_id, documento')
-        .eq('organizacao_id', organizacao).eq('gateway', brasil ? 'asaas' : 'stripe').maybeSingle()
-      if (asaas) {
+        .eq('organizacao_id', organizacao).eq('gateway', gateway).maybeSingle()
+      const nome = (c.organizacao_tipo === 'corporativo' && c.organizacao_nome) || perfil.nome || usuario.user.email || 'Cliente'
+      if (gateway === 'asaas') {
+        const asaas = await abrirAsaas()
+        if (!asaas) throw new Error('Asaas desconectado')
         let clienteId = cliente?.documento === documento ? cliente?.cliente_id : null
         if (!clienteId) {
-          const nome = (c.organizacao_tipo === 'corporativo' && c.organizacao_nome) || perfil.nome || usuario.user.email || 'Cliente'
           const novo = await asaas<{ id: string }>('/customers', 'POST', {
             name: nome, cpfCnpj: documento, email: usuario.user.email, externalReference: organizacao,
           })
@@ -226,10 +252,20 @@ Deno.serve(async (req) => {
         await servico.from('creditos_compras').update({ gateway_id: pag.id, url: pag.invoiceUrl }).eq('id', c.id)
         return resposta(req, 200, { url: pag.invoiceUrl })
       }
-      const sessao = await stripe!.checkout.sessions.create({
+      let clienteId = cliente?.cliente_id && (!brasil || cliente.documento === documento) ? cliente.cliente_id : null
+      if (brasil && !clienteId) {
+        const novo = await stripe.customers.create({
+          name: nome, email: usuario.user.email, tax_id_data: [documentoStripe(documento!)], metadata: { organizacao },
+        })
+        clienteId = novo.id
+        await servico.from('pagamento_clientes').upsert({ organizacao_id: organizacao, gateway: 'stripe', cliente_id: clienteId, documento })
+      }
+      // cartão, boleto e Pix: o que estiver ligado na conta do Stripe
+      const sessao = await stripe.checkout.sessions.create({
         mode: 'payment',
-        line_items: [{ quantity: 1, price_data: { currency: 'usd', unit_amount: c.valor, product_data: { name: descricao } } }],
-        ...(cliente?.cliente_id ? { customer: cliente.cliente_id } : { customer_email: usuario.user.email }),
+        locale: brasil ? 'pt-BR' : 'auto',
+        line_items: [{ quantity: 1, price_data: { currency: brasil ? 'brl' : 'usd', unit_amount: c.valor, product_data: { name: descricao } } }],
+        ...(clienteId ? { customer: clienteId } : { customer_email: usuario.user.email }),
         client_reference_id: c.id,
         metadata: { compra_id: c.id, organizacao },
         success_url: `${origem}/assinatura?pagamento=creditos`,

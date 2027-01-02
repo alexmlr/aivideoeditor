@@ -1,6 +1,6 @@
 // Assinatura: o plano atual de cada organização do usuário e os planos à venda, com o resumo do que muda ao escolher
-// um. O pagamento é online: Asaas para quem está no Brasil (em reais; Pix, boleto ou cartão na fatura) e Stripe para
-// quem está fora (em dólar, cartão). A assinatura começa quando o gateway confirma o pagamento.
+// um. O pagamento é online, pelo Stripe: em reais para quem está no Brasil (cartão ou boleto) e em dólar para quem está
+// fora (cartão). A assinatura começa quando o pagamento é confirmado.
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
@@ -227,14 +227,16 @@ function Confirmar({ plano, ciclo, moeda, org, aoFechar, aoAgendar }: {
         )}
         <p className="dica">
           {brasil
-            ? 'Você vai para a fatura do Asaas e escolhe Pix, boleto ou cartão. No Pix e no boleto, chega uma fatura nova a cada renovação.'
+            ? r.inicia
+              ? 'Você vai para o Stripe informar o cartão. Nele é feita a primeira cobrança, na data acima.'
+              : 'Você vai para o Stripe e escolhe cartão ou boleto. No cartão, a assinatura renova sozinha. O boleto é confirmado em até 3 dias úteis.'
             : 'O pagamento é no cartão, pelo Stripe, em dólar. A assinatura renova sozinha a cada período.'}
         </p>
         <p className="aviso-legal">Ao comprar, você concorda com os <a href="/termos" target="_blank" rel="noreferrer">Termos de uso</a>.</p>
         {erro && <div className="msg err" role="alert">{erro}</div>}
         <div className="modal-acoes">
           <button type="button" onClick={aoFechar}>Fechar</button>
-          <button type="submit" className="btn-grad" disabled={indo}>{indo ? 'Abrindo…' : r.inicia && brasil ? 'Confirmar' : 'Ir para o pagamento'}</button>
+          <button type="submit" className="btn-grad" disabled={indo}>{indo ? 'Abrindo…' : 'Ir para o pagamento'}</button>
         </div>
       </form>
     </Modal>
@@ -363,7 +365,7 @@ export function Assinatura() {
       </div>
       {retorno === 'ok' && (ativou
         ? <div className="msg ok" role="status">Pagamento confirmado. Sua assinatura já está ativa.</div>
-        : <div className="msg info" role="status">Recebemos o seu pedido. A assinatura começa assim que o pagamento for confirmado: no cartão e no Pix, em instantes; no boleto, em até 3 dias úteis.</div>)}
+        : <div className="msg info" role="status">Recebemos o seu pedido. A assinatura começa assim que o pagamento for confirmado: no cartão, em instantes; no boleto, em até 3 dias úteis.</div>)}
       {retorno === 'creditos' && <div className="msg info" role="status">Recebemos o seu pedido. Os créditos entram assim que o pagamento for confirmado.</div>}
       {retorno === 'cancelado' && <div className="msg info" role="status">O pagamento não foi concluído. Você pode tentar de novo quando quiser.</div>}
       {erro && <div className="msg err" role="alert">{erro}</div>}

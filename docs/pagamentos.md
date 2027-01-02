@@ -1,7 +1,8 @@
 # Pagamento online: como ligar
 
-Asaas atende quem está no Brasil (reais; Pix, boleto ou cartão). Stripe atende os demais (dólar; cartão).
-Comece sempre pelo ambiente de teste.
+O **Stripe** é o gateway (decidido em 01/01/2027): no Brasil cobra em reais (cartão ou boleto; Pix só nos créditos
+avulsos, quando o Stripe liberar na conta) e fora, em dólar (cartão). O Asaas continua no código, desligado: só
+serve às assinaturas que já existiam nele. Comece sempre pelo ambiente de teste.
 
 ## Conectar os gateways
 Em Admin → Chaves das APIs → **Gateways de pagamento** (só admin, com 2 fatores):
@@ -12,7 +13,9 @@ Em Admin → Chaves das APIs → **Gateways de pagamento** (só admin, com 2 fat
 2. Clique em **Conectar**. A função `gateways` confere a chave, cadastra o webhook no gateway e guarda a chave e o
    segredo do webhook criptografados no Vault. Não há secrets nem webhook para cadastrar à mão.
 
-- Conectar de novo substitui a chave e o webhook.
+- No Stripe, ligue os meios de pagamento em Settings → Payment methods (cartão e boleto; Pix quando liberado). O app
+  mostra o que estiver ligado.
+- Conectar de novo substitui a chave e o webhook. Conecte de novo depois de publicar uma versão com aviso novo.
 - Trocar de conta ou de ambiente refaz o cadastro dos clientes na próxima cobrança.
 - **Desconectar** com assinaturas ativas faz a plataforma parar de receber os pagamentos delas.
 - Não cole chaves no chat nem no código.
@@ -23,7 +26,8 @@ Em Admin → Planos, marque o plano como "à venda". Para vender fora do Brasil,
 ## Como funciona
 - A assinatura só começa quando o gateway confirma o pagamento.
 - Os créditos de cada mês entram apenas para períodos pagos.
-- Primeira fatura do Asaas vencida sem pagamento: o pedido expira e a assinatura é removida no Asaas.
+- Boleto: os créditos só entram quando o Stripe avisa que foi pago. Vencido sem pagamento, o pedido expira.
+- Uma troca agendada (plano menor, reativação) pede o cartão.
 - Cancelada, a assinatura vale até o fim do período pago.
 - Onde conferir: tabelas `checkouts`, `pagamentos` e `gateway_eventos` (avisos recebidos, com o erro se houver).
 
