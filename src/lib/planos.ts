@@ -23,7 +23,7 @@ export interface Plano {
   a_venda: boolean
 }
 
-/** BRL: clientes do Brasil (Asaas). USD: clientes de fora (Stripe). */
+/** BRL: clientes do Brasil. USD: clientes de fora. Os dois pagam pelo Stripe. */
 export type Moeda = 'BRL' | 'USD'
 
 /** Centavos de dólar → "US$ 9.90". */

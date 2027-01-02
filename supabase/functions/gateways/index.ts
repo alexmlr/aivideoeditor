@@ -8,7 +8,7 @@ import { clienteAsaas, type Asaas } from '../_shared/asaas.ts'
 import { credenciais, type Ambiente, type Credenciais, type Gateway } from '../_shared/gateways.ts'
 import { clienteStripe } from '../_shared/stripe.ts'
 
-const ORIGENS = ['https://aivideoeditor-two.vercel.app', 'http://localhost:5173']
+const ORIGENS = ['https://app.zivoeditor.com', 'https://aivideoeditor-two.vercel.app', 'http://localhost:5173']
 const URL_SB = Deno.env.get('SUPABASE_URL')!
 const CHAVE_PUBLICA = Deno.env.get('SUPABASE_ANON_KEY')!
 const CHAVE_SERVICO = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
@@ -22,7 +22,8 @@ const EVENTOS_ASAAS = [
   'PAYMENT_RESTORED', 'PAYMENT_REFUNDED', 'SUBSCRIPTION_DELETED', 'SUBSCRIPTION_INACTIVATED',
 ]
 const EVENTOS_STRIPE = [
-  'checkout.session.completed', 'checkout.session.expired', 'invoice.paid', 'invoice.payment_failed',
+  'checkout.session.completed', 'checkout.session.expired', 'checkout.session.async_payment_succeeded',
+  'checkout.session.async_payment_failed', 'invoice.paid', 'invoice.payment_failed',
   'customer.subscription.deleted',
 ] as const
 

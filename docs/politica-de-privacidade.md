@@ -4,9 +4,9 @@ Esta Política explica quais dados pessoais a plataforma Zivo trata, por quê, c
 
 ## 1. Quem é o responsável
 
-O controlador dos dados é [RAZÃO SOCIAL], CNPJ [CNPJ], com sede em [ENDEREÇO].
+O controlador dos dados é Zivo Ediitor de Videos, CNPJ 71.006.413/0001-21, com sede em Belo Horizonte.
 
-Encarregado pelo tratamento de dados pessoais (DPO): [NOME DO ENCARREGADO], e-mail [E-MAIL DO ENCARREGADO].
+Encarregado pelo tratamento de dados pessoais (DPO): Zivo Editor, e-mail contato@zivoeditor.com.
 
 ## 2. O que não sai do seu computador
 
@@ -51,7 +51,7 @@ Usamos fornecedores que tratam os dados somente para prestar o serviço que cont
 - **OpenRouter:** intermediação do envio de textos a outros modelos de inteligência artificial.
 - **Higgsfield:** geração de imagens, vídeos e miniaturas a partir do seu pedido e de um quadro escolhido.
 - **Pixabay:** busca de imagens e vídeos, a partir dos termos pesquisados.
-- **Asaas (Brasil) e Stripe (exterior):** processamento de pagamentos, com nome, e-mail, CPF ou CNPJ e dados da cobrança.
+- **Stripe:** processamento de pagamentos, com nome, e-mail, CPF ou CNPJ e dados da cobrança.
 
 No plano de empresa, o gestor vê os dados da equipe e o consumo de créditos da empresa. Também podemos compartilhar dados por ordem judicial ou de autoridade competente, para defender direitos ou em caso de reorganização da empresa, respeitando esta Política.
 
@@ -95,7 +95,7 @@ Pela LGPD (art. 18), você pode pedir:
 - a oposição a um tratamento feito com base em legítimo interesse;
 - a revisão de decisões tomadas unicamente por tratamento automatizado que afetem os seus interesses.
 
-Parte disso você faz sozinho, na tela Meu perfil. Para o resto, escreva para [E-MAIL DO ENCARREGADO]. Podemos pedir uma confirmação da sua identidade. Respondemos nos prazos da lei. Alguns dados podem ser mantidos mesmo após um pedido de exclusão, quando a lei exigir ou permitir.
+Parte disso você faz sozinho, na tela Meu perfil. Para o resto, escreva para contato@zivoeditor.com. Podemos pedir uma confirmação da sua identidade. Respondemos nos prazos da lei. Alguns dados podem ser mantidos mesmo após um pedido de exclusão, quando a lei exigir ou permitir.
 
 Você também pode apresentar uma reclamação à ANPD (www.gov.br/anpd) e aos órgãos de defesa do consumidor.
 

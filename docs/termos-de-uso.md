@@ -1,6 +1,6 @@
 # Termos de Uso da plataforma Zivo
 
-Estes Termos regulam o uso da plataforma Zivo, um serviço de edição de vídeo com inteligência artificial acessado pelo navegador, oferecido por [RAZÃO SOCIAL], inscrita no CNPJ sob o nº [CNPJ], com sede em [ENDEREÇO] ("Zivo", "nós"). Ao criar uma conta, aceitar estes Termos ou contratar um plano, você ("você", "usuário") concorda com as regras abaixo e com a nossa Política de Privacidade.
+Estes Termos regulam o uso da plataforma Zivo, um serviço de edição de vídeo com inteligência artificial acessado pelo navegador, oferecido por Zivo Editor de Vídeos, inscrita no CNPJ sob o nº 71.006.413/0001-21, com sede em Belo Horizonte ("Zivo", "nós"). Ao criar uma conta, aceitar estes Termos ou contratar um plano, você ("você", "usuário") concorda com as regras abaixo e com a nossa Política de Privacidade.
 
 ## 1. O que é o serviço
 
@@ -36,7 +36,7 @@ A Zivo ajuda você a editar vídeos: transcrição, cortes, inserção de imagen
 
 ## 5. Pagamento, renovação e mudança de plano
 
-- Os pagamentos são processados por empresas especializadas: Asaas, no Brasil, e Stripe, no exterior. Os dados do cartão não passam pelos nossos servidores.
+- Os pagamentos são processados por uma empresa especializada, a Stripe. Os dados do cartão não passam pelos nossos servidores.
 - A assinatura se renova automaticamente a cada período, mensal ou anual, até ser cancelada. No Pix e no boleto, o pagamento de cada período precisa ser feito por você.
 - A falta de pagamento pode suspender o plano e os recursos ligados a ele.
 - **Mudança para um plano maior:** vale na hora. O valor é cobrado no ato, com desconto dos dias não usados do plano anterior, e os créditos do plano anterior são encerrados.
@@ -46,7 +46,7 @@ A Zivo ajuda você a editar vídeos: transcrição, cortes, inserção de imagen
 ## 6. Cancelamento, desistência e reembolso
 
 - Você pode cancelar a assinatura quando quiser, na tela Assinatura. O acesso e os créditos continuam até o fim do período já pago, e não há nova cobrança.
-- **Direito de arrependimento:** em compras feitas pela internet, o consumidor pode desistir em até 7 dias a partir da contratação, com devolução dos valores pagos (art. 49 do Código de Defesa do Consumidor). Para isso, escreva para [E-MAIL DE ATENDIMENTO].
+- **Direito de arrependimento:** em compras feitas pela internet, o consumidor pode desistir em até 7 dias a partir da contratação, com devolução dos valores pagos (art. 49 do Código de Defesa do Consumidor). Para isso, escreva para contato@zivoeditor.com.
 - Passados os 7 dias, os valores de períodos já iniciados e de créditos comprados não são devolvidos, salvo quando a lei exigir ou em caso de falha do serviço que seja de nossa responsabilidade.
 
 ## 7. O seu conteúdo
@@ -84,7 +84,7 @@ Você não pode usar a Zivo para:
 ## 11. Suspensão e encerramento
 
 - Podemos suspender ou encerrar a conta que descumprir estes Termos, a lei ou a segurança da plataforma. Sempre que possível, avisamos antes e explicamos o motivo.
-- Você pode pedir a exclusão da sua conta a qualquer momento pelo e-mail [E-MAIL DE ATENDIMENTO]. Créditos não usados são perdidos com a exclusão, sem prejuízo dos reembolsos previstos em lei.
+- Você pode pedir a exclusão da sua conta a qualquer momento pelo e-mail contato@zivoeditor.com. Créditos não usados são perdidos com a exclusão, sem prejuízo dos reembolsos previstos em lei.
 - Alguns registros são guardados depois da exclusão quando a lei exige, como explica a Política de Privacidade.
 
 ## 12. Propriedade da plataforma
@@ -108,4 +108,4 @@ Aplica-se a lei brasileira. Fica eleito o foro do domicílio do consumidor para 
 
 ## 16. Contato
 
-Dúvidas, pedidos e reclamações: [E-MAIL DE ATENDIMENTO].
+Dúvidas, pedidos e reclamações: contato@zivoeditor.com.

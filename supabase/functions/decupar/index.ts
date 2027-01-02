@@ -15,7 +15,7 @@ import { registrarConsumo, semGasto, somarAnthropic, somarOpenRouter, type Gasto
 import { custoClaude, foraDoFormato, MODELOS, naoAtende, pedidoClaude } from '../_shared/claude.ts'
 import { custoOpenRouter, type Uso } from '../_shared/custo.ts'
 
-const ORIGENS = ['https://aivideoeditor-two.vercel.app', 'http://localhost:5173']
+const ORIGENS = ['https://app.zivoeditor.com', 'https://aivideoeditor-two.vercel.app', 'http://localhost:5173']
 const URL_SB = Deno.env.get('SUPABASE_URL')!
 const CHAVE_PUBLICA = Deno.env.get('SUPABASE_ANON_KEY')!
 const CHAVE_SERVICO = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!

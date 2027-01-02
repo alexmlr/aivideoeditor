@@ -2,7 +2,7 @@
 // um plano. As regras de créditos são as do banco (assinatura_creditos): na assinatura nova entram os créditos do mês
 // e, se a organização ainda não ganhou, o bônus do plano (só em plano pago); ao mudar para um plano com mais créditos,
 // a diferença entra na hora; com menos, vale a partir da próxima renovação.
-// Pagamento online: Asaas para o Brasil (reais) e Stripe para fora (dólar), pela Edge Function "pagamento".
+// Pagamento online: Stripe, em reais no Brasil e em dólar fora, pela Edge Function "pagamento".
 import { FunctionsHttpError } from '@supabase/supabase-js'
 import { precosEm, precoTabela, type Ciclo, type Moeda, type Plano } from './planos'
 import { supabase } from './supabase'

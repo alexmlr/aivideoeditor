@@ -1,4 +1,4 @@
-// Stripe (clientes de fora do Brasil, em dólar). A chave e o "signing secret" do webhook vêm da conexão feita na tela
+// Stripe, o gateway principal (reais no Brasil, dólar fora). A chave e o "signing secret" do webhook vêm da conexão feita na tela
 // "Chaves das APIs" (_shared/gateways.ts). A chave de teste (sk_test_…) e a de produção (sk_live_…) usam o mesmo código.
 import Stripe from 'npm:stripe@17'
 

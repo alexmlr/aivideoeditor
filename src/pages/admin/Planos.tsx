@@ -191,7 +191,7 @@ function Formulario({ plano, ocupado, erro, aoSalvar, aoExcluir, aoFechar }: {
               <input inputMode="decimal" placeholder="não vende" value={extraUsd} onChange={(e) => setExtraUsd(e.target.value)} />
             </label>
           )}
-          <p className="dica">Clientes de fora pagam no cartão, pelo Stripe. Sem preço em dólar, o plano só é vendido no Brasil (Asaas).</p>
+          <p className="dica">Clientes de fora pagam no cartão, pelo Stripe, em dólar. Sem preço em dólar, o plano só é vendido no Brasil.</p>
         </fieldset>
         <label className="plano-venda">
           <input type="checkbox" checked={aVenda} onChange={(e) => setAVenda(e.target.checked)} />
