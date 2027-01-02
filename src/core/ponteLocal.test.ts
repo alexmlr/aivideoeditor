@@ -329,7 +329,8 @@ describe('os pacotes', () => {
   })
   it('o manifesto da extensão tem o que o Claude pede', () => {
     const z = gerar()['zivo.mcpb'].toString('latin1')
-    const m = JSON.parse(Buffer.from(z.slice(z.indexOf('{'), z.indexOf('PK\x03\x04', 4)), 'latin1').toString('utf8')) as Msg
+    // (o manifesto começa depois do nome dele: antes vêm bytes do zip, que às vezes incluem um "{")
+    const m = JSON.parse(Buffer.from(z.slice(z.indexOf('{', z.indexOf('manifest.json')), z.indexOf('PK\x03\x04', 4)), 'latin1').toString('utf8')) as Msg
     expect(m).toMatchObject({ manifest_version: '0.3', name: 'zivo', version: PONTE.versao, server: { type: 'node', entry_point: 'server/index.js' } })
     expect(m.description.length).toBeLessThan(200)
     expect(m.tools).toHaveLength(FERRAMENTAS.length)
