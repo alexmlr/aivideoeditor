@@ -17,7 +17,7 @@ export const BUCKET_MARCA = 'marca'
 export const MARCA_MAX_BYTES = 1024 * 1024
 export const TITULO_MAX = 70
 export const DESCRICAO_MAX = 160
-const PADRAO: SiteConfig = { titulo: 'Assistente Edição', descricao: null, favicon: null, logo: null, logo_escuro: null }
+const PADRAO: SiteConfig = { titulo: 'Zivo - Editor de Vídeo com IA', descricao: null, favicon: null, logo: null, logo_escuro: null }
 const CHAVE = 'edv-site'
 
 function lerCache(): SiteConfig {
@@ -48,8 +48,8 @@ function aplicarNoHead(c: SiteConfig) {
   } else meta?.remove()
   const icone = document.querySelector<HTMLLinkElement>('link[rel="icon"]')
   if (icone) {
-    icone.href = urlMarca(c.favicon) ?? '/favicon.svg'
-    icone.type = c.favicon ? 'image/png' : 'image/svg+xml'
+    icone.href = urlMarca(c.favicon) ?? '/favicon.png'
+    icone.type = 'image/png'
   }
 }
 

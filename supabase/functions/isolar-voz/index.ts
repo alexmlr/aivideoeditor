@@ -1,10 +1,12 @@
 // "Melhorar com IA" no Tratamento de áudio do editor: separa a voz do resto do som (Voice Isolator da ElevenLabs).
 // POST multipart/form-data com o campo "audio" (WAV mono, um pedaço de até 2 minutos), conta ativa obrigatória.
-// Cabeçalhos opcionais: x-segundos (duração do pedaço, para o consumo), x-projeto e x-projeto-nome (encodeURIComponent).
-// → o áudio com a voz separada, como a ElevenLabs devolve (o navegador decodifica). O áudio passa direto, sem ficar
-// guardado aqui; o vídeo nunca sobe. A chave fica no Vault (public.chave_servidor).
+// Cabeçalhos opcionais: x-projeto e x-projeto-nome (encodeURIComponent).
+// → o áudio com a voz separada, como a ElevenLabs devolve (o navegador decodifica). A duração cobrada é medida aqui,
+// pelas amostras (_shared/wav.ts). O áudio fica só na memória enquanto o pedido dura; o vídeo nunca sobe. A chave fica
+// no Vault (public.chave_servidor).
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { comPedidos, pedirIA } from '../_shared/saldo.ts'
+import { conferirWav } from '../_shared/wav.ts'
 
 const ORIGENS = ['https://app.zivoeditor.com', 'https://aivideoeditor-two.vercel.app', 'http://localhost:5173']
 const URL_SB = Deno.env.get('SUPABASE_URL')!
@@ -31,6 +33,40 @@ function resposta(req: Request, status: number, corpo: unknown) {
   return new Response(JSON.stringify(corpo), { status, headers: { ...cors(req), 'Content-Type': 'application/json' } })
 }
 
+/** O corpo inteiro, ou null se passar do tamanho (mesmo sem o navegador ter avisado quanto era). */
+async function lerAte(corpo: ReadableStream<Uint8Array> | null, max: number): Promise<Uint8Array<ArrayBuffer> | null> {
+  const partes: Uint8Array[] = []
+  let total = 0
+  const leitor = corpo?.getReader()
+  while (leitor) {
+    const { done, value } = await leitor.read()
+    if (done) break
+    total += value.length
+    if (total > max) {
+      await leitor.cancel()
+      return null
+    }
+    partes.push(value)
+  }
+  const tudo = new Uint8Array(total)
+  let onde = 0
+  for (const p of partes) {
+    tudo.set(p, onde)
+    onde += p.length
+  }
+  return tudo
+}
+
+/** O campo "audio" do formulário, conferido. */
+async function lerAudio(corpo: Uint8Array<ArrayBuffer>, tipo: string) {
+  try {
+    const audio = (await new Response(corpo, { headers: { 'content-type': tipo } }).formData()).get('audio')
+    return audio instanceof Blob ? conferirWav(new Uint8Array(await audio.arrayBuffer())) : null
+  } catch {
+    return null
+  }
+}
+
 Deno.serve(comPedidos(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors(req) })
   if (req.method !== 'POST') return resposta(req, 405, { erro: 'Método não permitido.' })
@@ -47,9 +83,14 @@ Deno.serve(comPedidos(async (req) => {
   const servico = createClient(URL_SB, CHAVE_SERVICO, { auth: { persistSession: false } })
   const { data: perfil } = await servico.from('profiles').select('ativo, role').eq('id', usuario.user.id).maybeSingle()
   if (!perfil?.ativo) return resposta(req, 403, { erro: 'Sua conta não está liberada.' })
+  const corpo = await lerAte(req.body, MAX_BYTES)
+  if (!corpo) return resposta(req, 413, { erro: 'Pedaço de áudio grande demais.' })
+  const audio = await lerAudio(corpo, tipo)
+  if (!audio) return resposta(req, 400, { erro: 'O áudio precisa ser um WAV mono de 16 bits.' })
+  const seg = audio.segundos
+  const usd = (seg / 60) * USD_MINUTO
   // sem créditos, a IA não é chamada (o desconto é feito pelo banco ao gravar o uso: _shared/saldo.ts)
-  const segPedidos = Math.max(0, Math.min(600, Number(req.headers.get('x-segundos') ?? '0') || 0))
-  const barrado = await pedirIA(req, servico, usuario.user.id, perfil.role, 'isolar-voz', (segPedidos / 60) * USD_MINUTO)
+  const barrado = await pedirIA(req, servico, usuario.user.id, perfil.role, 'isolar-voz', usd)
   if (barrado) return resposta(req, barrado.status, barrado.corpo)
 
   const { data: chave, error: erroChave } = await servico.rpc('chave_servidor', { p_servico: 'elevenlabs' })
@@ -61,16 +102,14 @@ Deno.serve(comPedidos(async (req) => {
     })
   }
 
-  // o formulário vai como chegou, sem ser lido aqui
+  // vai um formulário novo, só com o áudio conferido: nada mais do que chegou segue adiante
+  const envio = new FormData()
+  envio.append('audio', new Blob([audio.wav], { type: 'audio/wav' }), 'voz.wav')
   const r = await fetch('https://api.elevenlabs.io/v1/audio-isolation', {
     method: 'POST',
-    headers: { 'xi-api-key': String(chave), 'content-type': tipo },
-    body: req.body,
-    // @ts-ignore: corpo em fluxo (Deno)
-    duplex: 'half',
+    headers: { 'xi-api-key': String(chave) },
+    body: envio,
   })
-  const seg = Math.max(0, Math.min(600, Number(req.headers.get('x-segundos') ?? '0') || 0))
-  const usd = (seg / 60) * USD_MINUTO
   const ok = r.ok
   // consumo (falha aqui só vai para o log)
   if (ok && usd > 0) {

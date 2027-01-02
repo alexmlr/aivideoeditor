@@ -53,7 +53,11 @@ Fluxo:
   5.5 de reserva para quando a conta não puder usar o 5.6. Função nova que fale com o Claude chama `perguntarClaude`.
 - **Serviços de IA:** Anthropic (textos e planos), ElevenLabs (transcrição, voz e sons) e Google (imagens, com o Nano Banana 3), sempre direto na API de
   cada um. Vídeo com IA ainda não tem motor: onde ele seria pedido, a tela diz "Motor de vídeo em Breve" (`VideoEmBreve.tsx` e `motoresIA.ts`).
-  - Higgsfield, Pixabay e YouTube saíram do editor. As funções `higgsfield`, `miniatura` e `inserts` e as chaves deles continuam no Supabase, sem uso.
+  - Higgsfield, Pixabay e YouTube saíram do editor. A função `higgsfield` foi apagada do Supabase (gerava custo sem o limite de pedidos); a
+    `miniatura` (desligada), a `inserts` e as chaves continuam lá, sem uso.
+  - **"Melhorar áudio"** (`isolar-voz`): a duração cobrada é medida no servidor, pelas amostras (`_shared/wav.ts`). Por isso ele só aceita **WAV mono de
+    16 bits, até 48 kHz**, que é o que o editor manda. Mudou o formato no editor: avise quem cuida da plataforma. A transcrição ainda confia na duração
+    que o navegador informa (pendente).
 - **Exportação** (tudo no navegador):
   - Pasta do projeto pela File System Access API (Chrome/Edge). O usuário cola o caminho da pasta uma vez para o XML montar os links.
   - O MP4 pode sair sem pasta: vai para os Downloads. O projeto para o Premiere e o DaVinci precisa dela.

@@ -6,11 +6,11 @@
 // Ferramenta nova: entra aqui e em ferramentasIA.ts; depois, `npm run conexao`. Quem já instalou a ponte não precisa instalar de novo.
 
 export const PONTE = {
-  versao: '1.0.0',
+  versao: '1.0.1',
   /** Só deste computador (127.0.0.1). */
   porta: 47329,
   /** As páginas que a ponte aceita. */
-  sites: ['https://aivideoeditor-two.vercel.app', 'http://localhost:5173'],
+  sites: ['https://app.zivoeditor.com', 'https://aivideoeditor-two.vercel.app', 'http://localhost:5173'],
 }
 
 export interface Ferramenta {
