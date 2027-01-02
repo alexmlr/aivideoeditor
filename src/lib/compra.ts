@@ -35,6 +35,8 @@ export interface OrgAssinatura {
     pago_ate: string | null
     /** Cancelada: termina nesta data. */
     cancelar_em: string | null
+    /** Quanto ainda vale o que foi pago em créditos do plano e não foi usado, em centavos (calculado no banco). */
+    sobra?: number
   } | null
   /** Troca de plano que vale no fim do período pago. */
   troca?: {
@@ -78,7 +80,7 @@ export type Acao = 'assinar' | 'mudar' | 'upgrade' | 'agendar' | 'reativar'
 export interface Resumo {
   situacao: Situacao
   acao: Acao
-  /** Upgrade: desconto dos dias pagos e não usados do plano de hoje. */
+  /** Upgrade: desconto em dinheiro dos créditos pagos e não usados do plano de hoje. */
   desconto: number
   /** Cobrado agora (0 quando a troca fica agendada). */
   aPagar: number
@@ -110,8 +112,9 @@ export function resumoCompra(p: PlanoVenda, ciclo: Ciclo, org: OrgAssinatura, mo
     if (a.plano_id === p.id && a.ciclo === ciclo) situacao = 'atual'
     else situacao = p.creditos > a.creditos ? 'mais' : p.creditos < a.creditos ? 'menos' : 'igual'
   }
-  // Assinatura paga online: upgrade (mais créditos, ou o mesmo plano passando a anual) começa agora, com desconto dos
-  // dias não usados; o resto vale no fim do período pago. Igual a checkout_criar (banco).
+  // Assinatura paga online: upgrade (mais créditos, ou o mesmo plano passando a anual) começa agora, com desconto em
+  // dinheiro dos créditos pagos e não usados (bônus não conta); o resto vale no fim do período pago. Igual a
+  // checkout_criar (banco).
   const online = !!a?.gateway
   const reativar = online && situacao === 'atual' && !!a.cancelar_em
   let acao: Acao = a ? 'mudar' : 'assinar'
@@ -123,13 +126,9 @@ export function resumoCompra(p: PlanoVenda, ciclo: Ciclo, org: OrgAssinatura, mo
     acao = reativar ? 'reativar' : upgrade ? 'upgrade' : 'agendar'
     const fim = a.pago_ate ? new Date(a.pago_ate).getTime() : 0
     if (fim > agora) {
-      if (acao === 'upgrade') {
-        const antes = new Date(fim)
-        if (a.ciclo === 'anual') antes.setUTCFullYear(antes.getUTCFullYear() - 1)
-        else antes.setUTCMonth(antes.getUTCMonth() - 1)
-        const cheio = Math.floor((a.valor_moeda ?? 0) * Math.min(1, (fim - agora) / (fim - antes.getTime())))
-        desconto = Math.max(0, Math.min(cheio, preco - (moeda === 'BRL' ? 500 : 100)))
-      } else inicia = a.pago_ate
+      // o gateway não cobra menos que 5 reais ou 1 dólar
+      if (acao === 'upgrade') desconto = Math.max(0, Math.min(a.sobra ?? 0, preco - (moeda === 'BRL' ? 500 : 100)))
+      else inicia = a.pago_ate
     }
   }
   const aPagar = inicia ? 0 : preco - desconto

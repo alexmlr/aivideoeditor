@@ -172,7 +172,7 @@ function Confirmar({ plano, ciclo, moeda, org, aoFechar, aoAgendar }: {
   const quando = r.inicia
     ? `Nada é cobrado agora. A primeira cobrança é em ${dataCurta(r.inicia)}, quando ${r.acao === 'reativar' ? 'a assinatura volta a renovar' : 'o plano novo começa'}.`
     : online
-      ? `${numero(r.creditosAgora)} créditos entram assim que o pagamento for confirmado, e substituem o que sobrou do plano de hoje. Bônus e créditos avulsos continuam.`
+      ? `${numero(r.creditosAgora)} créditos entram assim que o pagamento for confirmado, e substituem o que sobrou do plano de hoje.${r.desconto > 0 ? ' Essa sobra virou o desconto acima: o que você gastar dela até a confirmação sai dos créditos novos.' : ''} Bônus e créditos avulsos continuam.`
       : {
     nova: `${numero(r.creditosAgora)} créditos entram assim que o pagamento for confirmado${r.bonus ? `, com ${numero(r.bonus)} de bônus que não vencem` : ''}.`,
     mais: `Os ${numero(r.creditosMes)} créditos por mês começam assim que o pagamento for confirmado.`,
@@ -207,7 +207,7 @@ function Confirmar({ plano, ciclo, moeda, org, aoFechar, aoAgendar }: {
           {r.desconto > 0 ? (
             <>
               <div><dt>Valor do plano</dt><dd>{valorEm(moeda, r.preco)} {porCiclo(ciclo)}</dd></div>
-              <div><dt>Desconto dos dias não usados</dt><dd>− {valorEm(moeda, r.desconto)}</dd></div>
+              <div><dt>Créditos do plano não usados</dt><dd>− {valorEm(moeda, r.desconto)}</dd></div>
               <div className="assin-total"><dt>Você paga agora</dt><dd>{valorEm(moeda, r.aPagar)}</dd></div>
             </>
           ) : (
