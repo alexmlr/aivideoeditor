@@ -1,11 +1,11 @@
 // A bandeja no pé de Minhas mídias: as mídias selecionadas ali (clique, Ctrl + clique ou caixa de seleção) vão para a linha
 // do tempo de dois jeitos: "Inserir na Linha do Tempo" (onde a agulha está, sem IA) ou "Inserção das mídias feitas pela IA"
-// (a IA escolhe o momento de cada uma; o custo fica embaixo do botão). O roteiro do usuário (opcional) guia a IA.
+// (a IA escolhe o momento de cada uma; o preço fica no botão). O roteiro do usuário (opcional) guia a IA.
 import { useMemo, useRef } from 'react'
 import { useTrechos } from './agora'
+import { FORMATOS } from './arquivoRoteiro'
 import { BotaoIA } from './BotaoIA'
 import { Traco } from './ControleVoz'
-import { CustoEstimado } from './CustoEstimado'
 import { estimarMomentos, somar } from './estimativaIA'
 import { definirSelIA, enviarRoteiroIA, falasParaIA, iniciarInsIA, tirarRoteiroIA, useInsIA } from './insercaoIA'
 import { inserirVariasNaAgulha } from './insercaoPool'
@@ -25,7 +25,9 @@ export function BarraPool() {
   const arq = useRef<HTMLInputElement>(null)
   const n = sel.length
   const chars = useMemo(() => falasParaIA().reduce((a, f) => a + f.texto.length + 24, 0), [items]) + (roteiro?.texto.length || 0)
-  const custo = n ? somar({ nome: 'Inserção com IA (Claude Opus 5.6, ' + n + ' imagem(ns))', usd: estimarMomentos(chars, n) }) : null
+  // (sem nenhuma escolhida ainda, a conta é com uma: o preço já está no botão)
+  const quantas = n || 1
+  const custo = somar({ nome: 'Inserção com IA (Claude, ' + quantas + (quantas === 1 ? ' mídia)' : ' mídias)'), usd: estimarMomentos(chars, quantas) })
 
   const comIA = () => {
     definirSelIA(sel)
@@ -70,7 +72,7 @@ export function BarraPool() {
             className="pbrot"
             disabled={lendoRoteiro || enviando}
             aria-label="Guiar a Zivo IA com o meu roteiro (opcional)"
-            title="Opcional: um arquivo com duas colunas, a mídia (nome do arquivo ou uma descrição) e o texto da fala. DOCX, PDF, XLSX, CSV ou TXT."
+            title={'Opcional: um arquivo com duas colunas, a mídia (nome do arquivo ou uma descrição) e o texto da fala. ' + FORMATOS + '.'}
             onClick={() => arq.current?.click()}
           >
             <Traco d={ROTEIRO} />
@@ -107,17 +109,14 @@ export function BarraPool() {
           <small>Onde a agulha está</small>
         </div>
         <div className="vzacao">
-          <BotaoIA pct={enviando ? pct : null} off={!n} aoClicar={comIA}>
-            {enviando ? 'Inserindo com Zivo IA… ' + Math.round(pct * 100) + '%' + (lote ? ' (parte ' + lote.i + ' de ' + lote.n + ')' : '') : 'Inserção das mídias feitas pela Zivo IA'}
-          </BotaoIA>
-          <CustoEstimado
-            est={custo}
-            rotulo={
+          <BotaoIA pct={enviando ? pct : null} off={!n} est={custo} aoClicar={comIA}>
+            {enviando ? 'Inserindo com Zivo IA… ' + Math.round(pct * 100) + '%' + (lote ? ' (parte ' + lote.i + ' de ' + lote.n + ')' : '') : (
               <>
-                Custo<i> estimado</i>
+                <span>Inserção das mídias feitas pela Zivo IA</span>
+                <span className="curto">Inserir com Zivo IA</span>
               </>
-            }
-          />
+            )}
+          </BotaoIA>
         </div>
       </div>
     </div>

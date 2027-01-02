@@ -238,8 +238,9 @@
 
 /* coluna larga: o visual e o impacto de um lado, o resto do outro */
 @container pool (min-width:520px){
-  .merol.mia{display:grid;grid-template-columns:minmax(0,.88fr) minmax(0,1fr);align-content:start;gap:15px 20px}
-  .mia>*{grid-column:2}
+  /* (.lgia = a das legendas, que tem o próprio arranjo) */
+  .merol.mia:where(:not(.lgia)){display:grid;grid-template-columns:minmax(0,.88fr) minmax(0,1fr);align-content:start;gap:15px 20px}
+  .mia:where(:not(.lgia))>*{grid-column:2}
   .mia>.miavisual{grid-area:1/1/span 2/2;align-content:start}
   .mia>.mimp{grid-area:3/1}
   .miavis{grid-template-columns:minmax(0,1fr);gap:11px}
@@ -287,8 +288,8 @@
   .miaqtd b{font-size:17px}
   .miaonde button{min-height:48px;padding-block:6px}
   @container pool (min-width:441px){
-    .merol.mia{display:grid;grid-template-columns:minmax(0,.88fr) minmax(0,1fr);align-content:start;gap:10px 16px}
-    .mia>*{grid-column:2}
+    .merol.mia:where(:not(.lgia)){display:grid;grid-template-columns:minmax(0,.88fr) minmax(0,1fr);align-content:start;gap:10px 16px}
+    .mia:where(:not(.lgia))>*{grid-column:2}
     .mia>section{align-content:start}
     .mia>.miavisual{grid-area:1/1/span 2/2}
     .mia>.mimp{grid-area:3/1}

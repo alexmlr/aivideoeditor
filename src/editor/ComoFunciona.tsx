@@ -54,8 +54,9 @@ export function abrirComo(id: IdComo) {
 }
 const fechar = () => useComo.setState({ id: '' })
 
-export function BotaoComo({ id }: { id: IdComo }) {
-  const novo = useComo((s) => !s.vistos.includes(etapaDe(id)))
+/** quieto = há outro botão pulsando na tela (o próximo passo, no Upload): este espera a vez dele. */
+export function BotaoComo({ id, quieto }: { id: IdComo; quieto?: boolean }) {
+  const novo = useComo((s) => !s.vistos.includes(etapaDe(id))) && !quieto
   const aberta = useComo((s) => !!s.id)
   return (
     <>

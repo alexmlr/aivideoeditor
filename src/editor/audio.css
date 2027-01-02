@@ -33,10 +33,10 @@
 .edv.modo-audio .tx .w:not(.wnow):hover{background:transparent;color:inherit}
 /* "Corrigir palavra": o que a procura achou, como um marca-texto (a margem devolve a folga: o texto não anda). A vez
    escolhida é a mais forte e pulsa uma vez ao chegar */
-.edv.modo-audio .tx mark{margin:0 -2px;padding:1px 2px;border-radius:5px;background:color-mix(in srgb,var(--roxo) 46%,transparent);color:inherit;-webkit-box-decoration-break:clone;box-decoration-break:clone}
-.edv.modo-audio .tx mark.on{background:linear-gradient(120deg,var(--roxo),#b425d0);color:#fff;box-shadow:0 0 0 2px color-mix(in srgb,#d946ef 45%,transparent);animation:auachou .55s ease-out}
+.edv.modo-audio .tx mark:not(.bu){margin:0 -2px;padding:1px 2px;border-radius:5px;background:color-mix(in srgb,var(--roxo) 46%,transparent);color:inherit;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.edv.modo-audio .tx mark.on:not(.bu){background:linear-gradient(120deg,var(--roxo),#b425d0);color:#fff;box-shadow:0 0 0 2px color-mix(in srgb,#d946ef 45%,transparent);animation:auachou .55s ease-out}
 @keyframes auachou{45%{box-shadow:0 0 0 9px color-mix(in srgb,#d946ef 24%,transparent)}}
-@media (prefers-reduced-motion:reduce){.edv.modo-audio .tx mark.on{animation:none}}
+@media (prefers-reduced-motion:reduce){.edv.modo-audio .tx mark.on:not(.bu){animation:none}}
 /* a palavra regravada com a IA: um traço roxo embaixo, em todas as etapas; acesa enquanto se escolhe a versão */
 .edv .tx .w.wia:not(.wc){text-decoration:underline 2px color-mix(in srgb,var(--roxo) 78%,transparent);text-underline-offset:3px}
 .edv.modo-audio .tx .w.wia.feita{margin:0 -2px;padding:1px 4px;border-radius:5px;text-decoration:none;background:linear-gradient(120deg,var(--roxo),#b425d0);color:#fff;box-shadow:0 0 0 2px color-mix(in srgb,#d946ef 45%,transparent);animation:auachou .55s ease-out}

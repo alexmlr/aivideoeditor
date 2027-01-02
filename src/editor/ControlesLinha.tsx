@@ -3,11 +3,13 @@
 import { useEffect, useRef, type CSSProperties, type Ref } from 'react'
 import { Traco } from './ControleVoz'
 import { IconeTocar } from './IconeTocar'
+import { usePref } from './preferencias'
 import { teclaVeloc } from './rodaLinha'
 import { sairTelaCheia, useTelaCheia } from './telaCheia'
 import { emVezes, mudarVeloc, nomeVeloc, useVeloc, VELOCIDADES } from './velocidade'
 
-const AVISO_VELOC = 'A velocidade de reprodução não afeta o vídeo, é somente para a visualização.'
+/** (com as dicas desligadas, a explicação continua ao parar o mouse) */
+const AVISO_VELOC = 'Não afeta o vídeo: é só para a visualização. Teclas < e >'
 
 /** Título do bloco, à esquerda do zoom. */
 export function TituloLinha() {
@@ -72,9 +74,10 @@ export function Tocador({ tocando, parado, aoTocar, aoComeco, agora, total, p, r
   )
 }
 
-/** A velocidade de reprodução da prévia, com o aviso de que ela não muda o vídeo. Clicar no número volta a 1,0 x. */
+/** A velocidade de reprodução da prévia. Passar o mouse conta que ela não muda o vídeo (dicas.ts). Clicar no número volta a 1,0 x. */
 export function VelocLinha() {
   const v = useVeloc((s) => s.v)
+  const dicas = usePref((s) => s.dicas)
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const tecla = (e: KeyboardEvent) => {
@@ -87,24 +90,18 @@ export function VelocLinha() {
     return () => removeEventListener('keydown', tecla)
   }, [])
   return (
-    <>
-      <p className="tvelnota" id="tvelnota" title={AVISO_VELOC}>
-        <Traco d="M12 20.5a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17zM12 11v5.5M12 7.8v.1" />
-        <span>{AVISO_VELOC}</span>
-      </p>
-      <div className={'tveloc' + (v === 100 ? '' : ' fora')} ref={ref} role="group" aria-label="Velocidade de reprodução" aria-describedby="tvelnota" title="Teclas < e >">
-        <span>Velocidade de reprodução</span>
-        <button type="button" aria-label="Mais devagar" aria-keyshortcuts="<" disabled={v === VELOCIDADES[0]} onClick={() => mudarVeloc(-1)}>
-          <Traco d="M6 12h12" />
-        </button>
-        <button type="button" className="num" aria-label={nomeVeloc(v) + (v === 100 ? '' : ': voltar para ' + nomeVeloc(100))} title={v === 100 ? undefined : 'Voltar para ' + nomeVeloc(100)} disabled={v === 100} onClick={() => mudarVeloc(0)}>
-          {nomeVeloc(v)}
-        </button>
-        <button type="button" aria-label="Mais rápido" aria-keyshortcuts=">" disabled={v === VELOCIDADES[VELOCIDADES.length - 1]} onClick={() => mudarVeloc(1)}>
-          <Traco d="M6 12h12M12 6v12" />
-        </button>
-      </div>
-    </>
+    <div className={'tveloc' + (v === 100 ? '' : ' fora')} ref={ref} role="group" aria-label="Velocidade de reprodução (não afeta o vídeo, é só para a visualização)" data-zivo="veloc" title={dicas ? undefined : AVISO_VELOC}>
+      <span>Velocidade de reprodução</span>
+      <button type="button" aria-label="Mais devagar" aria-keyshortcuts="<" disabled={v === VELOCIDADES[0]} onClick={() => mudarVeloc(-1)}>
+        <Traco d="M6 12h12" />
+      </button>
+      <button type="button" className="num" aria-label={nomeVeloc(v) + (v === 100 ? '' : ': voltar para ' + nomeVeloc(100))} disabled={v === 100} onClick={() => mudarVeloc(0)}>
+        {nomeVeloc(v)}
+      </button>
+      <button type="button" aria-label="Mais rápido" aria-keyshortcuts=">" disabled={v === VELOCIDADES[VELOCIDADES.length - 1]} onClick={() => mudarVeloc(1)}>
+        <Traco d="M6 12h12M12 6v12" />
+      </button>
+    </div>
   )
 }
 

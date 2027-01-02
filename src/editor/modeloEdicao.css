@@ -1,4 +1,4 @@
-/* "Com base num vídeo já editado", o passo do modelo (ModeloEdicao.tsx): o modelo, o que a IA copia dele e o vídeo da pessoa. Azul (.pr-local) =
+/* "Editar no estilo de outro vídeo", o passo do modelo (ModeloEdicao.tsx): o modelo, o que a IA copia dele e o vídeo da pessoa. Azul (.pr-local) =
    lido no computador ou definido pela pessoa; roxo (.pr-api) = o que a IA faz. O desenho das áreas de soltar (.usolta) é o do Upload. */
 .rotjan.chjan.mdjan{width:min(clamp(1200px,58vw,1490px),100%);height:min(clamp(680px,66vh,830px),100%)}
 .chcorpo.modelo{display:flex;flex-direction:column;gap:18px}
@@ -118,7 +118,7 @@
 .mdescolhe :is(.de-ia,.de-modelo) .esmini.ic{background:linear-gradient(140deg,color-mix(in srgb,var(--accent) 30%,transparent),color-mix(in srgb,#b425d0 17%,transparent));color:var(--accent-ink)}
 
 /* ---------- embaixo ---------- */
-/* (a altura já conta com o custo: os cartões não encolhem quando ele aparece) */
+/* (a altura já conta com a linha embaixo do botão: os cartões não encolhem quando ela aparece) */
 .mdbase{flex:none;display:grid;grid-template-columns:minmax(0,1fr) clamp(250px,27%,330px);align-items:start;gap:20px;min-height:92px}
 .mdconte{display:grid;gap:8px;min-width:0}
 .mdconte>label{display:flex;align-items:flex-start;gap:11px;min-height:48px;padding:5px 16px;border-radius:19px;background:var(--sunk);box-shadow:var(--anel-forte);cursor:text;transition:box-shadow .2s}

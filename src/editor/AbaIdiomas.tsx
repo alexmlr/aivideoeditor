@@ -13,7 +13,6 @@ import { useTrechos } from './agora'
 import { Bandeira } from './Bandeira'
 import { BotaoIA } from './BotaoIA'
 import { Traco } from './ControleVoz'
-import { CustoEstimado } from './CustoEstimado'
 import { alvosAgora, dublagem, faltaDublar, tirarDublagem, useDublagens } from './dubEstado'
 import { pararDublagem, useDublar } from './dublagem'
 import { estimarDublagem, estimarTela, estimarTraducao, somar } from './estimativaIA'
@@ -219,20 +218,20 @@ function Lado({ base, alvos, textos, feitos }: { base: BaseTrad[]; alvos: AlvoDu
   const pedeVoz = voz && (!n || quais.some((id) => faltaDublar(id, alvos).length))
 
   const est = useMemo(() => {
-    if (!base.length) return null
-    const um = (id: string | null) => {
-      const em = id ? ' em ' + idiomaDe(id).n.toLowerCase() : ''
-      const ts = !comTela ? [] : id ? faltaTela(id, textos) : textos
+    if (!base.length || !n) return null
+    const um = (id: string) => {
+      const em = ' em ' + idiomaDe(id).n.toLowerCase()
+      const ts = comTela ? faltaTela(id, textos) : []
       const tela = { nome: 'Textos da tela' + em + ' (Claude)', usd: estimarTela(emLetras(ts), ts.length, textosNoVideo(ts).length) }
       if (!voz) {
-        const l = id ? faltaTraduzir(base, id) : base
+        const l = faltaTraduzir(base, id)
         return [{ nome: 'Legenda' + em + ' (Claude)', usd: estimarTraducao(emLetras(l), l.length) }, tela]
       }
-      const l = id ? faltaDublar(id, alvos) : alvos
+      const l = faltaDublar(id, alvos)
       const c = estimarDublagem(emLetras(l), l.length)
       return [{ nome: 'Falas' + em + ' (Claude)', usd: c.texto }, { nome: 'Voz' + em + ' (ElevenLabs)', usd: c.voz }, tela]
     }
-    return somar(...(n ? quais : [null]).flatMap(um))
+    return somar(...quais.flatMap(um))
     // (o que já foi feito muda o que falta)
   }, [base, alvos, textos, voz, comTela, quais.join(), feitos]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -261,7 +260,7 @@ function Lado({ base, alvos, textos, feitos }: { base: BaseTrad[]; alvos: AlvoDu
               <span>A voz é minha ou tenho autorização. A Zivo IA recebe até 1 minuto dela e apaga no fim.</span>
             </label>
           )}
-          <BotaoIA pct={pct} off={!n || ocupada || (pedeVoz && !autorizo)} aoClicar={() => void fazer()}>
+          <BotaoIA pct={pct} off={!n || ocupada || (pedeVoz && !autorizo)} est={est} aoClicar={() => void fazer()}>
             {nome}
           </BotaoIA>
           {erro && pct == null && (
@@ -269,7 +268,7 @@ function Lado({ base, alvos, textos, feitos }: { base: BaseTrad[]; alvos: AlvoDu
               {erro}
             </p>
           )}
-          {andamento && pct != null ? (
+          {andamento && pct != null && (
             <p className="jpnota">
               {andamento.txt}{' '}
               {dub.indo && (
@@ -278,8 +277,6 @@ function Lado({ base, alvos, textos, feitos }: { base: BaseTrad[]; alvos: AlvoDu
                 </button>
               )}
             </p>
-          ) : (
-            <CustoEstimado est={est} rotulo={n ? 'Custo estimado' : 'Cada idioma'} />
           )}
         </>
       }

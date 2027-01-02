@@ -6,7 +6,6 @@ import { trechosDaGravacao, useTrechos } from './agora'
 import { AmostraCapa } from './AmostraCapa'
 import { BotaoIA } from './BotaoIA'
 import { Traco } from './ControleVoz'
-import { CustoEstimado } from './CustoEstimado'
 import { somar } from './estimativaIA'
 import { relogio } from './formato'
 import { IconeLixeira } from './IconeLixeira'
@@ -121,16 +120,16 @@ export function AbaMiniatura() {
     baixarMiniatura(y).catch((e) => setFalhou((e as Error).message || 'Não deu para gravar.'))
   }
 
-  const custo = <CustoEstimado est={somar({ nome: 'Miniatura (' + MOTOR_IMAGEM.nome + ')', usd: MOTOR_IMAGEM.usd })} rotulo="Custo estimado" />
+  const est = somar({ nome: 'Miniatura (' + MOTOR_IMAGEM.nome + ')', usd: MOTOR_IMAGEM.usd })
   const texto = { valor: p.titulo, mudar: (titulo: string) => mudar({ titulo }), ideias }
 
   return (
     <>
-      {avisa && <AvisoSemTexto {...texto} formato={formato} quadro={p.usarQuadro ? perto : undefined} custo={custo} fechar={() => setAvisa(false)} criar={() => void criar()} />}
+      {avisa && <AvisoSemTexto {...texto} formato={formato} quadro={p.usarQuadro ? perto : undefined} est={est} fechar={() => setAvisa(false)} criar={() => void criar()} />}
       <Escolhas
         pe={
           <>
-            <BotaoIA pct={indo ? indo.pct : null} off={!!indo} aoClicar={() => (p.titulo.trim() ? void criar() : setAvisa(true))}>
+            <BotaoIA pct={indo ? indo.pct : null} off={!!indo} est={est} aoClicar={() => (p.titulo.trim() ? void criar() : setAvisa(true))}>
               {indo ? 'Criando… ' + Math.round(indo.pct * 100) + '%' : lista.length ? 'Criar outra com Zivo IA' : 'Criar miniatura com Zivo IA'}
             </BotaoIA>
             {erro && !indo && (
@@ -138,7 +137,6 @@ export function AbaMiniatura() {
                 {erro}
               </p>
             )}
-            {custo}
           </>
         }
       >

@@ -5,7 +5,7 @@ import { NAO } from '../core/edicaoIA'
 import { BotaoIA, BotaoLocal } from './BotaoIA'
 import { Traco } from './ControleVoz'
 import { custoDoPlano, escolher, MAX_CONTE, montarPlano, useConversa } from './conversaIA'
-import { CustoEstimado } from './CustoEstimado'
+import { Preco } from './Creditos'
 import { AbasEscolha, Galeria, useEspia } from './EscolhasEdicao'
 import { ABAS, GRAVACAO, nomesDoVisual, tipoVideo, visualDasEscolhas, type AbaEscolha } from './escolhasIA'
 import { somar } from './estimativaIA'
@@ -172,7 +172,8 @@ export function Montar({ falta = '', apontar }: { falta?: string; apontar?: () =
   // (a conta relê o vídeo: não a cada letra)
   const letras = Math.ceil(rascunho.length / 80)
   // oxlint-disable-next-line react-hooks/exhaustive-deps
-  const custo = useMemo(() => (falta ? 0 : custoDoPlano().usd), [falta, letras, escolhas, segue, arq, pronto, lido])
+  const custo = useMemo(() => custoDoPlano(!!falta).usd, [falta, letras, escolhas, segue, arq, pronto, lido])
+  const est = somar({ nome: 'O plano da edição', usd: custo })
   const espera = !lido ? { txt: 'Lendo o vídeo…', pct: pct / 100 } : lendo ? { txt: 'Vendo o modelo…', pct: pctModelo } : null
   const nome = msgs.length ? 'Refazer o plano' : 'Montar o plano'
   if (falta)
@@ -181,6 +182,7 @@ export function Montar({ falta = '', apontar }: { falta?: string; apontar?: () =
         <button type="button" className="vzgrad falta" aria-disabled="true" aria-describedby="chfalta" onClick={apontar}>
           <IconeIA />
           <span>{nome}</span>
+          <Preco est={est} />
         </button>
         <small id="chfalta" className="aviso">
           {falta}
@@ -194,11 +196,10 @@ export function Montar({ falta = '', apontar }: { falta?: string; apontar?: () =
           {espera.txt} {Math.round(espera.pct * 100)}%
         </BotaoLocal>
       ) : (
-        <BotaoIA id="chmontar" pct={null} aoClicar={() => void montarPlano()}>
+        <BotaoIA id="chmontar" pct={null} est={est} aoClicar={() => void montarPlano()}>
           {nome}
         </BotaoIA>
       )}
-      <CustoEstimado est={somar({ nome: 'O plano da edição', usd: custo })} rotulo="Custo do plano" />
       <small>Você confere tudo antes de a Zivo IA editar.</small>
     </footer>
   )

@@ -13,7 +13,7 @@ describe('carregamento do Tratamento da Voz', () => {
     let p: number | null = null
     for (const f of fases)
       for (let i = 0; i < 200; i++) {
-        const n = passoCarga(p, etapaCarga(f, false)!)
+        const n = passoCarga(p, etapaCarga(f, null)!)
         expect(n).toBeGreaterThanOrEqual(p ?? 0)
         expect(n).toBeLessThan(100)
         p = n
@@ -21,8 +21,9 @@ describe('carregamento do Tratamento da Voz', () => {
     expect(p!).toBeGreaterThan(95)
   })
   it('some com a onda pronta ou com erro, e volta no 1 clique', () => {
-    expect(etapaCarga({ fase: 'pronto', pct: 1, volume: {} }, false)).toBeNull()
-    expect(etapaCarga({ fase: 'erro', pct: 0, volume: null }, false)).toBeNull()
-    expect(etapaCarga({ fase: 'pronto', pct: 1, volume: {} }, true)?.de).toBe(0)
+    expect(etapaCarga({ fase: 'pronto', pct: 1, volume: {} }, null)).toBeNull()
+    expect(etapaCarga({ fase: 'erro', pct: 0, volume: null }, null)).toBeNull()
+    // (a posição é a do cartão Automático, que se enche ao mesmo tempo)
+    for (const p of [0, 42.5]) expect(passoCarga(null, etapaCarga({ fase: 'pronto', pct: 1, volume: {} }, p)!)).toBe(p)
   })
 })

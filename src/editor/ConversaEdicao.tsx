@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { Traco } from './ControleVoz'
 import { custoDaResposta, mandar, perguntar, perguntasAbertas, textoDoEnvio, usarPlanoPadrao, useConversa, type Pergunta, type Recado } from './conversaIA'
-import { CustoEstimado } from './CustoEstimado'
+import { FaltaCredito, Moedas, Preco } from './Creditos'
 import { useEdicao } from './editarTudo'
 import { somar } from './estimativaIA'
 import { useCaixa } from './gastoEdicao'
@@ -70,7 +70,11 @@ function Fala({ m, ultima }: { m: Recado; ultima: boolean }) {
           <div className="chfim">
             <header>
               <b>{m.titulo}</b>
-              {!!m.gasto && <small>IA até aqui: {moeda.txt(m.gasto)}</small>}
+              {!!m.gasto && (
+                <small>
+                  IA até aqui: <Moedas n={moeda.creditos(m.gasto)} />
+                </small>
+              )}
             </header>
             <p>{m.texto}</p>
             <ListaPassos passos={m.passos} />
@@ -121,6 +125,7 @@ function Pensando({ pct }: { pct: number }) {
 }
 function Erro({ txt, semPlano }: { txt: string; semPlano: boolean }) {
   const { admin, saldo } = useMoeda()
+  const est = somar({ nome: 'Resposta da IA', usd: custoDaResposta().usd })
   return (
     <div className="cherro" role="alert">
       <p>{txt}</p>
@@ -129,8 +134,9 @@ function Erro({ txt, semPlano }: { txt: string; semPlano: boolean }) {
           <button type="button" className="mebt" onClick={() => void perguntar()}>
             <IconeIA />
             Tentar de novo
+            <Preco est={est} />
           </button>
-          <CustoEstimado est={somar({ nome: 'Resposta da IA', usd: custoDaResposta().usd })} rotulo="Custo desta resposta" />
+          <FaltaCredito est={est} />
         </div>
         {/* (sem crédito nenhum, nem a transcrição dele sai) */}
         {semPlano && (admin || saldo > 0) && (
@@ -175,7 +181,7 @@ function Escrever() {
   // (a conta relê o vídeo: não a cada letra)
   const letras = Math.ceil(texto.length / 80)
   // oxlint-disable-next-line react-hooks/exhaustive-deps
-  const custo = useMemo(() => custoDaResposta(texto), [letras, msgs, plano, modelo, pronto, gasto])
+  const est = useMemo(() => somar({ nome: 'Resposta da IA', usd: custoDaResposta(texto).usd }), [letras, msgs, plano, modelo, pronto, gasto])
   return (
     <div className="chesc">
       {!!plano && !pensando && !erro && !perguntas.length && !rascunho && (
@@ -203,10 +209,11 @@ function Escrever() {
           }}
         />
         <button type="button" className="chmanda" aria-label="Enviar para a Zivo IA" title={lido ? 'Enviar (Enter)' : 'Lendo o vídeo…'} disabled={!pode} onClick={enviar}>
+          {!pensando && <Preco est={est} quieto />}
           <Traco d={IC_MANDAR} />
         </button>
       </label>
-      {!erro && <CustoEstimado est={somar({ nome: 'Resposta da IA', usd: custo.usd })} rotulo="Custo desta resposta" />}
+      {!erro && <FaltaCredito est={est} />}
     </div>
   )
 }

@@ -62,6 +62,8 @@
 .uenq{grid-area:e}
 :is(.uenq,.upartes)>.blcab>.mebt{flex:none}
 .uenq>.blcab>.mebt:disabled{opacity:.42}
+.mebt.proxpasso{--ch:var(--ok);--cx:1.025;--cy:1.08}
+@media (min-width:1101px){.proxpasso.soestreita::after{display:none}}
 .uajustes{display:flex;flex-direction:column;gap:10px;transition:opacity .25s}
 .uajustes.parado{opacity:.42}
 .enqprontos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
@@ -218,7 +220,6 @@
 .upact::before{content:"";position:absolute;inset:0 0 auto;height:1px;background:var(--linha-x)}
 .upact .procbar.mini{padding:0 0 3px;border:0}
 .upact .vzgrad{min-height:46px;border-radius:15px;font-size:14px;font-weight:700}
-.upact .custoest{margin:-1px 0 1px}
 .upact .export{margin:0}
 .upact .mebt{flex:none;min-height:38px}
 .motorsel{display:flex;flex-direction:column;gap:5px}
@@ -245,7 +246,7 @@
 
 /* tela menos alta (um Full HD dentro do navegador): um botão por vez, o de decupar ou o da próxima etapa */
 @media (max-height:1000px) and (min-width:1101px){
-  .upact>:is(.export:disabled,.vzgrad:disabled:not(.indo),.vzgrad:disabled:not(.indo)+.custoest){display:none}
+  .upact>:is(.export:disabled,.vzgrad:disabled:not(.indo),.vzgrad:disabled:not(.indo)+.semcred){display:none}
   .uopts{gap:10px}
   .uenq .blcab small{display:none}
 }

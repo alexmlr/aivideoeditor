@@ -4,7 +4,7 @@ import { campoCamada } from '../core/inserts'
 import type { ItemRoteiro } from '../core/tipos'
 import type { Vinheta } from '../core/vinheta'
 import {
-  abrirSom, acharArquivo, arrumarItens, arrumarVinhetas, chavesDe, doBanco, guardarSom, haQuanto, nomeDoArquivo, paraBanco, porPeso, projetoDoVideo, tamanhoDe, tirarPeso,
+  abrirSom, acharArquivo, arrumarItens, arrumarVinhetas, chavesDe, doBanco, guardarSom, haQuanto, jaEnquadrou, nomeDoArquivo, paraBanco, porPeso, projetoDoVideo, tamanhoDe, tirarPeso,
   type DaPool, type Peso, type ResumoProjeto,
 } from './projetosDados'
 
@@ -140,6 +140,16 @@ describe('ao reabrir', () => {
     const { vinhetas, perdidas } = arrumarVinhetas(vs)
     expect(perdidas).toEqual(['sumiu.mp4', 'logo.png'])
     expect(vinhetas).toEqual([{ id: '2', midia: { nome: 'a.mp4', arquivo: f }, modelo: { nome: 'Canal' } }])
+  })
+  it('sabe se o enquadramento já foi ajustado, também nos projetos de antes', () => {
+    const solto = [{ enq: { z: 1, ox: 0, oy: 0 } }]
+    const mexido = [{ enq: { z: 1.4, ox: 0, oy: 0 } }]
+    expect(jaEnquadrou({ enqOk: true, cortesOk: false }, solto)).toBe(true)
+    expect(jaEnquadrou({ enqOk: false, cortesOk: true }, mexido)).toBe(false)
+    // os de antes não guardavam isso: quem passou da decupagem ou mexeu no quadro já ajustou
+    expect(jaEnquadrou({ cortesOk: false }, solto)).toBe(false)
+    expect(jaEnquadrou({ cortesOk: true }, solto)).toBe(true)
+    expect(jaEnquadrou({ cortesOk: false }, mexido)).toBe(true)
   })
   it('acha o vídeo pelo nome e tamanho ou, renomeado, pelo conteúdo', async () => {
     const a = arq('video.mp4', 50)

@@ -109,16 +109,20 @@ const TODAS = {
   },
   // ---------- Upload ----------
   tudo: {
-    n: 'Editar o vídeo todo automaticamente com Zivo IA', ele: 50, fala: 'Responda às perguntas, e eu edito tudo!',
+    n: 'Editar o vídeo todo com Zivo IA', ele: 50, fala: 'Responda às perguntas, e eu edito tudo!',
     cena: acao('polvo'),
   },
   modelo: {
-    n: 'Editar com base em um vídeo já editado', ele: 75, fala: 'Me mostre um vídeo de que você gosta, e eu copio o estilo!',
+    n: 'Editar no estilo de outro vídeo', ele: 75, fala: 'Me mostre um vídeo de que você gosta, e eu copio o estilo!',
     cena: acao('espelho'),
   },
   decupar: {
     n: 'Decupar com Zivo IA', ele: 39, fala: 'Clique, e eu acho os erros para você!',
     cena: acao('martelo'),
+  },
+  veloc: {
+    n: 'Velocidade de reprodução', ele: 46, fala: 'Assista mais rápido ou mais devagar. O vídeo não muda, é só para você ver!',
+    cena: acao('esteira'),
   },
   // ---------- o alto de cada etapa ----------
   como: {
@@ -138,14 +142,23 @@ const TODAS = {
     n: 'Cortes finos de todos os blocos', ele: 30, fala: 'Abra aqui e apare as pontas de cada fala!',
     cena: acao('barbeiro'),
   },
+  // (em todas as etapas)
+  lupa: {
+    n: 'Pesquisar no roteiro', ele: 22, fala: 'Diga a palavra, que eu pesco onde ela foi dita!',
+    cena: acao('pescador'),
+  },
   roteiro: {
-    n: 'O seu roteiro', fala: 'Cole o seu roteiro aqui, e eu confiro a fala!', ele: 50,
+    n: 'O seu roteiro', fala: 'Mande o roteiro ou só os tópicos, e eu digo o que faltou!', ele: 50,
     cena: cena(4,
       { t: 'foto', de: { ...TODA, mundo: 'detetive' } },
       { t: 'titulo', txt: 'Falta uma parte', de: { x: 4, y: 8, w: 50, h: 24, o: 0, s: 0.5, cl: '#e0563f' }, em: { 1: { o: 1, s: 1 }, 3: { txt: 'Achei!', cl: 'var(--ok)' } } },
     ),
   },
   // ---------- Tratamento da Voz ----------
+  nota: {
+    n: 'Nota da voz', ele: 30, fala: 'Deixe perto de 100: eu ouço o ruído, o eco e o volume!',
+    cena: acao('jurado'),
+  },
   umclique: {
     n: 'Melhorar com 1 clique', ele: 50, fala: 'Clique uma vez e ouça a diferença!',
     cena: acao('botao'),

@@ -239,6 +239,12 @@ button.vzci:hover:not(:disabled){transform:scale(1.08)}
 .vzest:hover:not(:disabled){box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pa) 60%,var(--line))}
 .vzest.on{background:linear-gradient(160deg,color-mix(in srgb,var(--vzagua) 24%,var(--sunk)),color-mix(in srgb,var(--pb) 7%,var(--sunk)));box-shadow:inset 0 0 0 1.5px var(--pa)}
 .vzest:disabled{opacity:.55}
+/* o estilo clicado: o cartão se enche da esquerda para a direita enquanto ele é aplicado (EstilosVoz.tsx) */
+.vzest.indo:disabled{opacity:1}
+.vzaplica{position:absolute;inset:0;z-index:-1;overflow:hidden;background:linear-gradient(90deg,color-mix(in srgb,var(--pa) 32%,transparent),color-mix(in srgb,var(--pb) 66%,transparent));box-shadow:inset -2px 0 0 color-mix(in srgb,var(--pb) 70%,#fff);transform:translateX(-100%)}
+.vzaplica::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.34),transparent);transform:translateX(-100%);animation:vzbrilho 1.2s linear infinite}
+@keyframes vzbrilho{to{transform:translateX(100%)}}
+:root[data-leve] .vzaplica::after{content:none}
 .vzmeu{position:relative;min-width:0}
 .vzmeuacoes{position:absolute;right:7px;top:7px;display:flex;gap:4px;opacity:0;transition:opacity .15s}
 .vzmeu:hover .vzmeuacoes,.vzmeuacoes:focus-within{opacity:1}
@@ -367,9 +373,11 @@ button.vzci:hover:not(:disabled){transform:scale(1.08)}
 .vzcena text{fill:var(--muted);font:600 15px var(--ui);text-anchor:middle}
 .vzcena text.on{fill:#fff}
 .vzcena .ia2{stroke:#fff;stroke-width:2.6px}
+.vzcena .pal{fill:color-mix(in srgb,var(--ink) 40%,transparent)}
+.vzcena .fraca{fill:color-mix(in srgb,var(--ink) 18%,transparent)}
+.vzcena .semtraco{stroke:none;fill:url(#vzcena-cor)}
 .vzcena .errada{fill:var(--cut)}
 .vzacao{display:flex;flex-direction:column;align-items:center;gap:7px}
-.vzacao .custoest{margin:0}
 .vzacao .vzerro{text-align:center;text-wrap:balance}
 .vzgrad{position:relative;isolation:isolate;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:210px;min-height:40px;padding:9px 24px;border:0;border-radius:99px;background:var(--grad-btn);color:#fff;font-size:13.5px;font-weight:600;box-shadow:0 8px 22px -8px color-mix(in srgb,var(--accent) 80%,transparent);transition:filter .15s,opacity .15s}
 .vzgrad svg{width:17px;height:17px;flex:none}
@@ -377,6 +385,7 @@ button.vzci:hover:not(:disabled){transform:scale(1.08)}
 :is(.vzgrad,.vzoutra) em{font-style:normal}
 .vzgrad:hover:not(:disabled){filter:brightness(1.1)}
 .vzgrad:disabled{opacity:.45;box-shadow:none}
+.vzgrad.proxpasso{overflow:visible}
 /* (no claro, mais cor: o texto branco precisa se ler também na parte que falta encher) */
 .vzgrad.indo:disabled{opacity:1;cursor:progress;background:color-mix(in srgb,var(--accent) var(--indo,62%),var(--panel))}
 /* o que roda no computador do usuário */
@@ -688,10 +697,9 @@ button.vzci:hover:not(:disabled){transform:scale(1.08)}
   .vzdet:has(.vzresp) .vzgrad{min-width:0;padding-inline:16px}
   .vzpedido:has(.vzresp) textarea{padding:7px 11px}
   .vzdet .vzresp{order:2;grid-column:1/-1}
-  .vzdet:has(.vzresp) .custoest{order:3;grid-column:1/-1;justify-self:end}
+  .vzdet:has(.vzresp) .semcred{order:3;grid-column:1/-1;justify-self:end}
 }
-/* corrigir palavra: os campos e o botão na mesma linha; embaixo, o custo e a confirmação ou, com a palavra pronta, a frase e
-   os cartões */
+/* corrigir palavra: os campos e o botão na mesma linha; embaixo, a confirmação ou, com a palavra pronta, a frase e os cartões */
 @container vz (max-height:462px){
   .vzdet:has(>.vzcorrige){display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:center;gap:7px 10px;padding-block:7px}
   .vzdet:has(>.vzcorrige)>.vzcena{display:none}
@@ -713,7 +721,7 @@ button.vzci:hover:not(:disabled){transform:scale(1.08)}
   .vzcorrige{display:contents}
   .vzcorrige>.vztraco{display:none}
   .vzdet:has(>.vzacao) .vzcampo:first-child,.vzautorizo,.vzacao>:not(.vzgrad){grid-column:1/-1}
-  .vzacao>.custoest{justify-self:end}
+  .vzacao>.semcred{justify-self:end}
   .vzautorizo{order:4}
 }
 /* com a palavra pronta, a frase já mostra a certa: o campo dela dá o lugar */
@@ -733,7 +741,7 @@ button.vzci:hover:not(:disabled){transform:scale(1.08)}
 }
 /* trilha e efeitos: no painel largo, uma fila só, com lugar para o desenho; no estreito, duas filas baixas (o desenho do clima
    vai para trás do nome) */
-/* baixo: o campo e o botão na mesma linha, com o custo embaixo do botão */
+/* baixo: o campo e o botão na mesma linha */
 @container vz (max-height:492px){
   .vzoutra.grande{min-height:36px;padding:6px 18px}
 }
@@ -828,4 +836,5 @@ button.vzci:hover:not(:disabled){transform:scale(1.08)}
 @container vz (max-width:360px) and (max-height:592px){.vzavisos{max-height:26px}}
 @media (prefers-reduced-motion:reduce){
   .vzgira,.vzenche,.vzgrad>i,.vzavisos.espera i,.vzcena.indo .fluxo{animation-duration:6s}
+  .vzaplica::after{content:none}
 }

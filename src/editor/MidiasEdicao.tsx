@@ -10,6 +10,7 @@ import { cobreTudo, GRAVACAO, tipoVideo } from './escolhasIA'
 import { IconeIA } from './IconeIA'
 import { coresVidro, IconeVidro } from './IconesVidro'
 import { MinhasMidias } from './MinhasMidias'
+import { Moedas } from './Creditos'
 import { useMoeda } from './moeda'
 import { MOTOR_IMAGEM, VIDEO_EM_BREVE } from './motoresIA'
 import { Campo, Selo } from './PecasEscolha'
@@ -106,7 +107,11 @@ function DaIA({ e, escolher, daIA }: Pick<Props, 'e' | 'escolher' | 'daIA'>) {
             <Traco d={IC_FOTO} />
             <span>
               Gerar imagens
-              {moeda.porDolar > 0 && <small>~{moeda.txt(MOTOR_IMAGEM.usd)} cada</small>}
+              {moeda.porDolar > 0 && (
+                <small>
+                  <Moedas n={moeda.creditos(MOTOR_IMAGEM.usd)} /> cada
+                </small>
+              )}
             </span>
           </li>
           <li aria-disabled="true">

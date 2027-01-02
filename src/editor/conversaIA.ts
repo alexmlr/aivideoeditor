@@ -42,7 +42,7 @@ interface Conversa {
   aberta: boolean
   /** O painel pequeno no canto (editando ou com o resultado), no lugar da janela. */
   painel: boolean
-  /** A pessoa veio pelo botão "Com base num vídeo já editado": o primeiro passo é o modelo, e é para ele que "Recomeçar" volta. */
+  /** A pessoa veio pelo botão "Editar no estilo de outro vídeo": o primeiro passo é o modelo, e é para ele que "Recomeçar" volta. */
   pedeModelo: boolean
   /** Esse passo está na tela (ModeloEdicao.tsx). */
   noModelo: boolean
@@ -72,7 +72,7 @@ export const useConversa = create<Conversa>(() => ({ aberta: false, painel: fals
 const CO = () => useConversa.getState()
 const EU = () => useEdicao.getState()
 
-/** Abre a janela. modelo = pelo botão "Com base num vídeo já editado". */
+/** Abre a janela. modelo = pelo botão "Editar no estilo de outro vídeo". */
 export function abrirConversa(modelo = false) {
   // (sem mudança esperando o clique, o plano na tela é o de como o vídeo está agora)
   const { plano, msgs, pedeModelo } = CO()
@@ -219,12 +219,12 @@ function dados() {
     imagens: arq ? [arq.mosaico] : [],
   }
 }
-/** Quanto custa a próxima resposta. `mais` = o que a pessoa está escrevendo. */
-export function custoDaResposta(mais = '', agora = Date.now()): Custo {
+/** Quanto custa a próxima resposta. `mais` = o que a pessoa está escrevendo; `porVir` = as imagens que ainda vão entrar no pedido. */
+export function custoDaResposta(mais = '', agora = Date.now(), porVir = 0): Custo {
   const { conversa, video, roteiro, modelo, imagens } = dados()
   const { plano, ultima } = CO()
   const letras = conversa.reduce((a, m) => a + m.texto.length, 0) + video.length + roteiro.length + modelo.length + mais.length + (plano ? LETRAS_PLANO : 0)
-  const usd = estimarConversa(letras, imagens.length, agora - ultima < QUENTE)
+  const usd = estimarConversa(letras, imagens.length + porVir, agora - ultima < QUENTE)
   return { usd, max: usd * 1.5 }
 }
 
@@ -273,9 +273,10 @@ function primeiro() {
   const texto = rascunho.trim() || (pede ? '' : PEDIDO_LIVRE)
   return { texto, pede, escolhas, marcas: [...(modelo ? [marcaDoModelo(segue, escolhas)] : []), ...marcasDe(escolhas)] }
 }
-export const custoDoPlano = () => {
+/** Quanto custa montar o plano. `seguindo` = com base num vídeo modelo: enquanto ele não é escolhido, a conta já leva a imagem com os quadros dele. */
+export const custoDoPlano = (seguindo = false) => {
   const { texto, pede } = primeiro()
-  return custoDaResposta(pede + texto)
+  return custoDaResposta(pede + texto, undefined, seguindo && !useVideoModelo.getState().arq ? 1 : 0)
 }
 /** "Montar o plano": manda as escolhas e o que a pessoa escreveu. */
 export async function montarPlano() {
@@ -345,7 +346,7 @@ function concluir() {
   if (passos.length) recado({ de: 'app', titulo, texto: sub, passos, gasto: useCaixa.getState().gasto })
   void recarregarCreditosIA()
 }
-/** O valor autorizado passa a cobrir mais isto (a pessoa clicou no botão com o custo embaixo). */
+/** O valor autorizado passa a cobrir mais isto (a pessoa clicou no botão com o preço). */
 const autorizar = (c: Custo) => useCaixa.setState((s) => ({ limite: Math.max(s.limite ?? 0, s.gasto + c.max) }))
 
 /** Edita o vídeo com o plano, dentro do valor autorizado. */

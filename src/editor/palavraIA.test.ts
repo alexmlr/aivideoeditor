@@ -47,7 +47,7 @@ afterAll(() => {
 })
 
 const { useEditor } = await import('./store')
-const { acharNoRoteiro } = await import('./acharPalavra')
+const { acharNoRoteiro } = await import('./procura')
 const { alvoDe, autorizar, escolherVersao, regravar, usePalavraIA } = await import('./palavraIA')
 const { remendosDe } = await import('./remendos')
 

@@ -5,6 +5,7 @@ import { useMemo } from 'react'
 import { ajustesDaAnalise, diagnosticar, notaDaVoz, soMedidas, type Diagnostico } from '../core/audio/agenda'
 import { useTrechos } from './agora'
 import { AnelVoz } from './AnelVoz'
+import { aplicar } from './aplicaEstilo'
 import { comCarga, useCargaVoz } from './cargaVoz'
 import { ControleCentro, ControleVoz, Traco } from './ControleVoz'
 import { Tintas } from './DesenhoVoz'
@@ -21,7 +22,8 @@ import { calcularVoz, useVoz } from './vozEstado'
 import './audio.css'
 import './painelVoz.css'
 
-const umClique = () => void comCarga(melhorarVoz)
+/** O "1 clique" é o estilo Automático: o cartão dele também se enche. */
+const umClique = () => void aplicar('auto', () => comCarga(melhorarVoz))
 
 /**
  * A nota e o diagnóstico de antes e de agora (com o tratamento). O de agora é medido contra o destino escolhido para o

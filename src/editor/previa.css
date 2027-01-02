@@ -28,6 +28,9 @@
 .pbbt:hover:not(:disabled){background:var(--trilha);color:var(--ink)}
 .pbbt:active:not(:disabled){transform:scale(.97)}
 .pbbt:disabled{opacity:.38;cursor:default}
+.pbbt.proxpasso{--ch:var(--ok);--cx:1.035;--cy:1.1;background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ink)}
+.pbbt.proxpasso .vztraco{color:var(--ok)}
+.pbbt.proxpasso:hover:not(:disabled){background:color-mix(in srgb,var(--ok) 26%,transparent)}
 /* a grade: o botão liga e desliga; a setinha colada nele escolhe quantas linhas */
 .pbdir .pbsplit{flex:1 1 auto;display:flex;border-radius:99px;transition:background .16s,box-shadow .16s}
 .pbdir .pbsplit:hover{background:var(--trilha)}

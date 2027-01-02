@@ -1,7 +1,7 @@
 // O botão de tocar de cada fala do roteiro, em todas as etapas: um disco só, que não cobre o texto. O anel em volta mostra quanto dela já passou, e
 // o mesmo botão pausa. Se ele toca só a fala ou dali até o fim quem diz é a escolha do alto do roteiro (EscolhaPlay), a mesma para todas. Numa
 // fala cortada, toca o que foi tirado.
-import { memo, useEffect, useRef } from 'react'
+import { memo, useEffect, useRef, type ReactNode } from 'react'
 import { IconeTocar } from './IconeTocar'
 import { Escolha } from './PecasMeio'
 import { mudarPref, usePref, type Preferencias } from './preferencias'
@@ -47,8 +47,8 @@ const OPCOES: { id: Preferencias['toca']; n: string }[] = [
   { id: 'fala', n: 'Só a fala' },
   { id: 'fim', n: 'Até o fim' },
 ]
-/** No alto do roteiro: o que o play de cada fala toca. Fica guardado. */
-export function EscolhaPlay() {
+/** No alto do roteiro: o que o play de cada fala toca. Fica guardado. No canto da mesma linha, a lupa (LupaRoteiro.tsx). */
+export function EscolhaPlay({ children }: { children?: ReactNode }) {
   const toca = usePref((s) => s.toca)
   const mudar = (x: Preferencias['toca']) => {
     mudarPref({ toca: x })
@@ -62,6 +62,7 @@ export function EscolhaPlay() {
         <IconeTocar tocando={false} />O play de cada fala toca
       </span>
       <Escolha rotulo="O que o play de cada fala toca" atual={toca} escolher={mudar} opcoes={OPCOES} />
+      {children}
     </div>
   )
 }

@@ -2,7 +2,7 @@
 // jeito divertido, o que aquilo faz: malabarista com as mídias, ninja que corta o vídeo em pé, maestro dos motions. Dica nova ganha uma cena nova.
 import type { ReactNode } from 'react'
 import { BracoAte, type Braco } from './Zivo'
-import { A, Boina, Fundo, Nota, Oculos, Z } from './zivoPecas'
+import { A, Boina, Fone, Fundo, Nota, Oculos, Z } from './zivoPecas'
 
 // ---------- o que aparece em mais de uma ----------
 
@@ -173,6 +173,14 @@ const Protecao = (
     <rect x="372" y="358" width="284" height="104" rx="48" fill="#bff6ff" opacity=".34" />
     <rect x="372" y="358" width="284" height="104" rx="48" fill="none" stroke="#fff" strokeWidth="18" />
     <path d="M408 392l30-16" stroke="#fff" strokeWidth="14" strokeLinecap="round" />
+  </>
+)
+
+const Palha = (
+  <>
+    <path d="M364 262C360 116 430 60 522 60S672 112 664 262Z" fill="#f2c25b" />
+    <path d="M365 214C450 246 580 246 664 214V262C572 288 456 288 364 262Z" fill="#e8406b" />
+    <path d="M276 262C400 306 624 306 748 262 706 334 318 334 276 262Z" fill="#f9d98a" stroke="#dba43a" strokeWidth="10" strokeLinejoin="round" />
   </>
 )
 
@@ -1467,6 +1475,135 @@ export const ACOES = {
           <path d="M0-13v-9M-8-11l-5-7M8-11l5-7M0 11v6" stroke="#fff6a8" strokeWidth="2.8" strokeLinecap="round" />
         </A>
       </g>
+    </>
+  ),
+  /** A velocidade de reprodução: na esteira, ele anda e depois corre. O vídeo, na tela da frente, é o mesmo. */
+  esteira: (
+    <>
+      <Fundo id="esteira" de="#ffcf7d" meio="#ff9477" ate="#a8418f" />
+      <circle cx="66" cy="42" r="40" fill="#fff" opacity=".14" />
+      <path d="M0 81h160v9H0z" fill="#5e1f63" />
+      <g transform="translate(66 78)">
+        <A a="zatrota" s={5.6} e="linear">
+          <Z
+            x={0} y={-1} s={0.084} r={5} semPernas olhos="felizes" boca="fala"
+            be={null} bd={null}
+            atras={([['#3c50dc', 560, 1], ['#4f6bf2', 462, -1]] as const).map(([c, x, l]) => (
+              <A key={x} a="zapasso" s={5.6} e="linear" o={`${x}px 730px`} v={{ '--a': 27 * l + 'deg', '--b': -27 * l + 'deg' }}>
+                <path d={`M${x} 730V850`} stroke={c} strokeWidth="92" strokeLinecap="round" />
+                <ellipse cx={x + 26} cy="872" rx="72" ry="36" fill={c} />
+              </A>
+            ))}
+          >
+            {(['e', 'd'] as const).map((l, i) => (
+              <A key={l} a="zapasso" s={5.6} e="linear" o={i ? '668px 560px' : '356px 560px'} v={{ '--a': (i ? 24 : -24) + 'deg', '--b': (i ? -24 : 24) + 'deg' }}>
+                <BracoAte lado={l} b={i ? [770, 660, 800, 560] : [290, 690, 236, 610]} />
+              </A>
+            ))}
+          </Z>
+        </A>
+      </g>
+      <clipPath id="mz-esteira-faixa">
+        <rect x="24" y="77" width="88" height="8" rx="4" />
+      </clipPath>
+      <rect x="24" y="77" width="88" height="8" rx="4" fill="#2a1747" />
+      <g clipPath="url(#mz-esteira-faixa)">
+        <A a="zaesteira" s={5.6} e="linear">
+          <path d={Array.from({ length: 26 }, (_, i) => `M${28 + i * 12} 77l-3 8`).join('')} stroke="#ff8fb4" strokeWidth="2.6" />
+        </A>
+      </g>
+      <path d="M108 80L117 46" stroke="#3a2160" strokeWidth="4.4" strokeLinecap="round" />
+      <path d="M104 50h12" stroke="#3a2160" strokeWidth="4" strokeLinecap="round" />
+      <rect x="112" y="14" width="43" height="32" rx="6" fill="#1d1240" />
+      <rect x="115" y="17" width="37" height="26" rx="4" fill="#332064" />
+      {(['zasuja', 'zalimpa'] as const).map((a, i) => (
+        <A key={a} a={a} s={5.6} p={{ opacity: i }}>
+          <text x="133.5" y="34" textAnchor="middle" fontSize="12.500" fontWeight="850" fill={i ? '#ffe27a' : '#fff'}>
+            {i ? '2,0 x' : '1,0 x'}
+          </text>
+        </A>
+      ))}
+      <A a="zalimpa" s={5.6} p={{ opacity: 1 }}>
+        <path d="M8 34h17M3 46h20M10 58h13" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" opacity=".8" />
+      </A>
+    </>
+  ),
+  /** A lupa do roteiro: ele pesca a palavra num mar de letras, e ela sai da água inteira. */
+  pescador: (
+    <>
+      <Fundo id="pescador" de="#ffbe7d" meio="#f4739b" ate="#7a3fd6" />
+      <circle cx="118" cy="52" r="24" fill="#fff0c2" opacity=".35" /><circle cx="118" cy="52" r="16" fill="#fff3cf" />
+      <path d="M0 50Q14 40 30 47T64 48 84 50V60H0z" fill="#c2568f" opacity=".55" />
+      <clipPath id="mz-pescalinha"><path d="M70 19h90v71H70z" /></clipPath>
+      <path d="M0 56Q20 52.5 40 56T80 56 120 56 160 56V90H0z" fill="#3c78ee" />
+      <g clipPath="url(#mz-pescalinha)">
+        <A a="zapesca" s={5.6} p={{ transform: 'translateY(-34px)' }}>
+          <path d="M104-50V66" stroke="#fff" strokeWidth=".9" />
+          <g transform="translate(104 57)"><circle r="3.4" fill="#fff" /><path d="M-3.400 0a3.400 3.400 0 0 1 6.800 0z" fill="#ff3d5e" /></g>
+          <g transform="translate(104 75)">
+            <A a="zavai" alt s={0.5} v={{ '--x': '1.2px' }}>
+              <path d="M16 0l11-7.500v15z" fill="#0f7fe0" /><rect x="-20" y="-8" width="40" height="16" rx="8" fill="#1c9bff" /><path d="M-20 0a8 8 0 0 1 8-8h24a8 8 0 0 1 8 8z" fill="#fff" opacity=".22" />
+              <text y="3.600" textAnchor="middle" fontSize="10" fontWeight="800" fill="#fff">preço</text>
+            </A>
+          </g>
+        </A>
+      </g>
+      <g opacity=".82"><path d="M0 61Q20 57.500 40 61T80 61 120 61 160 61V90H0z" fill="#2f5fd8" /><path d="M0 74Q20 71 40 74T80 74 120 74 160 74V90H0z" fill="#2747b4" /></g>
+      {([['a', 71, 82], ['n', 80, 71], ['e', 90, 86], ['o', 103, 84], ['r', 116, 87], ['s', 133, 72], ['i', 128, 85], ['m', 142, 84], ['u', 152, 73]] as const).map(([l, x, y], i) => (
+        <g key={l} transform={em(x, y, 1, ((i * 47) % 40) - 20)}>
+          <A a="zavai" alt s={1.6 + (i % 4) * 0.3} d={-i * 0.37} v={{ '--y': '-2.4px' }}>
+            <text textAnchor="middle" fontSize={9 + (i % 3)} fontWeight="800" fill="#dbe8ff" opacity=".7">{l}</text>
+          </A>
+        </g>
+      ))}
+      <A a="zarespinga" s={5.6} o="104px 61px" p={{ opacity: 0 }}>
+        <path d="M90 58l-5-7M97 55l-2-9M111 55l2-9M118 58l5-7" stroke="#fff" strokeWidth="2.200" strokeLinecap="round" />
+      </A>
+      <Z x={34} y={80} s={0.083} be={[226, 640, 250, 560]} bd={null} semPernas olhos="felizes" boca="sorri" chapeu={Palha}>
+        <Balanca lado="d" b={[800, 560, 770, 660]} de={-1.6} ate={1.6} s={1.3}>
+          <path d="M-8 7L1-1" stroke="#5a2f16" strokeWidth="4.400" strokeLinecap="round" /><path d="M-2 2Q34-26 56-38" fill="none" stroke="#7a4522" strokeWidth="2.200" strokeLinecap="round" />
+          <circle cx="6" cy="-1" r="3" fill="#e9ecff" /><circle cx="6" cy="-1" r="1.100" fill="#5a2f16" />
+        </Balanca>
+      </Z>
+      <path d="M0 74h62v5.500H0z" fill="#a9683c" /><path d="M0 79.500h62v2.500H0z" fill="#7a4522" /><path d="M8 82h6v8H8zM46 82h6v8h-6z" fill="#6a3a1c" /><path d="M18 74v5.500M38 74v5.500" stroke="#7a4522" strokeWidth=".9" />
+    </>
+  ),
+  /** A nota da voz: o jurado ouve no fone e levanta a placa. Com ruído, ela é baixa; a voz fica limpa, e a placa vira 98. */
+  jurado: (
+    <>
+      <Fundo id="jurado" de="#a07bff" meio="#6a47e0" ate="#20125a" />
+      <Raios c="#fff" o={0.12} />
+      <rect x="100" y="12" width="54" height="36" rx="7" fill="#150c40" />
+      <rect x="103.5" y="15.5" width="47" height="29" rx="4.5" fill="#251866" />
+      <path d="M124 48h6v22h-6z" fill="#150c40" />
+      {(['zasuja', 'zalimpa'] as const).map((a, i) => (
+        <A key={a} a={a} s={5.6} p={{ opacity: i }}>
+          <g transform="translate(127 30)">
+            <Onda c={i ? '#5fe6bd' : '#ff7d93'} d={Array.from({ length: 11 }, (_, k) => { const h = i ? 2 + 8 * Math.abs(Math.sin(k * 0.62 + 0.3)) : 2 + 9 * Math.abs(Math.sin(k * 12.9 + 1) * Math.cos(k * 4.1)); const t = i ? 0 : Math.sin(k * 7.7) * 3; return `M${k * 4 - 20} ${(t - h).toFixed(1)}V${(t + h).toFixed(1)}` }).join('')} />
+          </g>
+          <Z x={44} y={109} s={0.115} be={null} bd={null} semPernas olhos={i ? 'felizes' : 'abertos'} boca={i ? 'sorri' : 'oh'} cabeca={<Fone cor="#39c6ff" />} />
+        </A>
+      ))}
+      <path d="M0 72h160v18H0z" fill="#3a1f8f" /><path d="M0 72h160v3.5H0z" fill="#6c49da" />
+      <g transform={em(80, 84, 0.7)}><Estrela /></g><g transform={em(66, 84, 0.45)}><Estrela /></g><g transform={em(94, 84, 0.45)}><Estrela /></g>
+      <g transform="translate(44 109) scale(.115) translate(-512 -897)">
+        <Balanca lado="d" b={[850, 520, 800, 640]} de={-4} ate={3} s={1.4}>
+          <path d="M0 2V-14" stroke="#f3e6ff" strokeWidth="2.6" strokeLinecap="round" />
+          <g transform="translate(0 -23)">
+            <A a="zavira" s={5.6}>
+              <circle r="13" fill="#150c40" opacity=".35" cy="1.5" /><circle r="13" fill="#fff" />
+              {(['zasuja', 'zalimpa'] as const).map((a, i) => (
+                <A key={a} a={a} s={5.6} p={{ opacity: i }}>
+                  <circle r="11" fill="none" stroke={i ? '#1f8fff' : '#f0506e'} strokeWidth="2" />
+                  <text y="4.3" textAnchor="middle" fontSize="12.5" fontWeight="900" letterSpacing="-.04em" fill={i ? '#0f5fc0' : '#c92a4b'}>{i ? 98 : 28}</text>
+                </A>
+              ))}
+            </A>
+          </g>
+        </Balanca>
+      </g>
+      <Surge x={88} y={14} d={2.4} s={5.6} k={0.7}><Estrela /></Surge>
+      <Surge x={52} y={12} d={2.6} s={5.6} k={0.5}><Estrela c="#fff" /></Surge>
     </>
   ),
   /** Configurações: o mecânico acerta as engrenagens. */

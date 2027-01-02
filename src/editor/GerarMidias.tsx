@@ -10,7 +10,7 @@ import { BotaoIA } from './BotaoIA'
 import { BotaoFechar } from './BotaoFechar'
 import { BotaoSobreVideo } from './BotaoSobreVideo'
 import { Traco } from './ControleVoz'
-import { CustoEstimado, useEhAdmin } from './CustoEstimado'
+import { useEhAdmin } from './Creditos'
 import { estimarPlanoCenas, somar } from './estimativaIA'
 import {
   descartarPlano,
@@ -176,11 +176,9 @@ export function GerarMidias() {
       {!video && (
         <footer className="vzacao">
           {erro && !ocupado && !planejando && <p className="vzerro">{erro}</p>}
-          <BotaoIA pct={pct} off={plano ? !marcadas : !livres.length} aoClicar={fazer}>
+          <BotaoIA pct={pct} off={plano ? !marcadas : !livres.length} est={custo} aoClicar={fazer}>
             {rotulo}
           </BotaoIA>
-          {/* o custo fica sempre embaixo do botão */}
-          <CustoEstimado est={custo} rotulo="Custo estimado" />
         </footer>
       )}
     </div>

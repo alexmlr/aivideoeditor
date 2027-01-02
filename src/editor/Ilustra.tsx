@@ -25,8 +25,6 @@ const DESENHOS = {
   faltou: { f: FOLHA, a: FOLHA + DOBRA + 'M31 34h22M31 60h18', b: 'M31 47h4M41 47h4M51 47h4M61 47h3', c: SELO, s: 'M68.5 63h11' },
   diverge: { f: FOLHA, a: FOLHA + DOBRA + 'M31 34h22M31 60h18', b: 'M31 47q4.2-6.5 8.4 0t8.4 0t8.4 0t8.4 0', c: SELO, s: 'M69 60h10M69 66h10M77.5 56.5l-7 13' },
   a_mais: { f: FOLHA, a: FOLHA + DOBRA + 'M31 34h22M31 47h33', b: 'M31 60h22', c: SELO, s: 'M68.5 63h11M74 57.5v11' },
-  // soltar o arquivo do roteiro
-  roteiro: { f: FOLHA, a: FOLHA + DOBRA, b: 'M48 62V38M37.5 48.5L48 38l10.5 10.5' },
   // o vídeo no Upload
   video: { f: FOTO, a: FOTO + 'M27 12h47a10 10 0 0 1 10 10v28', b: 'M36.5 33.5v19l16-9.5z', c: SELO, s: 'M74 69V57.5M68.8 62.7L74 57.5l5.2 5.2' },
   // Minhas mídias: enviar arquivos, pasta vazia e busca sem resultado

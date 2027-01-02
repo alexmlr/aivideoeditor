@@ -180,8 +180,9 @@ const pedidoDoDesenho = ({ d, nome, capa, livre, quantos }: DoDesenho) => ({
 })
 type Pedido = ReturnType<typeof pedidoNovo> | ReturnType<typeof pedidoVariar>
 const letras = (p: Pedido) => ('escolhas' in p ? p.escolhas.length + p.ideia.length : JSON.stringify(p.base).length + p.mudar.length)
-const parte = (nome: string, p: Pedido): Parte => ({ nome, usd: estimarKits(p.imagens.length, p.quantos, letras(p)) })
-export const custoCriar = (s: Pick<EstCriacao, 'refs' | 'dir' | 'ideia' | 'quantos'>): Parte => parte('Templates novos (Claude)', pedidoNovo(s))
+const parte = (nome: string, p: Pedido, minimo = 0): Parte => ({ nome, usd: estimarKits(Math.max(minimo, p.imagens.length), p.quantos, letras(p)) })
+/** (antes de ela escolher algo, a conta é com uma imagem: o preço já está no botão) */
+export const custoCriar = (s: Pick<EstCriacao, 'refs' | 'dir' | 'ideia' | 'quantos'>): Parte => parte('Templates novos (Claude)', pedidoNovo(s), temDeOnde(s) ? 0 : 1)
 export const custoVariar = (v: Variacao): Parte => parte('Variações do template (Claude)', pedidoVariar(v))
 export const custoDoDesenho = (v: DoDesenho): Parte => parte('Template a partir do seu motion (Claude)', pedidoDoDesenho(v))
 

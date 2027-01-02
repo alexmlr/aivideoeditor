@@ -10,7 +10,7 @@ import { Traco } from './ControleVoz'
 import { Conversa } from './ConversaEdicao'
 import { aplicar, comTroca, editar, escolhasDaIA, fecharConversa, trocarNoPlano, useConversa } from './conversaIA'
 import { custoDe, custoTotal, encaixar, niveis, nomeMidias, SEM_CUSTO, somaCustos, type ContaVideo, type Custo, type Encaixe, type Nivel } from './custoEdicao'
-import { CustoEstimado } from './CustoEstimado'
+import { IconeMoeda, Moedas } from './Creditos'
 import { ajustesDe, assistirVideo, NOME_PASSO, useEdicao } from './editarTudo'
 import { Galeria, useEspia } from './EscolhasEdicao'
 import { coresDoVideo, escolhido, tipoVideo, usaAsDela, visualDasEscolhas, visualDoPlano, type AbaEscolha, type Visual } from './escolhasIA'
@@ -94,7 +94,13 @@ function trocarParte(k: ItemPlano, p: PlanoEdicao) {
 const maiuscula = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 /** (o template é uma parte dos motions) */
 const ajusteDe = (k: ItemPlano) => (a: { k: ItemPlano | 'template' }) => a.k === k || (k === 'motions' && a.k === 'template')
-const textoCusto = ({ usd, max }: Custo, moeda: Moeda) => (usd > 0 ? '~' + moeda.txt(usd) : max > 0 ? 'até ' + moeda.txt(max) : '')
+/** O que uma parte deve custar ("até" = só se ela for mesmo precisa). */
+const CustoParte = ({ custo: { usd, max }, moeda }: { custo: Custo; moeda: Moeda }) =>
+  max > 0 && (
+    <em>
+      <Moedas n={moeda.creditos(usd || max)} antes={usd > 0 ? undefined : 'até'} />
+    </em>
+  )
 
 function OPlano({ plano }: { plano: PlanoEdicao }) {
   const { v, mudou, feito } = useContaPlano(plano)
@@ -147,7 +153,7 @@ function OPlano({ plano }: { plano: PlanoEdicao }) {
               <div className="estx">
                 <b>
                   <span>{l.n}</span>
-                  {!(feito && on) && custo.max > 0 && <em>{textoCusto(custo, moeda)}</em>}
+                  {!(feito && on) && <CustoParte custo={custo} moeda={moeda} />}
                 </b>
                 <small className={fora || aviso ? 'aviso' : ''} title={txt}>
                   {txt}
@@ -221,8 +227,7 @@ function Troca({ plano, aba }: { plano: PlanoEdicao; aba: AbaEscolha }) {
   const linhas = linhasDoPlano(plano, v)
   // (já editado, o que custa é a mudança)
   const custoDela = (l: LinhaPlano) => (feito ? somaCustos(...mudou.filter(ajusteDe(l.k)).map((a) => a.custo)) : l.on ? l.custo : SEM_CUSTO)
-  const total = feito ? mudou.map((a) => ({ nome: NOME_PASSO[a.k], usd: a.custo.usd })) : linhas.map((l) => ({ nome: l.n, usd: custoDela(l).usd }))
-  const passa = !feito && limite != null && total.reduce((a, x) => a + x.usd, 0) > limite - gasto + 1e-6
+  const passa = !feito && limite != null && somaCustos(...linhas.map(custoDela)).usd > limite - gasto + 1e-6
   return (
     <>
       <section className="chesq" aria-label="Trocar uma parte do plano">
@@ -231,28 +236,24 @@ function Troca({ plano, aba }: { plano: PlanoEdicao; aba: AbaEscolha }) {
       <aside className="chdir" aria-label="Como o vídeo vai ficar">
         <PreviaEstilo visual={visual} exemplo="Demonstração" />
         <nav className="especas" aria-label="As partes que você pode trocar">
-          {partesDaTroca(linhas, e, custoDela).map((x) => {
-            const custo = textoCusto(x.custo, moeda)
-            return (
-              <button key={x.aba} type="button" className={x.on ? '' : 'off'} aria-current={x.aba === aba} onClick={() => abrir(x.aba)}>
-                <MiniEscolha k={x.mini} visual={x.mini === 'cores' ? { ...visual, cores: coresNaTela(visual) } : visual} />
-                <span className="estx">
-                  <b>
-                    <span>{x.n}</span>
-                  </b>
-                  <small>{x.on ? x.d : 'Fora do vídeo'}</small>
-                </span>
-                {custo && <em>{custo}</em>}
-              </button>
-            )
-          })}
+          {partesDaTroca(linhas, e, custoDela).map((x) => (
+            <button key={x.aba} type="button" className={x.on ? '' : 'off'} aria-current={x.aba === aba} onClick={() => abrir(x.aba)}>
+              <MiniEscolha k={x.mini} visual={x.mini === 'cores' ? { ...visual, cores: coresNaTela(visual) } : visual} />
+              <span className="estx">
+                <b>
+                  <span>{x.n}</span>
+                </b>
+                <small>{x.on ? x.d : 'Fora do vídeo'}</small>
+              </span>
+              <CustoParte custo={x.custo} moeda={moeda} />
+            </button>
+          ))}
         </nav>
         <footer className="vzacao">
           <button type="button" className="vzgrad espronto" onClick={voltar}>
             <Traco d={IC_CERTO} />
             <span>Pronto</span>
           </button>
-          <CustoEstimado est={somar(...total)} rotulo={feito ? 'Custo da mudança' : 'Custo do vídeo'} />
           {passa && <small className="aviso">Passa dos {moeda.txt(limite!)} que você escolheu: parte do plano fica de fora.</small>}
         </footer>
       </aside>
@@ -352,13 +353,12 @@ function Valor({ plano, v, ref }: { plano: PlanoEdicao; v: ContaVideo; ref: Ref<
   const moeda = useMoeda()
   const lista = useMemo(() => niveis(plano, v, (usd) => moeda.redondo(usd + gasto)), [plano, v, moeda, gasto])
   const livre = limite != null && !lista.some((n) => igual(limite, n.usd))
-  const [outro, setOutro] = useState(() => (livre ? (limite * moeda.porDolar).toFixed(moeda.admin ? 2 : 0).replace('.', ',') : ''))
+  const [outro, setOutro] = useState(() => (livre ? String(moeda.creditos(limite)) : ''))
   /** O que a pessoa ainda tem, com o que a conversa já usou. */
   const teto = moeda.saldo + gasto
   const escrever = (x: string) => {
     setOutro(x)
-    const n = Number(x.replace(',', '.'))
-    autorizar(n > 0 ? Math.min(n / moeda.porDolar, teto) : null)
+    autorizar(+x > 0 ? Math.min(+x / moeda.porDolar, teto) : null)
   }
   if (!(moeda.porDolar > 0))
     return (
@@ -371,19 +371,19 @@ function Valor({ plano, v, ref }: { plano: PlanoEdicao; v: ContaVideo; ref: Ref<
   if (!lista.length) return null
   const falta = !moeda.admin && lista.some((n) => n.usd > teto)
   return (
-    <Pergunta titulo={moeda.admin ? 'Quanto a Zivo IA pode gastar neste vídeo?' : 'Quantos créditos a Zivo IA pode gastar neste vídeo?'} sub={gasto > 0 ? 'Já com ' + moeda.txt(gasto) + ' da conversa' : ''}>
+    <Pergunta titulo="Quantos créditos a Zivo IA pode gastar neste vídeo?" sub={gasto > 0 ? 'Já com ' + moeda.txt(gasto) + ' da conversa' : ''}>
       <div ref={ref} className={'chniveis' + (limite == null ? ' pede' : '')} role="radiogroup" aria-label="Valor autorizado">
         {lista.map((n) => (
           <button key={n.id} type="button" role="radio" aria-checked={igual(limite, n.usd)} disabled={n.usd > teto + 1e-9} title={maiuscula(oQueEntra(encaixar(plano, v, n.usd - gasto), v))} onClick={() => (setOutro(''), autorizar(n.usd))}>
             <small>{NIVEL[n.id]}</small>
-            <b>{moeda.num(n.usd)}</b>
+            <Moedas n={moeda.creditos(n.usd)} />
           </button>
         ))}
         <label className={livre ? 'on' : ''}>
           <small>Outro valor</small>
           <span>
-            {moeda.admin && 'R$'}
-            <input type="text" inputMode="decimal" size={5} maxLength={7} aria-label={'Outro valor, em ' + (moeda.admin ? 'reais' : 'créditos')} placeholder={moeda.admin ? '0,00' : '0'} value={outro} onChange={(e) => escrever(e.target.value.replace(/[^\d,.]/g, ''))} />
+            <IconeMoeda />
+            <input type="text" inputMode="numeric" size={4} maxLength={6} aria-label="Outro valor, em créditos" placeholder="0" value={outro} onChange={(e) => escrever(e.target.value.replace(/\D/g, ''))} />
           </span>
         </label>
       </div>
@@ -426,6 +426,7 @@ function PeEditar({ plano, v, linhas, encaixe }: { plano: PlanoEdicao; v: ContaV
         <BotaoIA
           pct={null}
           off={!pode || pensando}
+          est={somar(...linhas.map((l) => ({ nome: l.n, usd: l.custo.usd })))}
           aoClicar={() => {
             if (limite == null) {
               if (!gratis) return pedirValor()
@@ -436,7 +437,7 @@ function PeEditar({ plano, v, linhas, encaixe }: { plano: PlanoEdicao; v: ContaV
         >
           Editar meu vídeo
         </BotaoIA>
-        {encaixe && !encaixe.cabe ? <small className="aviso">Este valor não cobre nem a transcrição</small> : <CustoEstimado est={somar(...linhas.map((l) => ({ nome: l.n, usd: l.custo.usd })))} rotulo="Custo estimado" />}
+        {encaixe && !encaixe.cabe && <small className="aviso">Este valor não cobre nem a transcrição</small>}
       </div>
     </footer>
   )
@@ -460,7 +461,7 @@ function PeEditado({ mudou }: { mudou: ReturnType<typeof ajustesDe> }) {
     <footer className="espe feito">
       <div className="vzacao">
         {custo.max > 0 ? (
-          <BotaoIA pct={null} off={pensando} aoClicar={ir}>
+          <BotaoIA pct={null} off={pensando} est={somar(...mudou.map((a) => ({ nome: NOME_PASSO[a.k], usd: a.custo.usd })))} aoClicar={ir}>
             {txt}
           </BotaoIA>
         ) : (
@@ -468,7 +469,6 @@ function PeEditado({ mudou }: { mudou: ReturnType<typeof ajustesDe> }) {
             {txt}
           </BotaoLocal>
         )}
-        <CustoEstimado est={somar(...mudou.map((a) => ({ nome: NOME_PASSO[a.k], usd: a.custo.usd })))} rotulo="Custo estimado" />
       </div>
     </footer>
   )

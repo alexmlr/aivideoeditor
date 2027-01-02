@@ -95,8 +95,18 @@ Fluxo:
     `src/editor/dicas.ts`: botão ou aba nova ganha a dela, com duas cenas só dela: sem o mascote (`AcoesSem.tsx`) e com ele
     (`AcoesZivo.tsx`). O cartão é só a cena e uma frase, que é sempre a ação ("Arraste o seu vídeo pra cá!"). A chave "Dicas", ao lado de
     "Como funciona", desliga os cartões.
-  - **No Upload, as imagens que ficam à vista são paradas, com uma linha curta de texto:** os dois cartões da Zivo IA (`ImagensPorta.tsx`), a área de enviar o
-    vídeo e "Meus projetos" vazio (`cenasSem.ts`). Ali, animação só no que a pessoa abre: o cartão ao passar o mouse e o "Como funciona".
+  - **No Upload, as imagens que ficam à vista são paradas, com uma linha curta de texto:** os dois cartões da Zivo IA (`ImagensPorta.tsx`, sem nenhuma palavra
+    no desenho e só em tons de roxo), a área de enviar o vídeo e "Meus projetos" vazio (`cenasSem.ts`). Ali, animação só no que a pessoa abre: o cartão ao
+    passar o mouse e o "Como funciona".
+- **O caminho da pessoa:** o botão que leva à próxima etapa é o único verde do editor (`--grad-avanca`, `BotaoProxima.tsx`) e diz "Ir para …". No Upload, o
+  próximo passo pulsa devagar, um por vez: enquadrar, decupar e avançar (`passoUpload.ts`).
+- **Créditos no botão:** todo botão que usa a IA leva dentro a moeda e quantos créditos a ação deve custar (`Creditos.tsx`), sem texto de custo embaixo. Vale
+  para todos; o administrador vê os reais ao parar o mouse na moeda. O `BotaoIA` pede a estimativa (`est`), e a conversão é a dos Planos (`creditosIA.ts`).
+- **O roteiro da pessoa** (Upload e Decupagem, `CaixaRoteiro.tsx`): vem em qualquer formato, até só os tópicos, e a resposta é um parecer do que foi falado e
+  do que faltou (`ParecerRoteiro.tsx`).
+  - Quem reconhece o jeito dele e escreve o pedido é o `src/core/roteiroTopicos.ts` (`guiaRoteiro`), sem republicar a função `decupar`.
+  - O arquivo é lido no navegador (`arquivoRoteiro.ts`; o PDF, em `pdfRoteiro.ts`), também o da Inserção com IA. Formato novo entra ali e em `FORMATOS`.
+- **Pesquisar no roteiro:** a lupa do alto dele ou Ctrl + F (`LupaRoteiro.tsx`). A conta é a mesma do "Corrigir palavra" (`procura.ts`).
 - **Três cores em todo esquema:** primária, secundária e terciária, nas paletas, nos templates, nos motions, nas aberturas, na marca e na IA
   (`src/core/kits.ts`). Desenho novo usa as três.
 - **Motions:** são templates gráficos (no código, `kit`). Cada template é uma ficha (cores, fontes, placa, letra, movimento e sons)
@@ -139,7 +149,7 @@ Fluxo:
   - Se o motor de imagem recusa a cena ou falha, o passo diz por quê e se houve cobrança, e a edição segue com o resto. Não há motor reserva.
   - As mídias podem ser as da pessoa, marcadas uma a uma ou por pasta, sozinhas ou com as da IA. A conta de como elas cobrem o vídeo é local
     (`src/core/cobrir.ts`). Elas entram sem o som, e gravações longas seguem a ordem delas, sem sincronia com a fala.
-  - Um vídeo já editado pode servir de modelo: "Editar com base em um vídeo já editado" começa pela escolha dele (`ModeloEdicao.tsx`). Ele não sai do
+  - Um vídeo já editado pode servir de modelo: "Editar no estilo de outro vídeo" começa pela escolha dele (`ModeloEdicao.tsx`). Ele não sai do
     computador: para a IA vão 12 quadros pequenos e as medidas de ritmo e cor. O que ela copia dele (ritmo, cores, legendas, motions e música)
     a pessoa liga e desliga ou já define numa galeria (`PainelEscolha.tsx`): o que ela define vale mais que o modelo. Vai tudo por escrito no
     recado (`seguirModelo.ts`), sem republicar a função.

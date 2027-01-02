@@ -5,7 +5,6 @@ import type { FichaKit } from '../core/kits'
 import { BotaoIA } from './BotaoIA'
 import { Traco } from './ControleVoz'
 import type { Quantos } from './criacaoKit'
-import { CustoEstimado } from './CustoEstimado'
 import { somar, type Parte } from './estimativaIA'
 import { IC_CERTO } from './iconesEdicao'
 import { CoresEmLinha, Quantidade } from './PecasCriar'
@@ -109,10 +108,9 @@ export function Variar<M extends string>({ mudancas, custo, criar, erro, pct, pa
             {erro}
           </p>
         )}
-        <BotaoIA pct={pct} off={parado} aoClicar={() => criar(v)}>
+        <BotaoIA pct={pct} off={parado} est={est} aoClicar={() => criar(v)}>
           {pct != null ? 'Criando… ' + Math.round(pct * 100) + '%' : 'Criar ' + (quantos === 1 ? 'uma variação' : quantos + ' variações')}
         </BotaoIA>
-        {pct == null && <CustoEstimado est={est} rotulo="Custo estimado" />}
       </div>
     </section>
   )

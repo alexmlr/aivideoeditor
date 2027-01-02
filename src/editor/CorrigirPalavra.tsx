@@ -8,7 +8,6 @@ import { abrirProcura, achadoAtual, fecharProcura, partirDaAgulha, passar, passa
 import { BotaoIA } from './BotaoIA'
 import { CenaIA } from './CenaIA'
 import { Traco } from './ControleVoz'
-import { CustoEstimado } from './CustoEstimado'
 import { barra } from './desenhosVoz'
 import { estimarPalavra, somar } from './estimativaIA'
 import { agoraEm, alvoDe, foiJunto, autorizar, escolherVersao, lugarDe, regravar, useAutorizo, usePalavraIA, VERSOES } from './palavraIA'
@@ -104,7 +103,7 @@ function Resultado({ c }: { c: Correcao }) {
 }
 
 export function CorrigirPalavra() {
-  const { errada, certa, achados, n } = useAchar()
+  const { texto: errada, certa, achados, n } = useAchar()
   const { fase, pct, erro, feita } = usePalavraIA()
   const items = useEditor((s) => s.items)
   const { ok } = useAutorizo()
@@ -126,7 +125,8 @@ export function CorrigirPalavra() {
   // (na primeira letra ainda é cedo para dizer que não achou; a palavra que acabou de mudar não está mais lá)
   const nada = !total && !feita && errada.trim().length > 1
   const alvo = useMemo(() => alvoDe(x, certa, { items, fontes: useEditor.getState().fontes }), [x, certa, items])
-  const custo = alvo ? somar({ nome: 'Fala regravada pela IA (ElevenLabs, ' + VERSOES + ' versões)', usd: estimarPalavra(alvo.frase.texto.length, VERSOES) }) : null
+  // (antes de achar a palavra, a conta é com uma frase comum: o preço já está no botão)
+  const custo = somar({ nome: 'Fala regravada pela IA (ElevenLabs, ' + VERSOES + ' versões)', usd: estimarPalavra(alvo?.frase.texto.length ?? 80, VERSOES) })
   const mandar = () => {
     if (ok) {
       setPedeOk(false)
@@ -208,10 +208,10 @@ export function CorrigirPalavra() {
                 </span>
               </label>
             )}
-            <BotaoIA pct={gravando ? pct : null} off={!alvo} aoClicar={mandar}>
+            <BotaoIA pct={gravando ? pct : null} off={!alvo} est={custo} aoClicar={mandar}>
               {gravando ? 'Regravando… ' + Math.round(pct * 100) + '%' : 'Regravar com Zivo IA'}
             </BotaoIA>
-            {fase === 'erro' ? <p className="vzerro" role="alert" title={erro}>{erro}</p> : <CustoEstimado est={custo} />}
+            {fase === 'erro' && <p className="vzerro" role="alert" title={erro}>{erro}</p>}
           </div>
         </>
       )}

@@ -9,7 +9,6 @@ import { BotaoIA, BotaoLocal } from './BotaoIA'
 import { clipePronto, midiasDoClipe, type CenaPronta } from './cenaFinal'
 import { acharMomentos, ajustarPonta, curtoDemais, DURACOES, larguraJanela, limitesAgora, marcarClipe, mudarClipe, quantosCabem, tirarClipe, useClipes } from './clipes'
 import { Traco } from './ControleVoz'
-import { CustoEstimado } from './CustoEstimado'
 import { fraseFalta } from './downloads'
 import { useDublagens } from './dubEstado'
 import { exportando, exportarClipes, pararExportacao, useExporta } from './exportaEstado'
@@ -147,7 +146,7 @@ function Procurar() {
       <Escolhas
         pe={
           <>
-            <BotaoIA pct={indo} off={!est || curto || indo != null} aoClicar={() => void acharMomentos()}>
+            <BotaoIA pct={indo} off={!est || curto || indo != null} est={curto ? null : est} aoClicar={() => void acharMomentos()}>
               {indo != null ? 'Procurando… ' + Math.round(indo * 100) + '%' : lista.length ? 'Achar outros com Zivo IA' : 'Achar momentos com Zivo IA'}
             </BotaoIA>
             {erro && indo == null && (
@@ -155,7 +154,7 @@ function Procurar() {
                 {erro}
               </p>
             )}
-            {curto ? <p className="jpnota">O vídeo é curto: ele já serve inteiro para os Reels e os Shorts.</p> : <CustoEstimado est={est} rotulo="Custo estimado" />}
+            {curto && <p className="jpnota">O vídeo é curto: ele já serve inteiro para os Reels e os Shorts.</p>}
           </>
         }
       >

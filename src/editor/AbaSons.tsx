@@ -12,7 +12,6 @@ import { useTrechos } from './agora'
 import { levarPonta, ocuparVideo, pegarTrilha, teclaTrilha, useArrasteTrilha, type ParteTrilha } from './arrasteTrilha'
 import { BotaoIA } from './BotaoIA'
 import { Traco } from './ControleVoz'
-import { CustoEstimado } from './CustoEstimado'
 import { ALT_CLIMA, DESENHO_CLIMA, IC_EFEITO, LARG_CLIMA } from './desenhosSom'
 import { barra } from './desenhosVoz'
 import { baixarArquivo } from './downloads'
@@ -143,22 +142,20 @@ function ComIA({ titulo, nota, fecha, children }: { titulo: string; nota: string
   )
 }
 
-/** O botão que chama a IA, com o custo (ou o que deu errado) logo embaixo. */
+/** O botão que chama a IA e, embaixo, o que deu errado. */
 function Criar({ tipo, segundos, off, aoClicar, children }: { tipo: SomExtra['tipo']; segundos: number; off?: boolean; aoClicar: () => void; children: ReactNode }) {
   const { criando, pct, erro } = useSonsIA()
   const indo = criando === tipo
   const custo = somar({ nome: (tipo === 'trilha' ? 'Música' : 'Efeito') + ' de ' + segundos.toLocaleString('pt-BR') + ' s (ElevenLabs)', usd: estimarSom(tipo, segundos) })
   return (
     <div className="vzacao">
-      <BotaoIA pct={indo ? pct : null} off={off || !!criando} aoClicar={aoClicar}>
+      <BotaoIA pct={indo ? pct : null} off={off || !!criando} est={custo} aoClicar={aoClicar}>
         {indo ? (tipo === 'trilha' ? 'Compondo a trilha… ' : 'Criando o efeito… ') + Math.round(pct * 100) + '%' : children}
       </BotaoIA>
-      {erro ? (
+      {erro && (
         <p className="vzerro" role="alert">
           {erro}
         </p>
-      ) : (
-        <CustoEstimado est={custo} />
       )}
     </div>
   )

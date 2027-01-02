@@ -76,7 +76,7 @@ export function VideosTeste() {
                   className="mebt cheio"
                   disabled={!r || !!ocupado}
                   onClick={async () => {
-                    // fica no Upload, já pronto: o avanço é pelo "Ir para a sessão Decupagem", como num envio normal
+                    // fica no Upload, já pronto: o avanço é pelo "Ir para Decupagem", como num envio normal
                     if (await fazer('usar' + f, () => usarVideoTeste(f), '')) {
                       ligarGrade()
                       document.querySelector('.upv')?.scrollTo({ top: 0, behavior: 'smooth' })

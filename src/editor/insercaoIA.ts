@@ -49,7 +49,7 @@ export const useInsIA = create<{
   lote: { i: number; n: number } | null
 }>(() => ({ sel: [], enviando: false, pct: 0, erro: null, feito: null, roteiro: null, lendoRoteiro: false, erroRoteiro: null, lote: null }))
 
-/** Lê o roteiro do usuário (DOCX, PDF, XLSX, CSV ou TXT) no navegador. */
+/** Lê o roteiro do usuário no navegador (os formatos: arquivoRoteiro.ts). */
 export async function enviarRoteiroIA(f: File) {
   if (useInsIA.getState().enviando) return
   useInsIA.setState({ lendoRoteiro: true, erroRoteiro: null })

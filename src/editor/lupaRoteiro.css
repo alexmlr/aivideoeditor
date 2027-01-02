@@ -1,0 +1,39 @@
+/* A lupa do alto do roteiro. Fechada, é um disco no canto; aberta, o campo cobre a linha: a borda da esquerda corre até o começo dela,
+   e a lupa vai junto. */
+.rbusca{--h:32px;position:absolute;right:14px;top:calc(50% - var(--h)/2);z-index:2;display:flex;align-items:center;width:var(--h);height:var(--h);overflow:hidden;border-radius:99px;background:var(--sunk);box-shadow:var(--anel);transition:width .3s var(--mola),background .2s,box-shadow .2s}
+.rbusca.aberta{width:calc(100% - 28px);background:var(--panel);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--pa) 55%,var(--line))}
+.rbusca.aberta:focus-within{box-shadow:inset 0 0 0 1.5px var(--pa),0 0 0 3px color-mix(in srgb,var(--pa) 20%,transparent)}
+.rbusca:not(.aberta):hover{box-shadow:inset 0 0 0 1.5px var(--pa)}
+.rplay:has(>.rbusca.aberta)>:not(.rbusca){visibility:hidden;opacity:0}
+.rplay>:not(.rbusca){transition:opacity .2s,visibility .2s}
+.rblupa{flex:none;display:grid;place-items:center;width:var(--h);height:var(--h);padding:0;border:0;border-radius:50%;background:none;color:var(--muted);transition:color .18s}
+.rbusca:is(:hover,.aberta) .rblupa{color:var(--ok)}
+.rbusca.aberta .rblupa{pointer-events:none}
+.rblupa .vztraco{width:17px;height:17px;stroke-width:2.1}
+.rbusca>:not(.rblupa){opacity:0;pointer-events:none;transition:opacity .18s}
+.rbusca.aberta>:not(.rblupa){opacity:1;pointer-events:auto}
+.rbusca input{appearance:none;flex:1 1 0;min-width:0;height:100%;margin:0;padding:0;border:0;border-radius:0;background:none;color:var(--ink);font:inherit;font-size:13.5px;font-weight:600;text-overflow:ellipsis}
+.rbusca input:focus-visible{outline:none}
+.rbusca input::placeholder{color:var(--muted);font-weight:400;opacity:1}
+.rbusca input::-webkit-search-cancel-button{display:none}
+.rbusca output{flex:none;padding:0 6px;font-size:12px;font-weight:600;white-space:nowrap;color:var(--muted);font-variant-numeric:tabular-nums}
+.rbusca output:empty{padding:0}
+.rbusca output.nada{color:var(--cut)}
+/* o que está nas falas cortadas, que a lista não mostra agora */
+.rbcort{flex:none;display:flex;align-items:center;gap:5px;height:22px;margin-right:4px;padding:0 9px 0 7px;border:0;border-radius:99px;background:color-mix(in srgb,var(--pa) 15%,transparent);color:var(--ok);font-size:11.5px;font-weight:700;white-space:nowrap;transition:background .16s}
+.rbcort:hover{background:color-mix(in srgb,var(--pa) 28%,transparent)}
+.rbcort svg{width:14px;height:14px}
+.rbpassos{flex:none;display:flex;gap:1px;padding-right:4px}
+.rbpassos button{display:grid;place-items:center;width:25px;height:25px;padding:0;border:0;border-radius:50%;background:none;color:var(--ink);transition:background .16s,opacity .16s}
+.rbpassos button:hover:not(:disabled){background:color-mix(in srgb,var(--pa) 20%,transparent)}
+.rbpassos button:disabled{opacity:.35}
+.rbpassos .vztraco{width:16px;height:16px;stroke-width:2.2}
+@media (max-height:850px){.rbusca{--h:28px}}
+
+/* As palavras achadas: todas com um contorno azul; a vez escolhida, cheia, pulsa uma vez ao chegar. A margem devolve a folga: o texto não anda. */
+.edv .tx mark.bu{margin:0 -1px;padding:1px;border-radius:5px;background:color-mix(in srgb,#1096fc 17%,transparent);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,#1096fc 78%,transparent);color:inherit;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.edv .tx mark.bu.on{background:linear-gradient(120deg,#0862ba,#1279d3);box-shadow:none;color:#fff;animation:rbachou .55s ease-out}
+/* (ela vale mais que qualquer outra cor da palavra: a que está sendo dita, a cortada, a do motion) */
+.edv .tx mark.bu.on .w{background:none!important;box-shadow:none!important;color:#fff!important}
+@keyframes rbachou{45%{box-shadow:0 0 0 9px color-mix(in srgb,#1096fc 26%,transparent)}}
+@media (prefers-reduced-motion:reduce){.edv .tx mark.bu.on{animation:none}.rbusca{transition:none}}

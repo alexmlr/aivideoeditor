@@ -1,4 +1,4 @@
-// "Com base num vídeo já editado": o que a IA copia do vídeo de modelo. Cada parte pode vir dele, ficar com a IA (que escolhe pelo assunto do
+// "Editar no estilo de outro vídeo": o que a IA copia do vídeo de modelo. Cada parte pode vir dele, ficar com a IA (que escolhe pelo assunto do
 // vídeo da pessoa) ou já vir definida por ela: um template, um estilo de legenda, um clima ou um par de cores (PainelEscolha.tsx). O que ela
 // define fica por cima do modelo, e desfazer devolve a parte a ele. Vai por escrito no recado: a função "editar-video" já sabe seguir um modelo.
 import { MODELO, NAO, SEM_ESCOLHAS, type Escolhas, type PlanoEdicao } from '../core/edicaoIA'

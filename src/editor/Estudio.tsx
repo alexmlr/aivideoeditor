@@ -11,7 +11,6 @@ import { BotaoFechar } from './BotaoFechar'
 import { BotaoIA } from './BotaoIA'
 import { Traco } from './ControleVoz'
 import { criarDoDesenho, custoDoDesenho, type Quantos } from './criacaoKit'
-import { CustoEstimado } from './CustoEstimado'
 import { somar } from './estimativaIA'
 import { Ajustes } from './EstudioAjustes'
 import { Camadas } from './EstudioCamadas'
@@ -376,10 +375,9 @@ function PainelIA({ fechar }: { fechar: () => void }) {
       </label>
       <Quantidade nome="Quantos" rotulo="Quantos templates" n={quantos} mudar={setQuantos} parado={ocupado} />
       <div className="vzacao">
-        <BotaoIA pct={null} off={ocupado} aoClicar={criar}>
+        <BotaoIA pct={null} off={ocupado} est={est} aoClicar={criar}>
           Criar {quantos === 1 ? 'o template' : quantos + ' templates'}
         </BotaoIA>
-        <CustoEstimado est={est} rotulo="Custo estimado" />
       </div>
     </div>
   )

@@ -1,4 +1,4 @@
-// "Com base num vídeo já editado", o primeiro passo: de um lado, o vídeo que serve de modelo; do outro, o que a IA vai editar; no meio, o que ela
+// "Editar no estilo de outro vídeo", o primeiro passo: de um lado, o vídeo que serve de modelo; do outro, o que a IA vai editar; no meio, o que ela
 // copia de um para o outro. A pessoa pode deixar uma parte de fora ou já definir como ela vai ser (PainelEscolha.tsx). Com os dois vídeos,
 // "Montar o plano" leva ao plano (PlanoEdicao.tsx).
 import { useMemo, useRef, type CSSProperties, type ReactNode } from 'react'

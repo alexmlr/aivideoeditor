@@ -12,6 +12,7 @@ import { DivisorMeio, DivisorRoteiro, meioMinimo, textoMinimo, useLargura, useLa
 import { EditorShell, type Etapa } from './EditorShell'
 import { Estudio } from './Estudio'
 import { JanelaEnquadramento } from './JanelaEnquadramento'
+import { LupaRoteiro } from './LupaRoteiro'
 import { PainelPrevia } from './PainelPrevia'
 import { previaAtual } from './previa'
 import { Roteiro, type ModoRoteiro } from './Roteiro'
@@ -138,7 +139,9 @@ export function TelaEdicao({ etapa, modo, titulo, texto, resumo, cartao, ajuste,
             {etapa === 'ed' || etapa === 'mo' ? <BotaoComoAba /> : <BotaoComo id={etapa} />}
             {resumo}
           </div>
-          <p>{texto}</p>
+          <p>
+            <span>{texto}</span>
+          </p>
           <BotoesHistorico />
         </div>
         <main className="main">
@@ -155,7 +158,9 @@ export function TelaEdicao({ etapa, modo, titulo, texto, resumo, cartao, ajuste,
           {centro}
           <section className="right" aria-label="Roteiro">
             <CabecalhoRoteiro modo={modo} />
-            <EscolhaPlay />
+            <EscolhaPlay>
+              <LupaRoteiro modo={modo} />
+            </EscolhaPlay>
             <Roteiro modo={modo} />
             <div className="foot">{tempoTotal(keep)}</div>
             {cartaoNoRoteiro && <div className="vside">{cartao}</div>}

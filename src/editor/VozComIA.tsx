@@ -1,12 +1,11 @@
 // A tela do "Melhorar com Zivo IA" do Tratamento da Voz, no lugar das abas: o que a IA pode fazer pelo som da voz, uma opção de
-// cada vez. Tudo aqui é roxo porque chama uma API; o custo fica embaixo do botão que gasta.
+// cada vez. Tudo aqui é roxo porque chama uma API; o preço fica dentro do botão que gasta.
 import { useState } from 'react'
 import { MAX_PEDIDO, pedirAjuste, useAjusteIA, voltarAjuste } from './ajusteIA'
 import { BotaoIA } from './BotaoIA'
 import { CenaIA } from './CenaIA'
 import { Traco } from './ControleVoz'
 import { CorrigirPalavra } from './CorrigirPalavra'
-import { CustoEstimado } from './CustoEstimado'
 import { estimarAjusteAudio, somar } from './estimativaIA'
 import { fmtMin, useSepararVoz } from './MelhorarIA'
 import { usePalavraIA } from './palavraIA'
@@ -94,10 +93,9 @@ function Separar({ quer }: { quer: [number, number][] }) {
         </div>
       ) : (
         <div className="vzacao">
-          <BotaoIA pct={enviando ? pct : null} off={!quer.length} aoClicar={mandar}>
+          <BotaoIA pct={enviando ? pct : null} off={!quer.length} est={custo} aoClicar={mandar}>
             {enviando ? 'Separando a sua voz… ' + Math.round(pct * 100) + '%' : ligada ? 'Separar o que falta (' + fmtMin(seg) + ')' : 'Separar a minha voz'}
           </BotaoIA>
-          <CustoEstimado est={custo} />
           {enviando && (
             <button type="button" className="vzlink" onClick={cancelarIA}>
               Cancelar
@@ -169,10 +167,9 @@ function Pedir() {
       </div>
       <CenaIA k="pedir" indo={pensando} />
       <div className="vzacao">
-        <BotaoIA pct={pensando ? pct : null} off={!txt.trim() || !temAnalise} aoClicar={mandar}>
+        <BotaoIA pct={pensando ? pct : null} off={!txt.trim() || !temAnalise} est={custo} aoClicar={mandar}>
           {pensando ? 'Escolhendo os ajustes…' : 'Ajustar com Zivo IA'}
         </BotaoIA>
-        <CustoEstimado est={custo} />
       </div>
     </>
   )

@@ -1,109 +1,123 @@
-// As imagens dos dois cartões da Zivo IA no Upload, paradas: o que cada um faz, num olhar. "Editar o vídeo todo": o vídeo cru, em cinza, e o mesmo vídeo
-// pronto. "Com base em um vídeo já editado": o modelo e o seu, com a mesma cara. Num cartão pequeno demais, entra uma versão sem textos (chatEdicao.css).
+// As imagens dos dois cartões da Zivo IA no Upload: paradas, sem nenhuma palavra e só nos tons de roxo, para se entender num olhar. "Editar o vídeo
+// todo": o vídeo, a varinha mágica e as quatro coisas que ela faz nele (cortes, textos, imagens e música). "Editar no estilo de outro vídeo": do vídeo de
+// que a pessoa gosta para o dela, que fica com a mesma cara. Num cartão pequeno demais, entra um desenho mais simples (chatEdicao.css).
 import { useId, type ReactNode } from 'react'
-import { Img, Placa } from './AcoesSem'
 import { estrela } from './IconesVidro'
 
-const [ROSA, ROXO, AMARELO, ESCURO] = ['#ff5fa2', '#7a45e6', '#ffe14d', '#0c0920']
-const CRU = { filter: 'grayscale(1) brightness(.8)' }
+const [ROXO, LILAS, FUNDO] = ['#7a45e6', '#b49bff', '#25135c']
 
-/** A legenda do vídeo, com uma palavra em destaque: (0, y) é o meio dela, e w, a largura da tarja. */
-const Legenda = ({ y, t, forte, s, w }: { y: number; t: string; forte: string; s: number; w: number }) => (
-  <>
-    <rect x={-w / 2} y={y - s * 0.72} width={w} height={s * 1.44} rx={s * 0.34} fill={ESCURO} fillOpacity=".78" />
-    <text y={y + s * 0.35} fontSize={s} fontWeight="800" textAnchor="middle" letterSpacing="-.02em" fill="#fff">
-      {t}
-      <tspan fill={AMARELO} dx={s * 0.3}>
-        {forte}
-      </tspan>
-    </text>
-  </>
-)
 const Em = ({ x, y, children }: { x: number; y: number; children: ReactNode }) => <g transform={`translate(${x} ${y})`}>{children}</g>
-const Seta = ({ d, ponta }: { d: string; ponta: string }) => (
-  <>
-    <path d={d} fill="none" stroke={ROXO} strokeWidth="3.4" strokeLinecap="round" />
-    <path d={ponta} fill="none" stroke={ROXO} strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" />
-  </>
+const toca = (r: number) => `M${-r * 0.3} ${-r * 0.44}v${r * 0.88}l${r * 0.76}-${r * 0.44}z`
+const coracao = (r: number) => {
+  const c = (...n: number[]) => 'C' + n.map((v) => (v * r).toFixed(2)).join(' ')
+  return `M0 ${(0.86 * r).toFixed(2)}${c(-1.25, 0.05, -0.92, -0.86, -0.42, -0.82)}${c(-0.16, -0.8, 0, -0.6, 0, -0.42)}${c(0, -0.6, 0.16, -0.8, 0.42, -0.82)}${c(0.92, -0.86, 1.25, 0.05, 0, 0.86)}z`
+}
+const Play = ({ r, y }: { r: number; y: number }) => (
+  <Em x={0} y={y}>
+    <circle r={r} fill="#fff" />
+    <path d={toca(r)} fill={ROXO} stroke={ROXO} strokeWidth={r * 0.14} strokeLinejoin="round" />
+  </Em>
 )
-
-// ---------- as grandes ----------
-
-const Tudo = () => (
-  <>
-    <Em x={68} y={50}>
-      <g style={CRU}><Img k="fala" w={134} h={94} r={10} /></g>
-      <Em x={-40} y={-33}><Placa t="Antes" c="#45424f" w={42} h={17} s={11} /></Em>
-    </Em>
-    <Em x={222} y={50}>
-      <Img k="fala" w={134} h={94} r={10} />
-      <Em x={-38} y={-33}><Placa t="Depois" c={ROSA} w={46} h={17} s={11} /></Em>
-      <Em x={43} y={-21}>
-        <g transform="rotate(5)">
-          <rect x="-19" y="-15" width="38" height="30" rx="3.5" fill="#fff" />
-          <Img k="montanha" w={34} h={26} r={2} fio={false} />
-        </g>
-      </Em>
-      <Legenda y={32} t="Partiu" forte="viajar!" s={14.5} w={106} />
-    </Em>
-    <circle cx="145" cy="50" r="19" fill="#fff" />
-    <path d={estrela(145, 50, 13)} fill={ROXO} />
-  </>
-)
-const [LW, LH] = [98, 54]
-const Modelo = () => (
-  <>
-    {([['cozinha', 50, 29, 'Modelo', 41, 'Bolo', 'fofinho', 72], ['fala', 119, 87, 'Seu vídeo', 52, 'Olha', 'só isso', 70]] as const).map(([k, x, y, nome, w, t, forte, lw]) => (
-      <Em key={k} x={x} y={y}>
-        <Img k={k} w={LW} h={LH} r={6} fio={false} />
-        <rect x={-LW / 2} y={-LH / 2} width={LW} height={LH} rx="6" fill="none" stroke={ROSA} strokeWidth="2.4" />
-        <Em x={w / 2 - LW / 2 + 5} y={-15.5}><Placa t={nome} c={ROSA} w={w} h={14} s={9.5} /></Em>
-        <Legenda y={16} t={t} forte={forte} s={11.5} w={lw} />
-      </Em>
-    ))}
-    <Seta d="M108 20C126 20 136 30 136 50" ponta="M129.500 44.500L136 51.500L142.500 44.500" />
-  </>
-)
-
-// ---------- as pequenas ----------
-
-/** Recorta nos cantos redondos. */
-function Borda({ w, h, r, children }: { w: number; h: number; r: number; children: ReactNode }) {
-  const id = 'pb' + useId().replace(/[^\w-]/g, '')
+/** A tela de um vídeo, com o meio em (0, 0): de vidro, em cima do cartão pintado, ou roxa. */
+function Tela({ w, h, r, vidro, children }: { w: number; h: number; r: number; vidro?: boolean; children: ReactNode }) {
+  const id = 'pt' + useId().replace(/[^\w-]/g, '')
+  const caixa = { x: -w / 2, y: -h / 2, width: w, height: h, rx: r }
   return (
     <>
-      <clipPath id={id}>
-        <rect x={-w / 2} y={-h / 2} width={w} height={h} rx={r} />
-      </clipPath>
-      <g clipPath={`url(#${id})`}>{children}</g>
+      <linearGradient id={id} x1="0" y1="0" x2=".75" y2="1">
+        <stop stopColor={vidro ? '#a79cf2' : '#9a6bff'} />
+        <stop offset="1" stopColor={vidro ? '#6a5fe3' : '#5a4fe0'} />
+      </linearGradient>
+      <rect {...caixa} y={caixa.y + (vidro ? 5 : 3)} fill={FUNDO} opacity=".3" />
+      <rect {...caixa} fill={`url(#${id})`} stroke="#fff" strokeOpacity=".85" strokeWidth={vidro ? 1.8 : 1.5} />
+      {children}
     </>
   )
 }
+
+// ---------- o vídeo todo ----------
+
+/** As quatro coisas que a IA faz no vídeo: os cortes, os textos, as imagens e a música. */
+const FEITOS = [
+  <><circle cx="-5" cy="7.200" r="3.500" /><circle cx="5" cy="7.200" r="3.500" /><path d="M-3.200 4.200L5.500-10M3.200 4.200L-5.500-10" /></>,
+  <path d="M-7.500-4.500V-8h15v3.500M0-8V8.500M-3.500 8.500h7" />,
+  <><rect x="-10" y="-8" width="20" height="16" rx="4" /><path d="M-9 5l5-5.500 4 4 3.500-3.500L9.500 5" /><circle cx="-4" cy="-3.200" r="1.300" /></>,
+  <><path d="M-3.500 6.500V-7.500L7-9.500V4.500" /><circle cx="-6.300" cy="6.500" r="2.800" /><circle cx="4.200" cy="4.500" r="2.800" /></>,
+]
+const Tudo = () => (
+  <>
+    <Em x={130} y={61}>
+      <Tela w={162} h={98} r={15} vidro><Play r={22} y={-8} /></Tela>
+    </Em>
+    {FEITOS.map((desenho, i) => (
+      <Em key={i} x={61 + i * 46} y={116}>
+        <rect x="-19.500" y="-16.500" width="39" height="39" rx="12.500" fill={FUNDO} opacity=".28" />
+        <rect x="-19.500" y="-19.500" width="39" height="39" rx="12.500" fill="#fff" />
+        <g transform="scale(1.15)" fill="none" stroke={ROXO} strokeWidth="2.700" strokeLinecap="round" strokeLinejoin="round">{desenho}</g>
+      </Em>
+    ))}
+    <g strokeLinecap="round" strokeWidth="9">
+      <path d="M208 27l38.500 39" stroke={FUNDO} strokeOpacity=".3" />
+      <path d="M207 23l39.500 39.500" stroke="#fff" />
+      <path d="M207 23l9 9" stroke={LILAS} />
+    </g>
+    <g fill="#fff">
+      <path d={estrela(201, 19, 24)} />
+      <path d={estrela(232, 13, 8)} opacity=".9" />
+      <path d={estrela(170, 1, 5)} opacity=".8" />
+    </g>
+  </>
+)
 const MiniTudo = () => (
   <>
-    <Em x={12} y={25}>
-      <g style={CRU}><Borda w={22} h={27} r={5}><Img k="fala" y={3} w={64} h={38} r={0} fio={false} /></Borda></g>
+    <rect x="1" y="11" width="37" height="28" rx="7" fill="#fff" />
+    <Em x={18.5} y={25}><path d={toca(15)} fill={ROXO} stroke={ROXO} strokeWidth="2.400" strokeLinejoin="round" /></Em>
+    <path d={estrela(36, 11, 12)} fill="#fff" stroke={ROXO} strokeWidth="2.400" />
+  </>
+)
+
+// ---------- no estilo de outro ----------
+
+/** Os dois têm a mesma cara; o selo diz qual é qual: o de que a pessoa gosta e o que a IA faz. */
+const Igual = ({ x, selo, lado }: { x: number; selo: string; lado: number }) => (
+  <Em x={x} y={61}>
+    <Tela w={70} h={82} r={13}>
+      <path d={toca(25)} transform="translate(-2 -7)" fill="#fff" stroke="#fff" strokeWidth="3" strokeLinejoin="round" />
+      <rect x="-23" y="21" width="26" height="8" rx="4" fill="#fff" />
+      <rect x="7" y="21" width="16" height="8" rx="4" fill={LILAS} />
+    </Tela>
+    <Em x={27 * lado} y={-38}>
+      <circle r="14" cy="2" fill={FUNDO} opacity=".28" />
+      <circle r="14" fill="#fff" />
+      <path d={selo} fill={ROXO} />
     </Em>
-    <Em x={36} y={25}>
-      <Borda w={22} h={27} r={5}><Img k="fala" y={3} w={64} h={38} r={0} fio={false} /></Borda>
-      <path d="M-6 9H6" stroke={AMARELO} strokeWidth="3.4" strokeLinecap="round" />
+  </Em>
+)
+const Modelo = () => (
+  <>
+    <Igual x={43} selo={coracao(8.6)} lado={-1} />
+    <Igual x={127} selo={estrela(0, 0, 10.5)} lado={1} />
+    <Em x={85} y={61}>
+      <circle r="14" cy="2" fill={FUNDO} opacity=".28" />
+      <circle r="14" fill="#fff" />
+      <path d="M-6 0H6M1-5L6 0 1 5" fill="none" stroke={ROXO} strokeWidth="3.400" strokeLinecap="round" strokeLinejoin="round" />
     </Em>
-    <path d={estrela(24, 9, 9)} fill="#fff" />
   </>
 )
 const MiniModelo = () => (
   <>
-    {([['cozinha', 15.5, 12], ['fala', 32.5, 28]] as const).map(([k, x, y]) => (
-      <Em key={k} x={x} y={y}>
-        <Borda w={29} h={20} r={4}><Img k={k} y={k === 'fala' ? 2 : 0} w={k === 'fala' ? 44 : 33} h={k === 'fala' ? 28 : 20} r={0} fio={false} /></Borda>
-        <rect x="-14.500" y="-10" width="29" height="20" rx="4" fill="none" stroke={ROSA} strokeWidth="1.800" />
-        <path d="M-7 6H7" stroke={AMARELO} strokeWidth="2.800" strokeLinecap="round" />
+    {[10.5, 37.5].map((x) => (
+      <Em key={x} x={x} y={20}>
+        <rect x="-9.500" y="-14" width="19" height="28" rx="5" fill={ROXO} stroke="#fff" strokeOpacity=".7" />
+        <path d={toca(12)} fill="#fff" />
       </Em>
     ))}
+    <circle cx="24" cy="20" r="7" fill="#fff" />
+    <path d="M21 20h6M24.500 17l2.800 3-2.800 3" fill="none" stroke={ROXO} strokeWidth="2.200" strokeLinecap="round" strokeLinejoin="round" />
   </>
 )
 
-const IMAGENS = { tudo: ['0 0 290 100', Tudo, MiniTudo], modelo: ['0 0 170 116', Modelo, MiniModelo] } as const
+const IMAGENS = { tudo: ['36 -6 220 146', Tudo, MiniTudo], modelo: ['0 2 170 106', Modelo, MiniModelo] } as const
 export type IdPorta = keyof typeof IMAGENS
 export const IDS_PORTA = Object.keys(IMAGENS) as IdPorta[]
 

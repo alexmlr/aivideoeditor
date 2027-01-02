@@ -12,6 +12,12 @@ import { ImagemPorta, IDS_PORTA } from './ImagensPorta'
 import { IDS_IMAGEM } from './ImagensSem'
 import { quadrosDe } from './movimento'
 
+/** O tom de uma cor "#rrggbb", de 0 a 360 (null = branco, preto ou cinza). */
+const tom = (cor: string): number | null => {
+  const [r, g, b] = (cor.length === 4 ? cor.slice(1).split('').map((c) => c + c) : cor.slice(1).match(/../g)!).map((x) => parseInt(x, 16) / 255)
+  const [max, d] = [Math.max(r, g, b), Math.max(r, g, b) - Math.min(r, g, b)]
+  return d < 0.03 ? null : (60 * (max === r ? (g - b) / d : max === g ? 2 + (b - r) / d : 4 + (r - g) / d) + 360) % 360
+}
 /** (Zivo IA é o nome da IA, e fica) */
 const temZivo = (t: string) => /zivo/i.test(t.replace(/Zivo IA/g, ''))
 const textos = (c: CenaDados) => c.pecas.flatMap((p) => [p.txt, p.de.txt, ...Object.values(p.em ?? {}).map((e) => e.txt)]).filter((t): t is string => !!t)
@@ -43,6 +49,17 @@ describe('explicações sem o mascote', () => {
       expect(temZivo(html), k).toBe(false)
       expect(html, k).toContain('chimg parada')
       expect(html, k).toContain('class="mini"')
+    }
+  })
+  it('os dois cartões da Zivo IA se explicam sem nenhuma palavra e só nos tons de roxo', () => {
+    for (const k of IDS_PORTA) {
+      const html = renderToStaticMarkup(createElement(ImagemPorta, { k }))
+      expect(html, k).not.toContain('<text')
+      expect(html.replace(/<[^>]*>/g, '').trim(), k).toBe('')
+      for (const cor of html.match(/#[\da-f]{6}\b|#[\da-f]{3}\b/gi) ?? []) {
+        const t = tom(cor)
+        expect(t === null || (t >= 235 && t <= 285), k + ': ' + cor).toBe(true)
+      }
     }
   })
   it('o movimento escrito curto vira os quadros do navegador', () => {

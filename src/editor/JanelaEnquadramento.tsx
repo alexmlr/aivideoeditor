@@ -45,7 +45,9 @@ export function JanelaEnquadramento({ alvo, video, parte, irParaParte, aoFechar 
   const fechar = (aplicar: boolean) => {
     if (aplicar) {
       const ed = useEditor.getState()
+      // (concluir sem mudar nada também vale: a pessoa conferiu)
       ed.set({
+        enqOk: true,
         fontes: ed.fontes.map((o) => {
           const n = enqs[o.id]
           return n && !enqIgual(n, o.enq) ? { ...o, enq: n } : o
